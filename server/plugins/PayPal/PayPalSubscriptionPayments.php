@@ -34,8 +34,8 @@ use App\Support\Refusal;
  * The period is read in windows of at most {@see PayPalReading::WINDOW_DAYS} days, the oldest first. A page
  * is one page of PayPal's search, of as many records as the page asks; its cursor is `<window>:<page>`, the
  * window counted from 0 and the page from 1, and a cursor of any other shape, or of a window outside the
- * period, is refused. One access token is asked for a read ({@see PayPalSearchRead}), and a 401 asks one
- * more once.
+ * period, is refused. The pages of one reading share the access token the API keeps, asked for again
+ * only as it nears its end ({@see PayPalApi::accessToken()}), and a 401 asks one more once.
  *
  * A search PayPal does not allow (403, or 401 again with a new token) is refused `settingsNeeded`, with words
  * that say to give the REST app Transaction search; PayPal failing on its side is refused `unavailable`. No

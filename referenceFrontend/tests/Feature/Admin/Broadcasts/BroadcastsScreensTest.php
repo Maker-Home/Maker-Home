@@ -197,7 +197,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
             self::mailingList('retired', 'Old list', 3, ['retiredAt' => A::MOMENT]),
             self::mailingList('imported', 'Imported announcements', 120, ['inCharge' => 'source']),
         ]));
-        $this->api->answer('GET', '/api/v1/plugins', 200, A::list([['id' => A::id('chat'), 'etag' => '"re217dd9fb0209f45dab81694c9617a18"', 'name' => 'Sample chat', 'capability' => 'messageTransportInterface', 'sections' => []]]));
+        $this->api->answer('GET', '/api/v1/plugins', 200, A::list([['id' => A::id('chat'), 'etag' => '"re217dd9fb0209f45dab81694c9617a18"', 'name' => 'Sample chat', 'capability' => 'messageTransportInterface', 'sections' => [], 'filesMissing' => false]]));
 
         $page = $this->get('/admin/broadcasts/new');
 

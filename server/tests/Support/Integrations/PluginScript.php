@@ -43,6 +43,9 @@ final class PluginScript
     /** @var array<string, list<AccessRuleRequest>> Each request an access rule plugin was asked, by plugin, in order. */
     public array $accessRequests = [];
 
+    /** @var array<string, list<array{0: string, 1: string}>> The problems with its settings each plugin reports, by plugin: a title and a detail. */
+    public array $problems = [];
+
     /** How many seconds a slow call takes. */
     public const int SLOW_SECONDS = 120;
 

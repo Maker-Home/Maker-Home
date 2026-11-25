@@ -15,12 +15,14 @@ final readonly class PluginSection
      * The fields, as the contract names them.
      *
      * @param  PluginSectionType|string  $type  Its type.
+     * @param  PluginProblems|null  $problems  For `problems`: the problems with its settings the plugin reports; null for another type. Derived.
      * @param  PluginSettings|null  $settings  For `settings`: the plugin's state and settings; null for another type.
      * @param  PluginFacts|null  $facts  For `facts`: its lines; null for another type. Derived.
      * @param  ImportRunsSection|null  $importRuns  For `importRuns`: what the page needs to read the runs; null for another type.
      */
     public function __construct(
         public PluginSectionType|string $type,
+        public ?PluginProblems $problems,
         public ?PluginSettings $settings,
         public ?PluginFacts $facts,
         public ?ImportRunsSection $importRuns,
@@ -37,6 +39,7 @@ final readonly class PluginSection
     {
         return new self(
             type: Decode::caseOrValue(PluginSectionType::class, Decode::asString(Decode::field($data, 'type'))),
+            problems: (Decode::field($data, 'problems')) === null ? null : PluginProblems::fromArray(Decode::asObject(Decode::field($data, 'problems'))),
             settings: (Decode::field($data, 'settings')) === null ? null : PluginSettings::fromArray(Decode::asObject(Decode::field($data, 'settings'))),
             facts: (Decode::field($data, 'facts')) === null ? null : PluginFacts::fromArray(Decode::asObject(Decode::field($data, 'facts'))),
             importRuns: (Decode::field($data, 'importRuns')) === null ? null : ImportRunsSection::fromArray(Decode::asObject(Decode::field($data, 'importRuns'))),
@@ -52,6 +55,7 @@ final readonly class PluginSection
     {
         $fields = [];
         $fields['type'] = ($this->type instanceof PluginSectionType ? $this->type->value : $this->type);
+        $fields['problems'] = $this->problems === null ? null : $this->problems->toArray();
         $fields['settings'] = $this->settings === null ? null : $this->settings->toArray();
         $fields['facts'] = $this->facts === null ? null : $this->facts->toArray();
         $fields['importRuns'] = $this->importRuns === null ? null : $this->importRuns->toArray();

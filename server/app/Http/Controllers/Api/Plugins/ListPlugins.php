@@ -13,12 +13,15 @@ use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\StandardRefusals;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Integrations\MissingPlugin;
 use App\Support\Refusal;
 use Illuminate\Pagination\Cursor;
 
 /**
- * List the installed plugins (docs/design.md INT-2, ADM-4, R575, SEC-6): every plugin whose folder is in
- * place and of which the caller may be shown something, each with the sections of its page the caller
+ * List the installed plugins (docs/design.md INT-2, ADM-4, INT-15, R575, SEC-6): every plugin whose folder is in
+ * place and of which the caller may be shown something, and, to a caller who may see plugins' settings, each
+ * plugin that is on whose files are missing, from its record alone and marked so, which leaves the list once
+ * it is disabled; a list of one capability holds none of these, each with the sections of its page the caller
  * may be shown but its lines, in name order, one capability's or one state's when asked. A plugin's
  * state is a part of its settings, so a list asked for one state holds only plugins whose settings the
  * caller may see. The list is the folders, so it is paged by the name it stopped at, sealed as every
@@ -55,12 +58,21 @@ final readonly class ListPlugins
         }
         $capability = $request->capability()?->capability();
         $state = $request->state();
-        $matching = $this->answers->many(array_values(array_filter(
+        $plugins = array_values(array_filter(
             $this->registry->installed(),
             static fn (InstalledPlugin $plugin): bool => ($capability === null || $plugin->manifest->capability === $capability)
                 && ($state === null || $plugin->state === $state)
                 && ($after === null || strcmp($plugin->name(), $after) > 0),
-        )), Caller::of($request), $state !== null);
+        ));
+        if ($capability === null) {
+            foreach ($this->registry->missing() as $missing) {
+                if (($state === null || $missing->state === $state) && ($after === null || strcmp($missing->name, $after) > 0)) {
+                    $plugins[] = $missing;
+                }
+            }
+            usort($plugins, static fn (InstalledPlugin|MissingPlugin $one, InstalledPlugin|MissingPlugin $other): int => strcmp(self::nameOf($one), self::nameOf($other)));
+        }
+        $matching = $this->answers->many($plugins, Caller::of($request), $state !== null);
         $items = array_slice($matching, 0, $page->limit);
         $last = end($items);
         $nextCursor = count($matching) > $page->limit && $last instanceof Plugin
@@ -68,5 +80,15 @@ final readonly class ListPlugins
             : null;
 
         return new PluginList($items, $nextCursor);
+    }
+
+    /**
+     * A plugin's name: its manifest's, or the one its record keeps where its files are missing.
+     *
+     * @param  InstalledPlugin|MissingPlugin  $plugin  The plugin.
+     */
+    private static function nameOf(InstalledPlugin|MissingPlugin $plugin): string
+    {
+        return $plugin instanceof MissingPlugin ? $plugin->name : $plugin->name();
     }
 }

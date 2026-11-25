@@ -10,6 +10,12 @@ namespace App\Enums\Integrations;
  */
 enum PluginSectionType: string
 {
+    /**
+     * The problems with its settings that the plugin reports, each saying what cannot be done and what to
+     * change; answered only where it reports one.
+     */
+    case Problems = 'problems';
+
     /** Its settings, its state, whether it is used and what its manifest says of it. */
     case Settings = 'settings';
 

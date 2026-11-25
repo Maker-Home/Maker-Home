@@ -11,6 +11,7 @@ use App\Contracts\Capabilities\ImportRollWriter;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginFactReporter;
+use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\RollWrite;
 use App\Contracts\Capabilities\RollWritten;
 use App\Contracts\Capabilities\SelfTestOutcome;
@@ -294,6 +295,17 @@ final class FakeImportSourcePlugin implements ImportRollWriter, ImportSourceInte
     public function facts(): array
     {
         return [new PluginFact('Type', 'A fake source in memory')];
+    }
+
+    /**
+     * None: it meets no problem with its settings that it keeps.
+     *
+     * @return list<PluginProblem>
+     */
+    #[\Override]
+    public function problems(): array
+    {
+        return [];
     }
 
     /**

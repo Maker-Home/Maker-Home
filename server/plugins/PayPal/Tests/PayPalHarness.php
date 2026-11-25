@@ -100,7 +100,7 @@ final class PayPalHarness
     public function plugin(array $changes = []): PayPalPayments
     {
         $settings = array_filter([...self::settings(), ...$changes], static fn (string|bool|null $value): bool => $value !== null);
-        $api = new PayPalApi($this->paypal->http, $this->paypal->library());
+        $api = new PayPalApi($this->paypal->http, $this->clock, $this->paypal->library());
 
         return new PayPalPayments(
             new PluginContext('PayPal', new PluginSettings($settings), $this->store, $this->cache),

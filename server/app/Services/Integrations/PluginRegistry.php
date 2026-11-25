@@ -15,6 +15,7 @@ use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\PluginInterface;
+use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\StorageInterface;
 use App\Contracts\Capabilities\WebhookReceiver;
@@ -463,6 +464,63 @@ final readonly class PluginRegistry
             static fn (): array => $made->facts(),
             static fn (mixed $answer): bool => is_array($answer) && self::factsAllowed($answer, $secrets),
         );
+    }
+
+    /**
+     * The problems with its settings a plugin reports for its page, in any state, guarded as its facts are
+     * (INT-6): none from one that does not declare {@see PluginOwnAbility::ReportsFacts}, that has no
+     * record yet, or that does not fit. An answer of more than {@see PluginProblem::MOST}, or one that
+     * holds the value of a secret setting, is nonsense: a fault, and none of it is shown.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @return list<PluginProblem>|Refusal A refusal with code `unavailable` for a fault.
+     */
+    public function ownProblems(InstalledPlugin $plugin): array|Refusal
+    {
+        if (! $plugin->can(PluginOwnAbility::ReportsFacts) || $plugin->recordId === null || $plugin->fits() instanceof Refusal) {
+            return [];
+        }
+        $made = $this->make($plugin, null, false);
+        if ($made instanceof Refusal) {
+            return $made;
+        }
+        if (! $made instanceof PluginFactReporter) {
+            return [];
+        }
+        $secrets = $this->secretsOf($plugin);
+
+        return $this->guard->call(
+            $plugin,
+            $plugin->manifest->actionPrefix().'.problems',
+            static fn (): array => $made->problems(),
+            static fn (mixed $answer): bool => is_array($answer) && self::problemsAllowed($answer, $secrets),
+        );
+    }
+
+    /**
+     * Whether a plugin's problems are an answer its contract allows: a short list, none of which holds a
+     * secret.
+     *
+     * @param  array<array-key, mixed>  $answer  What it answered.
+     * @param  list<string>  $secrets  The values of its secret settings that are set.
+     */
+    private static function problemsAllowed(array $answer, array $secrets): bool
+    {
+        if (! array_is_list($answer) || count($answer) > PluginProblem::MOST) {
+            return false;
+        }
+        foreach ($answer as $problem) {
+            if (! $problem instanceof PluginProblem) {
+                return false;
+            }
+            foreach ($secrets as $secret) {
+                if (str_contains($problem->title, $secret) || str_contains($problem->detail, $secret)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /**

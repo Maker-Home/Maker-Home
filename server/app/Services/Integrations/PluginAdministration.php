@@ -14,6 +14,7 @@ use App\Enums\Integrations\PluginState;
 use App\Models\Integrations\PluginRecord;
 use App\Support\Api\StandardRefusals;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Integrations\MissingPlugin;
 use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
@@ -134,7 +135,7 @@ final readonly class PluginAdministration
             $keysChanged = $keysChanged || $plugin->manifest->setting($key)?->secret === true;
         }
         if ($written !== [] || $record->wasRecentlyCreated) {
-            $this->announce($record, $plugin, $written === [] ? [] : ['settings'], $keysChanged);
+            $this->announce($record, $plugin->manifest->capability?->value, $written === [] ? [] : ['settings'], $keysChanged);
             $this->log->info('Plugin settings changed', ['plugin' => $plugin->name(), 'keys' => $written]);
         }
 
@@ -194,7 +195,7 @@ final readonly class PluginAdministration
             return $record;
         }
         if ($this->records->changeState($record, $state, $plugin) || $record->wasRecentlyCreated) {
-            $this->announce($record, $plugin, ['state'], false);
+            $this->announce($record, $plugin->manifest->capability?->value, ['state'], false);
             $this->log->info('Plugin state changed', ['plugin' => $plugin->name(), 'state' => $state->value, 'version' => $plugin->manifest->version]);
         }
         $changed = $plugin->withRecord($record->state, $record->id);
@@ -203,6 +204,34 @@ final readonly class PluginAdministration
         }
 
         return $changed;
+    }
+
+    /**
+     * Disable a plugin that is on whose folder is gone, or whose manifest no longer reads (INT-15): its
+     * record is switched off under the same locks as any change of state, and none of the plugin's code is
+     * run, since there is none to run. Like a plugin that does not fit, it is handed to nothing, so nothing
+     * is asked of what depends on it, and an admin always has a way to switch it off.
+     *
+     * @param  MissingPlugin  $plugin  The plugin, known by its record alone.
+     * @return MissingPlugin|Refusal The plugin as it now is, off; a refusal with code `unavailable` when
+     *                               another change of state is being made past the wait.
+     */
+    public function disableMissing(MissingPlugin $plugin): MissingPlugin|Refusal
+    {
+        if (! $this->locks->takeForTransaction(self::STATE_LOCK, self::LOCK_WAIT_SECONDS)
+            || ! $this->locks->takeForTransaction(self::storingCallsLock($plugin->recordId), self::LOCK_WAIT_SECONDS)) {
+            return new Refusal(RefusalCode::Unavailable, "Another change of a plugin's state is still being made. Try again shortly.", 'Another change of state held the lock past the wait.');
+        }
+        $this->records->lockForStateChange($plugin->recordId);
+        $record = PluginRecord::query()->findOrFail($plugin->recordId);
+        $record->state = PluginState::Off;
+        if ($record->isDirty()) {
+            $record->save();
+            $this->announce($record, null, ['state'], false);
+            $this->log->info('Plugin state changed', ['plugin' => $plugin->name, 'state' => PluginState::Off->value, 'folder' => 'missing']);
+        }
+
+        return new MissingPlugin($plugin->name, $plugin->id, $record->state, $record->id);
     }
 
     /**
@@ -221,7 +250,7 @@ final readonly class PluginAdministration
             return $record;
         }
         if ($record->wasRecentlyCreated) {
-            $this->announce($record, $plugin, [], false);
+            $this->announce($record, $plugin->manifest->capability?->value, [], false);
         }
         $outcome = $this->registry->selfTest($plugin->withRecord($record->state, $record->id));
         if (! $outcome instanceof Refusal) {
@@ -254,16 +283,16 @@ final readonly class PluginAdministration
      * Announce a change of a plugin, in the caller's transaction.
      *
      * @param  PluginRecord  $record  Its record, as the change left it.
-     * @param  InstalledPlugin  $plugin  The plugin.
+     * @param  ?string  $capability  The capability its manifest names; null for none, or for a plugin whose folder is gone.
      * @param  list<string>  $changedFields  The API's names of what changed: `settings`, `state`, or none
      *                                       when the change only made its record.
      * @param  bool  $keysChanged  Whether a secret setting was given, changed or taken away.
      */
-    private function announce(PluginRecord $record, InstalledPlugin $plugin, array $changedFields, bool $keysChanged): void
+    private function announce(PluginRecord $record, ?string $capability, array $changedFields, bool $keysChanged): void
     {
         $this->hooks->announce(HookName::PluginChanged, [
             'pluginId' => $record->public_id,
-            'capability' => $plugin->manifest->capability?->value,
+            'capability' => $capability,
             'state' => $record->state->value,
             'installed' => $record->wasRecentlyCreated,
             'keysChanged' => $keysChanged,

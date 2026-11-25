@@ -86,6 +86,34 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $response->assertDontSee('Import runs');
     }
 
+    public function test_a_problem_the_plugin_reports_with_its_settings_is_drawn_first_in_its_own_words(): void
+    {
+        $this->holding(PermissionKey::SystemPluginView);
+        $answer = PluginAnswers::withSettings(self::flat());
+        array_unshift($answer['sections'], PluginAnswers::section('problems', ['problems' => [
+            ['title' => 'Payouts can\'t be read', 'detail' => 'Turn on Transaction search for the account\'s REST app.', 'since' => null],
+        ]]));
+        $this->api->answer('GET', self::PLUGIN_PATH, 200, $answer);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+
+        $response = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
+
+        $response->assertSee('<strong>Payouts can&#039;t be read.</strong> Turn on Transaction search for the account&#039;s REST app.', false);
+        $response->assertSeeInOrder(['data-testid="pluginProblem"', 'Settings and keys'], false);
+    }
+
+    public function test_a_plugin_whose_files_are_missing_is_listed_with_those_words_and_disable_back_to_the_list(): void
+    {
+        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginDisable);
+        $missing = ['id' => 'PluginId0000000000000M', 'etag' => '"r3923233f9a23cf562450e49f6138696a"', 'name' => 'Gone plugin', 'capability' => null, 'sections' => [], 'filesMissing' => true];
+        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [$missing], 'nextCursor' => null]);
+
+        $response = $this->get('/admin/plugins')->assertOk();
+
+        $response->assertSee('Its files are missing, so it is not used.')->assertDontSee('href="http://localhost/admin/plugins/PluginId0000000000000M"', false);
+        $response->assertSee('action="http://localhost/admin/plugins/PluginId0000000000000M/disable"', false)->assertSee('<input type="hidden" name="from" value="list">', false);
+    }
+
     public function test_the_next_page_sends_the_apis_cursor(): void
     {
         $this->holding(PermissionKey::SystemPluginView);

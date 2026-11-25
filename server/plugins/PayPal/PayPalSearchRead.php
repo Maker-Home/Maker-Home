@@ -12,12 +12,14 @@ use Psr\Log\LoggerInterface;
 /**
  * One read of PayPal's transaction search, made for one page of payouts ({@see PayPalReading}) or of
  * subscription payments ({@see PayPalSubscriptionPayments}): it holds
- * the read's access token, asked for once and used for every search of the read, and what the read found
+ * the read's access token, the one the API keeps ({@see PayPalApi::accessToken()}), so the pages of one
+ * reading share a token until it nears its end, and what the read found
  * that did not fit and is said once for the whole read, in a warning that names event codes and statuses
  * alone, never an amount, an id or a payer.
  *
- * A search PayPal answers with 401 asks one new token and is made once more with it; a second 401 is
- * answered as it came. The token lives as long as the read, and is never logged or kept.
+ * A search PayPal answers with 401 asks one new token, which the API then keeps, and is made once more
+ * with it; a second 401 is answered as it came. The token is never logged, nor kept anywhere but in the
+ * API's object.
  */
 final class PayPalSearchRead
 {
@@ -42,7 +44,7 @@ final class PayPalSearchRead
     ) {}
 
     /**
-     * Begin a read: its access token is asked for here, once.
+     * Begin a read with the access token the API keeps, asked for here where it keeps none fit to use.
      *
      * @param  PayPalApi  $api  PayPal's REST API.
      * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
@@ -78,7 +80,7 @@ final class PayPalSearchRead
         if ($answer->status !== 401) {
             return $answer;
         }
-        $token = $this->api->accessToken($this->settings);
+        $token = $this->api->accessToken($this->settings, true);
         if ($token instanceof Refusal) {
             return $token;
         }

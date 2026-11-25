@@ -7,7 +7,9 @@
     #pluginChips, and the list, #pluginsList, in place. The list holds the plugins the API shows the
     person something of; a plugin whose settings the person may not see has no status or problems drawn,
     and the choices of status are $states, every status for a person who may see them and none for
-    anyone else, who is drawn no choices. On a phone the table stacks.
+    anyone else, who is drawn no choices. A plugin whose files are missing is drawn from its record: its name,
+    not a link since it has no page, a few words saying its files are missing, and Disable, which brings the
+    person back here. On a phone the table stacks.
 --}}
 @php
     use App\ApiClient\PluginState;
@@ -42,6 +44,23 @@
                 @foreach ($plugins as $plugin)
                     @php($settings = PluginPage::settings($plugin))
                     <tr data-testid="plugin">
+                        @if ($plugin->filesMissing)
+                            <td><span class="text-secondary" aria-disabled="true" title="Its files are missing, so it has no page.">{{ $plugin->name }}</span></td>
+                            <td><span class="text-secondary">—</span></td>
+                            <td colspan="2" data-testid="pluginFilesMissing">
+                                <span class="badge bg-danger-lt">Files missing</span>
+                                <span class="text-secondary">Its files are missing, so it is not used. Disable it, or put its files back.</span>
+                                <x-permitted-action operation="disablePlugin" label="Disable" testid="switchOffForm">
+                                    <x-confirm-action :id="'switchOff'.$plugin->id" testid="switchOffForm" label="Disable" :title="'Disable '.$plugin->name.'?'" confirm="Disable" :action="route('admin.plugins.disable', ['pluginId' => $plugin->id])" target="pluginChips pluginsList"
+                                                      :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $plugin->etag)">
+                                        <x-slot:fields><input type="hidden" name="from" value="list"></x-slot:fields>
+                                        <p>{{ IntegrationWords::pluginStateMeaning(PluginState::Off) }}</p>
+                                        <p class="mb-0 text-secondary">You will be asked to confirm it is you.</p>
+                                    </x-confirm-action>
+                                </x-permitted-action>
+                            </td>
+                            @continue
+                        @endif
                         <td><a href="{{ route('admin.plugins.show', ['pluginId' => $plugin->id]) }}">{{ $plugin->name }}</a></td>
                         <td>{{ IntegrationWords::capability($plugin->capability) }}</td>
                         <td>

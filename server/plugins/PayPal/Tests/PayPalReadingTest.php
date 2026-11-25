@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\PaymentPageRequest;
 use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentSettlement;
 use App\Contracts\Capabilities\PaymentSettlementPage;
+use App\Contracts\Capabilities\PluginProblem;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -227,6 +228,27 @@ final class PayPalReadingTest extends TestCase
         $this->assertSame([RefusalCode::SettingsNeeded, 'PayPal does not let the plugin search the account\'s transactions. Turn on Transaction search for the account\'s REST app.'], [$refused->code, $refused->message], 'An admin must act, so it is not read as a payout on its way.');
         $this->assertInstanceOf(Refusal::class, $unset);
         $this->assertCount(1, $this->harness->paypal->searches(), 'Settings not complete send nothing.');
+    }
+
+    /**
+     * A reading PayPal refuses until an admin acts is a problem on the plugin's page until it answers again.
+     */
+    public function test_a_reading_paypal_refuses_until_an_admin_acts_is_a_problem_on_its_page_until_it_answers_again(): void
+    {
+        $plugin = $this->harness->plugin();
+        $this->harness->paypal->refusesSearch();
+
+        $plugin->readSettlements($this->period());
+        $problems = $plugin->problems();
+        $this->harness->paypal->allowsSearch();
+        $plugin->readSettlements($this->period());
+
+        $this->assertEquals([new PluginProblem(
+            'Payouts can\'t be read',
+            'PayPal does not let the plugin search the account\'s transactions. Turn on Transaction search for the account\'s REST app.',
+            $this->harness->clock->now(),
+        )], $problems);
+        $this->assertSame([], $plugin->problems(), 'Once the reading answers, the problem is gone.');
     }
 
     /**

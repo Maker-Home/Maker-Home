@@ -62,6 +62,7 @@ use Plugins\PayPal\PayPalValues;
 use Plugins\PayPal\SignedNoticeProof;
 use Psr\Clock\ClockInterface;
 use Tests\Support\Integrations\MemoryPluginStore;
+use Tests\Support\Integrations\StoppedClock;
 use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
@@ -722,7 +723,7 @@ final class PayPalSandboxTest extends TestCase
      */
     private function api(): PayPalApi
     {
-        return new PayPalApi(new Factory);
+        return new PayPalApi(new Factory, new StoppedClock(new \DateTimeImmutable('@1800000000')));
     }
 
     /**

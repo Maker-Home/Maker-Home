@@ -45,6 +45,7 @@ use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\PluginFailure;
+use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\SelfTestOutcome;
@@ -764,6 +765,9 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
     {
         $this->company->subscriptionPaymentsAsked[] = $request;
         $this->script->before($this->context->name, 'readSubscriptionPayments');
+        if (isset($this->company->whileAsked['readSubscriptionPayments'])) {
+            ($this->company->whileAsked['readSubscriptionPayments'])();
+        }
         if (! $this->company->has(PaymentAbility::ReadsSubscriptionPayments)) {
             return $this->refused(PaymentAbility::ReadsSubscriptionPayments->value);
         }
@@ -1146,5 +1150,16 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
     public function facts(): array
     {
         return [new PluginFact('Type', 'A fake payment company in memory')];
+    }
+
+    /**
+     * None: it meets no problem with its settings that it keeps.
+     *
+     * @return list<PluginProblem>
+     */
+    #[\Override]
+    public function problems(): array
+    {
+        return [];
     }
 }

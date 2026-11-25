@@ -12,7 +12,8 @@
     of state redraws the head, the notice and what it is (ShowPlugin::STATE), and Test it now the head and
     the recent problems (ShowPlugin::TEST).
 
-    Then each section: its settings, keys and recent problems (admin.plugins.sections.settings), its facts
+    Then each section: the problems with its settings the plugin reports, first, each a notice
+    (admin.plugins.sections.problems), its settings, keys and recent problems (admin.plugins.sections.settings), its facts
     as a short list (admin.plugins.sections.facts), and an import source's runs
     (admin.plugins.sections.importRuns).
 --}}
@@ -79,7 +80,9 @@
     </div>
 
     @foreach ($types as $type)
-        @if ($type === PluginSectionType::Settings && $settings !== null)
+        @if ($type === PluginSectionType::Problems && $problems !== [])
+            @include('admin.plugins.sections.problems')
+        @elseif ($type === PluginSectionType::Settings && $settings !== null)
             @include('admin.plugins.sections.settings')
         @elseif ($type === PluginSectionType::Facts && $facts !== [])
             @include('admin.plugins.sections.facts')

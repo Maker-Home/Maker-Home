@@ -12,6 +12,7 @@ use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginFactReporter;
+use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Contracts\Capabilities\RollWrite;
 use App\Contracts\Capabilities\RollWritten;
@@ -243,6 +244,17 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
             },
             new PluginFact('Last write to the member roll', (new RollWriter($this->context, $this->api))->lastWrite() ?? 'None yet'),
         ];
+    }
+
+    /**
+     * None: it meets no problem with its settings that it keeps.
+     *
+     * @return list<PluginProblem>
+     */
+    #[\Override]
+    public function problems(): array
+    {
+        return [];
     }
 
     /**

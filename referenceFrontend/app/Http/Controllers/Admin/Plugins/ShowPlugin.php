@@ -30,7 +30,8 @@ use Illuminate\Http\Response;
  * capability and interface version, the abilities it declares, the least authority its key needs, the
  * settings its manifest declares and whether each is set, and with it come its recent faults by
  * `listPluginFaults`, a page at a time. A secret setting is never shown back: the API sends none. Its
- * facts are a short list of lines. An import source's section of its runs brings the runs, by
+ * facts are a short list of lines. The problems with its settings the plugin reports lead, each as a
+ * notice in the plugin's own words of what cannot be done and what to change. An import source's section of its runs brings the runs, by
  * `listImportRuns` for this source, filtered by state and a page at a time, and the form that starts a dry
  * run where the section says the person may.
  *
@@ -97,6 +98,7 @@ final readonly class ShowPlugin
         return $this->views->make('admin.plugins.show', [
             'plugin' => $plugin,
             'settings' => $settings,
+            'problems' => PluginPage::problems($plugin),
             'facts' => PluginPage::facts($plugin),
             'types' => PluginPage::types($plugin),
             'importRuns' => $importRuns,

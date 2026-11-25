@@ -19,10 +19,12 @@ use App\Services\LegacySubscriptions\LegacySubscriptionsNotPaid;
 use App\Services\Memberships\MembershipDays;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Integrations\IntegrationSettings;
 use App\Support\LegacySubscriptions\LegacySubscriptionSettings;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PragmaRX\Google2FA\Google2FA;
@@ -220,6 +222,20 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
             'Ninety-two days are three months; one payment has no interval, and is held to the record\'s month, or else to a year.');
     }
 
+    public function test_a_subscription_paused_and_taken_up_again_keeps_its_interval(): void
+    {
+        $holder = $this->holder();
+        $this->record($holder, 'I-PAUSED000001', 2500, 1);
+        foreach ([300, 270, 240, 210, 180, 150, 1] as $daysAgo) {
+            $this->paid('I-PAUSED000001', $daysAgo, 2500, null);
+        }
+        [, $admin] = $this->signedIn(self::ADMIN);
+
+        $item = $this->itemOf($this->callOperation('GET', self::PATH, headers: $admin)->assertStatus(200), $this->plugin);
+
+        $this->assertSame([], $item['differences'], 'Five months without a payment before the newest are not its interval.');
+    }
+
     public function test_thirteen_periods_of_thirty_days_are_asked_oldest_first_and_each_page_by_its_cursor(): void
     {
         $this->company->answersWrong['readSubscriptionPayments'] = 'onePerPage';
@@ -261,6 +277,21 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
         $this->assertSame(['code' => 'unavailable', 'message' => 'The payment company answered more than one comparison reads. Compare by hand.'], $item['readRefused']);
         $this->assertSame([[], [], 0], [$item['lines'], $item['differences'], $item['differencesNotShown']]);
         $this->assertCount(LegacySubscriptionComparison::MOST_PAGES, $this->company->subscriptionPaymentsAsked, 'The first period is read to its limit, and nothing after.');
+    }
+
+    public function test_a_reading_past_the_limit_on_one_call_to_a_plugin_refuses_the_plugin_s_item(): void
+    {
+        $limit = $this->app->make(SettingsReader::class)->integer(IntegrationSettings::CALL_SECONDS);
+        $this->company->answersWrong['readSubscriptionPayments'] = 'neverEnds';
+        $this->company->whileAsked['readSubscriptionPayments'] = static function () use ($limit): void {
+            Carbon::setTestNow(Carbon::now()->addSeconds(intdiv($limit, 3)));
+        };
+        [, $admin] = $this->signedIn(self::ADMIN);
+
+        $response = $this->callOperation('GET', self::PATH, headers: $admin)->assertStatus(200);
+
+        $this->assertSame(['code' => 'unavailable', 'message' => 'The payment company took too long to answer. Try again later.'], $this->itemOf($response, $this->plugin)['readRefused']);
+        $this->assertLessThan(LegacySubscriptionComparison::MOST_PAGES, count($this->company->subscriptionPaymentsAsked), 'It stops at the limit, long before the page cap.');
     }
 
     public function test_a_plugin_refused_failing_or_slow_is_answered_with_its_refusal_and_another_as_ever(): void

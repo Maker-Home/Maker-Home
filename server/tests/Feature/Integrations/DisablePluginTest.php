@@ -27,7 +27,7 @@ use Tests\Support\StaticSettings;
 /**
  * The operation disablePlugin (docs/design.md INT-12, INT-15, SEC-25, R213): a plugin is taken out of use,
  * and that is in the audit trail; one that does not fit is always disabled, whatever waits on it, since it
- * is handed to nothing; one that something still depends on is refused, in words that name what; two
+ * is handed to nothing, and so is one whose folder is gone, by its record, which no other operation reads; one that something still depends on is refused, in words that name what; two
  * changes of state go one after the other; it takes no body, and another person's plugin is answered as
  * one that is not there.
  */
@@ -181,6 +181,34 @@ final class DisablePluginTest extends IntegrationsTestCase
         $this->callOperationFromRead('POST', '/api/v1/plugins/'.$emailOnly->id->value.'/disable', null, $as)->assertStatus(200);
         $this->enable($this->placePlugin(['abilities' => ['carriesText']]));
         $this->callOperationFromRead('POST', '/api/v1/plugins/'.$only->id->value.'/disable', null, $as)->assertStatus(200);
+    }
+
+    public function test_a_plugin_that_is_on_whose_folder_is_gone_or_whose_manifest_no_longer_reads_is_disabled_by_its_record(): void
+    {
+        $removed = $this->enable($this->placePlugin());
+        $unreadable = $this->enable($this->placePlugin());
+        $folder = $this->folders->root.'/'.$removed->name();
+        foreach (array_diff(scandir($folder) ?: [], ['.', '..']) as $file) {
+            unlink($folder.'/'.$file);
+        }
+        rmdir($folder);
+        file_put_contents($this->folders->root.'/'.$unreadable->name().'/manifest.json', '{"name": ');
+        [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginView, Permission::SystemPluginSettingView]);
+        $before = DB::table('audit_entries')->where('record_type', 'pluginRecord')->count();
+
+        foreach ([$removed, $unreadable] as $plugin) {
+            $this->permissions->reach($adminId, $plugin->id);
+            $this->assertSame(
+                $this->callOperation('GET', '/api/v1/plugins/'.str_repeat('Z', 22), headers: $as)->getStatusCode(),
+                $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as)->getStatusCode(),
+                'Its read is answered as an id of none, as before.',
+            );
+
+            $off = $this->callOperation('POST', '/api/v1/plugins/'.$plugin->id->value.'/disable', headers: $as);
+            $off->assertStatus(200)->assertExactJson(['id' => $plugin->id->value, 'name' => $plugin->name(), 'capability' => null, 'sections' => [], 'filesMissing' => true]);
+            $this->assertSame('off', DB::table('plugins')->where('public_id', $plugin->id->value)->value('state'));
+        }
+        $this->assertSame($before + 2, DB::table('audit_entries')->where('record_type', 'pluginRecord')->count(), 'Each change is in the audit trail.');
     }
 
     public function test_a_body_and_another_persons_plugin_are_refused(): void

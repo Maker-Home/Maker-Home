@@ -11,6 +11,7 @@ use App\Contracts\Capabilities\ChallengeRequest;
 use App\Contracts\Capabilities\ChallengeVerdict;
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginFactReporter;
+use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\SelfTestOutcome;
 
 /**
@@ -80,5 +81,16 @@ final class FakeChallengePlugin implements ChallengeInterface, PluginFactReporte
     public function facts(): array
     {
         return [new PluginFact('Type', 'A fake challenge in memory')];
+    }
+
+    /**
+     * None: it meets no problem with its settings that it keeps.
+     *
+     * @return list<PluginProblem>
+     */
+    #[\Override]
+    public function problems(): array
+    {
+        return [];
     }
 }

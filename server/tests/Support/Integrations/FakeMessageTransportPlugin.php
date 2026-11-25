@@ -14,6 +14,7 @@ use App\Contracts\Capabilities\PlaceMemberKeeper;
 use App\Contracts\Capabilities\PlaceMemberPage;
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginFactReporter;
+use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
 use App\Contracts\Capabilities\SharedPlacePoster;
@@ -361,5 +362,16 @@ final class FakeMessageTransportPlugin implements MessageTransportInterface, Per
     public function facts(): array
     {
         return [new PluginFact('Type', 'A fake transport in memory')];
+    }
+
+    /**
+     * None: it meets no problem with its settings that it keeps.
+     *
+     * @return list<PluginProblem>
+     */
+    #[\Override]
+    public function problems(): array
+    {
+        return [];
     }
 }

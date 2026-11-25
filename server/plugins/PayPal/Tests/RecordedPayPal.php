@@ -532,6 +532,14 @@ final class RecordedPayPal
     }
 
     /**
+     * PayPal answers searches again, as once an admin turned Transaction search on.
+     */
+    public function allowsSearch(): void
+    {
+        $this->searchRefusal = null;
+    }
+
+    /**
      * The search answers pages of a size of its own, and may give the last record of a page again at the
      * start of the next, as when a record comes in between two pages read.
      *

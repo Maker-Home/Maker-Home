@@ -6,6 +6,7 @@ namespace Tests\Support\Integrations;
 
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginFactReporter;
+use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\StorageEntry;
 use App\Contracts\Capabilities\StorageInterface;
@@ -161,5 +162,16 @@ final class FakeStoragePlugin implements PluginFactReporter, StorageInterface
     public function facts(): array
     {
         return [new PluginFact('Type', 'A fake store in memory')];
+    }
+
+    /**
+     * None: it meets no problem with its settings that it keeps.
+     *
+     * @return list<PluginProblem>
+     */
+    #[\Override]
+    public function problems(): array
+    {
+        return [];
     }
 }

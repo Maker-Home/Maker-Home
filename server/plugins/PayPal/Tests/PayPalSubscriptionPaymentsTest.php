@@ -15,6 +15,7 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Illuminate\Http\Client\Request;
 use PHPUnit\Framework\TestCase;
+use Plugins\PayPal\PayPalApi;
 use Plugins\PayPal\PayPalSettings;
 use Plugins\PayPal\PayPalSubscriptionPayments;
 
@@ -146,6 +147,28 @@ final class PayPalSubscriptionPaymentsTest extends TestCase
         }
         $this->assertCount($before, $paypal->searches(), 'A cursor it did not give asks PayPal nothing.');
         $this->assertSame(['2', '100'], [$paypal->searches()[1]['page'] ?? null, $paypal->searches()[1]['page_size'] ?? null], 'The page asked for is PayPal\'s page, of the size the page asks.');
+    }
+
+    /**
+     * The pages of one reading share one access token until it nears its end.
+     */
+    public function test_the_pages_of_one_reading_share_one_access_token_until_it_nears_its_end(): void
+    {
+        $paypal = $this->harness->paypal;
+        $paypal->transactsFor(self::SUBSCRIPTION, $this->within(1), '25.00', self::PAYER);
+        $plugin = $this->harness->plugin();
+        $before = $paypal->tokensAsked();
+
+        foreach ([1, 2, 3] as $page) {
+            $this->assertInstanceOf(PaymentSubscriptionPaymentPage::class, $plugin->readSubscriptionPayments($this->period()));
+        }
+        $shared = $paypal->tokensAsked() - $before;
+        // The recorded token lasts 32,400 seconds; a minute before that it is no longer used.
+        $this->harness->clock->advance(32_400 - PayPalApi::TOKEN_MARGIN_SECONDS);
+        $plugin->readSubscriptionPayments($this->period());
+
+        $this->assertSame(1, $shared, 'Three pages, one token.');
+        $this->assertSame(2, $paypal->tokensAsked() - $before, 'A token near its end is not used again.');
     }
 
     /**

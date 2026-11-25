@@ -13,6 +13,7 @@ use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginFactReporter;
+use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
@@ -93,6 +94,21 @@ final readonly class ScriptedPlugin implements MessageTransportInterface, Plugin
         }
 
         return [new PluginFact('Signing secret', $secret === null ? 'Not set' : 'Set')];
+    }
+
+    /**
+     * The problems the script gives it; told to answer nonsense, one that names its signing secret.
+     *
+     * @return list<PluginProblem>
+     */
+    #[\Override]
+    public function problems(): array
+    {
+        if ($this->script->before($this->context->name, 'problems')) {
+            return [new PluginProblem('Calls can\'t be proven', 'The signing secret is '.($this->context->settings->text('signingSecret') ?? 'not set').'.')];
+        }
+
+        return array_map(static fn (array $problem): PluginProblem => new PluginProblem($problem[0], $problem[1]), $this->script->problems[$this->context->name] ?? []);
     }
 
     /**

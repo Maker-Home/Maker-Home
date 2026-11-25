@@ -26,7 +26,7 @@ final class PluginAnswers
     {
         $settings = array_diff_key($fields, array_flip(self::OWN));
 
-        return ['etag' => '"rbc9d45fefbd62d7210aa10e01d99c564"', ...array_intersect_key($fields, array_flip(self::OWN)), 'sections' => [self::section('settings', $settings), ...$more]];
+        return ['etag' => '"rbc9d45fefbd62d7210aa10e01d99c564"', ...array_intersect_key($fields, array_flip(self::OWN)), 'sections' => [self::section('settings', $settings), ...$more], 'filesMissing' => false];
     }
 
     /**
@@ -40,18 +40,18 @@ final class PluginAnswers
      */
     public static function without(string $id, string $name, string $capability, array $sections): array
     {
-        return ['id' => $id, 'etag' => '"r3923233f9a23cf562450e49f6138696a"', 'name' => $name, 'capability' => $capability, 'sections' => $sections];
+        return ['id' => $id, 'etag' => '"r3923233f9a23cf562450e49f6138696a"', 'name' => $name, 'capability' => $capability, 'sections' => $sections, 'filesMissing' => false];
     }
 
     /**
      * One section of a type, with the field of its type filled and the others null.
      *
-     * @param  string  $type  `settings`, `facts` or `importRuns`.
+     * @param  string  $type  `problems`, `settings`, `facts` or `importRuns`.
      * @param  array<string, mixed>  $fields  What the field of its type holds.
      * @return array<string, mixed>
      */
     public static function section(string $type, array $fields): array
     {
-        return ['type' => $type, 'settings' => null, 'facts' => null, 'importRuns' => null, $type => $fields];
+        return ['type' => $type, 'problems' => null, 'settings' => null, 'facts' => null, 'importRuns' => null, $type => $fields];
     }
 }

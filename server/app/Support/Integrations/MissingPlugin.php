@@ -8,10 +8,10 @@ use App\Enums\Integrations\PluginState;
 use App\Support\PublicId;
 
 /**
- * A plugin an admin gave a state it is handed in whose folder is not found (docs/design.md INT-12, R220,
- * LOG-5): an update removed the folder, or its manifest no longer reads. It is known only by its record,
- * so it has no manifest and is handed to nothing; the work it was given has stopped, so it is listed by
- * `mh plugins waiting` and is a fault while it holds.
+ * A plugin an admin gave a state it is handed in whose folder is not found (docs/design.md INT-12, INT-15,
+ * R220, LOG-5): an update removed the folder, or its manifest no longer reads. It is known only by its
+ * record, so it has no manifest and is handed to nothing; the work it was given has stopped, so it is
+ * listed by `mh plugins waiting` and is a fault while it holds. Disable is given it, and switches it off.
  */
 final readonly class MissingPlugin
 {
@@ -21,7 +21,7 @@ final readonly class MissingPlugin
     /**
      * @param  string  $name  Its name, as its record keeps it.
      * @param  PublicId  $id  Its record's id.
-     * @param  PluginState  $state  The state an admin gave it, one it is handed in.
+     * @param  PluginState  $state  The state its record holds: one it is handed in, or off once it is disabled.
      * @param  int  $recordId  The row key of its record. Never leaves the server.
      */
     public function __construct(

@@ -11,6 +11,7 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\IncomingWebhooks\IncomingWebhookRow;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Integrations\MissingPlugin;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Tests\Support\Permissions\AnswersEachKey;
@@ -88,7 +89,7 @@ final class IntegrationsPermissions implements AnswersOneKey, PermissionAnswer
     private function reaches(Caller $caller, Permission $permission, object $record): bool
     {
         $id = match (true) {
-            $record instanceof InstalledPlugin => $record->id->value,
+            $record instanceof InstalledPlugin, $record instanceof MissingPlugin => $record->id->value,
             $record instanceof IncomingWebhookRow => $record->publicId->value,
             default => null,
         };

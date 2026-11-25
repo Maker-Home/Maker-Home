@@ -75,6 +75,25 @@ final class ListPluginsTest extends IntegrationsTestCase
         $this->assertGreaterThan(0, strcmp((string) $next->json('items.0.name'), (string) $page->json('items.0.name')));
     }
 
+    public function test_a_plugin_that_is_on_whose_files_are_missing_is_listed_from_its_record_until_it_is_disabled(): void
+    {
+        $plugin = $this->enable($this->placePlugin());
+        $folder = $this->folders->root.'/'.$plugin->name();
+        foreach (array_diff(scandir($folder) ?: [], ['.', '..']) as $file) {
+            unlink($folder.'/'.$file);
+        }
+        rmdir($folder);
+        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginSettingView, Permission::SystemPluginDisable]);
+        $this->permissions->reach($adminId, $plugin->id);
+
+        $listed = collect((array) $this->callOperation('GET', '/api/v1/plugins?limit=200', headers: $as)->assertStatus(200)->json('items'))->firstWhere('id', $plugin->id->value);
+        $this->callOperation('POST', '/api/v1/plugins/'.$plugin->id->value.'/disable', headers: $as)->assertStatus(200);
+        $after = collect((array) $this->callOperation('GET', '/api/v1/plugins?limit=200', headers: $as)->json('items'))->pluck('id')->all();
+
+        $this->assertSame(['name' => $plugin->name(), 'capability' => null, 'sections' => [], 'filesMissing' => true], self::withoutTags(array_intersect_key((array) $listed, array_flip(['name', 'capability', 'sections', 'filesMissing']))));
+        $this->assertNotContains($plugin->id->value, $after, 'Once it is off it has nothing to show.');
+    }
+
     public function test_a_caller_who_may_be_shown_nothing_of_a_plugin_is_listed_none(): void
     {
         $this->enable($this->placePlugin(), PluginState::InUse);

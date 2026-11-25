@@ -26,6 +26,7 @@ use PaypalServerSdkLib\Models\RefundRequest;
 use PaypalServerSdkLib\Models\SetupTokenRequest;
 use PaypalServerSdkLib\PaypalServerSdkClient;
 use PaypalServerSdkLib\PaypalServerSdkClientBuilder;
+use Psr\Clock\ClockInterface;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -89,17 +90,28 @@ final class PayPalApi
     /** A digest of the environment and the credentials the client was made for. */
     private ?string $clientFor = null;
 
+    /** The access token kept for the calls the library does not cover; null before the first. */
+    private ?string $token = null;
+
+    /** A digest of the environment and the credentials the kept token was given for. */
+    private ?string $tokenFor = null;
+
+    /** The moment the kept token stops being used: {@see TOKEN_MARGIN_SECONDS} before PayPal says it runs out. */
+    private ?\DateTimeImmutable $tokenUntil = null;
+
     /**
      * The library's controllers are taken as a callable, a value with a default, so that the registry reads
      * it as nothing the container gives.
      *
      * @param  Factory  $http  Laravel's HTTP client, for the calls the library does not cover.
+     * @param  ClockInterface  $clock  When a kept access token stops being used.
      * @param  ?callable  $library  Takes the place of the library's controllers, in a test: given the name of
      *                              a controller's method and its options, it answers as that method does,
      *                              with the library's answer or its exception. Null in use.
      */
     public function __construct(
         private readonly Factory $http,
+        private readonly ClockInterface $clock,
         ?callable $library = null,
     ) {
         $this->library = $library === null ? null : \Closure::fromCallable($library);
@@ -261,7 +273,7 @@ final class PayPalApi
     /**
      * Read one page of the account's transactions over a time (Transaction Search v1), which the library
      * does not cover: the page is read by Laravel's client, from the environment's own address, with an
-     * access token the caller asked for once for the whole of its read ({@see accessToken()}). Only the
+     * access token kept for the whole of its read ({@see accessToken()}). Only the
      * records that change the account's balance are asked for, with the groups of fields the caller names
      * (their transaction's details alone unless it names more), 500 to a page unless it asks fewer. It
      * only reads.
@@ -453,21 +465,37 @@ final class PayPalApi
 
     /**
      * An access token for a call the library does not cover, asked for with the app's credentials through
-     * the library; a refusal when PayPal gave none, and then nothing else is sent. A caller holds it for
-     * the length of its own work alone, and never logs or keeps it.
+     * the library; a refusal when PayPal gave none, and then nothing else is sent. It is kept in this
+     * object, as the library keeps its own, and used again for as long as this object lives, so a reading
+     * of many pages asks for one, until {@see TOKEN_MARGIN_SECONDS} before PayPal says it runs out, or
+     * until the environment or the credentials change. A caller never logs or keeps it.
      *
      * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
+     * @param  bool  $fresh  Whether a new one is asked for whatever is kept, as after PayPal answered 401 to the one kept.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When its answer is past the size limit.
      */
-    public function accessToken(PayPalSettings $settings): string|Refusal
+    public function accessToken(PayPalSettings $settings, bool $fresh = false): string|Refusal
     {
+        $for = hash('sha256', $settings->environment."\n".$settings->clientId."\n".$settings->clientSecret);
+        $now = $this->clock->now();
+        if (! $fresh && $this->token !== null && $this->tokenFor !== null && hash_equals($this->tokenFor, $for) && $this->tokenUntil !== null && $now < $this->tokenUntil) {
+            return $this->token;
+        }
+        $this->token = null;
         $basic = 'Basic '.base64_encode($settings->clientId.':'.$settings->clientSecret);
         $answer = $this->call($settings, 'the access token', 'requestToken', ['authorization' => $basic]);
         $token = $answer instanceof PayPalAnswer && $answer->succeeded() ? ($answer->body['access_token'] ?? null) : null;
         if (! is_string($token) || preg_match('/^[\x21-\x7E]{10,4000}$/', $token) !== 1) {
             return $answer instanceof Refusal ? $answer : new Refusal(RefusalCode::Unavailable, 'PayPal gave no access token for the app\'s client id and secret, so nothing was sent. Check them on the plugin\'s settings, or try again later.', 'The payment company did not give the plugin an access token.');
+        }
+        $seconds = $answer->body['expires_in'] ?? null;
+        if (is_int($seconds) && $seconds > self::TOKEN_MARGIN_SECONDS) {
+            // One PayPal does not say lasts past the margin is used for this call alone.
+            $this->token = $token;
+            $this->tokenFor = $for;
+            $this->tokenUntil = $now->modify('+'.($seconds - self::TOKEN_MARGIN_SECONDS).' seconds');
         }
 
         return $token;

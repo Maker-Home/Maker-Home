@@ -7,6 +7,7 @@ namespace App\Support\Admin;
 use App\ApiClient\ImportRunsSection;
 use App\ApiClient\Plugin;
 use App\ApiClient\PluginFactLine;
+use App\ApiClient\PluginProblemLine;
 use App\ApiClient\PluginSectionType;
 use App\ApiClient\PluginSettings;
 
@@ -32,6 +33,23 @@ final class PluginPage
         }
 
         return null;
+    }
+
+    /**
+     * The problems with its settings the plugin reports, in order; none where there is no such section.
+     *
+     * @param  Plugin  $plugin  The plugin as the API answered it.
+     * @return list<PluginProblemLine>
+     */
+    public static function problems(Plugin $plugin): array
+    {
+        foreach ($plugin->sections as $section) {
+            if ($section->type === PluginSectionType::Problems && $section->problems !== null) {
+                return $section->problems->problems;
+            }
+        }
+
+        return [];
     }
 
     /**

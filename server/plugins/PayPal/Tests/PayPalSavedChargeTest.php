@@ -32,6 +32,7 @@ use PHPUnit\Framework\TestCase;
 use Plugins\PayPal\PayPalAnswer;
 use Plugins\PayPal\PayPalApi;
 use Plugins\PayPal\PayPalSettings;
+use Tests\Support\Integrations\StoppedClock;
 
 /**
  * A saved card or PayPal account charged with the payer away (docs/design.md section 8.2, PAY-16, R162,
@@ -285,7 +286,7 @@ final class PayPalSavedChargeTest extends TestCase
      */
     public function test_with_the_sandbox_setting_off_every_call_goes_to_paypal_s_live_system(): void
     {
-        $api = new PayPalApi(new Factory);
+        $api = new PayPalApi(new Factory, new StoppedClock(new \DateTimeImmutable('@1800000000')));
         $environment = static fn (?bool $sandbox): string => $api->client(PayPalSettings::read(new PluginSettings(array_filter([...PayPalHarness::settings(), PayPalSettings::SANDBOX_SETTING => $sandbox], static fn (string|bool|null $value): bool => $value !== null))))->getEnvironment();
 
         $this->assertSame([Environment::PRODUCTION, Environment::PRODUCTION, Environment::SANDBOX], [$environment(false), $environment(null), $environment(true)], 'Off, or not set, is the live system, and the library is always told which.');
@@ -296,7 +297,7 @@ final class PayPalSavedChargeTest extends TestCase
      */
     public function test_the_library_s_client_keeps_its_time_limit_inside_the_registry_s_and_tries_nothing_again(): void
     {
-        $api = new PayPalApi(new Factory);
+        $api = new PayPalApi(new Factory, new StoppedClock(new \DateTimeImmutable('@1800000000')));
         $settings = PayPalSettings::read(new PluginSettings(PayPalHarness::settings()));
 
         $client = $api->client($settings);
@@ -316,8 +317,8 @@ final class PayPalSavedChargeTest extends TestCase
     public function test_an_answer_the_library_cannot_read_or_one_past_the_size_limit_is_a_fault_and_never_an_answer(): void
     {
         $settings = PayPalSettings::read(new PluginSettings(PayPalHarness::settings()));
-        $unread = new PayPalApi(new Factory, static fn (string $method, array $options): ApiResponse => throw new JsonMapperException('Required property "id" of class Order is missing.'));
-        $large = new PayPalApi(new Factory, static fn (string $method, array $options): ApiResponse => new ApiResponse(new HttpRequest('GET'), 200, null, [], null, '{"id":"'.str_repeat('A', PayPalApi::MAXIMUM_BYTES).'"}'));
+        $unread = new PayPalApi(new Factory, new StoppedClock(new \DateTimeImmutable('@1800000000')), static fn (string $method, array $options): ApiResponse => throw new JsonMapperException('Required property "id" of class Order is missing.'));
+        $large = new PayPalApi(new Factory, new StoppedClock(new \DateTimeImmutable('@1800000000')), static fn (string $method, array $options): ApiResponse => new ApiResponse(new HttpRequest('GET'), 200, null, [], null, '{"id":"'.str_repeat('A', PayPalApi::MAXIMUM_BYTES).'"}'));
         $faults = [];
 
         foreach ([$unread, $large] as $api) {
@@ -337,7 +338,7 @@ final class PayPalSavedChargeTest extends TestCase
     public function test_a_failure_the_library_raises_with_paypal_s_answer_in_it_is_read_as_that_answer(): void
     {
         $settings = PayPalSettings::read(new PluginSettings(PayPalHarness::settings()));
-        $api = new PayPalApi(new Factory, static fn (string $method, array $options): ApiResponse => throw new ApiException('HTTP Response Not OK', new HttpRequest('GET'), new HttpResponse(404, [], '{"name":"RESOURCE_NOT_FOUND","message":"The specified resource does not exist."}')));
+        $api = new PayPalApi(new Factory, new StoppedClock(new \DateTimeImmutable('@1800000000')), static fn (string $method, array $options): ApiResponse => throw new ApiException('HTTP Response Not OK', new HttpRequest('GET'), new HttpResponse(404, [], '{"name":"RESOURCE_NOT_FOUND","message":"The specified resource does not exist."}')));
 
         $answer = $api->getOrder($settings, 'AB12345CD678901EF');
 

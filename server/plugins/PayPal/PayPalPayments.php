@@ -22,8 +22,11 @@ use App\Contracts\Capabilities\PaymentSettlementReporter;
 use App\Contracts\Capabilities\PaymentSubscriptionPaymentPage;
 use App\Contracts\Capabilities\PaymentSubscriptionPaymentReader;
 use App\Contracts\Capabilities\PluginContext;
+use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginNonsense;
+use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\SelfTestOutcome;
@@ -148,13 +151,22 @@ use Psr\Log\LoggerInterface;
  * No card number, expiry or security code is ever asked for or passed on: the payer types those only in
  * PayPal's own frames and window. No body of a call, no credential, no token and nothing of the payer is ever logged.
  */
-final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface, PaymentSettlementReporter, PaymentSubscriptionPaymentReader, WebhookReceiver
+final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface, PaymentSettlementReporter, PaymentSubscriptionPaymentReader, PluginFactReporter, WebhookReceiver
 {
     /** The most orders begun under one reference, past which none is begun again. */
     public const int MOST_BEGUN = 20;
 
     /** The fewest seconds between two errors about a legacy notification of PayPal's other environment. */
     public const int ENVIRONMENT_ERROR_EVERY_SECONDS = 3_600;
+
+    /** The start of the key in the plugin's store under which a reading PayPal refused until an admin acts is kept. */
+    private const string PROBLEM_KEY = 'problem:';
+
+    /** The reading of the withdrawals, as payouts. */
+    private const string PAYOUTS = 'payouts';
+
+    /** The reading of the subscriptions' payments. */
+    private const string SUBSCRIPTION_PAYMENTS = 'subscriptionPayments';
 
     /** The start of the key in the plugin's store under which a transmission's event is kept. */
     private const string TRANSMISSION_KEY = 'transmission:';
@@ -1439,7 +1451,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
     #[\Override]
     public function readSettlements(PaymentPeriodRequest $request): PaymentSettlementPage|Refusal
     {
-        return $this->reading->settlements($request, $this->settings());
+        return $this->noted(self::PAYOUTS, $this->reading->settlements($request, $this->settings()));
     }
 
     /**
@@ -1451,7 +1463,61 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
     #[\Override]
     public function readSubscriptionPayments(PaymentPeriodRequest $request): PaymentSubscriptionPaymentPage|Refusal
     {
-        return $this->subscriptionPayments->read($request, $this->settings());
+        return $this->noted(self::SUBSCRIPTION_PAYMENTS, $this->subscriptionPayments->read($request, $this->settings()));
+    }
+
+    /**
+     * Nothing to say of itself beyond what its page shows of its settings.
+     *
+     * @return list<PluginFact>
+     */
+    #[\Override]
+    public function facts(): array
+    {
+        return [];
+    }
+
+    /**
+     * The readings PayPal last refused until an admin acts, each with PayPal's words on what to change, as
+     * kept when they were refused.
+     *
+     * @return list<PluginProblem>
+     */
+    #[\Override]
+    public function problems(): array
+    {
+        $problems = [];
+        foreach ([self::PAYOUTS => 'Payouts can\'t be read', self::SUBSCRIPTION_PAYMENTS => 'Subscription payments can\'t be read'] as $reading => $title) {
+            $kept = $this->context->store->get(self::PROBLEM_KEY.$reading);
+            if (is_array($kept) && is_string($kept['detail'] ?? null) && is_int($kept['at'] ?? null)) {
+                $problems[] = new PluginProblem($title, $kept['detail'], new \DateTimeImmutable('@'.$kept['at']));
+            }
+        }
+
+        return $problems;
+    }
+
+    /**
+     * Keep a reading PayPal refused until an admin acts, so the plugin's page says so, and forget it once
+     * the same reading answers; any other refusal changes nothing kept.
+     *
+     * @template T of PaymentSettlementPage|PaymentSubscriptionPaymentPage|Refusal
+     *
+     * @param  string  $reading  Which reading: {@see PAYOUTS} or {@see SUBSCRIPTION_PAYMENTS}.
+     * @param  T  $read  What the reading answered.
+     * @return T The same.
+     */
+    private function noted(string $reading, PaymentSettlementPage|PaymentSubscriptionPaymentPage|Refusal $read): PaymentSettlementPage|PaymentSubscriptionPaymentPage|Refusal
+    {
+        if (! $read instanceof Refusal) {
+            if ($this->context->store->get(self::PROBLEM_KEY.$reading) !== null) {
+                $this->context->store->forget(self::PROBLEM_KEY.$reading);
+            }
+        } elseif ($read->code === RefusalCode::SettingsNeeded) {
+            $this->context->store->put(self::PROBLEM_KEY.$reading, ['detail' => $read->message, 'at' => $this->clock->now()->getTimestamp()]);
+        }
+
+        return $read;
     }
 
     /**

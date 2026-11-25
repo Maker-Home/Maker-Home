@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\BackupDestinationInterface;
 use App\Contracts\Capabilities\BackupObject;
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginFactReporter;
+use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\StoredBackup;
 use App\Support\Api\StandardRefusals;
@@ -114,5 +115,16 @@ final class FakeBackupDestinationPlugin implements BackupDestinationInterface, P
     public function facts(): array
     {
         return [new PluginFact('Type', 'A fake backup destination in memory')];
+    }
+
+    /**
+     * None: it meets no problem with its settings that it keeps.
+     *
+     * @return list<PluginProblem>
+     */
+    #[\Override]
+    public function problems(): array
+    {
+        return [];
     }
 }

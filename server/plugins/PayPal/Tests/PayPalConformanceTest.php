@@ -19,6 +19,7 @@ use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationType;
+use App\Enums\Integrations\PluginOwnAbility;
 use App\Enums\Integrations\WebhookReceiverAbility;
 use App\Support\Integrations\KeptCallCardCheck;
 use App\Support\Integrations\PluginManifest;
@@ -62,7 +63,7 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
 
         $this->assertSame(PayPalPayments::class, $manifest->class);
         $this->assertSame(PayPalHarness::KEPT_HEADERS, $manifest->webhookHeaders, 'A stored call keeps the header that tells a signed notification from a legacy one.');
-        $this->assertSame([...$this->abilities(), WebhookReceiverAbility::AsksBack], $manifest->abilities);
+        $this->assertSame([...$this->abilities(), WebhookReceiverAbility::AsksBack, PluginOwnAbility::ReportsFacts], $manifest->abilities);
         $this->assertSame(PaymentPresentationType::Fields, $manifest->presents);
         $this->assertSame([], $manifest->redirectHosts, 'The plugin sends the payer to no page of PayPal\'s.');
         $this->assertSame('checkout.js', $manifest->checkoutScript);

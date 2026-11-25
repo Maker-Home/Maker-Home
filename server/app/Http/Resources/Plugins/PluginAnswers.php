@@ -13,12 +13,13 @@ use App\Services\Integrations\PluginSettingValues;
 use App\Support\Api\Caller;
 use App\Support\Integrations\IncomingWebhookAddresses;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Integrations\MissingPlugin;
 use App\Support\Refusal;
 
 /**
  * Makes the answer for installed plugins (docs/design.md INT-2, INT-6, INT-9, R575, SEC-6): each plugin's
- * page as one caller may be shown it. The settings section, and the lines the plugin says of itself, are
- * shown to a caller who may view plugins; what the part that owns its capability adds ({@see PluginPageSources})
+ * page as one caller may be shown it. The problems with its settings the plugin reports, first, the
+ * settings section, and the lines the plugin says of itself, are shown to a caller who may view plugins; what the part that owns its capability adds ({@see PluginPageSources})
  * is shown to a caller who holds that part's permission. A plugin of which the caller may be shown no
  * section has no page for that caller, and is left out of a list.
  *
@@ -60,7 +61,14 @@ final readonly class PluginAnswers
         if (! $seesSettings && ! $seesSource) {
             return null;
         }
-        $sections = $seesSettings ? [$this->settingsSection($plugin, $this->faults->recentCounts())] : [];
+        $sections = [];
+        if ($seesSettings) {
+            $problems = $this->registry->ownProblems($plugin);
+            if (! $problems instanceof Refusal && $problems !== []) {
+                $sections[] = PluginSection::ofProblems(new PluginProblems(array_map(PluginProblemLine::of(...), $problems)));
+            }
+            $sections[] = $this->settingsSection($plugin, $this->faults->recentCounts());
+        }
         $facts = $seesSource ? $source->facts($plugin) : [];
         if ($seesSettings) {
             $own = $this->registry->ownFacts($plugin);
@@ -74,7 +82,7 @@ final readonly class PluginAnswers
             $sections[] = $section;
         }
 
-        return new Plugin($plugin->id, $plugin->name(), $plugin->manifest->capability?->listed(), $sections);
+        return new Plugin($plugin->id, $plugin->name(), $plugin->manifest->capability?->listed(), $sections, false);
     }
 
     /**
@@ -82,7 +90,10 @@ final readonly class PluginAnswers
      * list, in the order given. With `$settingsOnly`, only those whose settings the caller may see, as a
      * list filtered by a plugin's state is, since the state is a part of the settings.
      *
-     * @param  list<InstalledPlugin>  $plugins  The plugins.
+     * A plugin whose files are missing is given only to a caller who may see plugins' settings, since its
+     * state is all it has: its id and its recorded name, marked, with no section.
+     *
+     * @param  list<InstalledPlugin|MissingPlugin>  $plugins  The plugins.
      * @param  Caller  $caller  Who is calling.
      * @param  bool  $settingsOnly  Whether a plugin whose settings the caller may not see is left out.
      * @return list<Plugin>
@@ -95,6 +106,13 @@ final readonly class PluginAnswers
         $held = [];
         $answers = [];
         foreach ($plugins as $plugin) {
+            if ($plugin instanceof MissingPlugin) {
+                if ($seesSettings) {
+                    $answers[] = new Plugin($plugin->id, $plugin->name, null, [], true);
+                }
+
+                continue;
+            }
             $source = $this->sources->sourceOf($plugin->manifest->capability);
             $seesSource = false;
             if ($source !== null) {
@@ -110,7 +128,7 @@ final readonly class PluginAnswers
             if ($section !== null) {
                 $sections[] = $section;
             }
-            $answers[] = new Plugin($plugin->id, $plugin->name(), $plugin->manifest->capability?->listed(), $sections);
+            $answers[] = new Plugin($plugin->id, $plugin->name(), $plugin->manifest->capability?->listed(), $sections, false);
         }
 
         return $answers;
@@ -124,7 +142,7 @@ final readonly class PluginAnswers
      */
     public function changed(InstalledPlugin $plugin): Plugin
     {
-        return new Plugin($plugin->id, $plugin->name(), $plugin->manifest->capability?->listed(), [$this->settingsSection($plugin, $this->faults->recentCounts())]);
+        return new Plugin($plugin->id, $plugin->name(), $plugin->manifest->capability?->listed(), [$this->settingsSection($plugin, $this->faults->recentCounts())], false);
     }
 
     /**

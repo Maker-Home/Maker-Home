@@ -17,8 +17,8 @@ use Tests\Support\MemoryLogger;
 /**
  * The operation readPlugin (docs/design.md INT-2, INT-4, INT-6, INT-12, R575, SEC-6, SEC-10, SEC-25):
  * one plugin's page, whose settings section says whether it fits and why not and gives its settings and
- * whether each is set, never a secret; the lines it says of itself, to a caller who may view plugins, and
- * never one that names a secret; a plugin the caller cannot reach is refused as one that does not exist
+ * whether each is set, never a secret; the lines it says of itself and the problems with its settings it
+ * reports, the problems first, to a caller who may view plugins, and never one that names a secret; a plugin the caller cannot reach is refused as one that does not exist
  * is, and one of which the caller may be shown no section is refused naming the permission to see its
  * settings.
  */
@@ -80,6 +80,38 @@ final class ReadPluginTest extends IntegrationsTestCase
         $this->assertStringNotContainsString('leaked-secret-value', (string) $response->getContent());
         $faults = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->get(['type', 'action', 'summary']);
         $this->assertSame([['nonsense', 'messageTransportInterface.facts']], $faults->map(static fn (object $fault): array => [$fault->type, $fault->action])->all());
+        $this->assertStringNotContainsString('leaked-secret-value', (string) json_encode($faults->all()));
+    }
+
+    public function test_a_problem_a_plugin_reports_with_its_settings_is_shown_first_in_its_own_words_and_it_stays_on(): void
+    {
+        $name = $this->placePlugin(['abilities' => ['carriesEmail', 'reportsFacts']]);
+        $plugin = $this->enable($name, PluginState::InUse, ['signingSecret' => 'kept-secret-value']);
+        $this->script->problems[$name] = [['Messages can\'t be sent', 'The company does not let the plugin send. Turn on sending for the account at the company.']];
+        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginSettingView]);
+        $this->permissions->reach($adminId, $plugin->id);
+
+        $response = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
+
+        $response->assertStatus(200)->assertJsonPath('sections.0.type', 'problems')->assertJsonPath('sections.0.settings', null)
+            ->assertJsonPath('sections.0.problems.problems', [['title' => 'Messages can\'t be sent', 'detail' => 'The company does not let the plugin send. Turn on sending for the account at the company.', 'since' => null]])
+            ->assertJsonPath('sections.1.type', 'settings')->assertJsonPath('sections.1.settings.state', 'inUse');
+    }
+
+    public function test_a_problem_that_names_a_secret_is_never_shown_and_is_recorded_as_a_fault_without_it(): void
+    {
+        $name = $this->placePlugin(['abilities' => ['carriesEmail', 'reportsFacts']]);
+        $plugin = $this->enable($name, PluginState::InUse, ['signingSecret' => 'leaked-secret-value']);
+        $this->script->misbehave($name, 'problems', 'nonsense');
+        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginSettingView]);
+        $this->permissions->reach($adminId, $plugin->id);
+
+        $response = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
+
+        $response->assertStatus(200)->assertJsonPath('sections.0.type', 'settings');
+        $this->assertStringNotContainsString('leaked-secret-value', (string) $response->getContent());
+        $faults = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->get(['type', 'action', 'summary']);
+        $this->assertSame([['nonsense', 'messageTransportInterface.problems']], $faults->map(static fn (object $fault): array => [$fault->type, $fault->action])->all());
         $this->assertStringNotContainsString('leaked-secret-value', (string) json_encode($faults->all()));
     }
 

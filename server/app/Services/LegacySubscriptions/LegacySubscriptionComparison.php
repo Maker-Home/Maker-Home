@@ -29,6 +29,7 @@ use App\Services\Integrations\GuardedPaymentPlugin;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\Caller;
+use App\Support\Integrations\IntegrationSettings;
 use App\Support\LegacySubscriptions\LegacySubscriptionSettings;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\Money;
@@ -44,8 +45,8 @@ use App\Support\Refusal;
  * changes no membership, invoice, standing or access.
  *
  * A subscription at the company is what its payments say of it: its last payment's amount, day and payer,
- * how many were read, and its interval, the days between its two newest payments in months, rounded and at
- * least one (none with one payment). It is live while today is no later than its last payment's day plus
+ * how many were read, and its interval, the most common gap between two of its payments in months, rounded and
+ * at least one (none with one payment), so one paused and taken up again keeps its own. It is live while today is no later than its last payment's day plus
  * its interval (the company's, or else the record's here, or else {@see MONTHS_UNKNOWN}) plus the days a
  * payment may be late ({@see LegacySubscriptionSettings::LATE_DAYS}), the rule a late payment is judged by.
  * A record here is as {@see LegacySubscriptionAnswers} gives it, and active while it has not ended.
@@ -56,8 +57,8 @@ use App\Support\Refusal;
  * no member does, so it is given only to a caller who holds `money.heldPayment.view` for every record and
  * sees the name and money of everyone, as a record of nobody yet is answered. Each one left out is counted.
  *
- * A plugin whose read is refused, which fails, or which answers late, is answered with its refusal and
- * nothing else, and the other plugins as ever. Nothing of a payment or a payer is logged.
+ * A plugin whose read is refused, which fails, or which answers late, or whose whole reading runs past the
+ * limit on one call to a plugin, is answered with its refusal and nothing else, and the other plugins as ever. Nothing of a payment or a payer is logged.
  */
 final readonly class LegacySubscriptionComparison
 {
@@ -82,7 +83,7 @@ final readonly class LegacySubscriptionComparison
      * @param  LegacySubscriptionListing  $listing  Whose subscriptions the caller is given.
      * @param  PermissionAnswer  $permissions  Whether the caller may see the payments that matched no member.
      * @param  MembershipDays  $days  Now, today, and the day of a moment.
-     * @param  SettingsReader  $settings  How many days late a payment is late.
+     * @param  SettingsReader  $settings  How many days late a payment is late, and the limit on one call to a plugin.
      */
     public function __construct(
         private PluginRegistry $registry,
@@ -120,7 +121,9 @@ final readonly class LegacySubscriptionComparison
 
     /**
      * Every subscription payment a plugin's company took over the time read, each once by the company's id
-     * for it, the periods read the oldest first and each a page at a time.
+     * for it, the periods read the oldest first and each a page at a time. The whole reading of one plugin
+     * is held to the limit on one call to a plugin, so a company that answers each page slowly, but each
+     * within the limit, does not hold the request until the web server cuts it off.
      *
      * @param  GuardedPaymentPlugin  $handed  The plugin, as the registry hands it.
      * @param  \DateTimeImmutable  $from  The first moment read.
@@ -128,11 +131,15 @@ final readonly class LegacySubscriptionComparison
      * @return array<string, PaymentSubscriptionPayment>|Refusal The payments, by the company's id for each;
      *                                                           the refusal of a page, or one with code
      *                                                           `unavailable` for a period that did not end in
-     *                                                           {@see MOST_PAGES} pages.
+     *                                                           {@see MOST_PAGES} pages, or for a reading that
+     *                                                           has run past the limit on one call to a plugin,
+     *                                                           `pluginCallSeconds`, before its next page.
      */
     private function read(GuardedPaymentPlugin $handed, \DateTimeImmutable $from, \DateTimeImmutable $until): array|Refusal
     {
         $payments = [];
+        $started = $this->days->now();
+        $limit = max(1, $this->settings->integer(IntegrationSettings::CALL_SECONDS));
         for ($period = 0; $period < self::PERIODS; $period++) {
             $start = $from->modify('+'.($period * self::PERIOD_DAYS).' days');
             $end = $period === self::PERIODS - 1 ? $until : $from->modify('+'.(($period + 1) * self::PERIOD_DAYS).' days');
@@ -140,6 +147,10 @@ final readonly class LegacySubscriptionComparison
             for ($pages = 0; ; $pages++) {
                 if ($pages === self::MOST_PAGES) {
                     return new Refusal(RefusalCode::Unavailable, 'The payment company answered more than one comparison reads. Compare by hand.', 'A period ran past '.self::MOST_PAGES.' pages.');
+                }
+                $took = $this->days->now()->getTimestamp() - $started->getTimestamp();
+                if ($took > $limit) {
+                    return new Refusal(RefusalCode::Unavailable, 'The payment company took too long to answer. Try again later.', "The reading ran {$took} seconds, past the limit of {$limit} on one call to a plugin.");
                 }
                 $page = $handed->readSubscriptionPayments(new PaymentPeriodRequest($start, $end, new PaymentPageRequest($cursor, PaymentPageRequest::MAXIMUM_LIMIT)));
                 if ($page instanceof Refusal) {
@@ -263,11 +274,7 @@ final readonly class LegacySubscriptionComparison
             usort($taken, static fn (PaymentSubscriptionPayment $one, PaymentSubscriptionPayment $other): int => [$one->at, $one->paymentReference] <=> [$other->at, $other->paymentReference]);
             $last = $taken[count($taken) - 1];
             $lastDay = $this->days->dayOf($last->at);
-            $interval = null;
-            if (count($taken) > 1) {
-                $between = (int) (new \DateTimeImmutable($this->days->dayOf($taken[count($taken) - 2]->at)))->diff(new \DateTimeImmutable($lastDay))->days;
-                $interval = max(1, (int) round($between / self::DAYS_IN_A_MONTH));
-            }
+            $interval = $this->interval($taken);
             $payer = null;
             foreach (array_reverse($taken) as $payment) {
                 if ($payment->payerAddress !== null) {
@@ -280,6 +287,33 @@ final readonly class LegacySubscriptionComparison
         }
 
         return $company;
+    }
+
+    /**
+     * The interval of a subscription in months: the most common gap between two of its payments one after
+     * the other, each in months, rounded and at least one, so a subscription paused and taken up again
+     * keeps its own; of gaps as common, the newest. None with one payment.
+     *
+     * @param  non-empty-list<PaymentSubscriptionPayment>  $taken  Its payments, the oldest first.
+     */
+    private function interval(array $taken): ?int
+    {
+        $counts = [];
+        $newest = [];
+        for ($index = 1; $index < count($taken); $index++) {
+            $between = (int) (new \DateTimeImmutable($this->days->dayOf($taken[$index - 1]->at)))->diff(new \DateTimeImmutable($this->days->dayOf($taken[$index]->at)))->days;
+            $months = max(1, (int) round($between / self::DAYS_IN_A_MONTH));
+            $counts[$months] = ($counts[$months] ?? 0) + 1;
+            $newest[$months] = $index;
+        }
+        $interval = null;
+        foreach ($counts as $months => $count) {
+            if ($interval === null || [$count, $newest[$months]] > [$counts[$interval], $newest[$interval]]) {
+                $interval = $months;
+            }
+        }
+
+        return $interval;
     }
 
     /**
