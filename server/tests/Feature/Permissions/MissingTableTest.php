@@ -132,6 +132,17 @@ final class MissingTableTest extends MissingTable
      */
     private const array NOT_MEASURED = ['endToolSession' => 'the world held no tool session when missing.tsv was written'];
 
+    /**
+     * The cells of missing.tsv a ruling moves, by row and caller, each with the answer now and the reason: they are
+     * compared with that answer in place of the file's.
+     *
+     * @var array<string, array{0: string, 1: string}>
+     */
+    private const array MOVED_BY_RULING = [
+        "registerForEvent\t-\tbase rel:payer" => ['422:unknownReference', 'registering a family, sections 3 and 4: the payer of the household registers its people, and a body naming the path\'s person is refused as for the person'],
+        "registerForEvent\t-\tbase rel:householdAdult" => ['422:unknownReference', 'registering a family, sections 3 and 4: an adult of the household registers its people, and a body naming the path\'s person is refused as for the person'],
+    ];
+
     /** The operations whose shared record refuses its reader with its own words (the design's section 6). */
     private const array SHARED_RECORD = ['changeSavedView', 'removeSavedView'];
 
@@ -200,6 +211,9 @@ final class MissingTableTest extends MissingTable
                     continue;
                 }
                 foreach (array_diff_assoc($cells, $written[$name] ?? []) + array_diff_assoc($written[$name] ?? [], $cells) as $column => $cell) {
+                    if (($rows[$name][$column] ?? null) === (self::MOVED_BY_RULING[$name.' '.$column][0] ?? false)) {
+                        continue;
+                    }
                     $wrong[] = str_replace("\t", ' | ', $name).' | '.$column.' | '.($rows[$name][$column] ?? '-').' | missing.tsv has '.($written[$name][$column] ?? '-');
                 }
             }

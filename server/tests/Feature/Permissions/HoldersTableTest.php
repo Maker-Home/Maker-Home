@@ -32,7 +32,11 @@ use Tests\Support\Permissions\Holders\HoldersTable;
  * - the six starting roles but the system admin reading one person's referrals (PRM-3, package PO-R1): each
  *   was given `members.personReferral.view` beside `members.referral.view`, so each is now answered, is
  *   shown the five fields of a referral that permission reads, and a board member whose powers are not live
- *   is refused for want of a second factor where it was refused for want of the permission.
+ *   is refused for want of a second factor where it was refused for want of the permission;
+ * - registering a family (the design of registering a family, sections 3 and 4): `events.eventRegistration.mine.create`
+ *   is given through `payer` and `householdAdult` too, so the payer of the path's person's household and another
+ *   adult of it are permitted to register them, and answered as the person and their guardian are
+ *   ({@see self::GIVEN_REGISTERING}).
  *
  * An operation the table never measured that previews another ({@see self::PREVIEWS}) has no row of the table to be
  * compared with: a preview asks what it previews, so each caller is held to the previewed operation's cell as now
@@ -241,8 +245,8 @@ final class HoldersTableTest extends HoldersTable
      * @var array<string, int>
      */
     private const array COUNTS = [
-        'notFound cells' => 3509, 'notFound rows' => 242, 'stay by (a)' => 67, 'stay by (b)' => 6, 'stay by name' => 0, 'stay rows' => 21,
-        'decided cells' => 32, 'decided rows' => 7, 'become 403' => 3404, 'pairs become 403' => 6,
+        'notFound cells' => 3509, 'notFound rows' => 242, 'stay by (a)' => 67, 'stay by (b)' => 8, 'stay by name' => 0, 'stay rows' => 22,
+        'decided cells' => 32, 'decided rows' => 7, 'become 403' => 3402, 'pairs become 403' => 6,
     ];
 
     /**
@@ -252,6 +256,20 @@ final class HoldersTableTest extends HoldersTable
      * @var array<string, string>
      */
     private const array PREVIEWS = ['previewItemAssignment' => 'assignItem'];
+
+    /**
+     * The cells registering a family moves, by asker and caller, with the answer now (the design of registering a
+     * family, sections 3 and 4): `events.eventRegistration.mine.create` is given through `payer` and `householdAdult`,
+     * so these callers pass the permission, and their body, which names the path's person among `attendeeIds`, is
+     * refused by name as the person's own and their guardian's is. Their cells stay `404:notFound` by (b), and
+     * {@see self::COUNTS} counts them so.
+     *
+     * @var array<string, string>
+     */
+    private const array GIVEN_REGISTERING = [
+        'registerForEvent rel:payer' => '422:unknownReference',
+        'registerForEvent rel:householdAdult' => '422:unknownReference',
+    ];
 
     /** @var array<string, int> What the rule did to the table when it was read, counted as {@see self::COUNTS}. */
     private array $counted = [];
@@ -519,6 +537,10 @@ final class HoldersTableTest extends HoldersTable
         }
         if (in_array($cell['asker'], self::PERSON_REFERRAL_FIELDS, true) && in_array($cell['caller'], self::GIVEN_PERSON_REFERRALS, true) && $cell['table'] === '403:permissionMissing' && $cell['now'] === 'shown') {
             return 'PRM-3, package PO-R1: a field of one person\'s referrals is shown with the permission that reads it';
+        }
+        $registering = self::GIVEN_REGISTERING[$cell['asker'].' '.$cell['caller']] ?? null;
+        if ($registering !== null && $cell['table'] === '404:notFound' && $cell['now'] === $registering) {
+            return 'registering a family, sections 3 and 4: the payer and an adult of the household register its people, and a body naming the path\'s person is refused as for the person';
         }
         $named = self::ANSWERED_OTHERWISE_BY_NAME[$cell['asker'].' '.$cell['caller']] ?? null;
         if ($named !== null && $named[0] === $cell['table'] && $named[1] === $cell['now']) {
