@@ -36,7 +36,6 @@ final class Scopes
         'payLink' => ['carriesRoles' => false, 'canReauthenticate' => false, 'reachesOthers' => false, 'issuedForOneRecord' => true, 'area' => null, 'changes' => false],
         'confirmSubscriptionLink' => ['carriesRoles' => false, 'canReauthenticate' => false, 'reachesOthers' => false, 'issuedForOneRecord' => true, 'area' => null, 'changes' => false],
         'subscriptionsLink' => ['carriesRoles' => false, 'canReauthenticate' => false, 'reachesOthers' => false, 'issuedForOneRecord' => true, 'area' => null, 'changes' => false],
-        'stopDonationLink' => ['carriesRoles' => false, 'canReauthenticate' => false, 'reachesOthers' => false, 'issuedForOneRecord' => true, 'area' => null, 'changes' => false],
         'manageRegistrationLink' => ['carriesRoles' => false, 'canReauthenticate' => false, 'reachesOthers' => false, 'issuedForOneRecord' => true, 'area' => null, 'changes' => false],
         'confirmRegistrationAddressLink' => ['carriesRoles' => false, 'canReauthenticate' => false, 'reachesOthers' => false, 'issuedForOneRecord' => true, 'area' => null, 'changes' => false],
         'waitlistEntryLink' => ['carriesRoles' => false, 'canReauthenticate' => false, 'reachesOthers' => false, 'issuedForOneRecord' => true, 'area' => null, 'changes' => false],

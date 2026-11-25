@@ -31,7 +31,8 @@ use Illuminate\Http\Response;
  * member's Store draws its card Donations: each item's name and description and a button for each price
  * with an amount set ("Give $5.00", "Give $5.00 monthly"); where the giver chooses the amount, the
  * amount, how often among the terms the item offers so, and Give. A monthly choice says when it is
- * charged. A visitor types their name and email address once for the page; a person signed in is not
+ * charged, and that it is stopped by signing in, with a separate email to set up a sign-in for a giver who
+ * has none. A visitor types their name and email address once for the page; a person signed in is not
  * asked, and gives as themselves. The page is one form, so every button sends the name and the address
  * typed with it ({@see GiveDonation}). With no such item the page says so in one line and offers nothing.
  *
@@ -55,6 +56,9 @@ final readonly class ShowDonate
 
     /** What a monthly choice says of when it is charged. */
     public const string MONTHLY_LINE = 'Charged on this day each month until you stop it.';
+
+    /** What a recurring choice says of how it is stopped (PAY-18). */
+    public const string STOP_LINE = 'Stop it at any time by signing in. With no sign-in yet, a separate email lets you set one up.';
 
     /** How many items are read: one page, more than are offered. */
     public const int LIST_LIMIT = 50;

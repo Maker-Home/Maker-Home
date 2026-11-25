@@ -485,11 +485,11 @@ These steps are built: a job reads the register's sales daily and keeps each bes
 1. They choose an amount, and whether it is once or repeating.
 2. They pay through the payment company's fields, alone or in the same payment as a class or their dues.
 3. A receipt is emailed, with the wording the treasurer supplied.
-4. A repeating donation is charged on its day by the member system, to the method they saved. They can stop it from the portal, or from a link in any receipt: the link shows the donation, and a press on its page stops it.
+4. A repeating donation is charged on its day by the member system, to the method they saved. They stop it from the portal, signed in. A giver with no sign-in is sent the link to set up their sign-in once, when the first payment is confirmed, and each receipt says that it is stopped by signing in, with the address of the page where it is stopped.
 
 **Ends with:** the donation in the ledger as a donation, counted beside the ones taken at the register (W-103).
-**Goes wrong:** a repeating donation's card fails (they are told once, and it is tried again as a renewal would be, but it never affects their membership or their access); a nonmember gives with no account (the receipt goes to the email they typed, and nothing else is kept beyond what the receipt needs).
-**Needs:** PAY-18, PAY-6, PAY-61, SEC-32.
+**Goes wrong:** a repeating donation's card fails (they are told once, and it is tried again as a renewal would be, but it never affects their membership or their access); a nonmember gives once with no account (the receipt goes to the email they typed, and nothing else is kept beyond what the receipt needs); a nonmember with no account gives a repeating donation (the email they typed becomes their sign-in address and they are sent the link to set up their sign-in; where that address is on file, they are asked to sign in first and give as themselves).
+**Needs:** PAY-18, PAY-6, PAY-61, SVC-8, MEM-4.
 
 ## Waiver
 

@@ -130,7 +130,7 @@ Built: 27 of 28.
 | Direct export to the accounting package, QuickBooks Online first | Next | Hand | PAY-15 | |
 | Discount codes | Launch | WA | PAY-17 | ✓ |
 | A free month of membership | Launch | Asked | PAY-73 | ✓ |
-| Donations taken by the member system: a donate page, buttons there for small set amounts toward a named purpose, such as snacks for the space, and a line at checkout, with receipts; register donations read in | Launch | Asked | PAY-18 | ✓ |
+| Donations taken by the member system: a donate page, buttons there for small set amounts toward a named purpose, such as snacks for the space, and a line at checkout, with receipts; a recurring one is stopped signed in, and a giver with no sign-in is sent the link to set one up; register donations read in | Launch | Asked | PAY-18 | ✓ |
 
 ### Failed payments
 Built: 11 of 12.

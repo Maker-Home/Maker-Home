@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Items;
 
+use App\Contracts\People\AddressOnFile;
+use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Items\ItemTakenBy;
@@ -34,7 +36,10 @@ use Psr\Log\LoggerInterface;
  * stays payable for a setting's seconds. Nothing of a person is made until it is paid
  * ({@see ItemPurchaseType}): a visitor gives a name and an email, kept as a purchase keeps what was typed,
  * and a buyer signed in gives neither. A recurring price saves the card entered, as joining saves it, and
- * makes a recurring item; a price paid once makes one paid line and holds nothing. An item with numbered
+ * makes a recurring item; a price paid once makes one paid line and holds nothing. A visitor who starts a
+ * recurring price with an address on file is asked to sign in first, as joining asks (SVC-2, MEM-4): the
+ * refusal `accountExists`, written as a refused credential against the caller's address. A price paid once
+ * looks up no address. An item with numbered
  * units is not bought so, since its unit would have to be held while the card is entered.
  *
  * An earlier purchase is let go only by who started it: a caller not signed in who proves its secret, or a
@@ -50,6 +55,8 @@ final readonly class ItemPurchases
      * @param  PaymentMethods  $methods  Whether a buyer signed in has a saved method, which they keep.
      * @param  SettingsReader  $settings  How long it stays payable.
      * @param  MembershipDays  $days  The time now.
+     * @param  AddressOnFile  $onFile  Whether the address a visitor typed for a recurring price is on file.
+     * @param  FailureLimit  $failures  Records an address on file as a refused credential.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -59,6 +66,8 @@ final readonly class ItemPurchases
         private PaymentMethods $methods,
         private SettingsReader $settings,
         private MembershipDays $days,
+        private AddressOnFile $onFile,
+        private FailureLimit $failures,
         private LoggerInterface $log,
     ) {}
 
@@ -102,6 +111,7 @@ final readonly class ItemPurchases
      * @return StartedPurchase|Refusal A refusal with code `unknownReference` naming `itemPriceId` for a
      *                                 price that is not this item's or is not offered; `malformed` naming `amount` for an amount
      *                                 left out where the price has none or given where it has one;
+     *                                 `accountExists` for a visitor's recurring price with an address on file;
      *                                 `paymentUnderWay` while a charge for an earlier purchase let go is not
      *                                 settled; `overLimit` past the bounds on open purchases; and what the
      *                                 price quote answers, `currencyRefused` among it.
@@ -122,6 +132,12 @@ final readonly class ItemPurchases
         }
         if ($price->price_amount !== null && $amount !== null) {
             return new Refusal(RefusalCode::Malformed, 'This price has its own amount, so no other amount is given.', 'amount is given only for a price with no amount of its own.', ['amount' => 'Not for this price.']);
+        }
+        if ($buyer === null && $email !== null && $price->term->recurs() !== null && $this->onFile->recordsOf($email) !== []) {
+            $this->failures->recordRefusedCredential($callerAddress);
+            $this->log->info('A recurring purchase was refused: the address is on file', ['itemId' => $item->public_id]);
+
+            return ItemPurchaseType::accountExists();
         }
         try {
             return $this->connections->connection()->transaction(fn (): StartedPurchase|Refusal => $this->opening($item, $price, $amount, $buyer, $name, $email, $callerAddress, $replacing));

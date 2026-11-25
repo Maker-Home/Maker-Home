@@ -100,7 +100,6 @@
         'payLink' => 'a link to pay what is overdue',
         'confirmSubscriptionLink' => 'a link to confirm a mailing list',
         'subscriptionsLink' => 'a link to manage mailing lists',
-        'stopDonationLink' => 'a link to stop a donation',
         default => mb_strtolower($words($scope)),
     };
     // The type of record, in words where its split name does not read well.

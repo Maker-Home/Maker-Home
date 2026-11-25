@@ -10,19 +10,17 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Memberships\MembershipBiller;
-use App\Models\Items\Item;
 use App\Models\Items\ItemPrice;
 use App\Models\Items\RecurringItem;
 use App\Models\Ledger\Invoice;
 use App\Models\Payments\Charge;
 use App\Models\Payments\PaymentMethod;
 use App\Models\People\ContactPoint;
-use App\Models\People\Person;
 use App\Services\Billing\BillingSchedule;
 use App\Services\Items\DonationReceipts;
-use App\Services\Items\DonationStopLinks;
 use App\Services\Items\RecurringItemDues;
 use App\Services\Items\RecurringItemReader;
+use App\Services\Items\RecurringItemStopSentences;
 use App\Services\Payments\PaymentMethods;
 use App\Support\ActedBy;
 use App\Support\Items\ItemPurchaseSettings;
@@ -32,18 +30,16 @@ use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
- * What a review of an item bought with a card entered found (docs/design.md PAY-18, POR-20, SEC-32): a
- * donation's price taken off keeps each donor at what they gave, and a purchase opened at it is refused at
- * payment; an item taken off offer is charged nothing;
- * a receipt states what was paid and none goes for nothing; the stop link keeps nothing outside a request;
- * a buyer with a saved method keeps it; a yearly donation's receipt carries the stop link; a payment reported twice makes one
- * of each; the stop link reaches no other donation of the same donor; and an expired purchase makes nothing.
+ * What a review of an item bought with a card entered found (docs/design.md PAY-18, POR-20): a donation's
+ * price taken off keeps each donor at what they gave, and a purchase opened at it is refused at payment; an
+ * item taken off offer is charged nothing; a receipt states what was paid and none goes for nothing; a buyer
+ * with a saved method keeps it; a yearly donation's receipt says how it is stopped in its own words; a
+ * payment reported twice makes one of each; and an expired purchase makes nothing.
  */
 final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
 {
@@ -141,24 +137,6 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
         $this->assertSame('$12.00', $this->runReceipts()[0]->parameters['amount']);
     }
 
-    public function test_the_stop_link_keeps_no_answer_outside_a_request(): void
-    {
-        $donation = $this->items->donation(once: null, monthly: 600);
-        [$purchaseId, $secret] = $this->bought($donation, $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Monthly)]));
-        $this->payFor($purchaseId, $secret);
-        $holding = $this->stored(RecurringItem::class)->where('item_id', $donation->id)->sole();
-        $this->assertInstanceOf(RecurringItem::class, $holding);
-        $links = $this->app->make(DonationStopLinks::class);
-        $worker = new Request;
-
-        $this->assertTrue($links->standsFor($holding->public_id, $worker));
-        DB::transaction(static function () use ($holding): void {
-            $holding->ending_asked_at = CarbonImmutable::now();
-            $holding->save();
-        });
-        $this->assertFalse($links->standsFor($holding->public_id, $worker), 'A worker, outside a request, keeps no answer.');
-    }
-
     public function test_a_buyer_with_a_saved_method_keeps_it_and_the_purchase_says_no_card_is_saved(): void
     {
         $donation = $this->items->donation(once: null, monthly: 400);
@@ -173,7 +151,7 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
         $this->assertSame(1, $this->stored(RecurringItem::class)->where('holder_person_id', $buyer->id)->count());
     }
 
-    public function test_a_yearly_donation_s_receipt_carries_the_link_in_its_own_term_s_words_and_the_link_stops_it(): void
+    public function test_a_yearly_donation_s_receipt_says_how_it_is_stopped_in_its_own_term_s_words(): void
     {
         $yearly = $this->items->donation(once: 500);
         DB::transaction(static function () use ($yearly): void {
@@ -186,11 +164,7 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
 
         $receipts = $this->runReceipts();
         $this->assertCount(1, $receipts);
-        $stop = $receipts[0]->secrets[DonationReceipts::STOP];
-        $this->assertStringStartsWith(DonationReceipts::STOP_WORDS['yearly'].' '.self::FRONTEND.DonationStopLinks::PATH.'?secret=', $stop);
-        $token = $this->exchanged(rawurldecode(substr($stop, strpos($stop, 'secret=') + 7)));
-        $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$holding->public_id.'/end', headers: $token)->assertStatus(200)->assertJsonPath('state', 'ended');
-        $this->assertFalse($this->app->make(DonationStopLinks::class)->stands($holding->public_id));
+        $this->assertStringStartsWith(DonationReceipts::STOP_WORDS['yearly'].' at '.self::FRONTEND.RecurringItemStopSentences::STORE_PATH.'.', $receipts[0]->parameters[DonationReceipts::STOP]);
     }
 
     public function test_a_payment_reported_twice_makes_one_recurring_item_and_one_saved_card(): void
@@ -211,23 +185,6 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
         $this->assertCount(1, $this->runReceipts());
     }
 
-    public function test_the_stop_link_reaches_no_other_donation_of_the_same_donor(): void
-    {
-        $donor = $this->people->withSignIn();
-        [, $as] = $this->signedIn(person: $donor);
-        $first = $this->giveMonthly($this->items->donation(once: null, monthly: 300), $as);
-        $second = $this->giveMonthly($this->items->donation(once: null, monthly: 700), $as);
-        $receipts = $this->runReceipts();
-        $this->assertCount(2, $receipts);
-        $stop = $receipts[0]->secrets[DonationReceipts::STOP];
-        $token = $this->exchanged(rawurldecode(substr($stop, strpos($stop, 'secret=') + 7)));
-
-        $this->callOperation('GET', '/api/v1/recurringItems/'.$first->public_id, headers: $token)->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/recurringItems/'.$second->public_id, headers: $token)->assertStatus(403);
-        $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$second->public_id.'/end', headers: $token)->assertStatus(403);
-        $this->assertNull($second->fresh()?->ending_asked_at, 'The donor\'s other donation runs on.');
-    }
-
     public function test_an_expired_purchase_leaves_no_person_and_no_recurring_item(): void
     {
         $donation = $this->items->donation(once: null, monthly: 900);
@@ -242,22 +199,5 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
         $this->assertSame(0, $this->stored(ContactPoint::class)->whereRaw('lower(value) = lower(?)', [$body['email']])->count(), 'No person is made.');
         $this->assertSame(0, $this->stored(RecurringItem::class)->where('item_id', $donation->id)->count());
         $this->assertNull($this->purchase($purchaseId)->buyer_person_id);
-    }
-
-    /**
-     * A monthly donation the signed-in donor gives through a purchase, paid.
-     *
-     * @param  Item  $donation  The donation.
-     * @param  array<string, string>  $as  The donor's headers.
-     */
-    private function giveMonthly(Item $donation, array $as): RecurringItem
-    {
-        [$purchaseId, $secret] = $this->bought($donation, ['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Monthly)], $as);
-        $this->payFor($purchaseId, $secret);
-        $holding = $this->stored(RecurringItem::class)->where('item_id', $donation->id)->sole();
-        $this->assertInstanceOf(RecurringItem::class, $holding);
-        $this->assertInstanceOf(Person::class, $this->stored(Person::class)->whereKey($holding->holder_person_id)->first());
-
-        return $holding;
     }
 }

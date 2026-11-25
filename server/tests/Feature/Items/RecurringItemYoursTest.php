@@ -4,18 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Items;
 
-use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Items\ItemPriceTerm;
-use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\Items\RecurringItem;
-use App\Support\Refusal;
 
 /**
  * What a recurring item is to its caller (docs/design.md SVC-8, SEC-10): its read says whether ending it
- * would take them, and ending it takes exactly those it says so of. The holder and the person who pays for
- * it may; an admin who reads it and is neither may not; a donation's stop link may end that donation; the
- * holder's personal token reads it and may not end it; a key that reads it may not. A row of a list
+ * would take them, and ending it takes exactly those it says so of. The holder, signed in or by a personal
+ * token, and the person who pays for it may; an admin who reads it and is neither may not; a key that reads it may not. A row of a list
  * carries none of it.
  */
 final class RecurringItemYoursTest extends RecurringItemsTestCase
@@ -56,20 +52,5 @@ final class RecurringItemYoursTest extends RecurringItemsTestCase
         foreach ($rows as $row) {
             $this->assertArrayNotHasKey('yours', (array) $row, 'A row of a list carries no yours.');
         }
-    }
-
-    public function test_a_stop_link_may_end_its_donation(): void
-    {
-        $giver = $this->member();
-        $donation = $this->holdings->brought($giver, $this->items->term($this->items->donation(once: null, monthly: 700), ItemPriceTerm::Monthly), null);
-        $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::StopDonation, $donation->public_id);
-        $this->assertIsString($secret, $secret instanceof Refusal ? $secret->code->value : '');
-        $exchanged = $this->callOperation('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201);
-        $link = ['Authorization' => 'Bearer '.$exchanged->json('token')];
-        $path = '/api/v1/recurringItems/'.$donation->public_id;
-
-        $this->callOperation('GET', $path, headers: $link)->assertStatus(200)->assertJsonPath('yours.mayEnd', true);
-        $this->callOperationFromRead('POST', $path.'/end', null, $link)->assertStatus(200);
-        $this->assertNotNull($this->stored(RecurringItem::class)->whereKey($donation->id)->sole()->ending_asked_at);
     }
 }

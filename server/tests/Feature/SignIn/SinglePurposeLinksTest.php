@@ -534,7 +534,7 @@ final class SinglePurposeLinksTest extends SignInTestCase
         $person = $this->people->person();
         $before = DB::table('single_purpose_links')->count();
 
-        $this->assertSame('unavailable', $this->refusalCode($links->issue(SinglePurposeLinkType::StopDonation, $person->public_id)), 'No part finds donations yet.');
+        $this->assertSame('unavailable', $this->refusalCode($links->issue(SinglePurposeLinkType::WaitlistEntry, $person->public_id)), 'No part finds places on a waitlist here.');
         $this->assertSame('notFound', $this->refusalCode($links->issue(SinglePurposeLinkType::PayOverdue, $this->app->make(PublicIdGenerator::class)->next()->value)));
         $this->assertSame('notFound', $this->refusalCode($links->issue(SinglePurposeLinkType::PayOverdue, 'not an id')));
         $this->standing = false;

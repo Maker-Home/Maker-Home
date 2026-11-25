@@ -105,9 +105,6 @@ enum TokenScope: string
     /** A link that manages the mailing list subscriptions of one address. */
     case SubscriptionsLink = 'subscriptionsLink';
 
-    /** A link that stops one recurring donation. */
-    case StopDonationLink = 'stopDonationLink';
-
     /** A link that reads and cancels one registration for an event, from its confirmation (EVT-4). */
     case ManageRegistrationLink = 'manageRegistrationLink';
 
@@ -168,7 +165,6 @@ enum TokenScope: string
             self::PayLink,
             self::ConfirmSubscriptionLink,
             self::SubscriptionsLink,
-            self::StopDonationLink,
             self::ManageRegistrationLink,
             self::ConfirmRegistrationAddressLink,
             self::WaitlistEntryLink,
@@ -207,7 +203,6 @@ enum TokenScope: string
             self::PayLink,
             self::ConfirmSubscriptionLink,
             self::SubscriptionsLink,
-            self::StopDonationLink,
             self::ManageRegistrationLink,
             self::ConfirmRegistrationAddressLink,
             self::WaitlistEntryLink,
@@ -249,7 +244,6 @@ enum TokenScope: string
             self::PayLink,
             self::ConfirmSubscriptionLink,
             self::SubscriptionsLink,
-            self::StopDonationLink,
             self::ManageRegistrationLink,
             self::ConfirmRegistrationAddressLink,
             self::WaitlistEntryLink,
@@ -296,7 +290,6 @@ enum TokenScope: string
             self::PayLink,
             self::ConfirmSubscriptionLink,
             self::SubscriptionsLink,
-            self::StopDonationLink,
             self::ManageRegistrationLink,
             self::ConfirmRegistrationAddressLink,
             self::WaitlistEntryLink,
@@ -335,7 +328,6 @@ enum TokenScope: string
             self::PayLink,
             self::ConfirmSubscriptionLink,
             self::SubscriptionsLink,
-            self::StopDonationLink,
             self::ManageRegistrationLink,
             self::ConfirmRegistrationAddressLink,
             self::WaitlistEntryLink,
@@ -374,7 +366,6 @@ enum TokenScope: string
             self::PayLink,
             self::ConfirmSubscriptionLink,
             self::SubscriptionsLink,
-            self::StopDonationLink,
             self::ManageRegistrationLink,
             self::ConfirmRegistrationAddressLink,
             self::WaitlistEntryLink,
@@ -413,7 +404,6 @@ enum TokenScope: string
             self::PayLink,
             self::ConfirmSubscriptionLink,
             self::SubscriptionsLink,
-            self::StopDonationLink,
             self::ManageRegistrationLink,
             self::ConfirmRegistrationAddressLink,
             self::WaitlistEntryLink,

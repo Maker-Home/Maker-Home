@@ -103,13 +103,14 @@ Route::delete('/items/{itemId}/pictures/{itemPictureId}', [RemoveItemPicture::cl
 // Buying an item anyone may take, with a card entered (POR-20, PAY-18). Public: a visitor with no record
 // calls it, and a person signed in buys as themselves. An item not offered is refused as its read refuses it,
 // and any other item not bought so is answered as one that does not exist; the email typed is counted by the operation, under the count every mail to a typed address
-// shares (SEC-14).
+// shares (SEC-14). A visitor's recurring price with an address on file is refused accountExists, as joining refuses one
+// (MEM-4), written as a refused credential and counted as a failure of the class.
 Route::post('/items/{itemId}/purchases', [StartItemPurchase::class, '__invoke'])->middleware([
     CheckPermission::public(), AlsoAsks::using('members.item.edit'),
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::PermissionMissing, RefusalCode::UnknownReference, RefusalCode::PaymentUnderWay, RefusalCode::OverLimit, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
+    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::PermissionMissing, RefusalCode::UnknownReference, RefusalCode::AccountExists, RefusalCode::PaymentUnderWay, RefusalCode::OverLimit, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
     KeepIdempotency::class,
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),

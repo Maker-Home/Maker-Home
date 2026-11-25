@@ -133,7 +133,7 @@ final class PayLinkTest extends CheckoutTestCase
 
     public function test_a_link_of_another_type_and_a_landing_with_no_secret_lead_to_the_same_page(): void
     {
-        $this->api->answer('POST', '/api/v1/linkSessions', 201, $this->exchanged('stopDonation'));
+        $this->api->answer('POST', '/api/v1/linkSessions', 201, $this->exchanged('manageRegistration'));
 
         $this->get('/pay?link='.self::LINK_SECRET)->assertRedirect('/pay/notWorking');
         $this->get('/pay')->assertRedirect('/pay/notWorking');

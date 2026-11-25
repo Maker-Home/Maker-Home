@@ -66,7 +66,6 @@ final class InPlaceDeclaredTest extends TestCase
         'resources/views/public/join/purchase.blade.php' => ['joinPayForm', 'joinFinishForm'],
         'resources/views/public/donate/show.blade.php' => ['donateForm'],
         'resources/views/public/donate/purchase.blade.php' => ['donationPayForm'],
-        'resources/views/public/donate/stop.blade.php' => ['stopDonationConfirm'],
         'resources/views/public/links/pay.blade.php' => ['payLinkForm'],
         'resources/views/public/events/memberSide.blade.php' => ['eventRegisterForm', 'eventCancel'],
         'resources/views/public/events/nonmemberSide.blade.php' => ['eventPurchaseForm', 'eventPurchasePay', 'eventPurchaseFinish'],

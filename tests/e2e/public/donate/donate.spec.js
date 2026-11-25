@@ -25,7 +25,7 @@ test('a visitor gives monthly from Donate and is thanked', async ({ page, reques
     await page.getByLabel('Your name').fill('Sample Giver');
     await page.getByLabel('Email address').fill(email);
     const entry = page.getByTestId('donateEntry').filter({ has: page.getByRole('button', { name: 'Give $13.37 monthly' }) }).first();
-    await expect(entry.getByTestId('donateMonthly')).toHaveText('Charged on this day each month until you stop it.');
+    await expect(entry.getByTestId('donateMonthly')).toHaveText('Charged on this day each month until you stop it. Stop it at any time by signing in. With no sign-in yet, a separate email lets you set one up.');
     await entry.getByRole('button', { name: 'Give $13.37 monthly' }).click();
 
     await expect(page).toHaveURL(/\/checkout\/[A-Za-z0-9]{22,64}$/);

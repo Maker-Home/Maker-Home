@@ -35,7 +35,8 @@ use App\Support\Refusal;
  * plugin's checkout page and no card data reaches this server. Nothing of a person is made until the
  * payment succeeds. A recurring price saves the card entered, as joining saves it, and makes a recurring
  * item when paid; a price paid once makes one paid line and holds nothing. A donation's receipt follows its
- * payment, and a monthly one's carries the link that stops it.
+ * payment. A visitor who buys at a recurring price is sent the link to set up their sign-in once it is
+ * paid, so they stop it signed in (SVC-2).
  *
  * A caller nobody signed in types a name and an email; a caller signed in types neither and buys as
  * themselves. The item is judged first, as its read judges it: a caller who may not manage items is refused
@@ -43,9 +44,11 @@ use App\Support\Refusal;
  * offered that not everyone may take, or that hands out numbered units, and to a caller who manages items
  * one not offered, is answered as an item that does not exist, so nothing of an item for members is told
  * to a visitor. A price
- * that is not the item's, or is not offered, is refused `unknownReference`. The answer and its time are the same whatever
- * is on file: no address typed is looked up. The email typed is counted under the one count every message
- * to a typed address shares.
+ * that is not the item's, or is not offered, is refused `unknownReference`. For a price paid once, the answer and its
+ * time are the same whatever is on file: no address typed is looked up. A visitor's recurring price with an
+ * address on file is refused `accountExists` and written as a refused credential, as joining refuses one
+ * (MEM-4, its exception to SEC-16). The email typed is counted under the one count every message to a typed
+ * address shares.
  *
  * Opening a purchase cancels no other by itself, so a stranger who types an address stops no purchase of
  * its owner (SEC-13). A caller not signed in who goes back sends `replacementFor`, the id and the secret of
@@ -92,7 +95,8 @@ final readonly class StartItemPurchase
      *                                 out, an amount left out or given against the price, or an earlier
      *                                 purchase of another item; `paymentUnderWay` while an earlier
      *                                 purchase's charge is not settled; `overLimit` past the count of the
-     *                                 email typed or the open purchases; and
+     *                                 email typed or the open purchases; `accountExists` for a visitor's
+     *                                 recurring price with an address on file; and
      *                                 `priceUnavailable` and `currencyRefused` as the price quote answers.
      */
     public function __invoke(StartItemPurchaseRequest $request, Item $itemId): PurchaseStarted|Refusal

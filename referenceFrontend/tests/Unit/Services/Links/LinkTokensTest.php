@@ -50,7 +50,7 @@ final class LinkTokensTest extends TestCase
         $this->tokens->keep(self::exchanged('caseOne'));
 
         $this->assertSame('tokenOfcaseOne', $this->tokens->tokenFor('caseOne', 'payOverdue', self::NOW));
-        $this->assertNull($this->tokens->tokenFor('caseOne', 'stopDonation', self::NOW), 'Another type is not given it.');
+        $this->assertNull($this->tokens->tokenFor('caseOne', 'manageRegistration', self::NOW), 'Another type is not given it.');
         $this->assertNull($this->tokens->tokenFor('caseTwo', 'payOverdue', self::NOW));
         $this->assertNull($this->tokens->tokenFor('caseOne', 'payOverdue', self::NOW + 600), 'An ended token is not given.');
     }

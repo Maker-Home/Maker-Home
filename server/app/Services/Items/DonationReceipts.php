@@ -29,13 +29,15 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Psr\Log\LoggerInterface;
 
 /**
- * The receipt of a donation (docs/design.md PAY-18, MSG-2, SEC-14, SEC-32): `donation.received`, sent to the
- * payer for each line of a donation paid in full, whether it was given with a saved method, through a
- * purchase where a card was entered, as a line added to another purchase, or as a month of a monthly
- * donation. Its starting words give the organization's name, the amount, what it went toward, the day, and
- * that nothing was given in return; the treasurer replaces them on the notifications page. A recurring
- * donation's receipt, monthly or yearly, carries the link that stops it, made in the worker, so its secret is never in the
- * queue, and carried at the end of a wording that leaves it out. It is the donation's one notice: no notice
+ * The receipt of a donation (docs/design.md PAY-18, MSG-2, SEC-14): `donation.received`, sent to the payer
+ * for each line of a donation paid in full, whether it was given with a saved method, through a purchase
+ * where a card was entered, as a line added to another purchase, or as a month of a monthly donation. Its
+ * starting words give the organization's name, the amount, what it went toward, the day, and that nothing
+ * was given in return; the treasurer replaces them on the notifications page. A recurring donation's
+ * receipt, monthly or yearly, while it runs, says that it can be stopped at any time by signing in, at the
+ * address of the portal's Store, where recurring items are stopped; where the payer has not set up their
+ * sign-in yet, it says that a separate email lets them set it up. That sentence is carried at the end of a
+ * wording that leaves it out, and it holds no link that signs anybody in. It is the donation's one notice: no notice
  * of an item taken goes with it. It may not be switched off, since it is about the person's own money
  * (NTF-3), and the notifier sends nothing twice for one line. Nothing a person typed goes to an address
  * nobody confirmed: a visitor's name gives way to a neutral word there.
@@ -45,13 +47,13 @@ final readonly class DonationReceipts
     /** A donation received. */
     public const string RECEIVED = 'donation.received';
 
-    /** The name of the secret value that holds the sentence with the link that stops a recurring donation. */
+    /** The name of the value that holds the sentence saying how a recurring donation is stopped. */
     public const string STOP = 'stop';
 
-    /** The words before the link that stops a recurring donation, by its term. */
+    /** The words saying how a recurring donation is stopped, before the Store's address, by its term. */
     public const array STOP_WORDS = [
-        'monthly' => 'To stop your monthly donation, open this link:',
-        'yearly' => 'To stop your yearly donation, open this link:',
+        'monthly' => 'You can stop your monthly donation at any time by signing in',
+        'yearly' => 'You can stop your yearly donation at any time by signing in',
     ];
 
     /** The made-up values a preview and a test send are filled with. */
@@ -61,14 +63,14 @@ final readonly class DonationReceipts
         'amount' => '$25.00',
         'item' => 'Snacks for the space',
         'day' => 'the day it was given',
-        self::STOP => self::STOP_WORDS['monthly'].' https://members.example.org'.DonationStopLinks::PATH.'?secret=sample',
+        self::STOP => self::STOP_WORDS['monthly'].' at https://members.example.org'.RecurringItemStopSentences::STORE_PATH.'.',
     ];
 
     /**
      * @param  Notifier  $notifier  Sends it.
      * @param  LedgerReader  $ledger  What the line came to.
      * @param  RecurringItemReader  $reader  The recurring item a recurring donation's line is for.
-     * @param  DonationStopLinks  $links  Makes the link that stops it.
+     * @param  RecurringItemStopSentences  $stopping  The sentence that says how it is stopped.
      * @param  SettingsReader  $settings  The organization's name.
      * @param  MembershipDays  $days  Today, the day a gift is paid.
      * @param  Dispatcher  $jobs  Pushes the job that sends it.
@@ -78,7 +80,7 @@ final readonly class DonationReceipts
         private Notifier $notifier,
         private LedgerReader $ledger,
         private RecurringItemReader $reader,
-        private DonationStopLinks $links,
+        private RecurringItemStopSentences $stopping,
         private SettingsReader $settings,
         private MembershipDays $days,
         private Dispatcher $jobs,
@@ -106,7 +108,6 @@ final readonly class DonationReceipts
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: self::SAMPLES,
-            secretParameters: [self::STOP],
             typedParameters: ['name' => 'there'],
             alwaysCarried: [self::STOP],
         )];
@@ -155,33 +156,26 @@ final readonly class DonationReceipts
             'item' => $line->words,
             'day' => $day,
         ];
-        $this->notifier->send(self::RECEIVED, new NotificationTarget(Recipient::person($payer), $parameters, [self::STOP => $this->stopSentence($line)]), self::RECEIVED.'.'.$lineId);
+        $parameters[self::STOP] = $this->stopSentence($line, $payer);
+        $this->notifier->send(self::RECEIVED, new NotificationTarget(Recipient::person($payer), $parameters), self::RECEIVED.'.'.$lineId);
 
         return true;
     }
 
     /**
-     * The sentence with the link that stops the recurring donation a line is for, monthly or yearly, in the
-     * words of its own term; empty for a gift given once, a donation that no longer runs, or where no link
-     * can be made.
+     * The sentence that says how the recurring donation a line is for, monthly or yearly, is stopped, in the
+     * words of its own term ({@see RecurringItemStopSentences}); empty for a gift given once, or a donation
+     * that no longer runs.
      *
      * @param  InvoiceLine  $line  The line.
+     * @param  Person  $payer  Who paid it, whom the receipt goes to.
      */
-    private function stopSentence(InvoiceLine $line): string
+    private function stopSentence(InvoiceLine $line, Person $payer): string
     {
         $holding = $this->reader->find($line->for_record);
         $price = $holding === null ? null : ItemPrice::query()->whereKey($holding->item_price_id)->first();
         $words = $price === null ? null : (self::STOP_WORDS[$price->term->value] ?? null);
-        if ($holding === null || $words === null || ! $this->links->stands($holding->public_id)) {
-            return '';
-        }
-        $link = $this->links->link($holding);
-        if ($link === null) {
-            $this->log->warning('A recurring donation\'s receipt carries no link to stop it: no frontend address is set for it to open', ['lineId' => $line->public_id]);
 
-            return '';
-        }
-
-        return $words.' '.$link;
+        return $holding === null || $words === null ? '' : $this->stopping->sentence($holding, $payer, $words);
     }
 }

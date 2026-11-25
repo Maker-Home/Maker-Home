@@ -125,7 +125,8 @@ final class DonateTest extends CheckoutTestCase
 
         $this->assertSame(['true'], [$this->api->callsTo('GET', '/api/v1/items')[0]['query']['donation'] ?? null]);
         $this->assertInOrder($html, ['Your name', 'name="name"', 'Email address', 'name="email"', 'Space fund', 'Keeps the lights on.',
-            '>Give $5.00</button>', '>Give $5.00 monthly</button>', 'Charged on this day each month until you stop it.']);
+            '>Give $5.00</button>', '>Give $5.00 monthly</button>', 'Charged on this day each month until you stop it.',
+            'Stop it at any time by signing in. With no sign-in yet, a separate email lets you set one up.']);
         $this->assertStringContainsString('value="'.A::id('fund').':'.A::id('fundOnce').'"', $html);
         $this->assertStringContainsString('value="'.A::id('fund').':'.A::id('fundMonthly').'"', $html);
         $this->assertSame(1, substr_count($html, 'name="email"'), 'The address is asked once for the page.');
@@ -202,6 +203,14 @@ final class DonateTest extends CheckoutTestCase
         $this->assertSame(2, substr_count($html, 'name="chosenPrice['.A::id('fund').']"'));
         $this->assertStringContainsString('value="'.A::id('fundOnce').'"', $html);
         $this->assertStringContainsString('value="'.A::id('fundMonthly').'"', $html);
+    }
+
+    public function test_no_link_stops_a_donation_and_its_old_address_is_not_found(): void
+    {
+        $this->get('/donate/stop?secret=aSecretOfALinkThatNoLongerExists0123456789')->assertNotFound();
+        $this->get('/donate/stop/'.A::id('holding'))->assertNotFound();
+
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/linkSessions'), 'Nothing is exchanged.');
     }
 
     public function test_where_the_giver_chooses_with_one_term_the_page_draws_no_choice_and_says_nothing_of_a_month(): void

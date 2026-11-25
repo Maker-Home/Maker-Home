@@ -105,7 +105,7 @@
                                 </div>
                             @endif
                             @if (ShowDonate::offersMonthly($entry))
-                                <p class="form-hint mt-2 mb-0" data-testid="donateMonthly">{{ ShowDonate::MONTHLY_LINE }}</p>
+                                <p class="form-hint mt-2 mb-0" data-testid="donateMonthly">{{ ShowDonate::MONTHLY_LINE }} {{ ShowDonate::STOP_LINE }}</p>
                             @endif
                         </li>
                     @endforeach

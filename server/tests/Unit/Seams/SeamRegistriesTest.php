@@ -148,16 +148,16 @@ final class SeamRegistriesTest extends TestCase
     public function test_a_link_works_only_for_a_record_its_types_owner_says_still_stands(): void
     {
         $types = new SinglePurposeLinkTypes;
-        $this->assertFalse($types->isOwned(SinglePurposeLinkType::StopDonation));
-        $this->assertFalse($types->stands(SinglePurposeLinkType::StopDonation, 'sampleDonation'), 'A type nobody owns works for no record.');
+        $this->assertFalse($types->isOwned(SinglePurposeLinkType::WaitlistEntry));
+        $this->assertFalse($types->stands(SinglePurposeLinkType::WaitlistEntry, 'sampleEntry'), 'A type nobody owns works for no record.');
 
-        $types->own(SinglePurposeLinkType::StopDonation, static fn (string $recordId): bool => $recordId === 'sampleDonation');
+        $types->own(SinglePurposeLinkType::WaitlistEntry, static fn (string $recordId): bool => $recordId === 'sampleEntry');
 
-        $this->assertTrue($types->isOwned(SinglePurposeLinkType::StopDonation));
-        $this->assertTrue($types->stands(SinglePurposeLinkType::StopDonation, 'sampleDonation'));
-        $this->assertFalse($types->stands(SinglePurposeLinkType::StopDonation, 'anotherDonation'));
-        $this->assertFalse($types->stands(SinglePurposeLinkType::PayOverdue, 'sampleDonation'));
+        $this->assertTrue($types->isOwned(SinglePurposeLinkType::WaitlistEntry));
+        $this->assertTrue($types->stands(SinglePurposeLinkType::WaitlistEntry, 'sampleEntry'));
+        $this->assertFalse($types->stands(SinglePurposeLinkType::WaitlistEntry, 'anotherEntry'));
+        $this->assertFalse($types->stands(SinglePurposeLinkType::PayOverdue, 'sampleEntry'));
         $this->expectException(\LogicException::class);
-        $types->own(SinglePurposeLinkType::StopDonation, static fn (string $recordId): bool => true);
+        $types->own(SinglePurposeLinkType::WaitlistEntry, static fn (string $recordId): bool => true);
     }
 }

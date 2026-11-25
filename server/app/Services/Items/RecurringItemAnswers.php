@@ -37,7 +37,7 @@ final readonly class RecurringItemAnswers
      *
      * @var list<TokenScope>
      */
-    public const array ENDING_SCOPES = [TokenScope::Everything, TokenScope::StopDonationLink];
+    public const array ENDING_SCOPES = [TokenScope::Everything];
 
     /**
      * The scopes renewing a holding takes, which its operation declares (`renewRecurringItem`).

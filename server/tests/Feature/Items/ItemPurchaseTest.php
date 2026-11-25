@@ -19,23 +19,21 @@ use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Services\Items\DonationReceipts;
-use App\Services\Items\DonationStopLinks;
 use App\Services\Items\RecurringItemReader;
+use App\Services\Items\RecurringItemStopSentences;
 use App\Services\Payments\PaymentMethods;
 use App\Support\RateLimits\RateLimitSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\RateLimits\GuessesCountedOnce;
-use Tests\Support\TableText;
 
 /**
- * An item bought with a card entered (docs/design.md POR-20, PAY-18, PAY-24, SEC-14, SEC-32): a visitor's
- * purchase of an item anyone may take, paid once and monthly, to its end; an item not open to anyone
- * answered as not found; what a caller may send, the repeat, and the limit on the address typed; the
- * receipt of a donation; an earlier purchase named that does not exist, written as a refused credential
- * and counted once, as a failure of the class; and the link in a monthly donation's receipt that reads and stops that one
- * donation and nothing else, and works no more once it has ended.
+ * An item bought with a card entered (docs/design.md POR-20, PAY-18, PAY-24, SEC-14): a visitor's purchase
+ * of an item anyone may take, paid once and monthly, to its end; an item not open to anyone answered as not
+ * found; what a caller may send, the repeat, and the limit on the address typed; the receipt of a donation;
+ * and an earlier purchase named that does not exist, written as a refused credential and counted once, as a
+ * failure of the class. What a recurring donor is sent to sign in is {@see RecurringDonorSignInTest}'s.
  */
 final class ItemPurchaseTest extends ItemPurchasesTestCase
 {
@@ -74,7 +72,7 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         $this->assertCount(1, $receipts);
         $this->assertSame($person->id, $receipts[0]->recipient->person?->id);
         $this->assertSame('$15.00', $receipts[0]->parameters['amount']);
-        $this->assertSame('', $receipts[0]->secrets[DonationReceipts::STOP], 'A gift given once carries no link to stop it.');
+        $this->assertSame('', $receipts[0]->parameters[DonationReceipts::STOP], 'A gift given once says nothing of stopping it.');
         $this->assertSame([], $this->runReceipts(), 'One receipt for one gift.');
     }
 
@@ -102,7 +100,7 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         $this->assertSame([], $this->runReceipts(), 'An item that is no donation sends no receipt of a donation.');
     }
 
-    public function test_a_visitor_gives_monthly_and_one_person_one_recurring_item_and_one_saved_card_are_made_and_the_link_stops_it(): void
+    public function test_a_visitor_gives_monthly_and_one_person_one_recurring_item_and_one_saved_card_are_made_and_signed_in_they_stop_it(): void
     {
         $donation = $this->items->donation(once: 500, monthly: null);
         $body = $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Monthly), 'amount' => 2500]);
@@ -133,22 +131,16 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
 
         $receipts = $this->runReceipts();
         $this->assertCount(1, $receipts, 'A donation sends its receipt alone.');
-        $stop = $receipts[0]->secrets[DonationReceipts::STOP];
-        $this->assertStringStartsWith(DonationReceipts::STOP_WORDS['monthly'].' '.self::FRONTEND.DonationStopLinks::PATH.'?secret=', $stop);
-        $this->assertFalse(TableText::anyHolds(['jobs'], $stop), 'The link is made in the worker, and its secret is never on the queue.');
+        $this->assertStringStartsWith(DonationReceipts::STOP_WORDS['monthly'], $receipts[0]->parameters[DonationReceipts::STOP]);
 
-        $token = $this->exchanged(rawurldecode(substr($stop, strpos($stop, 'secret=') + 7)));
-        $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $token)->assertStatus(200)
-            ->assertHeader('Cache-Control', 'no-store')->assertJsonPath('amount.amount', 2500)->assertJsonPath('state', 'active');
+        [, $as] = $this->signedIn(person: $person);
+        $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $as)->assertStatus(200)
+            ->assertHeader('Cache-Control', 'no-store')->assertJsonPath('amount.amount', 2500)->assertJsonPath('state', 'active')->assertJsonPath('yours.mayEnd', true);
         $other = $this->otherDonation();
-        $this->callOperation('GET', '/api/v1/recurringItems/'.$other->public_id, headers: $token)->assertStatus(403);
-        $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$other->public_id.'/end', headers: $token)->assertStatus(403);
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/recurringItems', headers: $token)->assertStatus(403);
-        $this->assertNull($other->fresh()?->ending_asked_at, 'The link stops no other donation.');
+        $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$other->public_id.'/end', headers: $as)->assertStatus(403);
+        $this->assertNull($other->fresh()?->ending_asked_at, 'The giver stops no other donation.');
 
-        $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$holding->public_id.'/end', headers: $token)->assertStatus(200)->assertJsonPath('state', 'ended');
-        $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $token)->assertStatus(401);
-        $this->assertFalse($this->app->make(DonationStopLinks::class)->stands($holding->public_id), 'The link dies when the donation ends.');
+        $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$holding->public_id.'/end', headers: $as)->assertStatus(200)->assertJsonPath('state', 'ended');
     }
 
     public function test_a_buyer_signed_in_buys_as_themselves_and_sends_neither_a_name_nor_an_email(): void
@@ -180,7 +172,7 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         $receipts = $this->runReceipts();
         $this->assertCount(1, $receipts, 'A donation sends its receipt and no notice of an item taken.');
         $this->assertSame('$18.00', $receipts[0]->parameters['amount']);
-        $this->assertStringStartsWith(DonationReceipts::STOP_WORDS['monthly'], $receipts[0]->secrets[DonationReceipts::STOP], 'A monthly gift\'s receipt carries the link that stops it.');
+        $this->assertSame(DonationReceipts::STOP_WORDS['monthly'].' at '.self::FRONTEND.RecurringItemStopSentences::STORE_PATH.'.', $receipts[0]->parameters[DonationReceipts::STOP], 'A monthly gift\'s receipt says it is stopped by signing in.');
     }
 
     public function test_an_item_not_open_to_anyone_is_answered_as_one_that_does_not_exist_and_one_not_offered_is_refused(): void
@@ -285,7 +277,7 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         $this->buy($donation, $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once)]))->assertStatus(201);
     }
 
-    public function test_a_monthly_receipt_s_link_is_issued_for_a_donation_alone(): void
+    public function test_a_recurring_item_that_is_no_donation_sends_no_donation_receipt(): void
     {
         $tote = $this->items->item(monthly: 600, numbered: false, takenBy: ItemTakenBy::Anyone);
         [$purchaseId, $secret] = $this->bought($tote, $this->visitor(['itemPriceId' => $this->priceId($tote, ItemPriceTerm::Yearly)]));
@@ -293,8 +285,6 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         $holding = $this->stored(RecurringItem::class)->where('item_id', $tote->id)->sole();
         $this->assertInstanceOf(RecurringItem::class, $holding);
 
-        $this->assertNull($this->app->make(DonationStopLinks::class)->subject($holding->public_id), 'No stop link reaches a recurring item that is no donation.');
-        $this->assertFalse($this->app->make(DonationStopLinks::class)->stands($holding->public_id));
         $this->assertSame([], $this->runReceipts(), 'An item that is no donation sends no donation receipt.');
         $this->assertSame(RecurringItemState::Active, $this->app->make(RecurringItemReader::class)->view($holding)->stateOn($this->fixture->day(0)));
     }

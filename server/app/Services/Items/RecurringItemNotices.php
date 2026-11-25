@@ -25,7 +25,9 @@ use App\Support\System\SystemSettings;
 
 /**
  * The notices of holdings of extra items (docs/design.md MSG-2, SVC-2, SVC-6): to the holder, a
- * item taken, or taken with its unit assigned, which says which unit and where; a holding that will
+ * item taken, or taken with its unit assigned, which says which unit and where, and, for one the holder
+ * took or bought themselves and that is included with nothing, that it is stopped at any time by signing
+ * in ({@see RecurringItemStopSentences}); a holding that will
  * expire soon and will not renew; one that expired; and one that is no longer included with what it was
  * included with (SVC-11), so it is the holder's until its grace ends. Each is sent by a job the part pushes in the
  * transaction that caused it, so a change rolled back tells nobody, and checks when it is sent that its
@@ -63,8 +65,14 @@ final readonly class RecurringItemNotices
     /** A holding that expired, to the role that works the queue of expired items. */
     public const string EXPIRED_FOR_ADMINS = 'item.expiredForAdmins';
 
+    /** The name of the value that says how a holding is stopped. */
+    public const string STOP = 'stop';
+
+    /** The words before the Store's address, saying how a holding is stopped. */
+    public const string STOP_LEAD = 'You can stop it at any time by signing in';
+
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'service' => 'Sample service, by the year', 'unit' => 'T-12', 'location' => 'the tote rack', 'paidThrough' => 'the last day paid for', 'includedWith' => 'Sample plan', 'graceEndsOn' => 'the last day of its grace'];
+    private const array SAMPLES = [self::STOP => self::STOP_LEAD.' at https://members.example.org'.RecurringItemStopSentences::STORE_PATH.'.', 'name' => 'Sample Person', 'organization' => 'Organization name', 'service' => 'Sample service, by the year', 'unit' => 'T-12', 'location' => 'the tote rack', 'paidThrough' => 'the last day paid for', 'includedWith' => 'Sample plan', 'graceEndsOn' => 'the last day of its grace'];
 
     /**
      * @param  Notifier  $notifier  Sends them.
@@ -72,6 +80,7 @@ final readonly class RecurringItemNotices
      * @param  SettingsReader  $settings  The organization's name.
      * @param  MembershipDays  $days  Today.
      * @param  IncludedUnits  $included  What a holding was included with, and whether it still is.
+     * @param  RecurringItemStopSentences  $stopping  The sentence that says how a holding is stopped.
      */
     public function __construct(
         private Notifier $notifier,
@@ -79,6 +88,7 @@ final readonly class RecurringItemNotices
         private SettingsReader $settings,
         private MembershipDays $days,
         private IncludedUnits $included,
+        private RecurringItemStopSentences $stopping,
     ) {}
 
     /**
@@ -90,9 +100,9 @@ final readonly class RecurringItemNotices
     {
         return [
             self::toHolder(self::TAKEN, 'Your {service} with {organization}',
-                'Hello {name}. You now have {service} with {organization}, paid through {paidThrough}.'),
+                'Hello {name}. You now have {service} with {organization}, paid through {paidThrough}. {stop}', [self::STOP]),
             self::toHolder(self::UNIT_ASSIGNED, 'Your unit for {service} with {organization}',
-                'Hello {name}. You now have {service} with {organization}. Your unit is {unit}, at {location}, paid through {paidThrough}.'),
+                'Hello {name}. You now have {service} with {organization}. Your unit is {unit}, at {location}, paid through {paidThrough}. {stop}', [self::STOP]),
             self::toHolder(self::EXPIRING, 'Your {service} with {organization} ends soon',
                 'Hello {name}. Your {service} with {organization} is paid through {paidThrough} and will not renew. Please clear out anything of yours before then.'),
             self::toHolder(self::EXPIRED, 'Your {service} with {organization} has expired',
@@ -126,14 +136,17 @@ final readonly class RecurringItemNotices
         if (! $this->stillHolds($key, $view)) {
             return false;
         }
+        $includedWith = ($this->included->includedWith([$view])[$view->holding->id] ?? null)?->name();
         $parameters = [
             'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
             'service' => $view->words(),
             'unit' => $view->unit->number ?? 'none',
             'location' => $view->unit->location ?? 'none',
             'paidThrough' => $view->facts->paidThrough ?? 'not yet paid',
-            'includedWith' => ($this->included->includedWith([$view])[$view->holding->id] ?? null)?->name() ?? 'none',
+            'includedWith' => $includedWith ?? 'none',
             'graceEndsOn' => $view->facts->graceEndsOn() ?? 'not yet paid',
+            // Only one the holder took or bought themselves, included with nothing, is theirs to stop.
+            self::STOP => $holding->assigned_by_person_id === null && $includedWith === null ? $this->stopping->sentence($holding, $view->holder, self::STOP_LEAD) : '',
         ];
         $this->notifier->send($key, new NotificationTarget(Recipient::person($view->holder), ['name' => $view->holder->display_name, ...$parameters]), $key.'.'.$holdingId.'.'.($view->facts->paidThrough ?? 'unpaid'));
 
@@ -194,8 +207,9 @@ final readonly class RecurringItemNotices
      * @param  string  $key  Its key.
      * @param  string  $subject  Its email's subject.
      * @param  string  $body  Its words.
+     * @param  list<string>  $carried  The parameters every message of it carries, whatever its wording.
      */
-    private static function toHolder(string $key, string $subject, string $body): NotificationEntry
+    private static function toHolder(string $key, string $subject, string $body, array $carried = []): NotificationEntry
     {
         $named = [];
         preg_match_all('/\{([a-zA-Z]+)\}/', $subject.' '.$body, $named);
@@ -212,6 +226,7 @@ final readonly class RecurringItemNotices
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: array_intersect_key(self::SAMPLES, array_flip($named[1])),
             typedParameters: ['name' => 'there'],
+            alwaysCarried: $carried,
         );
     }
 }

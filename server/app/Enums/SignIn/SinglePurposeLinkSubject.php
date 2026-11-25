@@ -19,9 +19,6 @@ enum SinglePurposeLinkSubject: string
     /** An address messages go to, with no person needed (R56). */
     case MessageAddress = 'messageAddress';
 
-    /** A recurring item, which a link reaches only where it is a donation's. */
-    case RecurringItem = 'recurringItem';
-
     /** A registration for an event. */
     case EventRegistration = 'eventRegistration';
 

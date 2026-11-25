@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Services\Items;
 
+use App\Contracts\People\AddressOnFile;
 use App\Contracts\People\PersonRecords;
+use App\Contracts\People\SignInAddresses;
 use App\Contracts\Purchases\PurchaseType;
+use App\Contracts\SignInPages\SetUpLinks;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\LedgerInvoiceType;
+use App\Enums\People\SignInAddressOutcome;
 use App\Enums\Purchases\PurchaseMadeType;
 use App\Models\Items\Item;
 use App\Models\Items\ItemPrice;
@@ -29,7 +33,12 @@ use Psr\Log\LoggerInterface;
  * and refuses payment once the item is no longer sold by purchase or its price no longer offered.
  *
  * Placing it, in the payment's own transaction, puts a visitor on record from the name and email typed,
- * with no sign-in, as a seat bought by a visitor does. A price paid once is one line whose record is the
+ * with no sign-in, as a seat bought by a visitor does. A visitor who buys at a recurring price, a donation
+ * or any other item (SVC-2), is given the email typed as their first sign-in address, not yet confirmed,
+ * and the job that sends their set-up link is pushed, as joining does, so they can sign in and stop it from
+ * the portal; where another record took that address in the meantime, it is theirs for messages alone and
+ * no link is sent. A visitor's recurring price is refused while its address is on file, as joining refuses
+ * one (MEM-4). A price paid once gives no sign-in. A price paid once is one line whose record is the
  * item, and holds nothing. A recurring price makes the recurring item, held and paid for by the buyer and
  * counted from the day the purchase worked out, and its line is the recurring item's: the payment records
  * its first span, and the card entered is saved as joining saves it, so it renews by itself. Every line of
@@ -43,21 +52,28 @@ final readonly class ItemPurchaseType implements PurchaseType
     /**
      * @param  RecurringItems  $recurringItems  Makes the recurring item.
      * @param  PersonRecords  $people  Puts a visitor on record.
+     * @param  SignInAddresses  $signInAddresses  Gives a visitor who gives a recurring donation a first sign-in address.
+     * @param  SetUpLinks  $setUpLinks  That visitor's set-up link.
+     * @param  AddressOnFile  $onFile  Whether a visitor's address for a recurring price is on file.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private RecurringItems $recurringItems,
         private PersonRecords $people,
+        private SignInAddresses $signInAddresses,
+        private SetUpLinks $setUpLinks,
+        private AddressOnFile $onFile,
         private LoggerInterface $log,
     ) {}
 
     /**
      * Whether the item can still be sold: it is still sold by purchase, to anyone, and its price is still
-     * offered. Asked before a checkout is begun and again in the transaction that orders the charge, so a
-     * purchase opened before the item was taken off offer is charged nothing.
+     * offered; and, for a visitor's recurring price, its address is not on file (MEM-4). Asked before a
+     * checkout is begun and again in the transaction that orders the charge, so a purchase opened before the
+     * item was taken off offer, or before the address came on file, is charged nothing.
      *
      * @param  PurchaseFacts  $purchase  The purchase.
-     * @return ?Refusal A refusal with code `itemNotOffered`; null where it can be sold.
+     * @return ?Refusal A refusal with code `itemNotOffered` or `accountExists`; null where it can be sold.
      */
     #[\Override]
     public function refusalNow(PurchaseFacts $purchase): ?Refusal
@@ -66,6 +82,11 @@ final readonly class ItemPurchaseType implements PurchaseType
         $price = $record === null ? null : ItemPrice::query()->whereKey($record->item_price_id)->first();
         $item = $price === null ? null : Item::query()->whereKey($price->item_id)->first();
         if ($price !== null && $price->offered && $item !== null && ItemPurchases::sold($item)) {
+            $email = $purchase->details?->email;
+            if ($purchase->buyer === null && $email !== null && $price->term->recurs() !== null && $this->onFile->recordsOf($email) !== []) {
+                return self::accountExists();
+            }
+
             return null;
         }
 
@@ -93,7 +114,8 @@ final readonly class ItemPurchaseType implements PurchaseType
     public function lockForPlacing(PurchaseFacts $purchase): void {}
 
     /**
-     * Put a visitor on record, and make the recurring item for a recurring price.
+     * Put a visitor on record, and make the recurring item for a recurring price, giving a visitor who buys at
+     * one their first sign-in address and set-up link.
      *
      * @param  PurchaseFacts  $purchase  The purchase, with what was typed.
      *
@@ -122,6 +144,9 @@ final readonly class ItemPurchaseType implements PurchaseType
         $amount = $record->amount ?? ($item->donation ? $line->amount->amount : null);
         $holding = $this->recurringItems->startForPurchase($buyer, $price, $amount, $days, is_string($countedFrom) ? $countedFrom : $days->startsOn);
         $this->log->info('A recurring item was made for a purchase', ['purchaseId' => $purchase->purchase->public_id, 'recurringItemId' => $holding->public_id]);
+        if ($purchase->buyer === null) {
+            $this->giveSignIn($purchase, $buyer);
+        }
 
         return new PlacedPurchase($buyer, [0 => $buyer], LedgerInvoiceType::Checkout, [new DueItem($line->type, $holding->public_id, $line->words, $line->amount)], AgreementSigningPlace::Portal, [new PurchaseMadeItem(PurchaseMadeType::RecurringItem, $holding->public_id)]);
     }
@@ -154,6 +179,42 @@ final readonly class ItemPurchaseType implements PurchaseType
     public function description(PurchaseFacts $purchase): string
     {
         return mb_substr($purchase->purchase->subject_name, 0, self::DESCRIPTION_LENGTH);
+    }
+
+    /**
+     * The refusal of a visitor's recurring price with an address on file, in joining's words (MEM-4).
+     */
+    public static function accountExists(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::AccountExists,
+            'An account with this email address exists already. Sign in, with your password or a link sent to that address, and continue as yourself.',
+            'The address is on file (D224): sign the person in, and they buy at a recurring price as themselves.',
+        );
+    }
+
+    /**
+     * Give a visitor just put on record for a recurring price the email they typed as their first sign-in
+     * address, and push their set-up link; where another record signs in with that address, it is theirs
+     * for messages alone and no link is sent. A purchase that holds no email gives nothing.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  Person  $person  The visitor, on record with no sign-in.
+     */
+    private function giveSignIn(PurchaseFacts $purchase, Person $person): void
+    {
+        $email = $purchase->details?->email;
+        if ($email === null || trim($email) === '') {
+            $this->log->info('A recurring buyer gave no email, so no sign-in is given', ['purchaseId' => $purchase->purchase->public_id]);
+
+            return;
+        }
+        if ($this->signInAddresses->giveFirst($person, $email) === SignInAddressOutcome::Taken) {
+            $this->log->info('A recurring buyer\'s address signs another record in, so it is theirs for messages alone and no set-up link is sent', ['purchaseId' => $purchase->purchase->public_id, 'personId' => $person->public_id]);
+
+            return;
+        }
+        $this->setUpLinks->send($person);
     }
 
     /**

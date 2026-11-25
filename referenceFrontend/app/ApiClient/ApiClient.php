@@ -2156,7 +2156,7 @@ final readonly class ApiClient
     /**
      * End a holding of an extra item.
      *
-     * `POST /api/v1/recurringItems/{recurringItemId}/end`, built in for own and payer and scopeSubject.
+     * `POST /api/v1/recurringItems/{recurringItemId}/end`, built in for own and payer.
      *
      * @param  string  $recurringItemId  The recurring item's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.

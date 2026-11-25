@@ -14,7 +14,7 @@ final readonly class RecurringItemYours
     /**
      * The fields, as the contract names them.
      *
-     * @param  bool  $mayEnd  Whether the caller may end it: its holder, the person who pays for it, a stop link for this donation, or a caller whose roles give ending any holding; false for any other caller.
+     * @param  bool  $mayEnd  Whether the caller may end it: its holder, the person who pays for it, or a caller whose roles give ending any holding; false for any other caller.
      * @param  RecurringItemRenewal|null  $renewal  What renewing it now would charge the caller; null where it is not renewable, or the caller may not renew it.
      */
     public function __construct(

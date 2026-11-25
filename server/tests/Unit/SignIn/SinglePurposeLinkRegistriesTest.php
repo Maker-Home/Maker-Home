@@ -45,15 +45,15 @@ final class SinglePurposeLinkRegistriesTest extends TestCase
     {
         $subjects = new LinkSubjects;
         $person = new Person;
-        $subjects->add(SinglePurposeLinkSubject::RecurringItem, static fn (string $id): ?LinkSubject => $id === 'found' ? new LinkSubject($person, $person) : null);
+        $subjects->add(SinglePurposeLinkSubject::EventWaitlistEntry, static fn (string $id): ?LinkSubject => $id === 'found' ? new LinkSubject($person, $person) : null);
 
-        $this->assertTrue($subjects->isAdded(SinglePurposeLinkSubject::RecurringItem));
+        $this->assertTrue($subjects->isAdded(SinglePurposeLinkSubject::EventWaitlistEntry));
         $this->assertFalse($subjects->isAdded(SinglePurposeLinkSubject::RecoveryCase));
-        $this->assertSame($person, $subjects->find(SinglePurposeLinkSubject::RecurringItem, 'found')?->record);
-        $this->assertNull($subjects->find(SinglePurposeLinkSubject::RecurringItem, 'missing'));
+        $this->assertSame($person, $subjects->find(SinglePurposeLinkSubject::EventWaitlistEntry, 'found')?->record);
+        $this->assertNull($subjects->find(SinglePurposeLinkSubject::EventWaitlistEntry, 'missing'));
         $this->assertNull($subjects->find(SinglePurposeLinkSubject::RecoveryCase, 'found'));
         $this->expectException(\LogicException::class);
-        $subjects->add(SinglePurposeLinkSubject::RecurringItem, static fn (string $id): ?LinkSubject => null);
+        $subjects->add(SinglePurposeLinkSubject::EventWaitlistEntry, static fn (string $id): ?LinkSubject => null);
     }
 
     public function test_a_link_goes_to_a_person_or_an_address_and_never_to_both_or_neither(): void
@@ -80,7 +80,6 @@ final class SinglePurposeLinkRegistriesTest extends TestCase
             'payOverdue' => 3_888_000,
             'confirmSubscription' => 604_800,
             'manageSubscriptions' => 31_536_000,
-            'stopDonation' => 31_536_000,
             'manageRegistration' => 31_536_000,
             'confirmRegistrationAddress' => 31_536_000,
             'waitlistEntry' => 31_536_000,

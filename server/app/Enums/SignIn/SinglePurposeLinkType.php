@@ -23,9 +23,6 @@ enum SinglePurposeLinkType: string
     /** Manages the mailing list subscriptions of one address (MSG-5). */
     case ManageSubscriptions = 'manageSubscriptions';
 
-    /** Reads and stops one recurring donation, a recurring item of a donation (PAY-18). */
-    case StopDonation = 'stopDonation';
-
     /** Reads and cancels one registration for an event, from its confirmation (EVT-4). */
     case ManageRegistration = 'manageRegistration';
 
@@ -53,7 +50,6 @@ enum SinglePurposeLinkType: string
             self::PayOverdue => TokenScope::PayLink,
             self::ConfirmSubscription => TokenScope::ConfirmSubscriptionLink,
             self::ManageSubscriptions => TokenScope::SubscriptionsLink,
-            self::StopDonation => TokenScope::StopDonationLink,
             self::ManageRegistration => TokenScope::ManageRegistrationLink,
             self::ConfirmRegistrationAddress => TokenScope::ConfirmRegistrationAddressLink,
             self::WaitlistEntry => TokenScope::WaitlistEntryLink,
@@ -72,7 +68,6 @@ enum SinglePurposeLinkType: string
             self::PayOverdue => SinglePurposeLinkSubject::RecoveryCase,
             self::ConfirmSubscription => SinglePurposeLinkSubject::SubscriptionRequest,
             self::ManageSubscriptions => SinglePurposeLinkSubject::MessageAddress,
-            self::StopDonation => SinglePurposeLinkSubject::RecurringItem,
             self::ManageRegistration,
             self::ConfirmRegistrationAddress => SinglePurposeLinkSubject::EventRegistration,
             self::WaitlistEntry => SinglePurposeLinkSubject::EventWaitlistEntry,

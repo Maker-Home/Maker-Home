@@ -92,7 +92,7 @@ final class WaitingSeamsTest extends TestCase
         $this->assertContains('The seam App\Contracts\Items\UnitOccupancy is still answered by its default, App\Support\Items\NoUnitsHeld.', $waiting);
         $this->assertContains('No source of things to bill answers the type of line membershipTerm, so the schedule never bills it.', $waiting);
         $this->assertContains('No hold is registered for the reason legacySubscription, so the schedule renews a membership it should hold.', $waiting);
-        $this->assertContains('No part owns the type of link stopDonation, so a link of it works for no record.', $waiting);
+        $this->assertContains('No part owns the type of link waitlistEntry, so a link of it works for no record.', $waiting);
         $this->assertContains('No part declares the queue disputes, so what belongs in it reaches nobody.', $waiting);
         $this->assertContains('No part answers whether an order of the type eventRegistration is live, so a claim of a discount code it holds counts until it is released.', $waiting);
         $this->assertContains('The seam App\Contracts\Permissions\ScopeSubjects is still answered by its default, App\Support\Permissions\NoScopeSubjects.', $waiting);
@@ -127,9 +127,9 @@ final class WaitingSeamsTest extends TestCase
 
     public function test_a_type_of_link_owned_and_whose_records_no_part_finds_is_named(): void
     {
-        $subjects = $this->linkSubjects(except: SinglePurposeLinkSubject::RecurringItem);
+        $subjects = $this->linkSubjects(except: SinglePurposeLinkSubject::EventWaitlistEntry);
 
-        $this->assertSame(['No part finds the records of the type of link stopDonation, so no link of it is sent.'], $this->whole(linkSubjects: $subjects)->waiting());
+        $this->assertSame(['No part finds the records of the type of link waitlistEntry, so no link of it is sent.'], $this->whole(linkSubjects: $subjects)->waiting());
     }
 
     public function test_a_text_notice_of_the_phase_declared_without_the_text_channel_is_named(): void

@@ -189,17 +189,4 @@ abstract class ItemPurchasesTestCase extends CheckoutsTestCase
 
         return array_values(array_map(static fn (array $sent): NotificationTarget => $sent['target'], array_filter(array_slice($this->notifier->sent, $before), static fn (array $sent): bool => $sent['key'] === DonationReceipts::RECEIVED)));
     }
-
-    /**
-     * The headers of the token a link's secret is exchanged for, through the operation.
-     *
-     * @param  string  $secret  The secret.
-     * @return array<string, string>
-     */
-    protected function exchanged(string $secret): array
-    {
-        $response = $this->callOperation('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201);
-
-        return ['Authorization' => 'Bearer '.$response->json('token')];
-    }
 }

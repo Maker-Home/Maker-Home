@@ -66,15 +66,14 @@ Route::post('/recurringItems/preview', [PreviewItemAssignment::class, '__invoke'
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
-// A monthly donation's stop link reaches that one recurring item: read and ended, with no sign-in (PAY-18, SEC-32).
 Route::get('/recurringItems/{recurringItemId}', [ReadRecurringItem::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject]),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::StopDonationLink),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/recurringItems/{recurringItemId}/end', [EndRecurringItem::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer, Relationship::ScopeSubject]),
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(...RecurringItemAnswers::ENDING_SCOPES),
@@ -99,7 +98,7 @@ Route::post('/recurringItems/{recurringItemId}/renew', [RenewRecurringItem::clas
 ]);
 // A person whose name the caller may not see is refused, as an id that names nobody is (R129).
 Route::get('/people/{personId}/recurringItems', [ListPersonRecurringItems::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], namingPerson: []),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

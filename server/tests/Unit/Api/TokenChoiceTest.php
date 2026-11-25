@@ -54,7 +54,7 @@ final class TokenChoiceTest extends TestCase
     public function test_a_caller_that_is_not_a_narrowed_token_is_held_to_the_scopes_declared_alone(): void
     {
         $everything = self::token([TokenScope::Everything]);
-        $link = new Caller(CredentialType::Link, self::id('PersonId00000000000001'), self::id('SessionId0000000000001'), [TokenScope::StopDonationLink]);
+        $link = new Caller(CredentialType::Link, self::id('PersonId00000000000001'), self::id('SessionId0000000000001'), [TokenScope::PayLink]);
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: self::id('KeyId00000000000000001'));
 
         $this->assertTrue(TokenChoice::admits($everything, Permission::MoneyInvoicePay, true));
@@ -62,8 +62,8 @@ final class TokenChoiceTest extends TestCase
         $this->assertTrue(TokenChoice::admits($key, Permission::MoneyInvoicePay, true), 'A key alone consults no scope.');
         $this->assertTrue(TokenChoice::admits(Caller::nobody(), Permission::MoneyInvoicePay, true));
         $this->assertFalse(TokenChoice::admits($link, Permission::MembersRecurringItemMineTake, true));
-        $this->assertTrue(TokenChoice::admits($link, Permission::MembersRecurringItemMineTake, true, TokenScope::Everything, TokenScope::StopDonationLink));
-        $this->assertFalse(TokenChoice::admits(self::token([TokenScope::MembersChange]), Permission::MembersRecurringItemMineTake, true, TokenScope::StopDonationLink), 'A choice reaches only what takes everything.');
+        $this->assertTrue(TokenChoice::admits($link, Permission::MembersRecurringItemMineTake, true, TokenScope::Everything, TokenScope::PayLink));
+        $this->assertFalse(TokenChoice::admits(self::token([TokenScope::MembersChange]), Permission::MembersRecurringItemMineTake, true, TokenScope::PayLink), 'A choice reaches only what takes everything.');
         $this->assertFalse(TokenChoice::isNarrowed($everything));
         $this->assertFalse(TokenChoice::isNarrowed(self::token([TokenScope::Everything, TokenScope::MembersRead])), 'A token that carries everything is not narrowed.');
         $this->assertFalse(TokenChoice::isNarrowed($key));
