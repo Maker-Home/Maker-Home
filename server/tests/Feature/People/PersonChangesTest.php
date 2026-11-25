@@ -276,7 +276,8 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $day = $this->fixture->bornYearsAgo(25)->format('Y-m-d');
 
         $this->callOperation('PUT', $path.'/legalName', ['legalName' => 'A New Name'], $this->withTagOf($path, $own))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => $day], $this->withTagOf($path, $own))->assertStatus(403);
+        // Their own, once on record, is changed by another person only (PRM-10).
+        $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => $day], $this->withTagOf($path, $own))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
         $this->callOperation('PUT', $path.'/legalName', ['legalName' => 'A New Name'], $this->withTagOf($path, $admin))->assertStatus(200)->assertJsonPath('legalName', 'A New Name')->assertJsonPath('displayName', 'A New Name');
         $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => $day], $this->withTagOf($path, $admin))->assertStatus(200)->assertJsonPath('dateOfBirth', $day);
         $this->callOperation('PUT', $path.'/dateOfBirth', [], $this->withTagOf($path, $admin))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dateOfBirth']]]);

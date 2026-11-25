@@ -168,6 +168,21 @@ interface PersonRecords
     public function giveDateOfBirth(Person $person, \DateTimeImmutable $dateOfBirth): bool;
 
     /**
+     * Write the date of birth a person gives on their own record, once (PRM-10), through
+     * {@see giveDateOfBirth()}: under the person's lock, the same day already on record is answered with the
+     * record as it stands and nothing written, another day is refused `ownRecord`, and otherwise the check is
+     * asked of the record as held, and the day written where it answers no refusal. So two sends at once
+     * write once.
+     *
+     * @param  Person  $person  The person.
+     * @param  \DateTimeImmutable  $dateOfBirth  The day they give.
+     * @param  \Closure(Person): ?Refusal  $check  The refusal the day is given under, asked of the held record; null for none.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    public function giveOwnDateOfBirth(Person $person, \DateTimeImmutable $dateOfBirth, \Closure $check): Person|Refusal;
+
+    /**
      * Every way to reach the person, the sign-in address among them, oldest first.
      *
      * @param  Person  $person  The person.

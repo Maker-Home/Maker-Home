@@ -8,6 +8,7 @@ use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonMerger;
+use App\Contracts\People\PersonRecords;
 use App\Contracts\People\Suspensions;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\TokenScope;
@@ -53,6 +54,8 @@ use Tests\Support\StaticSettings;
  *   store the test placed; it prints `kept` or the refusal's code.
  * - `guardian` (person, guardian): no check, then the guardian is tied to the person; it prints `added` or the
  *   refusal's code.
+ * - `dateOfBirth` (person, the same person again, a day `Y-m-d`): no check, then the person gives their own date
+ *   of birth as that day; it prints `given` or the refusal's code.
  *
  * A person found merged away under the locks prints `notFound`, as the API answers it.
  */
@@ -141,6 +144,18 @@ final class ConcurrentPersonWrite
                     $added = $app->make(Guardianships::class)->add($other, $person);
 
                     return $added instanceof Refusal ? $added->code->value : 'added';
+                },
+            ],
+            'dateOfBirth' => [
+                null,
+                static function () use ($app, $person, $values): string {
+                    $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $values[2]);
+                    if ($day === false) {
+                        throw new \RuntimeException('The day the test gave is not one.');
+                    }
+                    $given = $app->make(PersonRecords::class)->giveOwnDateOfBirth($person, $day, static fn (): ?Refusal => null);
+
+                    return $given instanceof Refusal ? $given->code->value : 'given';
                 },
             ],
             default => throw new \LogicException("No such write: {$write}."),

@@ -101,9 +101,10 @@ Route::put('/people/{personId}/legalName', [SetPersonLegalName::class, '__invoke
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::OwnRecord),
     RequireIfMatch::of('personId'),
 ]);
+// A person gives their own date of birth once, where none is on record; nobody gives it for them (PRM-10).
 Route::put('/people/{personId}/dateOfBirth', [ChangePersonDateOfBirth::class, '__invoke'])->middleware([
-    ...$admin(CheckPermission::byPath()),
-    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::OwnRecord),
+    ...$member(CheckPermission::byPath(alsoFor: [Relationship::Own])),
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::OwnRecord, RefusalCode::AgeBandMismatch, RefusalCode::DateOfBirthConflict),
     RequireIfMatch::of('personId'),
 ]);
 // A student's fields that their course lists, set by an instructor of it: the one decider of a course's fields reaches the

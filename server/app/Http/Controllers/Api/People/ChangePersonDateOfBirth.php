@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\People;
 
 use App\Contracts\People\ContactDetailsCharge;
+use App\Contracts\People\PersonAges;
 use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PlanChildren;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\People\StatedAge;
 use App\Http\Requests\People\ChangePersonDateOfBirthRequest;
 use App\Http\Resources\People\Person;
 use App\Models\People\Person as PersonRecord;
@@ -21,13 +24,17 @@ use App\Support\People\ImportCharge;
 use App\Support\Refusal;
 
 /**
- * Correct or remove a person's date of birth (docs/design.md AGE-1, PRM-10): under a role's permission only,
- * because the age band follows from it and an age line is a limit nobody lifts for themselves. So a
- * caller's own date of birth is refused with `ownRecord`, whatever they hold: another admin changes it
- * (PRM-7, PRM-10). An integration key is refused its maker's own the same way, read where the maker was
- * merged into another record. Refused too while the import source is in charge of the person's details (MIG-25).
- * A caller who is not shown the person's age is refused it as `malformed`: a write takes only the fields its
- * caller is given (API-26).
+ * Set a person's date of birth (docs/design.md AGE-1, PRM-10). Another person's is corrected or removed under a
+ * role's permission only, because the age band follows from it and an age line is a limit nobody lifts for
+ * themselves. The person gives their own once, where none is on record, and nobody gives it for them: it is
+ * built in for the person alone. On their own record a removal is refused `ownRecord`, the same day again is
+ * answered as it stands, another day is refused `ownRecord`, and, under the person's lock, a day outside the age
+ * band a plan added them in is refused `ageBandMismatch` and one on the other side of 18 from a saved age
+ * `dateOfBirthConflict`, whatever they hold: another admin changes it (PRM-7, PRM-10). An integration key is
+ * refused its maker's own with `ownRecord`, read where the maker was merged into another record: a key is not
+ * the person. Refused too while the import source is in charge of the person's details (MIG-25). A caller who
+ * is not shown the person's age is refused it as `malformed`: a write takes only the fields its caller is given
+ * (API-26).
  */
 final readonly class ChangePersonDateOfBirth
 {
@@ -38,6 +45,8 @@ final readonly class ChangePersonDateOfBirth
      * @param  ActedByCaller  $actors  Who the caller acts as: its person, or an integration key.
      * @param  ResponsiblePerson  $responsible  The maker of an integration key that calls.
      * @param  PermissionAnswer  $permissions  Whether the caller is shown the person's age.
+     * @param  PlanChildren  $plans  The age band a plan added the person in.
+     * @param  PersonAges  $ages  Which side of 18 a day puts the person.
      */
     public function __construct(
         private PersonRecords $people,
@@ -46,16 +55,19 @@ final readonly class ChangePersonDateOfBirth
         private ActedByCaller $actors,
         private ResponsiblePerson $responsible,
         private PermissionAnswer $permissions,
+        private PlanChildren $plans,
+        private PersonAges $ages,
     ) {}
 
     /**
-     * Correct it.
+     * Set it.
      *
-     * @param  ChangePersonDateOfBirthRequest  $request  The corrected value.
+     * @param  ChangePersonDateOfBirthRequest  $request  The value.
      * @param  PersonRecord  $personId  The person the path named.
-     * @return Person|Refusal A refusal with code `ownRecord` for the caller's own record, or the record of the maker of the integration key that calls, or
-     *                        `inChargeElsewhere` while the import source keeps the details; `malformed` for a
-     *                        caller not shown the person's age.
+     * @return Person|Refusal A refusal with code `ownRecord` for a removal or a change of the caller's own, or the record of the maker of the integration key that calls;
+     *                        `inChargeElsewhere` while the import source keeps the details; `ageBandMismatch` or
+     *                        `dateOfBirthConflict` for a day of the caller's own that their plan's age band or
+     *                        their saved age refuses; `malformed` for a caller not shown the person's age.
      */
     public function __invoke(ChangePersonDateOfBirthRequest $request, PersonRecord $personId): Person|Refusal
     {
@@ -63,9 +75,12 @@ final readonly class ChangePersonDateOfBirth
         if (! in_array(VisibilityClass::Age, $this->permissions->visibleClasses($caller, $personId->publicId()), true)) {
             return StandardRefusals::malformed(['dateOfBirth' => 'You are not shown this person\'s age, so you cannot set it.']);
         }
+        if ($caller->personId?->value === $personId->public_id) {
+            return $this->giveOwn($personId, $request->dateOfBirth(), $caller);
+        }
         $by = $caller->personId === null ? $this->actors->of($caller) : null;
-        // A key acts within its maker's authority, so it changes neither its maker's own date of birth.
-        if ($caller->personId?->value === $personId->public_id || ($by !== null && $by->isKey() && $this->responsible->is($by, $personId->id))) {
+        // A key acts within its maker's authority, and is not the person, so it gives or changes neither its maker's own date of birth.
+        if ($by !== null && $by->isKey() && $this->responsible->is($by, $personId->id)) {
             return new Refusal(RefusalCode::OwnRecord, 'You cannot change your own date of birth. Another admin does.', 'The path names the caller\'s own record, and nobody changes their own date of birth (PRM-10).');
         }
         if ($this->charge->isInChargeElsewhere($personId)) {
@@ -73,5 +88,36 @@ final readonly class ChangePersonDateOfBirth
         }
 
         return Person::of($this->views->of($this->people->correctDateOfBirth($personId, $request->dateOfBirth()), Caller::of($request)));
+    }
+
+    /**
+     * The person's own date of birth, given once where none is on record: each check after the removal is
+     * asked again under the person's lock.
+     *
+     * @param  PersonRecord  $person  The caller's own person.
+     * @param  ?\DateTimeImmutable  $dateOfBirth  The day they give; null for a removal.
+     * @param  Caller  $caller  The caller, the person themselves.
+     */
+    private function giveOwn(PersonRecord $person, ?\DateTimeImmutable $dateOfBirth, Caller $caller): Person|Refusal
+    {
+        if ($dateOfBirth === null) {
+            return new Refusal(RefusalCode::OwnRecord, 'You can\'t remove your own date of birth. An admin can.', 'Nobody removes their own date of birth (PRM-10).', ['dateOfBirth' => 'Give your date of birth.']);
+        }
+        $given = $this->people->giveOwnDateOfBirth($person, $dateOfBirth, function (PersonRecord $held) use ($dateOfBirth): ?Refusal {
+            if ($this->charge->isInChargeElsewhere($held)) {
+                return ImportCharge::refusal();
+            }
+            if ($this->plans->outsideAddedBand($held, $dateOfBirth)) {
+                return new Refusal(RefusalCode::AgeBandMismatch, 'That date of birth doesn\'t match the age group you were added to your plan in. Ask an admin to add your date of birth.', 'The age on the first day of the place falls outside the age band it was added in (MEM-2, PRM-10).', ['dateOfBirth' => 'Not in the age group you were added to your plan in.']);
+            }
+            $stated = $held->statedAge();
+            if ($stated !== null && $this->ages->isKnownAdult(new PersonRecord(['date_of_birth' => $dateOfBirth->format('Y-m-d')])) !== ($stated === StatedAge::Adult)) {
+                return new Refusal(RefusalCode::DateOfBirthConflict, 'That date of birth doesn\'t match the age on your record. Ask an admin to add your date of birth.', 'The date of birth puts the person on the other side of 18 from the age saved on their record (AGE-1, PRM-10).', ['dateOfBirth' => 'Not the age on your record.']);
+            }
+
+            return null;
+        });
+
+        return $given instanceof Refusal ? $given : Person::of($this->views->of($given, $caller));
     }
 }

@@ -30,4 +30,14 @@ interface PlanChildren extends ChildrenAwaitingSignIn
      * @param  int  $ageBand  The age the band starts at.
      */
     public function isChildBand(int $ageBand): bool;
+
+    /**
+     * Whether a date of birth puts a person outside the age band the payer added them to the place they hold
+     * now in, at their age on its first day (MEM-2): the rule the accept of an invitation keeps, held for a
+     * person who gives their own date of birth later. False where they hold no place, or one given otherwise.
+     *
+     * @param  Person  $person  The person.
+     * @param  \DateTimeImmutable  $dateOfBirth  The day they give.
+     */
+    public function outsideAddedBand(Person $person, \DateTimeImmutable $dateOfBirth): bool;
 }

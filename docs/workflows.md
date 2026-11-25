@@ -210,7 +210,7 @@ The onboarding tool is built (MEM-22): the search, the scan, the list of people 
 The end of a person's own membership as they take a place is built, on the server and on the invitation's page (`design.md` MEM-2).
 
 **Ends with:** a second member on the same household, with their own sign-in, credentials, certifications and vote.
-**Goes wrong:** the address is already someone's sign-in address (the page answers the payer the same way whether it is on file or not, and never says whose it is); the person has no address of their own, as a young child has none (they are on record with no sign-in, and their guardian acts for them from the guardian's own, W-87); the person's date of birth is not on record (until it is, they see of the account what a person under 18 sees, PRM-15).
+**Goes wrong:** the address is already someone's sign-in address (the page answers the payer the same way whether it is on file or not, and never says whose it is); the person has no address of their own, as a young child has none (they are on record with no sign-in, and their guardian acts for them from the guardian's own, W-87); the person's date of birth is not on record (until they add it on their profile, they see of the account what a person under 18 sees, PRM-15).
 **Needs:** MEM-2, MEM-3, MEM-20, AGR-5, ACC-18, PAY-38, SEC-16, SEC-32, API-13, PRM-15.
 
 ### W-87 A member under 18, and turning 16 or 18

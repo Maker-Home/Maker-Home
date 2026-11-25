@@ -184,6 +184,7 @@ enum PermissionKey: string
     case MembersAppDataMineView = 'members.appData.mine.view';
     case MembersCourseFieldEdit = 'members.courseField.edit';
     case MembersDateOfBirthEdit = 'members.dateOfBirth.edit';
+    case MembersDateOfBirthMineEdit = 'members.dateOfBirth.mine.edit';
     case MembersDateOfBirthView = 'members.dateOfBirth.view';
     case MembersFreeMonthGrantCreate = 'members.freeMonthGrant.create';
     case MembersFreeMonthGrantDelete = 'members.freeMonthGrant.delete';

@@ -63,4 +63,27 @@ final readonly class PlanChildService implements PlanChildren
 
         return $bands[0]->until !== null && $bands[0]->until <= self::ADULT_AGE;
     }
+
+    /**
+     * Whether a date of birth puts a person outside the age band they were added to their place in. A band
+     * that starts no band now runs from its start with no end, as the accept reads it.
+     *
+     * @param  Person  $person  The person.
+     * @param  \DateTimeImmutable  $dateOfBirth  The day they give.
+     */
+    #[\Override]
+    public function outsideAddedBand(Person $person, \DateTimeImmutable $dateOfBirth): bool
+    {
+        $place = $this->households->placeOf($person);
+        if ($place === null || $place->added_as_age_band === null) {
+            return false;
+        }
+        $added = (int) $place->added_as_age_band;
+        $bands = array_values(array_filter($this->ages->bands(), static fn (AgeBand $band): bool => $band->from === $added));
+        $band = $bands[0] ?? new AgeBand($added, null);
+        $firstDay = new \DateTimeImmutable($place->first_day.' 12:00', $this->ages->today()->getTimezone());
+        $age = $this->ages->ageOn(new Person(['date_of_birth' => $dateOfBirth->format('Y-m-d')]), $firstDay);
+
+        return $age === null || ! $band->contains($age);
+    }
 }

@@ -536,6 +536,9 @@ enum Permission: string
     /** Correct a date of birth. */
     case MembersDateOfBirthEdit = 'members.dateOfBirth.edit';
 
+    /** Correct a date of birth. */
+    case MembersDateOfBirthMineEdit = 'members.dateOfBirth.mine.edit';
+
     /** See a date of birth. */
     case MembersDateOfBirthView = 'members.dateOfBirth.view';
 
@@ -1666,6 +1669,7 @@ enum Permission: string
             self::MembersAgreementSignatureMineView => ['guardian', 'own'],
             self::MembersAppDataMineEdit => ['own'],
             self::MembersAppDataMineView => ['own'],
+            self::MembersDateOfBirthMineEdit => ['own'],
             self::MembersFreeMonthGrantMineView => ['householdAdult', 'own', 'payer'],
             self::MembersIdentityCheckMineView => ['own'],
             self::MembersItemWaitlistEntryMineCreate => ['own', 'payer'],

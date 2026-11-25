@@ -172,6 +172,7 @@ members.appData.mine.edit
 members.appData.mine.view		
 members.courseField.edit	yes	course
 members.dateOfBirth.edit		
+members.dateOfBirth.mine.edit		
 members.dateOfBirth.view	yes	
 members.freeMonthGrant.create		
 members.freeMonthGrant.delete		

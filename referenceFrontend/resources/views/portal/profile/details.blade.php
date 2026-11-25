@@ -18,7 +18,9 @@
     sign-in, is the address set for their messages, changed on the form of the details.
 --}}
 @use('App\Http\Controllers\Portal\Profile\RemoveMessageEmail')
+@use('App\Http\Controllers\Portal\Profile\ShowDateOfBirthForm')
 @use('App\Http\Controllers\Portal\Profile\ShowMessageEmailForm')
+@use('App\Support\Admin\MembershipWords')
 @use('App\Support\Portal\EmailLines')
 @php
     $signsIn = $own && $person->signInAddress !== null;
@@ -79,7 +81,7 @@
         <dt class="col-12 col-sm-5">Phone</dt>
         <dd class="col-12 col-sm-7" data-testid="detailsPhone">{{ $person->phone ?? 'None' }}</dd>
         <dt class="col-12 col-sm-5">Postal address</dt>
-        <dd class="col-12 col-sm-7 mb-0" data-testid="detailsAddress">
+        <dd @class(['col-12', 'col-sm-7', 'mb-0' => ! $own]) data-testid="detailsAddress">
             @if ($address === null)
                 None
             @else
@@ -92,6 +94,19 @@
                 <span class="d-block">{{ $address->country }}</span>
             @endif
         </dd>
+        @if ($own)
+            <dt class="col-12 col-sm-5">Date of birth</dt>
+            <dd class="col-12 col-sm-7 mb-0" data-testid="detailsDateOfBirth">
+                @if ($person->dateOfBirth !== null)
+                    {{ MembershipWords::day($person->dateOfBirth) }}
+                @else
+                    None
+                    <x-permitted-action :when="! $kept" label="Add" testid="addDateOfBirth" small class="ms-2" :words="EmailLines::KEPT_ELSEWHERE">
+                        <a class="btn btn-outline-primary btn-sm ms-2" href="{{ route('portal.profile.dateOfBirth') }}" data-mh-modal data-mh-target="profileDetails" data-testid="addDateOfBirth" aria-label="{{ ShowDateOfBirthForm::TITLE }}">Add</a>
+                    </x-permitted-action>
+                @endif
+            </dd>
+        @endif
     </dl>
 </x-card>
 <x-card title="Emergency contact" id="contactTitle" part="profileContact" testid="emergencyContact">

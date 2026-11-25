@@ -426,6 +426,39 @@ final readonly class PersonRecordService implements PersonRecords
     }
 
     /**
+     * Write the date of birth a person gives on their own record, once.
+     *
+     * @param  Person  $person  The person.
+     * @param  \DateTimeImmutable  $dateOfBirth  The day they give.
+     * @param  \Closure(Person): ?Refusal  $check  The refusal the day is given under, asked of the held record; null for none.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    #[\Override]
+    public function giveOwnDateOfBirth(Person $person, \DateTimeImmutable $dateOfBirth, \Closure $check): Person|Refusal
+    {
+        return $this->connections->connection()->transaction(function () use ($person, $dateOfBirth, $check): Person|Refusal {
+            $this->standing->hold($person);
+            $person->refresh();
+            if ($person->date_of_birth !== null) {
+                return $person->date_of_birth === $dateOfBirth->format('Y-m-d') ? $person : new Refusal(
+                    RefusalCode::OwnRecord,
+                    'You can\'t change your own date of birth once it is on record. An admin can correct it.',
+                    'A date of birth is on record, and only another person who holds members.dateOfBirth.edit corrects it (PRM-10).',
+                    ['dateOfBirth' => 'Your date of birth is on record.'],
+                );
+            }
+            $refusal = $check($person);
+            if ($refusal instanceof Refusal) {
+                return $refusal;
+            }
+            $this->giveDateOfBirth($person, $dateOfBirth);
+
+            return $person;
+        });
+    }
+
+    /**
      * Every way to reach the person.
      *
      * @param  Person  $person  The person.

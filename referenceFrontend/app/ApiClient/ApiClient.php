@@ -212,7 +212,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Correct or remove a person's date of birth.
+     * Set a person's date of birth.
      *
      * `PUT /api/v1/people/{personId}/dateOfBirth`, permission members.dateOfBirth.edit.
      *

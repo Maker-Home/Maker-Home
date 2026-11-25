@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
+use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\Area;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
+use App\Support\People\NewPerson;
 use Database\Fixtures\CallerFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -21,6 +23,9 @@ use Tests\Support\People\ConcurrentPersonWrite;
  * The first write runs its check and waits at a gate the test holds; the second is let go and given a second
  * to reach its own locks; then the gate opens. A check that locked out of the writers' order would leave the
  * two waiting on each other there.
+ *
+ * A person's own date of birth given twice at once, each a different day, is written once: the second waits on
+ * the first's lock, finds a day on record and is refused (PRM-10).
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -64,6 +69,20 @@ final class PersonCheckRacesTest extends PeopleOperationsTestCase
             $this->assertNotSame('', $merge);
             $this->assertContains($guardian, ['added', 'notFound']);
             $this->assertSame($merge === 'merged' ? 'notFound' : 'added', $guardian, 'A guardianship waits for the merge, and finds the person merged away where it merged.');
+        }
+    }
+
+    public function test_two_dates_of_birth_given_at_once_write_once(): void
+    {
+        for ($round = 0; $round < self::ROUNDS; $round++) {
+            $person = $this->asSomeone(fn (): Person => $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(4)))));
+            [$one, $two] = [$this->fixture->bornYearsAgo(30)->format('Y-m-d'), $this->fixture->bornYearsAgo(31)->format('Y-m-d')];
+
+            $answers = $this->meet(['dateOfBirth', [$person->public_id, $person->public_id, $one]], ['dateOfBirth', [$person->public_id, $person->public_id, $two]], true);
+
+            $this->assertEqualsCanonicalizing(['given', 'ownRecord'], $answers);
+            $this->assertSame($answers[0] === 'given' ? $one : $two, $this->fresh($person)->date_of_birth);
+            $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $person->public_id)->where('action', 'updated')->count(), 'One date of birth is written, once.');
         }
     }
 

@@ -390,6 +390,89 @@ final class ProfileTest extends PortalTestCase
         $this->assertStringContainsString('data-testid="changeEmail">Change</a>', $withNone);
     }
 
+    public function test_a_date_of_birth_on_record_is_the_day_with_nothing_to_press(): void
+    {
+        $this->signInAsMember(['dateOfBirth' => '1990-04-02']);
+
+        $details = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), 'profileDetails');
+
+        $this->assertMatchesRegularExpression('#<dt class="col-12 col-sm-5">Date of birth</dt>\s*<dd class="col-12 col-sm-7 mb-0" data-testid="detailsDateOfBirth">\s*2 Apr 1990\s*</dd>#', $details);
+        $this->assertStringNotContainsString('data-testid="addDateOfBirth"', $details);
+    }
+
+    public function test_with_none_on_record_add_opens_the_form_whose_save_redraws_the_card(): void
+    {
+        $this->signInReadEveryTime(['dateOfBirth' => null, 'under18' => null]);
+        $this->api->answer('PUT', '/api/v1/people/'.$this->personId.'/dateOfBirth', 200, self::personAnswer($this->personId, ['dateOfBirth' => '1990-04-02']));
+
+        $details = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), 'profileDetails');
+        $page = $this->get('/portal/profile/dateOfBirth');
+        $modal = $this->get('/portal/profile/dateOfBirth', self::FROM_MODAL);
+        $saved = $this->from('/portal/profile')->put('/portal/profile/dateOfBirth', ['dateOfBirth' => '1990-04-02', 'etag' => self::MEMBER_TAG], self::FROM_MODAL);
+
+        $this->assertMatchesRegularExpression('#data-testid="detailsDateOfBirth">\s*None\s*<a class="btn btn-outline-primary btn-sm ms-2" href="http://localhost/portal/profile/dateOfBirth" data-mh-modal="" data-mh-target="profileDetails" data-testid="addDateOfBirth" aria-label="Add your date of birth">Add</a>#', $details);
+        self::assertPortalPage($page);
+        $page->assertSee('<section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="Add your date of birth"', false);
+        $page->assertSee('>Date of birth</label>', false)->assertSee('type="date"', false)->assertSee('name="dateOfBirth"', false)->assertSee(' required', false)->assertSee('max="', false);
+        $page->assertSee('Check it before you save. You can&#039;t change it later. Only an admin can correct it.', false)->assertSee('>Save</button>', false);
+        $page->assertSee('name="_method" value="PUT"', false)->assertSee('name="etag" value="'.e(self::MEMBER_TAG).'"', false);
+        $this->assertSame(self::bodyOf((string) $page->getContent()), self::bodyOf((string) $modal->getContent()));
+        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/profile');
+        $calls = $this->api->callsTo('PUT', '/api/v1/people/'.$this->personId.'/dateOfBirth');
+        $this->assertSame(['dateOfBirth' => '1990-04-02'], $calls[0]['body']);
+        $this->assertSame(self::MEMBER_TAG, $calls[0]['headers']['If-Match'] ?? null);
+        $this->drawAfresh();
+        $this->signInAsMember(['dateOfBirth' => '1990-04-02']);
+        $html = (string) $this->get('/portal/profile', InPlace::read('profileDetails'))->assertOk()->getContent();
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Your date of birth is saved.</div>', $html);
+        $this->assertStringContainsString('2 Apr 1990', InPlace::part($html, 'profileDetails'));
+    }
+
+    public function test_a_refusal_of_the_date_of_birth_is_drawn_in_its_form_with_the_field_marked(): void
+    {
+        $this->signInReadEveryTime(['dateOfBirth' => null, 'under18' => null]);
+        $this->api->answer('PUT', '/api/v1/people/'.$this->personId.'/dateOfBirth', 409, A::refusal('dateOfBirthConflict', 'That date of birth doesn\'t match the age on your record. Ask an admin to add your date of birth.', ['dateOfBirth' => 'Not the age on your record.']));
+
+        $this->from('/portal/profile')->put('/portal/profile/dateOfBirth', ['dateOfBirth' => '2015-04-02', 'etag' => self::MEMBER_TAG], self::FROM_MODAL)
+            ->assertStatus(303)->assertRedirect('http://localhost/portal/profile/dateOfBirth');
+        $body = self::bodyOf((string) $this->get('/portal/profile/dateOfBirth', self::FROM_MODAL)->getContent());
+
+        $this->assertStringContainsString('data-code="dateOfBirthConflict"', $body);
+        $this->assertStringContainsString('That date of birth doesn&#039;t match the age on your record. Ask an admin to add your date of birth.', $body);
+        $this->assertStringContainsString('Not the age on your record.', $body);
+        $this->assertStringContainsString('value="2015-04-02"', $body);
+        $this->assertMatchesRegularExpression('/<input type="date" class="form-control is-invalid" id="dateOfBirth-dateOfBirth"/', $body);
+    }
+
+    public function test_the_form_leads_back_to_the_profile_where_a_date_is_on_record_or_the_old_member_system_keeps_it(): void
+    {
+        $this->signInReadEveryTime();
+        $this->get('/portal/profile/dateOfBirth')->assertRedirect('http://localhost/portal/profile');
+        $this->drawAfresh();
+        $this->signInReadEveryTime(['dateOfBirth' => null, 'under18' => null, 'inChargeElsewhere' => true]);
+        $this->get('/portal/profile/dateOfBirth')->assertRedirect('http://localhost/portal/profile');
+    }
+
+    public function test_while_the_old_member_system_keeps_the_details_add_is_drawn_disabled(): void
+    {
+        $this->signInAsMember(['dateOfBirth' => null, 'under18' => null, 'inChargeElsewhere' => true]);
+
+        $details = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), 'profileDetails');
+
+        InPlace::assertDisabledIn($details, 'addDateOfBirth', 'Kept in the old member system');
+        $this->assertStringContainsString('legal name, date of birth, email and phone are still kept in the old member system', $details);
+    }
+
+    public function test_a_childs_page_draws_no_date_of_birth_line(): void
+    {
+        $child = $this->signInAsGuardian(['dateOfBirth' => null]);
+
+        $details = InPlace::part((string) $this->get('/portal/profile/children/'.$child)->assertOk()->getContent(), 'profileDetails');
+
+        $this->assertStringNotContainsString('detailsDateOfBirth', $details);
+        $this->assertStringNotContainsString('addDateOfBirth', $details);
+    }
+
     public function test_no_emergency_contact_says_so_and_offers_to_add_one(): void
     {
         $this->signInAsMember(['emergencyContact' => null, 'postalAddress' => null, 'phone' => null]);
