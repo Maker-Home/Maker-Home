@@ -311,7 +311,7 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
         $this->assertSame(2, $taken->json('purchase.quantity'));
     }
 
-    public function test_a_suspended_adult_is_refused_by_name_both_ways_nothing_is_charged_and_the_read_says_so_without_why(): void
+    public function test_a_suspended_adult_is_refused_by_name_both_ways_as_a_block_is_and_nothing_is_charged(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->family();
         $event = $this->openClass(seats: 5);
@@ -322,17 +322,42 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
         foreach (['by attendeeIds' => [$payer, [$adult], $shown, 'attendeeIds.0'], 'by the path' => [$adult, [], $alone, 'personId']] as $way => [$path, $others, $total, $field]) {
             $refused = $this->registerFor($payer, $path, $event, $others, ['expectedTotal' => $total]);
             $this->answered($refused, 422, $way);
-            $this->assertSame('notInGoodStanding', $refused->json('error.code'), $way);
+            $this->assertSame('registrationBlocked', $refused->json('error.code'), $way);
             $this->assertSame($adult->display_name.' can\'t register for classes.', $refused->json('error.message'), $way);
+            $this->assertNull($refused->json('error.blockedUntil'), 'It holds until lifted.');
             $this->assertArrayHasKey($field, (array) $refused->json('error.fields'), $way);
+            $this->assertSaysNotWhy((string) json_encode($refused->json('error')), $way);
         }
         $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->count(), 'Nothing is written.');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count(), 'Nothing is charged.');
         $others = (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $this->signedIn(person: $payer)[1])->assertStatus(200)->json('yours.others');
         $theirs = array_values(array_filter($others, static fn (mixed $other): bool => is_array($other) && ($other['person']['id'] ?? null) === $adult->public_id))[0] ?? [];
         $this->assertFalse($theirs['mayRegister'] ?? true);
-        $this->assertSame('notInGoodStanding', $theirs['missing']['code'] ?? null);
-        $this->assertStringNotContainsString('reason', strtolower((string) ($theirs['missing']['words'] ?? '')), 'Never why.');
+        $this->assertSame('registrationBlocked', $theirs['missing']['code'] ?? null);
+        $this->assertSaysNotWhy((string) json_encode($theirs), 'the read');
+    }
+
+    public function test_a_guardian_outside_the_household_learns_only_that_a_suspended_child_cannot_be_registered_and_until_when(): void
+    {
+        ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
+        $this->savedFake($guardian, $this->plugin, 'succeeded');
+        $event = $this->openClass(seats: 5);
+        $total = $this->quoted($guardian, [$child], $event);
+        $until = CarbonImmutable::now()->addDays(5);
+        $this->app->make(Suspensions::class)->suspend($child, 'Sample private reason.', ActedBy::person($this->people->withSignIn()), $until);
+
+        $read = (array) $this->callOperation('GET', '/api/v1/people/'.$child->public_id, headers: $this->signedIn(person: $guardian)[1])->assertStatus(200)->json();
+        $this->assertArrayNotHasKey('standing', $read, 'The guardian has no place in the child\'s household, so is not told their standing.');
+
+        $refused = $this->registerFor($guardian, $child, $event, [], ['expectedTotal' => $total]);
+
+        $this->answered($refused, 422, 'a suspended child');
+        $this->assertSame('registrationBlocked', $refused->json('error.code'));
+        $this->assertStringStartsWith($child->display_name.' can\'t register for classes until ', (string) $refused->json('error.message'));
+        $this->assertNotNull($refused->json('error.blockedUntil'), 'Until when.');
+        $this->assertSaysNotWhy((string) json_encode($refused->json('error')), 'the refusal');
+        $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->count(), 'Nothing is written.');
+        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $guardian->id)->count(), 'Nothing is charged.');
     }
 
     public function test_a_single_purpose_link_registers_nobody_on_the_family_account(): void
@@ -398,6 +423,19 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
         $this->assertCount($others, (array) $read->json('yours.others'));
 
         return $count;
+    }
+
+    /**
+     * That what another person is answered about someone who cannot register says nothing of why.
+     *
+     * @param  string  $answer  The answer, as text.
+     * @param  string  $what  Which answer.
+     */
+    private function assertSaysNotWhy(string $answer, string $what): void
+    {
+        foreach (['suspen', 'standing', 'MEM-10', 'Sample private reason'] as $word) {
+            $this->assertStringNotContainsStringIgnoringCase($word, $answer, $what.' says nothing of why.');
+        }
     }
 
     /**

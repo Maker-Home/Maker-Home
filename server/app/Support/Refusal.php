@@ -52,10 +52,10 @@ final readonly class Refusal
      * @param  ?CredentialNotAcceptedReason  $reason  Why a scanned code is not taken, for the code `credentialNotAccepted` alone, which always carries it.
      * @param  list<array{id: string, person: array{id: string, name: string}}>  $registrations  The registrations marked completed whose person does not meet a requirement of a certification the class's course grants, each by its id and with its person by id and name, that the caller is given, for the code `requirementsNotMet` alone.
      * @param  ?Money  $total  What the call would charge, tax included, for the code `priceChanged` alone, which always carries it.
-     * @param  ?\DateTimeImmutable  $blockedUntil  When the person's block from registering ends, for the code `registrationBlocked` alone, which always carries it.
+     * @param  ?\DateTimeImmutable  $blockedUntil  When what keeps the person from registering ends, for the code `registrationBlocked` alone; null where it holds until lifted.
      * @param  ?\DateTimeImmutable  $opensAt  From when the meeting is begun without a word, for the code `tooEarly` alone, which always carries it.
      *
-     * @throws \InvalidArgumentException When a permission, a set, a certification, a check-in, a later registration, a request, a seat, a reason, a total, a block's end or an opening is named on a refusal of any other code, or a refusal of one of the five codes that always carry theirs lacks it.
+     * @throws \InvalidArgumentException When a permission, a set, a certification, a check-in, a later registration, a request, a seat, a reason, a total, a block's end or an opening is named on a refusal of any other code, or a refusal of one of the four codes that always carry theirs lacks it.
      */
     public function __construct(
         public RefusalCode $code,
@@ -105,8 +105,8 @@ final readonly class Refusal
         if (($total !== null) !== ($code === RefusalCode::PriceChanged)) {
             throw new \InvalidArgumentException('A refusal that the price is not the one shown, and no other, carries the total.');
         }
-        if (($blockedUntil !== null) !== ($code === RefusalCode::RegistrationBlocked)) {
-            throw new \InvalidArgumentException('A refusal that a person is blocked from registering, and no other, carries when the block ends.');
+        if ($blockedUntil !== null && $code !== RefusalCode::RegistrationBlocked) {
+            throw new \InvalidArgumentException('Only a refusal that a person is blocked from registering carries when it ends.');
         }
         if (($opensAt !== null) !== ($code === RefusalCode::TooEarly)) {
             throw new \InvalidArgumentException('A refusal that a meeting is begun too early, and no other, carries when it is taken.');

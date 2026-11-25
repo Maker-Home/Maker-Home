@@ -811,9 +811,10 @@ enum RefusalCode: string
     case RegistrationBlockDecided = 'registrationBlockDecided';
 
     /**
-     * The person is blocked from registering for missed classes, so they are not registered, and nothing
-     * they hold already is changed. The refusal carries `blockedUntil`, when the block ends, and names the
-     * person's field (EVT-21).
+     * The person cannot register now, so they are not registered, and nothing they hold already is changed:
+     * a block for missed classes, or, to anyone but the person and an admin, anything else that keeps them
+     * from registering, said without why. The refusal carries `blockedUntil`, when it ends, where it has an
+     * end, and names the person's field (EVT-21).
      */
     case RegistrationBlocked = 'registrationBlocked';
 

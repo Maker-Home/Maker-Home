@@ -753,9 +753,9 @@ TEXT;
                             ],
                         ],
                         'blockedUntil' => [
-                            'type' => 'string',
+                            'type' => ['string', 'null'],
                             'format' => 'date-time',
-                            'description' => 'For the code registrationBlocked alone: when the person\'s block from registering ends (EVT-21), so a screen can say from when they can register again.',
+                            'description' => 'For the code registrationBlocked alone: when what keeps the person from registering ends, so a screen can say from when they can register again; null where it holds until lifted (EVT-21).',
                         ],
                         'opensAt' => [
                             'type' => 'string',

@@ -143,7 +143,7 @@ final readonly class RegistrationChecks
      * @param  bool  $offerOfPerson  Whether the offer the seats may take is the one the person the call names holds, as where an admin or a key registers them; false for the registrar's own.
      * @param  ?RegistrationCheckReads  $reads  What is read for a page of events the event is among, read once for them all; null to read it for this event alone.
      * @return ?Refusal `registrationNotHere`, `eventCanceled`, `eventEnded` or `registrationClosed` for
-     *                  the event; `registrationBlocked`, `notInGoodStanding` for a person suspended,
+     *                  the event; `registrationBlocked` (for a block, and for another person suspended), `notInGoodStanding` for oneself suspended or to an admin,
      *                  `audienceExcludes`, `ageLineExcludes`, `guardianNeeded` or `certificationRequired` naming
      *                  the person; `guestsNotAllowed` naming `guestCount` for more guests than it takes;
      *                  `alreadyRegistered`; `eventFull` for the people and the guests together.
@@ -642,12 +642,14 @@ final readonly class RegistrationChecks
     /**
      * The refusal of the first of some people who is suspended now (MEM-10): in words that say they cannot
      * register and until when, where the suspension has an end, and never why; an admin is told to lift it.
+     * Another person registering them is answered as a block is answered, `registrationBlocked`, so nothing
+     * says it is a suspension; the person themselves and an admin are answered `notInGoodStanding`.
      *
      * @param  list<Person>  $people  Who would hold a seat, the person the call names first.
      * @param  ?Person  $registrar  Who registers them; null for an integration key.
      * @param  bool  $byAdmin  Whether an admin registers them.
      * @param  RegistrationCheckReads  $reads  The reads of the call, which keep who is suspended once read.
-     * @return ?Refusal `notInGoodStanding`, naming the person's field.
+     * @return ?Refusal `notInGoodStanding` to the person and an admin, `registrationBlocked` to anyone else, naming the person's field.
      */
     private function suspendedRefusal(array $people, ?Person $registrar, bool $byAdmin, RegistrationCheckReads $reads): ?Refusal
     {
@@ -658,13 +660,14 @@ final readonly class RegistrationChecks
                 continue;
             }
             $until = $suspended === null ? '' : ' until '.$this->eventDays->local($suspended)->format('l, F j');
-            $message = match (true) {
-                $byAdmin => "{$person->display_name} is suspended. Lift the suspension first, then register them.",
-                $person->id === $registrar?->id => "You can't register for classes{$until}.",
-                default => "{$person->display_name} can't register for classes{$until}.",
-            };
+            if ($byAdmin || $person->id === $registrar?->id) {
+                $message = $byAdmin ? "{$person->display_name} is suspended. Lift the suspension first, then register them." : "You can't register for classes{$until}.";
 
-            return new Refusal(RefusalCode::NotInGoodStanding, $message, 'A suspension of the person holds now (MEM-10).', self::field($place, 'Can\'t register now.'));
+                return new Refusal(RefusalCode::NotInGoodStanding, $message, 'A suspension of the person holds now (MEM-10).', self::field($place, 'Can\'t register now.'));
+            }
+
+            // To anyone else, as a block is answered: that they cannot register and until when, never why.
+            return new Refusal(RefusalCode::RegistrationBlocked, "{$person->display_name} can't register for classes{$until}.", 'The person cannot register now; blockedUntil is when that ends, where it has an end.', self::field($place, 'Can\'t register now.'), blockedUntil: $suspended);
         }
 
         return null;

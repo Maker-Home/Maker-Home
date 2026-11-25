@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Api;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\RefusalType;
 use App\Support\Refusal;
 use Illuminate\Http\JsonResponse;
@@ -19,8 +20,8 @@ use Illuminate\Http\JsonResponse;
  * `heldUp`, those registrations (CERT-5); and for a class with a request to change it waiting,
  * `changeRequest`, that request by its id and type (EVT-11); and for a person scanned who is not registered,
  * `seatFree`; and for a scanned code not taken, `reason` (POR-12); and for a price not the one shown, `total`,
- * what the call would charge (EVT-40); and for a person blocked from registering, `blockedUntil`, when the
- * block ends (EVT-21); and for a meeting begun too early, `opensAt`, from when it is taken (EVT-9). It keeps the refusal, so a later step can read the
+ * what the call would charge (EVT-40); and for a person who cannot register now, `blockedUntil`, when that
+ * ends, or null where it holds until lifted (EVT-21); and for a meeting begun too early, `opensAt`, from when it is taken (EVT-9). It keeps the refusal, so a later step can read the
  * code without parsing the body.
  */
 final class RefusalResponse extends JsonResponse
@@ -48,7 +49,7 @@ final class RefusalResponse extends JsonResponse
                     ...($refusal->seatFree === null ? [] : ['seatFree' => $refusal->seatFree]),
                     ...($refusal->reason === null ? [] : ['reason' => $refusal->reason->value]),
                     ...($refusal->total === null ? [] : ['total' => ['amount' => $refusal->total->amount, 'currency' => $refusal->total->currency]]),
-                    ...($refusal->blockedUntil === null ? [] : ['blockedUntil' => $refusal->blockedUntil->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z')]),
+                    ...($refusal->code !== RefusalCode::RegistrationBlocked ? [] : ['blockedUntil' => $refusal->blockedUntil?->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z')]),
                     ...($refusal->opensAt === null ? [] : ['opensAt' => $refusal->opensAt->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z')]),
                 ],
             ], AnswerWriter::JSON_FLAGS),
