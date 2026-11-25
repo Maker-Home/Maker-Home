@@ -173,7 +173,7 @@ final class ListFilterRefusalsTest extends ReportsTestCase
             ($schema['type'] ?? null) === 'boolean' => 'true',
             ($schema['format'] ?? null) === 'date' => now()->format('Y-m-d'),
             ($schema['format'] ?? null) === 'date-time' => now()->utc()->format('Y-m-d\TH:i:s\Z'),
-            is_string($schema['pattern'] ?? null) && preg_match('/^\^\(\?:([A-Za-z]+)\|/', $schema['pattern'], $first) === 1 => $first[1],
+            is_string($schema['pattern'] ?? null) && preg_match('/^\^\((?:\?:)?([A-Za-z]+)\|/', $schema['pattern'], $first) === 1 => $first[1],
             is_string($schema['pattern'] ?? null) => $this->ids->next()->value,
             default => str_repeat('a', max(2, (int) ($schema['minLength'] ?? 1))),
         };
