@@ -12,6 +12,7 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Tests\Feature\Admin\AdminTestCase;
+use Tests\Support\AnswersTogetherInTurn;
 use Tests\Support\MemoryLogger;
 use Tests\Support\ScriptedApi;
 
@@ -99,6 +100,8 @@ final class NothingSecretKeptTest extends AdminTestCase
         $scripted = $this->api;
         $this->app->instance(ApiTransport::class, new class($scripted) implements ApiTransport
         {
+            use AnswersTogetherInTurn;
+
             /**
              * @param  ScriptedApi  $scripted  The API as the test scripts it, for every call but the answer.
              */

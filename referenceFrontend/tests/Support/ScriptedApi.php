@@ -14,7 +14,10 @@ use Illuminate\Http\Client\Response;
  * call whole: its query, its body and its headers. Every answer scripted is one the contract gives
  * ({@see ContractAnswers}), or the test fails as it scripts it. An answer scripted with {@see answer()} is
  * given once, in the order scripted; one scripted with {@see always()} is given to every call that has no
- * answer waiting. A call nothing is scripted for fails the test, naming it.
+ * answer waiting. A call nothing is scripted for fails the test, naming it. An answer scripted with
+ * {@see answerFor()} is given once to a call of that method, path and query, before any answer scripted
+ * by method and path: two calls of one route sent together take their answers by what they ask, not by
+ * the order they are sent in.
  *
  * An answer scripted with {@see answerWithHeaders()} carries headers, as the server's does: on a call
  * marked first-party, the browser's handle it gives reaches the holder of the handle as a real answer's
@@ -22,11 +25,16 @@ use Illuminate\Http\Client\Response;
  */
 final class ScriptedApi implements ApiTransport
 {
+    use AnswersTogetherInTurn;
+
     /** @var list<array{method: string, path: string, query: array<string, string>, body: array<string, mixed>|string|null, headers: array<string, string>}> The calls made, in order. */
     public array $calls = [];
 
     /** @var array<string, list<array{0: int, 1: string, 2: array<string, string>}>> The answers to give once, by method and path. */
     private array $once = [];
+
+    /** @var array<string, list<array{0: int, 1: string, 2: array<string, string>}>> The answers to give once, by method, path and query. */
+    private array $byQuery = [];
 
     /** @var array<string, array{0: int, 1: string, 2: array<string, string>}> The answers to give every time, by method and path. */
     private array $always = [];
@@ -47,6 +55,25 @@ final class ScriptedApi implements ApiTransport
     public function answer(string $method, string $path, int $status, ?array $body = null): self
     {
         $this->once[$method.' '.$path][] = self::given($method, $path, $status, $body);
+
+        return $this;
+    }
+
+    /**
+     * Give one call of this method, path and query this answer, once, before any answer scripted for the
+     * method and path alone.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path, with each id in place.
+     * @param  array<string, string>  $query  The query's fields, as the call sends them.
+     * @param  int  $status  The answer's status.
+     * @param  array<array-key, mixed>|null  $body  The answer's JSON body; null for none.
+     *
+     * @throws \LogicException When the contract does not give it.
+     */
+    public function answerFor(string $method, string $path, array $query, int $status, ?array $body = null): self
+    {
+        $this->byQuery[self::queryKey($method, $path, $query)][] = self::given($method, $path, $status, $body);
 
         return $this;
     }
@@ -192,6 +219,12 @@ final class ScriptedApi implements ApiTransport
     public function send(string $method, string $path, array $query, array|string|null $body, array $headers): Response
     {
         $this->calls[] = ['method' => $method, 'path' => $path, 'query' => $query, 'body' => $body, 'headers' => ScriptedHeaders::sent($headers, $this->handle)];
+        $byQuery = self::queryKey($method, $path, $query);
+        if (($this->byQuery[$byQuery] ?? []) !== []) {
+            $answer = array_shift($this->byQuery[$byQuery]);
+
+            return ScriptedHeaders::answer($headers, $this->handle, $answer[0], $answer[1], $answer[2]);
+        }
         $key = $method.' '.$path;
         $waiting = $this->once[$key] ?? [];
         $answer = $waiting !== [] ? array_shift($waiting) : ($this->always[$key] ?? throw new \LogicException('Nothing is scripted for '.$key.'.'));
@@ -241,6 +274,20 @@ final class ScriptedApi implements ApiTransport
         ContractAnswers::assertGiven($method, $path, $status, $json);
 
         return [$status, $json, $headers];
+    }
+
+    /**
+     * The key of a call by its method, its path and its query, whatever the order of the query's fields.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path.
+     * @param  array<string, string>  $query  The query's fields.
+     */
+    private static function queryKey(string $method, string $path, array $query): string
+    {
+        ksort($query);
+
+        return $method.' '.$path.'?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986);
     }
 
     /**

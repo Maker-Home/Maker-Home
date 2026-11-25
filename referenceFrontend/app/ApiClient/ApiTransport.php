@@ -37,4 +37,14 @@ interface ApiTransport
      * @param  array<string, string>  $headers  The headers the operation takes, such as Idempotency-Key, and the markers above.
      */
     public function send(string $method, string $path, array $query, #[\SensitiveParameter] array|string|null $body, array $headers): Response;
+
+    /**
+     * Send several reads at once and give back each one's answer, whatever its status, under the key it
+     * was given. Each is sent as send() sends it alone, with the same headers. A call marked FIRST_PARTY
+     * or KEY_ONLY is never among them, since each such answer may replace what the next call sends.
+     *
+     * @param  array<array-key, PendingCall<mixed>>  $calls  The reads, each under its own key.
+     * @return array<array-key, Response> Every key's answer.
+     */
+    public function sendTogether(array $calls): array;
 }

@@ -4,7 +4,10 @@
     recorder (App\Services\Api\RecordingApiTransport), with those of the request that redirected here
     first: the operation, the method and path, the status and a refusal's code, the time taken, and the
     server's id for the call, which its log lines carry. The path shows its own ids and a query its names
-    alone; no header, token, key or body is ever here.
+    alone; no header, token, key or body is ever here. A call sent with others in one round says so ("Sent
+    with 3 others"), and one sent from the pool in a round of its own says "Sent alone"; its time is its own
+    transfer's. The summary gives the time the page waited beside the sum of the calls' times: a round is
+    waited for once.
 
     Where the call is kept for this browser's session (D275, R665), its line is a link to the page that
     opens it, App\Http\Controllers\DevBar\ShowApiCall: its request and its response whole, masked. With
@@ -21,11 +24,12 @@
     $calls = app(\App\Services\Api\ApiCallLog::class)->shown();
     $count = count($calls);
     $milliseconds = array_sum(array_map(static fn (\App\Support\Api\ApiCallRecord $call): int => $call->milliseconds, $calls));
+    $waited = app(\App\Services\Api\ApiCallLog::class)->waitedMilliseconds();
     $failed = count(array_filter($calls, static fn (\App\Support\Api\ApiCallRecord $call): bool => $call->failed()));
     $summary = match ($count) {
         0 => 'No calls to the member system',
-        1 => '1 call to the member system, '.$milliseconds.' ms',
-        default => $count.' calls to the member system, '.$milliseconds.' ms in all',
+        1 => '1 call to the member system, '.number_format($milliseconds).' ms',
+        default => $count.' calls to the member system, '.number_format($waited).' ms waiting, '.number_format($milliseconds).' ms in all',
     };
     if ($failed > 0) {
         $summary .= $failed === 1 ? ', 1 refused or failed' : ', '.$failed.' refused or failed';
@@ -47,6 +51,9 @@
                         <code class="mh-devbar__path">{{ $call->method }} {{ $call->path }}@if ($call->queryNames !== [])?{{ implode('&', $call->queryNames) }}@endif</code>
                         <span class="mh-devbar__fact">Response {{ $call->status }}@if ($call->refusalCode !== null), refused: <code>{{ $call->refusalCode }}</code>@endif</span>
                         <span class="mh-devbar__fact">{{ $call->milliseconds }} ms</span>
+                        @if ($call->sentWith() !== null)
+                            <span class="mh-devbar__fact" data-testid="devBarCallRound">{{ $call->sentWith() }}</span>
+                        @endif
                         <span class="mh-devbar__fact">Request id @if ($call->requestId !== null)<code>{{ $call->requestId }}</code>@else none given @endif</span>
                         @if ($call->keptId !== null)
                             </a>

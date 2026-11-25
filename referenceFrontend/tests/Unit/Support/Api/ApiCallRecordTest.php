@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tests\Unit\Support\Api;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
+use App\ApiClient\Health;
+use App\ApiClient\Refusal;
 use App\Services\Api\ApiCallLog;
 use App\Services\Api\RecordingApiTransport;
 use App\Support\Api\ApiCallRecord;
@@ -30,6 +33,48 @@ final class ApiCallRecordTest extends TestCase
         $this->assertSame($record->toArray(), $back->toArray());
         $this->assertTrue($back->failed());
         $this->assertFalse((new ApiCallRecord('readHealth', 'GET', '/api/v1/health', [], 200, null, 1, null))->failed());
+    }
+
+    public function test_a_call_sent_with_others_is_kept_with_its_round_and_the_page_waited_for_each_round_once(): void
+    {
+        $log = new ApiCallLog;
+        $carried = new ApiCallRecord('readPerson', 'GET', '/api/v1/people/abc', [], 200, null, 30, null, round: 1, roundSize: 2, roundMilliseconds: 40);
+        $back = ApiCallRecord::carried($carried->toArray());
+        $this->assertNotNull($back);
+        $this->assertSame([1, 2, 40], [$back->round, $back->roundSize, $back->roundMilliseconds]);
+        $log->begin([$back, $back]);
+        $log->record(new ApiCallRecord('readHealth', 'GET', '/api/v1/health', [], 200, null, 25, null, round: $log->nextRound(), roundSize: 1, roundMilliseconds: 26));
+        $log->record(new ApiCallRecord('changePerson', 'PATCH', '/api/v1/people/abc', [], 200, null, 7, null));
+
+        $this->assertSame(40 + 26 + 7, $log->waitedMilliseconds(), 'The round carried here, a round of this request with the same number, and a call sent alone.');
+        $this->assertSame('Sent with 1 other', $back->sentWith());
+        $this->assertSame('Sent alone', $log->made()[0]->sentWith());
+        $this->assertNull($log->made()[1]->sentWith());
+        $this->assertSame('Sent with 3 others', (new ApiCallRecord('readHealth', 'GET', '/api/v1/health', [], 200, null, 1, null, round: 2, roundSize: 4))->sentWith());
+    }
+
+    public function test_the_recorder_records_each_call_of_a_round_once_by_its_operation_with_its_round(): void
+    {
+        $api = (new ScriptedApi)
+            ->always('GET', '/api/v1/health', 200, ['etag' => '"r9ab175cb13a173166d69aa370b9b7681"', 'status' => 'ok'])
+            ->answer('GET', '/api/v1/eventCategories', 403, ['error' => ['code' => 'addressBlocked', 'message' => 'No.', 'devMessage' => 'None.', 'fields' => new \stdClass]]);
+        $log = new ApiCallLog;
+        $pool = new ApiPool(new RecordingApiTransport($api, $log));
+
+        $health = $pool->readHealth();
+        $categories = $pool->listEventCategories(null, 5);
+        $pool->send();
+
+        $this->assertInstanceOf(Health::class, $health->answer());
+        $this->assertInstanceOf(Refusal::class, $categories->answer());
+        $this->assertSame([['readHealth', 'listEventCategories']], $api->sentTogether);
+        $made = $log->made();
+        $this->assertSame(['readHealth', 'listEventCategories'], array_map(static fn (ApiCallRecord $call): string => $call->operation, $made));
+        $this->assertSame([[], ['limit']], array_map(static fn (ApiCallRecord $call): array => $call->queryNames, $made));
+        $this->assertSame([null, 'addressBlocked'], array_map(static fn (ApiCallRecord $call): ?string => $call->refusalCode, $made));
+        $this->assertSame([1, 1], array_map(static fn (ApiCallRecord $call): ?int => $call->round, $made));
+        $this->assertSame([2, 2], array_map(static fn (ApiCallRecord $call): int => $call->roundSize, $made));
+        $this->assertSame([0, 0], array_map(static fn (ApiCallRecord $call): int => $call->milliseconds, $made), 'An answer with no record of a transfer took no time of its own.');
     }
 
     public function test_what_is_not_of_the_shape_kept_is_left_out(): void

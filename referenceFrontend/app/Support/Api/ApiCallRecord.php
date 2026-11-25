@@ -10,6 +10,10 @@ namespace App\Support\Api;
  * it. It holds nothing secret and no body: the path's own ids, the query's names without their values,
  * and no header's value but the server's request id. Where the call can be opened (D275, R665), it holds
  * the id it is kept under for the session that made it, and nothing more of it.
+ *
+ * A call sent with others in one round (App\ApiClient\ApiPool) holds its round's number in the request,
+ * how many calls the round sent, and how long the page waited for the round: its own time is then the
+ * call's own transfer, and the page waited for the round once, not for the sum of its calls.
  */
 final readonly class ApiCallRecord
 {
@@ -26,6 +30,11 @@ final readonly class ApiCallRecord
      * @param  bool  $beforeRedirect  Whether it was made by the request that sent the browser to this page.
      * @param  ?string  $keptId  The id the call is kept under, to be opened (App\Services\Api\KeptApiCalls);
      *                           null where it is not kept.
+     * @param  ?int  $round  The number in its request of the round it was sent in with others; null for a
+     *                       call sent alone through the client.
+     * @param  int  $roundSize  How many calls its round sent together; 0 for a call sent alone through the client.
+     * @param  int  $roundMilliseconds  How long the page waited for its round, in whole milliseconds; 0 for
+     *                                  a call sent alone through the client.
      */
     public function __construct(
         public string $operation,
@@ -38,6 +47,9 @@ final readonly class ApiCallRecord
         public ?string $requestId,
         public bool $beforeRedirect = false,
         public ?string $keptId = null,
+        public ?int $round = null,
+        public int $roundSize = 0,
+        public int $roundMilliseconds = 0,
     ) {}
 
     /**
@@ -48,7 +60,25 @@ final readonly class ApiCallRecord
     public function keptAs(string $keptId): self
     {
         return new self($this->operation, $this->method, $this->path, $this->queryNames, $this->status, $this->refusalCode,
-            $this->milliseconds, $this->requestId, $this->beforeRedirect, $keptId);
+            $this->milliseconds, $this->requestId, $this->beforeRedirect, $keptId, $this->round, $this->roundSize, $this->roundMilliseconds);
+    }
+
+    /**
+     * How the call was sent, in the bar's words: with how many others, or alone from the pool; null for a
+     * call sent alone through the client, which says nothing.
+     */
+    public function sentWith(): ?string
+    {
+        if ($this->round === null) {
+            return null;
+        }
+        $others = $this->roundSize - 1;
+
+        return match (true) {
+            $others < 1 => 'Sent alone',
+            $others === 1 => 'Sent with 1 other',
+            default => 'Sent with '.$others.' others',
+        };
     }
 
     /**
@@ -62,7 +92,7 @@ final readonly class ApiCallRecord
     /**
      * The record as plain values, to keep in the session for the next page.
      *
-     * @return array{operation: string, method: string, path: string, queryNames: list<string>, status: int, refusalCode: ?string, milliseconds: int, requestId: ?string, keptId: ?string}
+     * @return array{operation: string, method: string, path: string, queryNames: list<string>, status: int, refusalCode: ?string, milliseconds: int, requestId: ?string, keptId: ?string, round: ?int, roundSize: int, roundMilliseconds: int}
      */
     public function toArray(): array
     {
@@ -76,6 +106,9 @@ final readonly class ApiCallRecord
             'milliseconds' => $this->milliseconds,
             'requestId' => $this->requestId,
             'keptId' => $this->keptId,
+            'round' => $this->round,
+            'roundSize' => $this->roundSize,
+            'roundMilliseconds' => $this->roundMilliseconds,
         ];
     }
 
@@ -95,6 +128,9 @@ final readonly class ApiCallRecord
         $code = $kept['refusalCode'] ?? null;
         $requestId = $kept['requestId'] ?? null;
         $keptId = $kept['keptId'] ?? null;
+        $round = $kept['round'] ?? null;
+        $roundSize = $kept['roundSize'] ?? null;
+        $roundMilliseconds = $kept['roundMilliseconds'] ?? null;
 
         return new self(
             $kept['operation'],
@@ -107,6 +143,9 @@ final readonly class ApiCallRecord
             is_string($requestId) ? $requestId : null,
             true,
             is_string($keptId) ? $keptId : null,
+            is_int($round) ? $round : null,
+            is_int($roundSize) ? $roundSize : 0,
+            is_int($roundMilliseconds) ? $roundMilliseconds : 0,
         );
     }
 }

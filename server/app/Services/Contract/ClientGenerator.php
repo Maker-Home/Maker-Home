@@ -26,6 +26,10 @@ use App\Support\Contract\ClientType;
  *   browser's handle, device and the frontend's address only where they belong and no person's token
  *   where none belongs (docs/design.md API-13, API-16). The headers the transport states itself are
  *   never a method's arguments.
+ * - `ApiPool`: one method for each read (GET) that is not first-party, with the client method's name,
+ *   arguments and document, built from the same lines, giving a `PendingCall` in place of the answer;
+ *   the pool sends the calls waiting at once through the transport's `sendTogether()`, and each call's
+ *   `answer()` is what the client's method answers. A write and a first-party read are sent alone.
  * - `OperationReauthentications`: the reauthentication each operation asks, by its id, as the contract declares it, so a
  *   screen knows before it sends whether a reauthentication will be asked (D200).
  * - `OperationPermissions`: what the contract states of each operation's permission, by its id
@@ -109,7 +113,7 @@ final class ClientGenerator
     ];
 
     /** The names the client's own files take. */
-    private const array OWN = ['ApiTags', 'PermissionRows', 'ApiClient', 'ApiTransport', 'Decode', 'FileAnswer', 'OperationPermissions', 'OperationReauthentications', 'Omitted', 'UnexpectedAnswer'];
+    private const array OWN = ['ApiTags', 'PermissionRows', 'ApiClient', 'ApiPool', 'ApiTransport', 'PendingCall', 'Decode', 'FileAnswer', 'OperationPermissions', 'OperationReauthentications', 'Omitted', 'UnexpectedAnswer'];
 
     /** The type of a form body. */
     private const string FORM = 'application/x-www-form-urlencoded';
@@ -147,6 +151,9 @@ final class ClientGenerator
 
     /** @var array<string, true> The schemas a request body reaches. */
     private array $requestSide = [];
+
+    /** @var list<string> The pool's methods, one for each read that may be sent with others, in the contract's order. */
+    private array $poolMethods = [];
 
     /**
      * Write the client into a folder: every generated file, and no other PHP file left there.
@@ -190,6 +197,7 @@ final class ClientGenerator
         $this->origins = array_fill_keys(self::OWN, 'the client');
         $this->enums = [];
         $this->requestSide = [];
+        $this->poolMethods = [];
         $schemas = $this->schemas();
         foreach ($this->operations() as $operation) {
             $this->markRequestSide($operation['requestBody']['content']['application/json']['schema'] ?? null);
@@ -205,6 +213,8 @@ final class ClientGenerator
             $this->named($name);
         }
         $this->files['ApiClient'] = $this->client();
+        $this->files['ApiPool'] = $this->pool();
+        $this->files['PendingCall'] = $this->pendingCall();
         $this->files['ApiTransport'] = $this->transport();
         $this->files['Decode'] = $this->decoder();
         $this->files['FileAnswer'] = $this->fileAnswer();
@@ -926,7 +936,8 @@ final class ClientGenerator
     }
 
     /**
-     * The client class, one method per operation.
+     * The client class, one method per operation; and the pool's methods, one for each read that is not
+     * first-party, kept for {@see pool()}.
      *
      * @throws \LogicException For an operation the client cannot call.
      */
@@ -934,7 +945,11 @@ final class ClientGenerator
     {
         $methods = [];
         foreach ($this->operations() as $operation) {
-            $methods[] = $this->method($operation);
+            $parts = $this->parts($operation);
+            $methods[] = $this->method($parts);
+            if ($operation['method'] === 'GET' && ! self::isFirstParty($operation)) {
+                $this->poolMethods[] = $this->poolMethod($parts);
+            }
         }
         $text = $this->head("use Illuminate\\Http\\Client\\Response;\n\n");
         $text .= "/**\n * Every operation of the API, one typed method each. A call answers the operation's success, or the\n * refusal the API answered with.\n *\n * ".self::GENERATED."\n */\n";
@@ -947,13 +962,16 @@ final class ClientGenerator
     }
 
     /**
-     * One operation's method.
+     * The parts of one operation's method that the client and the pool both write: its name, its
+     * document's lines, its signature, the lines that build its query and headers, its path, its body,
+     * and what it answers when it succeeds.
      *
      * @param  array<string, mixed>  $operation  The operation, with its method, path and every parameter.
+     * @return array{id: string, method: string, document: list<string>, signature: string, queryLines: list<string>, headerLines: list<string>, path: string, body: string, returns: string, returnDoc: string, answer: string}
      *
      * @throws \LogicException For an operation the client cannot call.
      */
-    private function method(array $operation): string
+    private function parts(array $operation): array
     {
         $id = (string) ($operation['operationId'] ?? '');
         $context = ucfirst($id);
@@ -1057,14 +1075,39 @@ final class ClientGenerator
 
         $summary = $this->oneLine((string) ($operation['summary'] ?? $id));
         $lines = ['    /**', '     * '.rtrim($summary, '.').'.', '     *', '     * `'.$operation['method'].' '.$operation['path'].'`, '.$this->permissionText($operation).'.', '     *'];
-        $tags = [];
         foreach ([...$docs, ...$headerDocs] as [$doc, $variable, $description, $native]) {
             if ($description !== '' || ! $this->sameType($doc, $native)) {
-                $tags[] = '     * @param  '.$doc.'  $'.$variable.($description !== '' ? '  '.$description : '');
+                $lines[] = '     * @param  '.$doc.'  $'.$variable.($description !== '' ? '  '.$description : '');
             }
         }
-        if (! $this->sameType($returnDoc, $returns)) {
-            $tags[] = '     * @return '.$returnDoc.'|Refusal';
+        $path = var_export((string) $operation['path'], true);
+
+        return [
+            'id' => $id,
+            'method' => (string) $operation['method'],
+            'document' => $lines,
+            'signature' => implode(', ', [...$arguments, ...$headerArguments, ...$optionalArguments]),
+            'queryLines' => $queryLines,
+            'headerLines' => $headerLines,
+            'path' => $pathPairs === [] ? $path : 'strtr('.$path.', ['.implode(', ', $pathPairs).'])',
+            'body' => $body,
+            'returns' => $returns,
+            'returnDoc' => $returnDoc,
+            'answer' => $answer,
+        ];
+    }
+
+    /**
+     * One operation's method of the client.
+     *
+     * @param  array{id: string, method: string, document: list<string>, signature: string, queryLines: list<string>, headerLines: list<string>, path: string, body: string, returns: string, returnDoc: string, answer: string}  $parts  Its parts.
+     */
+    private function method(array $parts): string
+    {
+        $lines = array_slice($parts['document'], 0, 5);
+        $tags = array_slice($parts['document'], 5);
+        if (! $this->sameType($parts['returnDoc'], $parts['returns'])) {
+            $tags[] = '     * @return '.$parts['returnDoc'].'|Refusal';
         }
         if ($tags !== []) {
             // The tags stand apart from the text above them and from the throws below.
@@ -1073,26 +1116,61 @@ final class ClientGenerator
         }
         $lines[] = '     * @throws UnexpectedAnswer When the answer is not what the contract says.';
         $lines[] = '     */';
-        $signature = implode(', ', [...$arguments, ...$headerArguments, ...$optionalArguments]);
-        $lines[] = '    public function '.$id.'('.$signature.'): '.$returns.'|Refusal';
+        $lines[] = '    public function '.$parts['id'].'('.$parts['signature'].'): '.$parts['returns'].'|Refusal';
         $lines[] = '    {';
-        $path = var_export((string) $operation['path'], true);
-        $pathExpression = $pathPairs === [] ? $path : 'strtr('.$path.', ['.implode(', ', $pathPairs).'])';
-        if ($queryLines !== []) {
+        if ($parts['queryLines'] !== []) {
             $lines[] = '        $query = [];';
-            $lines[] = implode("\n", $queryLines);
+            $lines[] = implode("\n", $parts['queryLines']);
         }
-        if ($headerLines !== []) {
+        if ($parts['headerLines'] !== []) {
             $lines[] = '        $headers = [];';
-            $lines[] = implode("\n", $headerLines);
+            $lines[] = implode("\n", $parts['headerLines']);
         }
-        $lines[] = '        $response = $this->transport->send('.var_export((string) $operation['method'], true).', '.$pathExpression.', '
-            .($queryLines === [] ? '[]' : '$query').', '.$body.', '.($headerLines === [] ? '[]' : '$headers').');';
+        $lines[] = '        $response = $this->transport->send('.var_export($parts['method'], true).', '.$parts['path'].', '
+            .($parts['queryLines'] === [] ? '[]' : '$query').', '.$parts['body'].', '.($parts['headerLines'] === [] ? '[]' : '$headers').');';
         $lines[] = '        if (! $response->successful()) {';
         $lines[] = '            return $this->refusal($response);';
         $lines[] = '        }';
         $lines[] = '';
-        $lines[] = '        return '.$answer.';';
+        $lines[] = '        return '.$parts['answer'].';';
+        $lines[] = '    }';
+        $lines[] = '';
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * One read's method of the pool: the client method's name, arguments and document, building its path,
+     * query and headers with the client method's own lines, and giving the call to be sent with others.
+     *
+     * @param  array{id: string, method: string, document: list<string>, signature: string, queryLines: list<string>, headerLines: list<string>, path: string, body: string, returns: string, returnDoc: string, answer: string}  $parts  The client method's parts.
+     *
+     * @throws \LogicException For a read that sends a body, which no pooled call carries.
+     */
+    private function poolMethod(array $parts): string
+    {
+        if ($parts['body'] !== 'null') {
+            throw new \LogicException("{$parts['id']}: a read that sends a body cannot be sent with others.");
+        }
+        $lines = $parts['document'];
+        $lines[] = '     * @return PendingCall<'.$parts['returnDoc'].'>';
+        $lines[] = '     */';
+        $lines[] = '    public function '.$parts['id'].'('.$parts['signature'].'): PendingCall';
+        $lines[] = '    {';
+        if ($parts['queryLines'] !== []) {
+            $lines[] = '        $query = [];';
+            $lines[] = implode("\n", $parts['queryLines']);
+        }
+        if ($parts['headerLines'] !== []) {
+            $lines[] = '        $headers = [];';
+            $lines[] = implode("\n", $parts['headerLines']);
+        }
+        if ($parts['queryLines'] !== [] || $parts['headerLines'] !== []) {
+            $lines[] = '';
+        }
+        $lines[] = '        return $this->waiting[] = new PendingCall('.var_export($parts['id'], true).', '.$parts['path'].', '
+            .($parts['queryLines'] === [] ? '[]' : '$query').', '.($parts['headerLines'] === [] ? '[]' : '$headers').',';
+        $lines[] = '            static fn (Response $response): '.$parts['returns'].' => '.$parts['answer'].', $this);';
         $lines[] = '    }';
         $lines[] = '';
 
@@ -1377,9 +1455,145 @@ interface ApiTransport
      * @param  array<string, string>  $headers  The headers the operation takes, such as Idempotency-Key, and the markers above.
      */
     public function send(string $method, string $path, array $query, #[\SensitiveParameter] array|string|null $body, array $headers): Response;
+
+    /**
+     * Send several reads at once and give back each one's answer, whatever its status, under the key it
+     * was given. Each is sent as send() sends it alone, with the same headers. A call marked FIRST_PARTY
+     * or KEY_ONLY is never among them, since each such answer may replace what the next call sends.
+     *
+     * @param  array<array-key, PendingCall<mixed>>  $calls  The reads, each under its own key.
+     * @return array<array-key, Response> Every key's answer.
+     */
+    public function sendTogether(array $calls): array;
 }
 
 PHP, ['FIRST_PARTY_VALUE' => self::FIRST_PARTY_MARKER, 'KEY_ONLY_VALUE' => self::KEY_ONLY_MARKER]);
+    }
+
+    /**
+     * The pool: one method for each read that is not first-party, named, taking and documented as the
+     * client's own, each giving the call to be sent with others.
+     */
+    private function pool(): string
+    {
+        $text = $this->fixed($this->head("use Illuminate\\Http\\Client\\Response;\n\n").<<<'PHP'
+/**
+ * The reads of the API that may be sent together, one method each, named, taking and documented as the
+ * client's method of the same name. A method sends nothing: it adds its call to those waiting and gives
+ * the call, whose answer() is what the client's method answers. send() sends every call waiting at once,
+ * through ApiTransport::sendTogether(), and an answer() asked of a call not yet sent sends what waits.
+ *
+ * A write, and a read only a first-party frontend may make, has no method here: each is sent alone, in
+ * its order, through the client.
+ *
+ * GENERATED
+ */
+final class ApiPool
+{
+    /** @var list<PendingCall<mixed>> The calls added and not yet sent, in the order added. */
+    private array $waiting = [];
+
+    /**
+     * @param  ApiTransport  $transport  Sends each round.
+     */
+    public function __construct(private readonly ApiTransport $transport) {}
+
+    /**
+     * Send every call waiting, together, and give each its answer. The calls are taken off the list
+     * before they are sent, so a round that threw is not sent again by the next.
+     *
+     * @throws \LogicException When the transport gives no answer for a call.
+     */
+    public function send(): void
+    {
+        $calls = $this->waiting;
+        $this->waiting = [];
+        if ($calls === []) {
+            return;
+        }
+        $answers = $this->transport->sendTogether($calls);
+        foreach ($calls as $key => $call) {
+            $call->answered($answers[$key] ?? throw new \LogicException("The transport gave no answer for the call {$call->operationId}."));
+        }
+    }
+
+
+PHP);
+
+        return $text.implode("\n", $this->poolMethods)."}\n";
+    }
+
+    /**
+     * The call the pool gives, waiting to be sent.
+     */
+    private function pendingCall(): string
+    {
+        return $this->fixed($this->head("use Illuminate\\Http\\Client\\Response;\n\n").<<<'PHP'
+/**
+ * One read added to the pool ({@see ApiPool}), waiting to be sent with others. Its answer() is what the
+ * client's method of the same name answers: its type, or the refusal the API answered with, and it
+ * throws UnexpectedAnswer where the client's would.
+ *
+ * GENERATED
+ *
+ * @template TAnswer
+ */
+final class PendingCall
+{
+    /** The answer its round gave; null until it is sent. */
+    private ?Response $response = null;
+
+    /**
+     * @param  string  $operationId  The operation's id.
+     * @param  string  $path  The path, with each id in place.
+     * @param  array<string, string>  $query  The query's fields.
+     * @param  array<string, string>  $headers  The headers the operation takes.
+     * @param  \Closure(Response): TAnswer  $read  How a successful answer is read.
+     * @param  ApiPool  $pool  The pool it waits in, which sends it when its answer is asked first.
+     */
+    public function __construct(
+        public readonly string $operationId,
+        public readonly string $path,
+        public readonly array $query,
+        public readonly array $headers,
+        private readonly \Closure $read,
+        private readonly ApiPool $pool,
+    ) {}
+
+    /**
+     * Keep the answer its round gave. The pool gives it.
+     *
+     * @param  Response  $response  The answer, whatever its status.
+     */
+    public function answered(Response $response): void
+    {
+        $this->response = $response;
+    }
+
+    /**
+     * The call's answer, as the client's method of the same name gives it. A call not yet sent is sent
+     * first, with whatever else waits in its pool.
+     *
+     * @return TAnswer|Refusal
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     * @throws \LogicException When sending gave it no answer.
+     */
+    public function answer(): mixed
+    {
+        if ($this->response === null) {
+            $this->pool->send();
+        }
+        $response = $this->response ?? throw new \LogicException("The call {$this->operationId} was not answered.");
+        if (! $response->successful()) {
+            return Refusal::fromArray(Decode::asObject($response->json()));
+        }
+
+        return ($this->read)($response);
+    }
+}
+
+PHP);
     }
 
     /**

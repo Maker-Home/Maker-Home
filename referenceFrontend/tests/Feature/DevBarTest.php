@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\ApiTransport;
+use App\ApiClient\MailingListViewList;
+use App\ApiClient\Organization;
 use App\Enums\EnvironmentName;
 use App\Http\Middleware\CarryApiCalls;
 use App\Services\Api\ApiCallLog;
 use App\Services\Api\RecordingApiTransport;
+use App\Support\Api\ApiCallRecord;
 use App\Support\FrontendWiring;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Blade;
@@ -22,7 +26,9 @@ use Tests\TestCase;
  * of the calls it made to the API, from the one recorder, with the operation, the call, the status and
  * a refusal's code, the time and the server's id for the call; a form's post that redirects shows its
  * calls on the next page and on no page after. It shows no secret, no body, no header's value and no
- * query value. On a production site nothing is recorded and nothing is drawn.
+ * query value. A call sent with others in one round says so, and the summary gives the time the page
+ * waited beside the sum of the calls' times. On a production site nothing is recorded and nothing is
+ * drawn.
  */
 final class DevBarTest extends TestCase
 {
@@ -109,6 +115,33 @@ final class DevBarTest extends TestCase
         (new RecordingApiTransport($this->api, $log))->send('GET', '/api/v1/health', [], null, []);
 
         $this->assertStringContainsString('Request id <code>serverIdOfTheCall</code>', Blade::render('<x-dev-bar />'));
+    }
+
+    public function test_calls_sent_together_say_so_and_the_summary_gives_the_time_waited_beside_the_sum(): void
+    {
+        $this->app->instance(EnvironmentName::class, EnvironmentName::Local);
+        $this->app->make(ApiCallLog::class)->begin([]);
+        $pool = $this->app->make(ApiPool::class);
+        $this->assertSame($pool, $this->app->make(ApiPool::class), 'The request has one pool.');
+
+        $organization = $pool->readOrganization();
+        $pool->listEventCategories();
+        $pool->send();
+        $mailingLists = $pool->listMailingLists()->answer();
+        $this->app->make(ApiClient::class)->listAnnouncements();
+
+        $this->assertInstanceOf(Organization::class, $organization->answer());
+        $this->assertInstanceOf(MailingListViewList::class, $mailingLists);
+        $this->assertSame([['readOrganization', 'listEventCategories'], ['listMailingLists']], $this->api->sentTogether);
+        $calls = $this->app->make(ApiCallLog::class)->made();
+        $this->assertSame(['readOrganization', 'listEventCategories', 'listMailingLists', 'listAnnouncements'], array_map(static fn (ApiCallRecord $call): string => $call->operation, $calls));
+        $bar = Blade::render('<x-dev-bar />');
+        $this->assertSame(2, substr_count($bar, 'Sent with 1 other'));
+        $this->assertSame(1, substr_count($bar, 'Sent alone'), 'A call sent from the pool by its answer, alone, is marked.');
+        $this->assertSame(3, substr_count($bar, 'data-testid="devBarCallRound"'), 'A call sent through the client says nothing of a round.');
+        $this->assertMatchesRegularExpression('/4 calls to the member system, [0-9,]+ ms waiting, [0-9,]+ ms in all/', $bar);
+        $this->app->forgetScopedInstances();
+        $this->assertNotSame($pool, $this->app->make(ApiPool::class), 'The next request has a pool of its own.');
     }
 
     public function test_the_calls_of_a_form_that_redirects_are_shown_on_the_next_page_alone(): void

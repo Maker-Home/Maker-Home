@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Unit\Services\Api;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Health;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\Enums\SignInRefusal;
 use App\Http\Middleware\RequireSignIn;
@@ -18,6 +20,7 @@ use App\Support\FrontendWiring;
 use Carbon\CarbonImmutable;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\NetworkTimeoutException;
+use GuzzleHttp\Promise\FulfilledPromise;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Events\Dispatcher;
@@ -30,7 +33,9 @@ use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository;
 use Illuminate\Routing\Route;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\RequestInterface;
 use Tests\Support\FakeAccessTokens;
+use Tests\Support\FakeApiTransport;
 use Tests\Support\FixedClock;
 use Tests\Support\MemoryLogger;
 
@@ -60,6 +65,9 @@ final class HttpApiTransportTest extends TestCase
 
     /** How long a write waits for its answer, in seconds. */
     private const int WRITE_WAIT_SECONDS = 35;
+
+    /** The most calls of a round in flight at once. */
+    private const int POOL_CONCURRENCY = 4;
 
     public function test_a_call_carries_the_key_the_token_the_persons_address_and_the_request_id(): void
     {
@@ -682,9 +690,331 @@ final class HttpApiTransportTest extends TestCase
         $this->assertStringNotContainsString(self::HARDWARE_KEY, (string) json_encode($answer->error));
     }
 
+    public function test_calls_sent_together_each_carry_the_key_the_token_the_address_and_the_request_id(): void
+    {
+        $this->http->fake(['*' => Factory::response(self::health())]);
+
+        $answers = $this->transport(new FakeAccessTokens('personToken'), '203.0.113.9')
+            ->sendTogether(['health' => $this->call('/api/v1/health'), 'events' => $this->call('/api/v1/events', ['cursor' => 'a b', 'limit' => '5'])]);
+
+        $this->assertSame(['health', 'events'], array_keys($answers));
+        $this->assertSame(200, $answers['events']->status());
+        $sent = $this->sentRequests();
+        $this->assertCount(2, $sent);
+        $this->assertSame(['https://api.example/api/v1/health', 'https://api.example/api/v1/events?cursor=a%20b&limit=5'], array_map(static fn (SentRequest $one): string => $one->url(), $sent));
+        foreach ($sent as $one) {
+            $this->assertSame('GET', $one->method());
+            $this->assertSame('mhk_front_secret', $one->header('MH-Integration-Key')[0]);
+            $this->assertSame('Bearer personToken', $one->header('Authorization')[0]);
+            $this->assertSame('203.0.113.9', $one->header('MH-Caller-Address')[0]);
+            $this->assertSame('requestId123', $one->header('MH-Request-Id')[0]);
+            $this->assertSame('application/json', $one->header('Accept')[0]);
+        }
+    }
+
+    public function test_a_call_sent_together_and_the_same_call_sent_alone_send_the_same_request_header_for_header(): void
+    {
+        $this->http->fake(['*' => Factory::response(self::health())]);
+        $transport = $this->transport(new FakeAccessTokens('personToken'), '203.0.113.9', '/', 'Browser/1.0');
+
+        $transport->send('GET', '/api/v1/events', ['limit' => '5'], null, ['If-None-Match' => '"r1"']);
+        $transport->sendTogether([$this->call('/api/v1/events', ['limit' => '5'], ['If-None-Match' => '"r1"'])]);
+
+        [$alone, $together] = $this->sentRequests();
+        $this->assertSame($alone->method(), $together->method());
+        $this->assertSame($alone->url(), $together->url());
+        $this->assertSame($alone->body(), $together->body());
+        $headers = static function (SentRequest $sent): array {
+            $all = $sent->headers();
+            ksort($all);
+
+            return $all;
+        };
+        $this->assertSame($headers($alone), $headers($together));
+    }
+
+    public function test_a_call_sent_together_that_cannot_reach_the_server_is_unavailable_and_the_others_are_answered(): void
+    {
+        $this->http->fake([
+            'https://api.example/api/v1/health' => static fn (SentRequest $sent): never => throw new ConnectionException('Connection refused'),
+            'https://api.example/api/v1/organization' => Factory::response(['ok' => true]),
+        ]);
+
+        $answers = $this->transport(new FakeAccessTokens('token'), '198.51.100.7')
+            ->sendTogether(['health' => $this->call('/api/v1/health'), 'organization' => $this->call('/api/v1/organization')]);
+
+        $this->assertSame(503, $answers['health']->status());
+        $this->assertSame('unavailable', $answers['health']->json('error.code'));
+        $this->assertSame(200, $answers['organization']->status());
+        $this->assertTrue($this->log->has('warning', 'The API could not be reached'));
+    }
+
+    public function test_a_call_sent_together_answered_with_a_redirect_is_not_followed_and_nothing_goes_where_it_points(): void
+    {
+        $this->http->fake([
+            'https://api.example/*' => Factory::response('', 302, ['Location' => 'https://elsewhere.example/api/v1/health']),
+            'https://elsewhere.example/*' => Factory::response(self::health()),
+        ]);
+
+        $answers = $this->transport(new FakeAccessTokens('token'), '198.51.100.7')->withCallerKey(self::HARDWARE_KEY)->sendTogether([$this->call('/api/v1/health')]);
+
+        $this->assertSame('unexpected', $answers[0]->json('error.code'));
+        $this->assertSame('https://api.example/api/v1/health', $this->onlySent()->url());
+        $this->assertTrue($this->log->has('warning', 'The API answered a redirect, which is not followed'));
+    }
+
+    public function test_a_call_sent_together_answered_with_a_failure_that_is_not_the_envelope_is_unexpected(): void
+    {
+        $this->http->fake([
+            'https://api.example/api/v1/health' => Factory::response('<html>Bad gateway</html>', 502),
+            'https://api.example/api/v1/events' => static fn (): never => throw new RequestException(new Response(new PsrResponse(500, [], 'partial'))),
+        ]);
+
+        $answers = $this->transport(new FakeAccessTokens('token'), '198.51.100.7')->sendTogether([$this->call('/api/v1/health'), $this->call('/api/v1/events')]);
+
+        $this->assertSame('unexpected', $answers[0]->json('error.code'));
+        $this->assertSame('unexpected', $answers[1]->json('error.code'));
+        $this->assertTrue($this->log->has('warning', 'The API answered a failure that is not its envelope'));
+    }
+
+    public function test_calls_sent_together_for_the_hardware_carry_its_key_and_no_token_and_never_ask_for_one(): void
+    {
+        $this->http->fake(['*' => Factory::response(self::health())]);
+        $tokens = new FakeAccessTokens('personToken');
+
+        $this->transport($tokens, '203.0.113.9')->withCallerKey(self::HARDWARE_KEY)
+            ->sendTogether([$this->call('/api/v1/health', [], ['MH-Caller-Key' => 'anotherValue']), $this->call('/api/v1/organization')]);
+
+        foreach ($this->sentRequests() as $sent) {
+            $this->assertSame([self::HARDWARE_KEY], $sent->header('MH-Caller-Key'));
+            $this->assertSame('mhk_front_secret', $sent->header('MH-Integration-Key')[0]);
+            $this->assertFalse($sent->hasHeader('Authorization'));
+        }
+        $this->assertSame(0, $tokens->current);
+    }
+
+    public function test_calls_sent_together_with_nobody_signed_in_carry_the_key_alone_and_ask_no_renewal(): void
+    {
+        $this->http->fake(['*' => Factory::response(self::noCredential(), 401)]);
+        $tokens = new FakeAccessTokens;
+
+        $answers = $this->transport($tokens, '198.51.100.7')->sendTogether([$this->call('/api/v1/health'), $this->call('/api/v1/organization')]);
+
+        $this->assertSame(401, $answers[0]->status());
+        $this->assertSame(1, $tokens->current, 'The token is asked once for the round.');
+        $this->assertSame(0, $tokens->notTaken);
+        foreach ($this->sentRequests() as $sent) {
+            $this->assertFalse($sent->hasHeader('Authorization'));
+        }
+    }
+
+    public function test_after_the_sign_in_ended_in_this_request_no_call_sent_together_goes_out_as_nobody(): void
+    {
+        $this->http->fake(['*' => Factory::response(self::health())]);
+
+        $answers = $this->transport(new FakeAccessTokens(SignInRefusal::Refused), '198.51.100.7')->sendTogether([$this->call('/api/v1/health'), $this->call('/api/v1/organization')]);
+
+        foreach ($answers as $answer) {
+            $this->assertSame(401, $answer->status());
+            $this->assertSame('noCredential', $answer->json('error.code'));
+        }
+        $this->assertCount(0, $this->http->recorded());
+    }
+
+    public function test_a_person_whose_token_cannot_be_sent_now_has_every_call_sent_together_answered_unavailable_and_none_made(): void
+    {
+        $this->http->fake(['*' => Factory::response(self::health())]);
+
+        $answers = $this->transport(new FakeAccessTokens(SignInRefusal::Unavailable), '198.51.100.7')->sendTogether([$this->call('/api/v1/health'), $this->call('/api/v1/organization')]);
+
+        foreach ($answers as $answer) {
+            $this->assertSame('unavailable', $answer->json('error.code'));
+        }
+        $this->assertCount(0, $this->http->recorded());
+    }
+
+    public function test_a_token_the_api_did_not_take_is_renewed_once_and_only_the_calls_it_refused_are_sent_again(): void
+    {
+        $this->http->fake(static fn (SentRequest $sent): PromiseInterface => $sent->header('Authorization') === ['Bearer newToken'] || str_ends_with($sent->url(), '/organization')
+            ? Factory::response(self::health())
+            : Factory::response(self::noCredential(), 401));
+        $tokens = new FakeAccessTokens('staleToken', 'newToken');
+
+        $answers = $this->transport($tokens, '198.51.100.7')->sendTogether(['health' => $this->call('/api/v1/health'), 'organization' => $this->call('/api/v1/organization'), 'events' => $this->call('/api/v1/events')]);
+
+        $this->assertSame([200, 200, 200], array_values(array_map(static fn (Response $answer): int => $answer->status(), $answers)));
+        $this->assertSame(1, $tokens->notTaken, 'One renewal for the round.');
+        $this->assertFalse($tokens->wasRefused);
+        $urls = array_map(static fn (SentRequest $sent): string => $sent->url(), $this->sentRequests());
+        $this->assertCount(5, $urls);
+        $this->assertSame(1, count(array_keys($urls, 'https://api.example/api/v1/organization', true)), 'A call answered 200 is not sent a second time.');
+    }
+
+    public function test_calls_sent_together_whose_renewed_token_is_still_not_taken_are_unavailable_and_the_sign_in_is_kept(): void
+    {
+        $this->http->fake(['*' => Factory::response(self::noCredential(), 401)]);
+        $tokens = new FakeAccessTokens('staleToken', 'newToken');
+
+        $answers = $this->transport($tokens, '198.51.100.7')->sendTogether([$this->call('/api/v1/health'), $this->call('/api/v1/organization')]);
+
+        foreach ($answers as $answer) {
+            $this->assertSame('unavailable', $answer->json('error.code'));
+        }
+        $this->assertSame(1, $tokens->notTaken);
+        $this->assertFalse($tokens->wasRefused);
+        $this->assertCount(4, $this->http->recorded());
+        $this->assertTrue($this->log->has('warning', 'The API did not take the token and no new one settles it now, so the sign-in is kept and the call is answered as unavailable'));
+    }
+
+    public function test_calls_sent_together_whose_renewal_is_refused_keep_their_answers_and_end_the_sign_in(): void
+    {
+        $this->http->fake(['*' => Factory::response(self::noCredential(), 401)]);
+        $tokens = new FakeAccessTokens('endedToken', SignInRefusal::Refused);
+
+        $answers = $this->transport($tokens, '198.51.100.7')->sendTogether([$this->call('/api/v1/health'), $this->call('/api/v1/organization')]);
+
+        $this->assertTrue($tokens->wasRefused);
+        foreach ($answers as $answer) {
+            $this->assertSame('noCredential', $answer->json('error.code'));
+        }
+        $this->assertCount(2, $this->http->recorded());
+    }
+
+    public function test_calls_sent_together_whose_renewal_cannot_be_had_now_are_unavailable_and_sent_once(): void
+    {
+        $this->http->fake(['*' => Factory::response(self::noCredential(), 401)]);
+        $tokens = new FakeAccessTokens('goodToken', SignInRefusal::Unavailable);
+
+        $answers = $this->transport($tokens, '198.51.100.7')->sendTogether([$this->call('/api/v1/health'), $this->call('/api/v1/organization')]);
+
+        $this->assertFalse($tokens->wasRefused);
+        $this->assertSame(1, $tokens->notTaken);
+        foreach ($answers as $answer) {
+            $this->assertSame('unavailable', $answer->json('error.code'));
+        }
+        $this->assertCount(2, $this->http->recorded());
+    }
+
+    public function test_a_quiet_read_sends_its_calls_in_turn_and_stops_at_the_first_refusal(): void
+    {
+        $this->http->fake([
+            'https://api.example/api/v1/health' => Factory::response(self::noCredential(), 401),
+            'https://api.example/api/v1/organization' => Factory::response(self::health()),
+        ]);
+        $request = Request::create('/', 'GET', [], [], [], ['REMOTE_ADDR' => '198.51.100.7']);
+        $request->headers->set('MH-Read-Again', 'presenceStatus');
+        $request->setRouteResolver(static fn (): Route => (new Route('GET', '/', []))->middleware(RequireSignIn::ALIAS));
+        $tokens = new FakeAccessTokens('heldToken', 'renewedToken');
+
+        $answers = $this->transportFor($request, $tokens)->sendTogether([$this->call('/api/v1/health'), $this->call('/api/v1/organization')]);
+
+        $this->assertSame('noCredential', $answers[0]->json('error.code'));
+        $this->assertSame('unavailable', $answers[1]->json('error.code'));
+        $sent = $this->onlySent();
+        $this->assertSame('1', $sent->header('MH-Read-Again')[0]);
+        $this->assertSame('Bearer heldToken', $sent->header('Authorization')[0]);
+        $this->assertSame(0, $tokens->notTaken, 'A quiet read asks no renewal.');
+        $this->assertSame(0, $tokens->current);
+    }
+
+    public function test_calls_sent_together_past_the_requests_deadline_are_unavailable_and_none_made(): void
+    {
+        $this->http->fake(['*' => Factory::response(self::health())]);
+        $transport = $this->transport(new FakeAccessTokens('token'), '198.51.100.7');
+        $this->deadline->start();
+        $this->clock->advance(self::DEADLINE_SECONDS);
+
+        $answers = $transport->sendTogether([$this->call('/api/v1/health'), $this->call('/api/v1/organization')]);
+
+        foreach ($answers as $answer) {
+            $this->assertSame('unavailable', $answer->json('error.code'));
+        }
+        $this->assertCount(0, $this->http->recorded());
+        $this->assertTrue($this->log->has('warning', 'The request has no time left for a call to the API, so it is not made'));
+    }
+
+    public function test_a_round_of_six_is_sent_as_pools_of_four_then_two_and_the_second_pool_takes_its_own_wait(): void
+    {
+        $waits = [];
+        $clock = $this->clock;
+        $this->http->fake(static function (SentRequest $sent, array $options) use (&$waits, $clock): PromiseInterface {
+            $waits[] = $options['timeout'] ?? null;
+            $clock->advance(10);
+
+            return Factory::response(self::health());
+        });
+        $transport = $this->transport(new FakeAccessTokens('token'), '198.51.100.7');
+        $this->deadline->start();
+        $calls = [];
+        foreach (range(1, 6) as $number) {
+            $calls[] = $this->call('/api/v1/events/'.$number);
+        }
+
+        $answers = $transport->sendTogether($calls);
+
+        $this->assertCount(6, $answers);
+        $this->assertCount(6, $waits);
+        foreach (array_slice($waits, 0, 4) as $wait) {
+            $this->assertEqualsWithDelta((float) HttpApiTransport::TIMEOUT, $wait, 0.001, 'The first pool waits a call\'s whole wait.');
+        }
+        foreach (array_slice($waits, 4) as $wait) {
+            $this->assertEqualsWithDelta((float) (self::DEADLINE_SECONDS - 40), $wait, 0.001, 'The second pool starts after the first and is given only the time left.');
+        }
+    }
+
+    public function test_each_call_sent_together_gets_its_own_answer_when_the_first_settles_last(): void
+    {
+        // In place of the network: the first call's answer is made from the second's, so it comes after it.
+        $settled = [];
+        $answer = static fn (string $which): PsrResponse => new PsrResponse(200, ['Content-Type' => 'application/json'], '{"which":"'.$which.'"}');
+        $second = new FulfilledPromise($answer('second'));
+        $this->http->globalMiddleware(static function () use (&$settled, $second, $answer): \Closure {
+            return static function (RequestInterface $request) use (&$settled, $second, $answer): PromiseInterface {
+                $which = $request->getUri()->getPath() === '/api/v1/health' ? 'first' : 'second';
+                $promise = $which === 'second' ? $second : $second->then(static fn (): PsrResponse => $answer('first'));
+
+                return $promise->then(static function (PsrResponse $response) use (&$settled, $which): PsrResponse {
+                    $settled[] = $which;
+
+                    return $response;
+                });
+            };
+        });
+
+        $answers = $this->transport(new FakeAccessTokens('token'), '198.51.100.7')->sendTogether(['first' => $this->call('/api/v1/health'), 'second' => $this->call('/api/v1/organization')]);
+
+        $this->assertSame(['second', 'first'], $settled, 'The first call settled last.');
+        $this->assertSame(['first', 'second'], array_keys($answers));
+        $this->assertSame('first', $answers['first']->json('which'));
+        $this->assertSame('second', $answers['second']->json('which'));
+    }
+
+    public function test_a_call_marked_first_party_is_never_sent_with_others(): void
+    {
+        $this->http->fake(['*' => Factory::response(self::health())]);
+
+        try {
+            $this->transport(new FakeAccessTokens('token'), '198.51.100.7')->sendTogether([$this->call('/api/v1/health'), $this->call('/api/v1/signInSecurity', [], [HttpApiTransport::FIRST_PARTY_MARKER => '1'])]);
+            $this->fail('A call marked first-party is refused.');
+        } catch (\LogicException) {
+            $this->assertCount(0, $this->http->recorded());
+        }
+    }
+
+    public function test_a_call_sent_together_that_cannot_be_sent_is_malformed_and_the_others_go(): void
+    {
+        $this->http->fake(['*' => Factory::response(self::health())]);
+
+        $answers = $this->transport(new FakeAccessTokens('token'), '198.51.100.7')->sendTogether([$this->call('/api/v1/health', [], ['If-None-Match' => "bad\nvalue"]), $this->call('/api/v1/organization')]);
+
+        $this->assertSame('malformed', $answers[0]->json('error.code'));
+        $this->assertSame(200, $answers[1]->status());
+        $this->assertSame('https://api.example/api/v1/organization', $this->onlySent()->url());
+    }
+
     public function test_what_is_sent_is_left_out_of_a_trace(): void
     {
-        foreach ([['send', 'body'], ['attempt', 'body'], ['attempt', 'token'], ['ownHeaders', 'token'], ['withCallerKey', 'key'], ['__construct', 'callerKey']] as [$method, $parameter]) {
+        foreach ([['send', 'body'], ['attempt', 'body'], ['attempt', 'token'], ['built', 'body'], ['built', 'token'], ['round', 'token'], ['ownHeaders', 'token'], ['withCallerKey', 'key'], ['__construct', 'callerKey']] as [$method, $parameter]) {
             $found = array_values(array_filter((new \ReflectionMethod(HttpApiTransport::class, $method))->getParameters(), static fn (\ReflectionParameter $one): bool => $one->getName() === $parameter));
             $this->assertCount(1, $found);
             $this->assertNotEmpty($found[0]->getAttributes(\SensitiveParameter::class), "{$method}'s {$parameter} is marked sensitive.");
@@ -757,7 +1087,41 @@ final class HttpApiTransportTest extends TestCase
             $this->deadline,
             self::WRITE_WAIT_SECONDS,
             $this->handle,
+            self::POOL_CONCURRENCY,
         );
+    }
+
+    /**
+     * The API's answer to a read of its health.
+     *
+     * @return array<string, mixed>
+     */
+    private static function health(): array
+    {
+        return ['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []];
+    }
+
+    /**
+     * A read waiting to be sent with others, whose answer is read as it came.
+     *
+     * @param  string  $path  The path.
+     * @param  array<string, string>  $query  The query's fields.
+     * @param  array<string, string>  $headers  The operation's headers.
+     * @return PendingCall<Response>
+     */
+    private function call(string $path, array $query = [], array $headers = []): PendingCall
+    {
+        return new PendingCall('readHealth', $path, $query, $headers, static fn (Response $response): Response => $response, new ApiPool(new FakeApiTransport));
+    }
+
+    /**
+     * Every request sent, in the order the fake saw them.
+     *
+     * @return list<SentRequest>
+     */
+    private function sentRequests(): array
+    {
+        return array_values($this->http->recorded()->map(static fn (array $pair): SentRequest => $pair[0])->all());
     }
 
     /**

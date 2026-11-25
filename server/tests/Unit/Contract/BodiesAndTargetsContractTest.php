@@ -274,6 +274,10 @@ $recording = new class implements ApiTransport
 
         return new Response(new Psr7Response(204));
     }
+    public function sendTogether(array $calls): array
+    {
+        throw new LogicException('This script sends no reads together.');
+    }
 };
 $client = new ApiClient($recording);
 $client->putSketchPicture('Kq7mZx2NvR9tLb4WpY8sHd', "picture bytes");

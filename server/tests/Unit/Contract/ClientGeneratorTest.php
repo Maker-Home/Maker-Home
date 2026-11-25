@@ -142,6 +142,30 @@ final class ClientGeneratorTest extends TestCase
         $this->assertStringContainsString('type: Decode::case(SketchType::class, Decode::asString(Decode::field($data, \'type\'))),', $client['MakeSketchRequest.php']);
     }
 
+    public function test_the_pool_has_a_method_for_each_read_that_is_not_first_party_and_none_for_a_write(): void
+    {
+        $routes = SampleSketches::register($this->app);
+        $contract = ContractFiles::decode(ContractFiles::encode($this->app->make(ContractGenerator::class)->generate($routes, SampleSketches::frame())));
+        $client = $this->app->make(ClientGenerator::class)->files($contract);
+        $contract['paths']['/api/v1/sketches']['get']['x-firstParty'] = true;
+        $firstParty = $this->app->make(ClientGenerator::class)->files($contract);
+
+        $pool = $client['ApiPool.php'];
+        $this->assertStringContainsString("    /**\n     * List the sketches.\n", $pool, 'A pool method carries the client method\'s document.');
+        $this->assertStringContainsString("     * @return PendingCall<SketchAnswerList>\n     */\n    public function listSketches(?SketchType \$type = null, ?string \$search = null, ?bool \$shared = null, ?string \$cursor = null, ?int \$limit = null): PendingCall\n", $pool);
+        $this->assertStringContainsString("            \$query['shared'] = \$shared ? 'true' : 'false';", $pool, 'The query is built by the client method\'s own lines.');
+        $this->assertStringContainsString('static fn (Response $response): SketchAnswerList => SketchAnswerList::fromArray(Decode::asObject($response->object())), $this);', $pool);
+        $this->assertStringNotContainsString('function makeSketch(', $pool, 'A write has no pool method.');
+        $this->assertStringNotContainsString('function receiveSketchNotice(', $pool);
+        $this->assertStringNotContainsString('function listSketches(', $firstParty['ApiPool.php'], 'A first-party read has none.');
+        $this->assertSame(substr_count($client['ApiClient.php'], 'function listSketches('), substr_count($firstParty['ApiClient.php'], 'function listSketches('), 'The client keeps every method.');
+        $this->assertStringContainsString('public function sendTogether(array $calls): array;', $client['ApiTransport.php']);
+        $this->assertStringContainsString('final class PendingCall', $client['PendingCall.php']);
+        foreach (['ApiPool.php', 'PendingCall.php', 'ApiTransport.php'] as $name) {
+            $this->assertNotSame([], token_get_all($client[$name], TOKEN_PARSE), "{$name} parses.");
+        }
+    }
+
     public function test_the_client_calls_through_its_transport_and_reads_typed_answers(): void
     {
         $folder = $this->app->make(ContractFiles::class)->clientFolder();
@@ -163,7 +187,8 @@ final class ClientGeneratorTest extends TestCase
             'knownValues' => ['App\\ApiClient\\Channel', 'App\\ApiClient\\MessageState'],
             'unknownValues' => ['carrierPigeon', 'lost'],
             'unknownWrittenBack' => ['carrierPigeon', 'lost'],
-        ], json_decode($result->output(), true), 'A value an answer\'s enum does not know is kept as it came, and the rest is read as before.');
+            'pooled' => [['GET', '/api/v1/blockedAddresses', ['limit' => '5'], null], 'App\\ApiClient\\BlockedAddressList', '203.0.113.0/24', 'next'],
+        ], json_decode($result->output(), true), 'A value an answer\'s enum does not know is kept as it came, the rest is read as before, and a read sent from the pool sends and reads as the client\'s.');
     }
 
     public function test_a_free_form_value_keeps_its_objects_apart_from_its_lists_when_read_and_sent_back(): void
@@ -277,6 +302,15 @@ use Illuminate\\Http\\Client\\Response;
 
         return array_shift(\$this->answers);
     }
+    public function sendTogether(array \$calls): array
+    {
+        \$answers = [];
+        foreach (\$calls as \$key => \$call) {
+            \$answers[\$key] = \$this->send('GET', \$call->path, \$call->query, null, \$call->headers);
+        }
+
+        return \$answers;
+    }
 };
 \$client = new ApiClient(\$transport);
 \$values = ['{}', '{"1":"one","2":"two"}', '{"bands":[{"name":"young","below":13},{}],"empty":{}}'];
@@ -347,6 +381,15 @@ use Illuminate\\Http\\Client\\Response;
 
         return array_shift(\$this->answers);
     }
+    public function sendTogether(array \$calls): array
+    {
+        \$answers = [];
+        foreach (\$calls as \$key => \$call) {
+            \$answers[\$key] = \$this->send('GET', \$call->path, \$call->query, null, \$call->headers);
+        }
+
+        return \$answers;
+    }
 };
 \$answer = static fn (int \$status, ?array \$body): Response => new Response(new Psr7Response(\$status, ['Content-Type' => 'application/json'], \$body === null ? '' : json_encode(\$body)));
 \$block = ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'etag' => '"r0123456789abcdef0123456789abcdef"', 'range' => '203.0.113.0/24', 'reason' => 'Too many tries.', 'blockedByPersonId' => 'Kq7mZx2NvR9tLb4WpY8sHe', 'createdAt' => {$moment}, 'endsAt' => null];
@@ -363,6 +406,11 @@ use Illuminate\\Http\\Client\\Response;
 \$message = static fn (string \$channel, string \$state): array => ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'etag' => '"r0123456789abcdef0123456789abcdef"', 'notificationKey' => null, 'channel' => \$channel, 'sentAt' => null, 'state' => \$state, 'test' => false, 'broadcast' => null];
 \$known = App\\ApiClient\\MessageRecord::fromArray(\$message('email', 'sent'));
 \$unknown = App\\ApiClient\\MessageRecord::fromArray(\$message('carrierPigeon', 'lost'));
+\$pool = new App\\ApiClient\\ApiPool(\$transport);
+\$transport->answers[] = \$answer(200, ['items' => [\$block], 'nextCursor' => 'next']);
+\$pending = \$pool->listBlockedAddresses(limit: 5);
+\$pool->send();
+\$pooled = \$pending->answer();
 
 echo json_encode([
     'list' => \$transport->sent[0],
@@ -375,6 +423,7 @@ echo json_encode([
     'knownValues' => [get_class(\$known->channel), get_class(\$known->state)],
     'unknownValues' => [\$unknown->channel, \$unknown->state],
     'unknownWrittenBack' => [\$unknown->toArray()['channel'], \$unknown->toArray()['state']],
+    'pooled' => [\$transport->sent[4], get_class(\$pooled), \$pooled->items[0]->range, \$pooled->nextCursor],
 ]);
 
 PHP;

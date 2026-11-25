@@ -14,6 +14,9 @@ use Illuminate\Http\Client\Response;
  * last, so a page that asks twice in one request, or the menu that asks on every page, needs one answer.
  * A call nobody scripted fails the test. Every answer scripted is one the contract gives
  * ({@see ContractAnswers}), or the test fails as it scripts it, but for the two that say they are not.
+ * Answers scripted with {@see answerFor()} are given to a call of that method, path and query, in order
+ * and then the last again, before any scripted by method and path: two calls of one route sent together
+ * take their answers by what they ask, not by the order they are sent in.
  *
  * An answer scripted with {@see answerWithHeaders()} carries headers, as the server's does: on a call
  * marked first-party, the browser's handle it gives reaches the holder of the handle as a real answer's
@@ -21,8 +24,13 @@ use Illuminate\Http\Client\Response;
  */
 final class RoutedApiTransport implements ApiTransport
 {
+    use AnswersTogetherInTurn;
+
     /** @var array<string, list<array{0: int, 1: string, 2: array<string, string>}>> The answers still to give, by method and path. */
     private array $answers = [];
+
+    /** @var array<string, list<array{0: int, 1: string, 2: array<string, string>}>> The answers still to give, by method, path and query. */
+    private array $byQuery = [];
 
     /** @var array<string, array{0: int, 1: string, 2: array<string, string>}> The answers given to a route nothing is scripted for, by method and path. */
     private array $fallbacks = [];
@@ -44,6 +52,22 @@ final class RoutedApiTransport implements ApiTransport
     public function answer(string $method, string $path, int $status, ?array $body = null): self
     {
         $this->answers[$method.' '.$path][] = self::given($method, $path, $status, $body, false);
+
+        return $this;
+    }
+
+    /**
+     * Script an answer for a call of a route that asks this query, given before any scripted for the route.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path, with each id in place.
+     * @param  array<string, string>  $query  The query's fields, as the call sends them.
+     * @param  int  $status  The answer's status.
+     * @param  array<array-key, mixed>|null  $body  The answer's JSON body; null for none.
+     */
+    public function answerFor(string $method, string $path, array $query, int $status, ?array $body = null): self
+    {
+        $this->byQuery[self::queryKey($method, $path, $query)][] = self::given($method, $path, $status, $body, false);
 
         return $this;
     }
@@ -137,6 +161,7 @@ final class RoutedApiTransport implements ApiTransport
     public function forgetAnswers(): void
     {
         $this->answers = [];
+        $this->byQuery = [];
     }
 
     /**
@@ -177,6 +202,20 @@ final class RoutedApiTransport implements ApiTransport
     }
 
     /**
+     * The key of a call by its method, its path and its query, whatever the order of the query's fields.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path.
+     * @param  array<string, string>  $query  The query's fields.
+     */
+    private static function queryKey(string $method, string $path, array $query): string
+    {
+        ksort($query);
+
+        return $method.' '.$path.'?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+    }
+
+    /**
      * Record the call and give its route's next answer.
      *
      * On a call marked first-party it is recorded with the handle it sent, and the handle its answer
@@ -195,6 +234,12 @@ final class RoutedApiTransport implements ApiTransport
     {
         $this->calls[] = ['method' => $method, 'path' => $path, 'query' => $query, 'body' => $body, 'headers' => ScriptedHeaders::sent($headers, $this->handle)];
         $route = $method.' '.$path;
+        $byQuery = self::queryKey($method, $path, $query);
+        if (($this->byQuery[$byQuery] ?? []) !== []) {
+            [$status, $answer, $answerHeaders] = count($this->byQuery[$byQuery]) > 1 ? array_shift($this->byQuery[$byQuery]) : $this->byQuery[$byQuery][0];
+
+            return ScriptedHeaders::answer($headers, $this->handle, $status, $answer, $answerHeaders);
+        }
         $queued = $this->answers[$route] ?? (isset($this->fallbacks[$route]) ? [$this->fallbacks[$route]] : []);
         if ($queued === []) {
             throw new \LogicException("The fake transport has no answer for {$route}.");

@@ -18,6 +18,8 @@ use Illuminate\Http\Client\Response;
  */
 final class GivenAnswers implements ApiTransport
 {
+    use AnswersTogetherInTurn;
+
     /** @var list<array{status: int, headers: array<string, string>, body: string}> The answers still to give, in order. */
     private array $answers = [];
 

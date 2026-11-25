@@ -334,12 +334,20 @@ $recording = new class implements ApiTransport
 
         return new Response(new Psr7Response(404, ['Content-Type' => 'application/json'], '{"error":{"code":"notFound","message":"Not found.","devMessage":"The sample answers not found.","fields":[]}}'));
     }
+    public function sendTogether(array $calls): array
+    {
+        throw new LogicException('This script sends no reads together.');
+    }
 };
 $failing = new class implements ApiTransport
 {
     public function send(string $method, string $path, array $query, array|string|null $body, array $headers): Response
     {
         throw new RuntimeException('The server cannot be reached.');
+    }
+    public function sendTogether(array $calls): array
+    {
+        throw new LogicException('This script sends no reads together.');
     }
 };
 $signIn = new SignInSketchRequest('someone@example.org', 'correct horse battery', null);

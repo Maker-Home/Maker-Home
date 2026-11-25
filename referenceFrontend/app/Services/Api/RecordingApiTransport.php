@@ -7,6 +7,7 @@ namespace App\Services\Api;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ApiTransport;
 use App\ApiClient\OperationReauthentications;
+use App\ApiClient\PendingCall;
 use App\Http\Middleware\TraceRequest;
 use App\Support\Api\ApiCallMasking;
 use App\Support\Api\ApiCallRecord;
@@ -27,6 +28,11 @@ use Illuminate\Http\Client\Response;
  * the request and the response whole, each masked so that no credential is kept ({@see ApiCallMasking}).
  * The headers of the request are those that went out, as the answer's record of its transfer gives
  * them, and where the answer has none (one the frontend made itself) the operation's own.
+ *
+ * A round of reads sent together ({@see sendTogether()}) is wrapped whole, so a call the transport sent
+ * again after a renewal is recorded once. Each call of it is recorded with its operation's id from the
+ * pending call, its own time from its answer's record of the transfer (0 ms for a call not made), and its
+ * round: the round's number in the request, how many calls it sent, and how long the page waited for it.
  */
 final readonly class RecordingApiTransport implements ApiTransport
 {
@@ -70,6 +76,46 @@ final readonly class RecordingApiTransport implements ApiTransport
             : null);
 
         return $answer;
+    }
+
+    /**
+     * Send a round of reads together through the inner transport, and record each call of it once.
+     *
+     * @param  array<array-key, PendingCall<mixed>>  $calls  The reads, each under its own key.
+     * @return array<array-key, Response> Every key's answer.
+     *
+     * @throws \LogicException When the inner transport gives no answer for a call.
+     */
+    #[\Override]
+    public function sendTogether(array $calls): array
+    {
+        $started = hrtime(true);
+        $answers = $this->inner->sendTogether($calls);
+        $waited = intdiv(hrtime(true) - $started, 1_000_000);
+        $round = $this->log->nextRound();
+        foreach ($calls as $key => $call) {
+            $answer = $answers[$key] ?? throw new \LogicException("The transport gave no answer for the call {$call->operationId}.");
+            $transfer = $answer->transferStats?->getTransferTime();
+            $milliseconds = $transfer === null ? 0 : (int) round($transfer * 1000);
+            $requestId = $answer->header(TraceRequest::HEADER);
+            $this->log->record(new ApiCallRecord(
+                $call->operationId,
+                'GET',
+                $call->path,
+                array_map(strval(...), array_keys($call->query)),
+                $answer->status(),
+                self::refusalCode($answer),
+                $milliseconds,
+                $requestId === '' ? null : $requestId,
+                round: $round,
+                roundSize: count($calls),
+                roundMilliseconds: $waited,
+            ), $this->log->keeping()
+                ? ApiCallMasking::detail($call->operationId, 'GET', $call->path, $call->query, null, $call->headers, $answer, $milliseconds, $this->log->bodyMostBytes())
+                : null);
+        }
+
+        return $answers;
     }
 
     /**

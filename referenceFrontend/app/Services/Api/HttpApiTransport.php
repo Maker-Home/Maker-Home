@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Api;
 
 use App\ApiClient\ApiTransport;
+use App\ApiClient\PendingCall;
 use App\ApiClient\RefusalCode;
 use App\Contracts\AccessTokens;
 use App\Enums\SignInRefusal;
@@ -17,6 +18,8 @@ use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
@@ -94,6 +97,15 @@ use Psr\Log\LoggerInterface;
  * as every call, and the request's id; never a person's token, whoever is signed in through the browser,
  * and none of the first-party headers, the browser's handle among them. The carried key is marked
  * sensitive wherever it passes, as the token is.
+ *
+ * Several reads may be sent at once ({@see sendTogether()}, Laravel's `Http::pool`), each built and read
+ * by the same functions as a call sent alone ({@see built()}, {@see read()}), so a pooled request carries
+ * exactly the headers a single one carries and is never redirected. A round keeps the token's rules of a
+ * single call, in the same order: it asks the person's token once, renews it at most once for the calls
+ * the API did not take it on, and sends only those again. It is sent as pools of at most a few calls at
+ * once (config/frontend.php), one after another, each pool asking the request's deadline for its own
+ * wait, so no call's wait ends after the deadline. A call marked first-party or key-only is never sent
+ * with others: its answer may replace what the next call sends.
  */
 final readonly class HttpApiTransport implements ApiTransport
 {
@@ -153,6 +165,7 @@ final readonly class HttpApiTransport implements ApiTransport
      *                          lets a request run.
      * @param  BrowserHandle  $handle  The browser's handle, sent on a first-party call and replaced by
      *                                 the one its answer gives.
+     * @param  int  $poolConcurrency  The most calls of a round in flight at once.
      * @param  ?string  $callerKey  The key the calls carry for the browser, sent in place of any
      *                              person's token; null for the calls of a person or of nobody.
      */
@@ -167,6 +180,7 @@ final readonly class HttpApiTransport implements ApiTransport
         private RequestDeadline $deadline,
         private int $writeWait,
         private BrowserHandle $handle,
+        private int $poolConcurrency,
         #[\SensitiveParameter] private ?string $callerKey = null,
     ) {}
 
@@ -179,7 +193,7 @@ final readonly class HttpApiTransport implements ApiTransport
      */
     public function withTokens(AccessTokens $tokens): self
     {
-        return new self($this->http, $this->wiring, $tokens, $this->addresses, $this->request, $this->context, $this->log, $this->deadline, $this->writeWait, $this->handle, $this->callerKey);
+        return new self($this->http, $this->wiring, $tokens, $this->addresses, $this->request, $this->context, $this->log, $this->deadline, $this->writeWait, $this->handle, $this->poolConcurrency, $this->callerKey);
     }
 
     /**
@@ -190,7 +204,7 @@ final readonly class HttpApiTransport implements ApiTransport
      */
     public function withCallerKey(#[\SensitiveParameter] string $key): self
     {
-        return new self($this->http, $this->wiring, $this->tokens, $this->addresses, $this->request, $this->context, $this->log, $this->deadline, $this->writeWait, $this->handle, $key);
+        return new self($this->http, $this->wiring, $this->tokens, $this->addresses, $this->request, $this->context, $this->log, $this->deadline, $this->writeWait, $this->handle, $this->poolConcurrency, $key);
     }
 
     /**
@@ -209,9 +223,7 @@ final readonly class HttpApiTransport implements ApiTransport
     #[\Override]
     public function send(string $method, string $path, array $query, #[\SensitiveParameter] array|string|null $body, array $headers): Response
     {
-        $firstParty = array_key_exists(self::FIRST_PARTY_MARKER, $headers);
-        $keyOnly = array_key_exists(self::KEY_ONLY_MARKER, $headers);
-        unset($headers[self::FIRST_PARTY_MARKER], $headers[self::KEY_ONLY_MARKER]);
+        [$firstParty, $keyOnly] = self::marksOff($headers);
         $unsendable = self::unsendable($body, $headers);
         if ($unsendable !== null) {
             $this->log->info('A call held what cannot be sent, so it is not made', ['method' => $method, 'path' => $path, 'field' => $unsendable]);
@@ -331,47 +343,272 @@ final readonly class HttpApiTransport implements ApiTransport
                 return self::unavailable();
             }
         }
+        [$pending, $url] = $this->built($this->http->createPendingRequest(), $path, $query, $body, $headers, $token, $firstParty, $quiet, $wait);
+        try {
+            $came = $pending->send($method, $url);
+        } catch (ConnectionException|RequestException $failure) {
+            $came = $failure;
+        }
+
+        return $this->read($came, $write, $method, $path, $firstParty);
+    }
+
+    /**
+     * Send several reads at once, and give back each one's answer under its key, whatever its status:
+     * the token's rules of {@see send()}, in its order, over the whole round.
+     *
+     * 1. A call that cannot be sent is answered `malformed` and not made.
+     * 2. A quiet read sends its calls in turn through {@see send()}, so it stops at the first refusal.
+     * 3. A transport that carries a key for the browser sends no token and never asks for one.
+     * 4. The person's token is asked once: the sign-in ended in this request answers every call
+     *    `noCredential`, and a token that cannot be sent now every call `unavailable`, none made; with
+     *    nobody signed in the calls go with the key alone and a `noCredential` asks no renewal.
+     * 5. With a token, a renewal is asked once where any call was answered `noCredential`. Refused, those
+     *    answers stand; renewed, only those calls are sent again, once; one still not taken, or no token
+     *    to be had now, is answered `unavailable`. A call answered anything else is never sent again.
+     *
+     * @param  array<array-key, PendingCall<mixed>>  $calls  The reads, each under its own key.
+     * @return array<array-key, Response> Every key's answer, in the order of the calls.
+     *
+     * @throws \LogicException When a call is marked first-party or key-only.
+     * @throws \RuntimeException When the API's address or the frontend's key is not set.
+     */
+    #[\Override]
+    public function sendTogether(array $calls): array
+    {
+        $answers = [];
+        $sending = [];
+        foreach ($calls as $key => $call) {
+            $headers = $call->headers;
+            [$firstParty, $keyOnly] = self::marksOff($headers);
+            if ($firstParty || $keyOnly) {
+                throw new \LogicException("The call {$call->operationId} is first-party, and a first-party call is never sent with others.");
+            }
+            $unsendable = self::unsendable(null, $headers);
+            if ($unsendable !== null) {
+                $this->log->info('A call held what cannot be sent, so it is not made', ['method' => self::READ_METHOD, 'path' => $call->path, 'field' => $unsendable]);
+                $answers[$key] = self::envelope(400, RefusalCode::Malformed, 'Some of what was entered cannot be sent: it holds characters that are not text. Look at what you typed, and send it again.');
+
+                continue;
+            }
+            $sending[$key] = ['path' => $call->path, 'query' => $call->query, 'headers' => $headers];
+        }
+        foreach ($this->answerTogether($sending) as $key => $answer) {
+            $answers[$key] = $answer;
+        }
+        $inOrder = [];
+        foreach (array_keys($calls) as $key) {
+            $inOrder[$key] = $answers[$key] ?? throw new \LogicException("A call of the round was given no answer: {$key}.");
+        }
+
+        return $inOrder;
+    }
+
+    /**
+     * Steps 2 to 5 of {@see sendTogether()}, for the calls that can be sent.
+     *
+     * @param  array<array-key, array{path: string, query: array<string, string>, headers: array<string, string>}>  $sending  The calls, by key, their markers off.
+     * @return array<array-key, Response> Each call's answer, by key.
+     *
+     * @throws \RuntimeException When the API's address or the frontend's key is not set.
+     */
+    private function answerTogether(array $sending): array
+    {
+        if ($sending === []) {
+            return [];
+        }
+        if (StartBrowserSession::isQuietRead($this->request)) {
+            $answers = [];
+            foreach ($sending as $key => $call) {
+                $answers[$key] = $this->send(self::READ_METHOD, $call['path'], $call['query'], null, $call['headers']);
+            }
+
+            return $answers;
+        }
+        if ($this->callerKey !== null) {
+            return $this->round($sending, null);
+        }
+        $token = $this->tokens->current();
+        if ($token === SignInRefusal::Refused) {
+            return array_map(function (array $call): Response {
+                $this->log->info('The sign-in ended earlier in this request, so the call is not made as nobody', ['method' => self::READ_METHOD, 'path' => $call['path']]);
+
+                return self::envelope(401, RefusalCode::NoCredential, SignInRefusal::Refused->message());
+            }, $sending);
+        }
+        if ($token instanceof SignInRefusal) {
+            return array_map(function (array $call): Response {
+                $this->log->warning('No token can be sent for the person signed in until it is renewed, so the call is not made', ['method' => self::READ_METHOD, 'path' => $call['path']]);
+
+                return self::unavailable();
+            }, $sending);
+        }
+        $answers = $this->round($sending, $token);
+        if ($token === null) {
+            return $answers;
+        }
+        $notTaken = array_filter($answers, static fn (Response $answer): bool => self::envelopeCode($answer) === RefusalCode::NoCredential->value);
+        if ($notTaken === []) {
+            return $answers;
+        }
+        $renewed = $this->tokens->notTaken();
+        if ($renewed === SignInRefusal::Refused) {
+            return $answers;
+        }
+        if (is_string($renewed)) {
+            foreach ($this->round(array_intersect_key($sending, $notTaken), $renewed) as $key => $again) {
+                if (self::envelopeCode($again) !== RefusalCode::NoCredential->value) {
+                    $answers[$key] = $again;
+                    unset($notTaken[$key]);
+                }
+            }
+        }
+        foreach (array_keys($notTaken) as $key) {
+            $this->log->warning('The API did not take the token and no new one settles it now, so the sign-in is kept and the call is answered as unavailable', ['method' => self::READ_METHOD, 'path' => $sending[$key]['path'], 'renewal' => is_string($renewed) ? 'renewed' : $renewed->value]);
+            $answers[$key] = self::unavailable();
+        }
+
+        return $answers;
+    }
+
+    /**
+     * Send reads with one token, as pools of at most {@see $poolConcurrency} calls, one after another.
+     * Each pool asks the request's deadline for its own wait, and with too little left its calls are
+     * answered `unavailable` and not made; every call of a pool is in flight from its start.
+     *
+     * @param  array<array-key, array{path: string, query: array<string, string>, headers: array<string, string>}>  $sending  The calls, by key.
+     * @param  ?string  $token  The person's token, or null for none.
+     * @return array<array-key, Response> Each call's answer, by key.
+     *
+     * @throws \RuntimeException When the API's address or the frontend's key is not set.
+     */
+    private function round(array $sending, #[\SensitiveParameter] ?string $token): array
+    {
+        $answers = [];
+        foreach (array_chunk($sending, max(1, $this->poolConcurrency), true) as $pool) {
+            $wait = $this->deadline->waitFor(self::TIMEOUT);
+            if ($wait === null) {
+                foreach ($pool as $key => $call) {
+                    $this->log->warning('The request has no time left for a call to the API, so it is not made', ['method' => self::READ_METHOD, 'path' => $call['path']]);
+                    $answers[$key] = self::unavailable();
+                }
+
+                continue;
+            }
+            $came = $this->http->pool(function (Pool $requests) use ($pool, $token, $wait): void {
+                foreach ($pool as $key => $call) {
+                    [$pending, $url] = $this->built($requests->as((string) $key), $call['path'], $call['query'], null, $call['headers'], $token, false, false, $wait);
+                    $pending->send(self::READ_METHOD, $url);
+                }
+            }, count($pool));
+            foreach ($pool as $key => $call) {
+                $answers[$key] = $this->read($came[$key] ?? throw new \LogicException("The pool gave no answer for the call to {$call['path']}."), false, self::READ_METHOD, $call['path'], false);
+            }
+        }
+
+        return $answers;
+    }
+
+    /**
+     * Take the markers of a first-party and of a key-only call off an operation's headers, and say what
+     * they were. Neither is ever sent.
+     *
+     * @param  array<string, string>  $headers  The operation's headers, left without the markers.
+     * @return array{0: bool, 1: bool} Whether the call is first-party, and whether it is key-only.
+     */
+    private static function marksOff(array &$headers): array
+    {
+        $marks = [array_key_exists(self::FIRST_PARTY_MARKER, $headers), array_key_exists(self::KEY_ONLY_MARKER, $headers)];
+        unset($headers[self::FIRST_PARTY_MARKER], $headers[self::KEY_ONLY_MARKER]);
+
+        return $marks;
+    }
+
+    /**
+     * Build one call on a pending request, the factory's for a call sent alone or the pool's for a call of
+     * a round: its wait, no redirect followed, JSON accepted, the headers (every call's own, the
+     * first-party ones, the operation's, and the carried key last), its body, and its address with the
+     * query encoded as RFC 3986 asks.
+     *
+     * @param  PendingRequest  $request  The pending request to build on.
+     * @param  string  $path  The path, with each id in place.
+     * @param  array<string, string>  $query  The query's fields.
+     * @param  array<string, mixed>|string|null  $body  A JSON body, an opaque body, or null for none.
+     * @param  array<string, string>  $headers  The operation's own headers, its markers off.
+     * @param  ?string  $token  The person's token, or null for none.
+     * @param  bool  $firstParty  Whether the operation is first-party only.
+     * @param  bool  $quiet  Whether the call is a quiet read's.
+     * @param  float  $wait  How long the call may wait, in seconds.
+     * @return array{0: PendingRequest, 1: string} The request, and the address to send it to.
+     *
+     * @throws \RuntimeException When the API's address, the frontend's key or, for a first-party call,
+     *                           the frontend's own addresses are not set.
+     */
+    private function built(PendingRequest $request, string $path, array $query, #[\SensitiveParameter] array|string|null $body, array $headers, #[\SensitiveParameter] ?string $token, bool $firstParty, bool $quiet, float $wait): array
+    {
         $url = $this->wiring->apiUrl().$path.($query === [] ? '' : '?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986));
-        $pending = $this->http->timeout($wait)
+        $request = $request->timeout($wait)
             ->withoutRedirecting()
             ->acceptJson()
             ->withHeaders([...$this->ownHeaders($token, $quiet), ...($firstParty ? $this->firstPartyHeaders() : []), ...$headers, ...$this->callerKeyHeaders()]);
         if (is_array($body)) {
-            $pending = $pending->withBody((string) json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), 'application/json');
+            $request = $request->withBody((string) json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), 'application/json');
         } elseif (is_string($body)) {
-            $pending = $pending->withBody($body, $headers['Content-Type'] ?? 'application/octet-stream');
+            $request = $request->withBody($body, $headers['Content-Type'] ?? 'application/octet-stream');
         }
 
-        try {
-            $response = $pending->send($method, $url);
-        } catch (ConnectionException $failure) {
-            if ($write && ! self::neverSent($failure)) {
-                $this->log->warning('A write to the API was sent and not answered, so whether it was done is not known', ['method' => $method, 'path' => $path, 'reason' => $failure->getMessage()]);
+        return [$request, $url];
+    }
+
+    /**
+     * Read what came back for one call into an answer the client can read: a connection that failed is
+     * `unavailable` (or, for a write that may have been sent, an answer that says it may have gone
+     * through), a redirect and a failure that is not the envelope are `unexpected`, and a first-party
+     * answer's handle is kept. Anything else that came in place of an answer is thrown, as a call sent
+     * alone throws it.
+     *
+     * @param  Response|\Throwable  $came  The answer, or what failed in its place.
+     * @param  bool  $write  Whether the call was a write.
+     * @param  string  $method  The call's method, for the log.
+     * @param  string  $path  The call's path, for the log.
+     * @param  bool  $firstParty  Whether the operation is first-party only.
+     *
+     * @throws \Throwable What came in place of an answer, when it is not a failure of the connection or a cut-off answer.
+     */
+    private function read(Response|\Throwable $came, bool $write, string $method, string $path, bool $firstParty): Response
+    {
+        if ($came instanceof ConnectionException) {
+            if ($write && ! self::neverSent($came)) {
+                $this->log->warning('A write to the API was sent and not answered, so whether it was done is not known', ['method' => $method, 'path' => $path, 'reason' => $came->getMessage()]);
 
                 return self::mayHaveGoneThrough();
             }
-            $this->log->warning('The API could not be reached', ['method' => $method, 'path' => $path, 'reason' => $failure->getMessage()]);
+            $this->log->warning('The API could not be reached', ['method' => $method, 'path' => $path, 'reason' => $came->getMessage()]);
 
             return self::unavailable();
-        } catch (RequestException $failure) {
-            return $this->notTheEnvelope($failure->response, $write, $method, $path);
+        }
+        if ($came instanceof RequestException) {
+            return $this->notTheEnvelope($came->response, $write, $method, $path);
+        }
+        if (! $came instanceof Response) {
+            throw $came;
         }
         if ($firstParty) {
-            $this->keepHandle($response, $method, $path);
+            $this->keepHandle($came, $method, $path);
         }
-        if ($response->successful()) {
-            return $response;
+        if ($came->successful()) {
+            return $came;
         }
-        if ($response->redirect()) {
-            $this->log->warning('The API answered a redirect, which is not followed', ['method' => $method, 'path' => $path, 'status' => $response->status()]);
+        if ($came->redirect()) {
+            $this->log->warning('The API answered a redirect, which is not followed', ['method' => $method, 'path' => $path, 'status' => $came->status()]);
 
             return self::envelope(502, RefusalCode::Unexpected, 'The member system gave an answer this page cannot read. Try again in a minute.');
         }
-        if (self::envelopeCode($response) === null) {
-            return $this->notTheEnvelope($response, $write, $method, $path);
+        if (self::envelopeCode($came) === null) {
+            return $this->notTheEnvelope($came, $write, $method, $path);
         }
 
-        return $response;
+        return $came;
     }
 
     /**

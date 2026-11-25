@@ -36,6 +36,9 @@ final class ApiCallLog
     /** @var list<ApiCallRecord> The calls this request made, in order. */
     private array $made = [];
 
+    /** How many rounds of calls sent together this request has made. */
+    private int $rounds = 0;
+
     /**
      * @param  int  $bodyMostBytes  The bound on a body that is kept, in bytes (config/frontend.php).
      */
@@ -52,6 +55,7 @@ final class ApiCallLog
     {
         $this->carried = $carried;
         $this->made = [];
+        $this->rounds = 0;
         $this->details = [];
         $this->keeping = $keeping;
     }
@@ -70,6 +74,33 @@ final class ApiCallLog
             $call = $call->keptAs($id);
         }
         $this->made[] = $call;
+    }
+
+    /**
+     * Number a round of calls sent together, the next in this request.
+     */
+    public function nextRound(): int
+    {
+        return ++$this->rounds;
+    }
+
+    /**
+     * How long the page waited for the calls it shows, in whole milliseconds: each call sent alone through
+     * the client for its own time, and each round of calls sent together once, for the round's time.
+     */
+    public function waitedMilliseconds(): int
+    {
+        $waited = 0;
+        $rounds = [];
+        foreach ($this->shown() as $call) {
+            if ($call->round === null) {
+                $waited += $call->milliseconds;
+            } else {
+                $rounds[($call->beforeRedirect ? 'before ' : 'here ').$call->round] = $call->roundMilliseconds;
+            }
+        }
+
+        return $waited + array_sum($rounds);
     }
 
     /**

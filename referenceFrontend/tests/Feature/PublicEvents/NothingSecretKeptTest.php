@@ -15,6 +15,7 @@ use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response as PageResponse;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\AnswersTogetherInTurn;
 use Tests\Support\CalendarAnswers;
 use Tests\Support\MemoryLogger;
 use Tests\Support\RoutedApiTransport;
@@ -91,6 +92,8 @@ final class NothingSecretKeptTest extends TestCase
         config(['app.debug' => true]);
         $this->app->instance(ApiTransport::class, new class implements ApiTransport
         {
+            use AnswersTogetherInTurn;
+
             /**
              * Fail.
              *
