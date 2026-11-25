@@ -486,7 +486,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
         $this->signAgreement($guardian);
         $this->signAgreement($child, $guardian);
         [, $as] = $this->signedIn(person: $guardian);
-        $this->register($guardian, $class, $as, ['childIds' => [$child->public_id]])->assertStatus(201);
+        $this->register($guardian, $class, $as, ['attendeeIds' => [$child->public_id]])->assertStatus(201);
         $this->work();
 
         $this->cancel($this->registrationOf($class, $child), $as)->assertStatus(200)

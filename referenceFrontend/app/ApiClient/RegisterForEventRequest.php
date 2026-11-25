@@ -13,16 +13,16 @@ final readonly class RegisterForEventRequest
      * The fields, as the contract names them.
      *
      * @param  string  $eventId  The event to register for.
-     * @param  list<string>|Omitted  $childIds  Children the caller is guardian of, registered along with the person in the same call, each taking a seat on the same invoice. A child whose age comes with a guardian is registered this way, with the guardian. Left out for none.
+     * @param  list<string>|Omitted  $attendeeIds  The other people on record registered along with the person the path names, in the same call, each taking a seat on the same invoice at their own price: anyone the caller may register, the people of the caller's household and the children the caller is guardian of, at most 8, each once. A child whose age comes with a guardian is registered with a guardian on record in the same call. Left out for none.
      * @param  int|Omitted  $guestCount  How many guests the person brings, 0 to 8, where the event takes them: each takes a seat, and none is named. Left out for none.
-     * @param  WalkInCodeInput|Omitted  $walkInCode  The event walk-in code the instructor's card showed, for a person let in at the door: its id and its secret. It seats the person alone, so no child and no guest come with it, and it lifts registration that has closed, an event that has started, a full event, a certification the course requires and an event for members. A code that is wrong, of another event, or no longer open is refused, one answer whatever the cause. Left out for none.
-     * @param  MoneyInput|Omitted  $expectedTotal  The amount the caller was shown, tax included and their credit taken off: with an event walk-in code, as the code's read gave it, amountDue, which such a call always sends or is refused with malformed; without one, as quotePrice gave it for everyone the call registers, children and guests included, amountDue, which a call with anything to pay, by credit or the saved method, always sends or is refused with malformed, nothing written. Where what this call would charge, less the payer's credit that comes off it, is not this amount to the minor unit, the call is refused with priceChanged, which carries total, what the call would charge; nothing is charged or written and a code stays open. A call that costs nothing is sent as an amount of 0.
+     * @param  WalkInCodeInput|Omitted  $walkInCode  The event walk-in code the instructor's card showed, for a person let in at the door: its id and its secret. It seats the person and the people registered with them, at most the seats of any one call, and no guest comes with it. It lifts, for each of them, registration that has closed, an event that has started, a full event, a certification the course requires and an event for members. A code that is wrong, of another event, or no longer open is refused, one answer whatever the cause. Left out for none.
+     * @param  MoneyInput|Omitted  $expectedTotal  The amount the caller was shown, tax included and their credit taken off: with an event walk-in code, as the code's read gave it, amountDue, for the person alone, or as quotePrice gave it for everyone the call registers, which such a call always sends or is refused with malformed; without one, as quotePrice gave it for everyone the call registers, the other people and the guests included, amountDue, which a call with anything to pay, by credit or the saved method, always sends or is refused with malformed, nothing written. Where what this call would charge, less the payer's credit that comes off it, is not this amount to the minor unit, the call is refused with priceChanged, which carries total, what the call would charge; nothing is charged or written and a code stays open. A call that costs nothing is sent as an amount of 0.
      * @param  string|Omitted  $code  A discount code the person typed, in any case. It is applied to every seat and every materials fee of the call, by the rules of the code, and never to the donation. A code that cannot be used, or that takes nothing off any line of the call, is refused with codeRefused, whatever the reason, and nothing is charged. A code that does not exist, or that the person may not use today, is counted as a wrong guess against the caller's address. Its use is claimed when the charge is ordered, or when the call costs nothing with it. Left out for none.
      * @param  RegisterForEventRequestDonation|Omitted  $donation  A donation given once with the registration, toward a donation item: one more line on the same invoice, after the seats' lines, charged with them and taken off by no code. Its receipt is sent when it is paid. Left out for none.
      */
     public function __construct(
         public string $eventId,
-        public array|Omitted $childIds = Omitted::Field,
+        public array|Omitted $attendeeIds = Omitted::Field,
         public int|Omitted $guestCount = Omitted::Field,
         public WalkInCodeInput|Omitted $walkInCode = Omitted::Field,
         public MoneyInput|Omitted $expectedTotal = Omitted::Field,
@@ -41,7 +41,7 @@ final readonly class RegisterForEventRequest
     {
         return new self(
             eventId: Decode::asString(Decode::field($data, 'eventId')),
-            childIds: array_key_exists('childIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['childIds']))) : Omitted::Field,
+            attendeeIds: array_key_exists('attendeeIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['attendeeIds']))) : Omitted::Field,
             guestCount: array_key_exists('guestCount', $data) ? (Decode::asInt($data['guestCount'])) : Omitted::Field,
             walkInCode: array_key_exists('walkInCode', $data) ? (WalkInCodeInput::fromArray(Decode::asObject($data['walkInCode']))) : Omitted::Field,
             expectedTotal: array_key_exists('expectedTotal', $data) ? (MoneyInput::fromArray(Decode::asObject($data['expectedTotal']))) : Omitted::Field,
@@ -59,8 +59,8 @@ final readonly class RegisterForEventRequest
     {
         $fields = [];
         $fields['eventId'] = $this->eventId;
-        if ($this->childIds !== Omitted::Field) {
-            $fields['childIds'] = $this->childIds;
+        if ($this->attendeeIds !== Omitted::Field) {
+            $fields['attendeeIds'] = $this->attendeeIds;
         }
         if ($this->guestCount !== Omitted::Field) {
             $fields['guestCount'] = $this->guestCount;

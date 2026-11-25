@@ -735,26 +735,70 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertSame([$key, $key], array_map(static fn (array $call): string => $call['headers']['Idempotency-Key'], $calls), 'Both carry the key the page drew, so the server answers the second with the first and registers once.');
     }
 
-    public function test_a_guardian_chooses_who_is_coming_and_a_child_alone_is_registered_in_their_own_name(): void
+    public function test_the_attendees_are_the_servers_others_adults_first_a_child_under_18_and_one_who_cannot_be_registered_drawn_disabled_with_its_words(): void
     {
+        $adult = A::personSummary('adult', 'Sample Partner');
+        $blocked = A::personSummary('blocked', 'Blocked Adult');
         $child = A::personSummary('child', 'Sample Child');
-        $other = A::personSummary('otherChild', 'Other Child');
-        $this->signInAsMember(['guardianOf' => [$child, $other]]);
+        $young = A::personSummary('young', 'Young Child');
+        $this->signInAsMember();
+        $this->scriptEvent(['yours' => [...self::yours(true), 'others' => [
+            C::other($adult), C::other($blocked, mayRegister: false, code: 'registrationBlocked', words: 'They cannot register for classes until December 1.'),
+            C::other($child, under18: true), C::other($young, under18: true, mayRegister: false, code: 'guardianNeeded', words: 'This class takes them only with a guardian.'),
+        ]]]);
+
+        $side = $this->side();
+
+        $this->assertInOrder($side, ['Attendees', 'name="who[]" value="'.$this->personId.'"', 'checked', 'Me, Sample Member',
+            'value="'.$adult['id'].'"', 'Sample Partner',
+            'value="'.$blocked['id'].'"', 'disabled', 'Blocked Adult', 'They cannot register for classes until December 1.',
+            'value="'.$child['id'].'"', 'Sample Child', MemberSide::UNDER_18,
+            'value="'.$young['id'].'"', 'Young Child', MemberSide::WITH_GUARDIAN]);
+        $this->assertSame(1, substr_count($side, ' disabled'), 'Only the person the server says cannot be registered is disabled; a child who comes with a guardian keeps the tick.');
+        $this->assertStringNotContainsString('This class takes them only with a guardian.', $side);
+        $this->assertStringNotContainsString(MemberSide::ADULTS_SIGN, $side, 'The event asks nothing to be signed.');
+    }
+
+    public function test_a_member_who_does_not_attend_registers_another_adult_on_their_path_with_the_others_ticked(): void
+    {
+        $adult = A::personSummary('adult', 'Sample Partner');
+        $child = A::personSummary('child', 'Sample Child');
+        $this->signInAsMember();
+        $this->scriptEvent(['yours' => [...self::yours(true), 'others' => [C::other($adult), C::other($child, under18: true)]]]);
+        $this->api->answer('POST', '/api/v1/people/'.$adult['id'].'/eventRegistrations', 201, self::made('confirmed'));
+
+        $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('23', 16), 'whoAsked' => '1', 'who' => [$adult['id'], $child['id']]])->assertStatus(303);
+
+        $this->assertSame(['eventId' => $this->eventId, 'attendeeIds' => [$child['id']]], $this->api->callsTo('POST', '/api/v1/people/'.$adult['id'].'/eventRegistrations')[0]['body'], 'The first ticked is the path, the rest the attendees.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations'));
+    }
+
+    public function test_where_the_list_holds_another_adult_and_the_event_asks_a_signature_each_adult_is_told_they_sign_their_own(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['agreements' => [['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'title' => 'Liability waiver']],
+            'yours' => [...self::yours(true), 'others' => [C::other(A::personSummary('adult', 'Sample Partner'))]]]);
+
+        $this->assertInOrder($this->side(), ['Sample Partner', MemberSide::ADULTS_SIGN, 'eventRegisterButton']);
+    }
+
+    public function test_a_member_on_a_family_account_with_no_date_of_birth_is_asked_to_add_it_to_their_profile(): void
+    {
+        $this->signInAsMember(['dateOfBirth' => null], token: ['onFamilyAccount' => true]);
         $this->scriptEvent();
 
         $side = $this->side();
 
-        $this->assertInOrder($side, ['Attendees', 'name="who[]" value="'.$this->personId.'" checked', 'Me, Sample Member', 'value="'.$child['id'].'"', 'Sample Child', 'value="'.$other['id'].'"', 'Other Child']);
-        $this->api->answer('POST', '/api/v1/people/'.$child['id'].'/eventRegistrations', 201, self::made('confirmed'));
-        $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('23', 16), 'whoAsked' => '1', 'who' => [$child['id'], $other['id'], A::id('stranger')]])->assertStatus(303);
-        $this->assertSame(['eventId' => $this->eventId, 'childIds' => [$other['id']]], $this->api->callsTo('POST', '/api/v1/people/'.$child['id'].'/eventRegistrations')[0]['body'], 'Nobody but the person and their children is sent.');
+        $this->assertStringContainsString('Add your date of birth to <a href="http://localhost/portal/profile">your profile</a> to register other people on your family account.', $side);
+        $this->assertStringNotContainsString('Attendees', $side);
     }
 
     public function test_a_guardian_who_ticks_a_child_too_is_shown_the_amount_for_both_before_the_saved_card_is_charged_it(): void
     {
         $child = A::personSummary('child', 'Sample Child');
-        $this->signInAsMember(['guardianOf' => [$child]]);
-        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null], 'guestLimit' => 2]);
+        $this->signInAsMember();
+        $this->scriptEvent(['etag' => '"rd179f575e9f51f6048f133b37c608865"', 'priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null], 'guestLimit' => 2,
+            'yours' => [...self::yours(true), 'others' => [C::other($child, under18: true)]]]);
         $this->scriptCard();
         $this->api->answer('POST', '/api/v1/quotePrice', 200, self::quote('classSeat', 16000));
         $this->api->answer('POST', '/api/v1/quotePrice', 200, [...self::quote('classSeat', 32000), 'creditApplied' => C::money(2000), 'amountDue' => C::money(30000)]);
@@ -770,10 +814,10 @@ final class MemberRegisterTest extends PortalTestCase
 
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, self::made('confirmed'));
         $this->post($this->path().'/registrations', [...$form, MemberSide::SHOWN_FIELD => '30000 USD', MemberSide::SHOWN_FOR_FIELD => $this->personId.','.$child['id']])->assertStatus(303);
-        $this->assertSame(['eventId' => $this->eventId, 'childIds' => [$child['id']], 'guestCount' => 1, 'expectedTotal' => ['amount' => 30000, 'currency' => 'USD']], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations')[0]['body'], 'The press is held to the amount shown for everyone it registers.');
+        $this->assertSame(['eventId' => $this->eventId, 'attendeeIds' => [$child['id']], 'guestCount' => 1, 'expectedTotal' => ['amount' => 30000, 'currency' => 'USD']], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations')[0]['body'], 'The press is held to the amount shown for everyone it registers.');
     }
 
-    public function test_at_a_class_that_takes_no_one_under_18_a_guardian_is_shown_nothing_of_children_and_registers_themselves(): void
+    public function test_where_the_server_names_nobody_else_a_guardian_is_shown_nothing_of_attendees_and_registers_themselves(): void
     {
         $this->signInAsMember(['guardianOf' => [A::personSummary('child', 'Sample Child')]]);
         $this->scriptEvent(['ageLines' => [['fromAge' => 0, 'untilAge' => 18, 'line' => 'notAtAll'], ['fromAge' => 18, 'untilAge' => null, 'line' => 'alone']]]);

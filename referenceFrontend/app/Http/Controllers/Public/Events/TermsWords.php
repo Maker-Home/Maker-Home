@@ -67,25 +67,29 @@ final class TermsWords
     }
 
     /**
-     * What canceling now gives back, said before the press.
+     * What canceling now gives back, said before the press: of the person's own seat, or, for a seat they
+     * registered and paid for another person ($whose), of that person's, with what is given back going to
+     * the person who paid (docs/design.md EVT-7).
      *
      * @param  CalendarTerms  $terms  The event's terms.
      * @param  \DateTimeImmutable  $now  Now.
      * @param  bool  $paid  Whether the registration has anything to pay; a free one gives nothing back.
+     * @param  ?string  $whose  The name of the person whose seat it is, where it is not the reader's; null for their own.
      */
-    public static function givenBack(CalendarTerms $terms, \DateTimeImmutable $now, bool $paid): string
+    public static function givenBack(CalendarTerms $terms, \DateTimeImmutable $now, bool $paid, ?string $whose = null): string
     {
+        $seat = $whose === null ? 'Your seat' : $whose."'s seat";
         if (! $paid) {
-            return 'Your seat is released for someone else. There is nothing to refund.';
+            return $seat.' is released for someone else. There is nothing to refund.';
         }
         if ($terms->fullRefundUntil === null || $now < $terms->fullRefundUntil || $terms->refundPercentAfter >= 100) {
-            return 'Your seat is released, and everything you paid is refunded to the payment method you used. '.self::CREDIT;
+            return $seat.' is released, and everything you paid is refunded to the payment method you used. '.self::CREDIT;
         }
         if ($terms->refundPercentAfter <= 0) {
-            return 'Your seat is released. It is too close to the start for anything to be refunded.';
+            return $seat.' is released. It is too close to the start for anything to be refunded.';
         }
 
-        return 'Your seat is released, and '.self::share($terms->refundPercentAfter).' of what you paid is refunded to the payment method you used. '.self::CREDIT;
+        return $seat.' is released, and '.self::share($terms->refundPercentAfter).' of what you paid is refunded to the payment method you used. '.self::CREDIT;
     }
 
     /**

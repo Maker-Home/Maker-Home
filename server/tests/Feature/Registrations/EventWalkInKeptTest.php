@@ -26,8 +26,9 @@ use Tests\Support\RateLimits\GuessesCountedOnce;
  * What an event walk-in code never lifts, and when it does not let a person in (docs/design.md EVT-40,
  * EVT-12, AGE-8, AGR-6, SEC-13). With a code, a canceled event, a draft, a private one and one not
  * registered for here are refused as ever, and so are the age line, a guardian's part, a date of birth,
- * a person registered already and a suspension. A code seats one person: a child or
- * a guest with it is malformed. A code that is wrong, of another event, run out, used, being paid for,
+ * a person registered already and a suspension, for each person of the party: a child whom the class takes
+ * only with a guardian is refused alone and registered with the guardian. A guest with a code is malformed,
+ * each way. A code that is wrong, of another event, run out, used, being paid for,
  * replaced, or whose maker no longer teaches the class or whose attendance is submitted, is one refusal in
  * the same words and status, and a wrong one is written as a refused credential and counted once, as a
  * failure of the operation's class: by address to buy a seat, by person to register. The bounds on the seats
@@ -78,7 +79,10 @@ final class EventWalkInKeptTest extends EventWalkInsTestCase
         $withGuardian = $this->eventWithAgeLines([['fromAge' => 0, 'line' => AgeLine::WithGuardian]], $this->at(5));
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
         $alone = $this->callOperationFromRead('POST', '/api/v1/people/'.$child->public_id.'/eventRegistrations', ['eventId' => $withGuardian->public_id, 'walkInCode' => $this->code($withGuardian), 'expectedTotal' => ['amount' => 4000, 'currency' => self::CURRENCY]], [...$this->signedIn(person: $guardian)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
-        $this->assertSame('guardianNeeded', $alone->json('error.code'), 'A child comes with a guardian, who comes in the same call, which a code does not take.');
+        $this->assertSame('guardianNeeded', $alone->json('error.code'), 'A child comes with a guardian, who comes in the same call.');
+        $together = $this->callOperationFromRead('POST', '/api/v1/people/'.$guardian->public_id.'/eventRegistrations', ['eventId' => $withGuardian->public_id, 'attendeeIds' => [$child->public_id], 'walkInCode' => $this->code($withGuardian), 'expectedTotal' => ['amount' => 0, 'currency' => self::CURRENCY]], [...$this->signedIn(person: $guardian)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        $this->answered($together, 201, 'a child with the guardian, one code');
+        $this->assertSame([$guardian->id, $child->id], array_map(static fn (Registration $registration): int => $registration->person_id, $this->stored(Registration::class)->where('event_id', $withGuardian->id)->orderBy('id')->get()->all()));
 
         $asksAge = $this->eventWithAgeLines([['fromAge' => 0, 'line' => AgeLine::WithGuardian]], $this->at(5));
         $typed = $this->buy($asksAge, $this->nonmember(['walkInCode' => $this->code($asksAge)]));
@@ -105,27 +109,19 @@ final class EventWalkInKeptTest extends EventWalkInsTestCase
         $this->assertSame('open', $this->statusOf($code));
     }
 
-    public function test_a_code_seats_one_person_so_a_child_or_a_guest_with_it_is_malformed(): void
+    public function test_a_guest_with_a_code_is_malformed_each_way(): void
     {
         $event = $this->openClass(seats: 5);
-        $member = $this->member();
-        $guest = $this->registerWith($member, $event, $this->code($event), ['guestCount' => 1]);
-        $this->answered($guest, 400, 'a guest with a code');
-        $this->assertSame(['guestCount'], array_keys((array) $guest->json('error.fields')));
+        $words = 'An event walk-in code seats the person and the people registered with them, so no guest comes with it.';
+        $registered = $this->registerWith($this->member(), $event, $this->code($event), ['guestCount' => 1]);
+        $this->answered($registered, 400, 'a guest with a code, registered');
+        $this->assertSame(['guestCount' => $words], self::withoutTags((array) $registered->json('error.fields')));
 
-        ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
-        $this->signAgreement($guardian);
-        $withChild = $this->buy($event, ['childIds' => [$child->public_id], 'walkInCode' => $this->code($event)], $this->signedIn(person: $guardian)[1]);
-        $this->answered($withChild, 400, 'a child with a code');
-        $this->assertSame(['childIds'], array_keys((array) $withChild->json('error.fields')));
-
-        $typedChild = $this->buyWith($event, $this->code($event), more: ['children' => [['name' => 'Sample Child', 'dateOfBirth' => now()->subYears(10)->format('Y-m-d')]]]);
-        $this->answered($typedChild, 400, 'a typed child with a code');
-        $this->assertSame(['children'], array_keys((array) $typedChild->json('error.fields')));
-
-        $notAttending = $this->buyWith($event, $this->code($event), more: ['attends' => false, 'children' => [['name' => 'Sample Child', 'dateOfBirth' => now()->subYears(10)->format('Y-m-d')]]]);
-        $this->answered($notAttending, 400, 'a buyer who does not attend');
+        $bought = $this->buyWith($event, $this->code($event), more: ['guestCount' => 1]);
+        $this->answered($bought, 400, 'a guest with a code, bought');
+        $this->assertSame(['guestCount' => $words], self::withoutTags((array) $bought->json('error.fields')));
         $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->count());
+        $this->assertSame(0, $this->stored(Purchase::class)->where('subject_reference', $event->public_id)->count());
     }
 
     public function test_every_cause_of_a_code_that_does_not_let_a_person_in_is_one_answer(): void

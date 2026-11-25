@@ -274,7 +274,7 @@ final class KitRosterTest extends TestCase
             '<li>They scan this code with their phone.</li>',
             '<li>They register and pay there.</li>',
             '<li>Once paid, their name is on the roster. Check them in.</li>',
-            '<li>One seat. The code lasts 10 minutes.</li>',
+            '<li>One person, and the people they register with them. The code lasts 10 minutes.</li>',
             '</ol>',
             '<div class="mh-code__actions">',
             '<button type="submit" form="pageNewCode" class="btn btn-outline-primary" data-testid="codePanelNewCode">New code</button>',
@@ -291,7 +291,7 @@ final class KitRosterTest extends TestCase
     {
         $html = (string) $this->blade('<x-code-panel :minutes="15"><span>The drawing</span></x-code-panel>');
 
-        $this->assertStringContainsString('<li>One seat. The code lasts 15 minutes.</li>', $html);
+        $this->assertStringContainsString('<li>One person, and the people they register with them. The code lasts 15 minutes.</li>', $html);
         $this->assertStringContainsString('<button type="button" class="btn btn-outline-primary" data-testid="codePanelNewCode">New code</button>', $html);
         $this->assertStringContainsString('<button type="button" class="btn btn-outline-secondary" data-testid="codePanelClose">Close</button>', $html);
         $this->assertStringNotContainsString(' form="', $html);

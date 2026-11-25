@@ -16,7 +16,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * The input of taking a seat offered to a place on an event's waitlist (docs/design.md EVT-31, EVT-4), as
- * buying seats takes it: for a place of a person, whether they attend and their children on record; for a
+ * buying seats takes it: for a place of a person, whether they attend and the other people on record they register; for a
  * place made without signing in, a name, and a date of birth where the event asks it, with each child
  * registered along. The address is the place's own, so no email is sent. Which of
  * these the event asks, and whether the caller may send them, is the operation's to answer.
@@ -26,13 +26,13 @@ use Illuminate\Validation\Validator;
 #[Describes('Whether the buyer takes a seat themselves. A parent who only registers a child sends false.', field: 'attends')]
 #[InputDefault('attends', true)]
 #[Describes('Children a place made without signing in registers along with themselves, each a name and a day of birth under 18 years ago, each taking a seat. Refused for a person\'s place.', field: 'children', checkedBeyondRules: true)]
-#[Describes('Children on record the place\'s person is the guardian of, registered along with them, each taking a seat. Refused for a place made without signing in.', field: 'childIds')]
+#[Describes('Other people on record the place\'s person may register, the people of their household and the children they are guardian of, registered along with them, each taking a seat at their own price, at most 8, each once. Refused for a place made without signing in.', field: 'attendeeIds')]
 #[Example(['name' => 'Example Person', 'attends' => true])]
 #[Describes('How many guests the buyer brings, 0 to 8, where the event takes them: each takes a seat, and none is named. A buyer who does not attend brings none. Left out for none.', field: 'guestCount')]
 final class AcceptWaitlistOfferRequest extends ApiRequest
 {
-    /** The most children one purchase registers. */
-    public const int MOST_CHILDREN = 8;
+    /** The most other people on record, or children typed, one purchase registers along with the buyer. */
+    public const int MOST_ATTENDEES = 8;
 
     /**
      * The fields.
@@ -46,12 +46,12 @@ final class AcceptWaitlistOfferRequest extends ApiRequest
             'name' => ['sometimes', 'string', 'min:1', 'max:200'],
             'dateOfBirth' => ['sometimes', 'string', PlanFields::DAY_FORMAT],
             'attends' => ['sometimes', 'boolean:strict'],
-            'children' => ['sometimes', 'list', 'max:'.self::MOST_CHILDREN],
+            'children' => ['sometimes', 'list', 'max:'.self::MOST_ATTENDEES],
             'children.*' => ['array:name,dateOfBirth'],
             'children.*.name' => ['required', 'string', 'min:1', 'max:200'],
             'children.*.dateOfBirth' => ['required', 'string', PlanFields::DAY_FORMAT],
-            'childIds' => ['sometimes', 'list', 'max:'.self::MOST_CHILDREN],
-            'childIds.*' => ['string', PlanFields::ID_PATTERN, 'distinct'],
+            'attendeeIds' => ['sometimes', 'list', 'max:'.self::MOST_ATTENDEES],
+            'attendeeIds.*' => ['string', PlanFields::ID_PATTERN, 'distinct'],
             'guestCount' => ['sometimes', 'integer:strict', 'min:0', 'max:'.GuestRule::MOST],
         ];
     }
@@ -137,13 +137,13 @@ final class AcceptWaitlistOfferRequest extends ApiRequest
     }
 
     /**
-     * The public ids of the children on record, in the order sent.
+     * The public ids of the other people on record, in the order sent.
      *
      * @return list<string>
      */
-    public function childIds(): array
+    public function attendeeIds(): array
     {
-        $ids = $this->validated('childIds');
+        $ids = $this->validated('attendeeIds');
 
         return is_array($ids) ? array_values(array_map(static fn (mixed $id): string => is_string($id) ? $id : '', $ids)) : [];
     }

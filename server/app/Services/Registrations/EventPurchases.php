@@ -55,7 +55,8 @@ use Psr\Log\LoggerInterface;
  * words that give no reason, and an email to that address says why and until when. Every other answer is
  * the same whatever is on file (SEC-16, D214).
  *
- * A person let in at the door opens one with an event walk-in code (EVT-40), for their own one seat: under
+ * A person let in at the door opens one with an event walk-in code (EVT-40), for themselves where they
+ * attend and the people they register with them, as any purchase seats them, and never a guest: under
  * the event's lock, once the caller's earlier purchases there are let go, the code must still be open, and
  * the checks are asked with what it lifts. The bounds on the seats and free seats of one address (SEC-13)
  * are not asked of it, since everyone at the door comes from one address and the code is the bound. The
@@ -69,6 +70,9 @@ final readonly class EventPurchases
 
     /** The most characters of an event's title a line repeats. */
     private const int TITLE_LENGTH = 150;
+
+    /** Why a guest is refused with an event walk-in code, as both ways of registering say it. */
+    public const string WALK_IN_NO_GUEST = 'An event walk-in code seats the person and the people registered with them, so no guest comes with it.';
 
     /** How far back the free seats one address was given at one event are counted, in seconds: a day. */
     private const int FREE_SEATS_SPAN_SECONDS = 86_400;
@@ -174,8 +178,8 @@ final readonly class EventPurchases
             return StandardRefusals::malformed(['guestCount' => 'One purchase seats at most '.GuestRule::MOST_SEATS_A_CALL.', people and guests together.'], 'The people and the guests of one call are more than one call seats.');
         }
         $code = $ask->walkInCode;
-        if ($code !== null && ($ask->seats() !== 1 || ! $ask->attends)) {
-            return StandardRefusals::malformed([self::walkInExtra($ask) => 'An event walk-in code seats the buyer alone, so no child or guest is registered with it.'], 'An event walk-in code seats the buyer alone.');
+        if ($code !== null && $ask->guestCount > 0) {
+            return StandardRefusals::malformed(['guestCount' => self::WALK_IN_NO_GUEST], 'A guest is asked with an event walk-in code.');
         }
         $offer = $ask->waitlistEntry === null ? ($ask->buyer === null ? null : $this->waitlist->liveOfferOf($event, $ask->buyer)) : EventWaitlistEntry::query()->whereKey($ask->waitlistEntry->id)->lockForUpdate()->firstOrFail();
         if ($ask->waitlistEntry !== null && ($offer === null || ! $this->waitlist->offerLive($offer))) {
@@ -257,7 +261,7 @@ final readonly class EventPurchases
     {
         $open = $ask->buyer === null
             ? ($ask->email === null ? [] : $this->openFor($event, [], $this->purchases->emailDigest($ask->email)))
-            : $this->openFor($event, [$ask->buyer, ...$ask->children], null);
+            : $this->openFor($event, [$ask->buyer, ...$ask->attendees], null);
         $refusal = $this->underWayOf($open);
         if ($refusal !== null) {
             return $refusal;
@@ -385,7 +389,7 @@ final readonly class EventPurchases
         $found = [];
         foreach ($open as $purchase) {
             $theirs = ($emailDigest !== null && $purchase->email_digest === $emailDigest) || in_array($purchase->buyer_person_id, $keys, true)
-                || ($purchase->buyer_person_id !== null && array_intersect(self::detailsOf($this->purchases->facts($purchase)->typed())->childIds, $ids) !== []);
+                || ($purchase->buyer_person_id !== null && array_intersect(self::detailsOf($this->purchases->facts($purchase)->typed())->attendeeIds, $ids) !== []);
             if ($theirs) {
                 $found[] = $purchase;
             }
@@ -417,7 +421,7 @@ final readonly class EventPurchases
         $ids = array_map(static fn (Person $person): string => $person->public_id, $people);
         foreach ($open as $purchase) {
             $details = self::detailsOf($this->purchases->facts($purchase)->typed());
-            if (($details->attends && in_array($purchase->buyer_person_id, $keys, true)) || array_intersect($details->childIds, $ids) !== []) {
+            if (($details->attends && in_array($purchase->buyer_person_id, $keys, true)) || array_intersect($details->attendeeIds, $ids) !== []) {
                 $this->purchases->endAsCanceled($this->purchases->locked($purchase));
                 $this->log->info('An open purchase of seats was let go, as its people registered another way', ['purchaseId' => $purchase->public_id, 'eventId' => $event->public_id]);
             }
@@ -503,8 +507,8 @@ final readonly class EventPurchases
         if ($ask->email === null) {
             $missing['email'] = 'An email address is needed, for the confirmation.';
         }
-        if ($ask->children !== []) {
-            $missing['childIds'] = 'Sign in to register children on record.';
+        if ($ask->attendees !== []) {
+            $missing['attendeeIds'] = 'Sign in to register children on record.';
         }
         if ($ask->dateOfBirth === null && (($ask->attends && $this->ageLines->asksAge($rules->whoCanCome->ageLines)) || $ask->typedChildren !== [])) {
             $missing['dateOfBirth'] = $ask->typedChildren !== [] ? 'Your date of birth is needed, as the guardian of the children you register.' : 'This event depends on age, so your date of birth is needed.';
@@ -527,22 +531,6 @@ final readonly class EventPurchases
     }
 
     /**
-     * The field a call with an event walk-in code is refused by, where it seats more than the buyer: the
-     * children on record, the children typed, the guests, or the buyer's own seat.
-     *
-     * @param  EventPurchaseAsk  $ask  The call.
-     */
-    private static function walkInExtra(EventPurchaseAsk $ask): string
-    {
-        return match (true) {
-            $ask->children !== [] => 'childIds',
-            $ask->typedChildren !== [] => 'children',
-            $ask->guestCount > 0 => 'guestCount',
-            default => 'attends',
-        };
-    }
-
-    /**
      * The people on record a signed-in buyer registers: themselves where they attend, then each child.
      *
      * @param  EventPurchaseAsk  $ask  The call.
@@ -550,7 +538,7 @@ final readonly class EventPurchases
      */
     private function onRecord(EventPurchaseAsk $ask): array
     {
-        return [...($ask->attends && $ask->buyer !== null ? [$ask->buyer] : []), ...$ask->children];
+        return [...($ask->attends && $ask->buyer !== null ? [$ask->buyer] : []), ...$ask->attendees];
     }
 
     /**
@@ -567,7 +555,7 @@ final readonly class EventPurchases
         if ($ask->attends) {
             $people[0] = $ask->buyer;
         }
-        foreach ($ask->buyer === null ? $ask->typedChildren : $ask->children as $place => $child) {
+        foreach ($ask->buyer === null ? $ask->typedChildren : $ask->attendees as $place => $child) {
             $people[$place + 1] = $child instanceof Person ? $child : null;
         }
         $priceFor = [];
@@ -597,7 +585,7 @@ final readonly class EventPurchases
             $ask->attends,
             $ask->buyer === null ? $ask->dateOfBirth : null,
             $ask->buyer === null ? $ask->typedChildren : [],
-            array_map(static fn (Person $child): string => $child->public_id, $ask->children),
+            array_map(static fn (Person $child): string => $child->public_id, $ask->attendees),
             $priceFor,
             $prices,
             $lineAttendees,

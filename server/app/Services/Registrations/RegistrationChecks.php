@@ -157,7 +157,7 @@ final readonly class RegistrationChecks
         }
         $lines = $this->rulesIn($reads, $event)->whoCanCome->ageLines;
         foreach ($people as $place => $person) {
-            $refusal = $this->ageLine($lines, $lines->lineFor($this->bandStart($person, $meetings) ?? -1), $person, $registrar, $people, $place, $meetings);
+            $refusal = $this->ageLine($lines, $lines->lineFor($this->bandStart($person, $meetings) ?? -1), $person, $registrar, $people, $place, $meetings, $reads);
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -566,6 +566,31 @@ final readonly class RegistrationChecks
     }
 
     /**
+     * Read ahead, for some people at once, what the checks would otherwise read person by person when
+     * each is asked alone with the same reads (EVT-12, `yours.others`): the block that holds for each, the
+     * events each holds a registration for, and each one's guardians on record; so asking the checks of
+     * each costs the same statements however many people there are.
+     *
+     * @param  list<Person>  $people  The people.
+     * @param  RegistrationCheckReads  $reads  The reads the checks are then asked with.
+     */
+    public function readAhead(array $people, RegistrationCheckReads $reads): void
+    {
+        if ($people === []) {
+            return;
+        }
+        $keys = array_map(static fn (Person $person): int => $person->id, $people);
+        $holding = $this->blocks->holdingOf($keys, $this->days->now());
+        $held = $this->registrations->liveEventKeysOfEach($keys, $reads->eventKeys());
+        $guardians = $this->guardians->guardiansOfEach($people);
+        foreach ($keys as $key) {
+            $reads->blocks[$key] = $holding[$key] ?? null;
+            $reads->live[$key] = array_fill_keys($held[$key] ?? [], true);
+            $reads->guardians[$key] = $guardians[$key] ?? [];
+        }
+    }
+
+    /**
      * The refusal of the first of some people a block from registering holds for now (EVT-21), the blocks
      * read in one statement for them all.
      *
@@ -703,13 +728,17 @@ final readonly class RegistrationChecks
      * @param  list<Person>  $people  Everyone registered together.
      * @param  int  $place  The person's place among them.
      * @param  list<EventMeeting>  $meetings  The event's meetings, the first first.
+     * @param  RegistrationCheckReads  $reads  The reads of the call, which keep each person's guardians once read.
      */
-    private function ageLine(AgeLines $lines, AgeLine $line, Person $person, ?Person $registrar, array $people, int $place, array $meetings): ?Refusal
+    private function ageLine(AgeLines $lines, AgeLine $line, Person $person, ?Person $registrar, array $people, int $place, array $meetings, RegistrationCheckReads $reads): ?Refusal
     {
         $guardianComes = false;
         if ($line === AgeLine::WithGuardian) {
             $together = array_map(static fn (Person $other): int => $other->id, $people);
-            foreach ($this->guardians->guardiansOf($person) as $guardian) {
+            if (! array_key_exists($person->id, $reads->guardians)) {
+                $reads->guardians[$person->id] = $this->guardians->guardiansOf($person);
+            }
+            foreach ($reads->guardians[$person->id] as $guardian) {
                 $guardianComes = $guardianComes || ($guardian->id !== $person->id && in_array($guardian->id, $together, true));
             }
         }
@@ -884,8 +913,8 @@ final readonly class RegistrationChecks
     }
 
     /**
-     * Whether anyone is registered already, and whether the seats left take everyone: a person let in
-     * with a walk-in code takes their one seat whatever is left.
+     * Whether anyone is registered already, and whether the seats left take everyone: the people let in
+     * with a walk-in code take their seats whatever is left.
      *
      * @param  Event  $event  The event.
      * @param  list<Person>  $people  The people.
@@ -1015,6 +1044,6 @@ final readonly class RegistrationChecks
      */
     private static function field(int $place, string $why): array
     {
-        return [$place === 0 ? 'personId' : 'childIds.'.($place - 1) => $why];
+        return [$place === 0 ? 'personId' : 'attendeeIds.'.($place - 1) => $why];
     }
 }

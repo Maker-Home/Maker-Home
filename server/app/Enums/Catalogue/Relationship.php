@@ -38,6 +38,12 @@ enum Relationship: string
      */
     case Child = 'child';
 
+    /**
+     * The caller registered the record's person for this registration, as a person and not as an admin,
+     * and paid for it (PRM-15, EVT-3, EVT-7). It reaches that registration alone, and nothing of its person.
+     */
+    case Registrar = 'registrar';
+
     /** The caller holds a role the queue is given to (QUE-1). */
     case QueueRole = 'queueRole';
 
@@ -112,7 +118,7 @@ enum Relationship: string
     {
         return match ($this) {
             self::HouseholdUnder18, self::Guardian, self::Child => true,
-            self::Own, self::Payer, self::HouseholdAdult, self::QueueRole, self::Audience, self::ScopeSubject, self::AgreementManager, self::CertificationSteward, self::Instructor, self::CourseInstructor, self::Student => false,
+            self::Own, self::Payer, self::HouseholdAdult, self::Registrar, self::QueueRole, self::Audience, self::ScopeSubject, self::AgreementManager, self::CertificationSteward, self::Instructor, self::CourseInstructor, self::Student => false,
         };
     }
 
@@ -128,6 +134,7 @@ enum Relationship: string
             self::HouseholdUnder18 => 'A person under 18 of the household',
             self::Guardian => 'A guardian, for their child under 18',
             self::Child => 'A child under 18, for their guardian',
+            self::Registrar => 'Whoever registered the person, for that registration',
             self::QueueRole => 'A holder of a role the queue is given to',
             self::Audience => 'A person in its audience',
             self::ScopeSubject => 'A person with a link sent for it',

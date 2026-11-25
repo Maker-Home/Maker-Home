@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
+use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Events\EventPriceFor;
 use App\Enums\Registrations\EventWalkInCodeStatus;
 use App\Http\Resources\Calendar\CalendarMissing;
+use App\Http\Resources\Calendar\CalendarOther;
 use App\Http\Resources\Calendar\CalendarToSign;
 use App\Http\Resources\Memberships\Money as MoneyAnswer;
 use App\Http\Resources\Registrations\AttendeeSummary;
@@ -26,6 +28,7 @@ use App\Services\Events\EventBook;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\Caller;
+use App\Support\EventGround\RegistrationOther;
 use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money;
 use App\Support\PublicId;
@@ -34,9 +37,9 @@ use App\Support\Registrations\SeatCharge;
 
 /**
  * The answers of event walk-in codes (docs/design.md EVT-40): each with its event's id and where it stands,
- * and, for a list of an event's codes, who made it and the registration made with it, for a page in a
- * fixed number of statements; and, to a caller who reads one, the event it lets them into and what its seat
- * costs them while it is theirs to use, and to a signed-in caller what it is to them.
+ * and, for a list of an event's codes, who made it and the registrations made with it, for a page in a
+ * fixed number of statements; and, to a caller who reads one, the event it lets them into and what their
+ * own seat costs them while it is theirs to use, and to a signed-in caller what it is to them.
  */
 final readonly class EventWalkInCodeAnswers
 {
@@ -54,6 +57,8 @@ final readonly class EventWalkInCodeAnswers
      * @param  PriceQuotes  $quotes  The price quote both ways of registering are billed by.
      * @param  MembershipDays  $days  Today, the day a quote is asked for.
      * @param  LedgerReader  $ledger  The currency the organization charges in, for a seat that costs nothing, and the reader's credit to spend.
+     * @param  RegistrationFactsReader  $facts  The other people a reader may register with the code.
+     * @param  VisibleClassesOfMany  $visible  What the reader sees of those people's names, read for them all at once.
      */
     public function __construct(
         private EventWalkInCodes $codes,
@@ -66,6 +71,8 @@ final readonly class EventWalkInCodeAnswers
         private PriceQuotes $quotes,
         private MembershipDays $days,
         private LedgerReader $ledger,
+        private RegistrationFactsReader $facts,
+        private VisibleClassesOfMany $visible,
     ) {}
 
     /**
@@ -109,7 +116,7 @@ final readonly class EventWalkInCodeAnswers
             $code->created_at,
             $code->expires_at,
             $standing->status,
-            yours: $reader === null ? null : $this->yours($code, $reader),
+            yours: $reader === null ? null : $this->yours($code, $reader, $caller),
             event: $answer,
             price: $price,
             creditApplied: $credit,
@@ -148,12 +155,13 @@ final readonly class EventWalkInCodeAnswers
     /**
      * What a code is to a person, as registering with it now would answer them, outside any lock: a
      * payment for seats of theirs at the event going through, then a code that no longer lets them in,
-     * then the checks of registering with what it lifts.
+     * then the checks of registering with what it lifts; and the other people they may register with it.
      *
      * @param  EventWalkInCode  $code  The code.
      * @param  Person  $person  The person.
+     * @param  Caller  $caller  Who reads it, for what of the others' names they see, read for them all at once.
      */
-    private function yours(EventWalkInCode $code, Person $person): EventWalkInCodeYours
+    private function yours(EventWalkInCode $code, Person $person, Caller $caller): EventWalkInCodeYours
     {
         $event = Event::query()->whereKey($code->event_id)->firstOrFail();
         $refusal = match (true) {
@@ -162,18 +170,21 @@ final readonly class EventWalkInCodeAnswers
             default => $this->checks->firstRefusal($event, [$person], $person, walkIn: true),
         };
         $toSign = $this->checks->toSign($event, $person);
+        $others = $this->facts->othersOf($person, $event, walkIn: true);
+        $seen = $others === [] ? [] : $this->visible->visibleClassesOfMany($caller, array_map(static fn (RegistrationOther $other): Person => $other->person, $others));
 
         return new EventWalkInCodeYours(
             $refusal === null,
             $refusal === null ? null : new CalendarMissing($refusal->code, $refusal->message),
             array_map(CalendarToSign::of(...), $toSign),
+            array_map(static fn (RegistrationOther $other): CalendarOther => CalendarOther::of($other, $seen[$other->person->public_id] ?? []), $others),
         );
     }
 
     /**
-     * The answers of a list of an event's codes, in the order given. The registration made with a used
-     * code is named only where the roster gives the caller its person ({@see RosterReach::shown()}); the
-     * code is `used` either way.
+     * The answers of a list of an event's codes, in the order given. Each confirmed registration made with
+     * a used code is named only where the roster gives the caller its person ({@see RosterReach::shown()}),
+     * in the order made; the code is `used` either way.
      *
      * @param  list<EventWalkInCode>  $codes  The codes, all of the event.
      * @param  Caller  $caller  Who lists them.
@@ -188,9 +199,7 @@ final readonly class EventWalkInCodeAnswers
         $standings = $this->codes->statusesOf($codes);
         $used = [];
         foreach ($standings as $standing) {
-            if ($standing->registration !== null) {
-                $used[] = $standing->registration;
-            }
+            array_push($used, ...$standing->registrations);
         }
         $given = array_fill_keys(array_map(static fn (Registration $registration): int => $registration->id, $this->reach->shown($caller, $event, $used)), true);
         $personKeys = array_map(static fn (EventWalkInCode $code): int => $code->made_by_person_id, $codes);
@@ -205,8 +214,13 @@ final readonly class EventWalkInCodeAnswers
         return array_map(static function (EventWalkInCode $code) use ($standings, $people, $eventId, $given): EventWalkInCodeAnswer {
             $standing = $standings[$code->id];
             $maker = $people->get($code->made_by_person_id);
-            $registration = $standing->registration !== null && isset($given[$standing->registration->id]) ? $standing->registration : null;
-            $registered = $registration === null ? null : $people->get($registration->person_id);
+            $registrations = [];
+            foreach ($standing->registrations as $registration) {
+                $registered = isset($given[$registration->id]) ? $people->get($registration->person_id) : null;
+                if ($registered instanceof Person) {
+                    $registrations[] = new EventWalkInCodeRegistration($registration->publicId(), AttendeeSummary::of($registered, $registration));
+                }
+            }
 
             return new EventWalkInCodeAnswer(
                 $code->publicId(),
@@ -216,7 +230,7 @@ final readonly class EventWalkInCodeAnswers
                 $standing->status,
                 null,
                 $maker instanceof Person ? PersonSummary::of($maker) : null,
-                $registration !== null && $registered instanceof Person ? new EventWalkInCodeRegistration($registration->publicId(), AttendeeSummary::of($registered, $registration)) : null,
+                $registrations,
             );
         }, $codes);
     }

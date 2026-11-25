@@ -44,11 +44,12 @@ final class ConcurrentRegistration
      * @param  int  $guestCount  How many guests the person brings.
      * @param  ?string  $walkInCodeId  The public id of the event walk-in code they register with, its secret taken as proven; null for none.
      * @param  ?string  $discountCode  The discount code they register with, as typed; null for none.
+     * @param  ?string  $registrarId  The public id of another person of the household who registers them; null for the person themselves.
      */
-    public static function command(string $personId, string $eventId, string $currency, string $folders, string $gate, int $guestCount = 0, ?string $walkInCodeId = null, ?string $discountCode = null): string
+    public static function command(string $personId, string $eventId, string $currency, string $folders, string $gate, int $guestCount = 0, ?string $walkInCodeId = null, ?string $discountCode = null, ?string $registrarId = null): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$personId, $eventId, $currency, $folders, $gate])).', '.$guestCount.', '.var_export($walkInCodeId, true).', '.var_export($discountCode, true).');';
+            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$personId, $eventId, $currency, $folders, $gate])).', '.$guestCount.', '.var_export($walkInCodeId, true).', '.var_export($discountCode, true).', '.var_export($registrarId, true).');';
     }
 
     /**
@@ -62,10 +63,11 @@ final class ConcurrentRegistration
      * @param  int  $guestCount  How many guests the person brings.
      * @param  ?string  $walkInCodeId  The public id of the event walk-in code they register with; null for none.
      * @param  ?string  $discountCode  The discount code they register with, as typed; null for none.
+     * @param  ?string  $registrarId  The public id of another person of the household who registers them; null for the person themselves.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or an id names nothing.
      */
-    public static function run(string $personId, string $eventId, string $currency, string $folders, string $gate, int $guestCount = 0, ?string $walkInCodeId = null, ?string $discountCode = null): void
+    public static function run(string $personId, string $eventId, string $currency, string $folders, string $gate, int $guestCount = 0, ?string $walkInCodeId = null, ?string $discountCode = null, ?string $registrarId = null): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -81,6 +83,7 @@ final class ConcurrentRegistration
         $person = (new Person)->newQuery()->where('public_id', $personId)->first() ?? throw new \RuntimeException('No such person.');
         $event = $app->make(EventBook::class)->find($eventId) ?? throw new \RuntimeException('No such event.');
         $code = $walkInCodeId === null ? null : ((new EventWalkInCode)->newQuery()->where('public_id', $walkInCodeId)->first() ?? throw new \RuntimeException('No such code.'));
+        $registrar = $registrarId === null ? $person : ((new Person)->newQuery()->where('public_id', $registrarId)->first() ?? throw new \RuntimeException('No such registrar.'));
         $registrations = $app->make(Registrations::class);
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
@@ -89,7 +92,7 @@ final class ConcurrentRegistration
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        $answer = $registrations->register(new RegistrationAsk($event, $person, [], $person, guestCount: $guestCount, walkInCode: $code, discountCode: $discountCode));
+        $answer = $registrations->register(new RegistrationAsk($event, $person, [], $registrar, guestCount: $guestCount, walkInCode: $code, discountCode: $discountCode));
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'registered');
     }
 }

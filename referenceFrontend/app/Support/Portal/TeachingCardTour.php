@@ -42,7 +42,7 @@ final readonly class TeachingCardTour
             new TourStep('startClass', 'Start class', 'Only on a class paid by the hours taught. Press it when you start.'),
             new TourStep('scanPanel', 'Scan a code', "Scan each person's badge or pass as they arrive. The answer shows here."),
             new TourStep('addWalkIn', 'Add a walk-in', 'A walk-in is a person at the door who is not on the roster. You can let them in even if the class is full or has started.'),
-            new TourStep('walkInCode', "The walk-in's code", 'They scan this code with their own phone, then register and pay there. You take no money. One code is one seat and lasts ten minutes.'),
+            new TourStep('walkInCode', "The walk-in's code", 'They scan this code with their own phone, then register and pay there. You take no money. One code is for one person and the people they register with them, and lasts ten minutes.'),
             new TourStep('checkIn', 'Check in', 'Or press Check in beside a name.'),
             new TourStep('waitingGroup', 'Waiting to sign', 'A person who has something left to sign waits here after you check them in. Show them a code to sign on their phone, or email them the link.'),
             new TourStep('signingCode', 'Show code to sign', 'They scan this code with their own phone and sign there. Or send the link to their email from the three dots.'),

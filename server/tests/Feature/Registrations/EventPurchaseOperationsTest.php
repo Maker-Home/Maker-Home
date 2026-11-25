@@ -37,7 +37,7 @@ final class EventPurchaseOperationsTest extends EventPurchasesTestCase
         $this->buy($event, $this->nonmember())->assertStatus(400)->assertJsonPath('error.code', 'malformed')
             ->assertJsonPath('error.fields.dateOfBirth', 'This event depends on age, so your date of birth is needed.')
             ->assertJsonMissingPath('error.fields.emergencyContact');
-        $this->buy($event, $this->nonmember(['childIds' => [$member->public_id]]))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->buy($event, $this->nonmember(['attendeeIds' => [$member->public_id]]))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->buy($event, ['name' => 'Sample Name'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
             ->assertJsonPath('error.fields.name', 'This is on record already, so it is not sent when signed in.');
         $this->buy($event, ['attends' => false], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
@@ -66,7 +66,7 @@ final class EventPurchaseOperationsTest extends EventPurchasesTestCase
         $someoneElse = $this->people->person(age: 9);
 
         $this->callOperation('POST', '/api/v1/events/'.$this->unknownId()->value.'/purchases', $this->nonmember(), ['Idempotency-Key' => 'buy-'.$this->unknownId()->value])->assertStatus(404);
-        $this->buy($event, ['childIds' => [$someoneElse->public_id]], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->buy($event, ['attendeeIds' => [$someoneElse->public_id]], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->assertNotNull($book->find($event->public_id));
     }
 

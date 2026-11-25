@@ -75,7 +75,7 @@ use Illuminate\Support\Facades\Route;
 
 // A person the caller may not be given is answered not found, as an id that names nobody (R129).
 Route::post('/people/{personId}/eventRegistrations', [RegisterForEvent::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Guardian, Relationship::Own], namingPerson: []), AlsoAsks::using('money.invoiceAdjustment.create', 'money.invoice.pay'),
+    CheckPermission::byPath(onlyFor: [Relationship::Guardian, Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], namingPerson: []), AlsoAsks::using('money.invoiceAdjustment.create', 'money.invoice.pay'),
     // Its callers are always signed in, so each is counted as the person, never by the address (SEC-7).
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
@@ -89,7 +89,7 @@ Route::post('/people/{personId}/eventRegistrations', [RegisterForEvent::class, '
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/people/{personId}/eventRegistrations', [ListPersonEventRegistrations::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Guardian, Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], namingPerson: []),
+    CheckPermission::byPath(alsoFor: [Relationship::Guardian, Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::Registrar, Relationship::ScopeSubject], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -97,13 +97,13 @@ Route::get('/people/{personId}/eventRegistrations', [ListPersonEventRegistration
 // The link that manages one registration reaches it alone, read and canceled; the link that appeals a
 // no-show reads that one registration and its no-show (SEC-32).
 Route::get('/eventRegistrations/{eventRegistrationId}', [ReadEventRegistration::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Guardian, Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject]),
+    CheckPermission::byPath(alsoFor: [Relationship::Guardian, Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::Registrar, Relationship::ScopeSubject]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::ManageRegistrationLink, TokenScope::NoShowAppealLink),
 ]);
 Route::post('/eventRegistrations/{eventRegistrationId}/cancel', [CancelEventRegistration::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Guardian, Relationship::Own, Relationship::ScopeSubject]), AlsoAsks::using('events.eventRegistration.mine.cancel'),
+    CheckPermission::byPath(alsoFor: [Relationship::Guardian, Relationship::Own, Relationship::Registrar, Relationship::ScopeSubject]), AlsoAsks::using('events.eventRegistration.mine.cancel'),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::ManageRegistrationLink),
@@ -230,7 +230,7 @@ Route::delete('/eventWaitlistEntries/{eventWaitlistEntryId}', [LeaveEventWaitlis
     RequireIfMatch::of('eventWaitlistEntryId'),
 ]);
 Route::post('/eventWaitlistEntries/{eventWaitlistEntryId}/purchases', [AcceptWaitlistOffer::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'waitlistPurchase', alsoFor: [Relationship::Own, Relationship::ScopeSubject]),
+    CheckPermission::byPath(resource: 'waitlistPurchase', alsoFor: [Relationship::Own, Relationship::ScopeSubject]), AlsoAsks::using('events.eventRegistration.mine.create'),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::WaitlistEntryLink),

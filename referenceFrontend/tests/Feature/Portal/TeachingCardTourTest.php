@@ -64,7 +64,7 @@ final class TeachingCardTourTest extends PortalTestCase
             ['startClass', 'Only on a class paid by the hours taught. Press it when you start.'],
             ['scanPanel', "Scan each person's badge or pass as they arrive. The answer shows here."],
             ['addWalkIn', 'A walk-in is a person at the door who is not on the roster. You can let them in even if the class is full or has started.'],
-            ['walkInCode', 'They scan this code with their own phone, then register and pay there. You take no money. One code is one seat and lasts ten minutes.'],
+            ['walkInCode', 'They scan this code with their own phone, then register and pay there. You take no money. One code is for one person and the people they register with them, and lasts ten minutes.'],
             ['checkIn', 'Or press Check in beside a name.'],
             ['waitingGroup', 'A person who has something left to sign waits here after you check them in. Show them a code to sign on their phone, or email them the link.'],
             ['signingCode', 'They scan this code with their own phone and sign there. Or send the link to their email from the three dots.'],

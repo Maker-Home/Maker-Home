@@ -2969,7 +2969,7 @@ final class ApiPool
     }
 
     /**
-     * List an event's walk-in codes, newest first, each with where it stands, who made it and the registration made with it once used.
+     * List an event's walk-in codes, newest first, each with where it stands, who made it and the registrations made with it once used.
      *
      * `GET /api/v1/events/{eventId}/walkInCodes`, permission events.eventRoster.view.
      *

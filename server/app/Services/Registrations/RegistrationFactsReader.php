@@ -5,12 +5,18 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\EventGround\RegistrationFacts;
+use App\Contracts\People\Minors;
+use App\Contracts\People\PersonRelationships;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Relationship;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Support\Api\Caller;
 use App\Support\EventGround\RegistrationFact;
+use App\Support\EventGround\RegistrationOther;
 use App\Support\Registrations\RegistrationCheckReads;
+use Psr\Clock\ClockInterface;
 
 /**
  * What events are to one person, as the calendar asks it (docs/design.md EVT-3, EVT-12, POR-8): the
@@ -36,6 +42,9 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
      * @param  WaitlistAnswers  $waitlist  Their places on waitlists.
      * @param  WaitlistOpenings  $openings  Whether a seat open is for the people waiting alone.
      * @param  WaitlistReader  $waitlistReader  The person's places on the waitlists of the events.
+     * @param  PersonRelationships  $relationships  The other people the person may register, by the relationships the permission to register is given through.
+     * @param  Minors  $minors  Whether each of them is under 18.
+     * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
         private RegistrationReader $registrations,
@@ -45,6 +54,9 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
         private WaitlistAnswers $waitlist,
         private WaitlistOpenings $openings,
         private WaitlistReader $waitlistReader,
+        private PersonRelationships $relationships,
+        private Minors $minors,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -91,6 +103,52 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
         }
 
         return $facts;
+    }
+
+    /**
+     * The other people the person may register for an event: those the permission function gives the
+     * person a relationship to that the permission to register is given through, read now (PRM-15), the
+     * person themselves left out; adults first, then by name, at most {@see RegistrationFacts::MOST_OTHERS}.
+     * Each is asked the checks of registering alone, with the person as who registers them, sharing what
+     * is read, so a household's list costs the same statements however many are on it. A person under 18
+     * whom the event takes only with a guardian is told so here, as registering them alone would be.
+     *
+     * @param  Person  $person  The person, the caller.
+     * @param  Event  $event  The event.
+     * @param  bool  $walkIn  Whether the checks are asked with what an event walk-in code lifts (EVT-40).
+     * @return list<RegistrationOther>
+     */
+    #[\Override]
+    public function othersOf(Person $person, Event $event, bool $walkIn = false): array
+    {
+        $near = array_values(array_filter($this->relationships->near($person->publicId()), static fn (Person $one): bool => $one->id !== $person->id));
+        if ($near === []) {
+            return [];
+        }
+        $given = Permission::EventsEventRegistrationMineCreate->builtInRelationships();
+        $held = $this->relationships->betweenMany($person->publicId(), $near);
+        $others = array_values(array_filter($near, static fn (Person $one): bool => array_intersect(array_map(static fn (Relationship $relationship): string => $relationship->value, $held[$one->id] ?? []), array_map(static fn (Relationship $relationship): string => $relationship->value, $given)) !== []));
+        if ($others === []) {
+            return [];
+        }
+        $ages = $this->minors->agesOnRecord($others);
+        $now = $this->clock->now();
+        $under18 = [];
+        foreach ($others as $one) {
+            $under18[$one->id] = $this->minors->isUnder18On($ages[$one->id], $now);
+        }
+        usort($others, static fn (Person $one, Person $other): int => [$under18[$one->id], mb_strtolower($one->display_name), $one->id] <=> [$under18[$other->id], mb_strtolower($other->display_name), $other->id]);
+        $others = array_slice($others, 0, RegistrationFacts::MOST_OTHERS);
+        $reads = new RegistrationCheckReads([$event]);
+        // What is read person by person (each one's block, the registrations each holds and their
+        // guardians) is read once for them all.
+        $this->checks->readAhead($others, $reads);
+        $answers = [];
+        foreach ($others as $one) {
+            $answers[] = new RegistrationOther($one, $under18[$one->id], $this->checks->firstRefusal($event, [$one], $person, walkIn: $walkIn, reads: $reads));
+        }
+
+        return $answers;
     }
 
     /**

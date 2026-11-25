@@ -31,6 +31,7 @@ use App\Support\Purchases\PurchaseReplacement;
 use App\Support\RateLimits\RateLimitTarget;
 use App\Support\Refusal;
 use App\Support\Registrations\EventPurchaseAsk;
+use App\Support\Registrations\RegistrationAsk;
 
 /**
  * Buy seats at an event (docs/design.md EVT-4, EVT-6, AGE-6, R419, R524): the page that registers a person
@@ -42,7 +43,7 @@ use App\Support\Registrations\EventPurchaseAsk;
  * A caller nobody signed in types a name, an email, and the date of birth where the event asks it, and
  * may register children along with themselves, each a name and a date of birth;
  * a parent who only registers a child says they do not attend. A caller signed in types none of that and
- * names their children on record. The checks of registering run in their order, asked of the people as
+ * names the other people on record they register. The checks of registering run in their order, asked of the people as
  * typed, and the first that refuses says what is missing. Each seat is priced at the member's price for a
  * member in good standing or in grace, and at the nonmember's otherwise, with the materials fee. Of two
  * people wanting the last seat at once, one holds it and the other is refused that the event is full.
@@ -65,9 +66,10 @@ use App\Support\Registrations\EventPurchaseAsk;
  * at one event in a day.
  *
  * A person let in at the door sends the event walk-in code the instructor's card showed (EVT-40), and buys
- * their own one seat with it, signed in or not: it lifts registration that has closed, an event that has
- * started, a full event, a certification the course requires and an event for members, and the bounds on
- * the seats of one address are not asked. A code that is wrong, of another event or no longer open is
+ * the seats of the buyer where they attend and of the people they name with it, signed in or not, and
+ * no guest: it lifts, for each of them, registration that has closed, an event that has started, a full
+ * event, a certification the course requires and an event for members, and the bounds on the seats of one
+ * address are not asked. A code that is wrong, of another event or no longer open is
  * refused as one, and a wrong one is written as a refused credential against the caller's address and
  * counted once, as a failure of the class by the rate limit step. A wrong secret of an earlier purchase
  * named is the same.
@@ -76,7 +78,7 @@ final readonly class StartEventPurchase
 {
     /**
      * @param  EventPurchases  $purchases  Opens it.
-     * @param  PersonRecords  $people  The person signed in, and their children.
+     * @param  PersonRecords  $people  The person signed in, and the other people they name.
      * @param  PermissionAnswer  $permissions  Whether the person signed in may register each child.
      * @param  TargetLimit  $targets  Counts the email typed.
      * @param  AddressFingerprints  $fingerprints  The one form a typed address is counted by.
@@ -132,16 +134,16 @@ final readonly class StartEventPurchase
             if ($sent !== []) {
                 return StandardRefusals::malformed(array_fill_keys($sent, 'This is on record already, so it is not sent when signed in.'), 'A signed-in caller sends neither who they are nor children typed: they are on record.');
             }
-        } elseif ($request->sent('childIds')) {
-            return StandardRefusals::malformed(['childIds' => 'Sign in to register children on record.'], 'Children on record are named only by a signed-in caller.');
+        } elseif ($request->sent('attendeeIds')) {
+            return StandardRefusals::malformed(['attendeeIds' => 'Sign in to register people on your family account.'], 'People on record are named only by a signed-in caller.');
         }
-        $children = [];
-        foreach ($buyer === null ? [] : $request->childIds() as $place => $childId) {
-            $child = $this->people->find($childId);
-            if ($child === null || $child->id === $buyer?->id || $this->permissions->forRecord($caller, Permission::EventsEventRegistrationMineCreate, $child) !== true) {
-                return new Refusal(RefusalCode::UnknownReference, 'That child is not one you can register.', 'A child names a person the caller is not the guardian of.', ["childIds.{$place}" => 'Not a child you can register.']);
+        $attendees = [];
+        foreach ($buyer === null ? [] : $request->attendeeIds() as $place => $attendeeId) {
+            $attendee = $this->people->find($attendeeId);
+            if ($attendee === null || $attendee->id === $buyer?->id || $this->permissions->forRecord($caller, Permission::EventsEventRegistrationMineCreate, $attendee) !== true) {
+                return new Refusal(RefusalCode::UnknownReference, RegistrationAsk::ATTENDEE_NOT_YOURS, 'An id of attendeeIds names nobody the caller may register: no person, the path\'s person, or a person the permission function gives the caller no relationship to that registers.', ["attendeeIds.{$place}" => RegistrationAsk::ATTENDEE_NOT_YOURS]);
             }
-            $children[] = $child;
+            $attendees[] = $attendee;
         }
         $replacing = $buyer === null ? $request->replacementFor() : null;
         $earlier = $replacing === null ? null : $this->earlier($request, $replacing, $eventId);
@@ -164,7 +166,7 @@ final readonly class StartEventPurchase
             $eventId,
             $buyer,
             $request->attends(),
-            $children,
+            $attendees,
             $buyer === null ? $request->name() : null,
             $buyer === null ? $email : null,
             $request->dateOfBirth(),

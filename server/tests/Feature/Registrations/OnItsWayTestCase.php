@@ -105,7 +105,7 @@ abstract class OnItsWayTestCase extends WaitlistTestCase
      */
     protected function register(Person $person, Event $event, array $as, array $more = []): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$this->shownTotal($event, $person, $more['childIds'] ?? [], $more['code'] ?? null), ...$more], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$this->shownTotal($event, $person, $more['attendeeIds'] ?? [], $more['code'] ?? null), ...$more], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
     }
 
     /**

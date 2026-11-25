@@ -194,4 +194,19 @@ final class CalendarAnswers
         return [...self::registrationRead(), 'id' => $registrationId, 'etag' => '"r'.md5($registrationId).'"', 'state' => $state ?? 'confirmed', 'mayCancel' => $mayCancel, 'fullRefundUntil' => $fullRefundUntil,
             'restsOn' => $restsOn, 'heldUp' => $heldUp, 'noShow' => $noShow];
     }
+
+    /**
+     * Another person the caller may register, as `yours.others` answers them.
+     *
+     * @param  array<string, mixed>  $person  The person, as a person summary.
+     * @param  bool  $under18  Whether they are under 18.
+     * @param  bool  $mayRegister  Whether registering them now would pass every check.
+     * @param  ?string  $code  What is missing; null for nothing.
+     * @param  string  $words  Its words.
+     * @return array<string, mixed>
+     */
+    public static function other(array $person, bool $under18 = false, bool $mayRegister = true, ?string $code = null, string $words = ''): array
+    {
+        return ['person' => $person, 'under18' => $under18, 'mayRegister' => $mayRegister, 'missing' => $code === null ? null : ['code' => $code, 'words' => $words]];
+    }
 }

@@ -93,13 +93,13 @@ final class WalkInSecretTest extends PortalTestCase
     public function test_a_member_who_registers_with_the_code_keeps_its_secret_nowhere_and_the_code_is_forgotten(): void
     {
         $this->signInAsMember();
-        $this->scriptCode('open', ['price' => ['amount' => 0, 'currency' => 'USD'], 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => []]]);
+        $this->scriptCode('open', ['price' => ['amount' => 0, 'currency' => 'USD'], 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => [], 'others' => []]]);
         $landed = $this->land();
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, ['registrations' => [self::registration()], 'charge' => null]);
 
         $pressed = $this->post('/events/'.$this->eventId.'/registrations', ['idempotencyKey' => str_repeat('d', 32), 'walkInAmount' => '0 USD'])->assertStatus(303);
         $this->registered();
-        $this->scriptCode('used', ['yours' => ['mayRegister' => false, 'missing' => ['code' => 'alreadyRegistered', 'words' => 'You are registered already.'], 'toSign' => []]]);
+        $this->scriptCode('used', ['yours' => ['mayRegister' => false, 'missing' => ['code' => 'alreadyRegistered', 'words' => 'You are registered already.'], 'toSign' => [], 'others' => []]]);
         $page = $this->get('/events/'.$this->eventId)->assertOk()->assertSee(ShowEvent::ON_ROSTER);
 
         $this->assertKeptNowhere($landed, $pressed, $page);
@@ -122,7 +122,7 @@ final class WalkInSecretTest extends PortalTestCase
 
     public function test_a_person_who_signs_in_on_the_way_keeps_the_code_and_its_secret_is_kept_nowhere_else(): void
     {
-        $this->scriptCode('open', ['yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => []]]);
+        $this->scriptCode('open', ['yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => [], 'others' => []]]);
         $landed = $this->land();
         Http::fake(['https://api.mh.test/oauth/token' => Http::response(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => 'personToken', 'refresh_token' => 'renewalValue'])]);
         $this->api->answerWithHeaders('POST', '/api/v1/frontendSignIns/passwords', 200, ['state' => 'signedIn'], ['MH-Browser-Session' => 'aNewBrowserHandleOfFortyLettersAndDig456']);

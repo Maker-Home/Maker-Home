@@ -56,6 +56,7 @@ final class CatalogueTest extends TestCase
         'householdUnder18' => ['onlyUnder18' => true],
         'guardian' => ['onlyUnder18' => true],
         'child' => ['onlyUnder18' => true],
+        'registrar' => ['onlyUnder18' => false],
         'queueRole' => ['onlyUnder18' => false],
         'audience' => ['onlyUnder18' => false],
         'scopeSubject' => ['onlyUnder18' => false],

@@ -74,6 +74,6 @@ final readonly class EventReadAnswers
         $personId = $caller->signedInPersonId();
         $person = $personId === null ? null : $this->people->find($personId->value);
 
-        return $this->answers->calendar($events, $this->audiences->viewerOf($caller), $person, byId: true, asking: $caller, submitted: $submitted, everyEvent: $everyEvent);
+        return $this->answers->calendar($events, $this->audiences->viewerOf($caller), $person, byId: true, asking: $caller, submitted: $submitted, everyEvent: $everyEvent, withOthers: true);
     }
 }

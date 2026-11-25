@@ -4,7 +4,9 @@
     head, "Register", "As" and their name, and the price the server says they pay with "member price"
     under it; then, as $side says (App\Http\Controllers\Public\Events\MemberSide):
 
-    - to register: one form, sent once, with who is coming for a guardian where the event takes a child, the saved card as the chosen
+    - to register: one form, sent once, with who is attending wherever the server names other people the person may register
+      (public/events/attendees.blade.php), or, for a person on a family account with no date of birth on record, a line asking
+      them to add it on their profile, the saved card as the chosen
       row and "Another card" under it, or "Another card" alone where none is saved (typed at the checkout
       page, which comes back here), under it, while "Another card" is chosen, the ways to pay offered for the
       seats' checkout where there is more than one ($side->payChoice, <x-pay-with>, data-mh-shown-when,
@@ -36,7 +38,7 @@
     - the event full with its waiting list open to them: "This class is full." where its seats stand full,
       and "Join the waiting list" (public/events/waitlistButtons.blade.php);
     - on its waiting list: their place in line, or the seat offered and until when with "Take the seat",
-      which goes on as registering does, with the ways to pay offered for the seat where there is more
+      which goes on as registering does, with who is attending where the server names others, the ways to pay offered for the seat where there is more
       than one, and the quiet "Leave the waiting list" behind an "are you sure"
       box; where everyone waiting is told and a seat is open to them, that the first to sign up has it
       above the form that registers, and "Leave the waiting list" under it;
@@ -61,10 +63,6 @@
 @use('App\Support\Portal\OnItsWayWords')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MoneyAmount')
-@php
-    $ticked = old('who');
-    $chosen = is_array($ticked) ? array_values(array_filter($ticked, 'is_string')) : null;
-@endphp
 <x-register.side id="eventYoursTitle" part="eventYours" :data-mh-read-again="$side->state === MemberSide::WAITING ? (string) MemberSide::CHECK_AGAIN_SECONDS : null" :data-mh-read-again-for="$side->state === MemberSide::WAITING ? ($side->chargeId ?? '') : null" :title="$side->title()" :line="$personName !== null ? 'As '.$personName : null" :price="$panel->yourPrice" :price-note="$panel->yourPriceIsMembers ? 'member price' : null" level="2" :good="$panel->yourFree">
     @if ($side->shownDone() !== null)
         <div class="alert alert-success" role="status" data-mh-notice data-testid="eventDone">{{ $side->shownDone() }}</div>
@@ -114,16 +112,9 @@
             @endif
             <div role="group" aria-labelledby="eventYoursTitle">
                 @if ($side->who !== [])
-                    <fieldset class="mb-3" data-testid="eventWho">
-                        <legend class="form-label">Attendees</legend>
-                        <input type="hidden" name="whoAsked" value="1">
-                        @foreach ($side->who as $coming)
-                            <label class="form-check">
-                                <input class="form-check-input" type="checkbox" name="who[]" value="{{ $coming['id'] }}" @checked($chosen === null ? $coming['own'] : in_array($coming['id'], $chosen, true))>
-                                <span class="form-check-label">{{ $coming['own'] ? 'Me, '.$coming['name'] : $coming['name'] }}</span>
-                            </label>
-                        @endforeach
-                    </fieldset>
+                    @include('public.events.attendees', ['who' => $side->who, 'adultsSign' => $side->adultsSign])
+                @elseif ($side->askDateOfBirth)
+                    <p class="form-hint" data-testid="eventAddDateOfBirth">{{ \Illuminate\Support\Str::before(MemberSide::ADD_DATE_OF_BIRTH, 'your profile') }}<a href="{{ route('portal.profile') }}">your profile</a>{{ \Illuminate\Support\Str::after(MemberSide::ADD_DATE_OF_BIRTH, 'your profile') }}</p>
                 @endif
                 @if (! ($walkIn ?? false) && ($event->guestLimit ?? 0) > 0)
                     @include('public.events.guestsField', ['limit' => $event->guestLimit, 'id' => 'eventGuestCount'])
@@ -152,7 +143,7 @@
         @if ($side->waitlistWords !== null)
             <p data-testid="eventWaitlistPlace">{{ $side->waitlistWords }}</p>
         @endif
-        @include('public.events.waitlistButtons', ['eventId' => $event->id, 'entryId' => $side->waitlistEntryId, 'entryTag' => $side->waitlistEntryTag, 'offered' => $side->offered, 'key' => $side->key, 'join' => $side->state === MemberSide::JOIN, 'payChoice' => $side->payChoice])
+        @include('public.events.waitlistButtons', ['eventId' => $event->id, 'entryId' => $side->waitlistEntryId, 'entryTag' => $side->waitlistEntryTag, 'offered' => $side->offered, 'key' => $side->key, 'join' => $side->state === MemberSide::JOIN, 'payChoice' => $side->payChoice, 'who' => $side->who, 'adultsSign' => $side->adultsSign])
     @elseif ($side->registered())
         @if ($side->registeredLine !== null)
             <p data-testid="eventRegisteredWhen">{{ $side->registeredLine }}</p>

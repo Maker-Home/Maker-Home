@@ -85,12 +85,12 @@ final class CertificationRequiredTest extends WaitlistTestCase
         $event = $this->requiring($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(500)), [$safety]);
         $this->hold($guardian, $safety);
 
-        $this->buy($event, ['attends' => false, 'childIds' => [$child->public_id]], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired')
+        $this->buy($event, ['attends' => false, 'attendeeIds' => [$child->public_id]], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired')
             ->assertJsonPath('error.message', "{$safety->name} is required before registering for this class, and {$child->display_name} does not hold it.")
             ->assertJsonPath('error.fields', ['personId' => "Does not hold {$safety->name}."]);
 
         $this->hold($child, $safety);
-        $this->buy($event, ['attends' => false, 'childIds' => [$child->public_id]], $as)->assertStatus(201);
+        $this->buy($event, ['attends' => false, 'attendeeIds' => [$child->public_id]], $as)->assertStatus(201);
     }
 
     public function test_a_nonmembers_purchase_is_refused_at_a_class_that_requires_a_certification(): void
@@ -215,13 +215,13 @@ final class CertificationRequiredTest extends WaitlistTestCase
         $event = $this->requiring($this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0)), [$safety]);
         $this->hold($guardian, $safety);
 
-        $this->register($guardian, $event, $as, ['childIds' => [$child->public_id]])->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired')
+        $this->register($guardian, $event, $as, ['attendeeIds' => [$child->public_id]])->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired')
             ->assertJsonPath('error.message', "{$safety->name} is required before registering for this class, and {$child->display_name} does not hold it.")
-            ->assertJsonPath('error.fields', ['childIds.0' => "Does not hold {$safety->name}."]);
+            ->assertJsonPath('error.fields', ['attendeeIds.0' => "Does not hold {$safety->name}."]);
         $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->count(), 'Nothing is made.');
 
         $this->hold($child, $safety);
-        $this->register($guardian, $event, $as, ['childIds' => [$child->public_id]])->assertStatus(201);
+        $this->register($guardian, $event, $as, ['attendeeIds' => [$child->public_id]])->assertStatus(201);
     }
 
     public function test_a_person_on_record_takes_an_offer_only_while_holding_the_certification_both_ways(): void
@@ -403,6 +403,6 @@ final class CertificationRequiredTest extends WaitlistTestCase
      */
     private function register(Person $person, Event $event, array $as, array $more = []): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$this->shownTotal($event, $person, $more['childIds'] ?? [], $more['code'] ?? null), ...$more], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$this->shownTotal($event, $person, $more['attendeeIds'] ?? [], $more['code'] ?? null), ...$more], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
     }
 }

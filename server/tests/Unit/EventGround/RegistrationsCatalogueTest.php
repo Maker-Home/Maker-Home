@@ -37,9 +37,9 @@ final class RegistrationsCatalogueTest extends TestCase
 
     public function test_a_person_registers_reads_and_cancels_their_own_or_a_childs_an_adult_reads_the_family_accounts_and_a_role_given_the_every_record_keys_reaches_everyones(): void
     {
-        $this->assertSame([Relationship::Guardian, Relationship::Own], Permission::EventsEventRegistrationMineCreate->builtInRelationships());
-        $this->assertSame([Relationship::Guardian, Relationship::Own, Relationship::ScopeSubject], Permission::EventsEventRegistrationMineCancel->builtInRelationships(), 'And the link that manages one registration.');
-        $this->assertSame([Relationship::Guardian, Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], Permission::EventsEventRegistrationMineView->builtInRelationships(), 'An adult on a family account reads the others\' registrations, and a person under 18 on it does not.');
+        $this->assertSame([Relationship::Guardian, Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], Permission::EventsEventRegistrationMineCreate->builtInRelationships(), 'Any adult of a household registers its people, and a guardian their child.');
+        $this->assertSame([Relationship::Guardian, Relationship::Own, Relationship::Registrar, Relationship::ScopeSubject], Permission::EventsEventRegistrationMineCancel->builtInRelationships(), 'And whoever registered and paid it, and the link that manages one registration.');
+        $this->assertSame([Relationship::Guardian, Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::Registrar, Relationship::ScopeSubject], Permission::EventsEventRegistrationMineView->builtInRelationships(), 'An adult on a family account reads the others\' registrations, and a person under 18 on it does not.');
         $this->assertSame([Relationship::ScopeSubject], Permission::EventsEventRegistrationMineConfirmAddress->builtInRelationships(), 'Only the link that proves an address presses its button.');
         $this->assertSame([Relationship::Guardian, Relationship::Own], Permission::EventsEventRegistrationMineReissuePass->builtInRelationships(), 'A new pass is sent for one\'s own or a child\'s, and never by a link.');
         foreach ([Permission::EventsEventRegistrationMineCreate, Permission::EventsEventRegistrationMineCancel, Permission::EventsEventRegistrationMineView, Permission::EventsEventRegistrationMineConfirmAddress, Permission::EventsEventRegistrationMineReissuePass] as $mine) {

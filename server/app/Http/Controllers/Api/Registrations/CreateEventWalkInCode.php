@@ -19,7 +19,8 @@ use Illuminate\Http\Request;
 
 /**
  * Add a walk-in: make an event walk-in code for an event one teaches (docs/design.md EVT-40), good for one
- * seat until it runs out, which a person at the door scans to register and pay on their own phone. The
+ * registration until it runs out, a person and the people they register with them, which a person at
+ * the door scans to register and pay on their own phone. The
  * answer carries the code's secret, this once. A new press ends the caller's earlier code for the event
  * that nobody used.
  */

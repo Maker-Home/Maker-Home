@@ -6,10 +6,11 @@
 
     Open: a square place for the code, which is the slot (the page draws the code there), on a white
     ground with a quiet zone round it, so a phone reads it in a dark theme too; beside it, or under it in
-    a narrow panel, the lines of what to do, as a list, the walk-in's four, the last saying how long the
-    code lasts (`minutes`, 10 unless the page says otherwise); then "New code" and "Close".
+    a narrow panel, the lines of what to do, as a list, the walk-in's four, the last saying whom one code is
+    for and how long it lasts (`minutes`, 10 unless the page says otherwise); then "New code" and "Close".
     Paying: "A person is paying." and "Add another walk-in".
-    Used: the walk-in's "{name} is on the roster. Check them in.", the name being `name`.
+    Used: the walk-in's "{name} is on the roster. Check them in.", the name being `name`, unless the page
+    gives `used`, as the card does for a person and the people they registered.
     Ended: the walk-in's "The code ran out. Nobody used it."
 
     The line that says what is so is a live region, there in every state, so a change is read out. Each
@@ -55,7 +56,7 @@
         'They scan this code with their phone.',
         'They register and pay there.',
         'Once paid, their name is on the roster. Check them in.',
-        'One seat. The code lasts '.(int) $minutes.' minutes.',
+        'One person, and the people they register with them. The code lasts '.(int) $minutes.' minutes.',
     ];
     $buttons = match ($state) {
         \App\Enums\CodePanelState::Open => [

@@ -64,7 +64,7 @@ final class RefresherHoldersTest extends WaitlistTestCase
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
         $this->hold($guardian, $certification, 0);
 
-        $this->buy($event, ['attends' => false, 'childIds' => [$child->public_id]], $this->signedIn(person: $guardian)[1])->assertStatus(422)
+        $this->buy($event, ['attends' => false, 'attendeeIds' => [$child->public_id]], $this->signedIn(person: $guardian)[1])->assertStatus(422)
             ->assertJsonPath('error.code', 'certificationRequired')
             ->assertJsonPath('error.message', "Only people who hold {$certification->name} can take its refresher, and {$child->display_name} does not hold it. Register them for {$granting->name} instead.");
     }

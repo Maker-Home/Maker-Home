@@ -71,7 +71,7 @@ final readonly class SetPanelDonation
         if ($event instanceof Refusal) {
             return $this->outcome->refused($request, $event, 'readEvent', MemberSide::DONATION_FORM, $backTo);
         }
-        $quote = $this->sides->quote($event, $this->sides->partyOf(FormInput::values($request, 'who')), $this->choices->code($eventId), $chosen);
+        $quote = $this->sides->quote($event, $this->sides->partyOf($event, FormInput::values($request, 'who')), $this->choices->code($eventId), $chosen);
         if ($quote instanceof Refusal) {
             return $this->outcome->refused($request, $quote, 'quotePrice', MemberSide::DONATION_FORM, $backTo);
         }

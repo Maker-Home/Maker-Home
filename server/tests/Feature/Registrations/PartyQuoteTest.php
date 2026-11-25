@@ -50,7 +50,7 @@ final class PartyQuoteTest extends EventWalkInsTestCase
         $due = $this->quote($as, [['type' => 'classSeat', 'thingId' => $event->public_id], ['type' => 'classSeat', 'thingId' => $event->public_id, 'personId' => $child->public_id]])
             ->assertJsonPath('amountDue.amount', 6500)->json('amountDue');
 
-        $this->register($guardian, $as, ['eventId' => $event->public_id, 'childIds' => [$child->public_id], 'expectedTotal' => $due])->assertStatus(201)->assertJsonPath('charge.amount.amount', 6500);
+        $this->register($guardian, $as, ['eventId' => $event->public_id, 'attendeeIds' => [$child->public_id], 'expectedTotal' => $due])->assertStatus(201)->assertJsonPath('charge.amount.amount', 6500);
     }
 
     public function test_a_party_of_a_member_and_a_nonmember_child_with_the_fee_and_credit_is_charged_the_quoted_amount(): void
@@ -68,7 +68,7 @@ final class PartyQuoteTest extends EventWalkInsTestCase
 
         $due = $this->quote($as, $items)->assertJsonPath('total.amount', 7500)->assertJsonPath('creditApplied.amount', 1000)->assertJsonPath('amountDue.amount', 6500)->json('amountDue');
 
-        $this->register($guardian, $as, ['eventId' => $event->public_id, 'childIds' => [$child->public_id], 'expectedTotal' => $due])->assertStatus(201)->assertJsonPath('charge.amount.amount', 6500);
+        $this->register($guardian, $as, ['eventId' => $event->public_id, 'attendeeIds' => [$child->public_id], 'expectedTotal' => $due])->assertStatus(201)->assertJsonPath('charge.amount.amount', 6500);
     }
 
     /**

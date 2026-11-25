@@ -22,10 +22,10 @@ final readonly class EventWalkInCode
      * @param  EventWalkInCodeStatus|string  $status  Where it stands now: `open` while it still lets a person register with it, `paying` while a person who took its seat pays, `used` once they are on the roster, and `ended` otherwise.
      * @param  string|null  $secret  Its secret, 256 random bits, which with its id is the credential a person registers with: given only by the press that made it, and left out of every other answer.
      * @param  PersonSummary|null  $createdBy  The instructor who made it: in a list of an event's codes alone, and left out to a caller who may not see their name.
-     * @param  EventWalkInCodeRegistration|null  $registration  The registration made with it, once it is used: in a list of an event's codes alone.
+     * @param  list<EventWalkInCodeRegistration>|null  $registrations  The confirmed registrations made with it, a person's and those of the people they registered with them, in the order made: each one the roster names to the caller, and none before the code is used. In a list of an event's codes alone.
      * @param  EventWalkInCodeYours|null  $yours  What the code is to the caller: whether they may register with it now, what is missing, and what they have still to sign. Given by the read alone, to a caller who is signed in.
      * @param  CalendarEvent|null  $event  The event, as reading it by its id answers it whole, an event for members included, since the code lets the caller in: given by the read alone, while the code is `open`, or `paying` or `used` by the caller's own purchase or registration; left out for any other, and for an event that is a draft or private.
-     * @param  Money|null  $price  The total the caller is charged for the code's one seat, tax included: what the price quote totals for the seat and the event's materials fee together, as both ways of registering bill them, for this caller. The seat is the member's price to a member signed in, and otherwise the nonmember's, or the member's where the event states none. An amount of 0 where there is nothing to pay. Left out wherever the event is left out, and where the price cannot be said now, as where the price quote is refused: no amount is then shown, and the person pays at the checkout, which shows its own total.
+     * @param  Money|null  $price  The total the caller is charged for their own one seat with the code, tax included: what the price quote totals for the seat and the event's materials fee together, as both ways of registering bill them, for this caller. The seat is the member's price to a member signed in, and otherwise the nonmember's, or the member's where the event states none. An amount of 0 where there is nothing to pay. Left out wherever the event is left out, and where the price cannot be said now, as where the price quote is refused: no amount is then shown, and the person pays at the checkout, which shows its own total.
      * @param  Money|null  $creditApplied  What of the caller's credit comes off that total: the least of the credit they may spend now and the total, and 0 to a caller who is not signed in. Given wherever the price is.
      * @param  Money|null  $amountDue  What the caller's payment method is charged for the seat: the total less the credit that comes off, which registering with the code sends as expectedTotal. Given wherever the price is.
      */
@@ -38,7 +38,7 @@ final readonly class EventWalkInCode
         public EventWalkInCodeStatus|string $status,
         public ?string $secret,
         public ?PersonSummary $createdBy,
-        public ?EventWalkInCodeRegistration $registration,
+        public ?array $registrations,
         public ?EventWalkInCodeYours $yours,
         public ?CalendarEvent $event,
         public ?Money $price,
@@ -64,7 +64,7 @@ final readonly class EventWalkInCode
             status: Decode::caseOrValue(EventWalkInCodeStatus::class, Decode::asString(Decode::field($data, 'status'))),
             secret: ($data['secret'] ?? null) === null ? null : Decode::asString($data['secret'] ?? null),
             createdBy: ($data['createdBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['createdBy'] ?? null)),
-            registration: ($data['registration'] ?? null) === null ? null : EventWalkInCodeRegistration::fromArray(Decode::asObject($data['registration'] ?? null)),
+            registrations: ($data['registrations'] ?? null) === null ? null : array_map(static fn (mixed $item): EventWalkInCodeRegistration => EventWalkInCodeRegistration::fromArray(Decode::asObject($item)), Decode::asList($data['registrations'] ?? null)),
             yours: ($data['yours'] ?? null) === null ? null : EventWalkInCodeYours::fromArray(Decode::asObject($data['yours'] ?? null)),
             event: ($data['event'] ?? null) === null ? null : CalendarEvent::fromArray(Decode::asObject($data['event'] ?? null)),
             price: ($data['price'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['price'] ?? null)),
@@ -89,7 +89,7 @@ final readonly class EventWalkInCode
         $fields['status'] = ($this->status instanceof EventWalkInCodeStatus ? $this->status->value : $this->status);
         $fields['secret'] = $this->secret;
         $fields['createdBy'] = $this->createdBy === null ? null : $this->createdBy->toArray();
-        $fields['registration'] = $this->registration === null ? null : $this->registration->toArray();
+        $fields['registrations'] = $this->registrations === null ? null : array_map(static fn (EventWalkInCodeRegistration $item): array => $item->toArray(), $this->registrations);
         $fields['yours'] = $this->yours === null ? null : $this->yours->toArray();
         $fields['event'] = $this->event === null ? null : $this->event->toArray();
         $fields['price'] = $this->price === null ? null : $this->price->toArray();

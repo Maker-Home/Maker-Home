@@ -164,7 +164,7 @@
   "recordOutsideRefund": {"amount": {"amount": 100, "currency": "USD"}, "givenBackOn": "@date-1", "reason": "Holders refund"},
   "recordPaperSignature": {"documentId": "@documentId", "versionNumber": 1, "signedOn": "@date-1", "nameAsSigned": "Holders Person"},
   "registerClient": {"name": "Reference frontend", "returnAddresses": ["https://frontend.example.org/signedIn"]},
-  "registerForEvent": {"eventId": "@eventId", "childIds": ["@personId"]},
+  "registerForEvent": {"eventId": "@eventId", "attendeeIds": ["@personId"]},
   "registerPasskey": {"setUpId": "9f2c4e7a1b3d5f60718293a4b5c6d7e8", "name": "Phone", "answer": "{\"id\":\"credentialId\",\"rawId\":\"credentialId\",\"type\":\"public-key\",\"response\":{\"clientDataJSON\":\"clientData\",\"attestationObject\":\"attestation\"}}"},
   "registerPersonForEvent": {"personId": "@personId", "reason": "Helping the instructor set up.", "withoutCharge": true},
   "releasePaymentCredit": {"reason": "The class was full; the payer asked to keep it for the next one."},

@@ -10,6 +10,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\EventGround\RegistrationFact;
+use App\Support\EventGround\RegistrationOther;
 
 /**
  * What events are to one person, as a test sets it ({@see RegistrationFacts}): each fact a test gives with
@@ -82,6 +83,20 @@ final class FakeRegistrationFacts implements RegistrationFacts
      */
     #[\Override]
     public function reservedForWaitlistUntil(array $events): array
+    {
+        return [];
+    }
+
+    /**
+     * Nobody else is registered by the person.
+     *
+     * @param  Person  $person  The person.
+     * @param  Event  $event  The event.
+     * @param  bool  $walkIn  Whether a code's lifts are asked.
+     * @return list<RegistrationOther> None.
+     */
+    #[\Override]
+    public function othersOf(Person $person, Event $event, bool $walkIn = false): array
     {
         return [];
     }

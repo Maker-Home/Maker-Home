@@ -8,7 +8,8 @@
     or takes the seat. $eventId is the event. Optional: $small draws the buttons small, for a row of a
     list; $registrations says they stand on the page of registrations; $payChoice the ways to pay offered
     for the seat, drawn in "Take the seat" above its button where there is more than one (<x-pay-with>),
-    none by default.
+    none by default; $who who is attending, drawn in "Take the seat" first where the server names others
+    the person may register (public/events/attendees.blade.php, with $adultsSign), none by default.
 
     Join and Leave act in place (public/assets/parts.js): on the event's page they redraw the member's side
     and the facts (ShowEvent::WAITLIST) and come back to it; on the page of registrations Leave redraws its
@@ -23,6 +24,7 @@
     $entryTag ??= null;
     $registrations ??= false;
     $payChoice ??= \App\Services\Checkout\PaymentChoice::none();
+    $who ??= [];
 @endphp
 @if ($join)
     <form method="post" action="{{ route('events.joinWaitlist', ['eventId' => $eventId]) }}" data-mh-target="{{ \App\Http\Controllers\Public\Events\ShowEvent::WAITLIST }}" data-testid="eventJoinWaitlist">
@@ -35,6 +37,9 @@
         <form method="post" action="{{ route('events.takeWaitlistSeat', ['eventId' => $eventId, 'eventWaitlistEntryId' => $entryId]) }}" @class(['mb-2' => ! $small, 'd-inline' => $small]) data-mh-page data-testid="eventTakeSeat">
             @csrf
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
+            @if ($who !== [])
+                @include('public.events.attendees', ['who' => $who, 'adultsSign' => $adultsSign ?? false, 'idPrefix' => 'takeSeatWho'])
+            @endif
             <x-pay-with :choice="$payChoice" />
             <button type="submit" @class(['btn btn-primary', 'w-100' => ! $small, 'btn-sm' => $small])>{{ WaitlistWords::TAKE }}</button>
         </form>

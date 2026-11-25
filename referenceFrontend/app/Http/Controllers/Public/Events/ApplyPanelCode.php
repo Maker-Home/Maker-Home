@@ -59,7 +59,7 @@ final readonly class ApplyPanelCode
             return $this->outcome->refused($request, $event, 'readEvent', MemberSide::CODE_FORM, $backTo);
         }
         $code = DiscountCodeWords::typed($request);
-        $quote = $this->sides->quote($event, $this->sides->partyOf(FormInput::values($request, 'who')), $code, $this->choices->donation($eventId));
+        $quote = $this->sides->quote($event, $this->sides->partyOf($event, FormInput::values($request, 'who')), $code, $this->choices->donation($eventId));
         if ($quote instanceof Refusal) {
             return $this->outcome->refused($request, $quote, 'quotePrice', MemberSide::CODE_FORM, $backTo);
         }

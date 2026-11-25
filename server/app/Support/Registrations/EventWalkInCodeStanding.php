@@ -8,33 +8,35 @@ use App\Enums\Registrations\EventWalkInCodeStatus;
 use App\Models\Registrations\Registration;
 
 /**
- * Where an event walk-in code stands now (docs/design.md EVT-40), with the registration made with it once
- * it is used, and who is paying for its seat while it is being paid for.
+ * Where an event walk-in code stands now (docs/design.md EVT-40), with the registrations made with it once
+ * it is used, and who is paying for its seats while they are being paid for.
  */
 final readonly class EventWalkInCodeStanding
 {
     /**
      * @param  EventWalkInCodeStatus  $status  Where it stands.
-     * @param  ?Registration  $registration  The confirmed registration made with it, for one used; null for any other.
+     * @param  list<Registration>  $registrations  The confirmed registrations made with it, in the order made, for one used; empty for any other.
      * @param  list<?int>  $payers  For one being paid for, the row key of the person each open purchase is
-     *                              bought by, null for a buyer not signed in, and of the person each
-     *                              registration not yet confirmed is for; empty for any other.
+     *                              bought by, null for a buyer not signed in, and of whoever registered
+     *                              each registration not yet confirmed, null for an integration key;
+     *                              empty for any other.
      */
     public function __construct(
         public EventWalkInCodeStatus $status,
-        public ?Registration $registration,
+        public array $registrations = [],
         public array $payers = [],
     ) {}
 
     /**
-     * Whether the code is the person's own: being paid for by them alone, or used by their registration.
+     * Whether the code is the person's own: being paid for by them alone, or used by a registration made
+     * with it that is for them or that they registered, as a guardian registers a child.
      *
      * @param  int  $personKey  The person's row key.
      */
     public function isOwnedBy(int $personKey): bool
     {
         return match ($this->status) {
-            EventWalkInCodeStatus::Used => $this->registration?->person_id === $personKey,
+            EventWalkInCodeStatus::Used => array_any($this->registrations, static fn (Registration $registration): bool => $registration->person_id === $personKey || $registration->registered_by_person_id === $personKey),
             EventWalkInCodeStatus::Paying => $this->payers !== [] && array_unique($this->payers) === [$personKey],
             default => false,
         };

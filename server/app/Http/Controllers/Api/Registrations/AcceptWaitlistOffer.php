@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Registrations;
 
-use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRelationships;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Http\Requests\Registrations\AcceptWaitlistOfferRequest;
 use App\Http\Resources\Purchases\PurchaseStarted;
 use App\Models\People\Person;
@@ -17,6 +19,7 @@ use App\Support\Api\AddressFacts;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use App\Support\Registrations\EventPurchaseAsk;
+use App\Support\Registrations\RegistrationAsk;
 
 /**
  * Take the seat offered to a place on an event's waitlist (docs/design.md EVT-31, EVT-4): it asks a live
@@ -29,14 +32,14 @@ final readonly class AcceptWaitlistOffer
 {
     /**
      * @param  EventPurchases  $purchases  Opens the purchase.
-     * @param  PersonRecords  $people  The place's person, and their children.
-     * @param  Guardianships  $guardians  Whether each child named is the person's.
+     * @param  PersonRecords  $people  The place's person, and the other people named.
+     * @param  PersonRelationships  $relationships  Whether the place's person may register each other person named: a relationship the permission to register is given through (PRM-15).
      * @param  WaitlistReader  $reader  The place's event and person.
      */
     public function __construct(
         private EventPurchases $purchases,
         private PersonRecords $people,
-        private Guardianships $guardians,
+        private PersonRelationships $relationships,
         private WaitlistReader $reader,
     ) {}
 
@@ -60,23 +63,25 @@ final readonly class AcceptWaitlistOffer
             if ($sent !== []) {
                 return StandardRefusals::malformed(array_fill_keys($sent, 'This is on record already, so it is not sent.'), 'A person\'s place sends neither who they are nor children typed: they are on record.');
             }
-        } elseif ($request->sent('childIds')) {
-            return StandardRefusals::malformed(['childIds' => 'Sign in to register children on record.'], 'Children on record are named only for a person\'s place.');
+        } elseif ($request->sent('attendeeIds')) {
+            return StandardRefusals::malformed(['attendeeIds' => 'Sign in to register people on your family account.'], 'People on record are named only for a person\'s place.');
         }
-        $children = [];
-        foreach ($buyer === null ? [] : $request->childIds() as $place => $childId) {
-            $child = $this->people->find($childId);
-            $theirs = $child !== null && $child->id !== $buyer?->id && in_array($buyer?->id, array_map(static fn (Person $guardian): int => $guardian->id, $this->guardians->guardiansOf($child)), true);
+        $attendees = [];
+        foreach ($buyer === null ? [] : $request->attendeeIds() as $place => $attendeeId) {
+            $attendee = $this->people->find($attendeeId);
+            // The place's person registers whom the permission to register is given them for, read at the
+            // call, as their own registration asks it (EVT-3, PRM-15).
+            $theirs = $attendee !== null && $buyer !== null && $attendee->id !== $buyer->id && array_intersect(array_map(static fn (Relationship $held): string => $held->value, $this->relationships->between($buyer, $attendee)), array_map(static fn (Relationship $given): string => $given->value, Permission::EventsEventRegistrationMineCreate->builtInRelationships())) !== [];
             if (! $theirs) {
-                return new Refusal(RefusalCode::UnknownReference, 'That child is not one you can register.', 'A child names a person the place\'s person is not the guardian of.', ["childIds.{$place}" => 'Not a child you can register.']);
+                return new Refusal(RefusalCode::UnknownReference, RegistrationAsk::ATTENDEE_NOT_YOURS, 'An id of attendeeIds names nobody the place\'s person may register.', ["attendeeIds.{$place}" => RegistrationAsk::ATTENDEE_NOT_YOURS]);
             }
-            $children[] = $child;
+            $attendees[] = $attendee;
         }
         $started = $this->purchases->start(new EventPurchaseAsk(
             $event,
             $buyer,
             $request->attends(),
-            $children,
+            $attendees,
             $buyer === null ? $request->name() : null,
             $buyer === null ? $entry->address : null,
             $request->dateOfBirth(),

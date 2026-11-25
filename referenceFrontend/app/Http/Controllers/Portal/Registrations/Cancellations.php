@@ -21,9 +21,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * A person cancels their own registration, or their child's (docs/design.md EVT-7, POR-8,
- * `cancelEventRegistration`), from the event's panel or from their page of registrations: the one way
- * both pages cancel. The server lets the seat go and orders back what the event's terms give now; the
+ * A person cancels their own registration, their child's, or one they registered and paid for another
+ * person (docs/design.md EVT-7, POR-8, `cancelEventRegistration`), from the event's panel, from their page
+ * of registrations or from a person's page of their family account: the one way those pages cancel. The server lets the seat go and orders back what the event's terms give now; the
  * page then says what is refunded and what was added to the person's credit, in the amounts the server
  * answered. A second press is answered as
  * the first, by the server, and gives nothing more back. A refusal goes back to the page in the server's
@@ -57,8 +57,9 @@ final readonly class Cancellations
      * @param  string  $form  The form's name on that page, as its refusal names it.
      * @param  string  $backTo  The page's address.
      * @param  ?ApiClient  $api  The API to cancel with: the link's, for the page a link opens; null for the person's own.
+     * @param  string  $done  What the page says first once it is canceled: {@see DONE} for the person's own.
      */
-    public function cancel(Request $request, string $eventRegistrationId, string $form, string $backTo, ?ApiClient $api = null): RedirectResponse
+    public function cancel(Request $request, string $eventRegistrationId, string $form, string $backTo, ?ApiClient $api = null, string $done = self::DONE): RedirectResponse
     {
         $api ??= $this->api;
         $etag = RecordTags::sent($request);
@@ -83,7 +84,7 @@ final readonly class Cancellations
             return $this->outcome->refused($request, $canceled, 'cancelEventRegistration', $form, $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, self::done($canceled, $named));
+        return $this->outcome->done($request, $backTo, self::done($canceled, $named, $done));
     }
 
     /**
@@ -93,10 +94,11 @@ final readonly class Cancellations
      *
      * @param  RegistrationCancellation  $canceled  The server's answer.
      * @param  list<array{title: string, day: string}>  $later  The later registrations canceled with it; empty for none.
+     * @param  string  $first  What it says first: {@see DONE} for the person's own.
      */
-    public static function done(RegistrationCancellation $canceled, array $later = []): string
+    public static function done(RegistrationCancellation $canceled, array $later = [], string $first = self::DONE): string
     {
-        $words = [self::DONE];
+        $words = [$first];
         $back = $canceled->givenBack;
         if ($back !== null && $back->amount > 0) {
             $words[] = MoneyAmount::shown($back->amount, $back->currency).' is being refunded to the payment method you used.';

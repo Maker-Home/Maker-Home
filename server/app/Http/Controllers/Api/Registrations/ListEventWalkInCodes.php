@@ -14,7 +14,7 @@ use App\Support\Refusal;
 
 /**
  * List an event's walk-in codes (docs/design.md EVT-40), newest first, each with where it stands, who made
- * it and the registration made with it once used: to an instructor of the event and an admin who reads its
+ * it and the registrations made with it once used: to an instructor of the event and an admin who reads its
  * roster.
  */
 final readonly class ListEventWalkInCodes

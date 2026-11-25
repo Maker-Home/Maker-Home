@@ -33,16 +33,16 @@ trait QuotedRegistrations
      *
      * @param  Event  $event  The event.
      * @param  Person  $payer  Who pays: the caller.
-     * @param  list<string>  $childIds  The public ids of the children the call registers with the person, each seat priced for its person.
+     * @param  list<string>  $attendeeIds  The public ids of the other people the call registers with the person, each seat priced for its person.
      * @param  ?string  $code  The discount code the call sends; null for none.
      * @param  ?array{itemPriceId: string, amount?: array{amount: int, currency: string}}  $donation  The donation the call sends; null for none.
      * @return array<string, array{amount: int, currency: string}>
      */
-    protected function shownTotal(Event $event, Person $payer, array $childIds = [], ?string $code = null, ?array $donation = null): array
+    protected function shownTotal(Event $event, Person $payer, array $attendeeIds = [], ?string $code = null, ?array $donation = null): array
     {
         $things = $this->app->make(QuotableThings::class);
         $day = $this->app->make(MembershipDays::class)->today();
-        $people = [$payer, ...array_map(fn (string $id): Person => $this->app->make(PersonRecords::class)->find($id) ?? throw new \LogicException('A child named is on file.'), $childIds)];
+        $people = [$payer, ...array_map(fn (string $id): Person => $this->app->make(PersonRecords::class)->find($id) ?? throw new \LogicException('A child named is on file.'), $attendeeIds)];
         $items = [];
         foreach ($people as $person) {
             foreach ([InvoiceLineType::ClassSeat, InvoiceLineType::MaterialsFee] as $type) {

@@ -6,6 +6,7 @@ namespace Tests\Feature\PublicEvents;
 
 use App\Http\Controllers\Public\Events\EventPanel;
 use App\Http\Controllers\Public\Events\HeldPurchases;
+use App\Http\Controllers\Public\Events\MemberSide;
 use App\Http\Controllers\Public\Events\ShowEvent;
 use App\Http\Controllers\Public\Events\WaitlistWords;
 use App\Http\Middleware\AnswerModal;
@@ -243,6 +244,24 @@ final class WaitlistTest extends PortalTestCase
         $this->assertSame(str_repeat('d', 32), $accept['headers']['Idempotency-Key'] ?? null);
         $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$purchaseId.'/complete')[0]['body']);
         $this->assertSame($purchaseId, $this->app->make(HeldPurchases::class)->find($this->eventId)['purchaseId'] ?? null, 'Kept, as a seat held for another card is.');
+    }
+
+    public function test_a_seat_offered_lists_the_attendees_and_taking_it_sends_who_was_ticked(): void
+    {
+        $adult = A::personSummary('adult', 'Sample Partner');
+        $child = A::personSummary('child', 'Sample Child');
+        $this->signInAsMember();
+        $this->scriptEvent(self::full(), [...self::yours(false, 'eventFull', 'This event is full.'), 'waitlistEntry' => $this->entry('offered', 1, CarbonImmutable::now('UTC')->addMinutes(30)),
+            'others' => [C::other($adult), C::other($child, under18: true)]]);
+
+        $this->assertInOrder($this->side(), ['data-testid="eventTakeSeat"', 'Attendees', 'Me, Sample Member', 'Sample Partner', 'Sample Child', MemberSide::UNDER_18, '>'.WaitlistWords::TAKE.'</button>']);
+
+        $purchaseId = A::id('purchase');
+        $this->api->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, $this->eventId), 'secret' => self::SECRET]);
+        $this->api->answer('POST', '/api/v1/purchases/'.$purchaseId.'/complete', 200, self::purchase($purchaseId, $this->eventId, ['state' => 'completed', 'completedAt' => A::MOMENT]));
+        $this->post($this->path().'/waitlistEntries/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('e', 32), 'whoAsked' => '1', 'who' => [$adult['id'], $child['id']]])->assertRedirect('http://localhost'.$this->path());
+
+        $this->assertSame(['attends' => false, 'attendeeIds' => [$adult['id'], $child['id']]], $this->api->callsTo('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases')[0]['body'], 'The person does not attend; the others ticked go as attendees.');
     }
 
     /**

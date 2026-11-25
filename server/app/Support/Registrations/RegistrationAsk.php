@@ -12,23 +12,26 @@ use App\Support\Memberships\Money;
 
 /**
  * A call to register for an event (docs/design.md EVT-3, AGE-6; proposals N4 to N6 of the plan): the event,
- * the person, the children registered along with them, who registers, and, for an admin's registration,
+ * the person, the other people registered along with them, who registers, and, for an admin's registration,
  * why and whether it is given at no charge, and how many guests the person brings. Who registers is a
  * person or, for a registration with an admin's reason alone, an integration key given the permission to
  * manage registrations (API-22), and never both. A person's own registration is paid from the saved method of
  * whoever registers; an admin's never charges anyone. Nothing is signed in it: what the event asks is signed on its
  * own (AGR-5). A
- * person let in at the door sends an event walk-in code, its secret proven, which seats them alone, with
+ * person let in at the door sends an event walk-in code, its secret proven, which seats them and the people registered with them and no guest, with
  * the amount they were shown, which is all their saved method is charged (EVT-40). A person's own
  * registration may carry a discount code and a donation given once with it (PAY-17, PAY-18); an admin's
  * carries neither.
  */
 final readonly class RegistrationAsk
 {
+    /** What a person is told of an id of `attendeeIds` they may not register, whatever the cause (EVT-3). */
+    public const string ATTENDEE_NOT_YOURS = 'You can\'t register that person. You can register the people on your family account and your children.';
+
     /**
      * @param  Event  $event  The event.
      * @param  Person  $person  The person the call names.
-     * @param  list<Person>  $children  The children registered along with them, each one the registrar is guardian of.
+     * @param  list<Person>  $attendees  The other people registered along with them, each one the permission to register is given the registrar for (EVT-3, PRM-15).
      * @param  ?Person  $registrar  Who registers: the person, their guardian, or an admin; null where a key registers.
      * @param  ?string  $adminReason  Why an admin registers the person; null for a person's own registration.
      * @param  bool  $withoutCharge  Whether an admin gives it at no charge; an admin's otherwise leaves an invoice to pay.
@@ -41,7 +44,7 @@ final readonly class RegistrationAsk
      * @param  ?Money  $donationAmount  The amount of the donation, where its price has none; null where it has its own, or for no donation.
      * @param  bool  $shownTotalRequired  Whether a call that would charge, or spend credit, must carry the amount the person was shown, as a member's own registration with their saved method must; false where the caller is the system's own.
      *
-     * @throws \InvalidArgumentException When a person's own registration is given at no charge, when a child is
+     * @throws \InvalidArgumentException When a person's own registration is given at no charge, when another person is
      *                                   named twice or is the person, when not exactly one of a person and a
      *                                   key registers, when a key registers without an admin's reason,
      *                                   when an admin's registration carries a discount code or a donation,
@@ -50,7 +53,7 @@ final readonly class RegistrationAsk
     public function __construct(
         public Event $event,
         public Person $person,
-        public array $children,
+        public array $attendees,
         public ?Person $registrar,
         public ?string $adminReason = null,
         public bool $withoutCharge = false,
@@ -78,7 +81,7 @@ final readonly class RegistrationAsk
         if ($donationAmount !== null && $donationPriceId === null) {
             throw new \InvalidArgumentException('An amount of a donation comes with the price it goes toward.');
         }
-        $keys = array_map(static fn (Person $person): int => $person->id, [$person, ...$children]);
+        $keys = array_map(static fn (Person $person): int => $person->id, [$person, ...$attendees]);
         if (count(array_unique($keys)) !== count($keys)) {
             throw new \InvalidArgumentException('Each person is registered once in a call.');
         }
@@ -89,7 +92,7 @@ final readonly class RegistrationAsk
      */
     public function seats(): int
     {
-        return count($this->children) + 1 + $this->guestCount;
+        return count($this->attendees) + 1 + $this->guestCount;
     }
 
     /**
@@ -99,7 +102,7 @@ final readonly class RegistrationAsk
      */
     public function people(): array
     {
-        return [$this->person, ...$this->children];
+        return [$this->person, ...$this->attendees];
     }
 
     /**

@@ -216,7 +216,7 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
         [, $as] = $this->signedIn(person: $guardian);
         $this->registrations->registered($earlier, $guardian);
         $this->registrations->registered($earlier, $child, [], $guardian);
-        $this->register($guardian, $later, $as, ['childIds' => [$child->public_id]])->assertStatus(201);
+        $this->register($guardian, $later, $as, ['attendeeIds' => [$child->public_id]])->assertStatus(201);
         $other = $this->member();
         $this->registrations->registered($earlier, $other);
         $this->registrations->registered($this->classOf($earlierCourse, 4), $other);

@@ -30,6 +30,7 @@ use App\Contracts\Permissions\PointedHardwareRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Contracts\Permissions\RecordPaidByPerson;
 use App\Contracts\Permissions\RecordReach;
+use App\Contracts\Permissions\RecordRegisteredByPerson;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\RoleReachedRecord;
 use App\Contracts\Permissions\ScopedRecord;
@@ -1759,6 +1760,10 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             if ($record instanceof RecordPaidByPerson && ! in_array(Relationship::Payer, $found, true)
                 && $this->personByKey($caller, $record->payerKey())?->public_id === $personId->value) {
                 $found[] = Relationship::Payer;
+            }
+            if ($record instanceof RecordRegisteredByPerson && in_array(Relationship::Registrar, $through, true) && $record->registrarKey() !== null
+                && $this->personByKey($caller, $record->registrarKey())?->public_id === $personId->value) {
+                $found[] = Relationship::Registrar;
             }
         }
         if ($this->sharedRoles($caller, $record) !== [] && $this->powers->areLive($caller)) {

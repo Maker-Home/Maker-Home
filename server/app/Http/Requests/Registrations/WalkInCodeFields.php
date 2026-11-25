@@ -19,7 +19,7 @@ final class WalkInCodeFields
     public const string SCHEMA = 'walkInCodeInput';
 
     /** What the contract says of the object. */
-    public const string WORDS = 'The event walk-in code the instructor\'s card showed, for a person let in at the door: its id and its secret. It seats the person alone, so no child and no guest come with it, and it lifts registration that has closed, an event that has started, a full event, a certification the course requires and an event for members. A code that is wrong, of another event, or no longer open is refused, one answer whatever the cause. Left out for none.';
+    public const string WORDS = 'The event walk-in code the instructor\'s card showed, for a person let in at the door: its id and its secret. It seats the person and the people registered with them, at most the seats of any one call, and no guest comes with it. It lifts, for each of them, registration that has closed, an event that has started, a full event, a certification the course requires and an event for members. A code that is wrong, of another event, or no longer open is refused, one answer whatever the cause. Left out for none.';
 
     /** The most characters an id or a secret has. */
     private const int MOST_CHARACTERS = 200;

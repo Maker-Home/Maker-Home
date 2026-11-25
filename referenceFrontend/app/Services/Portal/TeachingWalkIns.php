@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarInstructor;
 use App\ApiClient\EventWalkInCode;
+use App\ApiClient\EventWalkInCodeRegistration;
 use App\ApiClient\EventWalkInCodeStatus;
 use App\ApiClient\Refusal;
 use App\Enums\CodePanelState;
@@ -119,7 +120,7 @@ final readonly class TeachingWalkIns
      * @param  Request  $request  The request, for the key Add a walk-in carries.
      * @param  CalendarEvent  $event  The class.
      * @param  string  $meetingId  The meeting the card shows.
-     * @return array{make: ?array{action: string, key: string}, close: string, panel: ?array{state: CodePanelState, name: string, address: ?string}, paying: int, live: bool}
+     * @return array{make: ?array{action: string, key: string}, close: string, panel: ?array{state: CodePanelState, names: list<string>, address: ?string}, paying: int, live: bool}
      */
     public function of(Request $request, CalendarEvent $event, string $meetingId): array
     {
@@ -193,6 +194,22 @@ final readonly class TeachingWalkIns
     }
 
     /**
+     * What the code panel says of a code used, by the names of the people on the roster by it: "Sam Lee is
+     * on the roster. Check them in.", "Sam Lee and Ana Lee are on the roster. Check them in.", or, for more,
+     * "Sam Lee and 2 more are on the roster. Check them in."; the person's alone where no name is given.
+     *
+     * @param  list<string>  $names  The names, in the order registered.
+     */
+    public static function usedWords(array $names): string
+    {
+        return match (count($names)) {
+            0, 1 => trim(($names[0] ?? '').' is on the roster. Check them in.'),
+            2 => $names[0].' and '.$names[1].' are on the roster. Check them in.',
+            default => $names[0].' and '.(count($names) - 1).' more are on the roster. Check them in.',
+        };
+    }
+
+    /**
      * The event's codes, newest first; null where they cannot be read.
      *
      * @param  string  $eventId  The class.
@@ -207,14 +224,14 @@ final readonly class TeachingWalkIns
 
     /**
      * The panel of the code kept for the event, where it is the newest this person made: open with the
-     * address to draw while its secret is kept, paying, used with the name of the person on the roster,
-     * or ended. The secret is forgotten once the code is not open, and the code once the panel has said
+     * address to draw while its secret is kept, paying, used with the names of the people on the roster by
+     * it, a person and the people they registered, or ended. The secret is forgotten once the code is not open, and the code once the panel has said
      * it was used or ran out, or once a newer code of the person's stands in its place. Nothing is
      * forgotten where the codes cannot be read.
      *
      * @param  string  $eventId  The class.
      * @param  ?list<EventWalkInCode>  $codes  The event's codes, newest first; null where they cannot be read.
-     * @return ?array{state: CodePanelState, name: string, address: ?string} Null where no panel is drawn.
+     * @return ?array{state: CodePanelState, names: list<string>, address: ?string} Null where no panel is drawn.
      */
     private function panel(string $eventId, ?array $codes): ?array
     {
@@ -239,8 +256,8 @@ final readonly class TeachingWalkIns
         return match ($newest->status) {
             EventWalkInCodeStatus::Open => $this->open($eventId, $newest->id, $kept['secret']),
             EventWalkInCodeStatus::Paying => $this->paying($eventId, $newest->id),
-            EventWalkInCodeStatus::Used => $this->done($eventId, CodePanelState::Used, $newest->registration->person->name ?? ''),
-            default => $this->done($eventId, CodePanelState::Ended, ''),
+            EventWalkInCodeStatus::Used => $this->done($eventId, CodePanelState::Used, array_map(static fn (EventWalkInCodeRegistration $registration): string => $registration->person->name, $newest->registrations ?? [])),
+            default => $this->done($eventId, CodePanelState::Ended, []),
         };
     }
 
@@ -250,7 +267,7 @@ final readonly class TeachingWalkIns
      * @param  string  $eventId  The class.
      * @param  string  $codeId  The code.
      * @param  ?string  $secret  Its secret, where it is kept.
-     * @return ?array{state: CodePanelState, name: string, address: ?string}
+     * @return ?array{state: CodePanelState, names: list<string>, address: ?string}
      */
     private function open(string $eventId, string $codeId, #[\SensitiveParameter] ?string $secret): ?array
     {
@@ -260,7 +277,7 @@ final readonly class TeachingWalkIns
             return null;
         }
 
-        return ['state' => CodePanelState::Open, 'name' => '', 'address' => $this->urls->route('walkIn.land', ['code' => $codeId, 'secret' => $secret])];
+        return ['state' => CodePanelState::Open, 'names' => [], 'address' => $this->urls->route('walkIn.land', ['code' => $codeId, 'secret' => $secret])];
     }
 
     /**
@@ -268,13 +285,13 @@ final readonly class TeachingWalkIns
      *
      * @param  string  $eventId  The class.
      * @param  string  $codeId  The code.
-     * @return array{state: CodePanelState, name: string, address: ?string}
+     * @return array{state: CodePanelState, names: list<string>, address: ?string}
      */
     private function paying(string $eventId, string $codeId): array
     {
         $this->store($eventId, ['id' => $codeId, 'secret' => null, 'expiresAt' => null]);
 
-        return ['state' => CodePanelState::Paying, 'name' => '', 'address' => null];
+        return ['state' => CodePanelState::Paying, 'names' => [], 'address' => null];
     }
 
     /**
@@ -282,14 +299,14 @@ final readonly class TeachingWalkIns
      *
      * @param  string  $eventId  The class.
      * @param  CodePanelState  $state  Used or ended.
-     * @param  string  $name  The name of the person on the roster, for a code used.
-     * @return array{state: CodePanelState, name: string, address: ?string}
+     * @param  list<string>  $names  The names of the people on the roster by it, for a code used, in the order registered.
+     * @return array{state: CodePanelState, names: list<string>, address: ?string}
      */
-    private function done(string $eventId, CodePanelState $state, string $name): array
+    private function done(string $eventId, CodePanelState $state, array $names): array
     {
         $this->forget($eventId);
 
-        return ['state' => $state, 'name' => $name, 'address' => null];
+        return ['state' => $state, 'names' => $names, 'address' => null];
     }
 
     /**

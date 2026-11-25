@@ -103,7 +103,7 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
         $checkouts = [];
         foreach ([$first, $second] as $guardian) {
             [, $as] = $this->signedIn(person: $guardian);
-            $started = $this->buy($event, ['attends' => false, 'childIds' => [$child->public_id]], $as)->assertStatus(201);
+            $started = $this->buy($event, ['attends' => false, 'attendeeIds' => [$child->public_id]], $as)->assertStatus(201);
             $begun = $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
             $checkouts[] = (string) $begun->json('checkout.id');
         }

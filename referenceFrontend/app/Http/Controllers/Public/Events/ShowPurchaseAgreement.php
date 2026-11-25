@@ -102,10 +102,10 @@ final readonly class ShowPurchaseAgreement
                 throw new NotFoundHttpException;
             }
 
-            return $this->page($request, $eventId, $purchaseId, $asked, $kept['children'], null, $back, $shown);
+            return $this->page($request, $eventId, $purchaseId, $asked, $purchase->agreements, null, $back, $shown);
         }
 
-        return $this->page($request, $eventId, $purchaseId, $asked, $kept['children'], VersionBody::of($version->body, $version->bodyFormat, [], $version->pdf === null ? null : VersionPdf::of($version->documentId, $version->number, $version->title, $version->pdf, true)), $back, null);
+        return $this->page($request, $eventId, $purchaseId, $asked, $purchase->agreements, VersionBody::of($version->body, $version->bodyFormat, [], $version->pdf === null ? null : VersionPdf::of($version->documentId, $version->number, $version->title, $version->pdf, true)), $back, null);
     }
 
     /**
@@ -135,16 +135,16 @@ final readonly class ShowPurchaseAgreement
      * @param  string  $eventId  The event.
      * @param  string  $purchaseId  The purchase.
      * @param  PurchaseAgreement  $asked  The agreement asked.
-     * @param  int  $children  How many children the purchase registers.
+     * @param  list<PurchaseAgreement>  $agreements  Every agreement the purchase asks, which place the attendee among them.
      * @param  ?VersionBody  $text  The version's text, drawn as that version is drawn; null where it could not be read.
      * @param  string  $back  The event's page.
      * @param  ?ShownRefusal  $readRefusal  Why the text could not be read; null where it was.
      */
-    private function page(Request $request, string $eventId, string $purchaseId, PurchaseAgreement $asked, int $children, ?VersionBody $text, string $back, ?ShownRefusal $readRefusal): Response
+    private function page(Request $request, string $eventId, string $purchaseId, PurchaseAgreement $asked, array $agreements, ?VersionBody $text, string $back, ?ShownRefusal $readRefusal): Response
     {
         return new Response($this->views->make('public.events.purchaseAgreement', [
             'title' => $asked->title !== '' ? $asked->title : self::PLAIN_TITLE,
-            'forWhom' => NonmemberSides::forWhom($asked->attendee, $children),
+            'forWhom' => NonmemberSides::forWhomAmong($asked->attendee, $agreements),
             'forChild' => $asked->attendee > 0,
             'signed' => $asked->signed,
             'text' => $text,

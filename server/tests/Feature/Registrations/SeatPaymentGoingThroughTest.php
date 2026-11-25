@@ -81,8 +81,8 @@ final class SeatPaymentGoingThroughTest extends EventPurchasesTestCase
         $second = $this->secondGuardian($child);
         [, $asFirst] = $this->signedIn(person: $first);
         [, $asSecond] = $this->signedIn(person: $second);
-        $theirs = $this->buy($event, ['attends' => false, 'childIds' => [$child->public_id]], $asSecond)->assertStatus(201);
-        $this->paying($event, ['attends' => false, 'childIds' => [$child->public_id]], $asFirst);
+        $theirs = $this->buy($event, ['attends' => false, 'attendeeIds' => [$child->public_id]], $asSecond)->assertStatus(201);
+        $this->paying($event, ['attends' => false, 'attendeeIds' => [$child->public_id]], $asFirst);
 
         $this->callOperation('POST', '/api/v1/purchases/'.$theirs->json('purchase.id').'/checkouts', ['secret' => (string) $theirs->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $theirs->json('purchase.id'))], [...$asSecond, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
             ->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay');
@@ -112,7 +112,7 @@ final class SeatPaymentGoingThroughTest extends EventPurchasesTestCase
         $first = $this->buy($event, [], $as)->assertStatus(201);
         $this->registrations->registered($event, $this->member());
 
-        $this->buy($event, ['childIds' => [$child->public_id]], $as)->assertStatus(409)->assertJsonPath('error.code', 'eventFull');
+        $this->buy($event, ['attendeeIds' => [$child->public_id]], $as)->assertStatus(409)->assertJsonPath('error.code', 'eventFull');
 
         $this->assertNull($this->stored(Purchase::class)->where('public_id', (string) $first->json('purchase.id'))->sole()->canceled_at, 'Nothing of the refused call is kept.');
     }

@@ -81,11 +81,11 @@ final class CertificationOnItsWayTest extends OnItsWayTestCase
         [, $as] = $this->signedIn(person: $guardian);
         $this->registrations->registered($earlier, $guardian);
 
-        $this->register($guardian, $later, $as, ['childIds' => [$child->public_id]])->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired')
-            ->assertJsonPath('error.fields', ['childIds.0' => 'Does not hold '.$safety->name.'.']);
+        $this->register($guardian, $later, $as, ['attendeeIds' => [$child->public_id]])->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired')
+            ->assertJsonPath('error.fields', ['attendeeIds.0' => 'Does not hold '.$safety->name.'.']);
 
         $this->registrations->registered($this->classOf($earlierCourse, 4), $child, [], $guardian);
-        $this->register($guardian, $later, $as, ['childIds' => [$child->public_id]])->assertStatus(201);
+        $this->register($guardian, $later, $as, ['attendeeIds' => [$child->public_id]])->assertStatus(201);
     }
 
     public function test_a_waitlist_place_is_joined_and_its_offer_taken_with_the_earlier_seat_and_refused_without(): void

@@ -8,6 +8,7 @@ use App\Models\Certifications\Certification;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\NoShows\RegistrationBlock;
+use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Services\Registrations\RegistrationFactsReader;
 use App\Support\Events\EventRuleSet;
@@ -48,6 +49,9 @@ final class RegistrationCheckReads
 
     /** @var array<int, array<int, true>> The events each person asked of holds a registration for that is not canceled, by their row key, then by the event's. */
     public array $live = [];
+
+    /** @var array<int, list<Person>> The guardians on record of each person asked of, by their row key; none for a person who has none or is not under 18. */
+    public array $guardians = [];
 
     /** @var array<int, array<int, EventWaitlistEntry>> The place not ended each person asked of holds at each event, by their row key, then by the event's. */
     public array $standing = [];

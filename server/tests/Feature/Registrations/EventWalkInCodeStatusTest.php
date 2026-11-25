@@ -93,7 +93,7 @@ final class EventWalkInCodeStatusTest extends EventWalkInCodesTestCase
         $this->byHand(Registration::class, $registration->id, ['confirmed_at' => $confirmedAt]);
         $this->assertSame('used', $this->statusOf($made));
         $listed = $this->listed($event, $this->signedIn(person: $teacher)[1])->assertStatus(200);
-        $listed->assertJsonPath('items.0.status', 'used')->assertJsonPath('items.0.registration.id', $registration->public_id)->assertJsonPath('items.0.registration.person.id', $this->stored(Person::class)->whereKey($registration->person_id)->sole()->public_id);
+        $listed->assertJsonPath('items.0.status', 'used')->assertJsonCount(1, 'items.0.registrations')->assertJsonPath('items.0.registrations.0.id', $registration->public_id)->assertJsonPath('items.0.registrations.0.person.id', $this->stored(Person::class)->whereKey($registration->person_id)->sole()->public_id);
         $this->assertNotNull($listed->json('items.0.createdBy'));
 
         $this->byHand(Registration::class, $registration->id, ['canceled_at' => CarbonImmutable::now()]);
@@ -111,8 +111,8 @@ final class EventWalkInCodeStatusTest extends EventWalkInCodesTestCase
         [, $seeing] = $this->signedIn([Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->assertSame([], $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $blind)->assertStatus(200)->json('items'), 'The roster gives this admin nobody.');
-        $this->listed($event, $blind)->assertStatus(200)->assertJsonPath('items.0.status', 'used')->assertJsonMissingPath('items.0.registration');
-        $this->listed($event, $seeing)->assertStatus(200)->assertJsonPath('items.0.status', 'used')->assertJsonPath('items.0.registration.id', $registration->public_id);
+        $this->listed($event, $blind)->assertStatus(200)->assertJsonPath('items.0.status', 'used')->assertJsonPath('items.0.registrations', []);
+        $this->listed($event, $seeing)->assertStatus(200)->assertJsonPath('items.0.status', 'used')->assertJsonPath('items.0.registrations.0.id', $registration->public_id);
     }
 
     public function test_an_open_purchase_naming_a_code_makes_it_paying_and_its_registration_used(): void

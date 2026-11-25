@@ -183,7 +183,7 @@ final class PanelCodeAndDonationTest extends PortalTestCase
     public function test_a_guardian_applies_the_code_for_everyone_ticked_and_registers_them_with_the_amount_drawn(): void
     {
         $child = A::personSummary('child', 'Sample Child');
-        $this->scriptPricedEvent(['guardianOf' => [$child]]);
+        $this->scriptPricedEvent(others: [C::other($child, under18: true)]);
         $party = ['whoAsked' => '1', 'who' => [$this->personId, $child['id']]];
         $this->api->answer('POST', '/api/v1/quotePrice', 200, self::quote([self::seat(16000, -4000), self::seat(16000, -4000)]));
 
@@ -201,7 +201,7 @@ final class PanelCodeAndDonationTest extends PortalTestCase
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('cd', 16), 'method' => MemberSide::SAVED, ...$party,
             MemberSide::SHOWN_FIELD => '24000 USD', MemberSide::SHOWN_FOR_FIELD => $this->personId.','.$child['id']])->assertStatus(303);
 
-        $this->assertSame(['eventId' => $this->eventId, 'childIds' => [$child['id']], 'expectedTotal' => ['amount' => 24000, 'currency' => 'USD'], 'code' => self::CODE],
+        $this->assertSame(['eventId' => $this->eventId, 'attendeeIds' => [$child['id']], 'expectedTotal' => ['amount' => 24000, 'currency' => 'USD'], 'code' => self::CODE],
             $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations')[0]['body']);
     }
 
@@ -305,8 +305,9 @@ final class PanelCodeAndDonationTest extends PortalTestCase
      *
      * @param  array<string, mixed>  $record  Fields of the member's record in place of the defaults.
      * @param  int  $memberPrice  The member's price in place of $160; 0 for an event that is free to them.
+     * @param  list<array<string, mixed>>  $others  The other people the member may register, as `yours.others` answers them.
      */
-    private function scriptPricedEvent(array $record = [], int $memberPrice = 16000): void
+    private function scriptPricedEvent(array $record = [], int $memberPrice = 16000, array $others = []): void
     {
         $this->signInAsMember($record);
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
@@ -316,6 +317,7 @@ final class PanelCodeAndDonationTest extends PortalTestCase
             'yours' => [
                 'registration' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => [],
                 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false,
+                'others' => $others,
             ],
         ]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[

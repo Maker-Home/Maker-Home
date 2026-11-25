@@ -16,7 +16,7 @@ final readonly class AcceptWaitlistOfferRequest
      * @param  string|Omitted  $dateOfBirth  The buyer's day of birth, no later than today: asked where the event says `dateOfBirthAsked`, and where children are registered, since a guardian is an adult. Refused for a person's place.
      * @param  bool|Omitted  $attends  Whether the buyer takes a seat themselves. A parent who only registers a child sends false.
      * @param  list<AcceptWaitlistOfferRequestChildren>|Omitted  $children  Children a place made without signing in registers along with themselves, each a name and a day of birth under 18 years ago, each taking a seat. Refused for a person's place.
-     * @param  list<string>|Omitted  $childIds  Children on record the place's person is the guardian of, registered along with them, each taking a seat. Refused for a place made without signing in.
+     * @param  list<string>|Omitted  $attendeeIds  Other people on record the place's person may register, the people of their household and the children they are guardian of, registered along with them, each taking a seat at their own price, at most 8, each once. Refused for a place made without signing in.
      * @param  int|Omitted  $guestCount  How many guests the buyer brings, 0 to 8, where the event takes them: each takes a seat, and none is named. A buyer who does not attend brings none. Left out for none.
      */
     public function __construct(
@@ -24,7 +24,7 @@ final readonly class AcceptWaitlistOfferRequest
         public string|Omitted $dateOfBirth = Omitted::Field,
         public bool|Omitted $attends = Omitted::Field,
         public array|Omitted $children = Omitted::Field,
-        public array|Omitted $childIds = Omitted::Field,
+        public array|Omitted $attendeeIds = Omitted::Field,
         public int|Omitted $guestCount = Omitted::Field,
     ) {}
 
@@ -42,7 +42,7 @@ final readonly class AcceptWaitlistOfferRequest
             dateOfBirth: array_key_exists('dateOfBirth', $data) ? (Decode::asString($data['dateOfBirth'])) : Omitted::Field,
             attends: array_key_exists('attends', $data) ? (Decode::asBool($data['attends'])) : Omitted::Field,
             children: array_key_exists('children', $data) ? (array_map(static fn (mixed $item): AcceptWaitlistOfferRequestChildren => AcceptWaitlistOfferRequestChildren::fromArray(Decode::asObject($item)), Decode::asList($data['children']))) : Omitted::Field,
-            childIds: array_key_exists('childIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['childIds']))) : Omitted::Field,
+            attendeeIds: array_key_exists('attendeeIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['attendeeIds']))) : Omitted::Field,
             guestCount: array_key_exists('guestCount', $data) ? (Decode::asInt($data['guestCount'])) : Omitted::Field,
         );
     }
@@ -67,8 +67,8 @@ final readonly class AcceptWaitlistOfferRequest
         if ($this->children !== Omitted::Field) {
             $fields['children'] = array_map(static fn (AcceptWaitlistOfferRequestChildren $item): array => $item->toArray(), $this->children);
         }
-        if ($this->childIds !== Omitted::Field) {
-            $fields['childIds'] = $this->childIds;
+        if ($this->attendeeIds !== Omitted::Field) {
+            $fields['attendeeIds'] = $this->attendeeIds;
         }
         if ($this->guestCount !== Omitted::Field) {
             $fields['guestCount'] = $this->guestCount;

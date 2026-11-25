@@ -17,12 +17,12 @@ use App\Support\Registrations\WalkInCodeSent;
 
 /**
  * The input of registering for an event (docs/design.md EVT-3, AGE-6, PAY-17, PAY-18): the event, the
- * children registered along with the person, and a discount code and a donation the person adds. Nothing is signed here: what the event asks is signed on its own (AGR-5).
- * Whether the event and each child may be given is the operation's to answer, with `unknownReference`.
+ * other people registered along with the person, and a discount code and a donation the person adds. Nothing is signed here: what the event asks is signed on its own (AGR-5).
+ * Whether the event and each other person may be given is the operation's to answer, with `unknownReference`.
  */
 #[Describes('The event to register for.', field: 'eventId')]
-#[Describes('Children the caller is guardian of, registered along with the person in the same call, each taking a seat on the same invoice. A child whose age comes with a guardian is registered this way, with the guardian. Left out for none.', field: 'childIds')]
-#[Example(['eventId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'childIds' => ['Bn3vXc8LmQ2wRt6YpK9sJf']])]
+#[Describes('The other people on record registered along with the person the path names, in the same call, each taking a seat on the same invoice at their own price: anyone the caller may register, the people of the caller\'s household and the children the caller is guardian of, at most 8, each once. A child whose age comes with a guardian is registered with a guardian on record in the same call. Left out for none.', field: 'attendeeIds')]
+#[Example(['eventId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'attendeeIds' => ['Bn3vXc8LmQ2wRt6YpK9sJf']])]
 #[Describes('How many guests the person brings, 0 to 8, where the event takes them: each takes a seat, and none is named. Left out for none.', field: 'guestCount')]
 #[NamedInput(WalkInCodeFields::FIELD, WalkInCodeFields::SCHEMA)]
 #[Describes(WalkInCodeFields::WORDS, field: WalkInCodeFields::FIELD)]
@@ -40,14 +40,14 @@ use App\Support\Registrations\WalkInCodeSent;
 #[Describes('An ISO 4217 currency code.', field: 'donation.amount.currency')]
 final class RegisterForEventRequest extends ApiRequest
 {
-    /** The most children registered along in one call. */
-    public const int MOST_CHILDREN = 8;
+    /** The most other people registered along in one call. */
+    public const int MOST_ATTENDEES = 8;
 
     /** The field of the amount the person was shown. */
     public const string EXPECTED_TOTAL = ExpectedTotalField::FIELD;
 
     /** What the contract says of it. */
-    public const string EXPECTED_TOTAL_WORDS = 'The amount the caller was shown, tax included and their credit taken off: with an event walk-in code, as the code\'s read gave it, amountDue, which such a call always sends or is refused with malformed; without one, as quotePrice gave it for everyone the call registers, children and guests included, amountDue, which a call with anything to pay, by credit or the saved method, always sends or is refused with malformed, nothing written. Where what this call would charge, less the payer\'s credit that comes off it, is not this amount to the minor unit, the call is refused with priceChanged, which carries total, what the call would charge; nothing is charged or written and a code stays open. A call that costs nothing is sent as an amount of 0.';
+    public const string EXPECTED_TOTAL_WORDS = 'The amount the caller was shown, tax included and their credit taken off: with an event walk-in code, as the code\'s read gave it, amountDue, for the person alone, or as quotePrice gave it for everyone the call registers, which such a call always sends or is refused with malformed; without one, as quotePrice gave it for everyone the call registers, the other people and the guests included, amountDue, which a call with anything to pay, by credit or the saved method, always sends or is refused with malformed, nothing written. Where what this call would charge, less the payer\'s credit that comes off it, is not this amount to the minor unit, the call is refused with priceChanged, which carries total, what the call would charge; nothing is charged or written and a code stays open. A call that costs nothing is sent as an amount of 0.';
 
     /** The field of the discount code the person typed. */
     public const string CODE = 'code';
@@ -74,8 +74,8 @@ final class RegisterForEventRequest extends ApiRequest
     {
         return [
             'eventId' => ['required', 'string', PlanFields::ID_PATTERN],
-            'childIds' => ['sometimes', 'list', 'max:'.self::MOST_CHILDREN],
-            'childIds.*' => ['string', PlanFields::ID_PATTERN, 'distinct'],
+            'attendeeIds' => ['sometimes', 'list', 'max:'.self::MOST_ATTENDEES],
+            'attendeeIds.*' => ['string', PlanFields::ID_PATTERN, 'distinct'],
             'guestCount' => ['sometimes', 'integer:strict', 'min:0', 'max:'.GuestRule::MOST],
             ...WalkInCodeFields::rules(),
             ...ExpectedTotalField::rules(false),
@@ -97,13 +97,13 @@ final class RegisterForEventRequest extends ApiRequest
     }
 
     /**
-     * The public ids of the children, in the order sent.
+     * The public ids of the other people registered along, in the order sent.
      *
      * @return list<string>
      */
-    public function childIds(): array
+    public function attendeeIds(): array
     {
-        $ids = $this->validated('childIds');
+        $ids = $this->validated('attendeeIds');
 
         return is_array($ids) ? array_values(array_map(static fn (mixed $id): string => is_string($id) ? $id : '', $ids)) : [];
     }

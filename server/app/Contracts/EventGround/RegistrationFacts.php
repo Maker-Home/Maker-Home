@@ -8,6 +8,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\EventGround\RegistrationFact;
+use App\Support\EventGround\RegistrationOther;
 
 /**
  * What events are to one person, as the calendar asks it of the registrations part (docs/design.md EVT-3,
@@ -17,6 +18,9 @@ use App\Support\EventGround\RegistrationFact;
  */
 interface RegistrationFacts
 {
+    /** The most other people named. */
+    public const int MOST_OTHERS = 25;
+
     /**
      * What each event is to the person.
      *
@@ -44,4 +48,18 @@ interface RegistrationFacts
      * @return array<int, \DateTimeImmutable> By the events' row keys; an event whose seats are open to anyone, or that has none open, is left out.
      */
     public function reservedForWaitlistUntil(array $events): array;
+
+    /**
+     * The other people the person may register for an event, as the permission to register is given them
+     * through a relationship read now (PRM-15): adults first, then by name, at most
+     * {@see self::MOST_OTHERS}, each with whether the checks of registering, asked of them alone, would
+     * pass now, and, with an event walk-in code, with what the code lifts. Empty for a person who may
+     * register nobody else. Read in a fixed number of statements however many there are.
+     *
+     * @param  Person  $person  The person, the caller.
+     * @param  Event  $event  The event.
+     * @param  bool  $walkIn  Whether the checks are asked with what an event walk-in code lifts (EVT-40).
+     * @return list<RegistrationOther>
+     */
+    public function othersOf(Person $person, Event $event, bool $walkIn = false): array;
 }

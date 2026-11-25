@@ -375,7 +375,8 @@ final class CalendarTest extends EventsTestCase
         $this->assertContains('instructors', $names);
         // A course's document that is a link names its address, `linkAddress`: a document's fact, given to whoever may read it.
         // An event's own `links`, and whether the caller may set them, are given only to its people, never to the public (EVT-11): EventLinksReadersTest holds that.
-        foreach (array_diff($names, ['instructors', 'linkAddress', 'links', 'maySetLinks']) as $name) {
+        // What an event is to the caller signed in names the other people they may register, `yours.others` and each one's `person` (EVT-3): never given to the public.
+        foreach (array_diff($names, ['instructors', 'linkAddress', 'links', 'maySetLinks', 'person']) as $name) {
             $this->assertDoesNotMatchRegularExpression('/person|people|online|link|email|instructor/i', (string) $name);
         }
     }

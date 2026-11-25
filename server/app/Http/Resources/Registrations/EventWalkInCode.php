@@ -14,7 +14,7 @@ use App\Support\PublicId;
 /**
  * An event walk-in code, as the API gives it (docs/design.md EVT-40): the event it lets a person into, when
  * it was made and when it runs out, and where it stands now. Its secret is given once, by the press that
- * makes it, and never again. Who made it, and the registration made with it, are given to who lists an
+ * makes it, and never again. Who made it, and the registrations made with it, are given to who lists an
  * event's codes. What the code is to the caller is given by the read, to a caller who is signed in; the
  * event itself, and what the caller is charged for its seat, by the read while the code is theirs to use.
  */
@@ -28,10 +28,10 @@ final readonly class EventWalkInCode
      * @param  EventWalkInCodeStatus  $status  Where it stands now: `open` while it still lets a person register with it, `paying` while a person who took its seat pays, `used` once they are on the roster, and `ended` otherwise.
      * @param  ?string  $secret  Its secret, 256 random bits, which with its id is the credential a person registers with: given only by the press that made it, and left out of every other answer.
      * @param  ?PersonSummary  $createdBy  The instructor who made it: in a list of an event's codes alone, and left out to a caller who may not see their name.
-     * @param  ?EventWalkInCodeRegistration  $registration  The registration made with it, once it is used: in a list of an event's codes alone.
+     * @param  ?list<EventWalkInCodeRegistration>  $registrations  The confirmed registrations made with it, a person's and those of the people they registered with them, in the order made: each one the roster names to the caller, and none before the code is used. In a list of an event's codes alone.
      * @param  ?EventWalkInCodeYours  $yours  What the code is to the caller: whether they may register with it now, what is missing, and what they have still to sign. Given by the read alone, to a caller who is signed in.
      * @param  ?CalendarEvent  $event  The event, as reading it by its id answers it whole, an event for members included, since the code lets the caller in: given by the read alone, while the code is `open`, or `paying` or `used` by the caller's own purchase or registration; left out for any other, and for an event that is a draft or private.
-     * @param  ?Money  $price  The total the caller is charged for the code's one seat, tax included: what the price quote totals for the seat and the event's materials fee together, as both ways of registering bill them, for this caller. The seat is the member's price to a member signed in, and otherwise the nonmember's, or the member's where the event states none. An amount of 0 where there is nothing to pay. Left out wherever the event is left out, and where the price cannot be said now, as where the price quote is refused: no amount is then shown, and the person pays at the checkout, which shows its own total.
+     * @param  ?Money  $price  The total the caller is charged for their own one seat with the code, tax included: what the price quote totals for the seat and the event's materials fee together, as both ways of registering bill them, for this caller. The seat is the member's price to a member signed in, and otherwise the nonmember's, or the member's where the event states none. An amount of 0 where there is nothing to pay. Left out wherever the event is left out, and where the price cannot be said now, as where the price quote is refused: no amount is then shown, and the person pays at the checkout, which shows its own total.
      * @param  ?Money  $creditApplied  What of the caller's credit comes off that total: the least of the credit they may spend now and the total, and 0 to a caller who is not signed in. Given wherever the price is.
      * @param  ?Money  $amountDue  What the caller's payment method is charged for the seat: the total less the credit that comes off, which registering with the code sends as expectedTotal. Given wherever the price is.
      */
@@ -43,7 +43,7 @@ final readonly class EventWalkInCode
         public EventWalkInCodeStatus $status,
         #[MayBeLeftOut] public ?string $secret = null,
         #[MayBeLeftOut] public ?PersonSummary $createdBy = null,
-        #[MayBeLeftOut] public ?EventWalkInCodeRegistration $registration = null,
+        #[MayBeLeftOut] public ?array $registrations = null,
         #[MayBeLeftOut] public ?EventWalkInCodeYours $yours = null,
         #[MayBeLeftOut] public ?CalendarEvent $event = null,
         #[MayBeLeftOut] public ?Money $price = null,

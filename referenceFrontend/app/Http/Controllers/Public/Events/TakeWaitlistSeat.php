@@ -7,9 +7,14 @@ namespace App\Http\Controllers\Public\Events;
 use App\ApiClient\AcceptWaitlistOfferRequest;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CompletePurchaseRequest;
+use App\ApiClient\CurrentToken;
+use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
+use App\ApiClient\RefusalError;
 use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\CheckoutStarts;
+use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Payments\AmountShown;
@@ -28,6 +33,11 @@ use Illuminate\Http\Request;
  * sent again takes the seat once. A refusal, the offer run out among them, is drawn on the panel in the
  * server's words.
  *
+ * Where the panel lists who is attending (the server's `yours.others`, docs/design.md EVT-3), the form
+ * carries who was ticked: the person takes the seat themselves where they are ticked, and the others
+ * ticked go as `attendeeIds`, each taking a seat at their own price in the same purchase; whom the person
+ * may register is the server's to answer. Nobody ticked takes nothing, and the panel asks who is attending.
+ *
  * The plugin chosen to pay through is checked against those offered now before the offer is taken
  * ({@see CheckoutStarts::checkChoice()}): taking it ends the place and holds the seat in a purchase, so a
  * choice no longer offered, or none where several are, takes nothing, and the panel is drawn again with
@@ -42,6 +52,7 @@ final readonly class TakeWaitlistSeat
      * @param  HeldPurchases  $held  Where the purchase is kept.
      * @param  PayForEventPurchase  $pay  The checkout of the seat.
      * @param  CheckoutStarts  $starts  The check of the plugin chosen.
+     * @param  PortalPerson  $person  Who is signed in.
      */
     public function __construct(
         private ApiClient $api,
@@ -50,12 +61,13 @@ final readonly class TakeWaitlistSeat
         private HeldPurchases $held,
         private PayForEventPurchase $pay,
         private CheckoutStarts $starts,
+        private PortalPerson $person,
     ) {}
 
     /**
      * Take the seat.
      *
-     * @param  Request  $request  The form: its idempotency key.
+     * @param  Request  $request  The form: its idempotency key, and who is attending where the panel asked.
      * @param  string  $eventId  The event's id, from the path.
      * @param  string  $eventWaitlistEntryId  The place's id, from the path.
      */
@@ -68,12 +80,22 @@ final readonly class TakeWaitlistSeat
         if ($choice !== null) {
             return $this->outcome->refused($request, $choice, 'listPaymentPlugins', MemberSide::WAITLIST_FORM, $backTo);
         }
-        $started = $this->api->acceptWaitlistOffer($eventWaitlistEntryId, new AcceptWaitlistOfferRequest, $key);
+        $token = $this->person->token();
+        $ownId = $token instanceof CurrentToken ? $token->personId : '';
+        $coming = RegisterForEvent::coming($request, $ownId);
+        if ($coming === []) {
+            return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, RegisterForEvent::NOBODY, 'No one who may be registered was ticked.', ['who' => RegisterForEvent::NOBODY], null, null, null, null, null, null, null, null, null, null, null, null)), 'acceptWaitlistOffer', MemberSide::WAITLIST_FORM, $backTo);
+        }
+        $attendeeIds = array_values(array_filter($coming, static fn (string $id): bool => $id !== $ownId));
+        $started = $this->api->acceptWaitlistOffer($eventWaitlistEntryId, new AcceptWaitlistOfferRequest(
+            attends: in_array($ownId, $coming, true) ? Omitted::Field : false,
+            attendeeIds: $attendeeIds === [] ? Omitted::Field : $attendeeIds,
+        ), $key);
         if ($started instanceof Refusal) {
             return $this->outcome->refused($request, $started, 'acceptWaitlistOffer', MemberSide::WAITLIST_FORM, $backTo);
         }
         $purchase = $started->purchase;
-        $this->held->keep($eventId, $purchase->id, $started->secret, 0, null);
+        $this->held->keep($eventId, $purchase->id, $started->secret, count($attendeeIds), null);
         // What is due once the buyer's credit comes off: above nothing it is paid, and otherwise completed (PAY-32).
         if ($purchase->amountDue->amount > 0) {
             $checkout = $this->pay->pay($request, $purchase->id, $started->secret, AmountShown::answered($purchase->amountDue), $this->urls->route('events.event', ['eventId' => $eventId], false), self::keyFor($key, 'checkout'), $offered);

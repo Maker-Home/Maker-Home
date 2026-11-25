@@ -23,8 +23,9 @@ use Tests\Support\Registrations\CourseAgreementsAsked;
  * What a registration's confirmation says is still to sign (docs/design.md AGR-5, AGR-8, NTF-3, NTF-4): each
  * document left, in the order a check-in asks them, with a link for a recipient who can sign it, the person
  * registered their own page and a guardian of a child the child's, and nothing to anyone else who registered
- * them. A person registered by someone else is sent `events.stillToSign` with their own links, and a child's
- * guardians each with the child's, once for a confirmation sent twice, while the setting is on; while it is off
+ * them. An adult registered by someone else is sent the confirmation too, with their own links (EVT-3), and a
+ * child registered by someone who is not their guardian has `events.stillToSign` sent to each guardian with
+ * the child's, once for a confirmation sent twice, while the setting is on; while it is off
  * that notice is not sent and the confirmation's lines are drawn all the same. Nothing is said where nothing
  * is left, and where nothing is said the wording keeps no paragraph for it.
  */
@@ -96,7 +97,7 @@ final class RegistrationToSignNoticesTest extends SignatureRequestsTestCase
         $this->assertSame([], [...$this->stillToSignTo($guardian), ...$this->stillToSignTo($child)], 'The guardian was told in the confirmation.');
     }
 
-    public function test_an_adult_registered_by_another_adult_is_told_alone_with_their_own_links_while_the_setting_is_on(): void
+    public function test_an_adult_registered_by_another_adult_is_sent_the_confirmation_with_their_own_links_and_the_registrar_is_told_nothing_of_it(): void
     {
         $event = $this->classAsking();
         $attendee = $this->people->person();
@@ -107,13 +108,13 @@ final class RegistrationToSignNoticesTest extends SignatureRequestsTestCase
         $this->confirm($registration);
         $this->confirm($registration);
 
-        $this->assertSame('', $this->confirmationOf($registration, $registrant)[RegistrationNotices::TO_SIGN], 'The registrant is told nothing of what the attendee has signed.');
-        $sent = $this->stillToSignTo($attendee);
-        $this->assertCount(2, $sent, 'Handed over with each send of the confirmation.');
-        $this->assertSame([RegistrationNotices::STILL_TO_SIGN.'.'.$registration->public_id], array_values(array_unique(array_map(static fn (array $one): string => $one['origin'], $sent))), 'Under one origin, so the notifier sends it once.');
-        $values = $sent[0]['target']->parameters;
-        $this->assertSame($this->lines([$this->quill, $this->loft], fn (Document $document): string => $this->ownLink($document, $event)), $values[RegistrationNotices::TO_SIGN]);
-        $this->assertSame([$attendee->display_name, $registrant->display_name, 'you'], [$values['name'], $values['registrant'], $values['person']]);
+        $theirs = $this->confirmationOf($registration, $attendee);
+        $this->assertSame("\n\n".$this->lines([$this->quill, $this->loft], fn (Document $document): string => $this->ownLink($document, $event)), $theirs[RegistrationNotices::TO_SIGN]);
+        $this->assertSame([$attendee->display_name, 'you', $registrant->display_name.' registered you. '], [$theirs['name'], $theirs['person'], $theirs[RegistrationNotices::REGISTERED_BY]]);
+        $registrars = $this->confirmationOf($registration, $registrant);
+        $this->assertSame(['', ''], [$registrars[RegistrationNotices::TO_SIGN], $registrars[RegistrationNotices::REGISTERED_BY]], 'The registrant is told nothing of what the attendee has signed.');
+        $this->assertSame($attendee->display_name, $registrars['person']);
+        $this->assertSame([], $this->stillToSignTo($attendee), 'The confirmation carries their links, so no second notice goes.');
         $this->assertSame([], $this->stillToSignTo($registrant));
     }
 
@@ -255,9 +256,8 @@ final class RegistrationToSignNoticesTest extends SignatureRequestsTestCase
      */
     private function confirmationOf(Registration $registration, Person $to): array
     {
-        $sent = array_values(array_filter($this->notifier->sent, static fn (array $one): bool => $one['key'] === RegistrationNotices::REGISTERED && $one['origin'] === RegistrationNotices::REGISTERED.'.'.$registration->public_id));
-        $this->assertNotSame([], $sent);
-        $this->assertSame($to->id, $sent[0]['target']->recipient->person?->id);
+        $sent = array_values(array_filter($this->notifier->sent, static fn (array $one): bool => $one['key'] === RegistrationNotices::REGISTERED && $one['origin'] === RegistrationNotices::REGISTERED.'.'.$registration->public_id && $one['target']->recipient->person?->id === $to->id));
+        $this->assertNotSame([], $sent, 'The confirmation went to them.');
 
         return $sent[0]['target']->parameters;
     }

@@ -58,7 +58,8 @@ use Psr\Clock\ClockInterface;
  * - **The waiting list:** where the event's seats say its waiting list is open (`seats.waitlistOpen`),
  *   the form joins it in place of registering (EVT-31).
  * - **An event walk-in** (EVT-40): for a person an instructor lets in with a code, the form registers
- *   whatever the waiting list says, and brings no child. Whether there is something to pay is the code's
+ *   whatever the waiting list says, and brings no guest; it offers "Add a child" and its rows as without a
+ *   code, and the held step shows the total before Pay. Whether there is something to pay is the code's
  *   read's own amount ({@see WalkInCodes::amount()}). Where the page is drawn from the event's short form,
  *   which says neither its price nor whether a date of birth is asked, the date of birth is asked and the
  *   button goes on to payment, and the server decides both.
@@ -139,7 +140,7 @@ final readonly class NonmemberSides
 
         return match ($purchase->state) {
             PurchaseState::Open => $purchase->expiresAt > $now
-                ? $this->heldStep($request, $event, $purchase, $kept['children'], $kept['email'], $closing, $held, $codeRefusal, $faults->done, $donationRefusal)
+                ? $this->heldStep($request, $event, $purchase, $kept['email'], $closing, $held, $codeRefusal, $faults->done, $donationRefusal)
                 : new NonmemberSide(NonmemberSide::PAYING, $closing, $refusal, null, purchaseId: $purchase->id),
             PurchaseState::Completed => new NonmemberSide(NonmemberSide::DONE, $closing, null, null, purchaseId: $purchase->id, email: $kept['email']),
             PurchaseState::Unfulfilled => new NonmemberSide(NonmemberSide::UNFULFILLED, $closing, null, null, purchaseId: $purchase->id, reason: $purchase->unfulfilledReason, refund: RefundWords::of($purchase)),
@@ -171,7 +172,7 @@ final readonly class NonmemberSides
      * @param  ?ShownRefusal  $refusal  The refusal of the last press.
      * @param  ?string  $done  What the last press did.
      * @param  ?string  $notice  One sentence above the form; null for none.
-     * @param  bool  $walkIn  Whether an event walk-in code is kept for the event: the form registers, alone.
+     * @param  bool  $walkIn  Whether an event walk-in code is kept for the event: the form registers the buyer and the children they add, and no guest.
      * @param  ?Money  $walkInAmount  What registering with that code costs, as its read says; null where it says nothing.
      */
     private function form(Request $request, CalendarEvent $event, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $notice = null, bool $walkIn = false, ?Money $walkInAmount = null): NonmemberSide
@@ -181,6 +182,9 @@ final readonly class NonmemberSides
                 NonmemberSide::FORM, $closing, $refusal, $done, $notice,
                 key: $this->keys->forForm($request, NonmemberSide::START_FORM),
                 asksDateOfBirth: $event->dateOfBirthAsked ?? true,
+                takesChildren: self::takesChildren($event),
+                childRows: self::takesChildren($event) ? self::childRows($request) : 0,
+                attends: self::attends($request),
                 paid: $paid = $walkInAmount !== null ? $walkInAmount->amount > 0 : $event->prices === null || self::paid($event),
                 challenge: $this->challenge($request, $paid),
                 payChoice: $paid ? EventPaymentChoice::of($this->starts->offered($this->api), $event) : PaymentChoice::none(),
@@ -209,7 +213,6 @@ final readonly class NonmemberSides
      * @param  Request  $request  The page's request.
      * @param  CalendarEvent  $event  The event.
      * @param  Purchase  $purchase  The purchase, open and within its time.
-     * @param  int  $children  How many children it registers.
      * @param  ?string  $email  The email address typed, which the confirmation goes to.
      * @param  string  $closing  The closing line.
      * @param  ?ShownRefusal  $refusal  The refusal of the last press of the step's other forms.
@@ -217,7 +220,7 @@ final readonly class NonmemberSides
      * @param  ?string  $done  What the last press did.
      * @param  ?ShownRefusal  $donationRefusal  The refusal of the last press of the donation line.
      */
-    private function heldStep(Request $request, CalendarEvent $event, Purchase $purchase, int $children, ?string $email, string $closing, ?ShownRefusal $refusal, ?ShownRefusal $codeRefusal, ?string $done, ?ShownRefusal $donationRefusal = null): NonmemberSide
+    private function heldStep(Request $request, CalendarEvent $event, Purchase $purchase, ?string $email, string $closing, ?ShownRefusal $refusal, ?ShownRefusal $codeRefusal, ?string $done, ?ShownRefusal $donationRefusal = null): NonmemberSide
     {
         $total = $purchase->price->total;
         $until = $purchase->expiresAt->setTimezone($this->organization->zone())->format(self::TIME);
@@ -246,7 +249,7 @@ final readonly class NonmemberSides
             seats: $purchase->quantity,
             heldUntil: 'Until '.$until.'. After that it is released for someone else.',
             agreements: array_map(fn (PurchaseAgreement $agreement): array => [
-                'label' => $agreement->title.', '.self::forWhom($agreement->attendee, $children),
+                'label' => $agreement->title.', '.self::forWhomAmong($agreement->attendee, $purchase->agreements),
                 'href' => $this->urls->route('events.purchaseAgreement', [
                     'eventId' => $event->id, 'purchaseId' => $purchase->id, 'documentId' => $agreement->documentId,
                     'versionNumber' => $agreement->versionNumber, 'attendee' => $agreement->attendee,
@@ -296,6 +299,23 @@ final readonly class NonmemberSides
     private function challenge(Request $request, bool $pays): ?ShownChallenge
     {
         return $pays && ChallengePages::asked($this->organization->organization()) ? ChallengePages::shown($request, $this->api->readCheckoutState()) : null;
+    }
+
+    /**
+     * For whom an agreement of a purchase is signed, among those it asks: the buyer, or one of the children
+     * whose agreements it asks, by their place among them. A purchase asks nothing of another adult a member
+     * registers (docs/design.md AGR-5), so an adult among the people registered takes no place.
+     *
+     * @param  int  $attendee  The attendee, as the purchase numbers them.
+     * @param  list<PurchaseAgreement>  $agreements  Every agreement the purchase asks.
+     */
+    public static function forWhomAmong(int $attendee, array $agreements): string
+    {
+        $children = array_values(array_unique(array_filter(array_map(static fn (PurchaseAgreement $agreement): int => $agreement->attendee, $agreements), static fn (int $one): bool => $one > 0)));
+        sort($children);
+        $place = array_search($attendee, $children, true);
+
+        return self::forWhom($attendee === 0 || $place === false ? $attendee : $place + 1, count($children));
     }
 
     /**

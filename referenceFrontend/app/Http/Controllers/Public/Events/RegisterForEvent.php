@@ -37,8 +37,11 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /events/{eventId}/registrations`: the person signed in registers for an event from its panel
- * (docs/design.md EVT-3, EVT-12, AGE-6, `registerForEvent`), themselves, or, as a guardian, the children
- * they tick, with or without themselves; with the saved card, or with another card typed at the checkout
+ * (docs/design.md EVT-3, EVT-12, AGE-6, `registerForEvent`), themselves and the people they tick of those
+ * the server names (`yours.others`: the people on their family account and their children), with or
+ * without themselves; where they do not attend, the call is made on the path of the first person ticked,
+ * an adult where one is, and the others go as its `attendeeIds`. Whom they may register is the server's
+ * alone: an id it does not give the caller is refused in its words, and nothing is charged. With the saved card, or with another card typed at the checkout
  * page ({@see self::withAnotherCard()}). Nothing is signed here: whether they have signed what the event
  * asks holds nothing back, and each is signed on its own page (docs/design.md AGR-5). Where there is something
  * to pay, the server charges their saved card; the frontend sends no amount and no card.
@@ -52,10 +55,11 @@ use Illuminate\Http\Request;
  * drawn on the panel in its own words with who was ticked put back.
  *
  * Where this browser keeps an event walk-in code for the event ({@see WalkInCodes}), each call that
- * registers carries it, and the person registers alone (docs/design.md EVT-40). The saved card is charged
- * only where the form carries back the amount its page drew from the code's read and the code's read
- * still gives that amount; in every other case the press goes the way of another card, whatever method the
- * form names, so the checkout shows the amount before anything is charged. So does a press that carries
+ * registers carries it, with whoever is ticked: the person and the people they tick, and never a guest (docs/design.md EVT-40). The saved card is charged only where the form carries back the
+ * amount its page drew: the price quote's for whoever was ticked, held to whom it was for as without a
+ * code, or, for a person alone, the code's read's, where the code's read still gives that amount; in every
+ * other case the press goes the way of another card, whatever method the form names, so the checkout
+ * shows the amount before anything is charged. So does a press that carries
  * such an amount where no code is kept any more, since its page drew an amount no quote stands behind. A
  * press that goes through marks the code kept, which time then no longer drops ({@see WalkInCodes::pressed()}). The server's refusal of the
  * code forgets it, and the page is then drawn as it is for anybody. The call sends the amount the page
@@ -95,7 +99,7 @@ final readonly class RegisterForEvent
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  PortalPerson  $person  Who registers, and their children.
+     * @param  PortalPerson  $person  Who registers.
      * @param  FormOutcome  $outcome  Back to the event's page.
      * @param  UrlGenerator  $urls  The event's page.
      * @param  ChargeWait  $charges  The wait for the charge ordered.
@@ -133,26 +137,23 @@ final readonly class RegisterForEvent
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token instanceof Refusal ? $token : PortalRefusals::unreadable(), 'readCurrentToken', MemberSide::REGISTER_FORM, $backTo);
         }
-        $coming = $this->coming($request, $token->personId);
+        $coming = self::coming($request, $token->personId);
         if ($coming === []) {
             return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOBODY, 'No one who may be registered was ticked.', ['who' => self::NOBODY], null, null, null, null, null, null, null, null, null, null, null, null)), 'registerForEvent', MemberSide::REGISTER_FORM, $backTo);
         }
         $walkIn = $this->walkIns->find($eventId);
         $amountSent = FormInput::text($request, MemberSide::AMOUNT_FIELD) !== '';
-        $expected = $walkIn === null ? null : $this->amountShown($request, $walkIn);
-        if (FormInput::text($request, 'method') === MemberSide::ANOTHER || ($walkIn !== null && $expected === null) || ($walkIn === null && $amountSent)) {
+        $shown = FormInput::filled($request, MemberSide::SHOWN_FIELD);
+        $expected = $walkIn === null || $shown !== null ? null : $this->amountShown($request, $walkIn);
+        if (FormInput::text($request, 'method') === MemberSide::ANOTHER || ($walkIn !== null && $expected === null && $shown === null) || ($walkIn === null && $amountSent)) {
             return $this->withAnotherCard($request, $eventId, $token->personId, $coming, $backTo);
         }
-        if ($walkIn !== null) {
-            $coming = [$token->personId];
-        }
         $personId = in_array($token->personId, $coming, true) ? $token->personId : $coming[0];
-        $childIds = array_values(array_filter($coming, static fn (string $id): bool => $id !== $personId));
+        $attendeeIds = array_values(array_filter($coming, static fn (string $id): bool => $id !== $personId));
         $guests = $personId === $token->personId && $walkIn === null ? Guests::chosen($request) : Omitted::Field;
         // The quote's amount, sent back where it is for everyone the press registers; where it was for
         // other people, the page is drawn again with the amount for them, and nothing is sent.
-        $shown = FormInput::filled($request, MemberSide::SHOWN_FIELD);
-        if ($walkIn === null && $shown !== null) {
+        if ($shown !== null) {
             if ($this->pricedFor($request, $token->personId) !== self::sorted($coming)) {
                 $this->feedback->refused(new ShownRefusal(RefusalCode::PriceChanged->value, self::PARTY_PRICED), MemberSide::REGISTER_FORM);
                 $request->flashExcept(['_token']);
@@ -165,7 +166,7 @@ final readonly class RegisterForEvent
         $donation = $walkIn === null ? $this->choices->donation($eventId) : null;
         $made = $this->api->registerForEvent(
             $personId,
-            new RegisterForEventRequest($eventId, $childIds === [] ? Omitted::Field : $childIds, $guests, $walkIn ?? Omitted::Field, $expected ?? Omitted::Field,
+            new RegisterForEventRequest($eventId, $attendeeIds === [] ? Omitted::Field : $attendeeIds, $guests, $walkIn ?? Omitted::Field, $expected ?? Omitted::Field,
                 code: $code ?? Omitted::Field,
                 donation: $donation === null ? Omitted::Field : new RegisterForEventRequestDonation($donation['priceId'],
                     $donation['amount'] === null || $donation['currency'] === null ? Omitted::Field : new RegisterForEventRequestDonationAmount($donation['amount'], $donation['currency']))),
@@ -199,7 +200,7 @@ final readonly class RegisterForEvent
      * @param  Request  $request  The form.
      * @param  string  $eventId  The event.
      * @param  string  $ownId  The person signed in.
-     * @param  list<string>  $coming  Who is coming: the person and each child ticked.
+     * @param  list<string>  $coming  Who is coming: each person ticked, in the order ticked.
      * @param  string  $backTo  The event's page.
      */
     private function withAnotherCard(Request $request, string $eventId, string $ownId, array $coming, string $backTo): RedirectResponse
@@ -208,10 +209,7 @@ final readonly class RegisterForEvent
         $checkoutKey = substr(hash('sha256', $key.'checkout'), 0, 32);
         $page = $this->urls->route('events.event', ['eventId' => $eventId], false);
         $walkIn = $this->walkIns->find($eventId);
-        if ($walkIn !== null) {
-            $coming = [$ownId];
-        }
-        $childIds = array_values(array_filter($coming, static fn (string $id): bool => $id !== $ownId));
+        $attendeeIds = array_values(array_filter($coming, static fn (string $id): bool => $id !== $ownId));
         $offered = $this->starts->offered($this->api);
         $choice = $this->starts->checkChoice($offered, $request);
         if ($choice !== null) {
@@ -219,7 +217,7 @@ final readonly class RegisterForEvent
         }
         $purchase = $this->api->startEventPurchase($eventId, new StartEventPurchaseRequest(
             attends: in_array($ownId, $coming, true) ? Omitted::Field : false,
-            childIds: $childIds === [] ? Omitted::Field : $childIds,
+            attendeeIds: $attendeeIds === [] ? Omitted::Field : $attendeeIds,
             guestCount: in_array($ownId, $coming, true) && $walkIn === null ? Guests::chosen($request) : Omitted::Field,
             walkInCode: $walkIn ?? Omitted::Field,
         ), $key);
@@ -229,7 +227,7 @@ final readonly class RegisterForEvent
             return $this->outcome->refused($request, $purchase, 'startEventPurchase', MemberSide::REGISTER_FORM, $backTo);
         }
         $this->walkIns->pressed($eventId);
-        $this->held->keep($eventId, $purchase->purchase->id, $purchase->secret, count($childIds), null);
+        $this->held->keep($eventId, $purchase->purchase->id, $purchase->secret, count($attendeeIds), null);
         $due = $purchase->purchase->amountDue;
         // Each call on the purchase goes with the version tag the call before it answered, from the start's on,
         // so nothing is read again for it: the code and the donation chosen on the panel first, the code first,
@@ -380,25 +378,19 @@ final readonly class RegisterForEvent
     }
 
     /**
-     * Who is coming: the person alone where the form asks no one, else each one ticked who is the person
-     * or one of their children, in the order ticked. Anyone else named is left out.
+     * Who is coming: the person alone where the form asks no one, else each one ticked, once, in the
+     * order ticked. Whether the person may register each is the server's to answer.
      *
      * @param  Request  $request  The form.
      * @param  string  $ownId  The person's own id.
      * @return list<string>
      */
-    private function coming(Request $request, string $ownId): array
+    public static function coming(Request $request, string $ownId): array
     {
         if (! FormInput::ticked($request, 'whoAsked')) {
             return [$ownId];
         }
-        $coming = [];
-        foreach (FormInput::values($request, 'who') as $id) {
-            if (($id === $ownId || $this->person->isGuardianOf($id)) && ! in_array($id, $coming, true)) {
-                $coming[] = $id;
-            }
-        }
 
-        return $coming;
+        return array_values(array_unique(FormInput::values($request, 'who')));
     }
 }

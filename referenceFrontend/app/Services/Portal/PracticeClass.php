@@ -251,9 +251,9 @@ final readonly class PracticeClass
 
     /**
      * The code panel and the people paying: null where no panel is drawn, and otherwise its state, the
-     * name of the person on the roster for a code used, and the words its code holds while it is open.
+     * names of the people on the roster for a code used, and the words its code holds while it is open.
      *
-     * @return array{panel: ?array{state: CodePanelState, name: string, address: ?string}, paying: int}
+     * @return array{panel: ?array{state: CodePanelState, names: list<string>, address: ?string}, paying: int}
      */
     public function walkIn(): array
     {
@@ -261,7 +261,7 @@ final readonly class PracticeClass
         $stage = CodePanelState::tryFrom($state['walkIn'] ?? '');
 
         return [
-            'panel' => $stage === null ? null : ['state' => $stage, 'name' => $stage === CodePanelState::Used ? self::PEOPLE[self::WALK_IN]['name'] : '', 'address' => $stage === CodePanelState::Open ? self::CODE : null],
+            'panel' => $stage === null ? null : ['state' => $stage, 'names' => $stage === CodePanelState::Used ? [self::PEOPLE[self::WALK_IN]['name']] : [], 'address' => $stage === CodePanelState::Open ? self::CODE : null],
             'paying' => $stage === CodePanelState::Paying ? 1 : 0,
         ];
     }

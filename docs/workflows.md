@@ -849,7 +849,7 @@ A private use of an area is W-54. The first slice of events builds steps 1 to 6,
 
 ### W-40 A member registers
 1. The member opens the event in the portal. The page shows the event's prices and says which of them they pay: the member's.
-2. Where the place the event is held in requires an agreement and they are not current in it, they are offered to sign it then, on its own page, which brings them back, or later (AGR-5, ACC-30). Where there is a fee they may apply a discount code and add a donation, and the panel shows the total with both before they pay. They confirm. A saved method is charged if there is a fee.
+2. Where the place the event is held in requires an agreement and they are not current in it, they are offered to sign it then, on its own page, which brings them back, or later (AGR-5, ACC-30). Where there is a fee they may apply a discount code and add a donation, and the panel shows the total with both before they pay. They confirm. A saved method is charged if there is a fee. A member on a family account ticks who is attending, themselves or not, and pays once for everyone ticked. Each adult signs their own agreements.
 3. They get a confirmation with a calendar entry. It carries no code: on the day the member shows their own badge, at check-in and at the class's doors and tools (W-45).
 
 On the reference frontend the event opens as a panel over the calendar. Registering, the wait for a charge, a card that was not charged, signing and canceling all stay in that panel, and the calendar under it is not loaded again (`design.md` section 5.4).
@@ -861,7 +861,7 @@ The event's page lists its course's documents and marks those the member still h
 An event asks the agreements of the place it is held in where its `agreementsAsked` is on (ACC-30).
 
 **Goes wrong:** registration has closed (an event may state when it closes, and without that it closes when the event starts); the code is refused (the panel says why under the field and the total stands); the price changed before the press (the panel is quoted again, with the code and the donation kept).
-**Needs:** EVT-2, EVT-3, EVT-5, EVT-12, PAY-17, PAY-18, AGR-5, ACC-30, CNT-7.
+**Needs:** EVT-2, EVT-3, EVT-5, EVT-12, PAY-17, PAY-18, AGR-5, ACC-30, CNT-7, AGE-6, PRM-15.
 
 ### W-41 A nonmember registers and pays
 1. The nonmember opens the event on the public calendar. Its page shows both prices, the member's and the nonmember's, and says which they would pay today. They choose Register.
@@ -906,18 +906,18 @@ Built.
 ### W-127 An event walk-in: an instructor lets a person in at the door
 **Who:** an instructor of the class, and a person who is not on its roster, member or not. **Starts when:** a person arrives whom the class would not take by itself: it is full, registration has closed, it has started, or they lack something it asks for. The instructor decides to let them in.
 1. On the teacher card the instructor presses Add a walk-in. A scan of the badge of a member who is not registered offers the same.
-2. The card shows an event walk-in code, with a few short lines beside it that say what to do. It is good for one seat and for ten minutes.
-3. The person scans the code with their own phone. A member signs in. A person who is not a member gives their name and email address.
+2. The card shows an event walk-in code, with a few short lines beside it that say what to do. It is good for one person and the people they register with them, and for ten minutes.
+3. The person scans the code with their own phone. A member signs in. A person who is not a member gives their name and email address. A member ticks the people on their family account and their children. A visitor types each child.
 4. They sign what the class asks, where they are not current in it, and they pay: a member with their saved payment method or another, anyone else as a visitor pays. Where the class costs them nothing, there is nothing to pay.
 5. Their name comes onto the roster, and the card no longer says that a person is paying.
 6. The instructor checks them in as anyone is: a tap on the name, or a scan of their badge or their pass (W-95).
 
 **Ends with:** a registration like any other, paid, and a person checked in. The instructor typed nothing and looked nobody up.
-**Goes wrong:** the person does not pay (the code runs out, they are not on the roster and cannot be checked in, and nothing is owed); the payment is refused (they try another method, as at any checkout); another person scans the code first (that person has the seat, the instructor sees whose name came onto the roster, and presses again for a second code); the person has no phone, or no way to pay online (they are not let in this way: an instructor takes no money); the person is under 18 and what a guardian must do is not done, or the person is suspended (refused, as any registration is); the person is blocked for no-shows (a code does not lift a block: signed in they are refused as at any registration, and not signed in the form refuses their address on the page as it does without a code, EVT-21); attendance is already handed in (no code is given).
+**Goes wrong:** the person does not pay (the code runs out, they are not on the roster and cannot be checked in, and nothing is owed); the payment is refused (they try another method, as at any checkout); another person scans the code first (that person has the code, the instructor sees whose names came onto the roster, and presses again for a second code); a guardian already on the roster brings a child (a code does not add to a registration: an admin registers the child); the person has no phone, or no way to pay online (they are not let in this way: an instructor takes no money); the person is under 18 and what a guardian must do is not done, or the person is suspended (refused, as any registration is); the person is blocked for no-shows (a code does not lift a block: signed in they are refused as at any registration, and not signed in the form refuses their address on the page as it does without a code, EVT-21); attendance is already handed in (no code is given).
 
 Built, on the server, on the teacher card and on the pages the code opens, the check of a block included (EVT-40, EVT-21).
 
-**Needs:** EVT-40, EVT-11, EVT-9, POR-12, EVT-3, EVT-4, EVT-12, AGR-6, AGE-8.
+**Needs:** EVT-40, EVT-11, EVT-9, POR-12, EVT-3, EVT-4, EVT-12, AGR-6, AGE-6, AGE-8.
 
 ### W-125 Signing up for two classes in order
 **Who:** a person who wants a class whose course requires a certification they do not hold yet. **Starts when:** they hold a seat in a class that grants it.

@@ -11,12 +11,18 @@ use App\ApiClient\RecurringItemState;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationState;
+use App\Http\Controllers\Public\Events\MemberSides;
+use App\Http\Controllers\Public\Events\TermsWords;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Support\Admin\FormFaults;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\PortalRefusals;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
@@ -32,6 +38,12 @@ use Psr\Clock\ClockInterface;
  * A registration is coming while it is not canceled and its event's first meeting has not started, or the
  * event has none yet: a registration names no later meeting, so a class of several meetings that is under
  * way is not shown. Every page of the registrations is read, oldest first, up to {@see self::MOST_PAGES}.
+ *
+ * A registration the signed-in person made for this person (`registeredBy`) offers Cancel while the server
+ * says it may be canceled (`mayCancel`) and it is not waiting for its payment (docs/design.md EVT-7,
+ * PRM-15): behind a box that says what is given back, from the event's terms, which its read gives
+ * (`readEvent`, once for each such event). Whether the cancel goes through is the server's
+ * ({@see CancelHouseholdRegistration}); where the event cannot be read, no Cancel is offered.
  */
 final readonly class ShowHouseholdPerson
 {
@@ -54,6 +66,8 @@ final readonly class ShowHouseholdPerson
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  ClockInterface  $clock  Now, against which a registration is coming.
      * @param  Factory  $views  Blade.
+     * @param  IdempotencyKeys  $keys  The key each cancel box carries.
+     * @param  Session  $session  What the last press left.
      */
     public function __construct(
         private ApiClient $api,
@@ -62,14 +76,17 @@ final readonly class ShowHouseholdPerson
         private RefusalsForPeople $refusals,
         private ClockInterface $clock,
         private Factory $views,
+        private IdempotencyKeys $keys,
+        private Session $session,
     ) {}
 
     /**
      * The page.
      *
+     * @param  Request  $request  The page's request, for the keys of the cancel boxes.
      * @param  string  $personId  The person's id, from the path.
      */
-    public function __invoke(string $personId): Response
+    public function __invoke(Request $request, string $personId): Response
     {
         $record = $this->person->record();
         if (! $record instanceof Person) {
@@ -84,6 +101,7 @@ final readonly class ShowHouseholdPerson
         }
         $holdings = $this->api->listPersonRecurringItems($personId, null, self::HOLDINGS_READ);
         $registrations = $this->coming($personId);
+        $cancels = is_array($registrations) ? $this->cancels($request, $registrations, $record->id, $personId === $record->id ? null : $shown->displayName) : [];
 
         return new Response($this->views->make('portal.household.person', [
             'shown' => $shown,
@@ -91,7 +109,42 @@ final readonly class ShowHouseholdPerson
             'holdingsRefused' => $holdings instanceof Refusal ? $this->refusals->forPerson($holdings, 'listPersonRecurringItems') : null,
             'registrations' => is_array($registrations) ? $registrations : [],
             'registrationsRefused' => $registrations instanceof ShownRefusal ? $registrations : null,
+            'cancels' => $cancels,
+            'faults' => FormFaults::fromSession($this->session),
         ])->render());
+    }
+
+    /**
+     * The Cancel each registration offers: one the signed-in person registered, that the server says may
+     * be canceled now and that is not waiting for its payment, with what canceling now gives back from its
+     * event's terms and the key its box carries. Each event is read once.
+     *
+     * @param  Request  $request  The page's request.
+     * @param  list<Registration>  $registrations  The registrations drawn.
+     * @param  string  $ownId  The signed-in person.
+     * @param  ?string  $whose  The name of the person whose page it is; null where it is the signed-in person's own.
+     * @return array<string, array{givenBack: string, key: string}> By the registration's id.
+     */
+    private function cancels(Request $request, array $registrations, string $ownId, ?string $whose): array
+    {
+        $now = \DateTimeImmutable::createFromInterface($this->clock->now());
+        $events = [];
+        $cancels = [];
+        foreach ($registrations as $registration) {
+            if (! $registration->mayCancel || $registration->state === RegistrationState::AwaitingPayment || ($registration->registeredBy->id ?? null) !== $ownId) {
+                continue;
+            }
+            $event = $events[$registration->eventId] ??= $this->api->readEvent($registration->eventId);
+            if ($event instanceof Refusal || $event->terms === null) {
+                continue;
+            }
+            $cancels[$registration->id] = [
+                'givenBack' => TermsWords::givenBack(TermsWords::forRegistration($event->terms, $registration->fullRefundUntil), $now, MemberSides::paid($event), $whose),
+                'key' => $this->keys->forForm($request, CancelHouseholdRegistration::form($registration->id)),
+            ];
+        }
+
+        return $cancels;
     }
 
     /**

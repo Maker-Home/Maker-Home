@@ -21,7 +21,7 @@ final readonly class EventPurchaseDetails
      * @param  bool  $attends  Whether the buyer takes a seat.
      * @param  ?\DateTimeImmutable  $dateOfBirth  The buyer's day of birth typed; null for none.
      * @param  list<TypedChild>  $typedChildren  The children typed.
-     * @param  list<string>  $childIds  The public ids of the children on record a buyer signed in named.
+     * @param  list<string>  $attendeeIds  The public ids of the children on record a buyer signed in named.
      * @param  array<int, EventPriceFor>  $priceFor  How each attendee's seat was priced, by attendee.
      * @param  array<int, Money>  $prices  Each attendee's seat's price, by attendee.
      * @param  list<int>  $lineAttendees  The attendee each line of the purchase is for, in the lines' order.
@@ -31,7 +31,7 @@ final readonly class EventPurchaseDetails
         public bool $attends,
         public ?\DateTimeImmutable $dateOfBirth,
         public array $typedChildren,
-        public array $childIds,
+        public array $attendeeIds,
         public array $priceFor,
         public array $prices,
         public array $lineAttendees,
@@ -59,7 +59,7 @@ final readonly class EventPurchaseDetails
             'attends' => $this->attends,
             'dateOfBirth' => $this->dateOfBirth?->format('Y-m-d'),
             'children' => array_map(static fn (TypedChild $child): array => ['name' => $child->name, 'dateOfBirth' => $child->dateOfBirth->format('Y-m-d')], $this->typedChildren),
-            'childIds' => $this->childIds,
+            'attendeeIds' => $this->attendeeIds,
             'seats' => array_map(fn (int $attendee): array => ['attendee' => $attendee, 'priceFor' => $this->priceFor[$attendee]->value, 'amount' => $this->prices[$attendee]->amount, 'currency' => $this->prices[$attendee]->currency], $this->seated()),
             'lineAttendees' => $this->lineAttendees,
             'guestCount' => $this->guestCount,
@@ -92,7 +92,7 @@ final readonly class EventPurchaseDetails
             ($kept['attends'] ?? null) === true,
             is_string($kept['dateOfBirth'] ?? null) ? self::day($kept['dateOfBirth']) : null,
             $children,
-            array_values(array_filter(is_array($kept['childIds'] ?? null) ? $kept['childIds'] : [], 'is_string')),
+            array_values(array_filter(is_array($kept['attendeeIds'] ?? null) ? $kept['attendeeIds'] : [], 'is_string')),
             $priceFor,
             $prices,
             array_values(array_filter(is_array($kept['lineAttendees'] ?? null) ? $kept['lineAttendees'] : [], 'is_int')),

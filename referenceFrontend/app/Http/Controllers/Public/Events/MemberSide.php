@@ -23,7 +23,8 @@ use App\Support\Portal\NoShowAppealWords;
  *
  * The side is in one of these states:
  *
- * - {@see REGISTER}: the person may register: who is coming where they are a guardian and the event takes a child, the saved card as
+ * - {@see REGISTER}: the person may register: who is attending where the server names other people they may register
+ *   (`yours.others`, EVT-3, EVT-12), the saved card as
  *   the chosen row and another card under it, or another card alone where none is saved, and one button whose words carry the amount ("Register and pay $160"), or "Register"
  *   where there is nothing to pay. Where the server names an agreement as still to sign, the side says so
  *   by its title and offers to sign it now, on its own page, or to register and sign it later; the button is the same.
@@ -151,6 +152,18 @@ final readonly class MemberSide
     /** The form's field that carries whom the price quote of {@see SHOWN_FIELD} was for: their ids, or nothing for the person alone. */
     public const string SHOWN_FOR_FIELD = 'shownFor';
 
+    /** What the side says under who may attend where it lists another adult and the event asks something to be signed. */
+    public const string ADULTS_SIGN = 'Each adult signs their own agreements. They get a link by email and can sign at check-in.';
+
+    /** What the side says to a person on a family account whose date of birth is not on record. */
+    public const string ADD_DATE_OF_BIRTH = 'Add your date of birth to your profile to register other people on your family account.';
+
+    /** What the side says under a child's name. */
+    public const string UNDER_18 = 'Under 18';
+
+    /** What the side says under a child's name whom the event takes only with a guardian. */
+    public const string WITH_GUARDIAN = 'Under 18. Comes with a guardian.';
+
     /** What the side says where the server did not say what the event is to the person. */
     public const string UNKNOWN_WORDS = 'Whether you can register cannot be told just now. Try again in a minute.';
 
@@ -161,9 +174,11 @@ final readonly class MemberSide
      * @param  ?string  $method  The saved card, as its row says it ("Visa ending 4242"); null where none is drawn.
      * @param  list<array{documentId: string, title: string, href: string}>  $toSign  Each agreement the server names as still to sign, in its order: its document, its title, the page that signs it, which comes back to this panel; empty where nothing is offered.
      * @param  ?string  $button  What the button says; null where there is no button.
-     * @param  list<array{id: string, name: string, own: bool}>  $who  Who may come, where the person is a
-     *                                                                 guardian: themselves first, then
-     *                                                                 each child; empty for themselves alone.
+     * @param  list<array{id: string, name: string, own: bool, disabled: bool, words: ?string}>  $who  Who
+     *                                                                                                 may attend, where the server names other people the person may register: themselves first,
+     *                                                                                                 then each other person in the server's order, adults first; each drawn disabled where the
+     *                                                                                                 server says they cannot be registered now, with its words, or a child's "Under 18"; empty
+     *                                                                                                 for themselves alone.
      * @param  string  $closing  The closing line, from the event's terms.
      * @param  ?string  $givenBack  What canceling now gives back, said before the press; null where no
      *                              cancel is offered.
@@ -199,7 +214,7 @@ final readonly class MemberSide
      * @param  ?string  $appealStatus  The appeal on file, in words ("Appeal sent"); null where none is.
      * @param  ?string  $shown  For a person registering without a code, the amount the price quote gave for the
      *                          card, as the form carries it back ({@see AmountShown}); null otherwise.
-     * @param  string  $shownFor  Whom that amount is for: the ids of the person and the children ticked,
+     * @param  string  $shownFor  Whom that amount is for: the ids of the people ticked,
      *                            or nothing for the person alone, as the form carries it back
      *                            ({@see SHOWN_FOR_FIELD}).
      * @param  ?DiscountCodePart  $code  The discount code, where the side registers with something to pay
@@ -218,6 +233,12 @@ final readonly class MemberSide
      *                                     answers it, which "Leave the waiting list" sends back; null for none.
      * @param  ?string  $registrationTag  The version tag of their registration, as `yours` gives it with the
      *                                    registration, which Cancel sends back; null where they hold none.
+     * @param  bool  $adultsSign  Whether the side says under who may attend that each adult signs their own
+     *                            agreements ({@see ADULTS_SIGN}): the list holds another adult and the
+     *                            event asks something to be signed.
+     * @param  bool  $askDateOfBirth  Whether the side asks the person to add their date of birth to their
+     *                                profile ({@see ADD_DATE_OF_BIRTH}): they are on a family account, their
+     *                                record has none, and the server names nobody else they may register.
      */
     public function __construct(
         public string $state,
@@ -256,6 +277,8 @@ final readonly class MemberSide
         public PaymentChoice $payChoice = new PaymentChoice([]),
         public ?string $waitlistEntryTag = null,
         public ?string $registrationTag = null,
+        public bool $adultsSign = false,
+        public bool $askDateOfBirth = false,
     ) {}
 
     /**

@@ -22,7 +22,7 @@ use Illuminate\Validation\Validator;
 /**
  * The input of buying seats at an event (docs/design.md EVT-4, AGE-6, R419, R524). A caller nobody signed
  * in types who they are: a name, an email, and a date of birth where the event asks it, with each child they register along with themselves. A caller signed in types none of it,
- * since it is on record, and names their children on record by id. Which of these the event asks, and
+ * since it is on record, and names the other people on record they register by id. Which of these the event asks, and
  * whether the caller may send them, is the operation's to answer.
  */
 #[Describes('The buyer\'s name, as they would have it on record. Sent by a caller nobody signed in, and refused from one signed in.', field: 'name')]
@@ -31,7 +31,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Whether the buyer takes a seat themselves. A parent who only registers a child sends false.', field: 'attends')]
 #[InputDefault('attends', true)]
 #[Describes('Children a caller nobody signed in registers along with themselves, each a name and a day of birth under 18 years ago, each taking a seat. Refused from a caller signed in.', field: 'children', checkedBeyondRules: true)]
-#[Describes('Children on record a signed-in caller is the guardian of, registered along with them, each taking a seat. Refused from a caller nobody signed in.', field: 'childIds')]
+#[Describes('Other people on record a signed-in caller may register, the people of their household and the children they are guardian of, registered along with them, each taking a seat at their own price, at most 8, each once. Refused from a caller nobody signed in.', field: 'attendeeIds')]
 #[Example(['name' => 'Example Person', 'email' => 'person@example.org', 'attends' => true])]
 #[Describes('How many guests the buyer brings, 0 to 8, where the event takes them: each takes a seat, and none is named. A buyer who does not attend brings none. Left out for none.', field: 'guestCount')]
 #[NamedInput('replacementFor', 'replacementForInput')]
@@ -44,8 +44,8 @@ use Illuminate\Validation\Validator;
 #[Describes('The code\'s secret.', field: 'walkInCode.secret')]
 final class StartEventPurchaseRequest extends ApiRequest
 {
-    /** The most children one purchase registers. */
-    public const int MOST_CHILDREN = 8;
+    /** The most other people on record, or children typed, one purchase registers along with the buyer. */
+    public const int MOST_ATTENDEES = 8;
 
     /**
      * The fields.
@@ -60,12 +60,12 @@ final class StartEventPurchaseRequest extends ApiRequest
             'email' => ['sometimes', 'string', 'email', 'max:254'],
             'dateOfBirth' => ['sometimes', 'string', PlanFields::DAY_FORMAT],
             'attends' => ['sometimes', 'boolean:strict'],
-            'children' => ['sometimes', 'list', 'max:'.self::MOST_CHILDREN],
+            'children' => ['sometimes', 'list', 'max:'.self::MOST_ATTENDEES],
             'children.*' => ['array:name,dateOfBirth'],
             'children.*.name' => ['required', 'string', 'min:1', 'max:200'],
             'children.*.dateOfBirth' => ['required', 'string', PlanFields::DAY_FORMAT],
-            'childIds' => ['sometimes', 'list', 'max:'.self::MOST_CHILDREN],
-            'childIds.*' => ['string', PlanFields::ID_PATTERN, 'distinct'],
+            'attendeeIds' => ['sometimes', 'list', 'max:'.self::MOST_ATTENDEES],
+            'attendeeIds.*' => ['string', PlanFields::ID_PATTERN, 'distinct'],
             'guestCount' => ['sometimes', 'integer:strict', 'min:0', 'max:'.GuestRule::MOST],
             'replacementFor' => ['sometimes', 'array', 'min:1'],
             'replacementFor.purchaseId' => ['required_with:replacementFor', 'string', StartCheckoutRequest::ID_PATTERN],
@@ -165,13 +165,13 @@ final class StartEventPurchaseRequest extends ApiRequest
     }
 
     /**
-     * The public ids of the children on record, in the order sent.
+     * The public ids of the other people on record, in the order sent.
      *
      * @return list<string>
      */
-    public function childIds(): array
+    public function attendeeIds(): array
     {
-        $ids = $this->validated('childIds');
+        $ids = $this->validated('attendeeIds');
 
         return is_array($ids) ? array_values(array_map(static fn (mixed $id): string => is_string($id) ? $id : '', $ids)) : [];
     }

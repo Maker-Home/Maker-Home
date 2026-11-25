@@ -49,8 +49,9 @@ use App\Support\Registrations\RegistrationAsk;
  * any invoice. It is refused without an `Idempotency-Key` (API-4).
  *
  * A person let in at the door sends the event walk-in code the instructor's card showed (EVT-40), and
- * registers themselves alone with it: it lifts registration that has closed, an event that has started, a
- * full event, a certification the course requires and an event for members, and nothing else. A code that
+ * registers themselves and the people they name with it, and no guest: it lifts, for each of them,
+ * registration that has closed, an event that has started, a full event, a certification the course
+ * requires and an event for members, and nothing else. A code that
  * is wrong, of another event or no longer open is refused as one, and a wrong one is written as a refused
  * credential against the caller's address. The registration is confirmed as any is, once paid. A call
  * with a code carries the amount the person was shown, `expectedTotal`, and a saved method is charged
@@ -78,7 +79,7 @@ final readonly class RegisterForEvent
 {
     /**
      * @param  EventBook  $events  The event.
-     * @param  PersonRecords  $people  The caller and the children.
+     * @param  PersonRecords  $people  The caller and the other people named.
      * @param  PermissionAnswer  $permissions  Whether the caller may register each child.
      * @param  Registrations  $registrations  Registers them.
      * @param  RegistrationAnswers  $answers  The answer.
@@ -102,17 +103,17 @@ final readonly class RegisterForEvent
     /**
      * Register.
      *
-     * @param  RegisterForEventRequest  $request  The event and the children.
+     * @param  RegisterForEventRequest  $request  The event and the other people named.
      * @param  Person  $personId  The person registered.
      * @return RegistrationsMade|Refusal A refusal: `unknownReference` naming `eventId` for an event that is not
-     *                                   published, or `childIds` for a child the caller may not register;
+     *                                   published, or `attendeeIds` for a child the caller may not register;
      *                                   `registrationNotHere`, `eventCanceled`, `eventEnded`,
      *                                   `registrationClosed`, `audienceExcludes`, `ageLineExcludes`,
      *                                   `guardianNeeded`, `certificationRequired`,
      *                                   `alreadyRegistered` and `eventFull`, each in its own words;
      *                                   `walkInCodeRefused` for an event walk-in code that does not let
-     *                                   the person in, and `malformed` for one sent with a child or a
-     *                                   guest, or without `expectedTotal`, and for a call without it
+     *                                   the person in, and `malformed` for one sent with a guest, or
+     *                                   without `expectedTotal`, and for a call without it
      *                                   that has anything to pay; `priceChanged` where what would be charged is not
      *                                   `expectedTotal`; what
      *                                   the price quote, the ledger and the charger refuse, `noSavedMethod`
@@ -132,13 +133,13 @@ final readonly class RegisterForEvent
         if ($event === null || in_array($event->state(), [EventState::Draft, EventState::Private], true)) {
             return new Refusal(RefusalCode::UnknownReference, 'That event is not on the calendar.', 'eventId names no published event.', ['eventId' => 'No such event.']);
         }
-        $children = [];
-        foreach ($request->childIds() as $place => $childId) {
-            $child = $this->people->find($childId);
-            if ($child === null || $child->id === $personId->id || $this->permissions->forRecord($caller, Permission::EventsEventRegistrationMineCreate, $child) !== true) {
-                return new Refusal(RefusalCode::UnknownReference, 'That child is not one you can register.', 'A child names a person the caller is not the guardian of.', ["childIds.{$place}" => 'Not a child you can register.']);
+        $attendees = [];
+        foreach ($request->attendeeIds() as $place => $attendeeId) {
+            $attendee = $this->people->find($attendeeId);
+            if ($attendee === null || $attendee->id === $personId->id || $this->permissions->forRecord($caller, Permission::EventsEventRegistrationMineCreate, $attendee) !== true) {
+                return new Refusal(RefusalCode::UnknownReference, RegistrationAsk::ATTENDEE_NOT_YOURS, 'An id of attendeeIds names nobody the caller may register: no person, the path\'s person, or a person the permission function gives the caller no relationship to that registers.', ["attendeeIds.{$place}" => RegistrationAsk::ATTENDEE_NOT_YOURS]);
             }
-            $children[] = $child;
+            $attendees[] = $attendee;
         }
         $sent = $request->walkInCode();
         $expected = $request->expectedTotal();
@@ -160,7 +161,7 @@ final readonly class RegisterForEvent
 
             return DiscountRedemptions::refused();
         }
-        $made = $this->registrations->register(new RegistrationAsk($event, $personId, $children, $by, guestCount: $request->guestCount(), walkInCode: $code, expectedTotal: $expected, discountCode: $discountCode, donationPriceId: $request->donationPriceId(), donationAmount: $request->donationAmount(), shownTotalRequired: true));
+        $made = $this->registrations->register(new RegistrationAsk($event, $personId, $attendees, $by, guestCount: $request->guestCount(), walkInCode: $code, expectedTotal: $expected, discountCode: $discountCode, donationPriceId: $request->donationPriceId(), donationAmount: $request->donationAmount(), shownTotalRequired: true));
         if ($made instanceof Refusal) {
             return $made;
         }

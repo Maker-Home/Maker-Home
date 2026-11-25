@@ -136,7 +136,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->assertStringContainsString('<noscript>Turn on scripts to show the code.</noscript>', $html);
         $this->assertStringContainsString('<span data-mh-walk-in-failed data-testid="walkInCodeFailed" hidden>The code could not be drawn. Reload the page.</span>', $html);
         $this->assertStringContainsString('<li>They scan this code with their phone.</li>', $html);
-        $this->assertStringContainsString('<li>One seat. The code lasts 10 minutes.</li>', $html);
+        $this->assertStringContainsString('<li>One person, and the people they register with them. The code lasts 10 minutes.</li>', $html);
         $this->assertStringContainsString('<button type="submit" form="walkInNewCode" class="btn btn-outline-primary" data-testid="codePanelNewCode">New code</button>', $html);
         $this->assertStringContainsString('<button type="submit" form="walkInClose" class="btn btn-outline-secondary" data-testid="codePanelClose">Close</button>', $html);
         $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/walkInCode" id="walkInClose" data-mh-target="'.ShowTeachingCard::SCAN.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="_method" value="DELETE">#', $html);
@@ -215,12 +215,25 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->signInTeaching();
         $this->scriptClass();
         $this->makeCode('first', self::SECRET);
-        $this->scriptCodes([$this->code('first', 'used', ['registration' => ['id' => A::id('walkReg'), 'etag' => '"rfe3b12768ec9c2ee9a48453d31f28e2d"', 'person' => ['id' => A::id('walkPerson'), 'etag' => '"r59913f547d49ce717b95cce05f64d8e1"', 'name' => 'Wanda Walker']]])]);
+        $this->scriptCodes([$this->code('first', 'used', ['registrations' => [self::registered('walkReg', 'walkPerson', 'Wanda Walker')]])]);
 
         $html = (string) $this->get(self::card())->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#<span class="mh-code__word visually-hidden">Used:</span>\s*Wanda Walker is on the roster\. Check them in\.</p>#', $html);
         $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s*>#', $html, 'The codes no longer read themselves again.');
         $this->assertStringNotContainsString('data-testid="codePanel"', (string) $this->get(self::card())->assertOk()->getContent(), 'Said once.');
+    }
+
+    public function test_a_code_used_by_a_guardian_and_their_children_names_them(): void
+    {
+        $this->signInTeaching();
+        $this->scriptClass();
+        $this->makeCode('first', self::SECRET);
+        $this->scriptCodes([$this->code('first', 'used', ['registrations' => [self::registered('walkReg', 'walkPerson', 'Wanda Walker'), self::registered('walkChild', 'walkChildP', 'Willa Walker')]])]);
+        $this->assertMatchesRegularExpression('#<span class="mh-code__word visually-hidden">Used:</span>\s*Wanda Walker and Willa Walker are on the roster\. Check them in\.</p>#', (string) $this->get(self::card())->assertOk()->getContent());
+
+        $this->makeCode('second', self::SECRET);
+        $this->scriptCodes([$this->code('second', 'used', ['registrations' => [self::registered('walkReg', 'walkPerson', 'Wanda Walker'), self::registered('walkChild', 'walkChildP', 'Willa Walker'), self::registered('walkChild2', 'walkChildQ', 'Wes Walker')]])]);
+        $this->assertMatchesRegularExpression('#<span class="mh-code__word visually-hidden">Used:</span>\s*Wanda Walker and 2 more are on the roster\. Check them in\.</p>#', (string) $this->get(self::card())->assertOk()->getContent());
     }
 
     public function test_a_code_that_ran_out_says_so(): void
@@ -415,6 +428,19 @@ final class TeachingWalkInTest extends PortalTestCase
             'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [],
         ]]));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([]));
+    }
+
+    /**
+     * A registration made with a code, as the list of an event's codes names it.
+     *
+     * @param  string  $word  The registration's id word.
+     * @param  string  $personWord  The person's id word.
+     * @param  string  $name  The person's name.
+     * @return array<string, mixed>
+     */
+    private static function registered(string $word, string $personWord, string $name): array
+    {
+        return ['id' => A::id($word), 'etag' => '"r00000000000000000000000000000000"', 'person' => ['id' => A::id($personWord), 'etag' => '"r00000000000000000000000000000000"', 'name' => $name]];
     }
 
     /**

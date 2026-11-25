@@ -7,6 +7,7 @@ namespace App\Http\Resources\Calendar;
 use App\Http\Resources\Registrations\Registration;
 use App\Http\Resources\Registrations\WaitlistEntry;
 use App\Support\Contract\Derived;
+use App\Support\Contract\MayBeLeftOut;
 
 /**
  * What an event is to the signed-in caller (docs/design.md EVT-3, EVT-12, POR-8), as the registrations
@@ -18,7 +19,8 @@ use App\Support\Contract\Derived;
  * event asks that they have still to sign; and whether a payment for seats they bought there is going through;
  * and whether they may take its attendance, as an instructor of it or an admin, as the permission function
  * answers it; and whether a move or a cancel they asked for as an instructor of it would be made at once,
- * nobody being signed up (EVT-11); and whether they may send the people registered a message now, and set its links (EVT-11).
+ * nobody being signed up (EVT-11); and whether they may send the people registered a message now, and set its links (EVT-11). Read by its id, it also
+ * names the other people the caller may register, adults first, each with whether they may be registered now.
  */
 final readonly class CalendarYours
 {
@@ -33,6 +35,7 @@ final readonly class CalendarYours
      * @param  bool  $maySubmitAttendance  Whether they may submit its attendance now (`submitEventAttendance`), as they may take it: as one of its instructors, with their roles' powers live and a token that carries their roles, or by a role that submits every event's.
      * @param  bool  $mayMoveOrCancel  Whether any move or a cancel of it that they asked for now would be made at once: they may ask for one, as one of its instructors, nobody is signed up for it and no meeting of it has started. False where somebody is signed up, so any request would wait for an admin; where a meeting has started, so a cancel, or a move of its area or of a meeting that has started, would wait for an admin, while a move of the meetings still to come alone is made at once; and where they may make none.
      * @param  bool  $mayMessage  Whether they may send the people registered for it a message now, as the permission function answers it for this event: as one of its instructors while their reach over the class lasts, with their roles' powers live and a token that carries their roles, or by a role that messages every event's; false for a canceled event. Worked out at the moment of the answer.
+     * @param  ?list<CalendarOther>  $others  The other people the caller may register, the people of their household and the children they are guardian of, adults first and then by name, at most 25, each with whether registering them now would pass every check asked of them alone, and what is missing; empty for a caller who may register nobody else. Given by the read of the event alone, and left out of a list's rows.
      * @param  bool  $maySetLinks  Whether they may set its links now, as the permission function answers it for this event and as setting them asks it: as one of its instructors while their reach over the class lasts, with their roles' powers live and a token that carries their roles, or by a role that sets every event's; false for a canceled event. Worked out at the moment of the answer.
      */
     public function __construct(
@@ -47,5 +50,6 @@ final readonly class CalendarYours
         public bool $mayMoveOrCancel,
         #[Derived] public bool $mayMessage = false,
         #[Derived] public bool $maySetLinks = false,
+        #[MayBeLeftOut] public ?array $others = null,
     ) {}
 }

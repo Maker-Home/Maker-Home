@@ -177,14 +177,14 @@ final class RegisterWithCodeAndDonationTest extends EventWalkInsTestCase
         $guardian = $this->household('neverWorks');
         $code = $this->pricing->shareCode(usesAllowed: 1);
 
-        $made = $this->registerWith($guardian['guardian'], $event, null, ['childIds' => [$guardian['minor']->public_id], 'code' => $code->code])->assertStatus(201)
+        $made = $this->registerWith($guardian['guardian'], $event, null, ['attendeeIds' => [$guardian['minor']->public_id], 'code' => $code->code])->assertStatus(201)
             ->assertJsonPath('charge.amount.amount', 3000);
         $this->work();
 
         $this->assertNotNull($this->stored(Registration::class)->where('public_id', $made->json('registrations.0.id'))->sole()->confirmed_at, 'The guardian\'s free seat stands.');
         $this->assertNotNull($this->stored(Registration::class)->where('public_id', $made->json('registrations.1.id'))->sole()->canceled_at, 'The child\'s unpaid seat is canceled.');
         $other = $this->household('succeeded');
-        $this->registerWith($other['guardian'], $event, null, ['childIds' => [$other['minor']->public_id], 'code' => $code->code])->assertStatus(201)
+        $this->registerWith($other['guardian'], $event, null, ['attendeeIds' => [$other['minor']->public_id], 'code' => $code->code])->assertStatus(201)
             ->assertJsonPath('charge.amount.amount', 3000);
     }
 
@@ -195,7 +195,7 @@ final class RegisterWithCodeAndDonationTest extends EventWalkInsTestCase
         $code = $this->pricing->shareCode(shareOffMillionths: 1_000_000, usesAllowed: 1);
         $gift = $this->items->donation(once: null, monthly: null);
 
-        $made = $this->registerWith($guardian['guardian'], $event, null, ['childIds' => [$guardian['minor']->public_id], 'code' => $code->code, 'donation' => $this->donation($gift, 1000)])->assertStatus(201)
+        $made = $this->registerWith($guardian['guardian'], $event, null, ['attendeeIds' => [$guardian['minor']->public_id], 'code' => $code->code, 'donation' => $this->donation($gift, 1000)])->assertStatus(201)
             ->assertJsonPath('charge.amount.amount', 1000)->assertJsonPath('registrations.0.state', 'confirmed')->assertJsonPath('registrations.1.state', 'confirmed');
         $this->work();
 

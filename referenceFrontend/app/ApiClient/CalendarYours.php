@@ -25,6 +25,7 @@ final readonly class CalendarYours
      * @param  bool  $mayMoveOrCancel  Whether any move or a cancel of it that they asked for now would be made at once: they may ask for one, as one of its instructors, nobody is signed up for it and no meeting of it has started. False where somebody is signed up, so any request would wait for an admin; where a meeting has started, so a cancel, or a move of its area or of a meeting that has started, would wait for an admin, while a move of the meetings still to come alone is made at once; and where they may make none.
      * @param  bool  $mayMessage  Whether they may send the people registered for it a message now, as the permission function answers it for this event: as one of its instructors while their reach over the class lasts, with their roles' powers live and a token that carries their roles, or by a role that messages every event's; false for a canceled event. Worked out at the moment of the answer.
      * @param  bool  $maySetLinks  Whether they may set its links now, as the permission function answers it for this event and as setting them asks it: as one of its instructors while their reach over the class lasts, with their roles' powers live and a token that carries their roles, or by a role that sets every event's; false for a canceled event. Worked out at the moment of the answer.
+     * @param  list<CalendarOther>|null  $others  The other people the caller may register, the people of their household and the children they are guardian of, adults first and then by name, at most 25, each with whether registering them now would pass every check asked of them alone, and what is missing; empty for a caller who may register nobody else. Given by the read of the event alone, and left out of a list's rows.
      */
     public function __construct(
         public ?Registration $registration,
@@ -38,6 +39,7 @@ final readonly class CalendarYours
         public bool $mayMoveOrCancel,
         public bool $mayMessage,
         public bool $maySetLinks,
+        public ?array $others,
     ) {}
 
     /**
@@ -61,6 +63,7 @@ final readonly class CalendarYours
             mayMoveOrCancel: Decode::asBool(Decode::field($data, 'mayMoveOrCancel')),
             mayMessage: Decode::asBool(Decode::field($data, 'mayMessage')),
             maySetLinks: Decode::asBool(Decode::field($data, 'maySetLinks')),
+            others: ($data['others'] ?? null) === null ? null : array_map(static fn (mixed $item): CalendarOther => CalendarOther::fromArray(Decode::asObject($item)), Decode::asList($data['others'] ?? null)),
         );
     }
 
@@ -83,6 +86,7 @@ final readonly class CalendarYours
         $fields['mayMoveOrCancel'] = $this->mayMoveOrCancel;
         $fields['mayMessage'] = $this->mayMessage;
         $fields['maySetLinks'] = $this->maySetLinks;
+        $fields['others'] = $this->others === null ? null : array_map(static fn (CalendarOther $item): array => $item->toArray(), $this->others);
 
         return $fields;
     }

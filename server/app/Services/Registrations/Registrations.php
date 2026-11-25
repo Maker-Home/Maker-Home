@@ -89,10 +89,11 @@ use Psr\Log\LoggerInterface;
  * except a refused refund of the event's own cancel, which undoes the refund alone and leaves the money
  * for the treasurer (EVT-8).
  *
- * A person let in at the door registers with an event walk-in code (EVT-40), for themselves alone: under
- * the event's lock, once their own open purchases there are let go, the code must still be open, and the
- * checks are asked with what it lifts. The registration names its code, and is confirmed as any is: at
- * once where nothing is paid, otherwise when its charge is paid. A charge that fails cancels it as any,
+ * A person let in at the door registers with an event walk-in code (EVT-40), for themselves and the
+ * people they register with them, as any registration seats them, and never with a guest: under the
+ * event's lock, once their own open purchases there are let go, the code must still be open, and the
+ * checks are asked of each person with what it lifts. Each registration names its code, and is confirmed
+ * as any is: at once where nothing is paid, otherwise when its charge is paid. A charge that fails cancels it as any,
  * and the code is open again for what is left of its time.
  *
  * A person's own registration may carry a discount code and a donation (PAY-17, PAY-18). The code is sent
@@ -199,8 +200,7 @@ final readonly class Registrations
      * pay, and charges nobody.
      *
      * @param  RegistrationAsk  $ask  The call.
-     * @return RegistrationsMade|Refusal A refusal: `malformed` for more than one seat with an event walk-in
-     *                                   code; what {@see RegistrationChecks::firstRefusal()} refuses, in
+     * @return RegistrationsMade|Refusal A refusal: `malformed` for a guest with an event walk-in code; what {@see RegistrationChecks::firstRefusal()} refuses, in
      *                                   its order, after `paymentUnderWay` while a charge for an
      *                                   open purchase of seats for one of the people is not settled and
      *                                   `walkInCodeRefused` for a code that no longer lets them in;
@@ -667,8 +667,8 @@ final readonly class Registrations
             throw new RegistrationRefused(StandardRefusals::malformed(['guestCount' => 'One registration seats at most '.GuestRule::MOST_SEATS_A_CALL.', people and guests together.'], 'The people and the guests of one call are more than one call seats.'));
         }
         $code = $ask->walkInCode;
-        if ($code !== null && $ask->seats() > 1) {
-            throw new RegistrationRefused(StandardRefusals::malformed($ask->children !== [] ? ['childIds' => 'An event walk-in code seats one person, so no child is registered with it.'] : ['guestCount' => 'An event walk-in code seats one person, so no guest comes with it.'], 'An event walk-in code seats the person the path names alone.'));
+        if ($code !== null && $ask->guestCount > 0) {
+            throw new RegistrationRefused(StandardRefusals::malformed(['guestCount' => EventPurchases::WALK_IN_NO_GUEST], 'A guest is asked with an event walk-in code.'));
         }
         // The place read is the one under which the seat's taker waits: the registrar's own where a person
         // or their guardian registers, since they joined it, and the person's where an admin or a key

@@ -21,7 +21,7 @@
     then the kit's code panel (<x-code-panel>, #walkInCodePanel) of the newest code, open with the address the code opens held
     for public/assets/portal/walkIn.js to draw as a QR code, or "Turn on scripts to show the code." with
     script off, and, hidden, "The code could not be drawn. Reload the page.", which the script shows where
-    the encoder cannot load; paying; used; or ended; and the line that counts people paying. Under it,
+    the encoder cannot load; paying; used, naming everyone on the roster by it (TeachingWalkIns::usedWords()); or ended; and the line that counts people paying. Under it,
     while the class is not canceled and its attendance not submitted ($signing), the code panel of the
     code to sign (#signingPanel), with its own lines, open, signed or ended, drawn as the walk-in's is,
     saying the title of the document it asks, and, once
@@ -250,7 +250,7 @@
                             <button type="submit" form="{{ ShowTeachingCard::WALK_IN_FORM }}" class="btn mh-btn--soft w-100" data-testid="addWalkIn">Add a walk-in</button>
                         @endif
                         @if ($walkIn['panel'] !== null)
-                            <x-code-panel :state="$walkIn['panel']['state']" :name="$walkIn['panel']['name']" :new-code-form="ShowTeachingCard::WALK_IN_FORM"
+                            <x-code-panel :state="$walkIn['panel']['state']" :used="TeachingWalkIns::usedWords($walkIn['panel']['names'])" :new-code-form="ShowTeachingCard::WALK_IN_FORM"
                                           close-form="walkInClose" :let-in-form="ShowTeachingCard::WALK_IN_FORM" data-mh-tour-target="walkInCode"
                                           id="walkInCodePanel" :data-mh-reveal="$walkIn['panel']['state'] === CodePanelState::Open">
                                 @if ($walkIn['panel']['address'] !== null)

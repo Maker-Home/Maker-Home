@@ -43,7 +43,7 @@ use Illuminate\Http\Request;
  *
  * Where this browser keeps an event walk-in code for the event ({@see WalkInCodes}), the call carries it,
  * a purchase opened with it marks it as one time no longer drops ({@see WalkInCodes::pressed()}),
- * and the buyer comes alone, with no child and no guest (docs/design.md EVT-40). The server's refusal of
+ * and the buyer brings the children they add and no guest (docs/design.md EVT-40). The server's refusal of
  * the code forgets it, and the page is then drawn as it is for anybody.
  *
  * The plugin chosen to pay through is checked against those offered now before the seats are held
@@ -114,8 +114,8 @@ final readonly class StartEventPurchase
         }
         $walkIn = $this->walkIns->find($eventId);
         $request->merge(['children' => self::filledRows($request)]);
-        $children = $rows > 0 && $walkIn === null ? self::children($request) : [];
-        $attends = $rows === 0 || $walkIn !== null || FormInput::ticked($request, self::ATTENDS_FIELD);
+        $children = $rows > 0 ? self::children($request) : [];
+        $attends = $rows === 0 || FormInput::ticked($request, self::ATTENDS_FIELD);
         if ($children === [] && ! $attends) {
             return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NO_CHILD, 'No child was named.', ['children.0.name' => self::NO_CHILD], null, null, null, null, null, null, null, null, null, null, null, null)), 'startEventPurchase', NonmemberSide::START_FORM, $backTo);
         }

@@ -11,6 +11,7 @@ use App\Contracts\EventGround\RegistrationFacts;
 use App\Contracts\EventGround\RosterCounts;
 use App\Contracts\People\PersonPhotoFiles;
 use App\Contracts\Permissions\TaughtRecords;
+use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventAskType;
 use App\Enums\Events\EventAudience;
@@ -28,6 +29,7 @@ use App\Http\Resources\Calendar\CalendarMeeting;
 use App\Http\Resources\Calendar\CalendarMissing;
 use App\Http\Resources\Calendar\CalendarMove;
 use App\Http\Resources\Calendar\CalendarNamed;
+use App\Http\Resources\Calendar\CalendarOther;
 use App\Http\Resources\Calendar\CalendarPlace;
 use App\Http\Resources\Calendar\CalendarPrices;
 use App\Http\Resources\Calendar\CalendarTerms;
@@ -61,6 +63,7 @@ use App\Support\Api\Caller;
 use App\Support\EventGround\AreaFacts;
 use App\Support\EventGround\EventAccess;
 use App\Support\EventGround\RegistrationFact;
+use App\Support\EventGround\RegistrationOther;
 use App\Support\EventGround\RosterCount;
 use App\Support\Events\AgeWords;
 use App\Support\Events\CalendarViewer;
@@ -111,6 +114,7 @@ final readonly class EventAnswers
      * @param  EventRanges  $ranges  What a cancel or a move of each event would change, for an admin's read.
      * @param  EventLinks  $links  The links each event lists of its own, and who is given them.
      * @param  EventAgreements  $agreements  What each event asks to be signed.
+     * @param  VisibleClassesOfMany  $visible  What the caller sees of the names of the other people they may register, read for them all at once.
      */
     public function __construct(
         private EventBook $book,
@@ -141,6 +145,7 @@ final readonly class EventAnswers
         private EventRanges $ranges,
         private EventLinks $links,
         private EventAgreements $agreements,
+        private VisibleClassesOfMany $visible,
     ) {}
 
     /**
@@ -157,9 +162,10 @@ final readonly class EventAnswers
      * @param  bool  $submitted  Whether the caller has just submitted the events' attendance, and so is told when, even where their right over the class ended with it.
      * @param  bool  $audienceLifted  Whether an event walk-in code lifts the audience for this read (EVT-40), so an event for members is answered whole to a caller outside it, at the price they would pay, and with no picture, whose bytes such a reader is not given.
      * @param  bool  $everyEvent  Whether the caller reads every event ({@see EventAudiences::readsEveryEvent()}), and so is answered each event whole, whatever its audience, with the facts that manage it (ADM-1, EVT-26): where each is posted where it was read by its id.
+     * @param  bool  $withOthers  Whether what each event answered whole is to the caller also names the other people they may register (EVT-3): for the read of one event alone.
      * @return list<CalendarEvent> In the order given.
      */
-    public function calendar(array $events, CalendarViewer $viewer, ?Person $caller = null, bool $byId = false, ?Caller $asking = null, bool $submitted = false, bool $audienceLifted = false, bool $everyEvent = false): array
+    public function calendar(array $events, CalendarViewer $viewer, ?Person $caller = null, bool $byId = false, ?Caller $asking = null, bool $submitted = false, bool $audienceLifted = false, bool $everyEvent = false, bool $withOthers = false): array
     {
         $outside = $audienceLifted || $everyEvent ? null : $viewer->excluded;
         $audiences = [];
@@ -174,7 +180,7 @@ final readonly class EventAnswers
         $rights = $asking === null || $shown === [] ? [[], [], [], [], [], [], []] : $this->rosterRights($asking, $shown, $caller !== null);
         $managed = $everyEvent ? $this->managedFacts($shown, $rules, $rights, rows: ! $byId) : [];
         // A walk-in code's answer carries no picture: its reader is not given the bytes (EVT-40, EVT-38).
-        foreach ($this->whole($shown, $viewer, $caller, rules: $everyEvent ? $rules : null, rights: $rights, submitted: $submitted ? array_map(static fn (Event $event): int => $event->id, $shown) : [], withPictures: ! $audienceLifted, presentedTo: $asking ?? Caller::nobody(), managed: $managed, everyEvent: $everyEvent) as $index => $answer) {
+        foreach ($this->whole($shown, $viewer, $caller, rules: $everyEvent ? $rules : null, rights: $rights, submitted: $submitted ? array_map(static fn (Event $event): int => $event->id, $shown) : [], withPictures: ! $audienceLifted, presentedTo: $asking ?? Caller::nobody(), managed: $managed, everyEvent: $everyEvent, withOthers: $withOthers && $caller !== null) as $index => $answer) {
             $whole[$shown[$index]->id] = $answer;
         }
         if ($outside === null) {
@@ -298,7 +304,7 @@ final readonly class EventAnswers
      * @param  ?bool  $everyEvent  Whether the caller reads every event, where it was asked already; null to ask it where the links need it.
      * @return list<CalendarEvent> In the order given.
      */
-    private function whole(array $events, CalendarViewer $viewer, ?Person $caller, ?array $rules = null, array $rights = [[], [], [], [], [], [], []], array $submitted = [], bool $withPictures = true, ?Caller $presentedTo = null, array $managed = [], ?bool $everyEvent = null): array
+    private function whole(array $events, CalendarViewer $viewer, ?Person $caller, ?array $rules = null, array $rights = [[], [], [], [], [], [], []], array $submitted = [], bool $withPictures = true, ?Caller $presentedTo = null, array $managed = [], ?bool $everyEvent = null, bool $withOthers = false): array
     {
         if ($events === []) {
             return [];
@@ -310,6 +316,23 @@ final readonly class EventAnswers
         $courses = $this->courses->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null))));
         $categories = $this->categories->byKeys(array_values(array_unique(array_merge([], ...array_values(array_map(static fn (EventRuleSet $set): array => $set->categoryKeys, $rules))))));
         $yours = $caller === null ? [] : $this->registrations->forPerson($caller, $events, $presentedTo ?? Caller::nobody());
+        // The other people the caller may register are named on the read of one event alone (EVT-3).
+        $others = [];
+        if ($withOthers && $caller !== null) {
+            $found = [];
+            foreach ($events as $event) {
+                $found[$event->id] = $this->registrations->othersOf($caller, $event);
+            }
+            // What the caller sees of each one's name is read for them all at once.
+            $people = [];
+            foreach (array_merge([], ...array_values($found)) as $other) {
+                $people[$other->person->id] = $other->person;
+            }
+            $seen = $people === [] ? [] : $this->visible->visibleClassesOfMany($presentedTo ?? Caller::nobody(), array_values($people));
+            foreach ($found as $key => $named) {
+                $others[$key] = array_map(static fn (RegistrationOther $other): CalendarOther => CalendarOther::of($other, $seen[$other->person->public_id] ?? []), $named);
+            }
+        }
         $courseKeys = array_values(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null));
         $required = $this->certifications->requiredOf($courseKeys);
         $granted = $this->certifications->grantedOf($courseKeys);
@@ -333,7 +356,7 @@ final readonly class EventAnswers
         // What each event asks to be signed, read for the page at once by the one function that decides it.
         $agreements = array_map(static fn (array $asked): array => array_map(static fn (array $one): CalendarToSign => CalendarToSign::of(['documentId' => $one['document']->public_id, 'versionNumber' => $one['version']->number, 'title' => $one['version']->title]), $asked), $this->agreements->ofEach($events));
 
-        return array_map(function (Event $event) use ($agreements, $meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $messagers, $counts, $submitted, $granted, $pending, $movable, $closed, $pictures, $documents, $presentedTo, $managed, $setters, $linked, $links, $submitters): CalendarEvent {
+        return array_map(function (Event $event) use ($agreements, $meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $messagers, $counts, $submitted, $granted, $pending, $movable, $closed, $pictures, $documents, $presentedTo, $managed, $setters, $linked, $links, $submitters, $others): CalendarEvent {
             $own = $meetings[$event->id] ?? [];
             $facts = $managed[$event->id] ?? null;
             $set = $rules[$event->id];
@@ -378,7 +401,7 @@ final readonly class EventAnswers
                 started: $this->book->hasStarted($own),
                 move: self::move($event, true),
                 terms: $this->termsAnswer($event, $own),
-                yours: isset($yours[$event->id]) ? self::yoursAnswer($yours[$event->id], in_array($event->id, $takers, true), in_array($event->id, $submitters, true), in_array($event->id, $movable, true), self::mayMessage($event, $messagers), self::mayMessage($event, $setters)) : null,
+                yours: isset($yours[$event->id]) ? self::yoursAnswer($yours[$event->id], in_array($event->id, $takers, true), in_array($event->id, $submitters, true), in_array($event->id, $movable, true), self::mayMessage($event, $messagers), self::mayMessage($event, $setters), $others[$event->id] ?? null) : null,
                 note: $event->note,
                 guestLimit: GuestRule::limitOf($event, $set, $event->course_id !== null && isset($required[$event->course_id])),
                 requiredCertifications: array_map(CertificationSummary::of(...), $event->course_id === null ? [] : ($required[$event->course_id] ?? [])),
@@ -723,8 +746,9 @@ final readonly class EventAnswers
      * @param  bool  $mayMoveOrCancel  Whether a request of theirs to move or cancel it would be made at once now.
      * @param  bool  $mayMessage  Whether they may send the people registered for it a message now.
      * @param  bool  $maySetLinks  Whether they may set its links now.
+     * @param  ?list<CalendarOther>  $others  The other people they may register; null where the answer does not name them.
      */
-    private static function yoursAnswer(RegistrationFact $fact, bool $mayTakeAttendance, bool $maySubmitAttendance, bool $mayMoveOrCancel, bool $mayMessage, bool $maySetLinks): CalendarYours
+    private static function yoursAnswer(RegistrationFact $fact, bool $mayTakeAttendance, bool $maySubmitAttendance, bool $mayMoveOrCancel, bool $mayMessage, bool $maySetLinks, ?array $others = null): CalendarYours
     {
         return new CalendarYours(
             $fact->registration,
@@ -738,6 +762,7 @@ final readonly class EventAnswers
             $mayMoveOrCancel,
             $mayMessage,
             $maySetLinks,
+            $others,
         );
     }
 

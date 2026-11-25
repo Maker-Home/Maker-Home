@@ -17,6 +17,7 @@ enum Relationship: string
     case HouseholdUnder18 = 'householdUnder18';
     case Guardian = 'guardian';
     case Child = 'child';
+    case Registrar = 'registrar';
     case QueueRole = 'queueRole';
     case Audience = 'audience';
     case ScopeSubject = 'scopeSubject';
@@ -38,6 +39,7 @@ enum Relationship: string
             self::HouseholdUnder18 => 'A person under 18 of the household',
             self::Guardian => 'A guardian, for their child under 18',
             self::Child => 'A child under 18, for their guardian',
+            self::Registrar => 'Whoever registered the person, for that registration',
             self::QueueRole => 'A holder of a role the queue is given to',
             self::Audience => 'A person in its audience',
             self::ScopeSubject => 'A person with a link sent for it',

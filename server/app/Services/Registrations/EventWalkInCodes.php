@@ -44,7 +44,8 @@ use Psr\Log\LoggerInterface;
  * Event walk-in codes (docs/design.md EVT-40): the one place a code is made, and where each code stands,
  * worked out each time and never stored ({@see statusesOf()}).
  *
- * An instructor's press makes a code for an event they teach, good for one seat until it runs out. Its
+ * An instructor's press makes a code for an event they teach, good for one registration until it runs
+ * out: a person and the people they register with them, at most the seats any one registration takes. Its
  * secret, 256 random bits, is shown once, in the answer of the press alone, and kept only as a fingerprint,
  * as a purchase's is: its id alone is no credential. A new press ends the instructor's earlier code for the
  * event that nobody used, by the rule of where a code stands, with nothing stored. The codes one person
@@ -279,8 +280,10 @@ final readonly class EventWalkInCodes
     /**
      * Where each of some codes stands now, by the first that fits, in a fixed number of statements:
      *
-     * - `used`: a confirmed registration, not canceled, names it, itself or through its purchase;
-     * - `paying`: an open purchase names it, or a registration neither confirmed nor canceled;
+     * - `used`: a confirmed registration, not canceled, names it, itself or through its purchase, and every
+     *   such registration is kept, in the order made;
+     * - `paying`: an open purchase names it, or a registration neither confirmed nor canceled, whose payer
+     *   is whoever registered it;
      * - `open`: neither, and it has not run out, it is its maker's newest for the event, its maker still
      *   teaches the event and is not suspended, and the event's attendance is not submitted;
      * - `ended`: otherwise.
@@ -321,9 +324,10 @@ final readonly class EventWalkInCodes
                 continue;
             }
             if ($registration->confirmed_at !== null) {
-                $used[$codeKey] ??= $registration;
+                $used[$codeKey][] = $registration;
             } else {
-                $paying[$codeKey][] = $registration->person_id;
+                // Whoever registered it pays for it: a guardian paying for children reads the code as theirs.
+                $paying[$codeKey][] = $registration->registered_by_person_id;
             }
         }
         // Each maker's newest code of each event.
@@ -349,7 +353,7 @@ final readonly class EventWalkInCodes
                     && ! isset($submitted[$code->event_id]) => EventWalkInCodeStatus::Open,
                 default => EventWalkInCodeStatus::Ended,
             };
-            $standings[$code->id] = new EventWalkInCodeStanding($status, $status === EventWalkInCodeStatus::Used ? $used[$code->id] : null, $status === EventWalkInCodeStatus::Paying ? $paying[$code->id] : []);
+            $standings[$code->id] = new EventWalkInCodeStanding($status, $status === EventWalkInCodeStatus::Used ? $used[$code->id] : [], $status === EventWalkInCodeStatus::Paying ? $paying[$code->id] : []);
         }
 
         return $standings;

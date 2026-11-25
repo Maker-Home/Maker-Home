@@ -62,7 +62,7 @@ final readonly class EventPurchaseType implements PurchaseType
      * @param  RegistrationReader  $reader  The registrations a purchase made, and who is registered already.
      * @param  RegistrationChecks  $checks  Whether the event still takes registrations, and what it asks to be signed.
      * @param  PersonRecords  $people  Puts the buyer and each child on record, and finds the children on record.
-     * @param  Guardianships  $guardians  Ties each child to the buyer.
+     * @param  Guardianships  $guardians  Ties each child typed to the buyer, and says whose agreements the buyer signs.
      * @param  PersonAges  $ages  Whether a buyer typed is under 18.
      * @param  Dispatcher  $jobs  Pushes the confirmation.
      * @param  LoggerInterface  $log  The log.
@@ -133,7 +133,7 @@ final readonly class EventPurchaseType implements PurchaseType
      * requires, where it asks them, then each agreement a class's course asks, for each attendee who would not be current
      * in it, attendee by attendee, none of them required: whether it is signed holds nothing back (EVT-12,
      * CNT-7). A buyer under 18 is named, marked that a guardian on record signs it for them, so the purchase
-     * takes no signature for it (AGR-8, AGE-8). The buyer signs for each child as their guardian.
+     * takes no signature for it (AGR-8, AGE-8). The buyer signs for each child they are a guardian of today, and is asked nothing for another adult, who signs their own (AGR-5).
      *
      * @param  PurchaseFacts  $purchase  The purchase.
      * @return list<AskedAgreement>
@@ -148,6 +148,11 @@ final readonly class EventPurchaseType implements PurchaseType
         $details = self::details($purchase);
         $asked = [];
         foreach ($this->onRecord($purchase, $details) as $attendee => $person) {
+            // The buyer signs for themselves and for each child they are a guardian of today, and for
+            // nobody else: another adult registered along signs their own (EVT-3, AGR-5).
+            if ($attendee !== 0 && $person !== null && ! $this->guardsToday($purchase->buyer, $person)) {
+                continue;
+            }
             $left = $person === null ? $documents : $this->checks->notCurrentIn($documents, $person);
             foreach ($left as $one) {
                 $asked[] = new AskedAgreement($one['version'], $attendee, false, $attendee === 0 && $this->buyerUnder18($person, $details));
@@ -195,7 +200,7 @@ final readonly class EventPurchaseType implements PurchaseType
             }
             $people[$place + 1] = $made;
         }
-        foreach ($details->childIds as $place => $childId) {
+        foreach ($details->attendeeIds as $place => $childId) {
             $people[$place + 1] = $this->people->find($childId) ?? throw new \LogicException('A child a purchase names is no longer on record.');
         }
         $registrations = [];
@@ -300,12 +305,26 @@ final readonly class EventPurchaseType implements PurchaseType
         foreach ($details->seated() as $attendee) {
             $people[$attendee] = match (true) {
                 $attendee === 0 => $purchase->buyer,
-                $details->childIds !== [] => $this->people->find($details->childIds[$attendee - 1] ?? ''),
+                $details->attendeeIds !== [] => $this->people->find($details->attendeeIds[$attendee - 1] ?? ''),
                 default => null,
             };
         }
 
         return $people;
+    }
+
+    /**
+     * Whether the buyer is a guardian on record of a person not known to be an adult, today: the one other
+     * person whose agreements a buyer signs (AGR-8).
+     *
+     * @param  ?Person  $buyer  The buyer on record; null for one typed.
+     * @param  Person  $person  The person on record registered along.
+     */
+    private function guardsToday(?Person $buyer, Person $person): bool
+    {
+        return $buyer !== null
+            && ! $this->ages->isKnownAdult($person)
+            && in_array($buyer->id, array_map(static fn (Person $guardian): int => $guardian->id, $this->guardians->guardiansOf($person)), true);
     }
 
     /**

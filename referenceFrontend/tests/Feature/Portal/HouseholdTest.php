@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Controllers\Portal\Household\CancelHouseholdRegistration;
 use App\Support\Portal\PortalRefusals;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CalendarAnswers as C;
 use Tests\Support\ItemAnswers as S;
 
 /**
@@ -195,6 +197,34 @@ final class HouseholdTest extends PortalTestCase
         $pages = $this->api->callsTo('GET', '/api/v1/people/'.$child.'/eventRegistrations');
         $this->assertCount(2, $pages, 'Every page of the registrations is read.');
         $this->assertSame('nextPage', $pages[1]['query']['cursor'] ?? null);
+    }
+
+    public function test_an_adult_is_offered_cancel_on_a_registration_they_made_for_another_behind_a_box_that_says_what_is_given_back(): void
+    {
+        $this->signInAsMember(['householdId' => A::id('household'), 'household' => self::household('payer')], [self::householdMembership()]);
+        $adult = A::id('adult');
+        $this->api->answer('GET', '/api/v1/people/'.$adult, 200, ['id' => $adult, 'etag' => '"r161540b270c3afcae0d32a29346d0524"', 'displayName' => 'Sample Adult', 'householdId' => A::id('household'), 'suspended' => false,
+            'standing' => 'good', 'plan' => ['id' => A::id('plan'), 'etag' => '"r36ace873438b343dbb86363f1660b795"', 'name' => 'Sample family'], 'paidThrough' => self::day('+12 days')]);
+        $this->api->answer('GET', '/api/v1/people/'.$adult.'/recurringItems', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/people/'.$adult.'/eventRegistrations', 200, A::list([
+            ['registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'person' => A::personSummary('adult', 'Sample Adult')] + self::registration('mine', 'Sample class I paid for', 'confirmed', '+4 days'),
+            ['person' => A::personSummary('adult', 'Sample Adult')] + self::registration('theirs', 'Sample class the payer paid for', 'confirmed', '+6 days'),
+        ]));
+        $this->api->answer('GET', '/api/v1/events/'.A::id('mineEvent'), 200, C::event('mineEvent', 'Sample class I paid for', CarbonImmutable::now('UTC')->addDays(4), ['priceFor' => 'member']));
+
+        $html = (string) $this->get('/portal/household/people/'.$adult)->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, 'data-testid="householdCancel"'), 'Cancel is offered on the registration the adult made, and on no other.');
+        $this->assertStringContainsString('action="http://localhost/portal/household/people/'.$adult.'/registrations/'.A::id('mine').'/cancellation"', $html);
+        $this->assertStringContainsString("Sample Adult's seat is released, and everything you paid is refunded to the payment method you used.", $html);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.A::id('theirsEvent')), 'The event of a registration the adult did not make is not read.');
+
+        $id = A::id('mine');
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => self::registration('mine', 'Sample class I paid for', 'canceled', '+4 days'), 'givenBack' => S::money(2000), 'heldAsCredit' => null, 'refundOrderId' => null]);
+        $this->post('/portal/household/people/'.$adult.'/registrations/'.$id.'/cancellation', ['etag' => '"ra6357daa83dd498b2db5baaf6abb2a9d"', 'idempotencyKey' => str_repeat('cd', 16)])
+            ->assertStatus(303)->assertRedirect('http://localhost/portal/household/people/'.$adult)
+            ->assertSessionHas('admin.done', CancelHouseholdRegistration::DONE.' $20.00 is being refunded to the payment method you used.');
+        $this->assertSame(str_repeat('cd', 16), $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancel')[0]['headers']['Idempotency-Key']);
     }
 
     public function test_a_person_under_18_who_names_another_on_the_account_is_given_the_apis_refusal(): void
