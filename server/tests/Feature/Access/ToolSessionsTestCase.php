@@ -34,8 +34,8 @@ abstract class ToolSessionsTestCase extends AccessTestCase
     #[\Override]
     protected function setUp(): void
     {
-        parent::setUp();
         $this->freezeTime();
+        parent::setUp();
         $this->manager = $this->admin([...self::everyPermissionOf([Area::System, Area::Access]), Permission::MembersPersonView, Permission::MembersActivityView]);
     }
 

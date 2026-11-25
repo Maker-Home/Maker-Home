@@ -109,6 +109,12 @@ use PhpParser\ParserFactory;
  * - `verbName`: every case of the catalogue of verbs, `App\Enums\Catalogue\Verb`, keeps the rule of a verb's
  *   name ({@see VerbNames}): lowerCamelCase, none of the prepositions as a word of its own but in the three it
  *   names, and no standard method's word first.
+ * - `stoppedClock`: a test never returns to the machine's own time. The base of the tests that boot the
+ *   server, `Tests\TestCase`, overrides `travelBack()` to return to the moment the test began, the clock
+ *   stopped there, and takes that moment before its own set-up, so a base case that stops the clock
+ *   before `parent::setUp()` is returned to its moment. A test that calls `travelBack()`, where its class
+ *   or a base case of it leaves the clock stopped at the end of its `setUp()` after `parent::setUp()`,
+ *   finds `travelBack()` overridden in that class or below it, to return to that class's moment.
  */
 final class StandardsChecker
 {
@@ -249,6 +255,7 @@ final class StandardsChecker
         $findings = [];
         $traits = [];
         $traitUsers = [];
+        $clocks = [];
         foreach ($sources as $relative => $code) {
             $relative = (string) $relative;
             try {
@@ -271,10 +278,13 @@ final class StandardsChecker
             if (str_starts_with($relative, 'server/app/')) {
                 array_push($findings, ...self::keptConnections($statements, $relative));
             }
+            if (str_starts_with($relative, 'server/tests/')) {
+                $clocks = [...$clocks, ...self::clockFacts($statements, $relative)];
+            }
             $traits = [...$traits, ...$visitor->traits()];
             array_push($traitUsers, ...$visitor->traitUsers());
         }
-        array_push($findings, ...self::traitOverrides($traits, $traitUsers));
+        array_push($findings, ...self::traitOverrides($traits, $traitUsers), ...self::stoppedClocks($clocks));
 
         return $findings;
     }
@@ -673,6 +683,94 @@ final class StandardsChecker
                 $connection = $type === null ? null : $finder->findFirst([$type], static fn (Node $node): bool => $node instanceof Node\Name && self::isConnection($node->toString()));
                 if ($connection instanceof Node\Name) {
                     $findings[] = new Finding($relative, (string) $class->name, 'keptConnection', $name.' keeps a '.$connection->toString().'; the class keeps a ConnectionResolverInterface and asks it for the connection at each call');
+                }
+            }
+        }
+
+        return $findings;
+    }
+
+    /**
+     * What each test class of a file does with the clock, by its name: its parent, whether it overrides
+     * `travelBack()`, whether it calls it, and whether its `setUp()` leaves the clock stopped after
+     * `parent::setUp()` (its last call that moves the clock after that one stops it).
+     *
+     * @param  array<Node\Stmt>  $statements  The parsed file, its names resolved.
+     * @param  string  $relative  Its path from the repository's root.
+     * @return array<string, array{file: string, parent: ?string, overrides: bool, callsBack: bool, stopsInSetUp: bool}>
+     */
+    private static function clockFacts(array $statements, string $relative): array
+    {
+        $facts = [];
+        $finder = new NodeFinder;
+        foreach ($finder->findInstanceOf($statements, Node\Stmt\Class_::class) as $class) {
+            if ($class->namespacedName === null) {
+                continue;
+            }
+            $setUp = $class->getMethod('setUp');
+            $facts[$class->namespacedName->toString()] = [
+                'file' => $relative,
+                'parent' => $class->extends?->toString(),
+                'overrides' => $class->getMethod('travelBack') !== null,
+                'callsBack' => $finder->findFirst($class->stmts, static fn (Node $node): bool => $node instanceof Node\Expr\MethodCall && $node->name instanceof Node\Identifier && $node->name->toString() === 'travelBack') !== null,
+                'stopsInSetUp' => $setUp !== null && self::leavesTheClockStopped($setUp),
+            ];
+        }
+
+        return $facts;
+    }
+
+    /**
+     * Whether a set-up's last call that moves the clock after `parent::setUp()` stops it: `travelTo()`,
+     * `freezeTime()`, `freezeSecond()`, `travel()` or `setTestNow()` with a moment, and not `travelBack()`.
+     *
+     * @param  Node\Stmt\ClassMethod  $setUp  The set-up.
+     */
+    private static function leavesTheClockStopped(Node\Stmt\ClassMethod $setUp): bool
+    {
+        $afterParent = false;
+        $stopped = false;
+        foreach ((new NodeFinder)->find($setUp->stmts ?? [], static fn (Node $node): bool => ($node instanceof Node\Expr\MethodCall || $node instanceof Node\Expr\StaticCall) && $node->name instanceof Node\Identifier) as $call) {
+            /** @var Node\Expr\MethodCall|Node\Expr\StaticCall $call */
+            $name = $call->name instanceof Node\Identifier ? $call->name->toString() : '';
+            if ($call instanceof Node\Expr\StaticCall && $call->class instanceof Node\Name && $call->class->toString() === 'parent' && $name === 'setUp') {
+                $afterParent = true;
+            } elseif ($afterParent && in_array($name, ['travelTo', 'freezeTime', 'freezeSecond', 'travel'], true)) {
+                $stopped = true;
+            } elseif ($afterParent && $name === 'setTestNow') {
+                $stopped = $call->args !== [];
+            } elseif ($afterParent && $name === 'travelBack') {
+                $stopped = false;
+            }
+        }
+
+        return $stopped;
+    }
+
+    /**
+     * Each test class that calls `travelBack()` where a class of its line, itself or a base case, leaves
+     * the clock stopped at the end of its set-up and no class from that one down overrides `travelBack()`:
+     * the rule `stoppedClock`. The line is followed through the files read.
+     *
+     * @param  array<string, array{file: string, parent: ?string, overrides: bool, callsBack: bool, stopsInSetUp: bool}>  $classes  What each test class does with the clock, by its name.
+     * @return list<Finding>
+     */
+    private static function stoppedClocks(array $classes): array
+    {
+        $findings = [];
+        foreach ($classes as $name => $facts) {
+            if (! $facts['callsBack']) {
+                continue;
+            }
+            $overridden = false;
+            for ($class = $name; $class !== null && isset($classes[$class]); $class = $classes[$class]['parent']) {
+                if ($classes[$class]['overrides']) {
+                    $overridden = true;
+                }
+                if ($classes[$class]['stopsInSetUp'] && ! $overridden) {
+                    $findings[] = new Finding($facts['file'], substr((string) strrchr('\\'.$name, '\\'), 1), 'stoppedClock', 'it calls travelBack(), and '.substr((string) strrchr('\\'.$class, '\\'), 1).' stops the clock in its setUp() after parent::setUp(); stop it before parent::setUp(), or override travelBack() there to return to its moment');
+
+                    break;
                 }
             }
         }

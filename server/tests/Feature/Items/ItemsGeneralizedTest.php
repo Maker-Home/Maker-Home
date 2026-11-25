@@ -260,7 +260,17 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
     {
         $donation = $this->items->donation();
         $tote = $this->items->item();
-        $ids = fn (string $query): array => array_column((array) $this->callOperation('GET', '/api/v1/items?limit=200'.$query)->assertStatus(200)->json('items'), 'id');
+        $ids = function (string $query): array {
+            $ids = [];
+            $cursor = null;
+            do {
+                $page = $this->callOperation('GET', '/api/v1/items?limit=200'.$query.($cursor === null ? '' : '&cursor='.$cursor))->assertStatus(200);
+                $ids = [...$ids, ...array_column((array) $page->json('items'), 'id')];
+                $cursor = $page->json('nextCursor');
+            } while (is_string($cursor));
+
+            return $ids;
+        };
 
         $this->assertContains($donation->public_id, $ids('&donation=true'));
         $this->assertNotContains($tote->public_id, $ids('&donation=true'));

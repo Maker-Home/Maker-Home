@@ -12,6 +12,7 @@ use App\Services\Contract\DeclaredTypes;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\RecordTag;
 use App\Support\Contract\OutgoingWebhooks;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
@@ -33,7 +34,9 @@ use Tests\Support\Permissions\AnswersOneKey;
  * names of its own and never depends on what another left. With `MH_TEST_ROWS_LEFT=1` the run fails each
  * Feature test class that leaves the run's database holding more rows in a table than its first test
  * found, naming the tables, to find a class that leaves what it should not. Time comes from `ClockInterface`, bound to
- * Carbon, so `travelTo()` moves it. A Unit test that needs no application extends PHPUnit's own TestCase.
+ * Carbon, so `travelTo()` moves it, and `travelBack()` returns to the moment the test began, with the clock
+ * stopped there, never to the machine's own time (a base case that stops the clock at a moment of its own
+ * returns there instead). A Unit test that needs no application extends PHPUnit's own TestCase.
  *
  * Every application a test makes looks Gravatars up through the tests' fake ({@see FakeGravatarLookup}),
  * so no test reaches the service, the tests that run every built-in job and load the samples among them.
@@ -55,6 +58,23 @@ abstract class TestCase extends LaravelTestCase
 
     /** The watch of the ledger's one order of locks over the test, for a test that uses the database. */
     protected ?LedgerLockOrderWatch $lockOrder = null;
+
+    /** The moment the test began, which {@see travelBack()} returns to. */
+    private CarbonImmutable $began;
+
+    /**
+     * Back to the moment the test began, the clock stopped there, and never to the machine's own time: a
+     * test that went back to the real time would pass or fail by how long it had run and by the hour it is
+     * run at. A base case that stops the clock at a moment of its own in its set-up overrides this to
+     * return there.
+     */
+    #[\Override]
+    public function travelBack(): \DateTimeInterface
+    {
+        $this->travelTo($this->began);
+
+        return CarbonImmutable::now();
+    }
 
     /**
      * Boot the application, after making the run's database when this test needs it, with the tests'
@@ -93,6 +113,7 @@ abstract class TestCase extends LaravelTestCase
     #[\Override]
     protected function setUp(): void
     {
+        $this->began = CarbonImmutable::now();
         parent::setUp();
 
         // Each test's application has its own connections; close them with it, or a long run holds one

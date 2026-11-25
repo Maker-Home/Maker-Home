@@ -64,7 +64,7 @@ final class ItemPriceCheckoutTest extends ItemPurchasesTestCase
         [, $as] = $this->signedIn(person: $member);
 
         $this->assertSame(['singlePayments', false], $this->priceCheckoutOf($this->readItem($donation, $as), $price));
-        $this->assertSame(['singlePayments', false], $this->priceCheckoutOf($this->listed($as), $price, 'items.'));
+        $this->assertSame(['singlePayments', false], $this->priceCheckoutOf($this->listed($as, $this->pageFrom($donation, $as)), $price, 'items.'));
         $this->assertSame(['singlePayments', false], $this->startedCheckout($this->buy($donation, ['itemPriceId' => $price], $as)));
         $this->assertSame(['recurringCharges', true], $this->priceCheckoutOf($this->readItem($donation), $price), 'A visitor reading the same price has no saved method.');
     }
@@ -124,7 +124,7 @@ final class ItemPriceCheckoutTest extends ItemPurchasesTestCase
         [, $as] = $this->signedIn(person: $member);
 
         foreach ([[], $as] as $headers) {
-            $listed = $this->listed($headers);
+            $listed = $this->listed($headers, $this->pageFrom($donation, $headers));
             $read = $this->readItem($donation, $headers);
             foreach ([ItemPriceTerm::Once, ItemPriceTerm::Monthly] as $term) {
                 $price = $this->priceId($donation, $term);
@@ -142,14 +142,17 @@ final class ItemPriceCheckoutTest extends ItemPurchasesTestCase
         [, $as] = $this->signedIn(person: $member);
 
         $this->assertSame(0, $this->savedMethodReadsOf(fn (): mixed => $this->readItem($once, $as)), 'No price answered recurs, so no saved method is read.');
-        $this->assertSame(1, $this->savedMethodReadsOf(fn (): mixed => $this->listed($as, '?donation=false&limit=200')));
+        $page = $this->pageFrom($once, $as, '?donation=false');
+        $this->assertSame(1, $this->savedMethodReadsOf(fn (): mixed => $this->listed($as, $page)));
         for ($made = 0; $made < 20; $made++) {
             $this->items->soldOnce(once: 2500, monthly: 700, takenBy: ItemTakenBy::Anyone);
         }
 
-        $this->assertSame(1, $this->savedMethodReadsOf(fn (): mixed => $this->listed($as, '?donation=false&limit=200')), 'A person\'s list reads their saved method once, however many prices recur.');
-        $this->assertSame(0, $this->savedMethodReadsOf(fn (): mixed => $this->listed([], '?donation=false&limit=200')), 'A visitor\'s list reads no saved method.');
-        $this->assertSame(0, $this->savedMethodReadsOf(fn (): mixed => $this->listed(KeysAlone::headers(KeysAlone::make($this->app, $this->people, [])), '?donation=false&limit=200')), 'A key alone reads no saved method.');
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, []));
+        $pages = ['person' => $this->pageFrom($once, $as, '?donation=false'), 'visitor' => $this->pageFrom($once, [], '?donation=false'), 'key' => $this->pageFrom($once, $key, '?donation=false')];
+        $this->assertSame(1, $this->savedMethodReadsOf(fn (): mixed => $this->listed($as, $pages['person'])), 'A person\'s list reads their saved method once, however many prices recur.');
+        $this->assertSame(0, $this->savedMethodReadsOf(fn (): mixed => $this->listed([], $pages['visitor'])), 'A visitor\'s list reads no saved method.');
+        $this->assertSame(0, $this->savedMethodReadsOf(fn (): mixed => $this->listed($key, $pages['key'])), 'A key alone reads no saved method.');
     }
 
     /**
@@ -174,6 +177,30 @@ final class ItemPriceCheckoutTest extends ItemPurchasesTestCase
     private function listed(array $headers = [], string $query = '?limit=200'): TestResponse
     {
         return $this->callOperation('GET', '/api/v1/items'.$query, headers: $headers)->assertStatus(200);
+    }
+
+    /**
+     * The query of one page of the Store's list that holds an item of the test's own and the hundred items
+     * made after it, whatever other tests of the run made before it: the list is walked a hundred at a
+     * time to the page that holds the item, and that page's cursor is asked for two hundred. The walk is
+     * made before any count of what a list reads, so a test counts one call.
+     *
+     * @param  Item  $item  The test's own item, offered.
+     * @param  array<string, string>  $headers  Who calls.
+     * @param  string  $filter  The list's filter, starting with `?`.
+     */
+    private function pageFrom(Item $item, array $headers, string $filter = '?donation=true'): string
+    {
+        $cursor = null;
+        do {
+            $query = $filter.'&limit=%d'.($cursor === null ? '' : '&cursor='.$cursor);
+            $page = $this->listed($headers, sprintf($query, 100));
+            if (in_array($item->public_id, array_column((array) $page->json('items'), 'id'), true)) {
+                return sprintf($query, 200);
+            }
+            $cursor = $page->json('nextCursor');
+        } while (is_string($cursor));
+        $this->fail('The list holds the item.');
     }
 
     /**

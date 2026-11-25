@@ -28,6 +28,17 @@ final class PurchaseCodeRacesTest extends PurchasesTestCase
 {
     use ReleasesProcessesTogether;
 
+    /**
+     * The processes the claims are made in read the machine's clock, so the test stands at the machine's
+     * time and not in the window of the checkout guard's of its own the base gives it.
+     */
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo(new \DateTimeImmutable);
+    }
+
     public function test_of_two_purchases_ordered_together_for_a_codes_last_use_one_is_refused(): void
     {
         $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));

@@ -44,8 +44,8 @@ abstract class NotificationChoicesTestCase extends NotificationsTestCase
     #[\Override]
     protected function setUp(): void
     {
-        parent::setUp();
         $this->travelTo(CarbonImmutable::now('UTC')->setTime(12, 0));
+        parent::setUp();
     }
 
     /**

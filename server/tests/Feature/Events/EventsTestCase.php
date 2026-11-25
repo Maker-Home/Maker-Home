@@ -167,17 +167,30 @@ abstract class EventsTestCase extends MembershipsTestCase
      */
     protected function listed(string $query, array $headers = []): array
     {
-        $ids = [];
+        return array_map(static fn (array $item): string => (string) $item['id'], $this->calendarItems($query, $headers));
+    }
+
+    /**
+     * The whole items a call of the calendar answers, every page followed, so that a test finds its own
+     * event however many other tests' events share the span.
+     *
+     * @param  string  $query  The query, without a cursor.
+     * @param  array<string, string>  $headers  Headers to send.
+     * @return list<array<string, mixed>>
+     */
+    protected function calendarItems(string $query, array $headers = []): array
+    {
+        $items = [];
         $cursor = null;
         do {
             $response = $this->callOperation('GET', '/api/v1/events?'.$query.($cursor === null ? '' : '&cursor='.$cursor), headers: $headers)->assertStatus(200);
             foreach ((array) $response->json('items') as $item) {
-                $ids[] = (string) $item['id'];
+                $items[] = (array) $item;
             }
             $cursor = $response->json('nextCursor');
         } while (is_string($cursor));
 
-        return $ids;
+        return $items;
     }
 
     /**

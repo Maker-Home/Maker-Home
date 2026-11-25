@@ -809,6 +809,53 @@ final class StandardsCheckerTest extends TestCase
         $this->assertSame([], $this->rules('server/database/fixtures/Samples/Sample.php', $code));
     }
 
+    public function test_a_test_that_travels_back_from_a_clock_its_base_stopped_after_its_own_set_up_is_found(): void
+    {
+        $base = <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace Tests\Feature\Samples;
+            /** A base whose set-up moves the clock. */
+            abstract class SampleTestCase extends \Tests\TestCase
+            {
+                #[\Override]
+                protected function setUp(): void
+                {
+                    SET_UP
+                }
+                OVERRIDE
+            }
+            PHP;
+        $test = <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace Tests\Feature\Samples;
+            final class SampleTest extends SampleTestCase
+            {
+                public function test_sample(): void
+                {
+                    $this->travel(5)->minutes();
+                    $this->travelBack();
+                }
+            }
+            PHP;
+        $override = "/** Back to the base's moment. */\n#[\\Override]\npublic function travelBack(): \\DateTimeInterface\n{\n    return \\Carbon\\CarbonImmutable::now();\n}";
+        $found = function (string $setUp, string $overrides = '') use ($base, $test): array {
+            $findings = (new StandardsChecker('/nowhere'))->checkSources([
+                'server/tests/Feature/Samples/SampleTestCase.php' => str_replace(['SET_UP', 'OVERRIDE'], [$setUp, $overrides], $base),
+                'server/tests/Feature/Samples/SampleTest.php' => $test,
+            ]);
+
+            return array_values(array_map(static fn (Finding $finding): string => $finding->file.'  '.$finding->function, array_filter($findings, static fn (Finding $finding): bool => $finding->rule === 'stoppedClock')));
+        };
+
+        $this->assertSame(['server/tests/Feature/Samples/SampleTest.php  SampleTest'], $found('parent::setUp(); $this->freezeTime();'));
+        $this->assertSame(['server/tests/Feature/Samples/SampleTest.php  SampleTest'], $found('parent::setUp(); \Carbon\Carbon::setTestNow(\Carbon\Carbon::now());'));
+        $this->assertSame([], $found('$this->freezeTime(); parent::setUp();'), 'Stopped before the base\'s set-up, the moment is the one the test began at.');
+        $this->assertSame([], $found('parent::setUp(); $this->travelTo(now()->subDay()); $this->travelBack();'), 'A set-up that travels back leaves the clock where the test began.');
+        $this->assertSame([], $found('parent::setUp(); $this->freezeTime();', $override), 'The base returns to its own moment.');
+    }
+
     /**
      * What a sample breaks, in the order found.
      *

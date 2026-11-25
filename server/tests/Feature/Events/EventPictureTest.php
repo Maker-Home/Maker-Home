@@ -248,7 +248,7 @@ final class EventPictureTest extends EventsTestCase
         $this->callOperation('GET', '/api/v1/events/'.$forMembers->public_id)->assertStatus(200)->assertJsonPath('whole', false)->assertJsonMissingPath('picture');
         $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?'.$this->span($this->category->id))->assertStatus(200)->json('items'), static fn (array $item): bool => $item['id'] === $open->public_id));
         $this->assertSame($picture, $listed[0]['picture'], 'The calendar\'s list gives it.');
-        $managed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?state=draft,published,private,canceled&limit=200', headers: $this->admin)->assertStatus(200)->json('items'), static fn (array $item): bool => $item['id'] === $open->public_id));
+        $managed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?state=draft,published,private,canceled&limit=200&categoryId='.$this->category->id, headers: $this->admin)->assertStatus(200)->json('items'), static fn (array $item): bool => $item['id'] === $open->public_id));
         $this->assertSame($picture, $managed[0]['picture'], 'The admins\' list gives it.');
     }
 

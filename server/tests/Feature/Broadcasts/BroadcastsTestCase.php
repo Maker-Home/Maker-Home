@@ -76,8 +76,8 @@ abstract class BroadcastsTestCase extends MailingListsTestCase
     #[\Override]
     protected function setUp(): void
     {
-        parent::setUp();
         $this->travelTo(CarbonImmutable::now('UTC')->setTime(12, 0));
+        parent::setUp();
         $this->settings->set(SystemSettings::ORGANIZATION_POSTAL_ADDRESS, self::POSTAL);
         $this->folders = new TestPluginFolders;
         $this->transport = $this->placeTransport(['carriesEmail', 'carriesText', 'carriesChat', 'toSharedPlace']);

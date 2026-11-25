@@ -28,7 +28,6 @@ use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
@@ -36,6 +35,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\Api\ScriptedPermissionAnswer;
+use Tests\Support\CheckoutGuard\GuardWindows;
 use Tests\Support\CheckoutGuard\TestChallengePlugin;
 use Tests\Support\FakeActorContext;
 use Tests\Support\MemoryLogger;
@@ -71,12 +71,6 @@ abstract class CheckoutGuardTestCase extends ApiTestCase
     /** The folder the test's challenge plugins are placed in. */
     protected string $pluginRoot;
 
-    /** The first hour the run's tests are set in. */
-    private static ?CarbonImmutable $firstHour = null;
-
-    /** How many tests of the run have taken an hour. */
-    private static int $hoursTaken = 0;
-
     /** How many addresses the run has handed out. */
     private static int $addresses = 0;
 
@@ -84,8 +78,7 @@ abstract class CheckoutGuardTestCase extends ApiTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        self::$firstHour ??= CarbonImmutable::now()->utc()->addYear()->startOfHour();
-        $this->travelTo(self::$firstHour->addHours(4 * self::$hoursTaken++)->addMinutes(5));
+        $this->travelTo(GuardWindows::next());
 
         $values = [];
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {

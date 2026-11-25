@@ -49,8 +49,8 @@ abstract class ReferralSettlingTestCase extends LedgerTestCase
     #[\Override]
     protected function setUp(): void
     {
-        parent::setUp();
         $this->travelTo(CarbonImmutable::now());
+        parent::setUp();
     }
 
     /**

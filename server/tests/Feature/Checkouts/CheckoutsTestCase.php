@@ -20,12 +20,15 @@ use Database\Fixtures\CheckoutFixture;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Payments\PaymentsTestCase;
+use Tests\Support\CheckoutGuard\GuardWindows;
 use Tests\Support\Integrations\FakePaymentPlugin;
 
 /**
  * The base of the checkouts part's tests, on the payments part's: real people, callers and permission
  * function, real ledger rows and charges, and the fake payment plugin over the fake company, whose entry
- * chooses each outcome. The checkout guard is the real one, open until a test pauses it.
+ * chooses each outcome. The checkout guard is the real one, open until a test pauses it: each test stands
+ * in a window of the guard's of its own ({@see GuardWindows}), its clock stopped there before anything is
+ * made, so what other tests of the run declined never closes public checkout to it.
  */
 abstract class CheckoutsTestCase extends PaymentsTestCase
 {
@@ -37,6 +40,7 @@ abstract class CheckoutsTestCase extends PaymentsTestCase
     #[\Override]
     protected function setUp(): void
     {
+        $this->travelTo(GuardWindows::next());
         parent::setUp();
         // The payments part's base sets every part's follow-up of a charge aside; this one puts the
         // checkout's back, the one under test.

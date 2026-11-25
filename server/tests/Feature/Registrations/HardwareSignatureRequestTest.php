@@ -80,7 +80,6 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
         $this->log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $this->log);
         $this->newAgreement();
-        $this->freezeTime();
     }
 
     public function test_a_badge_opens_the_first_agreement_left_nearest_area_first_and_the_key_is_its_maker(): void

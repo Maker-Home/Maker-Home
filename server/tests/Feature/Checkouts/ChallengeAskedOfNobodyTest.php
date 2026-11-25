@@ -12,8 +12,8 @@ use App\Enums\Integrations\Capability;
 use App\Services\Checkouts\Checkouts;
 use App\Support\CheckoutGuard\CheckoutGuardSettings;
 use App\Support\Integrations\InstalledPlugin;
-use Carbon\CarbonImmutable;
 use Database\Fixtures\FrontendFixture;
+use Tests\Support\CheckoutGuard\GuardWindows;
 use Tests\Support\CheckoutGuard\TestChallengePlugin;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
@@ -81,14 +81,15 @@ final class ChallengeAskedOfNobodyTest extends CheckoutsTestCase
     }
 
     /**
-     * Put a challenge on every public checkout, days before now: the fake payment plugin and a challenge
-     * plugin of the test's own in use, and every public form together at the challenge's number.
+     * Put a challenge on every public checkout, in a window of the guard's of its own: the fake payment
+     * plugin and a challenge plugin of the test's own in use, and every public form together at the
+     * challenge's number.
      *
      * @return InstalledPlugin The payment plugin.
      */
     private function challenged(): InstalledPlugin
     {
-        $this->travelTo(CarbonImmutable::now()->subDays(3)->startOfHour()->addMinutes(5));
+        $this->travelTo(GuardWindows::next());
         TestChallengePlugin::$refusing = false;
         $challenge = $this->folders->place([
             'capability' => Capability::ChallengeInterface->value,

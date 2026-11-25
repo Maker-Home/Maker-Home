@@ -77,18 +77,50 @@ final class KeyEventIndexTest extends TestCase
         $this->assertCount(KeyUnusualUses::MOST + 1, $read);
         $this->assertCount(1, $statements);
         [$sql, $bindings] = $statements[0];
-        // Which way the database takes follows the table's statistics, which the run's other tests move: the
-        // statement is planned with the ways that read the whole table switched off, and the keys read are a
-        // small part of the table, which the rows other tests leave only make smaller, so what is proved is
-        // that it can be read through the index, whatever else the table holds.
-        $plan = DB::transaction(static function () use ($sql, $bindings): string {
-            DB::statement('SET LOCAL enable_seqscan = off');
-            DB::statement('SET LOCAL enable_bitmapscan = off');
-
-            return implode("\n", array_map(static fn (\stdClass $line): string => (string) ($line->{'QUERY PLAN'} ?? ''), DB::select('EXPLAIN '.$sql, $bindings)));
-        });
+        // Which way the database takes is its own choice, by the table's statistics, which differ from one
+        // run to the next: what is proved is that the statement can be read through the index. So it is
+        // planned with every other index of the table taken away and the ways that read the whole table
+        // switched off, inside a transaction that is rolled back, which leaves the index as the one way
+        // to read it that is not switched off.
+        $plan = $this->planWithTheIndexAlone($sql, $bindings, $window);
         $this->assertStringContainsString(self::INDEX, $plan, "The statement can read through the index:\n{$plan}");
         $this->assertStringContainsString('Limit', $plan, "Each key's read stops at its most:\n{$plan}");
+    }
+
+    /**
+     * The plan of a statement over the security events with the index this test is about as the one way
+     * to read the table that is not switched off: every other index of the table is dropped (an index
+     * that holds a constraint by its constraint) and full and bitmap scans are switched off, inside a
+     * transaction that is rolled back, so the table is left as it was.
+     *
+     * @param  string  $sql  The statement.
+     * @param  array<int|string, mixed>  $bindings  Its bindings.
+     * @param  MigrationWindow  $window  The window the dropping runs in, as a schema change.
+     */
+    private function planWithTheIndexAlone(string $sql, array $bindings, MigrationWindow $window): string
+    {
+        $others = DB::select(
+            'SELECT index_class.relname AS name, pg_constraint.conname AS held_by FROM pg_index
+            JOIN pg_class index_class ON index_class.oid = pg_index.indexrelid
+            LEFT JOIN pg_constraint ON pg_constraint.conindid = pg_index.indexrelid AND pg_constraint.conrelid = pg_index.indrelid
+            WHERE pg_index.indrelid = \'security_events\'::regclass AND index_class.relname <> ?',
+            [self::INDEX],
+        );
+        $this->assertNotSame([], $others, 'The table has other indexes the statement could be read by.');
+        DB::beginTransaction();
+        try {
+            return $window->during(static function () use ($others, $sql, $bindings): string {
+                foreach ($others as $other) {
+                    DB::statement($other->held_by === null ? 'DROP INDEX "'.$other->name.'"' : 'ALTER TABLE security_events DROP CONSTRAINT "'.$other->held_by.'"');
+                }
+                DB::statement('SET LOCAL enable_seqscan = off');
+                DB::statement('SET LOCAL enable_bitmapscan = off');
+
+                return implode("\n", array_map(static fn (\stdClass $line): string => (string) ($line->{'QUERY PLAN'} ?? ''), DB::select('EXPLAIN '.$sql, $bindings)));
+            });
+        } finally {
+            DB::rollBack();
+        }
     }
 
     /**

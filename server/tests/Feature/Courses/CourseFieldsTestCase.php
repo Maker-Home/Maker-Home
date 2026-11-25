@@ -40,7 +40,6 @@ abstract class CourseFieldsTestCase extends StudentsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->freezeTime();
         $this->useLocalStorageRoot();
         $this->placeLocalStorage();
     }

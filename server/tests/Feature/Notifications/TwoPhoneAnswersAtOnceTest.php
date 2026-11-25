@@ -21,8 +21,8 @@ final class TwoPhoneAnswersAtOnceTest extends PhoneConfirmationTestCase
 {
     public function test_two_right_answers_at_once_confirm_the_number_once(): void
     {
-        // The processes read the real clock, so the code is asked on it too.
-        $this->travelBack();
+        // The processes read the machine's clock, so the code is asked at the machine's time too.
+        $this->travelTo(new \DateTimeImmutable);
         [$person, $own] = $this->asker();
         $this->phone($person, '+1 555 040 6401', confirmed: false);
         $code = $this->codeTexted($person, $own);

@@ -94,7 +94,7 @@ final class CalendarTest extends EventsTestCase
         $span = substr($days, 0, (int) strpos($days, '&categoryId='));
 
         foreach ([[], $lapsed, $nobody, $this->key(Permission::EventsCourseView)] as $visitor) {
-            $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?'.$span, headers: $visitor)->assertStatus(200)->json('items'), static fn (array $item): bool => $item['id'] === $social->public_id));
+            $listed = array_values(array_filter($this->calendarItems($span, $visitor), static fn (array $item): bool => $item['id'] === $social->public_id));
             $this->assertCount(1, $listed, 'The span of days alone keeps it.');
             $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'over'], array_keys($listed[0]));
             $this->assertSame([$social->title, 'members', false], [$listed[0]['title'], $listed[0]['whoCanCome']['audience'], $listed[0]['whole']]);
