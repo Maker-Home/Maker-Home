@@ -1779,6 +1779,11 @@ a.mh-icon-tile--badge:hover {
     box-shadow: var(--mh-shadow-drop);
 }
 
+/* The range panel holds every preset: it is as tall as the window allows before it scrolls. */
+.mh-bar__list:has(> .mh-bar__range) {
+    max-height: min(32rem, calc(100vh - 14rem));
+}
+
 .mh-bar__heading {
     margin: 0.35rem 0.6rem 0.2rem;
     color: var(--tblr-secondary);
