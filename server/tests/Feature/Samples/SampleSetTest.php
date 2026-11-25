@@ -434,7 +434,7 @@ final class SampleSetTest extends ApiTestCase
         foreach ($items as $item) {
             $this->assertContains($item['whoCanCome']['audience'], ['everyone', 'members'], $item['title']);
             if ($item['whoCanCome']['audience'] === 'members') {
-                $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'place', 'over'], array_values(array_diff(array_keys($item), ['cancellation', 'move'])), $item['title']);
+                $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'over'], array_values(array_diff(array_keys($item), ['cancellation', 'move'])), $item['title']);
                 $this->assertFalse($item['whole']);
                 $short++;
 
