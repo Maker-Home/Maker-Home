@@ -25,6 +25,7 @@ use Database\Fixtures\SampleAdminFixture;
 use Illuminate\Config\Repository;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Tests\Support\Database\ClassDatabaseOfItsOwn;
 use Tests\Support\Dev\DevelopmentFiles;
 
 /**
@@ -47,6 +48,8 @@ use Tests\Support\Dev\DevelopmentFiles;
  */
 final class FrontendFixtureTest extends SignInTestCase
 {
+    use ClassDatabaseOfItsOwn;
+
     public function test_a_frontend_registered_with_the_values_it_was_given_signs_a_person_in_and_its_calls_are_accepted(): void
     {
         $given = FrontendCredentials::fresh();

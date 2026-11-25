@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
 use Tests\ApiTestCase;
+use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
  * The sample set loaded again on a database first loaded some days before: three days, ten, forty,
@@ -27,12 +28,15 @@ use Tests\ApiTestCase;
  * term of members whose memberships may have lapsed since. The clock only moves forward, so this class
  * stands alone, runs after the other classes of the sample set, and asserts only what its own loads made.
  *
- * It leaves the run's database a year and more ahead, so it is in the group `sampleSet`, which the default
- * run leaves out: `mh test phpunit integration --group sampleSet`.
+ * Its loads a year and more ahead stay in the class's own database, which is dropped after it. It takes half
+ * a minute, so it is in the group `sampleSet`, which the default run leaves out:
+ * `mh test phpunit integration --group sampleSet`.
  */
 #[Group('sampleSet')]
 final class SampleSetYearOnTest extends ApiTestCase
 {
+    use ClassDatabaseOfItsOwn;
+
     /** The days after the first load that a load is run again on, in order. */
     private const array AGES = [3, 10, 40, 70, 400];
 

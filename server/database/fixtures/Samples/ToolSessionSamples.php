@@ -29,11 +29,11 @@ use Database\Fixtures\AccessBenchFixture;
  * timer at its limit; and the first session at each tool that runs on only was left to run to its limit,
  * with no end heard. None is open. A person the decider lets into no sample tool has no session, so the
  * set holds as many as the standings, waivers and certifications of the sample people allow.
- * Two sessions at one tool never overlap, those of an earlier load included. The sessions were opened and
- * ended at those past moments, so they are written as the check and the reader would have written them,
- * through the sessions' one writer of past sessions, and not through the check, which takes only the
- * moment now. A person the bench reader's key has opened a
- * session for already is given no more, so a second load adds nothing.
+ * Two sessions at one tool never overlap. The sessions were opened and ended at those past moments, so they
+ * are written as the check and the reader would have written them, through the sessions' one writer of past
+ * sessions, and not through the check, which takes only the moment now. A load that finds a session the
+ * bench reader's key opened in those days makes none and asks the decider nothing, so a second load adds
+ * nothing and takes no time.
  */
 final readonly class ToolSessionSamples implements SampleChapter
 {
@@ -101,7 +101,8 @@ final readonly class ToolSessionSamples implements SampleChapter
     }
 
     /**
-     * Write each person's sessions, where the bench reader's key has opened none for them yet.
+     * Write each person's sessions, where the bench reader's key has opened none in the days the sessions go
+     * back.
      *
      * @param  SampleContext  $context  The load.
      */
@@ -119,26 +120,18 @@ final readonly class ToolSessionSamples implements SampleChapter
         if ($key === null || $tools === []) {
             return 0;
         }
+        $since = $context->now->modify('-'.(self::DAYS_BACK + 1).' days');
+        if ((new ToolSession)->newQuery()->where('integration_key_id', $key->id)->where('started_at', '>=', $since->format(IntegrationKey::MOMENT_FORMAT))->exists()) {
+            return 0;
+        }
         $chains = [];
         $taken = [];
         $leftToLimit = [];
         foreach ($tools as $tool) {
             $chains[$tool->id] = $tool->area_id === null || $tool->area === null ? new AreaChain([]) : $tool->area->chain();
         }
-        $since = $context->now->modify('-'.(self::DAYS_BACK + 1).' days');
-        $before = (new ToolSession)->newQuery()->where('integration_key_id', $key->id)->where('started_at', '>=', $since->format(IntegrationKey::MOMENT_FORMAT))->orderBy('id')->get();
-        $served = [];
-        foreach ($before as $session) {
-            $taken[$session->tool_id][] = [$session->started_at->toDateTimeImmutable(), $session->ends_by->toDateTimeImmutable()];
-            $leftToLimit[$session->tool_id] = $leftToLimit[$session->tool_id] ?? $session->ended_at === null;
-            $served[$session->person_id] = true;
-        }
-        $served += array_fill_keys((new ToolSession)->newQuery()->where('integration_key_id', $key->id)->whereIn('person_id', array_map(static fn (Person $person): int => $person->id, array_values($context->people)))->distinct()->pluck('person_id')->all(), true);
         $made = 0;
         foreach (array_values($context->people) as $index => $person) {
-            if (isset($served[$person->id])) {
-                continue;
-            }
             $letIn = [];
             for ($n = 0; $n < self::EACH; $n++) {
                 $daysBack = 1 + (($index * 7 + $n * 19) % (self::DAYS_BACK - 1));

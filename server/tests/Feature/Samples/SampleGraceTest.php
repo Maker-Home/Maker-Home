@@ -20,6 +20,7 @@ use Database\Fixtures\Samples\SampleSize;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
+use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
  * A member in grace on the day the set is loaded is past their grace three weeks on, since grace lasts
@@ -32,6 +33,8 @@ use Tests\ApiTestCase;
  */
 final class SampleGraceTest extends ApiTestCase
 {
+    use ClassDatabaseOfItsOwn;
+
     #[\Override]
     protected function setUp(): void
     {

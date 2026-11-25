@@ -68,6 +68,7 @@ use Illuminate\Support\Once;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
+use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
  * The sample set of a development site, as `mh db load-samples` loads it in a test run: the small set,
@@ -90,6 +91,8 @@ use Tests\ApiTestCase;
  */
 final class SampleSetTest extends ApiTestCase
 {
+    use ClassDatabaseOfItsOwn;
+
     /** The two settings of the public pages' words, which another part declares. */
     private const array PUBLIC_LINES = ['organizationHeadline', 'organizationIntroduction'];
 
@@ -159,8 +162,7 @@ final class SampleSetTest extends ApiTestCase
         $titles = array_column(SampleSetWords::EVENTS, 'title');
         $this->assertGreaterThan(60, DB::table('events')->leftJoin('courses', 'courses.id', '=', 'events.course_id')
             ->where(static fn (Builder $named): Builder => $named->whereIn('events.title', $titles)->orWhereIn('courses.name', $titles))->count());
-        // Each item is there by its name: the set takes an item of that name as its own, and tests of other
-        // folders sharing the run's database leave items of these names behind.
+        // Each item is there by its name: the set takes an item of that name as its own.
         $this->assertSame(count(SampleSetWords::ITEMS), DB::table('items')->whereIn('name', array_column(SampleSetWords::ITEMS, 0))->distinct()->count('name'));
         $donations = DB::table('items')->whereIn('name', array_column(SampleSetWords::DONATIONS, 0))->where('donation', true)->where('taken_by', 'anyone')->pluck('id')->all();
         $this->assertCount(count(SampleSetWords::DONATIONS), $donations, 'Each donation is there, anyone may give to it, once.');
@@ -174,6 +176,21 @@ final class SampleSetTest extends ApiTestCase
         $this->assertSame(2, DB::table('documents')->join('document_versions', 'document_versions.document_id', '=', 'documents.id')->where('documents.signing', true)->where('document_versions.number', 1)
             ->whereIn('document_versions.body', array_column(SampleSetWords::AGREEMENTS, 1))->count(), 'The two agreements are documents that must be signed, made once.');
         $this->assertGreaterThanOrEqual(2, DB::table('invoices')->where('payer_person_id', $this->person('Ada')->id)->count(), 'Eight weeks of dues are behind the sample member.');
+    }
+
+    public function test_the_members_trained_on_the_bench_tools_have_ended_sessions_there_and_nobody_else_has_one(): void
+    {
+        $trained = [];
+        foreach (array_keys(CertificationSamples::TRAINED) as $number) {
+            $sample = array_values(array_filter(SampleRoster::people(), static fn (SamplePerson $one): bool => $one->number === $number))[0];
+            $trained[] = (int) DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', $sample->email())->value('person_id');
+        }
+        $sessions = DB::table('tool_sessions')->get()->all();
+
+        $this->assertNotEmpty($sessions);
+        $this->assertSame($trained, array_values(array_intersect($trained, array_column($sessions, 'person_id'))), 'Each trained member has a session.');
+        $this->assertSame([], array_values(array_diff(array_column($sessions, 'person_id'), $trained)), 'Nobody else does.');
+        $this->assertSame(0, DB::table('tool_sessions')->whereNull('ended_at')->whereNull('end_reason')->where('ends_by', '>', now())->count(), 'None is open.');
     }
 
     public function test_the_announcements_load_twice_into_one_of_each_standing_and_shown_each_way(): void

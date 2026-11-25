@@ -201,19 +201,7 @@ abstract class ApiTestCase extends TestCase
      */
     protected function withRowTagOfEveryPage(string $listUri, string $id, array $headers): array
     {
-        $server = $this->transformHeadersToServerVars(array_diff_key($headers, ['Idempotency-Key' => true]));
-        $cursor = null;
-        do {
-            $page = $this->call('GET', $cursor === null ? $listUri : $listUri.'?cursor='.rawurlencode($cursor), [], [], [], $server)->json();
-            foreach (is_array($page['items'] ?? null) ? $page['items'] : [] as $item) {
-                if (is_array($item) && ($item['id'] ?? null) === $id && is_string($item[RecordTag::FIELD] ?? null)) {
-                    return [...$headers, RequireIfMatch::HEADER => $item[RecordTag::FIELD]];
-                }
-            }
-            $cursor = is_string($page['nextCursor'] ?? null) ? $page['nextCursor'] : null;
-        } while ($cursor !== null);
-
-        return $headers;
+        return $this->withRowTagOf($listUri, 'id', $id, $headers);
     }
 
     /**
@@ -330,9 +318,9 @@ abstract class ApiTestCase extends TestCase
 
     /**
      * The headers of a write whose record has no read of one and takes the tag of its row of a list
-     * (docs/design.md API-26): those given, with `If-Match` set to the `etag` of the row of the list's first page
-     * whose field has the value, as the list gives it to the same caller now. Where no row has it, the headers
-     * are given as they are.
+     * (docs/design.md API-26): those given, with `If-Match` set to the `etag` of the row whose field has the
+     * value, on whichever page of the list it stands, as the list gives it to the same caller now. Where no row
+     * has it, or the list refuses the caller, the headers are given as they are.
      *
      * @param  string  $listUri  The path of the list.
      * @param  string  $field  The field of a row that names the record: `key`.
@@ -342,12 +330,17 @@ abstract class ApiTestCase extends TestCase
      */
     protected function withRowTagOf(string $listUri, string $field, string $value, array $headers): array
     {
-        $items = $this->call('GET', $listUri, [], [], [], $this->transformHeadersToServerVars(array_diff_key($headers, ['Idempotency-Key' => true])))->json('items');
-        foreach (is_array($items) ? $items : [] as $item) {
-            if (is_array($item) && ($item[$field] ?? null) === $value && is_string($item[RecordTag::FIELD] ?? null)) {
-                return [...$headers, RequireIfMatch::HEADER => $item[RecordTag::FIELD]];
+        $server = $this->transformHeadersToServerVars(array_diff_key($headers, ['Idempotency-Key' => true]));
+        $cursor = null;
+        do {
+            $page = $this->call('GET', $cursor === null ? $listUri : $listUri.(str_contains($listUri, '?') ? '&' : '?').'cursor='.rawurlencode($cursor), [], [], [], $server)->json();
+            foreach (is_array($page['items'] ?? null) ? $page['items'] : [] as $item) {
+                if (is_array($item) && ($item[$field] ?? null) === $value && is_string($item[RecordTag::FIELD] ?? null)) {
+                    return [...$headers, RequireIfMatch::HEADER => $item[RecordTag::FIELD]];
+                }
             }
-        }
+            $cursor = is_string($page['nextCursor'] ?? null) ? $page['nextCursor'] : null;
+        } while ($cursor !== null);
 
         return $headers;
     }

@@ -23,6 +23,7 @@ use Database\Fixtures\Samples\SampleAreas;
 use Database\Fixtures\Samples\SampleSetWords;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
+use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
  * The sample load finds its own areas wherever an admin moved them. On a database the samples are loaded
@@ -32,13 +33,15 @@ use Tests\ApiTestCase;
  * sample area in use as often as before, and fail no step: the classes of the retired wood shop go on in the one made by hand.
  *
  * The loads a week on take payments, whose locks one transaction around them all would hold out of their
- * order, so what it changes is kept: it leaves the run's database with the building moved and events a week
- * further ahead, so it is in the group `sampleSet`, which the default run leaves out:
+ * order, so what it changes is kept, in the class's own database, which is dropped after it. It takes half a
+ * minute, so it is in the group `sampleSet`, which the default run leaves out:
  * `mh test phpunit integration --group sampleSet`.
  */
 #[Group('sampleSet')]
 final class SampleAreasMovedTest extends ApiTestCase
 {
+    use ClassDatabaseOfItsOwn;
+
     #[\Override]
     protected function setUp(): void
     {

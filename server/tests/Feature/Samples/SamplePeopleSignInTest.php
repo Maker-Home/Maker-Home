@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\FrontendSignIn\FrontendSignInTestCase;
+use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
  * The sample people who are said to sign in, through the operation a first-party frontend signs a password
@@ -27,6 +28,8 @@ use Tests\Feature\FrontendSignIn\FrontendSignInTestCase;
  */
 final class SamplePeopleSignInTest extends FrontendSignInTestCase
 {
+    use ClassDatabaseOfItsOwn;
+
     #[\Override]
     protected function setUp(): void
     {

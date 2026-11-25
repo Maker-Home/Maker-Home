@@ -16,6 +16,7 @@ use Database\Fixtures\Samples\SampleContext;
 use Database\Fixtures\Samples\SampleSize;
 use Database\Fixtures\Samples\ToolSessionSamples;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
  * The sample chapter of tool sessions (docs/design.md ACC-9): a sample person the one decider lets into a
@@ -25,6 +26,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class ToolSessionSamplesTest extends AccessTestCase
 {
+    use ClassDatabaseOfItsOwn;
+
     public function test_a_person_let_into_a_sample_tool_is_given_ended_sessions_there_once(): void
     {
         $person = $this->states->inGoodStanding();

@@ -17,6 +17,7 @@ use App\Support\Permissions\StartingRoles;
 use App\Support\SignInPages\SampleAdmin;
 use Database\Fixtures\Samples\SampleAgreements;
 use Tests\Feature\FrontendSignIn\FrontendSignInTestCase;
+use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
  * The second sample sign-in of a developer's machine (docs/design.md OPS-37): after a load of the samples
@@ -29,6 +30,8 @@ use Tests\Feature\FrontendSignIn\FrontendSignInTestCase;
  */
 final class SampleMembershipSignInTest extends FrontendSignInTestCase
 {
+    use ClassDatabaseOfItsOwn;
+
     #[\Override]
     protected function setUp(): void
     {

@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 use Tests\Support\Api\ClockWalk\ClockWalkTable;
+use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
  * A record's version tag leaves out every field worked out at each read (docs/design.md API-26, P6): the
@@ -44,6 +45,8 @@ use Tests\Support\Api\ClockWalk\ClockWalkTable;
 #[Group('slow')]
 final class RecordTagClockWalkTest extends ApiTestCase
 {
+    use ClassDatabaseOfItsOwn;
+
     /** How many ids of a list's rows fill a parameter of the path after it. */
     private const int IDS_PER_PARAMETER = 3;
 

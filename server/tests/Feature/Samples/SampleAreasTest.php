@@ -25,6 +25,7 @@ use Database\Fixtures\Samples\SampleSetWords;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
+use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
  * The sample load knows its own areas: with an area of a sample area's name made beforehand at the top,
@@ -39,6 +40,8 @@ use Tests\ApiTestCase;
  */
 final class SampleAreasTest extends ApiTestCase
 {
+    use ClassDatabaseOfItsOwn;
+
     /** The sample area whose name the test's two areas take. */
     private const string NAME = 'Wood shop';
 

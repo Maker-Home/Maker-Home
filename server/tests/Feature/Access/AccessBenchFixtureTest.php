@@ -35,6 +35,7 @@ use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\SampleAdminFixture;
 use Database\Fixtures\Samples\SampleAreas;
 use Tests\Feature\Memberships\MembershipsTestCase;
+use Tests\Support\Database\ClassDatabaseOfItsOwn;
 use Tests\Support\Hardware\BuildingNetwork;
 
 /**
@@ -53,6 +54,8 @@ use Tests\Support\Hardware\BuildingNetwork;
  */
 final class AccessBenchFixtureTest extends MembershipsTestCase
 {
+    use ClassDatabaseOfItsOwn;
+
     /** The standing each sample person is in, by their key; null for none. */
     private const array STANDINGS = [
         AccessBenchFixture::GOOD_STANDING => Standing::Good,

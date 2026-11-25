@@ -49,6 +49,7 @@ use Database\Fixtures\Samples\SampleSetWords;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
+use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
  * The sample set's certifications (docs/design.md CERT-1, CERT-6, OPS-37), as `mh db load-samples` loads
@@ -68,6 +69,8 @@ use Tests\ApiTestCase;
  */
 final class CertificationSamplesTest extends ApiTestCase
 {
+    use ClassDatabaseOfItsOwn;
+
     #[\Override]
     protected function setUp(): void
     {

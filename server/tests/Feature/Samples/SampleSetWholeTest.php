@@ -26,34 +26,24 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Database\DatabaseOfItsOwn;
 use Tests\TestCase;
-use Tests\TestRun;
 
 /**
  * The whole sample set, loaded into a database of its own made for this test and dropped after it, and
  * held to the bound a developer waits for: a first load in under three minutes, and a load that adds
- * nothing in under twenty seconds. Its people stand as the set says, worked out by the server.
+ * nothing in under ten seconds. Its people stand as the set says, worked out by the server.
  *
  * It takes minutes, so the default run leaves it out: `mh test phpunit integration --group sampleSet`.
  */
 #[Group('sampleSet')]
 final class SampleSetWholeTest extends TestCase
 {
+    use DatabaseOfItsOwn;
+
     public function test_the_whole_set_loads_in_the_time_a_developer_waits_and_stands_as_it_says(): void
     {
-        $name = TestRun::current()->name.'s';
-        $guard = new \PDO(
-            'pgsql:host='.getenv('MH_DB_HOSTNAME').';port='.getenv('MH_DB_PORT').';dbname=postgres',
-            (string) getenv('MH_DB_USERNAME'),
-            (string) getenv('MH_DB_PASSWORD'),
-            [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION],
-        );
-        $guard->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$name]);
-        try {
-            [$exit, $output] = $this->runCommand('mh:db:create', ['name' => $name]);
-            $this->assertSame(0, $exit, $output);
-            $this->assertSame($name, DB::connection()->getDatabaseName());
-
+        $this->inDatabaseOfItsOwn('s', true, function (): void {
             $began = hrtime(true);
             $first = $this->load();
             $firstSeconds = (hrtime(true) - $began) / 1e9;
@@ -64,7 +54,10 @@ final class SampleSetWholeTest extends TestCase
             $again = array_filter(array_combine(array_map(static fn (ChapterCount $count): string => $count->chapter, $second), array_map(static fn (ChapterCount $count): int => $count->made, $second)));
             $this->assertSame([], $again, 'A second load makes nothing in any chapter.');
             $this->assertLessThan(180, $firstSeconds);
-            $this->assertLessThan(20, $secondSeconds);
+            // A second load makes nothing and asks nothing it asked before: each chapter finds what an earlier
+            // load made and stops, the tool sessions with the rest, so it reads the set and writes nothing. That
+            // takes a few seconds, the people the most of them; the bound leaves room for a busy machine.
+            $this->assertLessThan(10, $secondSeconds);
             $made = array_combine(array_map(static fn (ChapterCount $count): string => $count->chapter, $first), array_map(static fn (ChapterCount $count): int => $count->made, $first));
             $this->assertSame(151, $made['people'], 'The roster\'s 150 people, and the second sample sign-in.');
             $this->assertEqualsWithDelta(185, $made['events'], 15);
@@ -73,10 +66,7 @@ final class SampleSetWholeTest extends TestCase
             $this->assertStands();
             $this->assertRegistrations();
             $this->assertQueues();
-        } finally {
-            DB::disconnect();
-            $guard->exec('DROP DATABASE IF EXISTS "'.$name.'" WITH (FORCE)');
-        }
+        });
     }
 
     /**

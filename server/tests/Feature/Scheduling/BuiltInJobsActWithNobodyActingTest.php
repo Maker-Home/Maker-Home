@@ -30,6 +30,7 @@ use Illuminate\Support\Facades\Event as Events;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
+use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
  * Every built-in job runs as the built-in schedule runs it, with nobody acting (docs/design.md OPS-12,
@@ -49,6 +50,8 @@ use Tests\ApiTestCase;
  */
 final class BuiltInJobsActWithNobodyActingTest extends ApiTestCase
 {
+    use ClassDatabaseOfItsOwn;
+
     /** The days after now that the moments are counted from. */
     private const array STARTS = [0, 31, 62, 370];
 

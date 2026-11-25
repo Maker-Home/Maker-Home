@@ -12,6 +12,7 @@ use App\Services\Registrations\ClassPasses;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Registrations\ClassPassText;
 use Database\Fixtures\ClassPassSampleFixture;
+use Tests\Support\Database\ClassDatabaseOfItsOwn;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -21,6 +22,8 @@ use Tests\Support\FakeActorContext;
  */
 final class ClassPassSampleFixtureTest extends EventPurchasesTestCase
 {
+    use ClassDatabaseOfItsOwn;
+
     public function test_the_sample_pass_is_made_once_for_a_nonmembers_seat_and_said_each_time(): void
     {
         $first = $this->sample();

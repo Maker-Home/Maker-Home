@@ -113,6 +113,23 @@ final readonly class CertificationSamples implements SampleChapter
     ];
 
     /**
+     * Members trained on the bench's tools, by their roster number: each is granted, the given number of
+     * days ago, every certification of their list they have never held, and a load over a database loaded
+     * before grants at its end what they still have never held, so that the one decider lets them into some
+     * sample tools and the tool sessions have someone to show ({@see ToolSessionSamples}). Each is
+     * an adult member in good standing in the small set and the whole one, given none of these by
+     * {@see self::HOLDINGS}: the first holds the orientation from there and is trained on the 3D printer, which
+     * the electronics lab and its bench ask; the second takes the orientation and the embroidery machine,
+     * which the textiles room and its sewing room ask.
+     *
+     * @var array<int, array{0: int, 1: list<string>}>
+     */
+    public const array TRAINED = [
+        0 => [45, ['orientation', 'printer']],
+        50 => [45, ['orientation', 'embroidery']],
+    ];
+
+    /**
      * What the sample places require, by the certification's key: the site marks the orientation as
      * required, so it is required to enter (MEM-5), and the building marks it too, so the building's door
      * asks it in place of one of the certifications attached inside the building (CERT-2); the wood shop has
@@ -459,21 +476,60 @@ final readonly class CertificationSamples implements SampleChapter
                 });
             }
         }
+        $roster = [];
+        foreach ($adults as $sample) {
+            $roster[$sample->number] = $sample;
+        }
+        foreach (self::TRAINED as $number => [$grantedAgo, $keys]) {
+            $sample = $roster[$number] ?? null;
+            $granted = $context->now->modify("-{$grantedAgo} days");
+            if ($sample === null || $granted <= $context->at(max(0.0, $sample->joins)) || $granted <= $context->walkStart) {
+                continue;
+            }
+            $certificationIds = self::idsOf($byName, $keys);
+            $actions[] = new SampleAction($granted, $this->key(), fn (): int => $this->train($context, $sample, $certificationIds));
+        }
 
         return $actions;
     }
 
     /**
-     * Put the sample guide on the orientation course's instructors and set what its instructor
-     * certification carries, where either is not so yet. Nothing else here follows the clock: where each
-     * holding stands is worked out when asked.
+     * Grant each trained member what they have never held of their list, so that a database loaded before
+     * they were trained has them too and its tool sessions are made at the next load; then put the sample
+     * guide on the orientation course's instructors and set what its instructor certification carries,
+     * where either is not so yet. Nothing else here follows the clock: where each holding stands is worked
+     * out when asked.
      *
      * @param  SampleContext  $context  The load.
      *
-     * @throws \LogicException When the addition or the set is refused, which the samples never ask.
+     * @throws \LogicException When a grant, the addition or the set is refused, which the samples never ask.
      */
     #[\Override]
     public function catchUp(SampleContext $context): int
+    {
+        $byName = [];
+        foreach ($this->existing() as $certification) {
+            $byName[$certification->name] = $certification->public_id;
+        }
+        $trained = 0;
+        foreach (SampleRoster::of($context->size) as $sample) {
+            if (isset(self::TRAINED[$sample->number])) {
+                $trained += $this->train($context, $sample, self::idsOf($byName, self::TRAINED[$sample->number][1]));
+            }
+        }
+
+        return $trained + $this->guide($context);
+    }
+
+    /**
+     * Put the sample guide on the orientation course's instructors and set what its instructor
+     * certification carries, where an earlier load has not.
+     *
+     * @param  SampleContext  $context  The load.
+     *
+     * @throws \LogicException When the addition or the set is refused.
+     */
+    private function guide(SampleContext $context): int
     {
         $course = $this->course($context, self::ORIENTATION_COURSE);
         $guide = $context->people[self::GUIDE] ?? null;
@@ -497,6 +553,46 @@ final readonly class CertificationSamples implements SampleChapter
         }
 
         return 1;
+    }
+
+    /**
+     * Grant a trained member each certification of their list they have never held, revoked ones counted as
+     * held, so that an admin's revocation is left as it is ({@see self::TRAINED}).
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  SamplePerson  $sample  The trained member.
+     * @param  list<string>  $certificationIds  The certifications' public ids.
+     * @return int How many records were made.
+     */
+    private function train(SampleContext $context, SamplePerson $sample, array $certificationIds): int
+    {
+        $person = $context->people[$sample->number] ?? null;
+        if (! $person instanceof Person) {
+            return 0;
+        }
+        $made = 0;
+        foreach ($certificationIds as $certificationId) {
+            $certification = $this->certifications->inUseForUpdate($certificationId);
+            if ($certification === null || $this->holdings->recordsOf([$person->id], [$certification->id]) !== []) {
+                continue;
+            }
+            [$holding, $checked] = $this->grant($context, $sample, $certificationId);
+            $made += $holding === null ? 0 : 2 + $checked;
+        }
+
+        return $made;
+    }
+
+    /**
+     * The public ids of the sample certifications of some keys that are there.
+     *
+     * @param  array<string, string>  $byName  Each certification there, by its name, to its public id.
+     * @param  list<string>  $keys  The certifications' keys in {@see self::CERTIFICATIONS}.
+     * @return list<string>
+     */
+    private static function idsOf(array $byName, array $keys): array
+    {
+        return array_values(array_filter(array_map(static fn (string $key): ?string => $byName[self::CERTIFICATIONS[$key][0]] ?? null, $keys)));
     }
 
     /**

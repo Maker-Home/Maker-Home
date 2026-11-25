@@ -9,6 +9,7 @@ use App\Services\SignIn\SigningKeys;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
+use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
  * The small sample set loaded as of each of the next seven days: each load ends well, whatever day of the
@@ -21,6 +22,8 @@ use Tests\ApiTestCase;
  */
 final class SampleSetNextDaysTest extends ApiTestCase
 {
+    use ClassDatabaseOfItsOwn;
+
     /** How many days ahead the set is loaded as of. */
     private const int DAYS = 7;
 

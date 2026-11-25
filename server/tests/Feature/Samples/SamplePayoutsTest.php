@@ -12,6 +12,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
 use Tests\ApiTestCase;
+use Tests\Support\Database\ClassDatabaseOfItsOwn;
 use Tests\Support\Samples\OnlyTheSamplePaymentPlugin;
 
 /**
@@ -23,6 +24,7 @@ use Tests\Support\Samples\OnlyTheSamplePaymentPlugin;
  */
 final class SamplePayoutsTest extends ApiTestCase
 {
+    use ClassDatabaseOfItsOwn;
     use OnlyTheSamplePaymentPlugin;
 
     #[\Override]

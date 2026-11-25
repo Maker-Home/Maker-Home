@@ -35,6 +35,7 @@ use Illuminate\Support\Once;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
 use Tests\ApiTestCase;
+use Tests\Support\Database\ClassDatabaseOfItsOwn;
 use Tests\Support\Registrations\QuotedRegistrations;
 use Tests\Support\Samples\OnlyTheSamplePaymentPlugin;
 
@@ -55,6 +56,7 @@ use Tests\Support\Samples\OnlyTheSamplePaymentPlugin;
  */
 final class SampleCardsTest extends ApiTestCase
 {
+    use ClassDatabaseOfItsOwn;
     use OnlyTheSamplePaymentPlugin;
     use QuotedRegistrations;
 

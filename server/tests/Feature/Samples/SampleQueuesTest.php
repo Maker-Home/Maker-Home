@@ -32,6 +32,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 use Tests\Support\Badges\PhoneKey;
+use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
  * The work the small sample set leaves in the queues an admin opens (docs/design.md QUE-1 to QUE-4),
@@ -47,6 +48,8 @@ use Tests\Support\Badges\PhoneKey;
  */
 final class SampleQueuesTest extends ApiTestCase
 {
+    use ClassDatabaseOfItsOwn;
+
     /** How many addresses this class has handed out. */
     private static int $addresses = 0;
 

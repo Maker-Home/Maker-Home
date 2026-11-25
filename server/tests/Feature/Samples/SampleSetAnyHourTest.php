@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
+use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
  * The sample set loaded twice on one day, with the clock set early in the day and late in it, where the
@@ -43,6 +44,8 @@ use Tests\ApiTestCase;
  */
 final class SampleSetAnyHourTest extends ApiTestCase
 {
+    use ClassDatabaseOfItsOwn;
+
     /**
      * The fixed moment whose day the clock is stopped on, as seconds of the Unix epoch: after every moment
      * another test of the run loads the set at, so nothing found is dated after this test's clock.
