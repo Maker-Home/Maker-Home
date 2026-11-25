@@ -84,7 +84,7 @@ A development site uses no plugin that reaches a real outside system. One that h
 | `phpFpm.conf` | PHP-FPM's pool settings for every PHP service |
 | `phpFpmRequestTemp.conf` | The same for the two services that answer requests: a request's temporary files are kept in memory, and five workers, which the frontend keeps |
 | `phpFpmServer.conf` | The same for the server alone: ten workers kept ready, and no body is read into files. The memory folders in the compose files are sized from both numbers |
-| `xdebug.ini` | The debugger, in the development stage only. It starts on request |
+| `xdebug.ini` | The debugger, in the development stage only. It is off unless `MH_DEV_DEBUGGER=debug` is set when the containers start, and then starts on request |
 | `phpEntrypoint.sh` | Every PHP service: prepares Laravel's storage on the service's own volume, then runs its command |
 | `serverEntrypoint.sh` | `mh-server`: installs both `vendor/` folders on a fresh checkout, then runs PHP-FPM |
 | `schedulerEntrypoint.sh` | `mh-scheduler`: runs Laravel's scheduler, `artisan schedule:work` |

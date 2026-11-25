@@ -27,6 +27,9 @@
 x-serverEnvironment: &serverEnvironment
     # Laravel's names: local here, testing in a test run, production on the server.
     MH_ENVIRONMENT: local
+    # The debugger is off unless MH_DEV_DEBUGGER says debug: loaded in debug mode it more than doubles the
+    # time of every request, asked for or not (dev/xdebug.ini).
+    XDEBUG_MODE: "${MH_DEV_DEBUGGER:-off}"
     MH_SERVER_URL: https://${MH_DEV_ADDRESS:-server.localhost}:8192
     MH_DB_HOSTNAME: mh-db
     MH_DB_PORT: "5432"
@@ -144,6 +147,8 @@ services:
         # that client alone (API-13); a test holds them to the values the server's fixture registers.
         environment:
             MH_ENVIRONMENT: local
+            # Off unless MH_DEV_DEBUGGER says debug, as for the server (dev/xdebug.ini).
+            XDEBUG_MODE: "${MH_DEV_DEBUGGER:-off}"
             MH_API_URL: http://mh-web
             MH_FRONTEND_KEY: mhk_devFrontMark_theMarkedKeyForTheDevelopmentOne
             MH_CLIENT_ID: developmentFrontClient
