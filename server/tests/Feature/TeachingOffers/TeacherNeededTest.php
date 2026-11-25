@@ -124,11 +124,11 @@ final class TeacherNeededTest extends TeachingOffersTestCase
         $taught = $this->classIn($course, 50);
         $this->app->make(EventInstructors::class)->set($taught, [$teacher]);
         [, $asAdmin] = $this->eventsAdmin();
-        $list = fn (string $query): array => array_column(array_column((array) $this->callOperation('GET', '/api/v1/managedEvents?courseId='.$course->public_id.$query, headers: $asAdmin)->assertStatus(200)->json('items'), 'event'), 'id');
+        $list = fn (string $query): array => array_column((array) $this->callOperation('GET', '/api/v1/events?state=draft,published,private,canceled&courseId='.$course->public_id.$query, headers: $asAdmin)->assertStatus(200)->json('items'), 'id');
 
         $this->assertSame([$needing->public_id], $list('&needsTeacher=true'));
         $this->assertSame([$taught->public_id], $list('&needsTeacher=false'));
-        $this->callOperation('GET', '/api/v1/managedEvents?needsTeacher=maybe', headers: $asAdmin)->assertStatus(400);
+        $this->callOperation('GET', '/api/v1/events?needsTeacher=maybe', headers: $asAdmin)->assertStatus(400);
 
         $list('');
         $plain = $this->statementsOf(static fn (): array => $list(''));

@@ -184,15 +184,15 @@ final class RepeatEventTest extends EventsTestCase
         $ids = [];
         $cursor = null;
         do {
-            $page = $this->callOperation('GET', '/api/v1/managedEvents?limit=2&firstOfRunId='.$first->public_id.($cursor === null ? '' : '&cursor='.$cursor), headers: $as)->assertStatus(200);
+            $page = $this->callOperation('GET', '/api/v1/events?state=draft,published,private,canceled&limit=2&firstOfRunId='.$first->public_id.($cursor === null ? '' : '&cursor='.$cursor), headers: $as)->assertStatus(200);
             foreach ((array) $page->json('items') as $item) {
-                $ids[] = (string) $item['event']['id'];
+                $ids[] = (string) $item['id'];
             }
             $cursor = $page->json('nextCursor');
         } while (is_string($cursor));
 
         $this->assertSame([$first->public_id, ...array_map(static fn (array $event): string => (string) $event['id'], $made)], $ids);
-        $this->callOperation('GET', '/api/v1/managedEvents?firstOfRunId='.$this->unknownId()->value, headers: $as)->assertStatus(200)->assertJsonPath('items', []);
+        $this->callOperation('GET', '/api/v1/events?state=draft,published,private,canceled&firstOfRunId='.$this->unknownId()->value, headers: $as)->assertStatus(200)->assertJsonPath('items', []);
     }
 
     public function test_one_clash_makes_none_of_the_repeats_and_one_key_sent_twice_makes_one_set(): void

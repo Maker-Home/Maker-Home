@@ -104,7 +104,7 @@ final readonly class ShowChangeEvent
      */
     public function __invoke(Request $request, string $eventId): Response
     {
-        $unopened = $this->answers->unlessRoleGives('listManagedEvents', 'Edit the event');
+        $unopened = $this->answers->unlessRoleGives('readEventNeighbors', 'Edit the event');
         if ($unopened !== null) {
             return $unopened;
         }

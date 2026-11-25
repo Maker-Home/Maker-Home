@@ -199,7 +199,7 @@ final class ComputedPeopleSetsTest extends RegistrationsTestCase
 
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Completions::class)->clear($completed, ActedBy::person($admin), true));
         $this->assertNull($this->stored(Registration::class)->whereKey($completed->id)->sole()->completed_at);
-        $this->assertSame([$completer->id], self::keys($this->sets->people($set)), 'A mark cleared after submission leaves them in it.');
+        $this->assertSame([], self::keys($this->sets->people($set)), 'A mark cleared after submission takes them off it.');
     }
 
     public function test_a_course_is_chosen_while_it_is_on_record_and_not_retired(): void

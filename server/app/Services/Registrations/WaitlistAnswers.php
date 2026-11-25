@@ -6,19 +6,25 @@ namespace App\Services\Registrations;
 
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Purchases\PurchaseState;
+use App\Enums\Registrations\WaitlistEntryState;
+use App\Enums\Registrations\WaitlistPurchaseState;
 use App\Http\Resources\Registrations\WaitlistEntry as WaitlistEntryAnswer;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Models\Purchases\Purchase;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Services\Events\EventRules;
+use App\Services\Purchases\Purchases;
 use App\Support\Api\Caller;
 use App\Support\Events\EventRuleSet;
 
 /**
  * The answers of places on waitlists (docs/design.md EVT-31): each with its event's title and where it
  * stands, worked out now; whole, or the first fields alone for a caller nobody signed in who has just
- * joined; and with its address and missed offers only for an admin who lists who is registered.
+ * joined; with its address and missed offers only for an admin who lists who is registered; and for a
+ * place that took its seat by a purchase, where that purchase stands, by the purchases part's own reading.
  */
 final readonly class WaitlistAnswers
 {
@@ -27,12 +33,14 @@ final readonly class WaitlistAnswers
      * @param  RegistrationChecks  $checks  Whether each event still takes registrations.
      * @param  EventRules  $rules  Each event's title.
      * @param  PermissionAnswer  $permissions  Whether a reader lists who is registered for every event.
+     * @param  Purchases  $purchases  Where the purchase an accepted place opened stands.
      */
     public function __construct(
         private WaitlistReader $reader,
         private RegistrationChecks $checks,
         private EventRules $rules,
         private PermissionAnswer $permissions,
+        private Purchases $purchases,
     ) {}
 
     /**
@@ -87,8 +95,11 @@ final readonly class WaitlistAnswers
             $open[$key] = $this->checks->openRefusal($event) === null;
         }
         $people = Person::query()->whereKey(array_values(array_filter(array_map(static fn (EventWaitlistEntry $entry): ?int => $entry->person_id, $entries))))->get()->keyBy('id');
+        // The purchases the places that took their seats opened, read for the page at once.
+        $purchaseKeys = $whole ? array_values(array_unique(array_filter(array_map(static fn (EventWaitlistEntry $entry): ?int => $entry->purchase_id, $entries)))) : [];
+        $purchases = $purchaseKeys === [] ? [] : Purchase::query()->whereKey($purchaseKeys)->get()->keyBy('id')->all();
 
-        return array_map(function (EventWaitlistEntry $entry) use ($events, $titles, $open, $people, $whole, $admin): WaitlistEntryAnswer {
+        return array_map(function (EventWaitlistEntry $entry) use ($events, $titles, $open, $people, $whole, $admin, $purchases): WaitlistEntryAnswer {
             $event = $events->get($entry->event_id) ?? throw new \LogicException('A place on a waitlist names an event on file.');
             $state = $this->reader->stateOf($entry, $open[$event->id]);
             if (! $whole) {
@@ -110,7 +121,24 @@ final readonly class WaitlistAnswers
                 $entry->ended_at,
                 $admin ? $entry->address : null,
                 $admin ? $entry->offers_missed : null,
+                $state === WaitlistEntryState::Accepted && $entry->purchase_id !== null && isset($purchases[$entry->purchase_id]) ? $this->purchaseState($purchases[$entry->purchase_id]) : null,
             );
         }, $entries);
+    }
+
+    /**
+     * Where the purchase an accepted place opened stands, as the place gives it: paid once it completed,
+     * open while it may still be paid, and ended without the seat where its time ran out, it was canceled,
+     * or what it bought could not be given.
+     *
+     * @param  Purchase  $purchase  The purchase.
+     */
+    private function purchaseState(Purchase $purchase): WaitlistPurchaseState
+    {
+        return match ($this->purchases->stateOf($purchase)) {
+            PurchaseState::Completed => WaitlistPurchaseState::Paid,
+            PurchaseState::Open => WaitlistPurchaseState::Open,
+            PurchaseState::Expired, PurchaseState::Canceled, PurchaseState::Unfulfilled => WaitlistPurchaseState::EndedUnpaid,
+        };
     }
 }

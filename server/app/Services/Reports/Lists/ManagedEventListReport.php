@@ -10,17 +10,19 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
+use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
+use App\Enums\Events\EventType;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
-use App\Http\Requests\Events\ListManagedEventsRequest;
+use App\Http\Requests\Calendar\ListEventsRequest;
+use App\Http\Resources\Calendar\CalendarEvent;
 use App\Http\Resources\Calendar\CalendarInstructor;
-use App\Http\Resources\Events\ManagedEvent;
 use App\Services\Events\EventAnswers;
 use App\Services\Events\EventLists;
 use App\Support\Api\PageRequest;
+use App\Support\Events\CalendarFilter;
 use App\Support\Events\CalendarViewer;
-use App\Support\Events\ManagedFilter;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\Reports\ReportColumn;
@@ -33,10 +35,11 @@ use App\Support\Reports\ReportRowValues;
  * The admins' list of events, declared as a report (docs/design.md REP-3, ADM-1, EVT-26), so it can be
  * saved as a view, exported and sent on a schedule: every event on file by the end of a day, drafts,
  * private and canceled ones included, by its first meeting, those with none last, under the search and
- * the filters of the list `listManagedEvents` by the same names. It reads its rows through the list itself
- * ({@see EventLists::managed()}), a page at a time, each value checked by the list's own rules, and each
- * row as the list answers it ({@see EventAnswers::managed()}), so its state, its place and who teaches it
- * are as the list works them out now. It needs the permission that reads every event, and holds no
+ * the filters of the list `listEvents` by the same names, read as the admins' list of events reads it:
+ * every state where none is asked, and as a caller who reads every event. It reads its rows through the
+ * list itself ({@see EventLists::calendar()}), a page at a time, each value checked by the list's own
+ * rules, and each row as the list answers it ({@see EventAnswers::calendar()}), so its state, its place and
+ * who teaches it are as the list works them out now. It needs the permission that reads every event, and holds no
  * personal data: a row is about an event and names no person but those who teach it, whom the event's
  * own pages name to everyone.
  *
@@ -100,7 +103,8 @@ final readonly class ManagedEventListReport implements ListReport, WholeReport
     }
 
     /**
-     * The search and the filters of the list of events, by their names there.
+     * The search and the filters of the list of events, by their names there, but its filter of the caller's
+     * own registrations, which a report run for the organization has none of.
      *
      * @return list<ReportParameter>
      */
@@ -108,16 +112,21 @@ final readonly class ManagedEventListReport implements ListReport, WholeReport
     public function parameters(): array
     {
         return [
-            new ReportParameter('state', 'Only events in this state.', array_map(static fn (EventState $state): string => $state->value, EventState::cases())),
-            new ReportParameter('audience', 'Only events for this audience.', array_map(static fn (EventAudience $audience): string => $audience->value, EventAudience::cases())),
             new ReportParameter('from', 'Only events with a meeting that starts on this day or later, where the organization is, written Y-m-d.'),
             new ReportParameter('until', 'Only events with a meeting that starts on this day or earlier, where the organization is, written Y-m-d.'),
-            ReportParameter::datePreset(ListManagedEventsRequest::class),
+            ReportParameter::datePreset(ListEventsRequest::class),
+            new ReportParameter('state', 'Only events in this state.', array_map(static fn (EventState $state): string => $state->value, EventState::cases())),
+            new ReportParameter('audience', 'Only events for this audience.', array_map(static fn (EventAudience $audience): string => $audience->value, EventAudience::cases())),
             new ReportParameter('categoryId', 'Only events that name this category, by its id.'),
+            new ReportParameter('type', 'Only classes of a course, or only general events.', array_map(static fn (EventType $type): string => $type->value, EventType::cases())),
             new ReportParameter('courseId', 'Only classes of this course, by its id.'),
             new ReportParameter('areaId', 'Only events held in this area, by its id.'),
+            new ReportParameter('instructorId', 'Only events this person teaches, by their id.'),
+            new ReportParameter('firstOfRunId', 'Only the events of the run whose first event this is, that event included, by its id.', asks: Permission::EventsEventView),
+            new ReportParameter('free', 'Only the events that cost nothing, with true; only those that cost something, with false.', ['true', 'false']),
+            new ReportParameter('registration', 'Only events a person comes to this way.', array_map(static fn (EventRegistration $registration): string => $registration->value, EventRegistration::cases())),
+            new ReportParameter('coming', 'Only the events with a meeting still to end, with true.', ['true', 'false']),
             new ReportParameter('needsTeacher', 'Only the classes that need a teacher, with true; only the events that do not, with false.', ['true', 'false']),
-            new ReportParameter('firstOfRunId', 'Only the events of the run whose first event this is, that event included, by its id.'),
             new ReportParameter('search', 'Only the events whose name holds every word, case ignored.'),
         ];
     }
@@ -246,22 +255,22 @@ final readonly class ManagedEventListReport implements ListReport, WholeReport
     #[\Override]
     public function rows(ReportQuery $query, int $limit): array
     {
-        if (! $this->filters->accepts(new ListManagedEventsRequest, $query->parameters)) {
+        if (! $this->filters->accepts(new ListEventsRequest, $query->parameters)) {
             return [];
         }
         $filter = self::filterOf($query);
         $rows = [];
         $cursor = null;
         do {
-            $page = $this->lists->managed($filter, new PageRequest($cursor, self::BATCH));
+            $page = $this->lists->calendar($filter, true, new PageRequest($cursor, self::BATCH), everyEvent: true);
             if ($page instanceof Refusal) {
                 return $rows;
             }
-            foreach ($this->answers->managed($page->items, new CalendarViewer(null), null, rows: true) as $managed) {
-                if ($managed->createdAt > $query->at) {
+            foreach ($this->answers->calendar($page->items, new CalendarViewer(null), everyEvent: true) as $event) {
+                if ($event->createdAt > $query->at) {
                     continue;
                 }
-                $rows[] = new ReportRowValues(null, self::cells($managed));
+                $rows[] = new ReportRowValues(null, self::cells($event));
                 if (count($rows) > $limit) {
                     return $rows;
                 }
@@ -273,11 +282,12 @@ final readonly class ManagedEventListReport implements ListReport, WholeReport
     }
 
     /**
-     * The list's search and filters for the query, already accepted.
+     * The list's search and filters for the query, already accepted, with every state where none is asked,
+     * as the admins' list of events asks it.
      *
      * @param  ReportQuery  $query  The day, and the list's filters.
      */
-    private static function filterOf(ReportQuery $query): ManagedFilter
+    private static function filterOf(ReportQuery $query): CalendarFilter
     {
         $state = $query->parameter('state');
         $audience = $query->parameter('audience');
@@ -285,15 +295,24 @@ final readonly class ManagedEventListReport implements ListReport, WholeReport
         $search = $query->parameter('search');
         $words = $search === null ? [] : preg_split('/\s+/u', trim($search), -1, PREG_SPLIT_NO_EMPTY);
 
-        return new ManagedFilter(
-            state: $state === null ? null : EventState::from($state),
-            audience: $audience === null ? null : EventAudience::from($audience),
+        $type = $query->parameter('type');
+        $free = $query->parameter('free');
+        $registration = $query->parameter('registration');
+
+        return new CalendarFilter(
             from: $query->parameter('from'),
             until: $query->parameter('until'),
             categoryId: $query->parameter('categoryId'),
+            type: $type === null ? null : EventType::from($type),
             courseId: $query->parameter('courseId'),
-            areaId: $query->parameter('areaId'),
+            free: $free === null ? null : $free === 'true',
+            registration: $registration === null ? null : EventRegistration::from($registration),
+            comingOnly: $query->parameter('coming') === 'true',
+            instructorId: $query->parameter('instructorId'),
             needsTeacher: $needsTeacher === null ? null : $needsTeacher === 'true',
+            states: $state === null ? EventState::cases() : [EventState::from($state)],
+            audience: $audience === null ? null : EventAudience::from($audience),
+            areaId: $query->parameter('areaId'),
             firstOfRunId: $query->parameter('firstOfRunId'),
             words: $words === false ? [] : $words,
         );
@@ -302,12 +321,11 @@ final readonly class ManagedEventListReport implements ListReport, WholeReport
     /**
      * One event's cells, as the list answers it.
      *
-     * @param  ManagedEvent  $managed  The event, as the list answers it.
+     * @param  CalendarEvent  $event  The event, as the list answers it to a caller who reads every event.
      * @return array<string, string|bool|null>
      */
-    private static function cells(ManagedEvent $managed): array
+    private static function cells(CalendarEvent $event): array
     {
-        $event = $managed->event;
         $place = $event->place;
         $first = $event->meetings[0] ?? null;
 
@@ -322,8 +340,8 @@ final readonly class ManagedEventListReport implements ListReport, WholeReport
                 EventPlaceType::Elsewhere => $place->words,
                 default => null,
             },
-            'state' => $managed->state->value,
-            'private' => $managed->private,
+            'state' => $event->state?->value,
+            'private' => $event->private,
             'audience' => $event->whoCanCome->audience->value,
             'registration' => $event->registration?->value,
             'instructors' => $event->instructors === null || $event->instructors === [] ? null : implode(', ', array_map(static fn (CalendarInstructor $instructor): string => $instructor->name, $event->instructors)),

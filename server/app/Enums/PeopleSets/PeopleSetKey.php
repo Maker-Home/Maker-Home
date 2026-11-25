@@ -35,7 +35,7 @@ enum PeopleSetKey: string
     /** The people on the list of instructors of any course in use (CERT-11). */
     case Instructors = 'instructors';
 
-    /** The people who completed a class of one course: their completion took effect (EVT-10, SLK-12). */
+    /** The people who completed a class of one course: their completion took effect, and its mark stands (EVT-10, SLK-12). */
     case CompletedCourse = 'completedCourse';
 
     /**
@@ -69,11 +69,11 @@ enum PeopleSetKey: string
     }
 
     /**
-     * Whether the set only grows by its key, before the record it names is asked: a person in it now is in it
-     * from then on, so a directory sync that follows it adds people and removes nobody (SLK-4, SLK-12).
-     * Only the people who completed a course do, since a completion that took effect is never undone, unless
-     * the course grants a certification that removes people from its channel; the registry asks the set for
-     * that ({@see PeopleSets::onlyGrows()}). Each of the others loses people.
+     * Whether the set only grows by its key, before the record it names is asked, so that a directory sync
+     * that follows it adds people and removes nobody (SLK-4, SLK-12). Only the people who completed a course
+     * do: a person leaves it only where an admin clears their mark of completion, which no channel acts on,
+     * unless the course grants a certification that removes people from its channel; the registry asks the
+     * set for that ({@see PeopleSets::onlyGrows()}). Each of the others loses people.
      */
     public function onlyGrows(): bool
     {

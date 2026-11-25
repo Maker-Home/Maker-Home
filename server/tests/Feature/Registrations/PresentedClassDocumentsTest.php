@@ -96,7 +96,7 @@ final class PresentedClassDocumentsTest extends AttendanceTestCase
             };
         };
         // The classes have no instructor, so the calendar lists them to nobody: the admins' list of every event does.
-        $classes = fn (): TestResponse => $this->callOperation('GET', '/api/v1/managedEvents?limit=50&categoryId='.$this->category->id, headers: $admin)->assertStatus(200);
+        $classes = fn (): TestResponse => $this->callOperation('GET', '/api/v1/events?state=draft,published,private,canceled&limit=50&categoryId='.$this->category->id, headers: $admin)->assertStatus(200);
         $classes();
         $few = [$this->statementsOf($presented(true)) - $this->statementsOf($presented(false)), $this->statementsOf($classes)];
         $make(27);
@@ -105,7 +105,7 @@ final class PresentedClassDocumentsTest extends AttendanceTestCase
         $this->assertSame($few, $many);
         $listed = $classes();
         $this->assertCount(30, (array) $listed->json('items'));
-        $this->assertCount(1, (array) $listed->json('items.0.event.documents'), 'An admin who is no member is presented the handout for everyone alone.');
+        $this->assertCount(1, (array) $listed->json('items.0.documents'), 'An admin who is no member is presented the handout for everyone alone.');
         $this->assertCount(30, (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/eventRegistrations?limit=50', headers: $asMember)->assertStatus(200)->json('items'));
     }
 

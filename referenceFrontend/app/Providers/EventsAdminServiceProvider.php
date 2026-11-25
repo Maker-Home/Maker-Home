@@ -22,8 +22,8 @@ use Illuminate\View\View as BladeView;
 
 /**
  * The admin screens for events (docs/design.md ADM-1, W-39, W-54), in routes/web/adminEvents.php: the
- * menu entry Events, first in the group Events, offered to a person who may list the events managed
- * (`listManagedEvents`), and the list registers its declaration ({@see EventList}), so its bar is drawn
+ * menu entry Events, first in the group Events, offered to a person who may read every event, as the
+ * admin's page of an event asks it (`readEventNeighbors`), and the list registers its declaration ({@see EventList}), so its bar is drawn
  * from it and an event's page steps through it. The home's numbers to watch show the seats filled this
  * week, leading to the list of that week's events. Each page is given what its last form left
  * ({@see FormFaults}).
@@ -45,7 +45,7 @@ final class EventsAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Events', 'admin.events.index', 10, 'listManagedEvents'))->in(AdminMenuGroup::Events));
+            $menu->add((new AdminMenuEntry('Events', 'admin.events.index', 10, 'readEventNeighbors'))->in(AdminMenuGroup::Events));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(EventList::declaration());

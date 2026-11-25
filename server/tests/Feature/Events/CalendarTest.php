@@ -10,6 +10,7 @@ use App\Enums\CredentialType;
 use App\Enums\Events\EventPriceFor;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
+use App\Models\Events\EventMeeting;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Events\EventAudiences;
@@ -92,7 +93,7 @@ final class CalendarTest extends EventsTestCase
         foreach ([[], $lapsed, $nobody, $this->key(Permission::EventsCourseView)] as $visitor) {
             $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?'.$span, headers: $visitor)->assertStatus(200)->json('items'), static fn (array $item): bool => $item['id'] === $social->public_id));
             $this->assertCount(1, $listed, 'The span of days alone keeps it.');
-            $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole'], array_keys($listed[0]));
+            $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'place', 'over'], array_keys($listed[0]));
             $this->assertSame([$social->title, 'members', false], [$listed[0]['title'], $listed[0]['whoCanCome']['audience'], $listed[0]['whole']]);
             $this->assertSame(['id', 'etag', 'startsAt', 'endsAt', 'day'], array_keys($listed[0]['meetings'][0]));
             $this->assertContains($social->public_id, $this->listed($span.'&coming=true', $visitor), 'Whether it is still to come is seen, so that filter keeps it.');
@@ -102,7 +103,7 @@ final class CalendarTest extends EventsTestCase
             }
 
             $read = $this->callOperation('GET', '/api/v1/events/'.$social->public_id, headers: $visitor)->assertStatus(200);
-            $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'forWhom'], array_keys((array) $read->json()));
+            $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'forWhom', 'place', 'over'], array_keys((array) $read->json()));
             $this->assertSame('This is for members.', $read->json('forWhom'));
         }
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
@@ -121,7 +122,26 @@ final class CalendarTest extends EventsTestCase
         $read = $this->callOperation('GET', '/api/v1/events/'.$social->public_id)->assertStatus(200);
 
         $read->assertJsonPath('whole', false)->assertJsonPath('cancellation.reason', 'The room is flooded.');
-        $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'cancellation', 'forWhom'], array_keys((array) $read->json()));
+        $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'cancellation', 'forWhom', 'place', 'over'], array_keys((array) $read->json()));
+    }
+
+    public function test_the_short_form_says_where_an_event_is_held_whether_it_is_over_and_its_last_move_as_the_whole_answer_does(): void
+    {
+        $area = $this->ground->area();
+        $social = $this->events->membersSocial($area, $this->ground->category(), $this->at(3));
+        $meeting = $this->stored(EventMeeting::class)->where('event_id', $social->id)->sole();
+        [, $admin] = $this->admin();
+        $later = ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(4)), 'endsAt' => self::iso($this->at(4, 20))]], 'place' => ['type' => 'area', 'areaId' => $area->id], 'reason' => 'The room is being painted.'];
+        $this->callOperationFromRead('PUT', '/api/v1/events/'.$social->public_id.'/meetings', $later, $admin)->assertStatus(200);
+
+        $short = $this->callOperation('GET', '/api/v1/events/'.$social->public_id)->assertStatus(200);
+        $whole = $this->callOperation('GET', '/api/v1/events/'.$social->public_id, headers: $admin)->assertStatus(200);
+
+        $short->assertJsonPath('whole', false)->assertJsonPath('over', false)->assertJsonPath('move.reason', 'The room is being painted.')->assertJsonPath('place.area.id', $area->id);
+        $this->assertSame([$whole->json('place'), $whole->json('move')], [$short->json('place'), $short->json('move')], 'By the same rules as the whole answer.');
+        $this->assertNull($short->json('seats'), 'Nothing else is given.');
+        $this->travelTo($this->at(5));
+        $this->callOperation('GET', '/api/v1/events/'.$social->public_id)->assertStatus(200)->assertJsonPath('whole', false)->assertJsonPath('over', true);
     }
 
     public function test_a_draft_and_a_private_event_are_on_no_calendar_and_refused_by_their_ids_but_to_a_caller_who_reads_every_event(): void

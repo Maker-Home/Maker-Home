@@ -19,7 +19,7 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\ClassRequests\ClassRequestAsk;
 use App\Support\ClassRequests\ClassRequestSettings;
-use App\Support\Events\ManagedFilter;
+use App\Support\Events\CalendarFilter;
 use App\Support\Refusal;
 
 /**
@@ -152,9 +152,9 @@ final readonly class ClassRequestSamples implements SampleChapter
      */
     private function hasClassFromToday(SampleContext $context, string $courseId): bool
     {
-        $filter = new ManagedFilter(state: EventState::Published, from: $context->today(), courseId: $courseId);
+        $filter = new CalendarFilter($context->today(), null, courseId: $courseId, states: [EventState::Published]);
 
-        return AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->managed($filter, $page)) !== [];
+        return AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar($filter, true, $page, everyEvent: true)) !== [];
     }
 
     /**

@@ -21,7 +21,6 @@ use App\Http\Controllers\Api\Events\ChangeEvent;
 use App\Http\Controllers\Api\Events\ChangeEventText;
 use App\Http\Controllers\Api\Events\CreateEvent;
 use App\Http\Controllers\Api\Events\ListEventAreas;
-use App\Http\Controllers\Api\Events\ListManagedEvents;
 use App\Http\Controllers\Api\Events\PublishEvent;
 use App\Http\Controllers\Api\Events\ReadClassScheduling;
 use App\Http\Controllers\Api\Events\ReadEventNeighbors;
@@ -187,12 +186,6 @@ Route::post('/events/{eventId}/repeat', [RepeatEvent::class, '__invoke'])->middl
 ]);
 Route::get('/eventAreas', [ListEventAreas::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-]);
-Route::get('/managedEvents', [ListManagedEvents::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'event'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

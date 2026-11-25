@@ -154,7 +154,7 @@ final readonly class ShowEvent
      */
     public function __invoke(Request $request, string $eventId): Response|RedirectResponse
     {
-        $unopened = $this->answers->unlessRoleGives('listManagedEvents', 'Event');
+        $unopened = $this->answers->unlessRoleGives('readEventNeighbors', 'Event');
         if ($unopened !== null) {
             return $unopened;
         }

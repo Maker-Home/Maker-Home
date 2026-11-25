@@ -360,7 +360,6 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $steps = (string) $this->get('/admin/events/'.self::EVENT.'?from='.rawurlencode($from))->assertOk()->getContent();
 
         $this->assertSame(self::FIRST, $this->api->callsTo('GET', '/api/v1/events')[0]['query']['firstOfRunId'] ?? null);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/managedEvents'), 'The run is one filter of the one list.');
         $page->assertSee('The third night')->assertSee('data-testid="oneRun"><span class="badge bg-secondary-lt">One run</span>', false);
         $page->assertSee('href="http://localhost/admin/events" data-mh-target="listElsewhere listBar listResults" data-testid="removeRun">Remove filter</a>', false);
         $page->assertSee('name="firstOfRunId" value="'.self::FIRST.'"', false)->assertDontSee('>One run</option>', false);

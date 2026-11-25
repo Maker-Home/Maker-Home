@@ -184,6 +184,32 @@ final class WaitlistTest extends WaitlistTestCase
         $this->assertSame([$event->id => 1], $this->app->make(SeatsTaken::class)->of([$event->id]));
     }
 
+    public function test_a_place_that_took_its_seat_says_whether_its_purchase_is_open_paid_or_ended_unpaid(): void
+    {
+        [$event, [$first, $second]] = $this->fullClass(2);
+        [, $asPaid] = $this->signedIn(person: $this->member());
+        [, $asEnded] = $this->signedIn(person: $this->member());
+        $paid = (string) $this->join($event, [], $asPaid)->assertStatus(201)->json('id');
+        $ended = (string) $this->join($event, [], $asEnded)->assertStatus(201)->json('id');
+        $this->cancelOne($first);
+        $this->cancelOne($second);
+        $this->offerSeats();
+        $take = function (string $id, array $as): array {
+            $started = $this->callOperationFromRead('POST', '/api/v1/eventWaitlistEntries/'.$id.'/purchases', [], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(201);
+            $this->callOperation('GET', '/api/v1/eventWaitlistEntries/'.$id, headers: $as)->assertStatus(200)->assertJsonPath('state', 'accepted')->assertJsonPath('purchaseState', 'open');
+
+            return [(string) $started->json('purchase.id'), (string) $started->json('secret')];
+        };
+        [$paidPurchase, $paidSecret] = $take($paid, $asPaid);
+        [$endedPurchase, $endedSecret] = $take($ended, $asEnded);
+
+        $this->pay($paidPurchase, $paidSecret, headers: $asPaid);
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$endedPurchase.'/cancel', ['secret' => $endedSecret], $asEnded)->assertStatus(200);
+
+        $this->callOperation('GET', '/api/v1/eventWaitlistEntries/'.$paid, headers: $asPaid)->assertStatus(200)->assertJsonPath('purchaseState', 'paid');
+        $this->callOperation('GET', '/api/v1/eventWaitlistEntries/'.$ended, headers: $asEnded)->assertStatus(200)->assertJsonPath('purchaseState', 'endedUnpaid');
+    }
+
     public function test_an_offer_that_ran_out_is_not_taken_and_an_email_is_malformed(): void
     {
         [$event, [$registration]] = $this->fullClass();

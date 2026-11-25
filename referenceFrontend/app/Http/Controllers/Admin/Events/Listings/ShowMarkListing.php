@@ -43,7 +43,7 @@ final readonly class ShowMarkListing
      */
     public function __invoke(string $eventId, string $publisherId): Response
     {
-        $unopened = $this->answers->unlessRoleGives('listManagedEvents', 'Mark as posted');
+        $unopened = $this->answers->unlessRoleGives('readEventNeighbors', 'Mark as posted');
         if ($unopened !== null) {
             return $unopened;
         }

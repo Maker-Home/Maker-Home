@@ -239,7 +239,7 @@ final readonly class ClosurePages
         if ($period instanceof ShownRefusal) {
             return $period;
         }
-        $unlisted = $this->answers->unlessRoleRefusal('listManagedEvents');
+        $unlisted = $this->answers->unlessRoleRefusal('readEventNeighbors');
         if ($unlisted !== null) {
             return $unlisted;
         }

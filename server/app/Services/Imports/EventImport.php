@@ -25,6 +25,7 @@ use App\Models\Events\EventInstructor;
 use App\Models\Events\EventMeeting;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
+use App\Services\ClassRequests\ClassRequests;
 use App\Services\EventCategories\EventCategories;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
@@ -122,7 +123,11 @@ use Illuminate\Database\ConnectionResolverInterface;
  * charged nothing here ({@see ImportedRegistrations}).
  *
  * Everything is written as the import, so nothing is announced and nobody is posted to or charged (MIG-22,
- * MIG-23): no hook, no outside listing, no chat post and no webhook. The one thing a run tells anybody is a
+ * MIG-23): no hook of the event's, no outside listing, no chat post and no webhook. A run tells anybody two
+ * things. A class it publishes, by bringing it or by a later run that publishes it, tells the people with an
+ * open request for its course as a class published here does ({@see ClassRequests::scheduled()}): each request
+ * ends as scheduled and its person is told once, so a later run of the same class tells nobody again, and a
+ * class that is over or canceled when it arrives, a draft and a private one tell nobody. And a
  * move: where a run moves a linked event that had not ended, by its times before the move, the people who
  * registered for it here are sent the notice a move by an admin sends them
  * ({@see TellRegistrationsOfMovedEvent::tell()}), in the move's own transaction, a class's as a general
@@ -170,6 +175,7 @@ final readonly class EventImport
      * @param  EventInstructors  $instructors  Who teaches each event.
      * @param  EventRules  $rules  The one reader of an event's prices and seats.
      * @param  ImportedRegistrations  $registrations  Brings the registrations of each event.
+     * @param  ClassRequests  $requests  Tells the people who asked for a course of a class of it the run publishes.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -188,6 +194,7 @@ final readonly class EventImport
         private EventInstructors $instructors,
         private EventRules $rules,
         private ImportedRegistrations $registrations,
+        private ClassRequests $requests,
     ) {}
 
     /**
@@ -527,6 +534,10 @@ final readonly class EventImport
         foreach ([...self::differencesFromCourse($wanted, $course), ...$notes] as $note) {
             $tally->difference(self::LINE_TYPE, $outsideId, $note);
         }
+        // Told as a class published here tells them, once it is on record; a draft, or a class over, tells nobody.
+        if ($wanted['published']) {
+            $this->requests->scheduled($made);
+        }
 
         return true;
     }
@@ -627,6 +638,7 @@ final readonly class EventImport
         $course = $event->course_id === null ? null : ($this->courses->byKeys([$event->course_id])[$event->course_id] ?? throw new \LogicException('A class names a course that is on record.'));
         $named = array_map(static fn (Person $person): int => $person->id, $this->instructors->of([$event])[$event->id] ?? []);
         [$people, $notes] = $this->hostsOf($pluginId, $wanted['hosts'], $course, $named);
+        $wasPublished = $event->published_at !== null;
         $connection = $this->connections->connection();
         $level = $connection->transactionLevel();
         $connection->beginTransaction();
@@ -678,6 +690,10 @@ final readonly class EventImport
         $tally->count($outcome ? ImportOutcome::Changed : ImportOutcome::Unchanged);
         if ($course !== null) {
             $notes = [...self::differencesFromCourse($wanted, $course), ...$notes];
+            // A class this run published tells the people who asked for its course, as one published here does.
+            if (! $wasPublished && $wanted['published']) {
+                $this->requests->scheduled($event);
+            }
         }
         foreach ($notes as $note) {
             $tally->difference(self::LINE_TYPE, $outsideId, $note);

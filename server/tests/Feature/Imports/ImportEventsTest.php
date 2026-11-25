@@ -9,6 +9,7 @@ use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\Permission;
+use App\Enums\ClassRequests\ClassRequestEnd;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
@@ -18,6 +19,7 @@ use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportRunState;
 use App\Enums\Integrations\ImportType;
 use App\Models\Certifications\CertificationHolding;
+use App\Models\ClassRequests\ClassRequest;
 use App\Models\Courses\Course;
 use App\Models\EventCategories\EventCategory;
 use App\Models\Events\Event;
@@ -30,6 +32,7 @@ use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Audit\MigrationWindow;
+use App\Services\ClassRequests\ClassRequests;
 use App\Services\Courses\CourseInstructors;
 use App\Services\EventCategories\EventCategories;
 use App\Services\Events\EventBook;
@@ -40,6 +43,7 @@ use App\Services\Imports\ImportEngine;
 use App\Services\Imports\ImportLinkColumns;
 use App\Services\Imports\ImportLinks;
 use App\Services\Permissions\PermissionFunction;
+use App\Support\ClassRequests\ClassRequestAsk;
 use App\Support\Courses\NewCourse;
 use App\Support\EventGround\CourseFacts;
 use App\Support\Events\EventInput;
@@ -85,7 +89,9 @@ use PHPUnit\Framework\Assert;
  * host not linked is listed; an event changed or canceled here, even while the run reads it, is left and
  * counted refused, an instructor merged here is no change and one removed here is, while a
  * run after nothing changed here writes it as before; a class's host reads its roster and is given nothing
- * else, and nobody is told; and while the digest cannot be kept, a run brings every linked event up to date.
+ * else, and nobody is told; a class a run publishes tells each person waiting on its course once, as a class
+ * published here does, a later run of it nobody again, and a class over or a draft nobody; and while the
+ * digest cannot be kept, a run brings every linked event up to date.
  */
 final class ImportEventsTest extends ImportsTestCase
 {
@@ -554,6 +560,7 @@ final class ImportEventsTest extends ImportsTestCase
         $course = $this->course();
         [$host, $reference] = $this->host($source, $course);
         $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(-10), [ImportFields::TITLE => $course->name, ImportFields::instructorField(0) => $reference]));
+        $request = $this->waitingOn($course);
         $tables = ['hook_outbox', 'jobs', 'messages', 'event_listings'];
         $before = array_map($this->rows(...), $tables);
 
@@ -564,7 +571,56 @@ final class ImportEventsTest extends ImportsTestCase
         $this->assertSame([$course->id, EventState::Published, [$host->id]], [$event->course_id, $event->state(), $this->instructorKeys($event)]);
         $this->assertTrue($book->isOver($book->meetingsOf([$event])[$event->id]), 'A published class of the past, as any class over is.');
         $this->assertSame([], $this->eventDifferencesOf($run));
-        $this->assertSame($before, array_map($this->rows(...), $tables), 'No hook, no notice queued for the instructor named, no message and no listing.');
+        $this->assertSame($before, array_map($this->rows(...), $tables), 'No hook, no notice queued for the instructor named or for the person waiting on its course, no message and no listing.');
+        $this->assertNull($request->refresh()->ended_at, 'A class over when it arrives ends no request.');
+    }
+
+    public function test_classes_a_run_brings_tell_each_person_waiting_on_their_course_once_and_a_later_run_tells_nobody_again(): void
+    {
+        $source = $this->eventSource();
+        [$first, $second] = [$this->course(), $this->course()];
+        [, $firstHost] = $this->host($source, $first);
+        [, $secondHost] = $this->host($source, $second);
+        $waiting = [$this->waitingOn($first), $this->waitingOn($first), $this->waitingOn($second)];
+        $records = [
+            self::eventRecord('ev-1', $this->moment(5), [ImportFields::TITLE => $first->name, ImportFields::instructorField(0) => $firstHost]),
+            self::eventRecord('ev-2', $this->moment(6), [ImportFields::TITLE => $second->name, ImportFields::instructorField(0) => $secondHost]),
+        ];
+        $this->held->hold($source->name(), ...$records);
+
+        $this->importFrom($source);
+
+        $classes = [$this->broughtEvent($source, 'ev-1'), $this->broughtEvent($source, 'ev-2')];
+        foreach ($waiting as $index => $request) {
+            $this->assertSame(1, $this->scheduledNotices($request), 'Each person waiting is told once.');
+            $this->assertSame([ClassRequestEnd::Scheduled, $classes[$index < 2 ? 0 : 1]->id], [$request->refresh()->ended_as, $request->event_id], 'Told of the class of their own course.');
+        }
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), ...$records);
+        $this->importFrom($source);
+        foreach ($waiting as $request) {
+            $this->assertSame(1, $this->scheduledNotices($request), 'A later run of the same class tells nobody again.');
+        }
+    }
+
+    public function test_a_class_brought_as_a_draft_tells_nobody_until_a_later_run_publishes_it(): void
+    {
+        $source = $this->eventSource();
+        $course = $this->course();
+        [, $reference] = $this->host($source, $course);
+        $request = $this->waitingOn($course);
+        $start = $this->moment(5);
+        $this->held->hold($source->name(), self::eventRecord('ev-1', $start, [ImportFields::TITLE => $course->name, ImportFields::AUDIENCE => ImportFields::AUDIENCE_ADMINS, ImportFields::instructorField(0) => $reference]));
+        $this->importFrom($source);
+        $this->assertSame(0, $this->scheduledNotices($request));
+        $this->assertNull($request->refresh()->ended_at);
+
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::eventRecord('ev-1', $start, [ImportFields::TITLE => $course->name, ImportFields::instructorField(0) => $reference]));
+        $this->importFrom($source);
+
+        $this->assertSame(EventState::Published, $this->broughtEvent($source, 'ev-1')->state());
+        $this->assertSame(1, $this->scheduledNotices($request), 'Published by a later run, the class tells the person waiting.');
     }
 
     public function test_a_matched_event_the_source_shows_to_its_admins_alone_is_made_a_draft_class_with_its_instructors(): void
@@ -993,6 +1049,29 @@ final class ImportEventsTest extends ImportsTestCase
         }
 
         return [$person, $reference];
+    }
+
+    /**
+     * An open request for a course, asked by a member of its own.
+     *
+     * @param  Course  $course  The course.
+     */
+    private function waitingOn(Course $course): ClassRequest
+    {
+        $asked = $this->app->make(ClassRequests::class)->request($this->people->person(), new ClassRequestAsk($course->public_id, null, null, [], []), null);
+        $this->assertInstanceOf(ClassRequest::class, $asked);
+
+        return $asked;
+    }
+
+    /**
+     * How many notices that a class of its course is scheduled were queued for a request.
+     *
+     * @param  ClassRequest  $request  The request.
+     */
+    private function scheduledNotices(ClassRequest $request): int
+    {
+        return DB::table('jobs')->where('payload', 'like', '%SendClassRequestNotice%')->where('payload', 'like', '%'.$request->public_id.'%')->count();
     }
 
     /**

@@ -11,8 +11,9 @@ use Carbon\CarbonImmutable;
 /**
  * Who completed a course (docs/design.md EVT-10, SLK-12): a person a registration of whose, for a class of
  * the course, had its completion take effect by a moment, at the submission of its attendance or by an
- * admin's mark after it. That moment is set once and never cleared, so whoever completed a course stays
- * among those who did. It reads and never writes.
+ * admin's mark after it, and is marked completed now. That moment is set once and never cleared, so a
+ * completion is announced once; clearing the mark takes the person off, and marking it again puts them
+ * back from the moment it first took effect. It reads and never writes.
  */
 final readonly class CourseCompletionReader
 {
@@ -21,7 +22,7 @@ final readonly class CourseCompletionReader
 
     /**
      * The row keys of the people whose completion of a class of the course took effect at or before the
-     * moment, each once, the lowest first, in one statement.
+     * moment and whose mark of completion stands now, each once, the lowest first, in one statement.
      *
      * @param  int  $courseKey  The course's row key.
      * @param  \DateTimeImmutable  $at  The moment.
@@ -35,7 +36,8 @@ final readonly class CourseCompletionReader
         }
         $query = Registration::query()
             ->whereIn('event_id', Event::query()->select('id')->where('course_id', $courseKey))
-            ->where('completion_took_effect_at', '<=', CarbonImmutable::instance($at)->utc()->format(self::MOMENT_FORMAT));
+            ->where('completion_took_effect_at', '<=', CarbonImmutable::instance($at)->utc()->format(self::MOMENT_FORMAT))
+            ->whereNotNull('completed_at');
         if ($personKeys !== null) {
             $query->whereIn('person_id', $personKeys);
         }

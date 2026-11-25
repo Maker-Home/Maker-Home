@@ -66,8 +66,8 @@ final class InstructorsNotCertifiedTest extends EventsTestCase
             }
         }
         $answers = $this->app->make(EventAnswers::class);
-        $answers->managed($pages[2], new CalendarViewer(null), rows: true);
-        $answers->managed($pages[5], new CalendarViewer(null), rows: true);
+        $answers->calendar($pages[2], new CalendarViewer(null), everyEvent: true);
+        $answers->calendar($pages[5], new CalendarViewer(null), everyEvent: true);
 
         $statements = 0;
         DB::listen(static function () use (&$statements): void {
@@ -76,9 +76,9 @@ final class InstructorsNotCertifiedTest extends EventsTestCase
         $counts = [];
         foreach ($pages as $count => $events) {
             $statements = 0;
-            $managed = $answers->managed($events, new CalendarViewer(null), rows: true);
+            $managed = $answers->calendar($events, new CalendarViewer(null), everyEvent: true);
             $counts[$count] = $statements;
-            $this->assertCount(1, $managed[0]->instructorsNotCertified, 'One of each class\'s two instructors is no longer certified.');
+            $this->assertCount(1, $managed[0]->instructorsNotCertified ?? [], 'One of each class\'s two instructors is no longer certified.');
         }
         $this->assertSame($counts[2], $counts[5], 'The same statements for two events as for five, as the rows of a list.');
     }

@@ -47,7 +47,7 @@ final readonly class ShowAttendanceCompletion
      */
     public function __invoke(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): Response
     {
-        $unopened = $this->answers->unlessRoleGives('listManagedEvents', RosterCompletion::TITLE);
+        $unopened = $this->answers->unlessRoleGives('readEventNeighbors', RosterCompletion::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

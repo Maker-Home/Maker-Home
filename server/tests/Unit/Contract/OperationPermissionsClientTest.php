@@ -41,8 +41,8 @@ final class OperationPermissionsClientTest extends TestCase
         }
         ksort($expected, SORT_STRING);
 
-        // The website directory's five operations are switched off with its routes (DIR-1 to DIR-5): 628 with them.
-        $this->assertCount(623, $expected, 'The contract holds the operations it is known to hold.');
+        // The website directory's five operations are switched off with its routes (DIR-1 to DIR-5): 627 with them.
+        $this->assertCount(622, $expected, 'The contract holds the operations it is known to hold.');
         $this->assertSame($expected, $this->read($files->clientFolder()));
     }
 

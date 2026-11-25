@@ -54,7 +54,7 @@ final readonly class ShowClosure
         if ($closure instanceof Refusal) {
             return $this->answers->refusedPage($closure, 'readClosure', 'Closure');
         }
-        $unlisted = $this->answers->unlessRoleRefusal('listManagedEvents');
+        $unlisted = $this->answers->unlessRoleRefusal('readEventNeighbors');
         $events = $unlisted ?? $this->periodEvents->between($closure->startsAt, $closure->endsAt, [EventState::Published, EventState::Canceled]);
 
         return new Response($this->views->make('admin.closures.show', [

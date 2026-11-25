@@ -39,7 +39,6 @@ use App\Http\Resources\Courses\WhoCanComeLine;
 use App\Http\Resources\EventChangeRequests\PendingChangeRequest;
 use App\Http\Resources\Events\EventPicture;
 use App\Http\Resources\Events\EventRecurrence;
-use App\Http\Resources\Events\ManagedEvent;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\People\PostalAddress;
 use App\Http\Resources\Pricing\LineTypeTaxClass;
@@ -146,8 +145,8 @@ final readonly class EventAnswers
 
     /**
      * Events as the calendar answers them: whole, but for an event for members to a caller outside its
-     * audience, which is answered short (docs/design.md EVT-2, R402): its id, title, who can come, meetings and canceling,
-     * and, read by its id, the words that say who it is for.
+     * audience, which is answered short (docs/design.md EVT-2, R402): its id, title, who can come, meetings, canceling,
+     * place, whether it is over and its last move, and, read by its id, the words that say who it is for.
      *
      * @param  list<Event>  $events  The events.
      * @param  CalendarViewer  $viewer  Who reads them, for the price they would pay and whether they are in the audience of the events for members.
@@ -180,6 +179,9 @@ final readonly class EventAnswers
         }
         $short = array_values(array_filter($events, static fn (Event $event): bool => ! isset($whole[$event->id])));
         $meetings = $this->book->meetingsOf($short);
+        // Where each is held, read for the page at once, and only where one is held in an area.
+        $areaKeys = array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->area_id, $short), static fn (?int $key): bool => $key !== null)));
+        $areas = $areaKeys === [] ? [] : $this->areas->byKeys($areaKeys);
         $rules = $this->rules->of($short);
         $teaching = $this->teachingYours($short, $meetings, $caller, $asking);
         $closed = $this->teachingClosed($short, $meetings, $caller, $caller === null ? [] : $this->instructors->of($short));
@@ -192,6 +194,9 @@ final readonly class EventAnswers
             false,
             cancellation: self::cancellation($event),
             forWhom: $byId ? $outside->message : null,
+            place: self::placeOf($event, $event->area_id === null ? null : ($areas[$event->area_id] ?? null)),
+            over: $this->book->isOver($meetings[$event->id] ?? []),
+            move: self::move($event),
             yours: $teaching[$event->id] ?? null,
             teachingClosedAt: $closed[$event->id] ?? null,
             inRun: ($teaching[$event->id] ?? null)?->maySetLinks === true ? self::inRun($event) : null,
@@ -355,12 +360,7 @@ final readonly class EventAnswers
                 type: $event->course_id === null ? EventType::GeneralEvent : EventType::ClassOfCourse,
                 course: $course === null ? null : new CalendarNamed($course->id, $course->name),
                 categories: $named,
-                place: match ($event->place_type) {
-                    null => null,
-                    EventPlaceType::Area => new CalendarPlace(EventPlaceType::Area, self::summary($area), PostalAddress::of($area?->address), null),
-                    EventPlaceType::Online => new CalendarPlace(EventPlaceType::Online, null, null, null),
-                    EventPlaceType::Elsewhere => new CalendarPlace(EventPlaceType::Elsewhere, null, null, $event->place_words),
-                },
+                place: self::placeOf($event, $area),
                 registration: $event->registration,
                 seats: $seats[$event->id]->withWaitlist($this->takesRegistrations($event, $own), $reserved[$event->id] ?? null),
                 prices: new CalendarPrices(
@@ -377,7 +377,7 @@ final readonly class EventAnswers
                 dateOfBirthAsked: $this->ageLines->asksAge($set->whoCanCome->ageLines),
                 over: $this->book->isOver($own),
                 started: $this->book->hasStarted($own),
-                move: $event->moved_at === null || $event->move_reason === null ? null : new CalendarMove($event->moved_at, $event->move_reason),
+                move: self::move($event),
                 terms: $this->termsAnswer($event, $own),
                 yours: isset($yours[$event->id]) ? self::yoursAnswer($yours[$event->id], in_array($event->id, $takers, true), in_array($event->id, $submitters, true), in_array($event->id, $movable, true), self::mayMessage($event, $messagers), self::mayMessage($event, $setters)) : null,
                 note: $event->note,
@@ -441,47 +441,6 @@ final readonly class EventAnswers
         }
 
         return false;
-    }
-
-    /**
-     * Events as the admins who run them read them. Where the call is given, a caller who may read an
-     * event's roster is told its attendance as the calendar tells it, a draft's and a private one's as a
-     * published one's, and whether they may take it.
-     *
-     * @param  list<Event>  $events  The events.
-     * @param  CalendarViewer  $viewer  Who reads them, for the price they would pay.
-     * @param  ?Caller  $asking  The call, which says whose roster the caller may read whose attendance they may take, and of which classes it is told the request waiting; null to tell none of these.
-     * @param  bool  $rows  Whether they are the rows of a list, built without where each is posted, which a row leaves out.
-     * @return list<ManagedEvent> In the order given.
-     */
-    public function managed(array $events, CalendarViewer $viewer, ?Caller $asking = null, bool $rows = false): array
-    {
-        $rules = $this->rules->of($events);
-        $rights = $asking === null || $events === [] ? [[], [], [], [], [], [], []] : $this->rosterRights($asking, $events, $asking->signedInPersonId() !== null);
-        $calendar = $this->whole($events, $viewer, null, $rules, $rights, presentedTo: $asking ?? Caller::nobody());
-        $facts = $this->managedFacts($events, $rules, $rights, $rows);
-
-        return array_map(static fn (Event $event, CalendarEvent $answer): ManagedEvent => new ManagedEvent(
-            $answer,
-            $facts[$event->id]->state,
-            $facts[$event->id]->private,
-            $facts[$event->id]->onlineLink,
-            $facts[$event->id]->lengthSeconds,
-            $facts[$event->id]->recordedAt,
-            $facts[$event->id]->createdAt,
-            $facts[$event->id]->publishedAt,
-            $facts[$event->id]->firstOfRunId,
-            $facts[$event->id]->runEndsOn,
-            $facts[$event->id]->recurrence,
-            $facts[$event->id]->access,
-            $facts[$event->id]->waitlistModeOwn,
-            $facts[$event->id]->instructorsNotCertified,
-            $facts[$event->id]->mayTakeAttendance,
-            $facts[$event->id]->maySubmitAttendance,
-            $facts[$event->id]->payArrangement,
-            $facts[$event->id]->listings,
-            $facts[$event->id]->taxClasses,
-        ), $events, $calendar);
     }
 
     /**
@@ -577,6 +536,33 @@ final readonly class EventAnswers
         $id = PublicId::fromText($area->id);
 
         return $id instanceof PublicId ? new AreaSummary($id, $area->name) : null;
+    }
+
+    /**
+     * Where an event is held, as the calendar gives it, the same in the whole answer and the short one: the
+     * area with its address, online, or the words of a place elsewhere; null for a draft with no place yet.
+     *
+     * @param  Event  $event  The event.
+     * @param  ?AreaFacts  $area  The area it is held in; null where it names none.
+     */
+    private static function placeOf(Event $event, ?AreaFacts $area): ?CalendarPlace
+    {
+        return match ($event->place_type) {
+            null => null,
+            EventPlaceType::Area => new CalendarPlace(EventPlaceType::Area, self::summary($area), PostalAddress::of($area?->address), null),
+            EventPlaceType::Online => new CalendarPlace(EventPlaceType::Online, null, null, null),
+            EventPlaceType::Elsewhere => new CalendarPlace(EventPlaceType::Elsewhere, null, null, $event->place_words),
+        };
+    }
+
+    /**
+     * An event's last move after it was published, as the calendar gives it; null for none.
+     *
+     * @param  Event  $event  The event.
+     */
+    private static function move(Event $event): ?CalendarMove
+    {
+        return $event->moved_at === null || $event->move_reason === null ? null : new CalendarMove($event->moved_at, $event->move_reason);
     }
 
     /**

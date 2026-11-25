@@ -62,7 +62,7 @@ final readonly class ShowChangeRequest
      */
     public function __invoke(Request $request, string $eventId, string $eventChangeRequestId): Response
     {
-        $unopened = $this->answers->unlessRoleGives('listManagedEvents', self::TITLE);
+        $unopened = $this->answers->unlessRoleGives('readEventNeighbors', self::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

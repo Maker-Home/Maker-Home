@@ -286,7 +286,7 @@ final class ClassPictureTest extends EventsTestCase
         DB::flushQueryLog();
         DB::enableQueryLog();
         try {
-            $items = (array) $this->callOperation('GET', '/api/v1/managedEvents?limit=200&categoryId='.$this->category->id, headers: $this->admin)->assertStatus(200)->json('items');
+            $items = (array) $this->callOperation('GET', '/api/v1/events?state=draft,published,private,canceled&limit=200&categoryId='.$this->category->id, headers: $this->admin)->assertStatus(200)->json('items');
             // Whether each table is there is asked once, and is no read of the pictures.
             $statements = count(array_filter(DB::getQueryLog(), static fn (array $query): bool => (str_contains((string) $query['query'], '_pictures') && ! str_contains((string) $query['query'], 'pg_class')) || (str_contains((string) $query['query'], 'stored_files') && array_intersect([CoursePictures::PURPOSE, EventPictures::PURPOSE], $query['bindings']) !== [])));
         } finally {
@@ -294,7 +294,7 @@ final class ClassPictureTest extends EventsTestCase
             DB::flushQueryLog();
         }
 
-        return [count(array_filter($items, static fn (array $item): bool => isset($item['event']['picture']))), $statements];
+        return [count(array_filter($items, static fn (array $item): bool => isset($item['picture']))), $statements];
     }
 
     /**

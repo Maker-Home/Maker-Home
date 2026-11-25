@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Registrations;
 
 use App\Enums\Registrations\WaitlistEntryState;
+use App\Enums\Registrations\WaitlistPurchaseState;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
@@ -14,8 +15,9 @@ use App\Support\PublicId;
  * A place on an event's waitlist, as the API gives it (docs/design.md EVT-31): the event, the seats it asks
  * and where it stands; to a caller who may read places on waitlists, its person, its place in line, its
  * offer and its moments; and to one who may list who is registered, the address of a place made without
- * signing in and how many offers it let run out. A caller nobody signed in who has just joined is given
- * the first five fields alone. Its state and its place in line are worked out when asked.
+ * signing in and how many offers it let run out; and for a place that took its seat by a purchase, where
+ * that purchase stands. A caller nobody signed in who has just joined is given the first five fields alone.
+ * Its state, its place in line and its purchase's state are worked out when asked.
  */
 final readonly class WaitlistEntry
 {
@@ -33,6 +35,7 @@ final readonly class WaitlistEntry
      * @param  ?\DateTimeInterface  $endedAt  When it ended; left out while it stands.
      * @param  ?string  $email  The address of a place made without signing in, for a caller who may list who is registered; left out otherwise.
      * @param  ?int  $offersMissed  How many offers it let run out, for a caller who may list who is registered; left out otherwise.
+     * @param  ?WaitlistPurchaseState  $purchaseState  Where the purchase it opened to take its seat stands: open, paid, or ended without the seat; given only for a place accepted by a purchase, and left out otherwise.
      */
     public function __construct(
         public PublicId $id,
@@ -48,5 +51,6 @@ final readonly class WaitlistEntry
         #[MayBeLeftOut] public ?\DateTimeInterface $endedAt = null,
         #[MayBeLeftOut] public ?string $email = null,
         #[MayBeLeftOut] #[Derived] public ?int $offersMissed = null,
+        #[MayBeLeftOut] #[Derived] public ?WaitlistPurchaseState $purchaseState = null,
     ) {}
 }

@@ -79,7 +79,7 @@ final readonly class ShowNewEvent
         $fromId = FormInput::query($request, 'from');
         $from = null;
         if ($fromId !== null) {
-            $unopened = $this->answers->unlessRoleGives('listManagedEvents', 'New event');
+            $unopened = $this->answers->unlessRoleGives('readEventNeighbors', 'New event');
             if ($unopened !== null) {
                 return $unopened;
             }

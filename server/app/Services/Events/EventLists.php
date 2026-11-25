@@ -20,7 +20,6 @@ use App\Support\Api\Neighbors;
 use App\Support\Api\Page as ListPage;
 use App\Support\Api\PageRequest;
 use App\Support\Events\CalendarFilter;
-use App\Support\Events\ManagedFilter;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -40,8 +39,7 @@ use Illuminate\Database\Query\JoinClause;
  * to come (API-5, R402): a filter by category, course, type, free or how a person comes, or of the
  * caller's own, leaves it out for them. A draft and a private event are on no calendar. Asked for states,
  * the list keeps the events in them, and lists drafts and private events to a caller who reads every event
- * alone. Without a span, an event is placed by its first meeting, those with none last. The admins' list
- * holds every event, private ones included, by its first meeting, those with none last.
+ * alone. Without a span, an event is placed by its first meeting, those with none last.
  */
 final readonly class EventLists
 {
@@ -300,90 +298,6 @@ final readonly class EventLists
             EventState::Private => $events->where('events.private', true)->whereNull('events.canceled_at'),
             EventState::Canceled => $events->whereNotNull('events.canceled_at'),
         };
-    }
-
-    /**
-     * One page of every event, private ones included, by its first meeting, those with none last.
-     *
-     * @param  ManagedFilter  $filter  The filters.
-     * @param  PageRequest  $request  The page of the list asked for.
-     * @return ListPage<Event>|Refusal A refusal with code `malformed` for a cursor this list did not give.
-     */
-    public function managed(ManagedFilter $filter, PageRequest $request): ListPage|Refusal
-    {
-        $inner = $this->managedEvents($filter);
-        if ($inner === null) {
-            return new ListPage([], null);
-        }
-
-        return $this->paged($this->firstStarts($inner), $request);
-    }
-
-    /**
-     * The query of every event a filter of the admins' list keeps, private ones included, joined to its
-     * meetings; null where the filter names a category, a course, an area or a run's first event that is not
-     * on file, so that nothing is kept.
-     *
-     * @param  ManagedFilter  $filter  The filters.
-     */
-    private function managedEvents(ManagedFilter $filter): ?QueryBuilder
-    {
-        $inner = $this->connections->connection()->table('events')->leftJoin('event_meetings', 'event_meetings.event_id', '=', 'events.id');
-        if ($filter->state !== null) {
-            $state = $filter->state;
-            $inner->where(static function (QueryBuilder $in) use ($state): void {
-                self::inState($in, $state);
-            });
-        }
-        if ($filter->audience !== null) {
-            $audience = $filter->audience->value;
-            $inner->where(static function (QueryBuilder $forThem) use ($audience): void {
-                self::forAudiences($forThem, [$audience]);
-            });
-        }
-        if ($filter->from !== null || $filter->until !== null) {
-            $from = $filter->from === null ? null : $this->days->startOf($filter->from)->format(self::MOMENT);
-            $until = $filter->until === null ? null : $this->days->startOf(EventDays::daysAfter($filter->until, 1))->format(self::MOMENT);
-            $inner->whereExists(static function (QueryBuilder $meetings) use ($from, $until): void {
-                $meetings->from('event_meetings as span_meetings')->whereColumn('span_meetings.event_id', 'events.id');
-                if ($from !== null) {
-                    $meetings->where('span_meetings.starts_at', '>=', $from);
-                }
-                if ($until !== null) {
-                    $meetings->where('span_meetings.starts_at', '<', $until);
-                }
-            });
-        }
-        if ($filter->categoryId !== null) {
-            $category = $this->categories->find($filter->categoryId);
-            if ($category === null) {
-                return null;
-            }
-            self::naming($inner, $category->key);
-        }
-        if ($filter->courseId !== null) {
-            $course = $this->courses->find($filter->courseId);
-            if ($course === null) {
-                return null;
-            }
-            $inner->where('events.course_id', $course->key);
-        }
-        if ($filter->areaId !== null) {
-            $area = $this->areas->find($filter->areaId);
-            if ($area === null) {
-                return null;
-            }
-            $inner->where('events.place_type', EventPlaceType::Area->value)->where('events.area_id', $area->key);
-        }
-        if ($filter->needsTeacher !== null) {
-            $this->needs->narrowEvents($inner, $filter->needsTeacher);
-        }
-        if ($filter->firstOfRunId !== null && ! $this->ofRun($inner, $filter->firstOfRunId)) {
-            return null;
-        }
-        self::named($inner, $filter->words);
-
-        return $inner;
     }
 
     /**

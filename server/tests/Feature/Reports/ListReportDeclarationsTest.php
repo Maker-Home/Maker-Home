@@ -29,7 +29,7 @@ final class ListReportDeclarationsTest extends ReportsTestCase
         'recurringItemList' => 'listRecurringItems',
         'certificationHoldingList' => 'listCertificationHoldings',
         'accessRecordList' => 'listAccessRecords',
-        'managedEventList' => 'listManagedEvents',
+        'managedEventList' => 'listEvents',
         'certificationList' => 'listCertifications',
         'courseList' => 'listCourses',
     ];

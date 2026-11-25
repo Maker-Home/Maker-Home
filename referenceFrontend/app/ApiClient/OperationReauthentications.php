@@ -302,7 +302,6 @@ final class OperationReauthentications
         'publishEvent' => Reauthentication::None,
         'repeatEvent' => Reauthentication::None,
         'changeEventText' => Reauthentication::None,
-        'listManagedEvents' => Reauthentication::None,
         'readManagedEventPicture' => Reauthentication::None,
         'readClassScheduling' => Reauthentication::None,
         'listEventPublishers' => Reauthentication::None,

@@ -39,6 +39,9 @@ final class ManagedEventListReportTest extends EventsTestCase
     /** How many events the test of a run's cost adds. */
     private const int MORE_EVENTS = 10;
 
+    /** Every state, as the admins' list of events asks where none is chosen. */
+    private const string EVERY_STATE = 'draft,published,private,canceled';
+
     public function test_the_report_gives_the_events_and_the_cells_the_list_gives_under_the_same_filters(): void
     {
         $category = $this->ground->category('Report category '.$this->ids->next()->value);
@@ -109,7 +112,7 @@ final class ManagedEventListReportTest extends EventsTestCase
         $this->events->event('Any', [$category], EventFixture::area($this->ground->area()), $this->at(1), self::FREE);
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
 
-        $this->callOperation('GET', '/api/v1/managedEvents?categoryId=not-an-id', headers: $admin)->assertStatus(400);
+        $this->callOperation('GET', '/api/v1/events?categoryId=not-an-id', headers: $admin)->assertStatus(400);
         $this->assertSame([], $this->rows($this->runReport(['categoryId' => 'not-an-id'], $admin)));
         $this->assertSame([], $this->rows($this->runReport(['categoryId' => $this->unknownId()->value], $admin)), 'A category not on file keeps every event out, as the list does.');
         $this->assertSame([], $this->rows($this->runReport(['categoryId' => $category->id, 'from' => 'tomorrow'], $admin)));
@@ -146,7 +149,6 @@ final class ManagedEventListReportTest extends EventsTestCase
         $this->events->event('Keyed', [$category], EventFixture::area($this->ground->area()), $this->at(1), self::FREE);
         [, $reportsAlone] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
 
-        $this->callOperation('GET', '/api/v1/managedEvents', headers: $reportsAlone)->assertStatus(403);
         $this->callOperationFromRead('POST', '/api/v1/reports/managedEventList/runs', [], $reportsAlone)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'events.event.view');
         $this->callOperationFromRead('POST', '/api/v1/savedViews', ['reportKey' => 'managedEventList', 'name' => 'Events'], [...$reportsAlone, 'Idempotency-Key' => $this->ids->next()->value])
@@ -166,7 +168,7 @@ final class ManagedEventListReportTest extends EventsTestCase
         $items = [];
         $cursor = null;
         do {
-            $response = $this->callOperation('GET', '/api/v1/managedEvents?'.http_build_query([...$filters, 'limit' => 200, ...($cursor === null ? [] : ['cursor' => $cursor])]), headers: $headers)->assertStatus(200);
+            $response = $this->callOperation('GET', '/api/v1/events?'.http_build_query(['state' => self::EVERY_STATE, ...$filters, 'limit' => 200, ...($cursor === null ? [] : ['cursor' => $cursor])]), headers: $headers)->assertStatus(200);
             foreach ((array) $response->json('items') as $item) {
                 $items[] = (array) $item;
             }
@@ -184,8 +186,7 @@ final class ManagedEventListReportTest extends EventsTestCase
      */
     private static function cellsOf(array $item): array
     {
-        /** @var array<string, mixed> $event */
-        $event = $item['event'];
+        $event = $item;
         /** @var ?array<string, mixed> $place */
         $place = $event['place'] ?? null;
         /** @var list<array<string, mixed>> $meetings */

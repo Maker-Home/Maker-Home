@@ -116,6 +116,30 @@ final class RegistrationPassTest extends PortalTestCase
             ->assertSeeInOrder(['Sample class', ShowRegistrationPass::MOVED, '2:00 pm to 4:00 pm', 'id="passCode"', 'Print</button>'], false);
     }
 
+    #[DataProvider('shortAnswers')]
+    public function test_the_short_answer_of_a_class_for_members_says_where_it_is_held_and_that_it_moved_or_is_over(bool $over, string $words): void
+    {
+        $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
+        $whole = C::event('event', 'Sample class', $starts, ['move' => ['movedAt' => A::MOMENT, 'reason' => 'The room is being painted.'], 'over' => $over]);
+        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, ['etag' => '"ra600f861229215daa05893476e4330d3"', ...array_intersect_key($whole, array_flip(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'place', 'over', 'move'])), 'whole' => false]);
+
+        $page = $this->get('/registrations/pass?event='.$this->eventId)->assertOk();
+
+        $page->assertSeeInOrder(['Sample class', '2:00 pm to 4:00 pm', 'Area one'])->assertSee($words);
+        $over ? $page->assertDontSee('id="passCode"', false) : $page->assertSeeInOrder([ShowRegistrationPass::MOVED, 'id="passCode"'], false);
+    }
+
+    /**
+     * @return array<string, array{0: bool, 1: string}>
+     */
+    public static function shortAnswers(): array
+    {
+        return [
+            'moved' => [false, ShowRegistrationPass::MOVED],
+            'over' => [true, ShowRegistrationPass::OVER],
+        ];
+    }
+
     public function test_the_page_sends_no_referrer_and_is_not_kept_as_the_previous_address(): void
     {
         $this->get('/registrations/notWorking')->assertOk()->assertHeader('Referrer-Policy', 'same-origin');

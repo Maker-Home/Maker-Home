@@ -131,7 +131,6 @@ final class ListFilterSchemasTest extends TestCase
             'listEvents' => 'datePreset',
             'listInvoices' => 'raisedPreset',
             'listLogEntries' => 'datePreset',
-            'listManagedEvents' => 'datePreset',
             'listRecoveryCases' => 'datePreset',
             'listShadowCharges' => 'datePreset',
             'listUpcomingRenewals' => 'datePreset',

@@ -4,24 +4,25 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
+use App\Enums\Events\EventState;
 use App\Models\Events\Event;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventLists;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\EventGround\EventCategoryFacts;
-use App\Support\Events\ManagedFilter;
+use App\Support\Events\CalendarFilter;
 use App\Support\Refusal;
 
 /**
- * The events of the sample set that are there already, read through the events part's list of managed
- * events, every state included: those that name one of the set's categories, by title, each title's
+ * The events of the sample set that are there already, read through the events part's list of events as a
+ * caller who reads every event reads it, every state included: those that name one of the set's categories, by title, each title's
  * first first.
  */
 final readonly class SampleEventsFound
 {
     /**
-     * @param  EventLists  $lists  The list of managed events.
+     * @param  EventLists  $lists  The list of events.
      * @param  EventBook  $book  Each event's meetings.
      */
     public function __construct(
@@ -39,7 +40,7 @@ final readonly class SampleEventsFound
     {
         $events = [];
         foreach ($categories as $category) {
-            foreach (AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->managed(new ManagedFilter(categoryId: $category->id), $page)) as $event) {
+            foreach (AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar(new CalendarFilter(null, null, categoryId: $category->id, states: EventState::cases()), true, $page, everyEvent: true)) as $event) {
                 $events[$event->id] = $event;
             }
         }

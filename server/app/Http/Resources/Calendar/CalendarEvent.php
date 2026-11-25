@@ -40,9 +40,11 @@ use App\Support\PublicId;
  * who can come and whether it asks what its place requires are its course's, read at the moment of the answer, and its course is named.
  *
  * To a caller outside the audience of an event for members, the same answer is short (docs/design.md
- * EVT-2, R402, SEC-6): its id, its title, who can come, its meetings, its canceling where it is canceled
- * and, read by its id, the words that say who it is for, with `whole` false; every other field is left
- * out, so nothing of its seats, price, place, text, terms or registering is given, but to a caller who
+ * EVT-2, R402, SEC-6, EVT-33): its id, its title, who can come, its meetings, its canceling where it is
+ * canceled, where it is held, whether it is over, its last move where it moved and, read by its id, the
+ * words that say who it is for, with `whole` false, so that a class pass's page can say the class is over
+ * or moved; every other field is left out, so nothing of its seats, price, text, terms or registering is
+ * given, but to a caller who
  * teaches it: they are told `yours`, what concerns teaching it and, of registering, what is so for them as
  * for any person outside its audience (EVT-11), and, where they may set its links, whether it is one of a run. Every field left out of the short answer is one the
  * contract marks as one that may be absent.
@@ -67,14 +69,14 @@ final readonly class CalendarEvent
      * @param  string  $title  What it is called.
      * @param  WhoCanCome  $whoCanCome  Who can come: who it is for and the line for every age band; a class's is its course's.
      * @param  list<CalendarMeeting>  $meetings  Every meeting, the first first; more than one is a series.
-     * @param  bool  $whole  Whether the whole event is answered; false for an event for members answered to a caller outside its audience, which carries no field but its id, title, who can come, meetings, its canceling, read by its id the words that say who it is for, and to a caller who teaches it what it is to them.
+     * @param  bool  $whole  Whether the whole event is answered; false for an event for members answered to a caller outside its audience, which carries no field but its id, title, who can come, meetings, its canceling, where it is held, whether it is over, its last move, read by its id the words that say who it is for, and to a caller who teaches it what it is to them.
      * @param  ?CalendarCancellation  $cancellation  Its canceling; left out while it is not canceled.
      * @param  ?string  $forWhom  The plain sentence that says who it is for; given only in the short answer of the read by its id.
      * @param  ?string  $description  Plain text, which a client shows as the text it is; left out of the short answer.
      * @param  ?EventType  $type  A class of a course, or a general event; left out of the short answer.
      * @param  ?CalendarNamed  $course  The course a class teaches; left out for a general event, and of the short answer.
      * @param  ?list<CalendarNamed>  $categories  Its categories, one or more; left out of the short answer.
-     * @param  ?CalendarPlace  $place  Where it is; left out only for a draft with no place yet, and of the short answer.
+     * @param  ?CalendarPlace  $place  Where it is; left out only for a draft with no place yet.
      * @param  ?EventRegistration  $registration  How a person comes: registration none is a thing to simply come to, and free; left out of the short answer.
      * @param  ?CalendarSeats  $seats  How its seats stand; left out of the short answer.
      * @param  ?CalendarPrices  $prices  Its prices, the member's and the nonmember's both; left out of the short answer.
@@ -85,9 +87,9 @@ final readonly class CalendarEvent
      * @param  ?bool  $agreementsAsked  Whether it asks the agreements the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. Its course's on/off for a class, its own for a general event; a class's course's documents are asked either way. Left out of the short answer.
      * @param  ?list<CalendarToSign>  $agreements  What it asks to be signed, in order, each document once at its current version: the agreements its place requires where agreementsAsked is true, then a class's course's documents that must be signed. Empty where it asks nothing; left out of the short answer.
      * @param  ?bool  $dateOfBirthAsked  Whether a person who registers without signing in is asked their date of birth: true where some age band's line is not alone; left out of the short answer.
-     * @param  ?bool  $over  Whether its last meeting has ended; left out of the short answer.
+     * @param  ?bool  $over  Whether its last meeting has ended.
      * @param  ?bool  $started  Whether its first meeting has started, read at the moment of the answer: true from that meeting's start on, and false for an event with no meeting yet; left out of the short answer.
-     * @param  ?CalendarMove  $move  Its last move after it was published; left out for none, and of the short answer.
+     * @param  ?CalendarMove  $move  Its last move after it was published; left out for none.
      * @param  ?CalendarTerms  $terms  Its terms for registering and canceling; left out of the short answer.
      * @param  ?CalendarYours  $yours  What it is to the signed-in caller; left out for a caller nobody signed in, on the admins' answer, and of the short answer but to a caller who teaches the event.
      * @param  ?string  $note  A word for this one event, as plain text; left out for none, and of the short answer.

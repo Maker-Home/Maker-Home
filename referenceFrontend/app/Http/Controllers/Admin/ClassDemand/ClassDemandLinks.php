@@ -43,14 +43,14 @@ final readonly class ClassDemandLinks
     /**
      * The address of each class's page, by its id; none where the person may not see every event: the
      * page's readEvent is public, and answers what an admin's page draws only to a holder of what
-     * listManagedEvents asks.
+     * readEventNeighbors asks.
      *
      * @param  list<?string>  $eventIds  The classes a tab names, null for a row that names none.
      * @return array<string, string>
      */
     public function classes(array $eventIds): array
     {
-        if (! $this->access->mayCall('listManagedEvents')) {
+        if (! $this->access->mayCall('readEventNeighbors')) {
             return [];
         }
         $links = [];

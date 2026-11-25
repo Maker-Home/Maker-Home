@@ -33,7 +33,7 @@ use Psr\Clock\ClockInterface;
  * follows, a price not set told apart from zero. Its roster type is said by the name listRosterTypes
  * gives, read only where the course's type is declared, and by its key, with the sentence that its classes
  * use the standard roster, where it is not ({@see RosterTypeWords}). Under them stand its coming classes, each a link to its
- * page (listEvents for the course, from today), for a person who holds what listManagedEvents asks,
+ * page (listEvents for the course, from today), for a person who holds what readEventNeighbors asks,
  * which listEvents asks to answer every state, and, on a course not retired, Schedule a class, which
  * opens the event form with the course chosen, drawn disabled for one who may not call `createEvent`. Under its
  * certifications stand its instructors ({@see CourseInstructorCard}), then the directory syncs of the people who
@@ -114,9 +114,9 @@ final readonly class ShowCourse
         }
 
         $classes = null;
-        if ($this->access->mayCall('listManagedEvents')) {
+        if ($this->access->mayCall('readEventNeighbors')) {
             $today = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($this->organization->zone())->format('Y-m-d');
-            $unlisted = $this->pages->unlessRoleRefusal('listManagedEvents');
+            $unlisted = $this->pages->unlessRoleRefusal('readEventNeighbors');
             $listed = $unlisted ?? $this->api->listEvents(from: $today, state: EventStates::every(), courseId: $courseId, limit: self::MOST_CLASSES);
             $classes = match (true) {
                 $listed instanceof ShownRefusal => $listed,

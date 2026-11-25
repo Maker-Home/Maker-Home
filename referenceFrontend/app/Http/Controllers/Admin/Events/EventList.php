@@ -83,7 +83,7 @@ final readonly class EventList implements NeighborsRead
                 ListFilter::record('courseId', 'Course', CourseChoices::class),
                 ListFilter::record('areaId', 'Area', AreaChoices::class),
                 ListFilter::yesOrNo('needsTeacher', 'Needs a teacher'),
-                ListFilter::record(self::RUN, 'One run', null, 'listManagedEvents')->setElsewhere(),
+                ListFilter::record(self::RUN, 'One run', null, 'readEventNeighbors')->setElsewhere(),
             ],
             views: [
                 new BuiltInView('Drafts', ['state' => EventState::Draft->value]),

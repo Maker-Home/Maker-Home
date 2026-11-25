@@ -248,8 +248,8 @@ final class EventPictureTest extends EventsTestCase
         $this->callOperation('GET', '/api/v1/events/'.$forMembers->public_id)->assertStatus(200)->assertJsonPath('whole', false)->assertJsonMissingPath('picture');
         $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?'.$this->span($this->category->id))->assertStatus(200)->json('items'), static fn (array $item): bool => $item['id'] === $open->public_id));
         $this->assertSame($picture, $listed[0]['picture'], 'The calendar\'s list gives it.');
-        $managed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/managedEvents?limit=200', headers: $this->admin)->assertStatus(200)->json('items'), static fn (array $item): bool => $item['event']['id'] === $open->public_id));
-        $this->assertSame($picture, $managed[0]['event']['picture'], 'The admins\' list gives it.');
+        $managed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?state=draft,published,private,canceled&limit=200', headers: $this->admin)->assertStatus(200)->json('items'), static fn (array $item): bool => $item['id'] === $open->public_id));
+        $this->assertSame($picture, $managed[0]['picture'], 'The admins\' list gives it.');
     }
 
     public function test_a_file_that_is_no_picture_is_refused_and_keeps_nothing(): void

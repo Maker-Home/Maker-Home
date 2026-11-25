@@ -6,7 +6,7 @@ namespace Tests\Feature\TeachingOffers;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Http\Requests\Events\ListManagedEventsRequest;
+use App\Http\Requests\Calendar\ListEventsRequest;
 use App\Http\Requests\TeachingOffers\AcceptTeachingOfferRequest;
 use App\Http\Requests\TeachingOffers\DeclineTeachingOfferRequest;
 use App\Http\Requests\TeachingOffers\ListTeachingOffersRequest;
@@ -37,7 +37,7 @@ use Tests\Feature\ClassDemand\ClassDemandTestCase;
 abstract class TeachingOffersTestCase extends ClassDemandTestCase
 {
     /** The form requests the operations called here bind, forgotten after each call. */
-    private const array FORM_REQUESTS = [OfferToTeachRequest::class, ListTeachingOffersRequest::class, AcceptTeachingOfferRequest::class, DeclineTeachingOfferRequest::class, WithdrawTeachingOfferRequest::class, ListManagedEventsRequest::class];
+    private const array FORM_REQUESTS = [OfferToTeachRequest::class, ListTeachingOffersRequest::class, AcceptTeachingOfferRequest::class, DeclineTeachingOfferRequest::class, WithdrawTeachingOfferRequest::class, ListEventsRequest::class];
 
     /**
      * Call an operation, as the base class does, forgetting the form requests the call bound.

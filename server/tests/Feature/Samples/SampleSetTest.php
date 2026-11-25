@@ -42,7 +42,7 @@ use App\Support\ActedBy;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Audit\Actor;
-use App\Support\Events\ManagedFilter;
+use App\Support\Events\CalendarFilter;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
@@ -434,7 +434,7 @@ final class SampleSetTest extends ApiTestCase
         foreach ($items as $item) {
             $this->assertContains($item['whoCanCome']['audience'], ['everyone', 'members'], $item['title']);
             if ($item['whoCanCome']['audience'] === 'members') {
-                $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole'], array_diff(array_keys($item), ['cancellation']), $item['title']);
+                $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'place', 'over'], array_values(array_diff(array_keys($item), ['cancellation', 'move'])), $item['title']);
                 $this->assertFalse($item['whole']);
                 $short++;
 
@@ -753,12 +753,12 @@ final class SampleSetTest extends ApiTestCase
         $cursor = null;
         do {
             Once::flush();
-            $answer = $this->callOperation('GET', '/api/v1/managedEvents'.($cursor === null ? '' : '?cursor='.$cursor), headers: $admin['headers'])->assertStatus(200);
+            $answer = $this->callOperation('GET', '/api/v1/events?state=draft,published,private,canceled'.($cursor === null ? '' : '&cursor='.$cursor), headers: $admin['headers'])->assertStatus(200);
             foreach ((array) $answer->json('items') as $item) {
-                if (in_array($item['event']['title'], array_column(SampleSetWords::EVENTS, 'title'), true)) {
+                if (in_array($item['title'], array_column(SampleSetWords::EVENTS, 'title'), true)) {
                     $states[$item['state']] = true;
-                    $moved += isset($item['event']['move']) ? 1 : 0;
-                    $past += $item['event']['over'] ? 1 : 0;
+                    $moved += isset($item['move']) ? 1 : 0;
+                    $past += $item['over'] ? 1 : 0;
                 }
             }
             $cursor = $answer->json('nextCursor');
@@ -898,7 +898,7 @@ final class SampleSetTest extends ApiTestCase
         $events = [];
         foreach (SampleSetWords::CATEGORIES as $name) {
             $category = DB::table('event_categories')->where('name', $name)->whereNull('retired_at')->value('public_id');
-            foreach (AreaSamples::every(fn (PageRequest $page): Page|Refusal => $lists->managed(new ManagedFilter(state: $state, categoryId: (string) $category), $page)) as $event) {
+            foreach (AreaSamples::every(fn (PageRequest $page): Page|Refusal => $lists->calendar(new CalendarFilter(null, null, categoryId: (string) $category, states: $state === null ? EventState::cases() : [$state]), true, $page, everyEvent: true)) as $event) {
                 $events[$event->id] = $event;
             }
         }

@@ -105,13 +105,13 @@ final class EventLinksReadersTest extends InstructorClassActsTestCase
         DB::enableQueryLog();
         try {
             // This test's own category alone, so the page is its three events whatever else the run has made.
-            $items = (array) $this->callOperation('GET', '/api/v1/managedEvents?limit=50&categoryId='.$this->category->id, headers: $admin)->assertStatus(200)->json('items');
+            $items = (array) $this->callOperation('GET', '/api/v1/events?state=draft,published,private,canceled&limit=50&categoryId='.$this->category->id, headers: $admin)->assertStatus(200)->json('items');
             $statements = array_filter(DB::getQueryLog(), static fn (array $query): bool => str_contains((string) $query['query'], 'event_links'));
         } finally {
             DB::disableQueryLog();
             DB::flushQueryLog();
         }
-        $this->assertCount(3, array_filter($items, static fn (mixed $item): bool => is_array($item) && ($item['event']['links'] ?? []) === self::LINKS));
+        $this->assertCount(3, array_filter($items, static fn (mixed $item): bool => is_array($item) && ($item['links'] ?? []) === self::LINKS));
         $this->assertCount(1, $statements, 'One statement for the page.');
     }
 

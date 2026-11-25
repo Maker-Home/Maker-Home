@@ -308,6 +308,60 @@ final class WaitlistLinksTest extends PortalTestCase
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId));
     }
 
+    /**
+     * @return array<string, array{0: string, 1: ?int, 2: ?bool, 3: string, 4: int, 5: string, 6: string}>
+     */
+    public static function refusedLeaving(): array
+    {
+        return [
+            'No thanks' => ['offered', 1, false, ShowWaitlistPlace::NO_THANKS, 404, 'notFound', 'There is no such place on the waiting list.'],
+            'Leave the list' => ['waiting', 2, null, ShowWaitlistPlace::LEAVE, 403, 'permissionMissing', 'You can\'t leave this waiting list.'],
+        ];
+    }
+
+    #[DataProvider('refusedLeaving')]
+    public function test_a_refused_press_that_leaves_draws_the_servers_refusal_on_the_place_as_it_stands(string $state, ?int $position, ?bool $shared, string $button, int $status, string $code, string $words): void
+    {
+        $this->holdToken();
+        $this->api->answer('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId, $status, A::refusal($code, $words));
+
+        $this->delete('/waitlist/'.$this->entryId, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'])->assertStatus(303)->assertRedirect('http://localhost/waitlist/'.$this->entryId);
+        $this->scriptEntry($state, $position, $shared);
+        $this->scriptEvent();
+        $page = $this->get('/waitlist/'.$this->entryId)->assertOk();
+
+        $page->assertSee(e($words), false)->assertSeeInOrder(['data-testid="waitlistLeave"', $button.'</summary>'], false);
+        $page->assertDontSee(WaitlistWords::LEFT);
+        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId));
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function purchaseStates(): array
+    {
+        return [
+            'open' => ['open', ShowWaitlistPlace::TAKEN],
+            'paid' => ['paid', ShowWaitlistPlace::PAID],
+            'ended unpaid' => ['endedUnpaid', ShowWaitlistPlace::ENDED_UNPAID],
+        ];
+    }
+
+    #[DataProvider('purchaseStates')]
+    public function test_a_place_taken_says_what_became_of_its_purchase_in_the_servers_state_alone(string $purchaseState, string $words): void
+    {
+        $this->holdToken();
+        $this->api->answer('GET', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, ['etag' => '"ra28f91949e9385bbb1965d98675420f1"', ...$this->entry('accepted', null, null), 'purchaseState' => $purchaseState]);
+
+        $page = $this->get('/waitlist/'.$this->entryId)->assertOk();
+
+        $page->assertSee(e($words), false);
+        foreach (array_diff([ShowWaitlistPlace::TAKEN, ShowWaitlistPlace::PAID, ShowWaitlistPlace::ENDED_UNPAID], [$words]) as $other) {
+            $page->assertDontSee(e($other), false);
+        }
+        $page->assertDontSee('data-testid="waitlistLeave"', false)->assertDontSee('>'.WaitlistWords::TAKE.'</button>', false);
+    }
+
     public function test_leave_sends_the_tag_of_the_place_as_its_page_read_it_and_a_change_made_since_is_drawn_with_the_place_as_it_stands(): void
     {
         $this->holdToken();

@@ -57,9 +57,9 @@ final class AttendanceFactsTest extends AttendanceTestCase
             ->assertJsonPath('registeredCount', 0)
             ->assertJsonPath('mayTakeAttendance', true);
         $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/submitAttendance', headers: $as)->assertStatus(200);
-        $listed = $this->callOperation('GET', '/api/v1/managedEvents?'.$this->span(), headers: $as)->assertStatus(200)->json('items');
-        $row = array_values(array_filter((array) $listed, static fn (array $item): bool => $item['event']['id'] === $class->public_id))[0];
-        $this->assertIsString($row['event']['attendanceSubmittedAt']);
+        $listed = $this->callOperation('GET', '/api/v1/events?state=draft,published,private,canceled&'.$this->span(), headers: $as)->assertStatus(200)->json('items');
+        $row = array_values(array_filter((array) $listed, static fn (array $item): bool => $item['id'] === $class->public_id))[0];
+        $this->assertIsString($row['attendanceSubmittedAt']);
     }
 
     public function test_a_key_that_reads_every_event_and_not_its_roster_is_not_given_the_rosters_counts(): void
@@ -104,10 +104,10 @@ final class AttendanceFactsTest extends AttendanceTestCase
     {
         [, $as] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView, Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null));
         $this->dressed([2, 3]);
-        $few = [$this->statementsOf('/api/v1/managedEvents?'.$this->span(), $as, 2), $this->statementsOf('/api/v1/events?'.$this->span(), [], 2)];
+        $few = [$this->statementsOf('/api/v1/events?state=draft,published,private,canceled&'.$this->span(), $as, 2), $this->statementsOf('/api/v1/events?'.$this->span(), [], 2)];
         $this->dressed([4, 5, 6]);
 
-        $many = [$this->statementsOf('/api/v1/managedEvents?'.$this->span(), $as, 5), $this->statementsOf('/api/v1/events?'.$this->span(), [], 5)];
+        $many = [$this->statementsOf('/api/v1/events?state=draft,published,private,canceled&'.$this->span(), $as, 5), $this->statementsOf('/api/v1/events?'.$this->span(), [], 5)];
 
         $this->assertSame($few, $many);
     }

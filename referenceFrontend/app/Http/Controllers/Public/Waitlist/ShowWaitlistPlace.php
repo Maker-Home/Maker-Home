@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\SinglePurposeLinkType;
 use App\ApiClient\WaitlistEntry;
 use App\ApiClient\WaitlistEntryState;
+use App\ApiClient\WaitlistPurchaseState;
 use App\Http\Controllers\Public\Events\EventPaymentChoice;
 use App\Http\Controllers\Public\Events\NonmemberSides;
 use App\Http\Controllers\Public\Events\WaitlistWords;
@@ -44,9 +45,10 @@ use Psr\Clock\ClockInterface;
  * visitor a check, Take the seat starts a public checkout, so its form draws the check and the button is
  * disabled until it answers ({@see ChallengePages}). Where the seat costs something, its form draws the ways to pay
  * offered for the seat's checkout, as the event says it asks, where there is more than one ({@see EventPaymentChoice}). No thanks and Leave the list are behind the kit's "are you
- * sure" box and act in place, drawing the place's part again ({@see PART}). A place taken says nothing of
- * the seat being the person's: the server ends the place as taken when the purchase opens, before it is
- * paid, so the page leads to the purchase's own pages for how it stands. Where this browser holds no token
+ * sure" box and act in place, drawing the place's part again ({@see PART}). A place taken says what the
+ * server answers of its purchase: the server ends the place as taken when the purchase opens, before it is
+ * paid, so the seat is said to be the person's only once the purchase is paid, the place waits on the
+ * registration while it is open, and says the seat was offered on where it ended unpaid. Where this browser holds no token
  * for the place, or the API no longer takes it, the page says the link no longer works.
  */
 final readonly class ShowWaitlistPlace
@@ -78,8 +80,14 @@ final readonly class ShowWaitlistPlace
     /** What a place left says. */
     public const string LEFT = 'You left the list.';
 
-    /** What a place taken says, which names no seat as the person's before its purchase is paid or completed. */
+    /** What a place taken says while its purchase is open, which names no seat as the person's before its purchase is paid or completed. */
     public const string TAKEN = 'You took the offer. The seat is yours once its registration is finished, and its confirmation comes by email.';
+
+    /** What a place taken says once its purchase is paid. */
+    public const string PAID = 'The seat is yours. Its confirmation comes by email.';
+
+    /** What a place taken says where its purchase ended unpaid. */
+    public const string ENDED_UNPAID = 'The registration was not finished, so the seat was offered to the next person.';
 
     /** What a place says whose event no longer takes registrations. */
     public const string CLOSED = 'This event is no longer taking registrations.';
@@ -159,7 +167,8 @@ final readonly class ShowWaitlistPlace
     }
 
     /**
-     * Where the place stands, in words, by the server's state alone.
+     * Where the place stands, in words, by the server's state alone, and for a place taken by where its
+     * purchase stands.
      *
      * @param  WaitlistEntry  $entry  The place.
      * @param  \DateTimeZone  $zone  The organization's time zone, in which a time is shown.
@@ -176,7 +185,11 @@ final readonly class ShowWaitlistPlace
         }
 
         return match ($entry->state) {
-            WaitlistEntryState::Accepted => self::TAKEN,
+            WaitlistEntryState::Accepted => match ($entry->purchaseState) {
+                WaitlistPurchaseState::Paid => self::PAID,
+                WaitlistPurchaseState::EndedUnpaid => self::ENDED_UNPAID,
+                default => self::TAKEN,
+            },
             WaitlistEntryState::Left => self::LEFT,
             WaitlistEntryState::Closed => self::CLOSED,
             default => $entry->position === null ? WaitlistWords::JOINED : 'You\'re number '.$entry->position.' on the waiting list.',

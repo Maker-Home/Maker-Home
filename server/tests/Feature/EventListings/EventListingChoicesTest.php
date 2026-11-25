@@ -225,7 +225,7 @@ final class EventListingChoicesTest extends EventListingsTestCase
         $this->announce(HookName::EventPublished, $event);
         [, $admin] = $this->admin();
 
-        $listed = $this->callOperation('GET', '/api/v1/managedEvents?limit=100', headers: $admin)->assertStatus(200);
+        $listed = $this->callOperation('GET', '/api/v1/events?state=draft,published,private,canceled&limit=100', headers: $admin)->assertStatus(200);
 
         foreach ((array) $listed->json('items') as $item) {
             $this->assertArrayNotHasKey('listings', $item);

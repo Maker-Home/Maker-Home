@@ -354,7 +354,7 @@ final class EventOperationsTest extends EventsTestCase
         $this->callOperationFromRead('POST', $path.'/cancel', ['reason' => 'No.', 'refund' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['refund']]]);
         $this->callOperationFromRead('POST', $path.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 368]], [...$as, 'Idempotency-Key' => 'repeat-'.$unknown])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['recurrence.count']]]);
         $this->callOperationFromRead('POST', "/api/v1/events/{$unknown}/repeat", ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/managedEvents?status=draft', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['status']]]);
+        $this->callOperation('GET', '/api/v1/events?status=draft', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['status']]]);
 
         $this->assertNull($this->fresh($event)->canceled_at);
         $this->assertSame(1, $this->stored(EventMeeting::class)->where('event_id', $event->id)->count());
@@ -381,12 +381,12 @@ final class EventOperationsTest extends EventsTestCase
         $published = $this->events->event('Listed', [$category], EventFixture::area($area), $this->at(2), ['registration' => EventRegistration::None]);
         $private = $this->events->privateBooking($area, $category, $this->at(3));
         $draft = $this->events->event('Draft', [$category], null, $this->at(1), publish: false);
-        $query = '/api/v1/managedEvents?categoryId='.$category->id;
+        $query = '/api/v1/events?categoryId='.$category->id;
 
-        $all = $this->callOperation('GET', $query, headers: $as)->assertStatus(200);
-        $this->assertSame([$draft->public_id, $published->public_id, $private->public_id], array_column(array_column((array) $all->json('items'), 'event'), 'id'));
-        $this->assertSame([$private->public_id], array_column(array_column((array) $this->callOperation('GET', $query.'&state=private', headers: $as)->json('items'), 'event'), 'id'));
-        $this->assertSame([$published->public_id], array_column(array_column((array) $this->callOperation('GET', $query.'&state=published&areaId='.$area->id, headers: $as)->json('items'), 'event'), 'id'));
+        $all = $this->callOperation('GET', $query.'&state=draft,published,private,canceled', headers: $as)->assertStatus(200);
+        $this->assertSame([$draft->public_id, $published->public_id, $private->public_id], array_column((array) $all->json('items'), 'id'));
+        $this->assertSame([$private->public_id], array_column((array) $this->callOperation('GET', $query.'&state=private', headers: $as)->json('items'), 'id'));
+        $this->assertSame([$published->public_id], array_column((array) $this->callOperation('GET', $query.'&state=published&areaId='.$area->id, headers: $as)->json('items'), 'id'));
         $this->callOperation('GET', $query.'&from='.$this->at(2)->format('Y-m-d').'&until='.$this->at(1)->format('Y-m-d'), headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
     }
 }
