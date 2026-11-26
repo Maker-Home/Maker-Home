@@ -212,15 +212,6 @@ final class PaymentSettingsScreenTest extends AdminScreenTestCase
         $none->assertDontSee('data-testid="paymentPlugin"', false);
     }
 
-    public function test_the_card_links_the_people_whose_saved_method_is_at_a_company_not_offered(): void
-    {
-        $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/paymentSettings', 200, self::settings([self::plugin('first', 'First Pay', [true, true, false])], ['recurringCharges' => [A::id('first')], 'singlePayments' => [A::id('first')], 'adminCharges' => []]));
-
-        $this->get('/admin/paymentSettings')
-            ->assertSee('<a href="http://localhost/admin/people?savedMethod=notOfferedAtCheckout" data-testid="notOfferedPeople">People with a saved payment method at a company not offered here</a>', false);
-    }
-
     public function test_a_source_offers_not_refunded_here_and_each_plugin_one_that_cannot_be_chosen_disabled_and_save_sends_its_entry(): void
     {
         $this->signInHolding(self::MANAGER);

@@ -3,7 +3,7 @@
     $settings as readPaymentSettings answered it, $uses the matrix read from it
     (App\Http\Controllers\Admin\Money\PaymentSettings\PluginUses), $maySetUses whether the person may change
     the matrix and its priorities (setSetting), and $mayChangeRefunds the refunds of imported payments
-    (changeSetting). Each control, and the links to the People list and the Plugins page, is drawn disabled
+    (changeSetting). Each control, and the link to the Plugins page, is drawn disabled
     for a person who may not make the call it makes.
 
     The first card is the matrix: a row for each payment plugin that is on, in the server's order, with its
@@ -21,7 +21,6 @@
     settings every control is drawn disabled, with the words that say so.
 --}}
 @use('App\ApiClient\PaymentPluginUse')
-@use('App\ApiClient\SavedMethodFilter')
 @use('App\Http\Controllers\Admin\Money\PaymentSettings\SetImportedPaymentsPlugin')
 @use('App\Http\Controllers\Admin\Money\PaymentSettings\SetPluginPriorities')
 @use('App\Http\Controllers\Admin\Money\PaymentSettings\SetPluginUse')
@@ -159,11 +158,6 @@
                 @endif
             </div>
         @endforeach
-        <div class="card-footer">
-            <x-permitted-action operation="listPeople" label="People with a saved payment method at a company not offered here" testid="notOfferedPeople" small>
-                <a href="{{ route('admin.people.index', ['savedMethod' => SavedMethodFilter::NotOfferedAtCheckout->value]) }}" data-testid="notOfferedPeople">People with a saved payment method at a company not offered here</a>
-            </x-permitted-action>
-        </div>
     </x-card>
     <x-card title="Refunds of imported payments" id="importedRefundsTitle" part="importedRefunds" testid="importedRefunds">
         @if ($settings->sources === [])
