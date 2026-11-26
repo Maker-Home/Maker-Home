@@ -220,4 +220,15 @@ final readonly class GuardianshipService implements Guardianships
 
         return array_values(Person::query()->whereKey($ids)->whereNull('merged_into_person_id')->orderBy('display_name')->orderBy('id')->get()->all());
     }
+
+    /**
+     * Whether any guardian is tied to a person on record, whatever their age reads now.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function hasGuardianOnRecord(Person $person): bool
+    {
+        return Guardianship::query()->where('person_id', $person->id)->exists();
+    }
 }

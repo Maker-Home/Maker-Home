@@ -86,4 +86,17 @@ final readonly class PlanChildService implements PlanChildren
 
         return $age === null || ! $band->contains($age);
     }
+
+    /**
+     * Whether the place a person holds now was added in a child's age band.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function addedAsChild(Person $person): bool
+    {
+        $place = $this->households->placeOf($person);
+
+        return $place !== null && $place->added_as_age_band !== null && $this->isChildBand((int) $place->added_as_age_band);
+    }
 }

@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
+use App\Contracts\CallerIdentifier;
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\Households;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\CredentialType;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
+use App\Models\People\Guardianship;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Courses\CourseInstructors;
@@ -19,6 +23,7 @@ use App\Services\Events\EventInstructors;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Queues\Facts\GuardianMissing;
 use App\Support\ActedBy;
+use App\Support\Api\Caller;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\People\NewPerson;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +31,7 @@ use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\RegistrationsTestCase;
+use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\MemoryLogger;
 use Tests\Support\People\ChargedPeople;
 
@@ -177,6 +183,40 @@ final class OwnDateOfBirthTest extends RegistrationsTestCase
         $this->assertSame($person->public_id, $entry->actor_person_id);
         $this->assertStringContainsString('dateOfBirth', (string) $entry->changes);
         $this->assertStringNotContainsString($day, (string) $entry->changes);
+    }
+
+    public function test_a_record_that_holds_the_person_a_child_is_not_typed_into_an_adult(): void
+    {
+        $this->travelTo($this->today->subDay()->setTime(12, 0));
+        $grown = $this->onPlan($this->noAge(), 16);
+        $this->travelTo($this->today->setTime(12, 0));
+        $this->send($grown, $this->day(18), $this->headersOf($grown))->assertStatus(422)->assertJsonPath('error.code', 'ageBandMismatch')
+            ->assertJsonPath('error.message', 'That date of birth doesn\'t match your record. Ask an admin to add your date of birth.')->assertJsonStructure(['error' => ['fields' => ['dateOfBirth']]]);
+        $this->assertNull($this->fresh($grown)->date_of_birth, 'Nothing is written.');
+
+        $tied = $this->noAge();
+        // A guardian tied while the record said nothing of the age, as the import brings one.
+        $guardian = $this->people->person(45);
+        DB::transaction(static fn (): bool => (new Guardianship(['guardian_person_id' => $guardian->id, 'person_id' => $tied->id]))->save());
+        $this->send($tied, $this->day(30), $this->headersOf($tied))->assertStatus(422)->assertJsonPath('error.code', 'ageBandMismatch');
+        $this->assertNull($this->fresh($tied)->date_of_birth);
+
+        $child = $this->onPlan($this->noAge(), 0);
+        $this->send($child, $this->day(10), $this->headersOf($child))->assertStatus(200)->assertJsonPath('dateOfBirth', $this->day(10))->assertJsonPath('under18', true);
+    }
+
+    public function test_a_narrowed_personal_token_and_a_links_token_are_refused(): void
+    {
+        $person = $this->noAge();
+        ['headers' => $narrowed] = $this->callers->withPersonalToken($person, [TokenScope::MembersRead]);
+        $this->send($person, $this->day(30), $narrowed)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+
+        $scripted = new ScriptedCallerIdentifier;
+        $scripted->accept('linkToken', new Caller(CredentialType::Link, $person->publicId(), $this->ids->next(), [TokenScope::PayLink]));
+        $this->app->instance(CallerIdentifier::class, $scripted);
+        $this->send($person, $this->day(30), ['Authorization' => 'Bearer linkToken'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+
+        $this->assertNull($this->fresh($person)->date_of_birth);
     }
 
     public function test_what_follows_follows_by_itself(): void

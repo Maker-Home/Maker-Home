@@ -99,4 +99,17 @@ final class ScriptedGuardianships implements Guardianships
     {
         throw new \LogicException('The decider asks only a person\'s guardians.');
     }
+
+    /**
+     * Not asked by the decider.
+     *
+     * @param  Person  $person  The person.
+     *
+     * @throws \LogicException Always.
+     */
+    #[\Override]
+    public function hasGuardianOnRecord(Person $person): bool
+    {
+        throw new \LogicException('The decider asks only a person\'s guardians.');
+    }
 }

@@ -76,4 +76,12 @@ interface Guardianships
      * @return list<Person>
      */
     public function childrenOf(Person $guardian): array;
+
+    /**
+     * Whether any guardian is tied to a person on record, whatever their age reads now: a record that holds
+     * them to be a child, which their own date of birth may not contradict (PRM-10).
+     *
+     * @param  Person  $person  The person.
+     */
+    public function hasGuardianOnRecord(Person $person): bool;
 }

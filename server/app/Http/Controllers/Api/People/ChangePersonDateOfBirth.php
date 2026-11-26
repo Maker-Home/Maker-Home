@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\People;
 
 use App\Contracts\People\ContactDetailsCharge;
+use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonAges;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PlanChildren;
@@ -29,8 +30,9 @@ use App\Support\Refusal;
  * themselves. The person gives their own once, where none is on record, and nobody gives it for them: it is
  * built in for the person alone. On their own record a removal is refused `ownRecord`, the same day again is
  * answered as it stands, another day is refused `ownRecord`, and, under the person's lock, a day outside the age
- * band a plan added them in is refused `ageBandMismatch` and one on the other side of 18 from a saved age
- * `dateOfBirthConflict`, whatever they hold: another admin changes it (PRM-7, PRM-10). An integration key is
+ * band a plan added them in, on the place's first day, is refused `ageBandMismatch`, and so is one that makes
+ * them an adult today where the record holds them a child (a child's band on the place, or a guardian on
+ * record); one on the other side of 18 from a saved age is refused `dateOfBirthConflict`, whatever they hold: another admin changes it (PRM-7, PRM-10). An integration key is
  * refused its maker's own with `ownRecord`, read where the maker was merged into another record: a key is not
  * the person. Refused too while the import source is in charge of the person's details (MIG-25). A caller who
  * is not shown the person's age is refused it as `malformed`: a write takes only the fields its caller is given
@@ -47,6 +49,7 @@ final readonly class ChangePersonDateOfBirth
      * @param  PermissionAnswer  $permissions  Whether the caller is shown the person's age.
      * @param  PlanChildren  $plans  The age band a plan added the person in.
      * @param  PersonAges  $ages  Which side of 18 a day puts the person.
+     * @param  Guardianships  $guardians  Whether a guardian is on record for the person.
      */
     public function __construct(
         private PersonRecords $people,
@@ -57,6 +60,7 @@ final readonly class ChangePersonDateOfBirth
         private PermissionAnswer $permissions,
         private PlanChildren $plans,
         private PersonAges $ages,
+        private Guardianships $guardians,
     ) {}
 
     /**
@@ -110,8 +114,13 @@ final readonly class ChangePersonDateOfBirth
             if ($this->plans->outsideAddedBand($held, $dateOfBirth)) {
                 return new Refusal(RefusalCode::AgeBandMismatch, 'That date of birth doesn\'t match the age group you were added to your plan in. Ask an admin to add your date of birth.', 'The age on the first day of the place falls outside the age band it was added in (MEM-2, PRM-10).', ['dateOfBirth' => 'Not in the age group you were added to your plan in.']);
             }
+            // A record that says child, by a child's age band on the place or a guardian on record, is not typed into an adult's.
+            $adultToday = $this->ages->isKnownAdult(new PersonRecord(['date_of_birth' => $dateOfBirth->format('Y-m-d')]));
+            if ($adultToday && ($this->plans->addedAsChild($held) || $this->guardians->hasGuardianOnRecord($held))) {
+                return new Refusal(RefusalCode::AgeBandMismatch, 'That date of birth doesn\'t match your record. Ask an admin to add your date of birth.', 'The date makes an adult today a person the record holds to be a child: added in a child\'s age band, or with a guardian on record (MEM-2, PRM-10).', ['dateOfBirth' => 'Not the age on your record.']);
+            }
             $stated = $held->statedAge();
-            if ($stated !== null && $this->ages->isKnownAdult(new PersonRecord(['date_of_birth' => $dateOfBirth->format('Y-m-d')])) !== ($stated === StatedAge::Adult)) {
+            if ($stated !== null && $adultToday !== ($stated === StatedAge::Adult)) {
                 return new Refusal(RefusalCode::DateOfBirthConflict, 'That date of birth doesn\'t match the age on your record. Ask an admin to add your date of birth.', 'The date of birth puts the person on the other side of 18 from the age saved on their record (AGE-1, PRM-10).', ['dateOfBirth' => 'Not the age on your record.']);
             }
 

@@ -40,4 +40,11 @@ interface PlanChildren extends ChildrenAwaitingSignIn
      * @param  \DateTimeImmutable  $dateOfBirth  The day they give.
      */
     public function outsideAddedBand(Person $person, \DateTimeImmutable $dateOfBirth): bool;
+
+    /**
+     * Whether the place a person holds now was added in a child's age band (MEM-2): one that ends by 18.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function addedAsChild(Person $person): bool;
 }
