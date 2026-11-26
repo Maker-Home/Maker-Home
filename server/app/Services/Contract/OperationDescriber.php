@@ -198,7 +198,7 @@ final readonly class OperationDescriber
         }
         $queryFields = array_column($input['query'], 'name');
         if (($answer['page'] ?? false) && array_diff(ContractFrame::PAGE_PARAMETERS, $queryFields) !== []) {
-            $problems[] = 'it answers a page of a list, and its request does not declare the page fields '.implode(' and ', ContractFrame::PAGE_PARAMETERS);
+            $problems[] = 'it answers a page of a list, and its request does not declare the page fields '.implode(', ', array_slice(ContractFrame::PAGE_PARAMETERS, 0, -1)).' and '.ContractFrame::PAGE_PARAMETERS[count(ContractFrame::PAGE_PARAMETERS) - 1];
         }
         if ($this->docs->summary($controller) === null) {
             $problems[] = "its controller {$declared->controller} has no doc comment, whose first sentence is the operation's summary";

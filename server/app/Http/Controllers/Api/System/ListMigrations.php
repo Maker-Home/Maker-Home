@@ -9,6 +9,7 @@ use App\Http\Resources\System\Migration;
 use App\Http\Resources\System\MigrationList;
 use App\Services\Database\MigrationStatus;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
 use App\Support\Api\StandardRefusals;
 use App\Support\Database\MigrationEntry;
 use App\Support\Refusal;
@@ -60,6 +61,8 @@ final readonly class ListMigrations
             ? $this->pager->seal(new Cursor(['name' => $last->name]))
             : null;
 
-        return new MigrationList(array_map(static fn (MigrationEntry $entry): Migration => Migration::of($entry), $found->items), $nextCursor);
+        $counted = Page::counted($found->items, $nextCursor, $page, $found->whole);
+
+        return new MigrationList(array_map(static fn (MigrationEntry $entry): Migration => Migration::of($entry), $found->items), $nextCursor, $counted->totalSize, $counted->totalSizeIsMore);
     }
 }

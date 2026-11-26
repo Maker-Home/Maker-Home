@@ -41,6 +41,6 @@ final readonly class ListIntegrationKeys
             return $page;
         }
 
-        return new IntegrationKeyList($this->answers->of($page->items, Caller::of($request)), $page->nextCursor);
+        return new IntegrationKeyList($this->answers->of($page->items, Caller::of($request)), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

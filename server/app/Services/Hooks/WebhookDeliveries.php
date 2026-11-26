@@ -139,7 +139,7 @@ final readonly class WebhookDeliveries
             return $rows;
         }
 
-        return new Page(array_map(self::record(...), $rows->items), $rows->nextCursor);
+        return $rows->withItems(array_map(self::record(...), $rows->items));
     }
 
     /**

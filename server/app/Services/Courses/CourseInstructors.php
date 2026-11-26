@@ -66,7 +66,7 @@ final readonly class CourseInstructors
     public function page(Course $course, PageRequest $page, \Closure $shown): Page|Refusal
     {
         if ($course->instructor_certification_id === null) {
-            return $page->cursor === null ? new Page([], null) : StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
+            return $page->cursor === null ? Page::empty($page) : StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
         }
 
         return $this->grants->holdersPage($course->instructor_certification_id, $page, $shown);

@@ -53,7 +53,7 @@ final readonly class FreeMonthGrantAnswers
             return $grants;
         }
 
-        return new Page($this->answers($membership, $grants->items), $grants->nextCursor);
+        return $grants->withItems($this->answers($membership, $grants->items));
     }
 
     /**

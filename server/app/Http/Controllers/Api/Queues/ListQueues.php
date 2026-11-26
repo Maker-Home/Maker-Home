@@ -14,6 +14,7 @@ use App\Services\Queues\NamesShown;
 use App\Services\Queues\QueueItems;
 use App\Services\Queues\QueueSettings;
 use App\Support\Api\Caller;
+use App\Support\Api\Page;
 use App\Support\Api\StandardRefusals;
 use App\Support\Queues\QueueInPath;
 use App\Support\Refusal;
@@ -67,9 +68,13 @@ final readonly class ListQueues
         $shown = array_slice($queues, $start, $page->limit);
         $next = $start + count($shown) < count($queues) && $shown !== [] ? $shown[count($shown) - 1]->declaration->key->value : null;
 
+        $counted = Page::counted($shown, $next, $page, count($queues));
+
         return new QueueList(
             array_map(fn (QueueInPath $queue): QueueSummary => QueueSummary::of($queue, $this->items->summary($queue, $this->shown->itemsGiven($caller, $queue->declaration->key))), $shown),
             $next,
+            $counted->totalSize,
+            $counted->totalSizeIsMore,
         );
     }
 

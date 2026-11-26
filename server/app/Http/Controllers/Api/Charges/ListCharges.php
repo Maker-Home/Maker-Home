@@ -67,6 +67,6 @@ final readonly class ListCharges
             return $page;
         }
 
-        return new Page(array_map(fn (Charge $charge): PaymentsCharge => PaymentsCharge::of($this->reader->chargeView($charge)), $page->items), $page->nextCursor);
+        return $page->withItems(array_map(fn (Charge $charge): PaymentsCharge => PaymentsCharge::of($this->reader->chargeView($charge)), $page->items));
     }
 }

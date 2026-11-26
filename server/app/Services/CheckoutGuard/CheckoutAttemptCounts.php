@@ -214,7 +214,7 @@ final readonly class CheckoutAttemptCounts
         /** @var Page<\stdClass>|Refusal|null $answer */
         $answer = $this->read(fn (): Page|Refusal => $this->pager->page($query, $page));
 
-        return $answer ?? new Page([], null);
+        return $answer ?? Page::empty($page);
     }
 
     /**

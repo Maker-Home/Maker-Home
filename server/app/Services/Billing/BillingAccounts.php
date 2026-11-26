@@ -263,7 +263,7 @@ final readonly class BillingAccounts
             $states[$charge->public_id] = $charge->state;
         }
 
-        return new Page(array_map(static function (BillingRunRow $row) use ($payers, $states): BillingRunEntry {
+        return $found->withItems(array_map(static function (BillingRunRow $row) use ($payers, $states): BillingRunEntry {
             return new BillingRunEntry(
                 $row->onDay,
                 $payers[$row->payerPersonId] ?? null,
@@ -273,7 +273,7 @@ final readonly class BillingAccounts
                 $row->chargeId === null ? null : ($states[$row->chargeId] ?? null),
                 $row->words,
             );
-        }, $found->items), $found->nextCursor);
+        }, $found->items));
     }
 
     /**

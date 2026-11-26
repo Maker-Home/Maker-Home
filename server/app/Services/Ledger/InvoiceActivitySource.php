@@ -13,6 +13,7 @@ use App\Models\People\Person;
 use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
 use App\Support\Api\Caller;
+use App\Support\Api\CursorPager;
 use App\Support\Ledger\LedgerReferences;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -70,6 +71,21 @@ final readonly class InvoiceActivitySource implements ActivitySource
     public function asksReauthentication(): bool
     {
         return false;
+    }
+
+    /**
+     * The invoices the person pays, counted in one statement; none where the caller may not see them, as no line is given.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function count(Person $person): int
+    {
+        if (! $this->sight->shows(($this->caller)(), $person->publicId())) {
+            return 0;
+        }
+
+        return CursorPager::cappedCount($this->reader->invoicesOfPayerWithTotals($person));
     }
 
     /**

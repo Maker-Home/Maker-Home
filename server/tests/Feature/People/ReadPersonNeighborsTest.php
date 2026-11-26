@@ -48,7 +48,7 @@ final class ReadPersonNeighborsTest extends PeopleOperationsTestCase
 
                 $this->assertSame($listed[$place - 1] ?? null, $placed->json('previous.id'), "{$sort}: before the person at {$place}.");
                 $this->assertSame($listed[$place + 1] ?? null, $placed->json('next.id'), "{$sort}: after the person at {$place}.");
-                $this->assertSame([$place + 1, 5, false, true], [$placed->json('place'), $placed->json('total'), $placed->json('totalIsMore'), $placed->json('inList')], $sort);
+                $this->assertSame([$place + 1, 5, false, true], [$placed->json('place'), $placed->json('totalSize'), $placed->json('totalSizeIsMore'), $placed->json('inList')], $sort);
             }
         }
         $first = $this->listedIds("/api/v1/people?{$search}", $as);
@@ -70,7 +70,7 @@ final class ReadPersonNeighborsTest extends PeopleOperationsTestCase
         $before = $this->callOperation('GET', "/api/v1/people/{$first->public_id}/neighbors?{$query}", headers: $as)->assertStatus(200);
 
         $this->assertSame([$first->public_id, $third->public_id], [$left->json('previous.id'), $left->json('next.id')]);
-        $this->assertSame([false, null, 2], [$left->json('inList'), $left->json('place'), $left->json('total')]);
+        $this->assertSame([false, null, 2], [$left->json('inList'), $left->json('place'), $left->json('totalSize')]);
         $this->assertSame($third->public_id, $before->json('next.id'), 'Next from the one before is the next still in the list.');
     }
 
@@ -91,8 +91,8 @@ final class ReadPersonNeighborsTest extends PeopleOperationsTestCase
         $outside = $this->callOperation('GET', "/api/v1/people/{$none->public_id}/neighbors?{$query}", headers: $as)->assertStatus(200);
 
         $this->assertSame([null, $alsoGood->public_id, true], [$placed->json('previous'), $placed->json('next.id'), $placed->json('inList')], 'The one between, of no standing, is passed over.');
-        $this->assertSame([1, 2, false], [$placed->json('place'), $placed->json('total'), $placed->json('totalIsMore')]);
-        $this->assertSame([$good->public_id, $alsoGood->public_id, false, null, 2], [$outside->json('previous.id'), $outside->json('next.id'), $outside->json('inList'), $outside->json('place'), $outside->json('total')]);
+        $this->assertSame([1, 2, false], [$placed->json('place'), $placed->json('totalSize'), $placed->json('totalSizeIsMore')]);
+        $this->assertSame([$good->public_id, $alsoGood->public_id, false, null, 2], [$outside->json('previous.id'), $outside->json('next.id'), $outside->json('inList'), $outside->json('place'), $outside->json('totalSize')]);
     }
 
     public function test_a_filter_or_an_order_the_list_refuses_is_refused_and_so_is_a_field_it_does_not_take(): void

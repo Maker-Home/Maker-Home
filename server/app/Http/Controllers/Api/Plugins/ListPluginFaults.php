@@ -36,6 +36,6 @@ final readonly class ListPluginFaults
             return $page;
         }
 
-        return new PluginFaultList(array_map(PluginFault::of(...), $page->items), $page->nextCursor);
+        return new PluginFaultList(array_map(PluginFault::of(...), $page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

@@ -36,6 +36,6 @@ final readonly class ListJobQueueItems
             return $page;
         }
 
-        return new JobQueueItemList(array_map(JobQueueItem::of(...), $page->items), $page->nextCursor);
+        return new JobQueueItemList(array_map(JobQueueItem::of(...), $page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

@@ -13,6 +13,7 @@ use App\Models\Certifications\CertificationHolding;
 use App\Models\People\Person;
 use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
+use App\Support\Api\CursorPager;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -57,6 +58,45 @@ final readonly class CertificationActivitySource implements ActivitySource
     }
 
     /**
+     * The person's grants and revocations, counted in two statements.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function count(Person $person): int
+    {
+        return CursorPager::cappedCount(self::grants($person)) + CursorPager::cappedCount(self::revocations($person));
+    }
+
+    /**
+     * The person's grants, each with its holding and certification joined, in no order.
+     *
+     * @param  Person  $person  The person.
+     * @return Builder<CertificationGrant>
+     */
+    private static function grants(Person $person): Builder
+    {
+        return CertificationGrant::query()
+            ->join('certification_holdings', 'certification_holdings.id', '=', 'certification_grants.certification_holding_id')
+            ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
+            ->where('certification_holdings.person_id', $person->id);
+    }
+
+    /**
+     * The person's revoked holdings, each with its certification joined, in no order.
+     *
+     * @param  Person  $person  The person.
+     * @return Builder<CertificationHolding>
+     */
+    private static function revocations(Person $person): Builder
+    {
+        return CertificationHolding::query()
+            ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
+            ->where('certification_holdings.person_id', $person->id)
+            ->whereNotNull('certification_holdings.revoked_at');
+    }
+
+    /**
      * The person's grants and revocations that the bound lets through, newest first, at most the limit.
      *
      * @param  Person  $person  The person.
@@ -66,17 +106,11 @@ final readonly class CertificationActivitySource implements ActivitySource
     #[\Override]
     public function lines(Person $person, ActivityBound $bound, int $limit): array
     {
-        $grants = CertificationGrant::query()
-            ->join('certification_holdings', 'certification_holdings.id', '=', 'certification_grants.certification_holding_id')
-            ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
-            ->where('certification_holdings.person_id', $person->id)
+        $grants = self::grants($person)
             ->select(['certification_grants.*', 'certifications.public_id as certification_public_id', 'certifications.name as certification_name'])
             ->selectRaw('EXISTS (SELECT 1 FROM certification_grants earlier WHERE earlier.certification_holding_id = certification_grants.certification_holding_id AND earlier.id < certification_grants.id) AS renews');
         self::bounded($grants, $bound, 'certification_grants.granted_at', 'certification_grants.public_id COLLATE "C" < ?');
-        $revocations = CertificationHolding::query()
-            ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
-            ->where('certification_holdings.person_id', $person->id)
-            ->whereNotNull('certification_holdings.revoked_at')
+        $revocations = self::revocations($person)
             ->select(['certification_holdings.*', 'certifications.public_id as certification_public_id', 'certifications.name as certification_name']);
         self::bounded($revocations, $bound, 'certification_holdings.revoked_at', 'certification_holdings.public_id COLLATE "C" < ?');
         $lines = [];

@@ -52,6 +52,6 @@ final readonly class ListPersonInvoices
             return $page;
         }
 
-        return new Page(array_map(fn (Invoice $invoice): LedgerInvoice => LedgerInvoice::of($this->reader->view($invoice)), $page->items), $page->nextCursor);
+        return $page->withItems(array_map(fn (Invoice $invoice): LedgerInvoice => LedgerInvoice::of($this->reader->view($invoice)), $page->items));
     }
 }

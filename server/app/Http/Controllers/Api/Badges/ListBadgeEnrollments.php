@@ -40,6 +40,6 @@ final readonly class ListBadgeEnrollments
         }
         $lastUsed = $this->enrollments->lastUsed($page->items);
 
-        return new Page(array_map(static fn (BadgeEnrollmentRecord $enrollment): BadgeEnrollment => BadgeEnrollment::of($enrollment, $lastUsed[$enrollment->id] ?? null), $page->items), $page->nextCursor);
+        return $page->withItems(array_map(static fn (BadgeEnrollmentRecord $enrollment): BadgeEnrollment => BadgeEnrollment::of($enrollment, $lastUsed[$enrollment->id] ?? null), $page->items));
     }
 }

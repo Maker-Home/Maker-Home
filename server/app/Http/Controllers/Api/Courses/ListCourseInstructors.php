@@ -52,6 +52,6 @@ final readonly class ListCourseInstructors
         }
         $active = $this->instructors->activeOf($course, $page->items);
 
-        return new Page(array_map(static fn (Person $person): CourseInstructor => CourseInstructor::of($person, in_array($person->id, $active, true)), $page->items), $page->nextCursor);
+        return $page->withItems(array_map(static fn (Person $person): CourseInstructor => CourseInstructor::of($person, in_array($person->id, $active, true)), $page->items));
     }
 }

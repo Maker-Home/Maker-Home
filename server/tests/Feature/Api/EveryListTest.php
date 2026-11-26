@@ -39,7 +39,11 @@ use Tests\Support\Search\FakeSearchEngineState;
  * (docs/design.md API-5): nothing is filtered, dropped or cut after a page is read. The test loads the
  * sample set and, as the sample admin, calls every paged list of the contract with `limit` 2, walking each
  * to its end by its `nextCursor`: every page but the last holds exactly two items, no item is given twice,
- * and the walk ends. No list of them is kept here, so a list added edits nothing.
+ * and the walk ends. Each page asks the list's total too, and every page says it, and the walk is given
+ * exactly that many items (API-5). The walk's own reads add to a few lists as it goes, the audit trail's
+ * recorded readings and the system log: so a total may grow from page to page and never fall, and the
+ * items walked are at least the first page's total and at most the last's. No list of them is kept here,
+ * so a list added edits nothing.
  *
  * A list whose path names a record is tried for the first 25 records of the list at the path before it, in
  * that list's order, until one holds three records or more, and walked for that one, so
@@ -162,7 +166,7 @@ final class EveryListTest extends ApiTestCase
             $notWalked[] = $most[1] !== 200 ? "{$operationId}: answered {$most[1]} {$most[2]}{$tried}" : "{$operationId}: {$most[0]} records{$tried}";
         }
 
-        $this->assertSame([], $broken, "A list cut a page short, gave an item twice or did not end: a filter or a cut is applied after its page is read.\n".implode("\n", $broken));
+        $this->assertSame([], $broken, "A list cut a page short, gave an item twice, did not end or did not say the total it gave: a filter or a cut is applied after its page is read.\n".implode("\n", $broken));
         $this->assertGreaterThan(0, $walked, 'The walk crossed pages of some lists.');
 
         return $notWalked;
@@ -181,7 +185,7 @@ final class EveryListTest extends ApiTestCase
     }
 
     /**
-     * Walk a list from its first page to its last, `limit` 2.
+     * Walk a list from its first page to its last, `limit` 2, each page asked for the list's total.
      *
      * @param  string  $url  The list's address.
      * @param  array<string, string>  $headers  The caller's headers.
@@ -192,9 +196,11 @@ final class EveryListTest extends ApiTestCase
         $seen = [];
         $cursors = [];
         $cursor = null;
+        $first = null;
+        $total = null;
         $filters = $this->requiredQuery($url);
         for ($page = 1; $page <= self::MOST_PAGES; $page++) {
-            $query = ['limit' => self::LIMIT, ...$filters, ...($cursor === null ? [] : ['cursor' => $cursor])];
+            $query = ['limit' => self::LIMIT, 'returnTotalSize' => 'true', ...$filters, ...($cursor === null ? [] : ['cursor' => $cursor])];
             $response = $this->callOperation('GET', $url.'?'.http_build_query($query), headers: $headers);
             $status = $response->getStatusCode();
             if ($page === 1 && $status === 400 && ! isset($filters['from']) && $response->json('error.fields.from') !== null) {
@@ -211,6 +217,15 @@ final class EveryListTest extends ApiTestCase
             $items = $response->json('items');
             $this->assertIsArray($items, "{$url} answers a list.");
             $next = $response->json('nextCursor');
+            $said = [$response->json('totalSize'), $response->json('totalSizeIsMore')];
+            if (! is_int($said[0]) || $said[1] !== false) {
+                return [count($seen), "page {$page} did not say the list's total", $status, ''];
+            }
+            if ($total !== null && $said[0] < $total) {
+                return [count($seen), "page {$page} said a total of {$said[0]} after {$total}", $status, ''];
+            }
+            $first ??= $said[0];
+            $total = $said[0];
             if (is_string($next) && count($items) !== self::LIMIT) {
                 return [count($seen), "page {$page} held ".count($items).' items and a next cursor', $status, ''];
             }
@@ -222,7 +237,7 @@ final class EveryListTest extends ApiTestCase
                 $seen[$name] = true;
             }
             if (! is_string($next)) {
-                return [count($seen), null, 200, ''];
+                return [count($seen), count($seen) >= $first && count($seen) <= $total ? null : "the total said {$first}, then {$total}, and the walk was given ".count($seen), 200, ''];
             }
             if (isset($cursors[$next])) {
                 return [count($seen), "page {$page} gave a cursor it gave before", $status, ''];

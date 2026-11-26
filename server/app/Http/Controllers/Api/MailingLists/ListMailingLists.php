@@ -48,6 +48,6 @@ final readonly class ListMailingLists
             return $page;
         }
 
-        return new Page($this->answers->views($page->items, $readsEvery), $page->nextCursor);
+        return $page->withItems($this->answers->views($page->items, $readsEvery));
     }
 }

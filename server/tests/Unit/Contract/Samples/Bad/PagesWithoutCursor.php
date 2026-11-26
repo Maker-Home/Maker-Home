@@ -21,6 +21,6 @@ final readonly class PagesWithoutCursor
      */
     public function __invoke(RulesHolder $request): Page
     {
-        return new Page([], null);
+        return new Page([], null, null, null);
     }
 }

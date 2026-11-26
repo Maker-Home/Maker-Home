@@ -48,7 +48,7 @@ final readonly class PersonSignatureRequestsInclude implements RecordInclude
             return $found;
         }
 
-        return new Page($this->answers->of($found->items), $found->nextCursor);
+        return $found->withItems($this->answers->of($found->items));
     }
 
     /**

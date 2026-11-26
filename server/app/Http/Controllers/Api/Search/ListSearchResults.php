@@ -38,7 +38,7 @@ final readonly class ListSearchResults
      */
     public function __invoke(ListSearchResultsRequest $request, SearchGroup $searchGroupKey): SearchResultList|Refusal
     {
-        $page = $this->search->lines(Caller::of($request), $searchGroupKey, $request->words(), $request->cursor(), $request->limit());
+        $page = $this->search->lines(Caller::of($request), $searchGroupKey, $request->words(), $request->cursor(), $request->limit(), $request->returnTotalSize());
 
         return $page instanceof Refusal ? $page : SearchResultList::of($page);
     }

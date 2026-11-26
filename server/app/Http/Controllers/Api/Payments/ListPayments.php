@@ -68,7 +68,7 @@ final readonly class ListPayments
         if ($personId !== null) {
             $payer = $this->people->find($personId);
             if ($payer === null) {
-                return new Page([], null);
+                return Page::empty($request->page());
             }
         }
         $page = $this->reader->payments($payer, $request->page());
@@ -76,6 +76,6 @@ final readonly class ListPayments
             return $page;
         }
 
-        return new Page(array_map(fn (Payment $payment): LedgerPayment => $this->answers->row($payment), $page->items), $page->nextCursor);
+        return $page->withItems(array_map(fn (Payment $payment): LedgerPayment => $this->answers->row($payment), $page->items));
     }
 }

@@ -21,6 +21,7 @@ use App\Support\Access\ToolSessionState;
 use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
 use App\Support\Api\Caller;
+use App\Support\Api\CursorPager;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -83,6 +84,31 @@ final readonly class ScanActivitySource implements SensitiveActivitySource
     }
 
     /**
+     * The person's scans in the areas the caller reaches, counted in one statement.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function count(Person $person): int
+    {
+        return CursorPager::cappedCount($this->scans($person));
+    }
+
+    /**
+     * The person's scans, kept to the areas the caller may read the access record of, in no order.
+     *
+     * @param  Person  $person  The person.
+     * @return Builder<AccessRecord>
+     */
+    private function scans(Person $person): Builder
+    {
+        $query = AccessRecord::query()->where('person_id', $person->id)->where('action', AccessAction::Start->value);
+        AccessRecords::keepToAreas($query, $this->records->reach(($this->caller)(), Permission::AccessAccessRecordView));
+
+        return $query;
+    }
+
+    /**
      * The person's checks that the bound and the caller's reach let through, newest first, at most the
      * limit, in a fixed number of statements: the reaches, the checks, then the sessions they ended, their
      * tools, areas and keys.
@@ -95,8 +121,7 @@ final readonly class ScanActivitySource implements SensitiveActivitySource
     public function lines(Person $person, ActivityBound $bound, int $limit): array
     {
         $caller = ($this->caller)();
-        $query = AccessRecord::query()->where('person_id', $person->id)->where('action', AccessAction::Start->value);
-        AccessRecords::keepToAreas($query, $this->records->reach($caller, Permission::AccessAccessRecordView));
+        $query = $this->scans($person);
         self::bounded($query, $bound);
         /** @var list<AccessRecord> $records */
         $records = $query->orderByDesc('checked_at')->orderByRaw('public_id COLLATE "C" DESC')->limit($limit)->get()->all();

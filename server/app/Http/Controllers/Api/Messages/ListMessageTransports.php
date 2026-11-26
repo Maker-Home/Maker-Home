@@ -55,10 +55,11 @@ final readonly class ListMessageTransports
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave.']);
             }
         }
-        $matching = array_values(array_filter(
+        $all = array_values(array_filter(
             $this->registry->ofCapability(Capability::MessageTransportInterface),
-            static fn (InstalledPlugin $plugin): bool => $plugin->recordId !== null && ($after === null || strcmp($plugin->name(), $after) > 0),
+            static fn (InstalledPlugin $plugin): bool => $plugin->recordId !== null,
         ));
+        $matching = array_values(array_filter($all, static fn (InstalledPlugin $plugin): bool => $after === null || strcmp($plugin->name(), $after) > 0));
         usort($matching, static fn (InstalledPlugin $one, InstalledPlugin $other): int => strcmp($one->name(), $other->name()));
         $items = array_slice($matching, 0, $page->limit);
         $last = end($items);
@@ -70,12 +71,12 @@ final readonly class ListMessageTransports
             $byOne[$channel->value] = $this->transports->for($channel, new Destination(null, null, null))?->plugin->recordId;
         }
 
-        return new Page(array_map(static fn (InstalledPlugin $plugin): MessageTransport => new MessageTransport(
+        return Page::counted(array_map(static fn (InstalledPlugin $plugin): MessageTransport => new MessageTransport(
             $plugin->id,
             $plugin->name(),
             array_values(array_filter(BroadcastChannel::cases(), static fn (BroadcastChannel $channel): bool => array_key_exists($channel->channel()->value, $byOne)
                 ? $byOne[$channel->channel()->value] === $plugin->recordId
                 : MessageTransports::carries($plugin, $channel->channel()))),
-        ), $items), $nextCursor);
+        ), $items), $nextCursor, $page, count($all));
     }
 }

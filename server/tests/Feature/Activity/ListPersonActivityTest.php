@@ -208,6 +208,26 @@ final class ListPersonActivityTest extends MembershipsTestCase
         $with->assertStatus(200)->assertJsonPath('waitingOnReauthentication', [])->assertJsonPath('items.0.recordId', $scan->recordId->value)->assertJsonPath('items.0.facts.reason', 'membershipLapsed');
     }
 
+    public function test_the_total_sums_the_sources_asked_and_counts_none_held_back_for_a_reauthentication(): void
+    {
+        [, $as] = $this->signedIn(self::READER);
+        $person = $this->people->person();
+        $this->scans->hold($person, [$this->line(now()->subMinutes(5)->toDateTimeImmutable())]);
+        $this->messages->hold($person, [$this->line(now()->subHour()->toDateTimeImmutable()), $this->line(now()->subHours(2)->toDateTimeImmutable())]);
+        $this->payments->hold($person, [$this->line(now()->subHours(3)->toDateTimeImmutable())]);
+
+        $this->reauthentications->given = false;
+        $without = $this->callOperation('GET', $this->activityOf($person).'?limit=1&returnTotalSize=true', headers: $as)->assertStatus(200);
+        $this->reauthentications->given = true;
+        $with = $this->callOperation('GET', $this->activityOf($person).'?limit=1&returnTotalSize=true', headers: $as)->assertStatus(200);
+        $notAsked = $this->callOperation('GET', $this->activityOf($person).'?limit=1', headers: $as)->assertStatus(200);
+
+        $this->assertSame([3, false], [$without->json('totalSize'), $without->json('totalSizeIsMore')], 'The scans held back count nothing.');
+        $this->assertSame([4, false], [$with->json('totalSize'), $with->json('totalSizeIsMore')], 'Every source asked is summed.');
+        $this->assertArrayNotHasKey('totalSize', (array) $notAsked->json());
+        $this->assertArrayNotHasKey('totalSizeIsMore', (array) $notAsked->json());
+    }
+
     public function test_a_source_that_throws_is_left_out_and_logged_and_the_others_answer(): void
     {
         [, $as] = $this->signedIn(self::READER);

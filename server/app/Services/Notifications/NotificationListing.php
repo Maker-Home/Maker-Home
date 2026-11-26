@@ -44,11 +44,12 @@ final readonly class NotificationListing
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
             }
         }
-        $entries = array_values(array_filter($this->catalogue->all(), static fn (NotificationEntry $entry): bool => $after === null || strcmp($entry->key, $after) > 0));
+        $all = $this->catalogue->all();
+        $entries = array_values(array_filter($all, static fn (NotificationEntry $entry): bool => $after === null || strcmp($entry->key, $after) > 0));
         $chosen = array_slice($entries, 0, $page->limit);
         $last = end($chosen);
         $next = count($entries) > $page->limit && $last !== false ? $this->pager->seal(new Cursor(['notificationKey' => $last->key])) : null;
 
-        return new Page($chosen, $next);
+        return Page::counted($chosen, $next, $page, count($all));
     }
 }

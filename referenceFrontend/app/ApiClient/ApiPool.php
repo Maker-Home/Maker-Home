@@ -65,9 +65,10 @@ final class ApiPool
      * @param  bool|null  $hasComingRegistration  Only people who have, or have not, a coming registration: one not canceled, for an event not canceled that has a meeting not yet ended. It asks events.eventRegistration.view for every person, or it is refused with permissionMissing naming it.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PersonList>
      */
-    public function listPeople(?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $registeredForCourseId = null, ?string $completedCourseId = null, ?string $notCompletedCourseId = null, ?bool $hasComingRegistration = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPeople(?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $registeredForCourseId = null, ?string $completedCourseId = null, ?string $notCompletedCourseId = null, ?bool $hasComingRegistration = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($search !== null) {
@@ -111,6 +112,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPeople', '/api/v1/people', $query, [],
@@ -242,9 +246,10 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PersonSummaryList>
      */
-    public function listPossibleDuplicates(string $personId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPossibleDuplicates(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -252,6 +257,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPossibleDuplicates', strtr('/api/v1/people/{personId}/possibleDuplicates', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -303,9 +311,10 @@ final class ApiPool
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ProfileFieldList>
      */
-    public function listProfileFields(?string $cursor = null, ?int $limit = null): PendingCall
+    public function listProfileFields(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -313,6 +322,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listProfileFields', '/api/v1/profileFields', $query, [],
@@ -327,9 +339,10 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<IdentityCheckList>
      */
-    public function listIdentityChecks(string $personId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listIdentityChecks(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -337,6 +350,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listIdentityChecks', strtr('/api/v1/people/{personId}/identityChecks', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -382,9 +398,10 @@ final class ApiPool
      * @param  MembershipSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MembershipList>
      */
-    public function listMemberships(?string $planId = null, ?Standing $standing = null, ?string $householdId = null, ?MembershipSort $sort = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listMemberships(?string $planId = null, ?Standing $standing = null, ?string $householdId = null, ?MembershipSort $sort = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($planId !== null) {
@@ -404,6 +421,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listMemberships', '/api/v1/memberships', $query, [],
@@ -432,9 +452,10 @@ final class ApiPool
      * @param  string  $membershipId  The membership's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<FreeMonthGrantList>
      */
-    public function listFreeMonthGrants(string $membershipId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listFreeMonthGrants(string $membershipId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -442,6 +463,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listFreeMonthGrants', strtr('/api/v1/memberships/{membershipId}/freeMonthGrants', ['{membershipId}' => rawurlencode((string) $membershipId)]), $query, [],
@@ -488,9 +512,10 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MembershipList>
      */
-    public function listPersonMemberships(string $personId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonMemberships(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -498,6 +523,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonMemberships', strtr('/api/v1/people/{personId}/memberships', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -511,9 +539,10 @@ final class ApiPool
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PlanList>
      */
-    public function listPlans(?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPlans(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -521,6 +550,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPlans', '/api/v1/plans', $query, [],
@@ -563,9 +595,10 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PersonAgreementList>
      */
-    public function listPersonAgreements(string $personId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonAgreements(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -573,6 +606,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonAgreements', strtr('/api/v1/people/{personId}/agreements', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -587,9 +623,10 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<SignatureRequestList>
      */
-    public function listPersonSignatureRequests(string $personId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonSignatureRequests(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -597,6 +634,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonSignatureRequests', strtr('/api/v1/people/{personId}/signatureRequests', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -625,9 +665,10 @@ final class ApiPool
      * @param  bool|null  $donation  `true` for only the donations, `false` for only the items that are no donation. Left out for both.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ItemList>
      */
-    public function listItems(?bool $donation = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listItems(?bool $donation = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($donation !== null) {
@@ -638,6 +679,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listItems', '/api/v1/items', $query, [],
@@ -681,9 +725,10 @@ final class ApiPool
      * @param  string  $itemId  The item's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ItemUnitList>
      */
-    public function listItemUnits(string $itemId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listItemUnits(string $itemId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -691,6 +736,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listItemUnits', strtr('/api/v1/items/{itemId}/units', ['{itemId}' => rawurlencode((string) $itemId)]), $query, [],
@@ -705,9 +753,10 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<RecurringItemList>
      */
-    public function listPersonRecurringItems(string $personId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonRecurringItems(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -715,6 +764,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonRecurringItems', strtr('/api/v1/people/{personId}/recurringItems', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -734,9 +786,10 @@ final class ApiPool
      * @param  MembershipBiller|null  $billedBy  Only holdings this system bills (`here`), or only those the store they came from still bills (`importSource`).
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<RecurringItemList>
      */
-    public function listRecurringItems(?string $search = null, ?string $itemId = null, ?RecurringItemState $state = null, ?string $expiringBefore = null, ?bool $included = null, ?MembershipBiller $billedBy = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listRecurringItems(?string $search = null, ?string $itemId = null, ?RecurringItemState $state = null, ?string $expiringBefore = null, ?bool $included = null, ?MembershipBiller $billedBy = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($search !== null) {
@@ -762,6 +815,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listRecurringItems', '/api/v1/recurringItems', $query, [],
@@ -805,9 +861,10 @@ final class ApiPool
      * @param  ItemWaitlistEntryState|null  $state  Only entries in this state.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ItemWaitlistEntryList>
      */
-    public function listItemWaitlistEntries(string $itemId, ?ItemWaitlistEntryState $state = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listItemWaitlistEntries(string $itemId, ?ItemWaitlistEntryState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($state !== null) {
@@ -818,6 +875,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listItemWaitlistEntries', strtr('/api/v1/items/{itemId}/waitlistEntries', ['{itemId}' => rawurlencode((string) $itemId)]), $query, [],
@@ -832,9 +892,10 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ItemWaitlistEntryList>
      */
-    public function listPersonItemWaitlistEntries(string $personId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonItemWaitlistEntries(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -842,6 +903,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonItemWaitlistEntries', strtr('/api/v1/people/{personId}/itemWaitlistEntries', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -857,9 +921,10 @@ final class ApiPool
      * @param  string|null  $status  Only referrals that stand one of these ways now, by their values with a comma between, as `pending,rewarded`. Left out for every referral. A page kept to some may hold fewer than asked, and its cursor reads on.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ReferralList>
      */
-    public function listPersonReferrals(string $personId, ?string $status = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonReferrals(string $personId, ?string $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($status !== null) {
@@ -870,6 +935,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonReferrals', strtr('/api/v1/people/{personId}/referrals', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -886,9 +954,10 @@ final class ApiPool
      * @param  string|null  $status  Only referrals that stand one of these ways now, by their values with a comma between, as `pending,rewarded`. Left out for every referral. A page kept to some may hold fewer than asked, and its cursor reads on.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ReferralList>
      */
-    public function listReferrals(?string $referrerId = null, ?string $referredId = null, ?string $status = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listReferrals(?string $referrerId = null, ?string $referredId = null, ?string $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($referrerId !== null) {
@@ -905,6 +974,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listReferrals', '/api/v1/referrals', $query, [],
@@ -934,9 +1006,10 @@ final class ApiPool
      * @param  string|null  $types  Only lines of these types, by their values with a comma between, as `scan,payment`. Left out for every type offered. A type the caller is not offered gives no line.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  How many lines at most, from 1 to 50.
+     * @param  bool|null  $returnTotalSize  `true` for how many lines every page gives together, as `totalSize` and `totalSizeIsMore`; left out, nothing is counted.
      * @return PendingCall<PersonActivity>
      */
-    public function listPersonActivity(string $personId, ?string $types = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonActivity(string $personId, ?string $types = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($types !== null) {
@@ -947,6 +1020,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonActivity', strtr('/api/v1/people/{personId}/activity', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -976,9 +1052,10 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PersonalTokenScopeList>
      */
-    public function listPersonalTokenScopes(string $personId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonalTokenScopes(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -986,6 +1063,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonalTokenScopes', strtr('/api/v1/people/{personId}/personalTokenScopes', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -1000,9 +1080,10 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PersonalTokenList>
      */
-    public function listPersonalTokens(string $personId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonalTokens(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -1010,6 +1091,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonalTokens', strtr('/api/v1/people/{personId}/personalTokens', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -1024,9 +1108,10 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<SignInSessionList>
      */
-    public function listSignInSessions(string $personId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listSignInSessions(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -1034,6 +1119,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listSignInSessions', strtr('/api/v1/people/{personId}/signInSessions', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -1048,9 +1136,10 @@ final class ApiPool
      * @param  string|null  $personId  Only the personal tokens of this person. It is never refused: the tokens of a person whose sign-in the caller is not shown are left out before the list is paged, so such a person answers an empty page, as an id that names nobody does, whether or not the caller may see people.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PersonalTokenList>
      */
-    public function listAllPersonalTokens(?string $personId = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listAllPersonalTokens(?string $personId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($personId !== null) {
@@ -1061,6 +1150,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listAllPersonalTokens', '/api/v1/personalTokens', $query, [],
@@ -1094,9 +1186,10 @@ final class ApiPool
      * @param  bool|null  $overdue  True for only invoices with something owed past their due day; false for only those without.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<LedgerInvoiceList>
      */
-    public function listInvoices(?string $personId = null, ?LedgerInvoiceType $type = null, ?LedgerInvoiceState $state = null, ?\DateTimeImmutable $raisedFrom = null, ?\DateTimeImmutable $raisedBefore = null, ?string $raisedPreset = null, ?bool $overdue = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listInvoices(?string $personId = null, ?LedgerInvoiceType $type = null, ?LedgerInvoiceState $state = null, ?\DateTimeImmutable $raisedFrom = null, ?\DateTimeImmutable $raisedBefore = null, ?string $raisedPreset = null, ?bool $overdue = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($personId !== null) {
@@ -1125,6 +1218,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listInvoices', '/api/v1/invoices', $query, [],
@@ -1197,9 +1293,10 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<LedgerInvoiceList>
      */
-    public function listPersonInvoices(string $personId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonInvoices(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -1207,6 +1304,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonInvoices', strtr('/api/v1/people/{personId}/invoices', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -1221,9 +1321,10 @@ final class ApiPool
      * @param  string|null  $personId  Only payments this person made.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<LedgerPaymentList>
      */
-    public function listPayments(?string $personId = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPayments(?string $personId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($personId !== null) {
@@ -1234,6 +1335,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPayments', '/api/v1/payments', $query, [],
@@ -1262,9 +1366,10 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<LedgerPaymentList>
      */
-    public function listPersonPayments(string $personId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonPayments(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -1272,6 +1377,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonPayments', strtr('/api/v1/people/{personId}/payments', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -1300,9 +1408,10 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<LedgerPayoutOrderList>
      */
-    public function listPersonCreditPayoutOrders(string $personId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonCreditPayoutOrders(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -1310,6 +1419,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonCreditPayoutOrders', strtr('/api/v1/people/{personId}/creditPayoutOrders', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -1323,9 +1435,10 @@ final class ApiPool
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<DiscountCodeList>
      */
-    public function listDiscountCodes(?string $cursor = null, ?int $limit = null): PendingCall
+    public function listDiscountCodes(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -1333,6 +1446,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listDiscountCodes', '/api/v1/discountCodes', $query, [],
@@ -1362,9 +1478,10 @@ final class ApiPool
      * @param  string|null  $orderReference  Only the claims of the order with this reference, of any type, as each claim gives it in orderReference; left out, every claim of the code.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<DiscountCodeClaimList>
      */
-    public function listDiscountCodeClaims(string $discountCodeId, ?string $orderReference = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listDiscountCodeClaims(string $discountCodeId, ?string $orderReference = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($orderReference !== null) {
@@ -1375,6 +1492,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listDiscountCodeClaims', strtr('/api/v1/discountCodes/{discountCodeId}/claims', ['{discountCodeId}' => rawurlencode((string) $discountCodeId)]), $query, [],
@@ -1403,9 +1523,10 @@ final class ApiPool
      * @param  bool|null  $stuck  Only charges stuck at their payment company, sent or pending past the setting's age since they were first sent, with `true`; only those not stuck with `false`. Left out for both.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PaymentsChargeList>
      */
-    public function listCharges(?string $state = null, ?bool $stuck = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listCharges(?string $state = null, ?bool $stuck = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($state !== null) {
@@ -1419,6 +1540,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listCharges', '/api/v1/charges', $query, [],
@@ -1447,9 +1571,10 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PaymentsSavedMethodList>
      */
-    public function listPersonPaymentMethods(string $personId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonPaymentMethods(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -1457,6 +1582,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonPaymentMethods', strtr('/api/v1/people/{personId}/paymentMethods', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -1540,9 +1668,10 @@ final class ApiPool
      * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<BillingRunEntryList>
      */
-    public function listBillingRuns(?string $from = null, ?string $until = null, ?string $datePreset = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listBillingRuns(?string $from = null, ?string $until = null, ?string $datePreset = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($from !== null) {
@@ -1559,6 +1688,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listBillingRuns', '/api/v1/billingRuns', $query, [],
@@ -1614,10 +1746,11 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @param  string|null  $standing  Only cases that stand in one of these ways now, by their values with a comma between, as `withAdmins,waitingOnMember`. Left out for every case.
      * @return PendingCall<RecoveryCaseDetailList>
      */
-    public function listPersonRecoveryCases(string $personId, ?string $cursor = null, ?int $limit = null, ?string $standing = null): PendingCall
+    public function listPersonRecoveryCases(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null, ?string $standing = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -1625,6 +1758,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         if ($standing !== null) {
             $query['standing'] = $standing;
@@ -1648,9 +1784,10 @@ final class ApiPool
      * @param  bool|null  $held  Only cases an admin's hold is in force on today, or, with false, on which none is.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<RecoveryCaseDetailList>
      */
-    public function listRecoveryCases(?string $standing = null, ?string $type = null, ?string $from = null, ?string $until = null, ?string $datePreset = null, ?bool $contacted = null, ?bool $held = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listRecoveryCases(?string $standing = null, ?string $type = null, ?string $from = null, ?string $until = null, ?string $datePreset = null, ?bool $contacted = null, ?bool $held = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($standing !== null) {
@@ -1679,6 +1816,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listRecoveryCases', '/api/v1/recoveryCases', $query, [],
@@ -1713,9 +1853,10 @@ final class ApiPool
      * @param  string  $recoveryCaseId  The recovery case's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MessageRecordList>
      */
-    public function listRecoveryCaseMessages(string $recoveryCaseId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listRecoveryCaseMessages(string $recoveryCaseId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -1723,6 +1864,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listRecoveryCaseMessages', strtr('/api/v1/recoveryCases/{recoveryCaseId}/messages', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), $query, [],
@@ -1737,9 +1881,10 @@ final class ApiPool
      * @param  string  $recoveryCaseId  The recovery case's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<RecoveryCaseNoteList>
      */
-    public function listRecoveryCaseNotes(string $recoveryCaseId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listRecoveryCaseNotes(string $recoveryCaseId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -1747,6 +1892,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listRecoveryCaseNotes', strtr('/api/v1/recoveryCases/{recoveryCaseId}/notes', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), $query, [],
@@ -1762,9 +1910,10 @@ final class ApiPool
      * @param  bool|null  $stuck  Only refunds stuck at their payment company, sent or pending past the setting's age since they were first sent, with `true`; only those not stuck with `false`. Left out for both.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PaymentReportsRefundOrderList>
      */
-    public function listRefundOrders(?string $state = null, ?bool $stuck = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listRefundOrders(?string $state = null, ?bool $stuck = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($state !== null) {
@@ -1778,6 +1927,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listRefundOrders', '/api/v1/refundOrders', $query, [],
@@ -1806,9 +1958,10 @@ final class ApiPool
      * @param  bool|null  $open  Whether to list only the disputes opened and not decided. Left out, every dispute is listed.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PaymentReportsDisputeList>
      */
-    public function listDisputes(?bool $open = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listDisputes(?bool $open = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($open !== null) {
@@ -1819,6 +1972,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listDisputes', '/api/v1/disputes', $query, [],
@@ -1877,9 +2033,10 @@ final class ApiPool
      * @param  bool|null  $paymentLate  Only the subscriptions whose payment is late past the setting's days with no word from the payment company, or, with false, those whose payment is not.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<LegacySubscriptionList>
      */
-    public function listLegacySubscriptions(?string $personId = null, ?LegacySubscriptionStatus $status = null, ?LegacySubscriptionLinkedBy $linkedBy = null, ?bool $paymentLate = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listLegacySubscriptions(?string $personId = null, ?LegacySubscriptionStatus $status = null, ?LegacySubscriptionLinkedBy $linkedBy = null, ?bool $paymentLate = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($personId !== null) {
@@ -1899,6 +2056,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listLegacySubscriptions', '/api/v1/legacySubscriptions', $query, [],
@@ -1927,9 +2087,10 @@ final class ApiPool
      * @param  string  $legacySubscriptionId  The legacy subscription's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<LegacySubscriptionReportList>
      */
-    public function listLegacySubscriptionReports(string $legacySubscriptionId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listLegacySubscriptionReports(string $legacySubscriptionId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -1937,6 +2098,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listLegacySubscriptionReports', strtr('/api/v1/legacySubscriptions/{legacySubscriptionId}/reports', ['{legacySubscriptionId}' => rawurlencode((string) $legacySubscriptionId)]), $query, [],
@@ -1954,9 +2118,10 @@ final class ApiPool
      * @param  BillerSwitchSort|null  $sort  The order: by the last day paid for (`paidThrough`), one with none last. Left out, by the member's name.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<BillerSwitchList>
      */
-    public function listBillerSwitches(?MembershipBiller $billedBy = null, ?bool $ready = null, ?SourceRenewal $sourceRenewal = null, ?BillerSwitchSort $sort = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listBillerSwitches(?MembershipBiller $billedBy = null, ?bool $ready = null, ?SourceRenewal $sourceRenewal = null, ?BillerSwitchSort $sort = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($billedBy !== null) {
@@ -1977,6 +2142,9 @@ final class ApiPool
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
 
         return $this->waiting[] = new PendingCall('listBillerSwitches', '/api/v1/billerSwitches', $query, [],
             static fn (Response $response): BillerSwitchList => BillerSwitchList::fromArray(Decode::asObject($response->object())), $this);
@@ -1994,9 +2162,10 @@ final class ApiPool
      * @param  string|null  $personId  Only the rows of this payer.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ShadowChargeList>
      */
-    public function listShadowCharges(?string $from = null, ?string $until = null, ?string $datePreset = null, ?string $differences = null, ?string $personId = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listShadowCharges(?string $from = null, ?string $until = null, ?string $datePreset = null, ?string $differences = null, ?string $personId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($from !== null) {
@@ -2020,6 +2189,9 @@ final class ApiPool
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
 
         return $this->waiting[] = new PendingCall('listShadowCharges', '/api/v1/shadowCharges', $query, [],
             static fn (Response $response): ShadowChargeList => ShadowChargeList::fromArray(Decode::asObject($response->object())), $this);
@@ -2035,9 +2207,10 @@ final class ApiPool
      * @param  InstructorEarningStatus|null  $status  Only the lines waiting for approval, only those approved and not paid yet, or only those paid.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<InstructorEarningList>
      */
-    public function listInstructorEarnings(?string $personId = null, ?string $eventId = null, ?InstructorEarningStatus $status = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listInstructorEarnings(?string $personId = null, ?string $eventId = null, ?InstructorEarningStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($personId !== null) {
@@ -2055,6 +2228,9 @@ final class ApiPool
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
 
         return $this->waiting[] = new PendingCall('listInstructorEarnings', '/api/v1/instructorEarnings', $query, [],
             static fn (Response $response): InstructorEarningList => InstructorEarningList::fromArray(Decode::asObject($response->object())), $this);
@@ -2070,9 +2246,10 @@ final class ApiPool
      * @param  string|null  $paidUntil  Only the payments made on this day or earlier, in the organization's time zone.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<InstructorPaymentList>
      */
-    public function listInstructorPayments(?string $personId = null, ?string $paidFrom = null, ?string $paidUntil = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listInstructorPayments(?string $personId = null, ?string $paidFrom = null, ?string $paidUntil = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($personId !== null) {
@@ -2089,6 +2266,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listInstructorPayments', '/api/v1/instructorPayments', $query, [],
@@ -2131,9 +2311,10 @@ final class ApiPool
      * @param  InstructorEarningStatus|null  $status  Only the lines waiting for approval, only those approved and not paid yet, or only those paid.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<InstructorEarningList>
      */
-    public function listPersonInstructorEarnings(string $personId, ?InstructorEarningStatus $status = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonInstructorEarnings(string $personId, ?InstructorEarningStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($status !== null) {
@@ -2144,6 +2325,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonInstructorEarnings', strtr('/api/v1/people/{personId}/instructorEarnings', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -2178,9 +2362,10 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<InstructorPaymentList>
      */
-    public function listPersonInstructorPayments(string $personId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonInstructorPayments(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -2188,6 +2373,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonInstructorPayments', strtr('/api/v1/people/{personId}/instructorPayments', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -2203,9 +2391,10 @@ final class ApiPool
      * @param  int|null  $year  Only the classes whose attendance was submitted in this calendar year, in the organization's time zone; this year when left out.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<TaughtEventList>
      */
-    public function listPersonTaughtEvents(string $personId, ?int $year = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonTaughtEvents(string $personId, ?int $year = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($year !== null) {
@@ -2216,6 +2405,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonTaughtEvents', strtr('/api/v1/people/{personId}/taughtEvents', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -2229,9 +2421,10 @@ final class ApiPool
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<EventCategoryHeadingList>
      */
-    public function listEventCategories(?string $cursor = null, ?int $limit = null): PendingCall
+    public function listEventCategories(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -2239,6 +2432,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listEventCategories', '/api/v1/eventCategories', $query, [],
@@ -2259,9 +2455,10 @@ final class ApiPool
      * @param  CourseSort|null  $sort  The field to sort on: `name`, or `lastClass`, when its last class started. A leading minus sorts from last to first. A course never offered stands as the oldest. By name where left out.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<CourseList>
      */
-    public function listCourses(?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?CourseSort $sort = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listCourses(?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?CourseSort $sort = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($search !== null) {
@@ -2291,6 +2488,9 @@ final class ApiPool
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
 
         return $this->waiting[] = new PendingCall('listCourses', '/api/v1/courses', $query, [],
             static fn (Response $response): CourseList => CourseList::fromArray(Decode::asObject($response->object())), $this);
@@ -2318,9 +2518,10 @@ final class ApiPool
      * @param  string  $courseId  The course's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<CourseInstructorList>
      */
-    public function listCourseInstructors(string $courseId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listCourseInstructors(string $courseId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -2328,6 +2529,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listCourseInstructors', strtr('/api/v1/courses/{courseId}/instructors', ['{courseId}' => rawurlencode((string) $courseId)]), $query, [],
@@ -2369,9 +2573,10 @@ final class ApiPool
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<AreaSummaryList>
      */
-    public function listEventAreas(?string $cursor = null, ?int $limit = null): PendingCall
+    public function listEventAreas(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -2379,6 +2584,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listEventAreas', '/api/v1/eventAreas', $query, [],
@@ -2409,9 +2617,10 @@ final class ApiPool
      * @param  string|null  $search  Words to find in the event's name, case ignored. An event is listed where every word is found.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<CalendarEventList>
      */
-    public function listEvents(?string $from = null, ?string $until = null, ?string $datePreset = null, ?string $state = null, ?EventAudience $audience = null, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $areaId = null, ?string $instructorId = null, ?string $firstOfRunId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null, ?string $search = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listEvents(?string $from = null, ?string $until = null, ?string $datePreset = null, ?string $state = null, ?EventAudience $audience = null, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $areaId = null, ?string $instructorId = null, ?string $firstOfRunId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null, ?string $search = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($from !== null) {
@@ -2470,6 +2679,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listEvents', '/api/v1/events', $query, [],
@@ -2610,9 +2822,10 @@ final class ApiPool
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<EventPublisherList>
      */
-    public function listEventPublishers(?string $cursor = null, ?int $limit = null): PendingCall
+    public function listEventPublishers(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -2620,6 +2833,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listEventPublishers', '/api/v1/eventPublishers', $query, [],
@@ -2635,9 +2851,10 @@ final class ApiPool
      * @param  string  $until  Its last day, where the organization is: not before from, and at most 92 days after it.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<AreaBusyTimeList>
      */
-    public function listAreaBusyTimes(string $from, string $until, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listAreaBusyTimes(string $from, string $until, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         $query['from'] = $from;
@@ -2647,6 +2864,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listAreaBusyTimes', '/api/v1/areaBusyTimes', $query, [],
@@ -2789,9 +3009,10 @@ final class ApiPool
      * @param  bool|null  $allowed  Only the checks that allowed, or only those that refused. It asks the permission to view people for everyone, since a check of a person whose name the caller may not see is left out.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<AccessRecordList>
      */
-    public function listEventAccessRecords(string $eventId, ?bool $allowed = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listEventAccessRecords(string $eventId, ?bool $allowed = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($allowed !== null) {
@@ -2802,6 +3023,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listEventAccessRecords', strtr('/api/v1/events/{eventId}/accessRecords', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
@@ -2831,9 +3055,10 @@ final class ApiPool
      * @param  string|null  $meetingId  Only the check-ins at this meeting of the class.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<EventCheckInList>
      */
-    public function listEventCheckIns(string $eventId, ?string $meetingId = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listEventCheckIns(string $eventId, ?string $meetingId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($meetingId !== null) {
@@ -2844,6 +3069,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listEventCheckIns', strtr('/api/v1/events/{eventId}/checkIns', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
@@ -2859,9 +3087,10 @@ final class ApiPool
      * @param  PurchaseState|null  $state  Only purchases in this state; the open ones, which hold seats now, where left out.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PurchaseList>
      */
-    public function listEventPurchases(string $eventId, ?PurchaseState $state = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listEventPurchases(string $eventId, ?PurchaseState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($state !== null) {
@@ -2872,6 +3101,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listEventPurchases', strtr('/api/v1/events/{eventId}/purchases', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
@@ -2904,9 +3136,10 @@ final class ApiPool
      * @param  string  $eventId  The event's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<RegistrantList>
      */
-    public function listEventRegistrations(string $eventId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listEventRegistrations(string $eventId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -2914,6 +3147,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listEventRegistrations', strtr('/api/v1/events/{eventId}/registrations', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
@@ -2928,9 +3164,10 @@ final class ApiPool
      * @param  string  $eventId  The event's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<SignatureRequestList>
      */
-    public function listEventSignatureRequests(string $eventId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listEventSignatureRequests(string $eventId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -2938,6 +3175,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listEventSignatureRequests', strtr('/api/v1/events/{eventId}/signatureRequests', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
@@ -2953,9 +3193,10 @@ final class ApiPool
      * @param  WaitlistEntryState|null  $state  Only places in this state.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<WaitlistEntryList>
      */
-    public function listEventWaitlistEntries(string $eventId, ?WaitlistEntryState $state = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listEventWaitlistEntries(string $eventId, ?WaitlistEntryState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($state !== null) {
@@ -2966,6 +3207,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listEventWaitlistEntries', strtr('/api/v1/events/{eventId}/waitlistEntries', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
@@ -2980,9 +3224,10 @@ final class ApiPool
      * @param  string  $eventId  The event's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<EventWalkInCodeList>
      */
-    public function listEventWalkInCodes(string $eventId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listEventWalkInCodes(string $eventId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -2990,6 +3235,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listEventWalkInCodes', strtr('/api/v1/events/{eventId}/walkInCodes', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
@@ -3006,9 +3254,10 @@ final class ApiPool
      * @param  RegistrationSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<RegistrationList>
      */
-    public function listPersonEventRegistrations(string $personId, ?Attendance $attendance = null, ?RegistrationSort $sort = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonEventRegistrations(string $personId, ?Attendance $attendance = null, ?RegistrationSort $sort = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($attendance !== null) {
@@ -3022,6 +3271,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonEventRegistrations', strtr('/api/v1/people/{personId}/eventRegistrations', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -3037,9 +3289,10 @@ final class ApiPool
      * @param  WaitlistEntryState|null  $state  Only places in this state.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<WaitlistEntryList>
      */
-    public function listPersonEventWaitlistEntries(string $personId, ?WaitlistEntryState $state = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonEventWaitlistEntries(string $personId, ?WaitlistEntryState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($state !== null) {
@@ -3050,6 +3303,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonEventWaitlistEntries', strtr('/api/v1/people/{personId}/eventWaitlistEntries', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -3086,9 +3342,10 @@ final class ApiPool
      * @param  bool|null  $suggestion  `true` for only suggestions, `false` for only asks for a course. Left out for both.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ClassRequestList>
      */
-    public function listClassRequests(?string $courseId = null, ?ClassRequestStatus $status = null, ?bool $suggestion = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listClassRequests(?string $courseId = null, ?ClassRequestStatus $status = null, ?bool $suggestion = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($courseId !== null) {
@@ -3105,6 +3362,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listClassRequests', '/api/v1/classRequests', $query, [],
@@ -3122,9 +3382,10 @@ final class ApiPool
      * @param  bool|null  $suggestion  `true` for only suggestions, `false` for only asks for a course. Left out for both.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ClassRequestList>
      */
-    public function listPersonClassRequests(string $personId, ?string $courseId = null, ?ClassRequestStatus $status = null, ?bool $suggestion = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonClassRequests(string $personId, ?string $courseId = null, ?ClassRequestStatus $status = null, ?bool $suggestion = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($courseId !== null) {
@@ -3142,6 +3403,9 @@ final class ApiPool
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
 
         return $this->waiting[] = new PendingCall('listPersonClassRequests', strtr('/api/v1/people/{personId}/classRequests', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
             static fn (Response $response): ClassRequestList => ClassRequestList::fromArray(Decode::asObject($response->object())), $this);
@@ -3158,9 +3422,10 @@ final class ApiPool
      * @param  TeachingOfferStatus|null  $status  Only the offers of this status.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<TeachingOfferList>
      */
-    public function listPersonTeachingOffers(string $personId, ?string $courseId = null, ?string $eventId = null, ?TeachingOfferStatus $status = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonTeachingOffers(string $personId, ?string $courseId = null, ?string $eventId = null, ?TeachingOfferStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($courseId !== null) {
@@ -3177,6 +3442,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonTeachingOffers', strtr('/api/v1/people/{personId}/teachingOffers', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -3193,9 +3461,10 @@ final class ApiPool
      * @param  TeachingOfferStatus|null  $status  Only the offers of this status.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<TeachingOfferList>
      */
-    public function listTeachingOffers(?string $courseId = null, ?string $eventId = null, ?TeachingOfferStatus $status = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listTeachingOffers(?string $courseId = null, ?string $eventId = null, ?TeachingOfferStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($courseId !== null) {
@@ -3213,6 +3482,9 @@ final class ApiPool
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
 
         return $this->waiting[] = new PendingCall('listTeachingOffers', '/api/v1/teachingOffers', $query, [],
             static fn (Response $response): TeachingOfferList => TeachingOfferList::fromArray(Decode::asObject($response->object())), $this);
@@ -3227,9 +3499,10 @@ final class ApiPool
      * @param  InstructorApplicationStatus|null  $status  Only the applications of this status.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<InstructorApplicationList>
      */
-    public function listInstructorApplications(?string $courseId = null, ?InstructorApplicationStatus $status = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listInstructorApplications(?string $courseId = null, ?InstructorApplicationStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($courseId !== null) {
@@ -3243,6 +3516,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listInstructorApplications', '/api/v1/instructorApplications', $query, [],
@@ -3259,9 +3535,10 @@ final class ApiPool
      * @param  InstructorApplicationStatus|null  $status  Only the applications of this status.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<InstructorApplicationList>
      */
-    public function listPersonInstructorApplications(string $personId, ?string $courseId = null, ?InstructorApplicationStatus $status = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonInstructorApplications(string $personId, ?string $courseId = null, ?InstructorApplicationStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($courseId !== null) {
@@ -3276,6 +3553,9 @@ final class ApiPool
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
 
         return $this->waiting[] = new PendingCall('listPersonInstructorApplications', strtr('/api/v1/people/{personId}/instructorApplications', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
             static fn (Response $response): InstructorApplicationList => InstructorApplicationList::fromArray(Decode::asObject($response->object())), $this);
@@ -3289,9 +3569,10 @@ final class ApiPool
      * @param  EventChangeRequestState|null  $state  Only the requests in this state.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<EventChangeRequestList>
      */
-    public function listChangeRequests(?EventChangeRequestState $state = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listChangeRequests(?EventChangeRequestState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($state !== null) {
@@ -3302,6 +3583,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listChangeRequests', '/api/v1/eventChangeRequests', $query, [],
@@ -3330,9 +3614,10 @@ final class ApiPool
      * @param  string  $eventId  The event's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<EventChangeRequestList>
      */
-    public function listEventChangeRequests(string $eventId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listEventChangeRequests(string $eventId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -3340,6 +3625,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listEventChangeRequests', strtr('/api/v1/events/{eventId}/changeRequests', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
@@ -3368,9 +3656,10 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PersonNoShowList>
      */
-    public function listPersonNoShows(string $personId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonNoShows(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -3378,6 +3667,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonNoShows', strtr('/api/v1/people/{personId}/noShows', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -3393,9 +3685,10 @@ final class ApiPool
      * @param  string|null  $personId  Only the blocks of this person.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<RegistrationBlockList>
      */
-    public function listRegistrationBlocks(?string $status = null, ?string $personId = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listRegistrationBlocks(?string $status = null, ?string $personId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($status !== null) {
@@ -3409,6 +3702,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listRegistrationBlocks', '/api/v1/registrationBlocks', $query, [],
@@ -3436,9 +3732,10 @@ final class ApiPool
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ClosureList>
      */
-    public function listClosures(?string $cursor = null, ?int $limit = null): PendingCall
+    public function listClosures(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -3446,6 +3743,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listClosures', '/api/v1/closures', $query, [],
@@ -3475,9 +3775,10 @@ final class ApiPool
      * @param  string|null  $meetingId  Only the entries at this meeting of the class.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<TimeEntryList>
      */
-    public function listEventTimeEntries(string $eventId, ?string $meetingId = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listEventTimeEntries(string $eventId, ?string $meetingId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($meetingId !== null) {
@@ -3488,6 +3789,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listEventTimeEntries', strtr('/api/v1/events/{eventId}/timeEntries', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
@@ -3504,9 +3808,10 @@ final class ApiPool
      * @param  bool|null  $carriesPermissions  `true` for only the holdings of the certifications that carry any permission, `false` for only those of the certifications that carry none. Left out for both. Taken only from a caller who sees the roles of every person.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<CertificationHoldingList>
      */
-    public function listCertificationHoldings(?string $certificationId = null, ?CertificationState $state = null, ?bool $carriesPermissions = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listCertificationHoldings(?string $certificationId = null, ?CertificationState $state = null, ?bool $carriesPermissions = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($certificationId !== null) {
@@ -3523,6 +3828,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listCertificationHoldings', '/api/v1/certificationHoldings', $query, [],
@@ -3551,9 +3859,10 @@ final class ApiPool
      * @param  string  $certificationHoldingId  The certification holding's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<CertificationGrantList>
      */
-    public function listCertificationGrants(string $certificationHoldingId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listCertificationGrants(string $certificationHoldingId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -3561,6 +3870,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listCertificationGrants', strtr('/api/v1/certificationHoldings/{certificationHoldingId}/grants', ['{certificationHoldingId}' => rawurlencode((string) $certificationHoldingId)]), $query, [],
@@ -3577,9 +3889,10 @@ final class ApiPool
      * @param  bool|null  $carriesPermissions  `true` for only the certifications that carry any permission, `false` for only those that carry none. Left out for both.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<CertificationList>
      */
-    public function listCertifications(?string $search = null, ?bool $requiredToEnter = null, ?bool $carriesPermissions = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listCertifications(?string $search = null, ?bool $requiredToEnter = null, ?bool $carriesPermissions = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($search !== null) {
@@ -3596,6 +3909,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listCertifications', '/api/v1/certifications', $query, [],
@@ -3624,9 +3940,10 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<CertificationHoldingList>
      */
-    public function listPersonCertificationHoldings(string $personId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonCertificationHoldings(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -3634,6 +3951,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonCertificationHoldings', strtr('/api/v1/people/{personId}/certificationHoldings', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -3658,9 +3978,10 @@ final class ApiPool
      * @param  string|null  $checkedAtPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<AccessRecordList>
      */
-    public function listAccessRecords(?string $personId = null, ?string $toolId = null, ?string $areaId = null, ?string $hardwareId = null, ?AccessAction $action = null, ?bool $allowed = null, ?ListAccessRecordsReason $reason = null, ?bool $agreementsNotAsked = null, ?\DateTimeImmutable $checkedAtFrom = null, ?\DateTimeImmutable $checkedAtBefore = null, ?string $checkedAtPreset = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listAccessRecords(?string $personId = null, ?string $toolId = null, ?string $areaId = null, ?string $hardwareId = null, ?AccessAction $action = null, ?bool $allowed = null, ?ListAccessRecordsReason $reason = null, ?bool $agreementsNotAsked = null, ?\DateTimeImmutable $checkedAtFrom = null, ?\DateTimeImmutable $checkedAtBefore = null, ?string $checkedAtPreset = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($personId !== null) {
@@ -3702,6 +4023,9 @@ final class ApiPool
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
 
         return $this->waiting[] = new PendingCall('listAccessRecords', '/api/v1/accessRecords', $query, [],
             static fn (Response $response): AccessRecordList => AccessRecordList::fromArray(Decode::asObject($response->object())), $this);
@@ -3715,9 +4039,10 @@ final class ApiPool
      * @param  string|null  $areaId  Only the people in this area at the top, by its id. An area inside another is refused.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PresenceList>
      */
-    public function listPresences(?string $areaId = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPresences(?string $areaId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($areaId !== null) {
@@ -3728,6 +4053,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPresences', '/api/v1/presences', $query, [],
@@ -3747,9 +4075,10 @@ final class ApiPool
      * @param  string|null  $startedAtPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ToolSessionList>
      */
-    public function listToolSessions(?string $toolId = null, ?string $personId = null, ?bool $open = null, ?\DateTimeImmutable $startedAtFrom = null, ?\DateTimeImmutable $startedAtBefore = null, ?string $startedAtPreset = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listToolSessions(?string $toolId = null, ?string $personId = null, ?bool $open = null, ?\DateTimeImmutable $startedAtFrom = null, ?\DateTimeImmutable $startedAtBefore = null, ?string $startedAtPreset = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($toolId !== null) {
@@ -3776,6 +4105,9 @@ final class ApiPool
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
 
         return $this->waiting[] = new PendingCall('listToolSessions', '/api/v1/toolSessions', $query, [],
             static fn (Response $response): ToolSessionList => ToolSessionList::fromArray(Decode::asObject($response->object())), $this);
@@ -3789,9 +4121,10 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<AccessCardList>
      */
-    public function listAccessCards(string $personId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listAccessCards(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -3799,6 +4132,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listAccessCards', strtr('/api/v1/people/{personId}/accessCards', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -3813,9 +4149,10 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<BadgeEnrollmentList>
      */
-    public function listBadgeEnrollments(string $personId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listBadgeEnrollments(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -3823,6 +4160,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listBadgeEnrollments', strtr('/api/v1/people/{personId}/badgeEnrollments', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -3840,9 +4180,10 @@ final class ApiPool
      * @param  string|null  $locationId  Only hardware located at this tool or area, by its id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<HardwareList>
      */
-    public function listHardware(?HardwareType $type = null, ?string $state = null, ?string $areaId = null, ?string $locationId = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listHardware(?HardwareType $type = null, ?string $state = null, ?string $areaId = null, ?string $locationId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($type !== null) {
@@ -3862,6 +4203,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listHardware', '/api/v1/hardware', $query, [],
@@ -3918,9 +4262,10 @@ final class ApiPool
      * @param  HardwareType|null  $type  Only releases for this type of hardware.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<HardwareReleaseList>
      */
-    public function listHardwareReleases(?HardwareType $type = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listHardwareReleases(?HardwareType $type = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($type !== null) {
@@ -3931,6 +4276,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listHardwareReleases', '/api/v1/hardwareReleases', $query, [],
@@ -3946,9 +4294,10 @@ final class ApiPool
      * @param  bool|null  $inService  `true` for only the tools in service, `false` for only those out of service, by their own mark or a mark of their area or an area above it. Left out for both.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ToolList>
      */
-    public function listTools(?string $areaId = null, ?bool $inService = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listTools(?string $areaId = null, ?bool $inService = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($areaId !== null) {
@@ -3962,6 +4311,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listTools', '/api/v1/tools', $query, [],
@@ -3992,9 +4344,10 @@ final class ApiPool
      * @param  bool|null  $manageable  `true` for only the areas the caller may manage, where they may move tools, hardware and other areas to. Left out for every area the caller may see.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<AccessAreaList>
      */
-    public function listAreas(?string $parentId = null, ?bool $inService = null, ?bool $manageable = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listAreas(?string $parentId = null, ?bool $inService = null, ?bool $manageable = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($parentId !== null) {
@@ -4011,6 +4364,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listAreas', '/api/v1/areas', $query, [],
@@ -4052,9 +4408,10 @@ final class ApiPool
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ChatTransportList>
      */
-    public function listChatTransports(?string $cursor = null, ?int $limit = null): PendingCall
+    public function listChatTransports(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -4062,6 +4419,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listChatTransports', '/api/v1/chatTransports', $query, [],
@@ -4075,9 +4435,10 @@ final class ApiPool
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MessageTransportList>
      */
-    public function listMessageTransports(?string $cursor = null, ?int $limit = null): PendingCall
+    public function listMessageTransports(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -4085,6 +4446,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listMessageTransports', '/api/v1/messageTransports', $query, [],
@@ -4099,9 +4463,10 @@ final class ApiPool
      * @param  string  $pluginId  The plugin's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MessagePlaceList>
      */
-    public function listSharedPlaces(string $pluginId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listSharedPlaces(string $pluginId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -4109,6 +4474,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listSharedPlaces', strtr('/api/v1/messageTransports/{pluginId}/sharedPlaces', ['{pluginId}' => rawurlencode((string) $pluginId)]), $query, [],
@@ -4122,9 +4490,10 @@ final class ApiPool
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<NotificationList>
      */
-    public function listNotifications(?string $cursor = null, ?int $limit = null): PendingCall
+    public function listNotifications(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -4132,6 +4501,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listNotifications', '/api/v1/notifications', $query, [],
@@ -4160,9 +4532,10 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MessageRecordList>
      */
-    public function listPersonMessages(string $personId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonMessages(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -4170,6 +4543,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonMessages', strtr('/api/v1/people/{personId}/messages', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -4184,9 +4560,10 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<NotificationPreferenceList>
      */
-    public function listPersonNotificationPreferences(string $personId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonNotificationPreferences(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -4194,6 +4571,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonNotificationPreferences', strtr('/api/v1/people/{personId}/notificationPreferences', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -4235,9 +4615,10 @@ final class ApiPool
      * @param  bool|null  $takesSignUps  `true` for only the lists that take a sign-up from the public, `false` for only those that do not, which only a caller who reads every list is given. Left out for every list the caller may read.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MailingListViewList>
      */
-    public function listMailingLists(?bool $takesSignUps = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listMailingLists(?bool $takesSignUps = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($takesSignUps !== null) {
@@ -4248,6 +4629,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listMailingLists', '/api/v1/mailingLists', $query, [],
@@ -4276,9 +4660,10 @@ final class ApiPool
      * @param  string  $mailingListId  The mailing list's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MailingListMemberList>
      */
-    public function listMailingListMembers(string $mailingListId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listMailingListMembers(string $mailingListId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -4286,6 +4671,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listMailingListMembers', strtr('/api/v1/mailingLists/{mailingListId}/members', ['{mailingListId}' => rawurlencode((string) $mailingListId)]), $query, [],
@@ -4313,9 +4701,10 @@ final class ApiPool
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MailingListPeopleSetList>
      */
-    public function listPeopleSets(?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPeopleSets(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -4323,6 +4712,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPeopleSets', '/api/v1/peopleSets', $query, [],
@@ -4340,9 +4732,10 @@ final class ApiPool
      * @param  string|null  $certificationId  The id of a certification: only the documents it carries, in the order the certification shows them. An id that names no certification lists none.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<DocumentList>
      */
-    public function listDocuments(?bool $inMenu = null, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listDocuments(?bool $inMenu = null, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($inMenu !== null) {
@@ -4362,6 +4755,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listDocuments', '/api/v1/documents', $query, [],
@@ -4405,9 +4801,10 @@ final class ApiPool
      * @param  string  $documentId  The document's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<DocumentVersionList>
      */
-    public function listDocumentVersions(string $documentId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listDocumentVersions(string $documentId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -4415,6 +4812,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listDocumentVersions', strtr('/api/v1/documents/{documentId}/versions', ['{documentId}' => rawurlencode((string) $documentId)]), $query, [],
@@ -4459,9 +4859,10 @@ final class ApiPool
      * @param  BroadcastStatus|null  $status  Only broadcasts that stand so.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<BroadcastList>
      */
-    public function listBroadcasts(?BroadcastStatus $status = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listBroadcasts(?BroadcastStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($status !== null) {
@@ -4472,6 +4873,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listBroadcasts', '/api/v1/broadcasts', $query, [],
@@ -4500,9 +4904,10 @@ final class ApiPool
      * @param  AnnouncementStatus|null  $status  Only announcements that stand so now: `scheduled` before its start, `current` from its start until its end, `ended` at its end or once retired. `current` is taken from anyone; `scheduled` and `ended` only from a caller who reads every broadcast, and from anyone else are refused with permissionMissing. Left out, every announcement to a caller who reads every broadcast; the current ones to anyone else, and to a visitor only those shown to everyone on the website. Each list is ordered by its start, the newest first.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<AnnouncementList>
      */
-    public function listAnnouncements(?AnnouncementStatus $status = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listAnnouncements(?AnnouncementStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($status !== null) {
@@ -4513,6 +4918,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listAnnouncements', '/api/v1/announcements', $query, [],
@@ -4540,9 +4948,10 @@ final class ApiPool
      *
      * @param  string|null  $pluginId  Only the channels of this chat plugin, by its id. Left out for every chat plugin in use that adds and removes people in channels.
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ChatChannelList>
      */
-    public function listChatChannels(?string $pluginId = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listChatChannels(?string $pluginId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($pluginId !== null) {
@@ -4553,6 +4962,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listChatChannels', '/api/v1/chatChannels', $query, [],
@@ -4566,9 +4978,10 @@ final class ApiPool
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<DirectorySyncTransportList>
      */
-    public function listDirectorySyncTransports(?string $cursor = null, ?int $limit = null): PendingCall
+    public function listDirectorySyncTransports(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -4576,6 +4989,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listDirectorySyncTransports', '/api/v1/directorySyncTransports', $query, [],
@@ -4591,9 +5007,10 @@ final class ApiPool
      * @param  string|null  $recordId  Only the channels whose set names this record, by its id: a course's page lists the channels of its set this way.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<DirectorySyncList>
      */
-    public function listDirectorySyncs(?PeopleSetKey $set = null, ?string $recordId = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listDirectorySyncs(?PeopleSetKey $set = null, ?string $recordId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($set !== null) {
@@ -4607,6 +5024,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listDirectorySyncs', '/api/v1/directorySyncs', $query, [],
@@ -4648,9 +5068,10 @@ final class ApiPool
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ReportScheduleList>
      */
-    public function listReportSchedules(?string $cursor = null, ?int $limit = null): PendingCall
+    public function listReportSchedules(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -4658,6 +5079,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listReportSchedules', '/api/v1/reportSchedules', $query, [],
@@ -4700,9 +5124,10 @@ final class ApiPool
      * @param  bool|null  $mine  Only the caller's own views, with true; with false or left out, the views other people share as well.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<SavedViewList>
      */
-    public function listSavedViews(?string $reportKey = null, ?bool $mine = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listSavedViews(?string $reportKey = null, ?bool $mine = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($reportKey !== null) {
@@ -4717,6 +5142,9 @@ final class ApiPool
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
 
         return $this->waiting[] = new PendingCall('listSavedViews', '/api/v1/savedViews', $query, [],
             static fn (Response $response): SavedViewList => SavedViewList::fromArray(Decode::asObject($response->object())), $this);
@@ -4730,9 +5158,10 @@ final class ApiPool
      * @param  string|null  $key  Only the metrics of these keys, with a comma between, as `membersInGoodStanding,membersInGrace`, each once: a key named twice is refused. A key that names no metric, or one the caller may not be given, matches nothing. Left out for every metric the caller may be given.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MetricList>
      */
-    public function listMetrics(?string $key = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listMetrics(?string $key = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($key !== null) {
@@ -4743,6 +5172,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listMetrics', '/api/v1/metrics', $query, [],
@@ -4758,9 +5190,10 @@ final class ApiPool
      * @param  GivenRoleStatus|null  $status  Only holdings in date that count now, `counting`, the default, or those a certification their role needs stops, `stopped`. A role that carries the global admin permission always counts.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<GivenRoleList>
      */
-    public function listGivenRoles(?string $roleId = null, ?GivenRoleStatus $status = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listGivenRoles(?string $roleId = null, ?GivenRoleStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($roleId !== null) {
@@ -4775,6 +5208,9 @@ final class ApiPool
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
 
         return $this->waiting[] = new PendingCall('listGivenRoles', '/api/v1/givenRoles', $query, [],
             static fn (Response $response): GivenRoleList => GivenRoleList::fromArray(Decode::asObject($response->object())), $this);
@@ -4788,9 +5224,10 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PersonPermissionList>
      */
-    public function listPersonPermissions(string $personId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPersonPermissions(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -4798,6 +5235,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPersonPermissions', strtr('/api/v1/people/{personId}/permissions', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -4811,9 +5251,10 @@ final class ApiPool
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PermissionList>
      */
-    public function listPermissions(?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPermissions(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -4821,6 +5262,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPermissions', '/api/v1/permissions', $query, [],
@@ -4835,9 +5279,10 @@ final class ApiPool
      * @param  string  $permissionKey  A permission key from the catalogue.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PermissionHolderList>
      */
-    public function listPermissionHolders(string $permissionKey, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPermissionHolders(string $permissionKey, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -4845,6 +5290,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPermissionHolders', strtr('/api/v1/permissions/{permissionKey}/holders', ['{permissionKey}' => rawurlencode((string) $permissionKey)]), $query, [],
@@ -4858,9 +5306,10 @@ final class ApiPool
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<RoleList>
      */
-    public function listRoles(?string $cursor = null, ?int $limit = null): PendingCall
+    public function listRoles(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -4868,6 +5317,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listRoles', '/api/v1/roles', $query, [],
@@ -4895,9 +5347,10 @@ final class ApiPool
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<QueueList>
      */
-    public function listQueues(?string $cursor = null, ?int $limit = null): PendingCall
+    public function listQueues(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -4905,6 +5358,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listQueues', '/api/v1/queues', $query, [],
@@ -4934,9 +5390,10 @@ final class ApiPool
      * @param  bool|null  $taken  Only items that are, or are not, taken.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<QueueItemList>
      */
-    public function listQueueItems(QueueKey $queueKey, ?bool $taken = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listQueueItems(QueueKey $queueKey, ?bool $taken = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($taken !== null) {
@@ -4947,6 +5404,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listQueueItems', strtr('/api/v1/queues/{queueKey}/items', ['{queueKey}' => rawurlencode((string) $queueKey->value)]), $query, [],
@@ -4960,9 +5420,10 @@ final class ApiPool
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ClientList>
      */
-    public function listClients(?string $cursor = null, ?int $limit = null): PendingCall
+    public function listClients(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -4970,6 +5431,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listClients', '/api/v1/clients', $query, [],
@@ -5001,9 +5465,10 @@ final class ApiPool
      * @param  bool|null  $outlivesMaker  Only keys that have, or have not, outlived their maker. A key that is revoked or past its end has outlived nobody.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<IntegrationKeyList>
      */
-    public function listIntegrationKeys(?bool $quiet = null, ?bool $revoked = null, ?bool $readsPersonalData = null, ?bool $outlivesMaker = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listIntegrationKeys(?bool $quiet = null, ?bool $revoked = null, ?bool $readsPersonalData = null, ?bool $outlivesMaker = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($quiet !== null) {
@@ -5023,6 +5488,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listIntegrationKeys', '/api/v1/integrationKeys', $query, [],
@@ -5065,9 +5533,10 @@ final class ApiPool
      * @param  PluginState|null  $state  Only plugins in this state.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PluginList>
      */
-    public function listPlugins(?Capability $capability = null, ?PluginState $state = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPlugins(?Capability $capability = null, ?PluginState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($capability !== null) {
@@ -5081,6 +5550,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPlugins', '/api/v1/plugins', $query, [],
@@ -5109,9 +5581,10 @@ final class ApiPool
      * @param  string  $pluginId  The plugin's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PluginFaultList>
      */
-    public function listPluginFaults(string $pluginId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listPluginFaults(string $pluginId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -5119,6 +5592,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listPluginFaults', strtr('/api/v1/plugins/{pluginId}/faults', ['{pluginId}' => rawurlencode((string) $pluginId)]), $query, [],
@@ -5134,9 +5610,10 @@ final class ApiPool
      * @param  IncomingWebhookState|null  $state  Only calls in this state.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<IncomingWebhookList>
      */
-    public function listIncomingWebhooks(?string $pluginId = null, ?IncomingWebhookState $state = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listIncomingWebhooks(?string $pluginId = null, ?IncomingWebhookState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($pluginId !== null) {
@@ -5150,6 +5627,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listIncomingWebhooks', '/api/v1/incomingWebhooks', $query, [],
@@ -5180,9 +5660,10 @@ final class ApiPool
      * @param  HookName|null  $hookName  Only deliveries of this hook.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<WebhookDeliveryList>
      */
-    public function listWebhookDeliveries(?string $webhookSubscriptionId = null, ?WebhookDeliveryState $state = null, ?HookName $hookName = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listWebhookDeliveries(?string $webhookSubscriptionId = null, ?WebhookDeliveryState $state = null, ?HookName $hookName = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($webhookSubscriptionId !== null) {
@@ -5199,6 +5680,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listWebhookDeliveries', '/api/v1/webhookDeliveries', $query, [],
@@ -5227,9 +5711,10 @@ final class ApiPool
      * @param  bool|null  $carriesPersonalData  Only subscriptions that do, or do not, carry personal data.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<WebhookSubscriptionList>
      */
-    public function listWebhookSubscriptions(?bool $carriesPersonalData = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listWebhookSubscriptions(?bool $carriesPersonalData = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($carriesPersonalData !== null) {
@@ -5240,6 +5725,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listWebhookSubscriptions', '/api/v1/webhookSubscriptions', $query, [],
@@ -5267,9 +5755,10 @@ final class ApiPool
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<SchedulableJobList>
      */
-    public function listSchedulableJobs(?string $cursor = null, ?int $limit = null): PendingCall
+    public function listSchedulableJobs(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -5277,6 +5766,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listSchedulableJobs', '/api/v1/schedulableJobs', $query, [],
@@ -5293,9 +5785,10 @@ final class ApiPool
      * @param  ScheduledJobRunState|null  $state  Only runs with this state.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ScheduledJobRunList>
      */
-    public function listScheduledJobRuns(?string $job = null, ?string $scheduledJobId = null, ?ScheduledJobRunState $state = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listScheduledJobRuns(?string $job = null, ?string $scheduledJobId = null, ?ScheduledJobRunState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($job !== null) {
@@ -5313,6 +5806,9 @@ final class ApiPool
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
 
         return $this->waiting[] = new PendingCall('listScheduledJobRuns', '/api/v1/scheduledJobRuns', $query, [],
             static fn (Response $response): ScheduledJobRunList => ScheduledJobRunList::fromArray(Decode::asObject($response->object())), $this);
@@ -5325,9 +5821,10 @@ final class ApiPool
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ScheduledJobList>
      */
-    public function listScheduledJobs(?string $cursor = null, ?int $limit = null): PendingCall
+    public function listScheduledJobs(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -5335,6 +5832,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listScheduledJobs', '/api/v1/scheduledJobs', $query, [],
@@ -5361,9 +5861,10 @@ final class ApiPool
      * @param  string|null  $settingKey  Only entries about the system setting of this key: every value it was given, changed or put back to its default, across the rows that held it.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<AuditEntryList>
      */
-    public function listAuditEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $datePreset = null, ?string $actorPersonId = null, ?string $integrationKeyId = null, ?string $personalTokenId = null, ?string $recordType = null, ?string $recordId = null, ?AuditEntryType $type = null, ?string $operationId = null, ?string $requestId = null, ?string $aboutPersonId = null, ?string $settingKey = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listAuditEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $datePreset = null, ?string $actorPersonId = null, ?string $integrationKeyId = null, ?string $personalTokenId = null, ?string $recordType = null, ?string $recordId = null, ?AuditEntryType $type = null, ?string $operationId = null, ?string $requestId = null, ?string $aboutPersonId = null, ?string $settingKey = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($from !== null) {
@@ -5411,6 +5912,9 @@ final class ApiPool
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
 
         return $this->waiting[] = new PendingCall('listAuditEntries', '/api/v1/auditEntries', $query, [],
             static fn (Response $response): AuditEntryList => AuditEntryList::fromArray(Decode::asObject($response->object())), $this);
@@ -5430,9 +5934,10 @@ final class ApiPool
      * @param  LogLevel|null  $level  Only lines at this level or above.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<LogEntryList>
      */
-    public function listLogEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $datePreset = null, ?string $requestId = null, ?string $personId = null, ?string $id = null, ?LogLevel $level = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listLogEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $datePreset = null, ?string $requestId = null, ?string $personId = null, ?string $id = null, ?LogLevel $level = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($from !== null) {
@@ -5462,6 +5967,9 @@ final class ApiPool
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
 
         return $this->waiting[] = new PendingCall('listLogEntries', '/api/v1/logEntries', $query, [],
             static fn (Response $response): LogEntryList => LogEntryList::fromArray(Decode::asObject($response->object())), $this);
@@ -5474,9 +5982,10 @@ final class ApiPool
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<BlockedAddressList>
      */
-    public function listBlockedAddresses(?string $cursor = null, ?int $limit = null): PendingCall
+    public function listBlockedAddresses(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -5484,6 +5993,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listBlockedAddresses', '/api/v1/blockedAddresses', $query, [],
@@ -5498,9 +6010,10 @@ final class ApiPool
      * @param  string|null  $rateLimitClass  Only hits of this rate limit class.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<RateLimitHitList>
      */
-    public function listRateLimitHits(?string $rateLimitClass = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listRateLimitHits(?string $rateLimitClass = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($rateLimitClass !== null) {
@@ -5511,6 +6024,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listRateLimitHits', '/api/v1/rateLimitHits', $query, [],
@@ -5551,9 +6067,10 @@ final class ApiPool
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<SettingList>
      */
-    public function listSettings(?string $cursor = null, ?int $limit = null): PendingCall
+    public function listSettings(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -5561,6 +6078,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listSettings', '/api/v1/settings', $query, [],
@@ -5590,9 +6110,10 @@ final class ApiPool
      * @param  ImportRunState|null  $state  Only runs in this state.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ImportRunList>
      */
-    public function listImportRuns(?string $pluginId = null, ?ImportRunState $state = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listImportRuns(?string $pluginId = null, ?ImportRunState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($pluginId !== null) {
@@ -5606,6 +6127,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listImportRuns', '/api/v1/importRuns', $query, [],
@@ -5634,9 +6158,10 @@ final class ApiPool
      * @param  string  $importRunId  The import run's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<UnplacedRecordList>
      */
-    public function listUnplacedRecords(string $importRunId, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listUnplacedRecords(string $importRunId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -5644,6 +6169,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listUnplacedRecords', strtr('/api/v1/importRuns/{importRunId}/unplacedRecords', ['{importRunId}' => rawurlencode((string) $importRunId)]), $query, [],
@@ -5685,9 +6213,10 @@ final class ApiPool
      * @param  string|null  $type  Only items of this type of work.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<JobQueueItemList>
      */
-    public function listJobQueueItems(?JobQueueItemState $state = null, ?string $type = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listJobQueueItems(?JobQueueItemState $state = null, ?string $type = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($state !== null) {
@@ -5701,6 +6230,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listJobQueueItems', '/api/v1/jobQueueItems', $query, [],
@@ -5716,9 +6248,10 @@ final class ApiPool
      * @param  MigrationStepsState|null  $stepsState  Only migrations whose deferred steps stand so.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MigrationList>
      */
-    public function listMigrations(?MigrationState $state = null, ?MigrationStepsState $stepsState = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listMigrations(?MigrationState $state = null, ?MigrationStepsState $stepsState = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($state !== null) {
@@ -5732,6 +6265,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listMigrations', '/api/v1/migrations', $query, [],
@@ -5798,9 +6334,10 @@ final class ApiPool
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<CheckoutAlertList>
      */
-    public function listCheckoutAlerts(?string $cursor = null, ?int $limit = null): PendingCall
+    public function listCheckoutAlerts(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -5808,6 +6345,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listCheckoutAlerts', '/api/v1/checkoutAlerts', $query, [],
@@ -5861,9 +6401,10 @@ final class ApiPool
      * @param  string  $search  The words to find, one to eight with spaces between, as given for the page before.
      * @param  string|null  $cursor  The `nextCursor` of the page before, given for these words and this group alone.
      * @param  int|null  $limit  How many lines at most, from 1 to 50.
+     * @param  bool|null  $returnTotalSize  `true` for the list's total beside the page, as `totalSize` and `totalSizeIsMore`; left out, nothing is counted.
      * @return PendingCall<SearchResultList>
      */
-    public function listSearchResults(SearchGroup $searchGroupKey, string $search, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listSearchResults(SearchGroup $searchGroupKey, string $search, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         $query['search'] = $search;
@@ -5872,6 +6413,9 @@ final class ApiPool
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listSearchResults', strtr('/api/v1/searchGroups/{searchGroupKey}/results', ['{searchGroupKey}' => rawurlencode((string) $searchGroupKey->value)]), $query, [],

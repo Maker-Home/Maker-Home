@@ -85,7 +85,7 @@ final readonly class IdentityChecks
             return $found;
         }
 
-        return new Page(array_values(array_filter($found->items, static fn (mixed $check): bool => $check instanceof IdentityCheck)), $found->nextCursor);
+        return $found->withItems(array_values(array_filter($found->items, static fn (mixed $check): bool => $check instanceof IdentityCheck)));
     }
 
     /**

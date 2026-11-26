@@ -36,7 +36,7 @@ final readonly class ListPersonActivity
      */
     public function __invoke(ListPersonActivityRequest $request, Person $personId): PersonActivity|Refusal
     {
-        $page = $this->reader->page(Caller::of($request), $personId, $request->types(), $request->cursor(), $request->limit());
+        $page = $this->reader->page(Caller::of($request), $personId, $request->types(), $request->cursor(), $request->limit(), $request->returnTotalSize());
 
         return $page instanceof Refusal ? $page : PersonActivity::of($page);
     }

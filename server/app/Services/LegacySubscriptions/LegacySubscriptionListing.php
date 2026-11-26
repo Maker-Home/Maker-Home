@@ -86,13 +86,13 @@ final readonly class LegacySubscriptionListing
             return $read;
         }
 
-        return new Page(array_map(function (mixed $subscription): LegacySubscriptionAnswer {
+        return $read->withItems(array_map(function (mixed $subscription): LegacySubscriptionAnswer {
             if (! $subscription instanceof LegacySubscription) {
                 throw new \LogicException('A page of subscriptions holds subscriptions.');
             }
 
             return $this->answers->of($subscription);
-        }, $read->items), $read->nextCursor);
+        }, $read->items));
     }
 
     /**
@@ -106,7 +106,7 @@ final readonly class LegacySubscriptionListing
     public function reports(LegacySubscription $subscription, PageRequest $page): Page|Refusal
     {
         if ($subscription->company_reference === null) {
-            return new Page([], null);
+            return Page::empty($page);
         }
         /** @var Builder<Model> $query The pager takes any model's query. */
         $query = LegacySubscriptionReport::query()->where('plugin_id', $subscription->plugin_id)->where('subscription_reference', $subscription->company_reference)
@@ -116,7 +116,7 @@ final readonly class LegacySubscriptionListing
             return $read;
         }
 
-        return new Page(array_map(static function (mixed $report): ReportAnswer {
+        return $read->withItems(array_map(static function (mixed $report): ReportAnswer {
             if (! $report instanceof LegacySubscriptionReport) {
                 throw new \LogicException('A page of reports holds reports.');
             }
@@ -131,7 +131,7 @@ final readonly class LegacySubscriptionListing
                 $report->interval_months,
                 $report->reported_at,
             );
-        }, $read->items), $read->nextCursor);
+        }, $read->items));
     }
 
     /**

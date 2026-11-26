@@ -34,6 +34,6 @@ final readonly class ListClients
             return $page;
         }
 
-        return new ClientList(array_map(Client::of(...), $page->items), $page->nextCursor);
+        return new ClientList(array_map(Client::of(...), $page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

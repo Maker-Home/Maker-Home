@@ -76,6 +76,6 @@ final readonly class ListRecoveryCases
             return $page;
         }
 
-        return new Page($this->answers->rows($page->items, $caller), $page->nextCursor);
+        return $page->withItems($this->answers->rows($page->items, $caller));
     }
 }

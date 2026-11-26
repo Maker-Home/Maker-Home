@@ -71,15 +71,17 @@ final readonly class ShadowChargeList
         $seen = $people === [] ? [] : $this->visible->visibleClassesOfMany($caller, array_values($people));
         $shown = array_filter($people, static fn (Person $payer): bool => in_array(VisibilityClass::Name, $seen[$payer->public_id], true)
             && in_array(VisibilityClass::Money, $seen[$payer->public_id], true));
-        $kept = array_values(array_filter($compared, static fn (ComparedCharge $charge): bool => isset($shown[$charge->payerKey])
-            && ($after === null || $charge->order() < $after)));
+        $given = array_values(array_filter($compared, static fn (ComparedCharge $charge): bool => isset($shown[$charge->payerKey])));
+        $kept = array_values(array_filter($given, static fn (ComparedCharge $charge): bool => $after === null || $charge->order() < $after));
         $more = count($kept) > $page->limit;
         $kept = array_slice($kept, 0, $page->limit);
         $last = $kept === [] ? null : $kept[count($kept) - 1]->order();
 
-        return new Page(
+        return Page::counted(
             array_map(static fn (ComparedCharge $charge): ShadowCharge => self::answerOf($charge, $shown[$charge->payerKey]), $kept),
             $more && $last !== null ? $this->pager->seal(new Cursor(['onDay' => $last[0], 'expected' => $last[1], 'key' => $last[2]])) : null,
+            $page,
+            count($given),
         );
     }
 

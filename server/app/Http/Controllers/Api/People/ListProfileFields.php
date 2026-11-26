@@ -50,6 +50,6 @@ final readonly class ListProfileFields
             return $page;
         }
 
-        return new ProfileFieldList(array_map(fn (ProfileFieldRecord $field): ProfileField => ProfileField::of($field, $this->fields->valueCount($field)), $page->items), $page->nextCursor);
+        return new ProfileFieldList(array_map(fn (ProfileFieldRecord $field): ProfileField => ProfileField::of($field, $this->fields->valueCount($field)), $page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

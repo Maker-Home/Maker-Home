@@ -189,7 +189,7 @@ final readonly class AccessCards
             return $found;
         }
 
-        return new Page(array_values(array_filter($found->items, static fn (mixed $card): bool => $card instanceof AccessCard)), $found->nextCursor);
+        return $found->withItems(array_values(array_filter($found->items, static fn (mixed $card): bool => $card instanceof AccessCard)));
     }
 
     /**

@@ -11,6 +11,7 @@ use App\Services\Reports\ReportEngine;
 use App\Services\Reports\SavedViewAnswers;
 use App\Services\Reports\SavedViews;
 use App\Support\Api\Caller;
+use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
@@ -51,7 +52,9 @@ final readonly class ListSavedViews
         $caller = Caller::of($request);
         $person = $this->views->personOf($caller);
         if ($person === null) {
-            return new SavedViewList([], null);
+            $none = Page::empty($request->page());
+
+            return new SavedViewList([], null, $none->totalSize, $none->totalSizeIsMore);
         }
         $sharedOf = [];
         if (! $request->mine()) {
@@ -66,6 +69,6 @@ final readonly class ListSavedViews
             return $page;
         }
 
-        return new SavedViewList($this->answers->of($page->items, $caller), $page->nextCursor);
+        return new SavedViewList($this->answers->of($page->items, $caller), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

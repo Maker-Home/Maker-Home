@@ -52,7 +52,7 @@ final class KeySearchTest extends SearchTestCase
         $this->assertSame([$person->public_id], array_column((array) $found->json('items.0.results.items'), 'id'));
         $this->assertSame([$person->public_id], array_column((array) $this->lines(SearchGroup::People, 'quillkey', $key)->assertStatus(200)->json('items'), 'id'));
         $this->assertSame([], $this->lines(SearchGroup::Events, 'quillkey', $key)->assertStatus(200)->json('items'), 'No line of a group the key may not list.');
-        $this->assertSame(['previous' => null, 'next' => null, 'place' => null, 'total' => null, 'totalIsMore' => false, 'inList' => true], ApiTestCase::withoutTags($this->neighbors($person->public_id, 'quillkey', $key, SearchGroup::People)->assertStatus(200)->json()));
+        $this->assertSame(['previous' => null, 'next' => null, 'place' => null, 'totalSize' => null, 'totalSizeIsMore' => false, 'inList' => true], ApiTestCase::withoutTags($this->neighbors($person->public_id, 'quillkey', $key, SearchGroup::People)->assertStatus(200)->json()));
     }
 
     public function test_a_key_that_may_search_and_list_nothing_is_given_no_group_and_is_refused_each_groups_neighbors(): void

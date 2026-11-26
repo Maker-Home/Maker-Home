@@ -500,7 +500,7 @@ final readonly class ImportRuns
         /** @var list<object> $rows */
         $rows = $found->items;
 
-        return new Page($this->views(array_map(self::record(...), $rows)), $found->nextCursor);
+        return $found->withItems($this->views(array_map(self::record(...), $rows)));
     }
 
     /**
@@ -522,7 +522,7 @@ final readonly class ImportRuns
         /** @var list<object{type: string, source_reference: string, reason: string, not_placed: bool, linkable: ?bool, gone: ?bool, person_id: int|string|null}> $rows */
         $rows = $found->items;
 
-        return new Page($this->entriesOf($run, $rows), $found->nextCursor);
+        return $found->withItems($this->entriesOf($run, $rows));
     }
 
     /**

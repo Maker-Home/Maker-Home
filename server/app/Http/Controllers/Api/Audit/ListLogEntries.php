@@ -39,6 +39,6 @@ final readonly class ListLogEntries
             return $page;
         }
 
-        return new LogEntryList(array_map(LogEntry::of(...), $page->items), $page->nextCursor);
+        return new LogEntryList(array_map(LogEntry::of(...), $page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

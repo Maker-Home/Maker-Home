@@ -11,6 +11,7 @@ use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\RosterReach;
 use App\Support\Api\Caller;
+use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
@@ -46,7 +47,9 @@ final readonly class ListEventCheckIns
         $meetingId = $request->meetingId();
         $meeting = $meetingId === null ? null : $this->checkIns->meeting($meetingId, $eventId);
         if ($meetingId !== null && $meeting === null) {
-            return new EventCheckInList([], null);
+            $none = Page::empty($request->page());
+
+            return new EventCheckInList([], null, $none->totalSize, $none->totalSizeIsMore);
         }
         $caller = Caller::of($request);
         $page = $this->checkIns->page($eventId, $meeting, $request->page(), fn (array $registrations): array => $this->reach->shown($caller, $eventId, $registrations));
@@ -54,6 +57,6 @@ final readonly class ListEventCheckIns
             return $page;
         }
 
-        return new EventCheckInList($this->answers->checkIns($eventId, $page->items), $page->nextCursor);
+        return new EventCheckInList($this->answers->checkIns($eventId, $page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

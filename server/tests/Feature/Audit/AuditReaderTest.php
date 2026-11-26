@@ -12,6 +12,7 @@ use App\Enums\AuditClass;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Services\Audit\AuditPath;
 use App\Services\Audit\AuditReader;
+use App\Support\Api\CursorPager;
 use App\Support\Audit\AuditEntryView;
 use App\Support\Audit\AuditFieldChange;
 use App\Support\Audit\AuditFilter;
@@ -222,7 +223,7 @@ final class AuditReaderTest extends TestCase
         $valueId = (string) DB::table('audit_sensitive_values')->where('record_public_id', $thing->public_id)->value('public_id');
         $log = new MemoryLogger;
         $stranger = new Keyring(MasterKey::fromText(($this->app->make(Keyring::class)->currentMasterVersion() + 1).':'.bin2hex(random_bytes(MasterKey::BYTES))), [], $this->app->make(RandomSource::class));
-        $reader = new AuditReader($this->app->make(ConnectionResolverInterface::class), $stranger, $this->app->make(PersonFieldRecords::class), $log, $this->app->make(PersonRecordReferences::class));
+        $reader = new AuditReader($this->app->make(ConnectionResolverInterface::class), $stranger, $this->app->make(PersonFieldRecords::class), $log, $this->app->make(PersonRecordReferences::class), $this->app->make(CursorPager::class));
 
         $page = $reader->read(AuditFilter::forRecord('auditedThing', $thing->public_id), new FixedAuditReadAllowance(true));
 

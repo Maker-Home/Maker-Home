@@ -251,6 +251,7 @@ final class ShadowBillingTest extends BillingTestCase
         $first = $page()->assertJsonCount(1, 'items');
         $this->assertSame([$own->public_id, null], [$first->json('items.0.payer.id'), $first->json('nextCursor')], 'The caller\'s own charge alone, on one page with no cursor past it.');
         $this->assertSame($few, $this->statementsOf($page), 'Two more payers hidden from the caller cost the page nothing more: whom it shows is asked once for every payer.');
+        $this->assertSame([$own->public_id], array_map(static fn (array $row): mixed => $row['payer']['id'] ?? null, $this->walkedWithTotal('/api/v1/shadowCharges', $as)), 'The total counts the caller\'s own charge alone, not the hidden payers\'.');
     }
 
     public function test_the_two_reports_count_what_was_expected_and_charged_by_day_and_what_the_source_taxes(): void

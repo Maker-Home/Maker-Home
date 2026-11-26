@@ -49,7 +49,7 @@ final readonly class ListTools
         $within = $this->limits->limitedTo(Caller::of($request), Permission::AccessToolView, HoldingLimitType::Area);
         $area = $request->areaId() === null ? null : $this->areas->record($request->areaId());
         if ($request->areaId() !== null && $area === null) {
-            return new Page([], null);
+            return Page::empty($request->page());
         }
         $page = $this->tools->page(
             $request->page(),
@@ -61,6 +61,6 @@ final readonly class ListTools
             return $page;
         }
 
-        return new Page($this->answers->toolRows($page->items), $page->nextCursor);
+        return $page->withItems($this->answers->toolRows($page->items));
     }
 }

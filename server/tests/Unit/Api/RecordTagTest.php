@@ -110,8 +110,8 @@ final class RecordTagTest extends TestCase
     {
         $writer = $this->writer();
         $read = $writer->fields($this->holding(['one']), $this->caller);
-        $row = $writer->fields(new Page([$this->holding(['one'])], null), $this->caller)['items'][0];
-        $otherRow = $writer->fields(new Page([$this->holding(['two'])], null), $this->caller)['items'][0];
+        $row = $writer->fields(new Page([$this->holding(['one'])], null, null, null), $this->caller)['items'][0];
+        $otherRow = $writer->fields(new Page([$this->holding(['two'])], null, null, null), $this->caller)['items'][0];
 
         $this->assertStringStartsWith('"r', $read['etag']);
         $this->assertStringStartsWith('"l', $row->etag);
@@ -166,7 +166,7 @@ final class RecordTagTest extends TestCase
         $this->assertSame(['value', 'key', 'etag'], array_keys($writer->fields($keyed, $this->caller)));
         $this->assertSame(['name', 'lineType', 'etag'], array_keys($writer->fields($pathKeyed, $this->caller)));
         $this->assertSame(['etag', 'state'], array_keys($writer->fields($read, $this->caller)), 'The answer of a read, named by nothing of its own.');
-        $this->assertSame(['etag', 'state'], array_keys((array) $writer->fields(new Page([$row], null), $this->caller)['items'][0]), 'The row of a list, named by nothing of its own.');
+        $this->assertSame(['etag', 'state'], array_keys((array) $writer->fields(new Page([$row], null, null, null), $this->caller)['items'][0]), 'The row of a list, named by nothing of its own.');
     }
 
     public function test_a_nested_record_named_by_nothing_a_page_and_a_file_carry_no_tag(): void
@@ -191,7 +191,7 @@ final class RecordTagTest extends TestCase
         $writer = $this->writer([$file::class => null]);
 
         $written = $writer->fields($holder, $this->caller);
-        $page = $writer->fields(new Page([$holder], null), $this->caller);
+        $page = $writer->fields(new Page([$holder], null, null, null), $this->caller);
 
         $this->assertArrayHasKey('etag', $written);
         $this->assertSame(['state'], array_keys((array) $written['part']));
@@ -206,7 +206,7 @@ final class RecordTagTest extends TestCase
         $this->caller->keepOn($request);
 
         $read = $writer->write($this->tool('Lathe', 3), $request);
-        $page = $writer->write(new Page([$this->tool('Lathe', 3)], null), $request);
+        $page = $writer->write(new Page([$this->tool('Lathe', 3)], null, null, null), $request);
         $kept = (new StoredAnswer(str_repeat('d', 64), 201, 'application/json', (string) $read->getContent()))->response();
 
         $tag = json_decode((string) $read->getContent(), true, 8, JSON_THROW_ON_ERROR)['etag'];

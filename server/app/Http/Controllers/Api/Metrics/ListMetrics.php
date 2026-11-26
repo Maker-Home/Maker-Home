@@ -12,6 +12,7 @@ use App\Http\Resources\Metrics\MetricList;
 use App\Services\Metrics\MetricSources;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
 use App\Support\Api\StandardRefusals;
 use App\Support\Api\TokenChoice;
 use App\Support\Metrics\MetricDefinition;
@@ -71,7 +72,7 @@ final readonly class ListMetrics
         $held = [];
         $given = [];
         foreach ($this->sources->all() as $key => $entry) {
-            if (($keys !== null && ! in_array($key, $keys, true)) || ($after !== null && strcmp($key, $after) <= 0)) {
+            if ($keys !== null && ! in_array($key, $keys, true)) {
                 continue;
             }
             $permission = $entry['definition']->permission;
@@ -81,6 +82,8 @@ final readonly class ListMetrics
                 $given[$key] = $entry;
             }
         }
+        $whole = count($given);
+        $given = array_filter($given, static fn (string|int $key): bool => $after === null || strcmp((string) $key, $after) > 0, ARRAY_FILTER_USE_KEY);
         $shown = array_slice($given, 0, $page->limit, true);
         $values = $this->read($shown);
         $items = [];
@@ -90,7 +93,9 @@ final readonly class ListMetrics
         $last = array_key_last($shown);
         $next = count($given) > $page->limit && $last !== null ? $this->pager->seal(new Cursor(['metricKey' => (string) $last])) : null;
 
-        return new MetricList($items, $next);
+        $counted = Page::counted($items, $next, $page, $whole);
+
+        return new MetricList($items, $next, $counted->totalSize, $counted->totalSizeIsMore);
     }
 
     /**

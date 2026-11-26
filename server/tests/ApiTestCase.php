@@ -381,6 +381,37 @@ abstract class ApiTestCase extends TestCase
     }
 
     /**
+     * Walk a list to its end, each page asked for the list's total (API-5), and hold that every page says
+     * the same total, that every page but the last is full, and that the total is the number of items the
+     * walk was given: a caller cut to part of a list is told how many of it they are given, and no more.
+     *
+     * @param  string  $listUri  The list's address, with any filter of its own.
+     * @param  array<string, string>  $headers  The caller's headers.
+     * @param  int  $limit  The size of each page.
+     * @return list<array<string, mixed>> The items walked, in order.
+     */
+    protected function walkedWithTotal(string $listUri, array $headers, int $limit = 1): array
+    {
+        $items = [];
+        $totals = [];
+        $cursor = null;
+        do {
+            $page = $this->callOperation('GET', $listUri.(str_contains($listUri, '?') ? '&' : '?').http_build_query(['limit' => $limit, 'returnTotalSize' => 'true', ...($cursor === null ? [] : ['cursor' => $cursor])]), headers: $headers)->assertStatus(200);
+            /** @var list<array<string, mixed>> $given */
+            $given = (array) $page->json('items');
+            $cursor = $page->json('nextCursor');
+            if (is_string($cursor)) {
+                $this->assertCount($limit, $given, "{$listUri}: every page but the last is full.");
+            }
+            $items = [...$items, ...$given];
+            $totals[] = [$page->json('totalSize'), $page->json('totalSizeIsMore')];
+        } while (is_string($cursor));
+        $this->assertSame([[count($items), false]], array_values(array_unique($totals, SORT_REGULAR)), "{$listUri}: every page says the total, and it is what the walk was given.");
+
+        return $items;
+    }
+
+    /**
      * Call an operation with a body that is not JSON, a file's bytes or a form, and check the answer
      * against its declarations.
      *

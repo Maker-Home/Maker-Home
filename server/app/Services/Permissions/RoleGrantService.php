@@ -330,7 +330,7 @@ final readonly class RoleGrantService implements SystemAdmins
         /** @var list<RoleGrant> $grants */
         $grants = $found->items;
 
-        return new Page($this->views($grants), $found->nextCursor);
+        return $found->withItems($this->views($grants));
     }
 
     /**

@@ -40,6 +40,6 @@ final readonly class ListUnplacedRecords
             return $page;
         }
 
-        return new Page(array_map(UnplacedRecord::of(...), $page->items), $page->nextCursor);
+        return $page->withItems(array_map(UnplacedRecord::of(...), $page->items));
     }
 }

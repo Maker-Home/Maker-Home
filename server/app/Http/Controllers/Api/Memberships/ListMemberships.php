@@ -57,13 +57,13 @@ final readonly class ListMemberships
         // A membership names its holder whole, so one whose holder the caller may not name is in no page (R129).
         $shown = $this->sight->shownHolders($caller);
         if ($shown === []) {
-            return new Page([], null);
+            return Page::empty($request->page());
         }
         $page = $this->memberships->page($request->filter(), $request->page(), $shown);
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        return new Page(array_map(Membership::of(...), $page->items), $page->nextCursor);
+        return $page->withItems(array_map(Membership::of(...), $page->items));
     }
 }

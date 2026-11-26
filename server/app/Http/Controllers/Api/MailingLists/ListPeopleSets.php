@@ -54,6 +54,6 @@ final readonly class ListPeopleSets
         $last = end($items);
         $nextCursor = $from + $page->limit < count($keys) && $last instanceof PeopleSetKey ? $this->pager->seal(new Cursor(['set' => $last->value])) : null;
 
-        return new Page(array_map(static fn (PeopleSetKey $set): MailingListPeopleSet => new MailingListPeopleSet($set, $set->recordType(), $set->words()), $items), $nextCursor);
+        return Page::counted(array_map(static fn (PeopleSetKey $set): MailingListPeopleSet => new MailingListPeopleSet($set, $set->recordType(), $set->words()), $items), $nextCursor, $page, count($keys));
     }
 }

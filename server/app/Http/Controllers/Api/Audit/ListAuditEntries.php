@@ -17,6 +17,7 @@ use App\Services\Lists\DayRanges;
 use App\Services\SignIn\PersonalTokenService;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\AuditEntryView;
 use App\Support\Audit\AuditPage;
@@ -106,7 +107,7 @@ final readonly class ListAuditEntries
             $recordId !== null && $recordType === (new Person)->auditRecordType() ? $this->people->mergedInto($recordId) : [],
         );
         $caller = Caller::of($request);
-        $read = $this->reader->read($filter, new PermittedAuditReading($caller, $this->permissions, $this->people), $before, $page->limit);
+        $read = $this->reader->read($filter, new PermittedAuditReading($caller, $this->permissions, $this->people), $before, $page->limit, $page->returnTotalSize);
         if (! $read instanceof AuditPage) {
             return $read;
         }
@@ -119,11 +120,10 @@ final readonly class ListAuditEntries
         $keptFor = $this->people->keptFor(array_values(array_unique($named)));
         $tokenNames = $this->tokens->names(AuditEntry::personalTokenIds($read->entries));
 
-        return new AuditEntryList(
-            array_map(static fn (AuditEntryView $entry): AuditEntry => AuditEntry::of($entry, $keptFor, $tokenNames), $read->entries),
-            $read->nextBefore === null ? null : $this->pager->seal(new Cursor([self::POSITION => $read->nextBefore])),
-            $read->recordsNotFollowed,
-        );
+        $items = array_map(static fn (AuditEntryView $entry): AuditEntry => AuditEntry::of($entry, $keptFor, $tokenNames), $read->entries);
+        $counted = Page::counted($items, $read->nextBefore === null ? null : $this->pager->seal(new Cursor([self::POSITION => $read->nextBefore])), $page, $read->total);
+
+        return new AuditEntryList($counted->items, $counted->nextCursor, $counted->totalSize, $counted->totalSizeIsMore, $read->recordsNotFollowed);
     }
 
     /**

@@ -67,6 +67,6 @@ final readonly class ListRefundOrders
             return $page;
         }
 
-        return new Page(array_map(fn (RefundOrder $order): PaymentReportsRefundOrder => PaymentReportsRefundOrder::of($this->orders->view($order)), $page->items), $page->nextCursor);
+        return $page->withItems(array_map(fn (RefundOrder $order): PaymentReportsRefundOrder => PaymentReportsRefundOrder::of($this->orders->view($order)), $page->items));
     }
 }

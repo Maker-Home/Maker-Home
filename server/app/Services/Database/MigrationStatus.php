@@ -163,30 +163,31 @@ final readonly class MigrationStatus
             $entries[$name] ??= new MigrationEntry($name, MigrationState::Waiting, null, true);
         }
         krsort($entries, SORT_STRING);
-        $candidates = array_values(array_filter(
-            $entries,
-            static fn (MigrationEntry $entry): bool => ($state === null || $entry->state === $state)
-                && ($before === null || strcmp($entry->name, $before) < 0),
-        ));
+        $matching = array_values(array_filter($entries, static fn (MigrationEntry $entry): bool => $state === null || $entry->state === $state));
+        $ahead = static fn (MigrationEntry $entry): bool => $before === null || strcmp($entry->name, $before) < 0;
         if ($stepsState === null) {
+            $candidates = array_values(array_filter($matching, $ahead));
             $page = array_slice($candidates, 0, $limit);
             $steps = $this->steps(array_map(static fn (MigrationEntry $entry): string => $entry->name, $page));
 
             return new MigrationPage(
                 array_map(static fn (MigrationEntry $entry): MigrationEntry => $entry->withSteps($steps[$entry->name] ?? null), $page),
                 count($candidates) > $limit,
+                count($matching),
             );
         }
-        $steps = $this->steps(array_map(static fn (MigrationEntry $entry): string => $entry->name, $candidates));
-        $matching = [];
-        foreach ($candidates as $entry) {
+        // Kept to how their steps stand: the steps of every migration in the state are read, so the whole is counted.
+        $steps = $this->steps(array_map(static fn (MigrationEntry $entry): string => $entry->name, $matching));
+        $kept = [];
+        foreach ($matching as $entry) {
             $own = $steps[$entry->name] ?? null;
             if ($own !== null && $own->state === $stepsState) {
-                $matching[] = $entry->withSteps($own);
+                $kept[] = $entry->withSteps($own);
             }
         }
+        $candidates = array_values(array_filter($kept, $ahead));
 
-        return new MigrationPage(array_slice($matching, 0, $limit), count($matching) > $limit);
+        return new MigrationPage(array_slice($candidates, 0, $limit), count($candidates) > $limit, count($kept));
     }
 
     /**

@@ -16,6 +16,7 @@ use App\Models\Registrations\Registration;
 use App\Services\Events\EventRules;
 use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
+use App\Support\Api\CursorPager;
 use App\Support\Events\EventRuleSet;
 use App\Support\PublicId;
 use Illuminate\Database\Eloquent\Builder;
@@ -78,6 +79,49 @@ final readonly class RegistrationActivitySource implements ActivitySource
     }
 
     /**
+     * The person's registrations at each of their moments, check-ins and no-shows: one statement for each moment and the check-ins, and the no-shows as the ladder works them out.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function count(Person $person): int
+    {
+        $total = CursorPager::cappedCount(self::checkIns($person)) + count($this->noShows->of([$person])[$person->id] ?? []);
+        foreach (self::REGISTRATION_MOMENTS as $column) {
+            $total += CursorPager::cappedCount(self::moments($person, $column));
+        }
+
+        return $total;
+    }
+
+    /**
+     * The person's registrations that have one moment, in no order.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $column  The moment's column.
+     * @return Builder<Registration>
+     */
+    private static function moments(Person $person, string $column): Builder
+    {
+        return Registration::query()->where('event_registrations.person_id', $person->id)->whereNotNull('event_registrations.'.$column);
+    }
+
+    /**
+     * The person's check-ins, each with its registration and meeting joined, in no order.
+     *
+     * @param  Person  $person  The person.
+     * @return Builder<EventCheckIn>
+     */
+    private static function checkIns(Person $person): Builder
+    {
+        return EventCheckIn::query()
+            ->join('event_registrations', 'event_registrations.id', '=', 'event_check_ins.event_registration_id')
+            ->join('event_meetings', 'event_meetings.id', '=', 'event_check_ins.event_meeting_id')
+            ->where('event_registrations.person_id', $person->id)
+            ->whereNotNull('event_check_ins.checked_in_at');
+    }
+
+    /**
      * The person's registrations, cancels, check-ins, completions and no-shows that the bound lets
      * through, newest first, at most the limit.
      *
@@ -91,7 +135,7 @@ final readonly class RegistrationActivitySource implements ActivitySource
         /** @var list<array{RegistrationActivity, \DateTimeImmutable, PublicId, int, ?string}> $found What happened, when, its record, the event's row key, and the meeting's id. */
         $found = [];
         foreach (self::REGISTRATION_MOMENTS as $value => $column) {
-            $query = Registration::query()->where('event_registrations.person_id', $person->id)->whereNotNull('event_registrations.'.$column)
+            $query = self::moments($person, $column)
                 ->select(['event_registrations.public_id', 'event_registrations.event_id', 'event_registrations.'.$column]);
             self::bounded($query, $bound, 'event_registrations.'.$column, 'event_registrations.public_id COLLATE "C" < ?');
             foreach ($query->orderByDesc('event_registrations.'.$column)->orderByRaw('event_registrations.public_id COLLATE "C" DESC')->limit($limit)->get() as $registration) {
@@ -102,11 +146,7 @@ final readonly class RegistrationActivitySource implements ActivitySource
                 $found[] = [RegistrationActivity::from($value), \DateTimeImmutable::createFromInterface($at), $registration->publicId(), $registration->event_id, null];
             }
         }
-        $checkIns = EventCheckIn::query()
-            ->join('event_registrations', 'event_registrations.id', '=', 'event_check_ins.event_registration_id')
-            ->join('event_meetings', 'event_meetings.id', '=', 'event_check_ins.event_meeting_id')
-            ->where('event_registrations.person_id', $person->id)
-            ->whereNotNull('event_check_ins.checked_in_at')
+        $checkIns = self::checkIns($person)
             ->select(['event_check_ins.public_id', 'event_check_ins.checked_in_at', 'event_registrations.event_id as event_key', 'event_meetings.public_id as meeting_public_id']);
         self::bounded($checkIns, $bound, 'event_check_ins.checked_in_at', 'event_check_ins.public_id COLLATE "C" < ?');
         foreach ($checkIns->orderByDesc('event_check_ins.checked_in_at')->orderByRaw('event_check_ins.public_id COLLATE "C" DESC')->limit($limit)->get() as $row) {
@@ -154,13 +194,15 @@ final readonly class RegistrationActivitySource implements ActivitySource
         if ($bound->moment === null) {
             return;
         }
+        // Written to the microsecond with its offset: a moment bound as it is would lose its microseconds.
+        $at = $bound->moment->format('Y-m-d H:i:s.uP');
         if ($bound->afterRecordId === null) {
-            $query->where($moment, $bound->momentIncluded ? '<=' : '<', $bound->moment);
+            $query->where($moment, $bound->momentIncluded ? '<=' : '<', $at);
 
             return;
         }
         $after = $bound->afterRecordId->value;
-        $query->where(static fn (Builder $older): Builder => $older->where($moment, '<', $bound->moment)->orWhere(static fn (Builder $same): Builder => $same->where($moment, '=', $bound->moment)->whereRaw($before, [$after])));
+        $query->where(static fn (Builder $older): Builder => $older->where($moment, '<', $at)->orWhere(static fn (Builder $same): Builder => $same->where($moment, '=', $at)->whereRaw($before, [$after])));
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 use App\Support\Contract\InputDefault;
+use App\Support\Contract\QueryBoolean;
 
 /**
  * The input of listing a person's activity (docs/design.md ADM-2, R525, API-5): the types to show, each
@@ -16,6 +17,7 @@ use App\Support\Contract\InputDefault;
  */
 #[Describes('Only lines of these types, by their values with a comma between, as `scan,payment`. Left out for every type offered. A type the caller is not offered gives no line.', field: 'types')]
 #[Describes('How many lines at most, from 1 to 50.', field: 'limit')]
+#[Describes('`true` for how many lines every page gives together, as `totalSize` and `totalSizeIsMore`; left out, nothing is counted.', field: 'returnTotalSize')]
 #[InputDefault('limit', self::MOST_LINES)]
 #[Filter('types', reads: 'type')]
 final class ListPersonActivityRequest extends ApiRequest
@@ -24,9 +26,9 @@ final class ListPersonActivityRequest extends ApiRequest
     public const int MOST_LINES = 50;
 
     /**
-     * The types, the cursor and the limit.
+     * The types, the cursor, the limit and whether the total is asked.
      *
-     * @return array<string, list<string>>
+     * @return array<string, list<mixed>>
      */
     #[\Override]
     public function rules(): array
@@ -37,6 +39,7 @@ final class ListPersonActivityRequest extends ApiRequest
             'types' => ['sometimes', 'string', 'max:512', 'regex:/^'.$type.'(?:,'.$type.')*$/'],
             'cursor' => ['sometimes', 'string', 'max:512'],
             'limit' => ['sometimes', 'integer', 'min:1', 'max:'.self::MOST_LINES],
+            'returnTotalSize' => ['sometimes', new QueryBoolean],
         ];
     }
 
@@ -74,5 +77,15 @@ final class ListPersonActivityRequest extends ApiRequest
         $limit = $this->validated('limit');
 
         return is_numeric($limit) ? (int) $limit : (int) InputDefault::of(self::class, 'limit');
+    }
+
+    /**
+     * Whether the page carries the list's total.
+     */
+    public function returnTotalSize(): bool
+    {
+        $total = $this->validated('returnTotalSize');
+
+        return $total === true || $total === 'true';
     }
 }

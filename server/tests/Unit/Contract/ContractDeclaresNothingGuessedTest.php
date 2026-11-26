@@ -110,7 +110,7 @@ final class ContractDeclaresNothingGuessedTest extends TestCase
         );
         RulesHolder::$rules = ['title' => ['sometimes', 'string']];
         $this->assertSame(
-            ['pagesWithoutCursor (GET /api/v1/badPages): it answers a page of a list, and its request does not declare the page fields cursor and limit'],
+            ['pagesWithoutCursor (GET /api/v1/badPages): it answers a page of a list, and its request does not declare the page fields cursor, limit and returnTotalSize'],
             $this->problemsOf('get', '/badPages', PagesWithoutCursor::class),
         );
         $this->assertSame(

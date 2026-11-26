@@ -89,7 +89,7 @@ final readonly class EventLists
     {
         $inner = $this->calendarEvents($filter, $members, $ownKeys, $everyEvent);
         if ($inner === null) {
-            return new ListPage([], null);
+            return ListPage::empty($request);
         }
 
         return $this->paged($this->firstStarts($inner), $request);
@@ -354,7 +354,7 @@ final readonly class EventLists
             $keys[] = (int) $row->event_id;
         }
 
-        return new ListPage($this->book->byKeys($keys), $page->nextCursor);
+        return $page->withItems($this->book->byKeys($keys));
     }
 
     /**

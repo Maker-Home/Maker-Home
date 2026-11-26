@@ -50,12 +50,12 @@ final readonly class ListDirectorySyncTransports
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave.']);
             }
         }
-        $matching = array_values(array_filter(
+        $all = array_values(array_filter(
             $this->registry->ofCapability(Capability::MessageTransportInterface),
             static fn (InstalledPlugin $plugin): bool => $plugin->recordId !== null
-                && $plugin->can(MessageTransportAbility::KeepsPlaceMembers)
-                && ($after === null || strcmp($plugin->name(), $after) > 0),
+                && $plugin->can(MessageTransportAbility::KeepsPlaceMembers),
         ));
+        $matching = array_values(array_filter($all, static fn (InstalledPlugin $plugin): bool => $after === null || strcmp($plugin->name(), $after) > 0));
         usort($matching, static fn (InstalledPlugin $one, InstalledPlugin $other): int => strcmp($one->name(), $other->name()));
         $items = array_slice($matching, 0, $page->limit);
         $last = end($items);
@@ -63,6 +63,6 @@ final readonly class ListDirectorySyncTransports
             ? $this->pager->seal(new Cursor(['name' => $last->name()]))
             : null;
 
-        return new Page(array_map(static fn (InstalledPlugin $plugin): DirectorySyncTransport => new DirectorySyncTransport($plugin->id, $plugin->name()), $items), $nextCursor);
+        return Page::counted(array_map(static fn (InstalledPlugin $plugin): DirectorySyncTransport => new DirectorySyncTransport($plugin->id, $plugin->name()), $items), $nextCursor, $page, count($all));
     }
 }

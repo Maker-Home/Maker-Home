@@ -16,12 +16,16 @@ final readonly class PersonActivity
      *
      * @param  list<PersonActivityLine>  $items  The lines, newest first; lines at one moment in the order of their types.
      * @param  string|null  $nextCursor  The cursor of the next page; null on the last page.
+     * @param  int|null  $totalSize  How many records the list holds for this caller under the filters sent, counted to 10,000; left out unless `returnTotalSize` is sent, and where the count was stopped for its time.
+     * @param  bool|null  $totalSizeIsMore  Whether the count stopped at 10,000 and the list holds more; given with `totalSize`.
      * @param  list<ActivityType|string>  $offeredTypes  Every type the caller may be shown for this person, in the order of the types: the types a client offers to narrow the list to. A type waiting on a reauthentication is among them.
      * @param  list<ActivityType|string>  $waitingOnReauthentication  The types asked for whose lines were held back because the caller has not confirmed it is them lately. Once a recent reauthentication is given, the same call shows them.
      */
     public function __construct(
         public array $items,
         public ?string $nextCursor,
+        public ?int $totalSize,
+        public ?bool $totalSizeIsMore,
         public array $offeredTypes,
         public array $waitingOnReauthentication,
     ) {}
@@ -38,6 +42,8 @@ final readonly class PersonActivity
         return new self(
             items: array_map(static fn (mixed $item): PersonActivityLine => PersonActivityLine::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'items'))),
             nextCursor: (Decode::field($data, 'nextCursor')) === null ? null : Decode::asString(Decode::field($data, 'nextCursor')),
+            totalSize: ($data['totalSize'] ?? null) === null ? null : Decode::asInt($data['totalSize'] ?? null),
+            totalSizeIsMore: ($data['totalSizeIsMore'] ?? null) === null ? null : Decode::asBool($data['totalSizeIsMore'] ?? null),
             offeredTypes: array_map(static fn (mixed $item): ActivityType|string => Decode::caseOrValue(ActivityType::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'offeredTypes'))),
             waitingOnReauthentication: array_map(static fn (mixed $item): ActivityType|string => Decode::caseOrValue(ActivityType::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'waitingOnReauthentication'))),
         );
@@ -53,6 +59,8 @@ final readonly class PersonActivity
         $fields = [];
         $fields['items'] = array_map(static fn (PersonActivityLine $item): array => $item->toArray(), $this->items);
         $fields['nextCursor'] = $this->nextCursor;
+        $fields['totalSize'] = $this->totalSize;
+        $fields['totalSizeIsMore'] = $this->totalSizeIsMore;
         $fields['offeredTypes'] = array_map(static fn (ActivityType|string $item): string => ($item instanceof ActivityType ? $item->value : $item), $this->offeredTypes);
         $fields['waitingOnReauthentication'] = array_map(static fn (ActivityType|string $item): string => ($item instanceof ActivityType ? $item->value : $item), $this->waitingOnReauthentication);
 

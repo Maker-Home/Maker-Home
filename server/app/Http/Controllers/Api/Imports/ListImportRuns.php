@@ -45,6 +45,6 @@ final readonly class ListImportRuns
 
         $nameable = $this->names->idsShownTo(Caller::of($request));
 
-        return new Page(array_map(static fn (ImportRunView $view): ImportRun => ImportRun::of($view, $nameable), $page->items), $page->nextCursor);
+        return $page->withItems(array_map(static fn (ImportRunView $view): ImportRun => ImportRun::of($view, $nameable), $page->items));
     }
 }

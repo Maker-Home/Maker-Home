@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Audit;
 
+use App\Support\Contract\MayBeLeftOut;
+
 /**
  * One page of the audit trail, newest first (docs/design.md AUD-7, API-5).
  */
@@ -12,6 +14,8 @@ final readonly class AuditEntryList
     /**
      * @param  list<AuditEntry>  $items  The entries.
      * @param  ?string  $nextCursor  The cursor of the next page; null on the last page.
+     * @param  ?int  $totalSize  How many records the list holds for this caller under the filters sent, counted to 10,000; left out unless `returnTotalSize` is sent, and where the count was stopped for its time.
+     * @param  ?bool  $totalSizeIsMore  Whether the count stopped at 10,000 and the list holds more; given with `totalSize`.
      * @param  int  $recordsNotFollowed  For a person's history (`aboutPersonId`), how many of their records
      *                                   were found and not followed to the records that refer to them,
      *                                   because one read follows at most a fixed number of records: above
@@ -24,6 +28,8 @@ final readonly class AuditEntryList
     public function __construct(
         public array $items,
         public ?string $nextCursor,
+        #[MayBeLeftOut] public ?int $totalSize,
+        #[MayBeLeftOut] public ?bool $totalSizeIsMore,
         public int $recordsNotFollowed,
     ) {}
 }

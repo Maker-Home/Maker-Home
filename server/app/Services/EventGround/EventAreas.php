@@ -101,7 +101,7 @@ final readonly class EventAreas implements AreaBook
         /** @var list<Area> $items */
         $items = $areas->items;
 
-        return new Page(array_map(static fn (Area $area): AreaSummary => new AreaSummary($area->publicId(), $area->name), $items), $areas->nextCursor);
+        return $areas->withItems(array_map(static fn (Area $area): AreaSummary => new AreaSummary($area->publicId(), $area->name), $items));
     }
 
     /**

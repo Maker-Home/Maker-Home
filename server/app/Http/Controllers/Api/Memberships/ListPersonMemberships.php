@@ -37,6 +37,6 @@ final readonly class ListPersonMemberships
             return $page;
         }
 
-        return new Page(array_map(Membership::of(...), $page->items), $page->nextCursor);
+        return $page->withItems(array_map(Membership::of(...), $page->items));
     }
 }

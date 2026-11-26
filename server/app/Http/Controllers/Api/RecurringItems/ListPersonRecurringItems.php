@@ -45,6 +45,6 @@ final readonly class ListPersonRecurringItems
             return $page;
         }
 
-        return new Page($this->answers->holdings($page->items), $page->nextCursor);
+        return $page->withItems($this->answers->holdings($page->items));
     }
 }

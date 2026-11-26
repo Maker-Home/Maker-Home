@@ -57,6 +57,7 @@ final readonly class ListSharedPlaces
             return $places;
         }
         $answered = array_map(MessagePlace::of(...), $places);
+        $whole = count($answered);
         if ($after !== null) {
             $at = array_search($after, array_column($answered, 'place'), true);
             $answered = is_int($at) ? array_slice($answered, $at + 1) : [];
@@ -67,6 +68,6 @@ final readonly class ListSharedPlaces
             ? $this->pager->seal(new Cursor(['place' => $last->place]))
             : null;
 
-        return new Page($items, $nextCursor);
+        return Page::counted($items, $nextCursor, $page, $whole);
     }
 }

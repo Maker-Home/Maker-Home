@@ -15,6 +15,7 @@ use App\Services\Broadcasts\BroadcastBook;
 use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
 use App\Support\Api\Caller;
+use App\Support\Api\CursorPager;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -70,6 +71,17 @@ final readonly class MessageActivitySource implements ActivitySource
     public function asksReauthentication(): bool
     {
         return false;
+    }
+
+    /**
+     * The messages sent to the person, counted in one statement.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function count(Person $person): int
+    {
+        return CursorPager::cappedCount(Message::query()->where('person_id', $person->id));
     }
 
     /**

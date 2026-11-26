@@ -127,6 +127,8 @@ final class MailingListOperationsTest extends MailingListsTestCase
         $this->assertArrayNotHasKey($address, $this->members($list->public_id, $seesNobody), 'A person the caller may not be given is left out.');
         $this->callOperation('GET', '/api/v1/mailingLists/'.$list->public_id.'/members?limit=1', headers: $seesNobody)->assertStatus(200)
             ->assertJsonPath('items', [])->assertJsonPath('nextCursor', null);
+        $this->assertSame([], $this->walkedWithTotal('/api/v1/mailingLists/'.$list->public_id.'/members', $seesNobody), 'A member whose name is hidden is not counted.');
+        $this->assertCount(count($all), $this->walkedWithTotal('/api/v1/mailingLists/'.$list->public_id.'/members', $seesPeople, 2));
         $this->assertSame([$subscribed->address => null], $this->members($subscribedList->public_id, $seesNobody), 'A subscription names no person.');
         [, $viewer] = $this->signedIn([Permission::MessagesMailingListView]);
         $this->callOperation('GET', '/api/v1/mailingLists/'.$list->public_id.'/members', headers: $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

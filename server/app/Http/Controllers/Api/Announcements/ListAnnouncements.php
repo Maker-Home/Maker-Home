@@ -68,6 +68,6 @@ final readonly class ListAnnouncements
             return $page;
         }
 
-        return new Page($this->answers->of($page->items, $caller, $readsAll), $page->nextCursor);
+        return $page->withItems($this->answers->of($page->items, $caller, $readsAll));
     }
 }

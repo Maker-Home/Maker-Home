@@ -38,11 +38,13 @@ final readonly class ListDiscountCodeClaims
         if ($page instanceof Refusal) {
             return $page;
         }
-        $ids = $this->redemptions->publicIdsOf(array_map(static fn (array $each): object => $each['claim'], $page['claims']));
+        $ids = $this->redemptions->publicIdsOf(array_map(static fn (array $each): object => $each['claim'], $page->items));
 
         return new DiscountCodeClaimList(
-            array_map(static fn (array $each): DiscountCodeClaim => DiscountCodeClaim::of($each['claim'], $ids[$each['claim']->id], $each['counts']), $page['claims']),
-            $page['nextCursor'],
+            array_map(static fn (array $each): DiscountCodeClaim => DiscountCodeClaim::of($each['claim'], $ids[$each['claim']->id], $each['counts']), $page->items),
+            $page->nextCursor,
+            $page->totalSize,
+            $page->totalSizeIsMore,
         );
     }
 }

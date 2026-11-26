@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\SignIn;
 
+use App\Support\Contract\MayBeLeftOut;
+
 /**
  * One page of the registered clients (docs/design.md API-14, API-5).
  */
@@ -12,9 +14,13 @@ final readonly class ClientList
     /**
      * @param  list<Client>  $items  The clients, the newest first.
      * @param  ?string  $nextCursor  The cursor of the next page; null on the last page.
+     * @param  ?int  $totalSize  How many records the list holds for this caller under the filters sent, counted to 10,000; left out unless `returnTotalSize` is sent, and where the count was stopped for its time.
+     * @param  ?bool  $totalSizeIsMore  Whether the count stopped at 10,000 and the list holds more; given with `totalSize`.
      */
     public function __construct(
         public array $items,
         public ?string $nextCursor,
+        #[MayBeLeftOut] public ?int $totalSize,
+        #[MayBeLeftOut] public ?bool $totalSizeIsMore,
     ) {}
 }

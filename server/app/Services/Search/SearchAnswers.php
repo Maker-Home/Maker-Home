@@ -130,11 +130,13 @@ final readonly class SearchAnswers
      * @param  string  $words  The words typed, checked by the form request.
      * @param  ?string  $cursor  The `nextCursor` of the page before; null for the first page.
      * @param  int  $limit  The most lines, from 1.
+     * @param  bool  $counted  Whether the page carries the group's total: the lines that passed the check, to
+     *                         the deepest place, and more where the engine holds more beyond it.
      * @return SearchResultPage|Refusal A refusal with code `malformed` for a cursor not given for this group
      *                                  and these words, `unavailable` when search is not set up or the engine
      *                                  cannot answer.
      */
-    public function lines(Caller $caller, SearchGroup $group, string $words, ?string $cursor, int $limit): SearchResultPage|Refusal
+    public function lines(Caller $caller, SearchGroup $group, string $words, ?string $cursor, int $limit, bool $counted = false): SearchResultPage|Refusal
     {
         $offset = 0;
         if ($cursor !== null) {
@@ -151,17 +153,18 @@ final readonly class SearchAnswers
         $source = $this->sources->source($group);
         // A personal token its person narrowed is asked only the groups of the areas it was given (API-18).
         if ($source === null || ! TokenChoice::givesAreaOf($caller, ...$source->permissions())) {
-            return new SearchResultPage([], null);
+            return new SearchResultPage([], null, $counted ? 0 : null, $counted ? false : null);
         }
-        $whole = $this->whole($caller, $source, $words);
-        if ($whole instanceof Refusal) {
-            return $whole;
+        $read = $this->whole($caller, $source, $words);
+        if ($read instanceof Refusal) {
+            return $read;
         }
+        [$whole, $beyond] = $read;
         $rest = array_values(array_filter($whole, static fn (array $one): bool => $one[1] >= $offset));
         $lines = array_slice($rest, 0, $limit);
         $next = count($rest) > $limit ? $this->cursors->seal($group, $words, $lines[$limit - 1][1] + 1) : null;
 
-        return new SearchResultPage(array_map(static fn (array $one): SearchResult => $one[0], $lines), $next);
+        return new SearchResultPage(array_map(static fn (array $one): SearchResult => $one[0], $lines), $next, $counted ? count($whole) : null, $counted ? $beyond : null);
     }
 
     /**
@@ -174,16 +177,20 @@ final readonly class SearchAnswers
      * @param  Caller  $caller  Who searches.
      * @param  SearchSource  $source  The group's source.
      * @param  string  $words  The words typed.
-     * @return list<array{SearchResult, int}>|Refusal A refusal with code `unavailable` when an ask cannot be answered.
+     * @return array{0: list<array{SearchResult, int}>, 1: bool}|Refusal The lines, and whether the engine holds
+     *                                                                   more beyond the deepest place; a refusal
+     *                                                                   with code `unavailable` when an ask
+     *                                                                   cannot be answered.
      */
     private function whole(Caller $caller, SearchSource $source, string $words): array|Refusal
     {
         $hits = [];
+        $beyond = false;
         $mostAsks = intdiv(self::DEEPEST + SearchAsk::MOST_LIMIT - 1, SearchAsk::MOST_LIMIT);
         for ($offset = 0, $asks = 0; $offset < self::DEEPEST && $asks < $mostAsks; $asks++) {
             $ask = $source->ask($caller, $words, min(SearchAsk::MOST_LIMIT, self::DEEPEST - $offset), $offset);
             if ($ask === null) {
-                return [];
+                return [[], false];
             }
             $found = $this->engine->find([$ask]);
             $one = $found instanceof Refusal ? $found : $found[0];
@@ -197,9 +204,10 @@ final readonly class SearchAnswers
                 break;
             }
             $offset += count($one->hits);
+            $beyond = $offset >= self::DEEPEST;
         }
         if ($hits === []) {
-            return [];
+            return [[], false];
         }
         $places = array_flip(array_map(strval(...), array_keys($hits)));
         $checked = [];
@@ -212,7 +220,7 @@ final readonly class SearchAnswers
         $checked = array_values($checked);
         usort($checked, static fn (array $one, array $other): int => $one[1] <=> $other[1]);
 
-        return $checked;
+        return [$checked, $beyond];
     }
 
     /**
@@ -275,12 +283,12 @@ final readonly class SearchAnswers
         }
         $lines = array_values($given);
         if (count($lines) <= $limit) {
-            return new SearchResultPage(array_map(static fn (array $one): SearchResult => $one[0], $lines), null);
+            return new SearchResultPage(array_map(static fn (array $one): SearchResult => $one[0], $lines), null, null, null);
         }
         $lines = array_slice($lines, 0, $limit);
         $next = $lines[$limit - 1][1] + 1;
 
-        return new SearchResultPage(array_map(static fn (array $one): SearchResult => $one[0], $lines), $next < self::DEEPEST ? $this->cursors->seal($source->group(), $words, $next) : null);
+        return new SearchResultPage(array_map(static fn (array $one): SearchResult => $one[0], $lines), $next < self::DEEPEST ? $this->cursors->seal($source->group(), $words, $next) : null, null, null);
     }
 
     /**

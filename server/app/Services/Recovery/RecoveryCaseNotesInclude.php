@@ -61,12 +61,12 @@ final readonly class RecoveryCaseNotesInclude implements RecordInclude
         $keys = $this->notes->keysOf($notes->items);
         $nameShown = $this->names->shownTo($caller, array_values($writers));
 
-        return new Page(array_map(static function (Note $note) use ($payerId, $writers, $keys, $nameShown): RecoveryCaseNote {
+        return $notes->withItems(array_map(static function (Note $note) use ($payerId, $writers, $keys, $nameShown): RecoveryCaseNote {
             $writer = $note->written_by_person_id === null ? null : ($writers[$note->written_by_person_id] ?? null);
             $key = $note->written_by_integration_key_id === null ? null : ($keys[$note->written_by_integration_key_id] ?? null);
 
             return RecoveryCaseNote::of($note, $payerId, $writer !== null && $nameShown($writer) ? $writer : null, $key);
-        }, $notes->items), $notes->nextCursor);
+        }, $notes->items));
     }
 
     /**

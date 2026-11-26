@@ -160,6 +160,8 @@ final readonly class QueueItems
         $reader = $queue->declaration->reader();
         if ($reader instanceof PagedQueueReader && $given === null && $taken === null) {
             $facts = $reader->after($after, $page->limit + 1);
+            // The reader pages itself, so the whole is its count of the queue.
+            $whole = $page->returnTotalSize ? $reader->count() : null;
         } else {
             // The whole queue as this caller is given it under the filter, in order, then the cursor, then the page.
             $facts = $this->facts($queue);
@@ -170,6 +172,7 @@ final readonly class QueueItems
                 $counting = $this->countingTakes($queue, $facts, $this->takesOf($queue, self::references($facts)));
                 $facts = array_values(array_filter($facts, static fn (QueueFact $fact): bool => isset($counting[self::itemKey($fact)]) === $taken));
             }
+            $whole = count($facts);
             if ($after !== null) {
                 $facts = array_values(array_filter($facts, static fn (QueueFact $fact): bool => self::position($fact) > $after));
             }
@@ -181,7 +184,7 @@ final readonly class QueueItems
             $next = $this->pager->seal(new Cursor(['since' => $since, 'id' => $id]));
         }
 
-        return new Page($this->states($queue, $shown), $next);
+        return Page::counted($this->states($queue, $shown), $next, $page, $whole);
     }
 
     /**

@@ -49,8 +49,8 @@ final class SearchNeighborsTest extends SearchTestCase
             'previous' => ['id' => $ids[1], 'name' => 'Lathe night'],
             'next' => ['id' => $ids[3], 'name' => 'Lathe night'],
             'place' => null,
-            'total' => null,
-            'totalIsMore' => false,
+            'totalSize' => null,
+            'totalSizeIsMore' => false,
             'inList' => true,
         ], ApiTestCase::withoutTags($read->json()));
         $this->assertSame($ids[1], $this->neighbors($ids[2], 'lathe', 40, $member)->assertStatus(200)->json('previous.id'), 'A result among the lines stands where it is, whatever place its link carried.');
@@ -129,7 +129,7 @@ final class SearchNeighborsTest extends SearchTestCase
         $this->neighbors($person->public_id, 'quill', 1, $member, SearchGroup::People)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->neighbors($person->public_id, 'quill', 1, $events, SearchGroup::People)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame($ids[1], $this->neighbors($ids[0], 'quill', 1, $events)->assertStatus(200)->json('next.id'));
-        $this->assertSame(['previous' => null, 'next' => null, 'place' => null, 'total' => null, 'totalIsMore' => false, 'inList' => true], ApiTestCase::withoutTags($this->neighbors($person->public_id, 'quill', 1, $whole, SearchGroup::People)->assertStatus(200)->json()), 'A token of everything reads as its person.');
+        $this->assertSame(['previous' => null, 'next' => null, 'place' => null, 'totalSize' => null, 'totalSizeIsMore' => false, 'inList' => true], ApiTestCase::withoutTags($this->neighbors($person->public_id, 'quill', 1, $whole, SearchGroup::People)->assertStatus(200)->json()), 'A token of everything reads as its person.');
     }
 
     public function test_the_input_is_held_to_its_declaration(): void

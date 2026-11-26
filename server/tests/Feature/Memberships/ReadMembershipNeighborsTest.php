@@ -38,7 +38,7 @@ final class ReadMembershipNeighborsTest extends MembershipsTestCase
 
                 $this->assertSame($listed[$place - 1] ?? null, $placed->json('previous.id'), "{$sort}: before the membership at {$place}.");
                 $this->assertSame($listed[$place + 1] ?? null, $placed->json('next.id'), "{$sort}: after the membership at {$place}.");
-                $this->assertSame([$place + 1, 4, true], [$placed->json('place'), $placed->json('total'), $placed->json('inList')], $sort);
+                $this->assertSame([$place + 1, 4, true], [$placed->json('place'), $placed->json('totalSize'), $placed->json('inList')], $sort);
             }
         }
         $newest = $this->callOperation('GET', "/api/v1/memberships/{$made[2]->public_id}/neighbors?{$filter}", headers: $as);
@@ -58,7 +58,7 @@ final class ReadMembershipNeighborsTest extends MembershipsTestCase
         $outside = $this->callOperation('GET', "/api/v1/memberships/{$between->public_id}/neighbors?{$query}", headers: $as)->assertStatus(200);
 
         $this->assertSame([null, $first->public_id, true], [$placed->json('previous'), $placed->json('next.id'), $placed->json('inList')], 'The newest first, and the good one between passed over.');
-        $this->assertSame([1, 2], [$placed->json('place'), $placed->json('total')]);
+        $this->assertSame([1, 2], [$placed->json('place'), $placed->json('totalSize')]);
         $this->assertSame([$last->public_id, $first->public_id, false], [$outside->json('previous.id'), $outside->json('next.id'), $outside->json('inList')]);
     }
 
@@ -76,7 +76,7 @@ final class ReadMembershipNeighborsTest extends MembershipsTestCase
 
         $this->assertNull($shown->previous);
         $this->assertSame($first->public_id, $shown->next?->membership->public_id, 'The one whose holder may not be named is passed over.');
-        $this->assertSame([1, 2], [$shown->place, $shown->total]);
+        $this->assertSame([1, 2], [$shown->place, $shown->totalSize]);
         $this->assertSame($hidden->public_id, $every->next?->membership->public_id, 'Where every holder may be named, it is beside it.');
     }
 

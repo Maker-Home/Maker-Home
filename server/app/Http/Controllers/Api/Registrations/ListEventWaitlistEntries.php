@@ -43,6 +43,6 @@ final readonly class ListEventWaitlistEntries
             return $page;
         }
 
-        return new WaitlistEntryList($this->answers->of($page->items, true, true), $page->nextCursor);
+        return new WaitlistEntryList($this->answers->of($page->items, true, true), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

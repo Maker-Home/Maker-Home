@@ -44,6 +44,6 @@ final readonly class ListPersonItemWaitlistEntries
             return $page;
         }
 
-        return new ItemWaitlistEntryList($this->answers->of($page->items, Caller::of($request)), $page->nextCursor);
+        return new ItemWaitlistEntryList($this->answers->of($page->items, Caller::of($request)), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

@@ -224,6 +224,9 @@ final class ListAccessRecordsTest extends AreasTestCase
             $this->assertNotSame([], $expected, "The steward's area has checks under '{$query}'.");
             $this->assertEqualsCanonicalizing($expected, array_keys($this->walked($query, $steward['headers'])), "Under '{$query}' the steward is given their area's checks and its tools', every page full, and no other.");
         }
+        foreach (['', 'allowed=false'] as $query) {
+            $this->assertCount(count(array_keys($this->walked($query, $steward['headers']))), $this->walkedWithTotal('/api/v1/accessRecords?'.$query, $steward['headers'], 2), "The steward is told how many checks of theirs there are under '{$query}', and none of another area.");
+        }
     }
 
     public function test_a_check_at_a_tool_moved_to_another_area_is_given_to_the_new_area_s_steward_and_no_longer_to_the_old_area_s(): void

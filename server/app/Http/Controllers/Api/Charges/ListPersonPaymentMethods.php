@@ -52,6 +52,6 @@ final readonly class ListPersonPaymentMethods
             return $page;
         }
 
-        return new Page(array_map(static fn (SavedMethodView $view): PaymentsSavedMethod => PaymentsSavedMethod::of($view), $page->items), $page->nextCursor);
+        return $page->withItems(array_map(static fn (SavedMethodView $view): PaymentsSavedMethod => PaymentsSavedMethod::of($view), $page->items));
     }
 }

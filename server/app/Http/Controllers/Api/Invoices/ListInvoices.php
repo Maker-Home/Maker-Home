@@ -73,7 +73,7 @@ final readonly class ListInvoices
         if ($personId !== null) {
             $payer = $this->people->find($personId);
             if ($payer === null) {
-                return new Page([], null);
+                return Page::empty($request->page());
             }
         }
         $page = $this->reader->invoices(new InvoiceFilter($payer, $request->type(), $request->state(), $request->raisedFrom($this->ranges), $request->raisedBefore($this->ranges), $request->overdue()), $request->page());
@@ -81,6 +81,6 @@ final readonly class ListInvoices
             return $page;
         }
 
-        return new Page(array_map(fn (Invoice $invoice): LedgerInvoice => LedgerInvoice::of($this->reader->view($invoice)), $page->items), $page->nextCursor);
+        return $page->withItems(array_map(fn (Invoice $invoice): LedgerInvoice => LedgerInvoice::of($this->reader->view($invoice)), $page->items));
     }
 }

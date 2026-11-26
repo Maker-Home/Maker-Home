@@ -39,6 +39,6 @@ final readonly class ListDirectorySyncs
             return $page;
         }
 
-        return new Page($this->answers->many($page->items), $page->nextCursor);
+        return $page->withItems($this->answers->many($page->items));
     }
 }

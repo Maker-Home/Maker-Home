@@ -20,6 +20,7 @@ use App\Services\Lists\DayRanges;
 use App\Services\RateLimits\AfterTransactions;
 use App\Services\Tools\Tools;
 use App\Support\Api\Caller;
+use App\Support\Api\Page;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
@@ -95,7 +96,9 @@ final readonly class ListAccessRecords
             || ($request->toolId() !== null && $tool === null)
             || ($request->areaId() !== null && $area === null)
             || ($request->hardwareId() !== null && $piece === null)) {
-            return new AccessRecordList([], null);
+            $none = Page::empty($request->page());
+
+            return new AccessRecordList([], null, $none->totalSize, $none->totalSizeIsMore);
         }
         $page = $this->records->page($request->page(), new AccessRecordFilters(
             $this->records->reach($caller, Permission::AccessAccessRecordView),
@@ -114,7 +117,7 @@ final readonly class ListAccessRecords
             return $page;
         }
 
-        return new AccessRecordList($this->records->answers($page->items, $caller, $person), $page->nextCursor);
+        return new AccessRecordList($this->records->answers($page->items, $caller, $person), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 
     /**

@@ -38,10 +38,11 @@ final readonly class ApiClient
      * @param  bool|null  $hasComingRegistration  Only people who have, or have not, a coming registration: one not canceled, for an event not canceled that has a meeting not yet ended. It asks events.eventRegistration.view for every person, or it is refused with permissionMissing naming it.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPeople(?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $registeredForCourseId = null, ?string $completedCourseId = null, ?string $notCompletedCourseId = null, ?bool $hasComingRegistration = null, ?string $cursor = null, ?int $limit = null): PersonList|Refusal
+    public function listPeople(?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $registeredForCourseId = null, ?string $completedCourseId = null, ?string $notCompletedCourseId = null, ?bool $hasComingRegistration = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PersonList|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -85,6 +86,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/people', $query, null, []);
         if (! $response->successful()) {
@@ -528,10 +532,11 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPossibleDuplicates(string $personId, ?string $cursor = null, ?int $limit = null): PersonSummaryList|Refusal
+    public function listPossibleDuplicates(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PersonSummaryList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -539,6 +544,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/possibleDuplicates', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -718,10 +726,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listProfileFields(?string $cursor = null, ?int $limit = null): ProfileFieldList|Refusal
+    public function listProfileFields(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ProfileFieldList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -729,6 +738,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/profileFields', $query, null, []);
         if (! $response->successful()) {
@@ -813,10 +825,11 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listIdentityChecks(string $personId, ?string $cursor = null, ?int $limit = null): IdentityCheckList|Refusal
+    public function listIdentityChecks(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): IdentityCheckList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -824,6 +837,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/identityChecks', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -996,10 +1012,11 @@ final readonly class ApiClient
      * @param  MembershipSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listMemberships(?string $planId = null, ?Standing $standing = null, ?string $householdId = null, ?MembershipSort $sort = null, ?string $cursor = null, ?int $limit = null): MembershipList|Refusal
+    public function listMemberships(?string $planId = null, ?Standing $standing = null, ?string $householdId = null, ?MembershipSort $sort = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): MembershipList|Refusal
     {
         $query = [];
         if ($planId !== null) {
@@ -1019,6 +1036,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/memberships', $query, null, []);
         if (! $response->successful()) {
@@ -1122,10 +1142,11 @@ final readonly class ApiClient
      * @param  string  $membershipId  The membership's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listFreeMonthGrants(string $membershipId, ?string $cursor = null, ?int $limit = null): FreeMonthGrantList|Refusal
+    public function listFreeMonthGrants(string $membershipId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): FreeMonthGrantList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -1133,6 +1154,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/memberships/{membershipId}/freeMonthGrants', ['{membershipId}' => rawurlencode((string) $membershipId)]), $query, null, []);
         if (! $response->successful()) {
@@ -1367,10 +1391,11 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonMemberships(string $personId, ?string $cursor = null, ?int $limit = null): MembershipList|Refusal
+    public function listPersonMemberships(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): MembershipList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -1378,6 +1403,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/memberships', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -1394,10 +1422,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPlans(?string $cursor = null, ?int $limit = null): PlanList|Refusal
+    public function listPlans(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PlanList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -1405,6 +1434,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/plans', $query, null, []);
         if (! $response->successful()) {
@@ -1581,10 +1613,11 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonAgreements(string $personId, ?string $cursor = null, ?int $limit = null): PersonAgreementList|Refusal
+    public function listPersonAgreements(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PersonAgreementList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -1592,6 +1625,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/agreements', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -1634,10 +1670,11 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonSignatureRequests(string $personId, ?string $cursor = null, ?int $limit = null): SignatureRequestList|Refusal
+    public function listPersonSignatureRequests(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): SignatureRequestList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -1645,6 +1682,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/signatureRequests', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -1775,10 +1815,11 @@ final readonly class ApiClient
      * @param  bool|null  $donation  `true` for only the donations, `false` for only the items that are no donation. Left out for both.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listItems(?bool $donation = null, ?string $cursor = null, ?int $limit = null): ItemList|Refusal
+    public function listItems(?bool $donation = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ItemList|Refusal
     {
         $query = [];
         if ($donation !== null) {
@@ -1789,6 +1830,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/items', $query, null, []);
         if (! $response->successful()) {
@@ -1931,10 +1975,11 @@ final readonly class ApiClient
      * @param  string  $itemId  The item's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listItemUnits(string $itemId, ?string $cursor = null, ?int $limit = null): ItemUnitList|Refusal
+    public function listItemUnits(string $itemId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ItemUnitList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -1942,6 +1987,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/items/{itemId}/units', ['{itemId}' => rawurlencode((string) $itemId)]), $query, null, []);
         if (! $response->successful()) {
@@ -1979,10 +2027,11 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonRecurringItems(string $personId, ?string $cursor = null, ?int $limit = null): RecurringItemList|Refusal
+    public function listPersonRecurringItems(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): RecurringItemList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -1990,6 +2039,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/recurringItems', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -2055,10 +2107,11 @@ final readonly class ApiClient
      * @param  MembershipBiller|null  $billedBy  Only holdings this system bills (`here`), or only those the store they came from still bills (`importSource`).
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listRecurringItems(?string $search = null, ?string $itemId = null, ?RecurringItemState $state = null, ?string $expiringBefore = null, ?bool $included = null, ?MembershipBiller $billedBy = null, ?string $cursor = null, ?int $limit = null): RecurringItemList|Refusal
+    public function listRecurringItems(?string $search = null, ?string $itemId = null, ?RecurringItemState $state = null, ?string $expiringBefore = null, ?bool $included = null, ?MembershipBiller $billedBy = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): RecurringItemList|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -2084,6 +2137,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/recurringItems', $query, null, []);
         if (! $response->successful()) {
@@ -2250,10 +2306,11 @@ final readonly class ApiClient
      * @param  ItemWaitlistEntryState|null  $state  Only entries in this state.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listItemWaitlistEntries(string $itemId, ?ItemWaitlistEntryState $state = null, ?string $cursor = null, ?int $limit = null): ItemWaitlistEntryList|Refusal
+    public function listItemWaitlistEntries(string $itemId, ?ItemWaitlistEntryState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ItemWaitlistEntryList|Refusal
     {
         $query = [];
         if ($state !== null) {
@@ -2264,6 +2321,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/items/{itemId}/waitlistEntries', ['{itemId}' => rawurlencode((string) $itemId)]), $query, null, []);
         if (! $response->successful()) {
@@ -2281,10 +2341,11 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonItemWaitlistEntries(string $personId, ?string $cursor = null, ?int $limit = null): ItemWaitlistEntryList|Refusal
+    public function listPersonItemWaitlistEntries(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ItemWaitlistEntryList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -2292,6 +2353,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/itemWaitlistEntries', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -2354,10 +2418,11 @@ final readonly class ApiClient
      * @param  string|null  $status  Only referrals that stand one of these ways now, by their values with a comma between, as `pending,rewarded`. Left out for every referral. A page kept to some may hold fewer than asked, and its cursor reads on.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonReferrals(string $personId, ?string $status = null, ?string $cursor = null, ?int $limit = null): ReferralList|Refusal
+    public function listPersonReferrals(string $personId, ?string $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ReferralList|Refusal
     {
         $query = [];
         if ($status !== null) {
@@ -2368,6 +2433,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/referrals', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -2387,10 +2455,11 @@ final readonly class ApiClient
      * @param  string|null  $status  Only referrals that stand one of these ways now, by their values with a comma between, as `pending,rewarded`. Left out for every referral. A page kept to some may hold fewer than asked, and its cursor reads on.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listReferrals(?string $referrerId = null, ?string $referredId = null, ?string $status = null, ?string $cursor = null, ?int $limit = null): ReferralList|Refusal
+    public function listReferrals(?string $referrerId = null, ?string $referredId = null, ?string $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ReferralList|Refusal
     {
         $query = [];
         if ($referrerId !== null) {
@@ -2407,6 +2476,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/referrals', $query, null, []);
         if (! $response->successful()) {
@@ -2444,10 +2516,11 @@ final readonly class ApiClient
      * @param  string|null  $types  Only lines of these types, by their values with a comma between, as `scan,payment`. Left out for every type offered. A type the caller is not offered gives no line.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  How many lines at most, from 1 to 50.
+     * @param  bool|null  $returnTotalSize  `true` for how many lines every page gives together, as `totalSize` and `totalSizeIsMore`; left out, nothing is counted.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonActivity(string $personId, ?string $types = null, ?string $cursor = null, ?int $limit = null): PersonActivity|Refusal
+    public function listPersonActivity(string $personId, ?string $types = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PersonActivity|Refusal
     {
         $query = [];
         if ($types !== null) {
@@ -2458,6 +2531,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/activity', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -3154,10 +3230,11 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonalTokenScopes(string $personId, ?string $cursor = null, ?int $limit = null): PersonalTokenScopeList|Refusal
+    public function listPersonalTokenScopes(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PersonalTokenScopeList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -3165,6 +3242,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/personalTokenScopes', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -3182,10 +3262,11 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonalTokens(string $personId, ?string $cursor = null, ?int $limit = null): PersonalTokenList|Refusal
+    public function listPersonalTokens(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PersonalTokenList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -3193,6 +3274,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/personalTokens', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -3269,10 +3353,11 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listSignInSessions(string $personId, ?string $cursor = null, ?int $limit = null): SignInSessionList|Refusal
+    public function listSignInSessions(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): SignInSessionList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -3280,6 +3365,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/signInSessions', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -3336,10 +3424,11 @@ final readonly class ApiClient
      * @param  string|null  $personId  Only the personal tokens of this person. It is never refused: the tokens of a person whose sign-in the caller is not shown are left out before the list is paged, so such a person answers an empty page, as an id that names nobody does, whether or not the caller may see people.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listAllPersonalTokens(?string $personId = null, ?string $cursor = null, ?int $limit = null): PersonalTokenList|Refusal
+    public function listAllPersonalTokens(?string $personId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PersonalTokenList|Refusal
     {
         $query = [];
         if ($personId !== null) {
@@ -3350,6 +3439,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/personalTokens', $query, null, []);
         if (! $response->successful()) {
@@ -3426,10 +3518,11 @@ final readonly class ApiClient
      * @param  bool|null  $overdue  True for only invoices with something owed past their due day; false for only those without.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listInvoices(?string $personId = null, ?LedgerInvoiceType $type = null, ?LedgerInvoiceState $state = null, ?\DateTimeImmutable $raisedFrom = null, ?\DateTimeImmutable $raisedBefore = null, ?string $raisedPreset = null, ?bool $overdue = null, ?string $cursor = null, ?int $limit = null): LedgerInvoiceList|Refusal
+    public function listInvoices(?string $personId = null, ?LedgerInvoiceType $type = null, ?LedgerInvoiceState $state = null, ?\DateTimeImmutable $raisedFrom = null, ?\DateTimeImmutable $raisedBefore = null, ?string $raisedPreset = null, ?bool $overdue = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): LedgerInvoiceList|Refusal
     {
         $query = [];
         if ($personId !== null) {
@@ -3458,6 +3551,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/invoices', $query, null, []);
         if (! $response->successful()) {
@@ -3564,10 +3660,11 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonInvoices(string $personId, ?string $cursor = null, ?int $limit = null): LedgerInvoiceList|Refusal
+    public function listPersonInvoices(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): LedgerInvoiceList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -3575,6 +3672,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/invoices', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -3638,10 +3738,11 @@ final readonly class ApiClient
      * @param  string|null  $personId  Only payments this person made.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPayments(?string $personId = null, ?string $cursor = null, ?int $limit = null): LedgerPaymentList|Refusal
+    public function listPayments(?string $personId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): LedgerPaymentList|Refusal
     {
         $query = [];
         if ($personId !== null) {
@@ -3652,6 +3753,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/payments', $query, null, []);
         if (! $response->successful()) {
@@ -3738,10 +3842,11 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonPayments(string $personId, ?string $cursor = null, ?int $limit = null): LedgerPaymentList|Refusal
+    public function listPersonPayments(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): LedgerPaymentList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -3749,6 +3854,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/payments', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -3809,10 +3917,11 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonCreditPayoutOrders(string $personId, ?string $cursor = null, ?int $limit = null): LedgerPayoutOrderList|Refusal
+    public function listPersonCreditPayoutOrders(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): LedgerPayoutOrderList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -3820,6 +3929,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/creditPayoutOrders', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -3902,10 +4014,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listDiscountCodes(?string $cursor = null, ?int $limit = null): DiscountCodeList|Refusal
+    public function listDiscountCodes(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): DiscountCodeList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -3913,6 +4026,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/discountCodes', $query, null, []);
         if (! $response->successful()) {
@@ -3992,10 +4108,11 @@ final readonly class ApiClient
      * @param  string|null  $orderReference  Only the claims of the order with this reference, of any type, as each claim gives it in orderReference; left out, every claim of the code.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listDiscountCodeClaims(string $discountCodeId, ?string $orderReference = null, ?string $cursor = null, ?int $limit = null): DiscountCodeClaimList|Refusal
+    public function listDiscountCodeClaims(string $discountCodeId, ?string $orderReference = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): DiscountCodeClaimList|Refusal
     {
         $query = [];
         if ($orderReference !== null) {
@@ -4006,6 +4123,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/discountCodes/{discountCodeId}/claims', ['{discountCodeId}' => rawurlencode((string) $discountCodeId)]), $query, null, []);
         if (! $response->successful()) {
@@ -4173,10 +4293,11 @@ final readonly class ApiClient
      * @param  bool|null  $stuck  Only charges stuck at their payment company, sent or pending past the setting's age since they were first sent, with `true`; only those not stuck with `false`. Left out for both.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listCharges(?string $state = null, ?bool $stuck = null, ?string $cursor = null, ?int $limit = null): PaymentsChargeList|Refusal
+    public function listCharges(?string $state = null, ?bool $stuck = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PaymentsChargeList|Refusal
     {
         $query = [];
         if ($state !== null) {
@@ -4190,6 +4311,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/charges', $query, null, []);
         if (! $response->successful()) {
@@ -4276,10 +4400,11 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonPaymentMethods(string $personId, ?string $cursor = null, ?int $limit = null): PaymentsSavedMethodList|Refusal
+    public function listPersonPaymentMethods(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PaymentsSavedMethodList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -4287,6 +4412,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/paymentMethods', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -4743,10 +4871,11 @@ final readonly class ApiClient
      * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listBillingRuns(?string $from = null, ?string $until = null, ?string $datePreset = null, ?string $cursor = null, ?int $limit = null): BillingRunEntryList|Refusal
+    public function listBillingRuns(?string $from = null, ?string $until = null, ?string $datePreset = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): BillingRunEntryList|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -4763,6 +4892,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/billingRuns', $query, null, []);
         if (! $response->successful()) {
@@ -4963,11 +5095,12 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @param  string|null  $standing  Only cases that stand in one of these ways now, by their values with a comma between, as `withAdmins,waitingOnMember`. Left out for every case.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonRecoveryCases(string $personId, ?string $cursor = null, ?int $limit = null, ?string $standing = null): RecoveryCaseDetailList|Refusal
+    public function listPersonRecoveryCases(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null, ?string $standing = null): RecoveryCaseDetailList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -4975,6 +5108,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         if ($standing !== null) {
             $query['standing'] = $standing;
@@ -5001,10 +5137,11 @@ final readonly class ApiClient
      * @param  bool|null  $held  Only cases an admin's hold is in force on today, or, with false, on which none is.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listRecoveryCases(?string $standing = null, ?string $type = null, ?string $from = null, ?string $until = null, ?string $datePreset = null, ?bool $contacted = null, ?bool $held = null, ?string $cursor = null, ?int $limit = null): RecoveryCaseDetailList|Refusal
+    public function listRecoveryCases(?string $standing = null, ?string $type = null, ?string $from = null, ?string $until = null, ?string $datePreset = null, ?bool $contacted = null, ?bool $held = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): RecoveryCaseDetailList|Refusal
     {
         $query = [];
         if ($standing !== null) {
@@ -5033,6 +5170,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/recoveryCases', $query, null, []);
         if (! $response->successful()) {
@@ -5120,10 +5260,11 @@ final readonly class ApiClient
      * @param  string  $recoveryCaseId  The recovery case's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listRecoveryCaseMessages(string $recoveryCaseId, ?string $cursor = null, ?int $limit = null): MessageRecordList|Refusal
+    public function listRecoveryCaseMessages(string $recoveryCaseId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): MessageRecordList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -5131,6 +5272,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/recoveryCases/{recoveryCaseId}/messages', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), $query, null, []);
         if (! $response->successful()) {
@@ -5148,10 +5292,11 @@ final readonly class ApiClient
      * @param  string  $recoveryCaseId  The recovery case's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listRecoveryCaseNotes(string $recoveryCaseId, ?string $cursor = null, ?int $limit = null): RecoveryCaseNoteList|Refusal
+    public function listRecoveryCaseNotes(string $recoveryCaseId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): RecoveryCaseNoteList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -5159,6 +5304,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/recoveryCases/{recoveryCaseId}/notes', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), $query, null, []);
         if (! $response->successful()) {
@@ -5292,10 +5440,11 @@ final readonly class ApiClient
      * @param  bool|null  $stuck  Only refunds stuck at their payment company, sent or pending past the setting's age since they were first sent, with `true`; only those not stuck with `false`. Left out for both.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listRefundOrders(?string $state = null, ?bool $stuck = null, ?string $cursor = null, ?int $limit = null): PaymentReportsRefundOrderList|Refusal
+    public function listRefundOrders(?string $state = null, ?bool $stuck = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PaymentReportsRefundOrderList|Refusal
     {
         $query = [];
         if ($state !== null) {
@@ -5309,6 +5458,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/refundOrders', $query, null, []);
         if (! $response->successful()) {
@@ -5394,10 +5546,11 @@ final readonly class ApiClient
      * @param  bool|null  $open  Whether to list only the disputes opened and not decided. Left out, every dispute is listed.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listDisputes(?bool $open = null, ?string $cursor = null, ?int $limit = null): PaymentReportsDisputeList|Refusal
+    public function listDisputes(?bool $open = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PaymentReportsDisputeList|Refusal
     {
         $query = [];
         if ($open !== null) {
@@ -5408,6 +5561,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/disputes', $query, null, []);
         if (! $response->successful()) {
@@ -5533,10 +5689,11 @@ final readonly class ApiClient
      * @param  bool|null  $paymentLate  Only the subscriptions whose payment is late past the setting's days with no word from the payment company, or, with false, those whose payment is not.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listLegacySubscriptions(?string $personId = null, ?LegacySubscriptionStatus $status = null, ?LegacySubscriptionLinkedBy $linkedBy = null, ?bool $paymentLate = null, ?string $cursor = null, ?int $limit = null): LegacySubscriptionList|Refusal
+    public function listLegacySubscriptions(?string $personId = null, ?LegacySubscriptionStatus $status = null, ?LegacySubscriptionLinkedBy $linkedBy = null, ?bool $paymentLate = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): LegacySubscriptionList|Refusal
     {
         $query = [];
         if ($personId !== null) {
@@ -5556,6 +5713,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/legacySubscriptions', $query, null, []);
         if (! $response->successful()) {
@@ -5662,10 +5822,11 @@ final readonly class ApiClient
      * @param  string  $legacySubscriptionId  The legacy subscription's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listLegacySubscriptionReports(string $legacySubscriptionId, ?string $cursor = null, ?int $limit = null): LegacySubscriptionReportList|Refusal
+    public function listLegacySubscriptionReports(string $legacySubscriptionId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): LegacySubscriptionReportList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -5673,6 +5834,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/legacySubscriptions/{legacySubscriptionId}/reports', ['{legacySubscriptionId}' => rawurlencode((string) $legacySubscriptionId)]), $query, null, []);
         if (! $response->successful()) {
@@ -5693,10 +5857,11 @@ final readonly class ApiClient
      * @param  BillerSwitchSort|null  $sort  The order: by the last day paid for (`paidThrough`), one with none last. Left out, by the member's name.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listBillerSwitches(?MembershipBiller $billedBy = null, ?bool $ready = null, ?SourceRenewal $sourceRenewal = null, ?BillerSwitchSort $sort = null, ?string $cursor = null, ?int $limit = null): BillerSwitchList|Refusal
+    public function listBillerSwitches(?MembershipBiller $billedBy = null, ?bool $ready = null, ?SourceRenewal $sourceRenewal = null, ?BillerSwitchSort $sort = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): BillerSwitchList|Refusal
     {
         $query = [];
         if ($billedBy !== null) {
@@ -5716,6 +5881,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/billerSwitches', $query, null, []);
         if (! $response->successful()) {
@@ -5811,10 +5979,11 @@ final readonly class ApiClient
      * @param  string|null  $personId  Only the rows of this payer.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listShadowCharges(?string $from = null, ?string $until = null, ?string $datePreset = null, ?string $differences = null, ?string $personId = null, ?string $cursor = null, ?int $limit = null): ShadowChargeList|Refusal
+    public function listShadowCharges(?string $from = null, ?string $until = null, ?string $datePreset = null, ?string $differences = null, ?string $personId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ShadowChargeList|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -5837,6 +6006,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/shadowCharges', $query, null, []);
         if (! $response->successful()) {
@@ -5948,10 +6120,11 @@ final readonly class ApiClient
      * @param  InstructorEarningStatus|null  $status  Only the lines waiting for approval, only those approved and not paid yet, or only those paid.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listInstructorEarnings(?string $personId = null, ?string $eventId = null, ?InstructorEarningStatus $status = null, ?string $cursor = null, ?int $limit = null): InstructorEarningList|Refusal
+    public function listInstructorEarnings(?string $personId = null, ?string $eventId = null, ?InstructorEarningStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): InstructorEarningList|Refusal
     {
         $query = [];
         if ($personId !== null) {
@@ -5968,6 +6141,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/instructorEarnings', $query, null, []);
         if (! $response->successful()) {
@@ -6034,10 +6210,11 @@ final readonly class ApiClient
      * @param  string|null  $paidUntil  Only the payments made on this day or earlier, in the organization's time zone.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listInstructorPayments(?string $personId = null, ?string $paidFrom = null, ?string $paidUntil = null, ?string $cursor = null, ?int $limit = null): InstructorPaymentList|Refusal
+    public function listInstructorPayments(?string $personId = null, ?string $paidFrom = null, ?string $paidUntil = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): InstructorPaymentList|Refusal
     {
         $query = [];
         if ($personId !== null) {
@@ -6054,6 +6231,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/instructorPayments', $query, null, []);
         if (! $response->successful()) {
@@ -6153,10 +6333,11 @@ final readonly class ApiClient
      * @param  InstructorEarningStatus|null  $status  Only the lines waiting for approval, only those approved and not paid yet, or only those paid.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonInstructorEarnings(string $personId, ?InstructorEarningStatus $status = null, ?string $cursor = null, ?int $limit = null): InstructorEarningList|Refusal
+    public function listPersonInstructorEarnings(string $personId, ?InstructorEarningStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): InstructorEarningList|Refusal
     {
         $query = [];
         if ($status !== null) {
@@ -6167,6 +6348,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/instructorEarnings', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -6208,10 +6392,11 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonInstructorPayments(string $personId, ?string $cursor = null, ?int $limit = null): InstructorPaymentList|Refusal
+    public function listPersonInstructorPayments(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): InstructorPaymentList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -6219,6 +6404,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/instructorPayments', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -6237,10 +6425,11 @@ final readonly class ApiClient
      * @param  int|null  $year  Only the classes whose attendance was submitted in this calendar year, in the organization's time zone; this year when left out.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonTaughtEvents(string $personId, ?int $year = null, ?string $cursor = null, ?int $limit = null): TaughtEventList|Refusal
+    public function listPersonTaughtEvents(string $personId, ?int $year = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): TaughtEventList|Refusal
     {
         $query = [];
         if ($year !== null) {
@@ -6251,6 +6440,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/taughtEvents', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -6267,10 +6459,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEventCategories(?string $cursor = null, ?int $limit = null): EventCategoryHeadingList|Refusal
+    public function listEventCategories(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): EventCategoryHeadingList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -6278,6 +6471,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/eventCategories', $query, null, []);
         if (! $response->successful()) {
@@ -6368,10 +6564,11 @@ final readonly class ApiClient
      * @param  CourseSort|null  $sort  The field to sort on: `name`, or `lastClass`, when its last class started. A leading minus sorts from last to first. A course never offered stands as the oldest. By name where left out.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listCourses(?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?CourseSort $sort = null, ?string $cursor = null, ?int $limit = null): CourseList|Refusal
+    public function listCourses(?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?CourseSort $sort = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): CourseList|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -6400,6 +6597,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/courses', $query, null, []);
         if (! $response->successful()) {
@@ -6503,10 +6703,11 @@ final readonly class ApiClient
      * @param  string  $courseId  The course's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listCourseInstructors(string $courseId, ?string $cursor = null, ?int $limit = null): CourseInstructorList|Refusal
+    public function listCourseInstructors(string $courseId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): CourseInstructorList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -6514,6 +6715,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/courses/{courseId}/instructors', ['{courseId}' => rawurlencode((string) $courseId)]), $query, null, []);
         if (! $response->successful()) {
@@ -6728,10 +6932,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEventAreas(?string $cursor = null, ?int $limit = null): AreaSummaryList|Refusal
+    public function listEventAreas(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): AreaSummaryList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -6739,6 +6944,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/eventAreas', $query, null, []);
         if (! $response->successful()) {
@@ -6772,10 +6980,11 @@ final readonly class ApiClient
      * @param  string|null  $search  Words to find in the event's name, case ignored. An event is listed where every word is found.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEvents(?string $from = null, ?string $until = null, ?string $datePreset = null, ?string $state = null, ?EventAudience $audience = null, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $areaId = null, ?string $instructorId = null, ?string $firstOfRunId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null, ?string $search = null, ?string $cursor = null, ?int $limit = null): CalendarEventList|Refusal
+    public function listEvents(?string $from = null, ?string $until = null, ?string $datePreset = null, ?string $state = null, ?EventAudience $audience = null, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $areaId = null, ?string $instructorId = null, ?string $firstOfRunId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null, ?string $search = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): CalendarEventList|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -6834,6 +7043,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/events', $query, null, []);
         if (! $response->successful()) {
@@ -7278,10 +7490,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEventPublishers(?string $cursor = null, ?int $limit = null): EventPublisherList|Refusal
+    public function listEventPublishers(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): EventPublisherList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -7289,6 +7502,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/eventPublishers', $query, null, []);
         if (! $response->successful()) {
@@ -7354,10 +7570,11 @@ final readonly class ApiClient
      * @param  string  $until  Its last day, where the organization is: not before from, and at most 92 days after it.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listAreaBusyTimes(string $from, string $until, ?string $cursor = null, ?int $limit = null): AreaBusyTimeList|Refusal
+    public function listAreaBusyTimes(string $from, string $until, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): AreaBusyTimeList|Refusal
     {
         $query = [];
         $query['from'] = $from;
@@ -7367,6 +7584,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/areaBusyTimes', $query, null, []);
         if (! $response->successful()) {
@@ -7862,10 +8082,11 @@ final readonly class ApiClient
      * @param  bool|null  $allowed  Only the checks that allowed, or only those that refused. It asks the permission to view people for everyone, since a check of a person whose name the caller may not see is left out.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEventAccessRecords(string $eventId, ?bool $allowed = null, ?string $cursor = null, ?int $limit = null): AccessRecordList|Refusal
+    public function listEventAccessRecords(string $eventId, ?bool $allowed = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): AccessRecordList|Refusal
     {
         $query = [];
         if ($allowed !== null) {
@@ -7876,6 +8097,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/accessRecords', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
         if (! $response->successful()) {
@@ -7958,10 +8182,11 @@ final readonly class ApiClient
      * @param  string|null  $meetingId  Only the check-ins at this meeting of the class.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEventCheckIns(string $eventId, ?string $meetingId = null, ?string $cursor = null, ?int $limit = null): EventCheckInList|Refusal
+    public function listEventCheckIns(string $eventId, ?string $meetingId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): EventCheckInList|Refusal
     {
         $query = [];
         if ($meetingId !== null) {
@@ -7972,6 +8197,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/checkIns', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
         if (! $response->successful()) {
@@ -8015,10 +8243,11 @@ final readonly class ApiClient
      * @param  PurchaseState|null  $state  Only purchases in this state; the open ones, which hold seats now, where left out.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEventPurchases(string $eventId, ?PurchaseState $state = null, ?string $cursor = null, ?int $limit = null): PurchaseList|Refusal
+    public function listEventPurchases(string $eventId, ?PurchaseState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PurchaseList|Refusal
     {
         $query = [];
         if ($state !== null) {
@@ -8029,6 +8258,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/purchases', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
         if (! $response->successful()) {
@@ -8113,10 +8345,11 @@ final readonly class ApiClient
      * @param  string  $eventId  The event's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEventRegistrations(string $eventId, ?string $cursor = null, ?int $limit = null): RegistrantList|Refusal
+    public function listEventRegistrations(string $eventId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): RegistrantList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -8124,6 +8357,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/registrations', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
         if (! $response->successful()) {
@@ -8164,10 +8400,11 @@ final readonly class ApiClient
      * @param  string  $eventId  The event's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEventSignatureRequests(string $eventId, ?string $cursor = null, ?int $limit = null): SignatureRequestList|Refusal
+    public function listEventSignatureRequests(string $eventId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): SignatureRequestList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -8175,6 +8412,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/signatureRequests', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
         if (! $response->successful()) {
@@ -8219,10 +8459,11 @@ final readonly class ApiClient
      * @param  WaitlistEntryState|null  $state  Only places in this state.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEventWaitlistEntries(string $eventId, ?WaitlistEntryState $state = null, ?string $cursor = null, ?int $limit = null): WaitlistEntryList|Refusal
+    public function listEventWaitlistEntries(string $eventId, ?WaitlistEntryState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): WaitlistEntryList|Refusal
     {
         $query = [];
         if ($state !== null) {
@@ -8233,6 +8474,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/waitlistEntries', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
         if (! $response->successful()) {
@@ -8275,10 +8519,11 @@ final readonly class ApiClient
      * @param  string  $eventId  The event's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEventWalkInCodes(string $eventId, ?string $cursor = null, ?int $limit = null): EventWalkInCodeList|Refusal
+    public function listEventWalkInCodes(string $eventId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): EventWalkInCodeList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -8286,6 +8531,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/walkInCodes', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
         if (! $response->successful()) {
@@ -8353,10 +8601,11 @@ final readonly class ApiClient
      * @param  RegistrationSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonEventRegistrations(string $personId, ?Attendance $attendance = null, ?RegistrationSort $sort = null, ?string $cursor = null, ?int $limit = null): RegistrationList|Refusal
+    public function listPersonEventRegistrations(string $personId, ?Attendance $attendance = null, ?RegistrationSort $sort = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): RegistrationList|Refusal
     {
         $query = [];
         if ($attendance !== null) {
@@ -8370,6 +8619,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/eventRegistrations', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -8411,10 +8663,11 @@ final readonly class ApiClient
      * @param  WaitlistEntryState|null  $state  Only places in this state.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonEventWaitlistEntries(string $personId, ?WaitlistEntryState $state = null, ?string $cursor = null, ?int $limit = null): WaitlistEntryList|Refusal
+    public function listPersonEventWaitlistEntries(string $personId, ?WaitlistEntryState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): WaitlistEntryList|Refusal
     {
         $query = [];
         if ($state !== null) {
@@ -8425,6 +8678,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/eventWaitlistEntries', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -8493,10 +8749,11 @@ final readonly class ApiClient
      * @param  bool|null  $suggestion  `true` for only suggestions, `false` for only asks for a course. Left out for both.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listClassRequests(?string $courseId = null, ?ClassRequestStatus $status = null, ?bool $suggestion = null, ?string $cursor = null, ?int $limit = null): ClassRequestList|Refusal
+    public function listClassRequests(?string $courseId = null, ?ClassRequestStatus $status = null, ?bool $suggestion = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ClassRequestList|Refusal
     {
         $query = [];
         if ($courseId !== null) {
@@ -8513,6 +8770,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/classRequests', $query, null, []);
         if (! $response->successful()) {
@@ -8583,10 +8843,11 @@ final readonly class ApiClient
      * @param  bool|null  $suggestion  `true` for only suggestions, `false` for only asks for a course. Left out for both.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonClassRequests(string $personId, ?string $courseId = null, ?ClassRequestStatus $status = null, ?bool $suggestion = null, ?string $cursor = null, ?int $limit = null): ClassRequestList|Refusal
+    public function listPersonClassRequests(string $personId, ?string $courseId = null, ?ClassRequestStatus $status = null, ?bool $suggestion = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ClassRequestList|Refusal
     {
         $query = [];
         if ($courseId !== null) {
@@ -8603,6 +8864,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/classRequests', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -8648,10 +8912,11 @@ final readonly class ApiClient
      * @param  TeachingOfferStatus|null  $status  Only the offers of this status.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonTeachingOffers(string $personId, ?string $courseId = null, ?string $eventId = null, ?TeachingOfferStatus $status = null, ?string $cursor = null, ?int $limit = null): TeachingOfferList|Refusal
+    public function listPersonTeachingOffers(string $personId, ?string $courseId = null, ?string $eventId = null, ?TeachingOfferStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): TeachingOfferList|Refusal
     {
         $query = [];
         if ($courseId !== null) {
@@ -8668,6 +8933,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/teachingOffers', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -8712,10 +8980,11 @@ final readonly class ApiClient
      * @param  TeachingOfferStatus|null  $status  Only the offers of this status.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listTeachingOffers(?string $courseId = null, ?string $eventId = null, ?TeachingOfferStatus $status = null, ?string $cursor = null, ?int $limit = null): TeachingOfferList|Refusal
+    public function listTeachingOffers(?string $courseId = null, ?string $eventId = null, ?TeachingOfferStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): TeachingOfferList|Refusal
     {
         $query = [];
         if ($courseId !== null) {
@@ -8732,6 +9001,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/teachingOffers', $query, null, []);
         if (! $response->successful()) {
@@ -8826,10 +9098,11 @@ final readonly class ApiClient
      * @param  InstructorApplicationStatus|null  $status  Only the applications of this status.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listInstructorApplications(?string $courseId = null, ?InstructorApplicationStatus $status = null, ?string $cursor = null, ?int $limit = null): InstructorApplicationList|Refusal
+    public function listInstructorApplications(?string $courseId = null, ?InstructorApplicationStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): InstructorApplicationList|Refusal
     {
         $query = [];
         if ($courseId !== null) {
@@ -8843,6 +9116,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/instructorApplications', $query, null, []);
         if (! $response->successful()) {
@@ -8937,10 +9213,11 @@ final readonly class ApiClient
      * @param  InstructorApplicationStatus|null  $status  Only the applications of this status.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonInstructorApplications(string $personId, ?string $courseId = null, ?InstructorApplicationStatus $status = null, ?string $cursor = null, ?int $limit = null): InstructorApplicationList|Refusal
+    public function listPersonInstructorApplications(string $personId, ?string $courseId = null, ?InstructorApplicationStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): InstructorApplicationList|Refusal
     {
         $query = [];
         if ($courseId !== null) {
@@ -8954,6 +9231,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/instructorApplications', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -8996,10 +9276,11 @@ final readonly class ApiClient
      * @param  EventChangeRequestState|null  $state  Only the requests in this state.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listChangeRequests(?EventChangeRequestState $state = null, ?string $cursor = null, ?int $limit = null): EventChangeRequestList|Refusal
+    public function listChangeRequests(?EventChangeRequestState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): EventChangeRequestList|Refusal
     {
         $query = [];
         if ($state !== null) {
@@ -9010,6 +9291,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/eventChangeRequests', $query, null, []);
         if (! $response->successful()) {
@@ -9122,10 +9406,11 @@ final readonly class ApiClient
      * @param  string  $eventId  The event's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEventChangeRequests(string $eventId, ?string $cursor = null, ?int $limit = null): EventChangeRequestList|Refusal
+    public function listEventChangeRequests(string $eventId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): EventChangeRequestList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -9133,6 +9418,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/changeRequests', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
         if (! $response->successful()) {
@@ -9291,10 +9579,11 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonNoShows(string $personId, ?string $cursor = null, ?int $limit = null): PersonNoShowList|Refusal
+    public function listPersonNoShows(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PersonNoShowList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -9302,6 +9591,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/noShows', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -9320,10 +9612,11 @@ final readonly class ApiClient
      * @param  string|null  $personId  Only the blocks of this person.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listRegistrationBlocks(?string $status = null, ?string $personId = null, ?string $cursor = null, ?int $limit = null): RegistrationBlockList|Refusal
+    public function listRegistrationBlocks(?string $status = null, ?string $personId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): RegistrationBlockList|Refusal
     {
         $query = [];
         if ($status !== null) {
@@ -9337,6 +9630,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/registrationBlocks', $query, null, []);
         if (! $response->successful()) {
@@ -9448,10 +9744,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listClosures(?string $cursor = null, ?int $limit = null): ClosureList|Refusal
+    public function listClosures(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ClosureList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -9459,6 +9756,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/closures', $query, null, []);
         if (! $response->successful()) {
@@ -9584,10 +9884,11 @@ final readonly class ApiClient
      * @param  string|null  $meetingId  Only the entries at this meeting of the class.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEventTimeEntries(string $eventId, ?string $meetingId = null, ?string $cursor = null, ?int $limit = null): TimeEntryList|Refusal
+    public function listEventTimeEntries(string $eventId, ?string $meetingId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): TimeEntryList|Refusal
     {
         $query = [];
         if ($meetingId !== null) {
@@ -9598,6 +9899,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/timeEntries', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
         if (! $response->successful()) {
@@ -9617,10 +9921,11 @@ final readonly class ApiClient
      * @param  bool|null  $carriesPermissions  `true` for only the holdings of the certifications that carry any permission, `false` for only those of the certifications that carry none. Left out for both. Taken only from a caller who sees the roles of every person.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listCertificationHoldings(?string $certificationId = null, ?CertificationState $state = null, ?bool $carriesPermissions = null, ?string $cursor = null, ?int $limit = null): CertificationHoldingList|Refusal
+    public function listCertificationHoldings(?string $certificationId = null, ?CertificationState $state = null, ?bool $carriesPermissions = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): CertificationHoldingList|Refusal
     {
         $query = [];
         if ($certificationId !== null) {
@@ -9637,6 +9942,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/certificationHoldings', $query, null, []);
         if (! $response->successful()) {
@@ -9673,10 +9981,11 @@ final readonly class ApiClient
      * @param  string  $certificationHoldingId  The certification holding's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listCertificationGrants(string $certificationHoldingId, ?string $cursor = null, ?int $limit = null): CertificationGrantList|Refusal
+    public function listCertificationGrants(string $certificationHoldingId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): CertificationGrantList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -9684,6 +9993,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/certificationHoldings/{certificationHoldingId}/grants', ['{certificationHoldingId}' => rawurlencode((string) $certificationHoldingId)]), $query, null, []);
         if (! $response->successful()) {
@@ -9726,10 +10038,11 @@ final readonly class ApiClient
      * @param  bool|null  $carriesPermissions  `true` for only the certifications that carry any permission, `false` for only those that carry none. Left out for both.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listCertifications(?string $search = null, ?bool $requiredToEnter = null, ?bool $carriesPermissions = null, ?string $cursor = null, ?int $limit = null): CertificationList|Refusal
+    public function listCertifications(?string $search = null, ?bool $requiredToEnter = null, ?bool $carriesPermissions = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): CertificationList|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -9746,6 +10059,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/certifications', $query, null, []);
         if (! $response->successful()) {
@@ -9921,10 +10237,11 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonCertificationHoldings(string $personId, ?string $cursor = null, ?int $limit = null): CertificationHoldingList|Refusal
+    public function listPersonCertificationHoldings(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): CertificationHoldingList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -9932,6 +10249,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/certificationHoldings', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -10003,10 +10323,11 @@ final readonly class ApiClient
      * @param  string|null  $checkedAtPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listAccessRecords(?string $personId = null, ?string $toolId = null, ?string $areaId = null, ?string $hardwareId = null, ?AccessAction $action = null, ?bool $allowed = null, ?ListAccessRecordsReason $reason = null, ?bool $agreementsNotAsked = null, ?\DateTimeImmutable $checkedAtFrom = null, ?\DateTimeImmutable $checkedAtBefore = null, ?string $checkedAtPreset = null, ?string $cursor = null, ?int $limit = null): AccessRecordList|Refusal
+    public function listAccessRecords(?string $personId = null, ?string $toolId = null, ?string $areaId = null, ?string $hardwareId = null, ?AccessAction $action = null, ?bool $allowed = null, ?ListAccessRecordsReason $reason = null, ?bool $agreementsNotAsked = null, ?\DateTimeImmutable $checkedAtFrom = null, ?\DateTimeImmutable $checkedAtBefore = null, ?string $checkedAtPreset = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): AccessRecordList|Refusal
     {
         $query = [];
         if ($personId !== null) {
@@ -10048,6 +10369,9 @@ final readonly class ApiClient
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
         $response = $this->transport->send('GET', '/api/v1/accessRecords', $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -10064,10 +10388,11 @@ final readonly class ApiClient
      * @param  string|null  $areaId  Only the people in this area at the top, by its id. An area inside another is refused.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPresences(?string $areaId = null, ?string $cursor = null, ?int $limit = null): PresenceList|Refusal
+    public function listPresences(?string $areaId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PresenceList|Refusal
     {
         $query = [];
         if ($areaId !== null) {
@@ -10078,6 +10403,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/presences', $query, null, []);
         if (! $response->successful()) {
@@ -10100,10 +10428,11 @@ final readonly class ApiClient
      * @param  string|null  $startedAtPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listToolSessions(?string $toolId = null, ?string $personId = null, ?bool $open = null, ?\DateTimeImmutable $startedAtFrom = null, ?\DateTimeImmutable $startedAtBefore = null, ?string $startedAtPreset = null, ?string $cursor = null, ?int $limit = null): ToolSessionList|Refusal
+    public function listToolSessions(?string $toolId = null, ?string $personId = null, ?bool $open = null, ?\DateTimeImmutable $startedAtFrom = null, ?\DateTimeImmutable $startedAtBefore = null, ?string $startedAtPreset = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ToolSessionList|Refusal
     {
         $query = [];
         if ($toolId !== null) {
@@ -10129,6 +10458,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/toolSessions', $query, null, []);
         if (! $response->successful()) {
@@ -10166,10 +10498,11 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listAccessCards(string $personId, ?string $cursor = null, ?int $limit = null): AccessCardList|Refusal
+    public function listAccessCards(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): AccessCardList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -10177,6 +10510,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/accessCards', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -10234,10 +10570,11 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listBadgeEnrollments(string $personId, ?string $cursor = null, ?int $limit = null): BadgeEnrollmentList|Refusal
+    public function listBadgeEnrollments(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): BadgeEnrollmentList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -10245,6 +10582,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/badgeEnrollments', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -10310,10 +10650,11 @@ final readonly class ApiClient
      * @param  string|null  $locationId  Only hardware located at this tool or area, by its id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listHardware(?HardwareType $type = null, ?string $state = null, ?string $areaId = null, ?string $locationId = null, ?string $cursor = null, ?int $limit = null): HardwareList|Refusal
+    public function listHardware(?HardwareType $type = null, ?string $state = null, ?string $areaId = null, ?string $locationId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): HardwareList|Refusal
     {
         $query = [];
         if ($type !== null) {
@@ -10333,6 +10674,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/hardware', $query, null, []);
         if (! $response->successful()) {
@@ -10654,10 +10998,11 @@ final readonly class ApiClient
      * @param  HardwareType|null  $type  Only releases for this type of hardware.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listHardwareReleases(?HardwareType $type = null, ?string $cursor = null, ?int $limit = null): HardwareReleaseList|Refusal
+    public function listHardwareReleases(?HardwareType $type = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): HardwareReleaseList|Refusal
     {
         $query = [];
         if ($type !== null) {
@@ -10668,6 +11013,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/hardwareReleases', $query, null, []);
         if (! $response->successful()) {
@@ -10728,10 +11076,11 @@ final readonly class ApiClient
      * @param  bool|null  $inService  `true` for only the tools in service, `false` for only those out of service, by their own mark or a mark of their area or an area above it. Left out for both.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listTools(?string $areaId = null, ?bool $inService = null, ?string $cursor = null, ?int $limit = null): ToolList|Refusal
+    public function listTools(?string $areaId = null, ?bool $inService = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ToolList|Refusal
     {
         $query = [];
         if ($areaId !== null) {
@@ -10745,6 +11094,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/tools', $query, null, []);
         if (! $response->successful()) {
@@ -10943,10 +11295,11 @@ final readonly class ApiClient
      * @param  bool|null  $manageable  `true` for only the areas the caller may manage, where they may move tools, hardware and other areas to. Left out for every area the caller may see.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listAreas(?string $parentId = null, ?bool $inService = null, ?bool $manageable = null, ?string $cursor = null, ?int $limit = null): AccessAreaList|Refusal
+    public function listAreas(?string $parentId = null, ?bool $inService = null, ?bool $manageable = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): AccessAreaList|Refusal
     {
         $query = [];
         if ($parentId !== null) {
@@ -10963,6 +11316,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/areas', $query, null, []);
         if (! $response->successful()) {
@@ -11209,10 +11565,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listChatTransports(?string $cursor = null, ?int $limit = null): ChatTransportList|Refusal
+    public function listChatTransports(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ChatTransportList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -11220,6 +11577,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/chatTransports', $query, null, []);
         if (! $response->successful()) {
@@ -11236,10 +11596,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listMessageTransports(?string $cursor = null, ?int $limit = null): MessageTransportList|Refusal
+    public function listMessageTransports(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): MessageTransportList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -11247,6 +11608,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/messageTransports', $query, null, []);
         if (! $response->successful()) {
@@ -11264,10 +11628,11 @@ final readonly class ApiClient
      * @param  string  $pluginId  The plugin's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listSharedPlaces(string $pluginId, ?string $cursor = null, ?int $limit = null): MessagePlaceList|Refusal
+    public function listSharedPlaces(string $pluginId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): MessagePlaceList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -11275,6 +11640,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/messageTransports/{pluginId}/sharedPlaces', ['{pluginId}' => rawurlencode((string) $pluginId)]), $query, null, []);
         if (! $response->successful()) {
@@ -11291,10 +11659,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listNotifications(?string $cursor = null, ?int $limit = null): NotificationList|Refusal
+    public function listNotifications(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): NotificationList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -11302,6 +11671,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/notifications', $query, null, []);
         if (! $response->successful()) {
@@ -11453,10 +11825,11 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonMessages(string $personId, ?string $cursor = null, ?int $limit = null): MessageRecordList|Refusal
+    public function listPersonMessages(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): MessageRecordList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -11464,6 +11837,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/messages', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -11481,10 +11857,11 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonNotificationPreferences(string $personId, ?string $cursor = null, ?int $limit = null): NotificationPreferenceList|Refusal
+    public function listPersonNotificationPreferences(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): NotificationPreferenceList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -11492,6 +11869,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/notificationPreferences', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -11723,10 +12103,11 @@ final readonly class ApiClient
      * @param  bool|null  $takesSignUps  `true` for only the lists that take a sign-up from the public, `false` for only those that do not, which only a caller who reads every list is given. Left out for every list the caller may read.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listMailingLists(?bool $takesSignUps = null, ?string $cursor = null, ?int $limit = null): MailingListViewList|Refusal
+    public function listMailingLists(?bool $takesSignUps = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): MailingListViewList|Refusal
     {
         $query = [];
         if ($takesSignUps !== null) {
@@ -11737,6 +12118,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/mailingLists', $query, null, []);
         if (! $response->successful()) {
@@ -11818,10 +12202,11 @@ final readonly class ApiClient
      * @param  string  $mailingListId  The mailing list's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listMailingListMembers(string $mailingListId, ?string $cursor = null, ?int $limit = null): MailingListMemberList|Refusal
+    public function listMailingListMembers(string $mailingListId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): MailingListMemberList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -11829,6 +12214,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/mailingLists/{mailingListId}/members', ['{mailingListId}' => rawurlencode((string) $mailingListId)]), $query, null, []);
         if (! $response->successful()) {
@@ -11908,10 +12296,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPeopleSets(?string $cursor = null, ?int $limit = null): MailingListPeopleSetList|Refusal
+    public function listPeopleSets(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): MailingListPeopleSetList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -11919,6 +12308,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/peopleSets', $query, null, []);
         if (! $response->successful()) {
@@ -11939,10 +12331,11 @@ final readonly class ApiClient
      * @param  string|null  $certificationId  The id of a certification: only the documents it carries, in the order the certification shows them. An id that names no certification lists none.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listDocuments(?bool $inMenu = null, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null, ?string $cursor = null, ?int $limit = null): DocumentList|Refusal
+    public function listDocuments(?bool $inMenu = null, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): DocumentList|Refusal
     {
         $query = [];
         if ($inMenu !== null) {
@@ -11962,6 +12355,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/documents', $query, null, []);
         if (! $response->successful()) {
@@ -12175,10 +12571,11 @@ final readonly class ApiClient
      * @param  string  $documentId  The document's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listDocumentVersions(string $documentId, ?string $cursor = null, ?int $limit = null): DocumentVersionList|Refusal
+    public function listDocumentVersions(string $documentId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): DocumentVersionList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -12186,6 +12583,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/documents/{documentId}/versions', ['{documentId}' => rawurlencode((string) $documentId)]), $query, null, []);
         if (! $response->successful()) {
@@ -12268,10 +12668,11 @@ final readonly class ApiClient
      * @param  BroadcastStatus|null  $status  Only broadcasts that stand so.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listBroadcasts(?BroadcastStatus $status = null, ?string $cursor = null, ?int $limit = null): BroadcastList|Refusal
+    public function listBroadcasts(?BroadcastStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): BroadcastList|Refusal
     {
         $query = [];
         if ($status !== null) {
@@ -12282,6 +12683,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/broadcasts', $query, null, []);
         if (! $response->successful()) {
@@ -12475,10 +12879,11 @@ final readonly class ApiClient
      * @param  AnnouncementStatus|null  $status  Only announcements that stand so now: `scheduled` before its start, `current` from its start until its end, `ended` at its end or once retired. `current` is taken from anyone; `scheduled` and `ended` only from a caller who reads every broadcast, and from anyone else are refused with permissionMissing. Left out, every announcement to a caller who reads every broadcast; the current ones to anyone else, and to a visitor only those shown to everyone on the website. Each list is ordered by its start, the newest first.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listAnnouncements(?AnnouncementStatus $status = null, ?string $cursor = null, ?int $limit = null): AnnouncementList|Refusal
+    public function listAnnouncements(?AnnouncementStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): AnnouncementList|Refusal
     {
         $query = [];
         if ($status !== null) {
@@ -12489,6 +12894,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/announcements', $query, null, []);
         if (! $response->successful()) {
@@ -12591,10 +12999,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $pluginId  Only the channels of this chat plugin, by its id. Left out for every chat plugin in use that adds and removes people in channels.
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listChatChannels(?string $pluginId = null, ?string $cursor = null, ?int $limit = null): ChatChannelList|Refusal
+    public function listChatChannels(?string $pluginId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ChatChannelList|Refusal
     {
         $query = [];
         if ($pluginId !== null) {
@@ -12605,6 +13014,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/chatChannels', $query, null, []);
         if (! $response->successful()) {
@@ -12621,10 +13033,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listDirectorySyncTransports(?string $cursor = null, ?int $limit = null): DirectorySyncTransportList|Refusal
+    public function listDirectorySyncTransports(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): DirectorySyncTransportList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -12632,6 +13045,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/directorySyncTransports', $query, null, []);
         if (! $response->successful()) {
@@ -12650,10 +13066,11 @@ final readonly class ApiClient
      * @param  string|null  $recordId  Only the channels whose set names this record, by its id: a course's page lists the channels of its set this way.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listDirectorySyncs(?PeopleSetKey $set = null, ?string $recordId = null, ?string $cursor = null, ?int $limit = null): DirectorySyncList|Refusal
+    public function listDirectorySyncs(?PeopleSetKey $set = null, ?string $recordId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): DirectorySyncList|Refusal
     {
         $query = [];
         if ($set !== null) {
@@ -12667,6 +13084,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/directorySyncs', $query, null, []);
         if (! $response->successful()) {
@@ -12786,10 +13206,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listReportSchedules(?string $cursor = null, ?int $limit = null): ReportScheduleList|Refusal
+    public function listReportSchedules(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ReportScheduleList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -12797,6 +13218,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/reportSchedules', $query, null, []);
         if (! $response->successful()) {
@@ -12915,10 +13339,11 @@ final readonly class ApiClient
      * @param  bool|null  $mine  Only the caller's own views, with true; with false or left out, the views other people share as well.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listSavedViews(?string $reportKey = null, ?bool $mine = null, ?string $cursor = null, ?int $limit = null): SavedViewList|Refusal
+    public function listSavedViews(?string $reportKey = null, ?bool $mine = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): SavedViewList|Refusal
     {
         $query = [];
         if ($reportKey !== null) {
@@ -12932,6 +13357,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/savedViews', $query, null, []);
         if (! $response->successful()) {
@@ -13016,10 +13444,11 @@ final readonly class ApiClient
      * @param  string|null  $key  Only the metrics of these keys, with a comma between, as `membersInGoodStanding,membersInGrace`, each once: a key named twice is refused. A key that names no metric, or one the caller may not be given, matches nothing. Left out for every metric the caller may be given.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listMetrics(?string $key = null, ?string $cursor = null, ?int $limit = null): MetricList|Refusal
+    public function listMetrics(?string $key = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): MetricList|Refusal
     {
         $query = [];
         if ($key !== null) {
@@ -13030,6 +13459,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/metrics', $query, null, []);
         if (! $response->successful()) {
@@ -13048,10 +13480,11 @@ final readonly class ApiClient
      * @param  GivenRoleStatus|null  $status  Only holdings in date that count now, `counting`, the default, or those a certification their role needs stops, `stopped`. A role that carries the global admin permission always counts.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listGivenRoles(?string $roleId = null, ?GivenRoleStatus $status = null, ?string $cursor = null, ?int $limit = null): GivenRoleList|Refusal
+    public function listGivenRoles(?string $roleId = null, ?GivenRoleStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): GivenRoleList|Refusal
     {
         $query = [];
         if ($roleId !== null) {
@@ -13065,6 +13498,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/givenRoles', $query, null, []);
         if (! $response->successful()) {
@@ -13146,10 +13582,11 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonPermissions(string $personId, ?string $cursor = null, ?int $limit = null): PersonPermissionList|Refusal
+    public function listPersonPermissions(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PersonPermissionList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -13157,6 +13594,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/permissions', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -13173,10 +13613,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPermissions(?string $cursor = null, ?int $limit = null): PermissionList|Refusal
+    public function listPermissions(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PermissionList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -13184,6 +13625,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/permissions', $query, null, []);
         if (! $response->successful()) {
@@ -13201,10 +13645,11 @@ final readonly class ApiClient
      * @param  string  $permissionKey  A permission key from the catalogue.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPermissionHolders(string $permissionKey, ?string $cursor = null, ?int $limit = null): PermissionHolderList|Refusal
+    public function listPermissionHolders(string $permissionKey, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PermissionHolderList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -13212,6 +13657,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/permissions/{permissionKey}/holders', ['{permissionKey}' => rawurlencode((string) $permissionKey)]), $query, null, []);
         if (! $response->successful()) {
@@ -13228,10 +13676,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listRoles(?string $cursor = null, ?int $limit = null): RoleList|Refusal
+    public function listRoles(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): RoleList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -13239,6 +13688,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/roles', $query, null, []);
         if (! $response->successful()) {
@@ -13358,10 +13810,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listQueues(?string $cursor = null, ?int $limit = null): QueueList|Refusal
+    public function listQueues(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): QueueList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -13369,6 +13822,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/queues', $query, null, []);
         if (! $response->successful()) {
@@ -13429,10 +13885,11 @@ final readonly class ApiClient
      * @param  bool|null  $taken  Only items that are, or are not, taken.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listQueueItems(QueueKey $queueKey, ?bool $taken = null, ?string $cursor = null, ?int $limit = null): QueueItemList|Refusal
+    public function listQueueItems(QueueKey $queueKey, ?bool $taken = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): QueueItemList|Refusal
     {
         $query = [];
         if ($taken !== null) {
@@ -13443,6 +13900,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/queues/{queueKey}/items', ['{queueKey}' => rawurlencode((string) $queueKey->value)]), $query, null, []);
         if (! $response->successful()) {
@@ -13531,10 +13991,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listClients(?string $cursor = null, ?int $limit = null): ClientList|Refusal
+    public function listClients(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ClientList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -13542,6 +14003,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/clients', $query, null, []);
         if (! $response->successful()) {
@@ -13645,10 +14109,11 @@ final readonly class ApiClient
      * @param  bool|null  $outlivesMaker  Only keys that have, or have not, outlived their maker. A key that is revoked or past its end has outlived nobody.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listIntegrationKeys(?bool $quiet = null, ?bool $revoked = null, ?bool $readsPersonalData = null, ?bool $outlivesMaker = null, ?string $cursor = null, ?int $limit = null): IntegrationKeyList|Refusal
+    public function listIntegrationKeys(?bool $quiet = null, ?bool $revoked = null, ?bool $readsPersonalData = null, ?bool $outlivesMaker = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): IntegrationKeyList|Refusal
     {
         $query = [];
         if ($quiet !== null) {
@@ -13668,6 +14133,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/integrationKeys', $query, null, []);
         if (! $response->successful()) {
@@ -13850,10 +14318,11 @@ final readonly class ApiClient
      * @param  PluginState|null  $state  Only plugins in this state.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPlugins(?Capability $capability = null, ?PluginState $state = null, ?string $cursor = null, ?int $limit = null): PluginList|Refusal
+    public function listPlugins(?Capability $capability = null, ?PluginState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PluginList|Refusal
     {
         $query = [];
         if ($capability !== null) {
@@ -13867,6 +14336,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/plugins', $query, null, []);
         if (! $response->successful()) {
@@ -13947,10 +14419,11 @@ final readonly class ApiClient
      * @param  string  $pluginId  The plugin's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPluginFaults(string $pluginId, ?string $cursor = null, ?int $limit = null): PluginFaultList|Refusal
+    public function listPluginFaults(string $pluginId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PluginFaultList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -13958,6 +14431,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/plugins/{pluginId}/faults', ['{pluginId}' => rawurlencode((string) $pluginId)]), $query, null, []);
         if (! $response->successful()) {
@@ -14023,10 +14499,11 @@ final readonly class ApiClient
      * @param  IncomingWebhookState|null  $state  Only calls in this state.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listIncomingWebhooks(?string $pluginId = null, ?IncomingWebhookState $state = null, ?string $cursor = null, ?int $limit = null): IncomingWebhookList|Refusal
+    public function listIncomingWebhooks(?string $pluginId = null, ?IncomingWebhookState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): IncomingWebhookList|Refusal
     {
         $query = [];
         if ($pluginId !== null) {
@@ -14040,6 +14517,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/incomingWebhooks', $query, null, []);
         if (! $response->successful()) {
@@ -14144,10 +14624,11 @@ final readonly class ApiClient
      * @param  HookName|null  $hookName  Only deliveries of this hook.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listWebhookDeliveries(?string $webhookSubscriptionId = null, ?WebhookDeliveryState $state = null, ?HookName $hookName = null, ?string $cursor = null, ?int $limit = null): WebhookDeliveryList|Refusal
+    public function listWebhookDeliveries(?string $webhookSubscriptionId = null, ?WebhookDeliveryState $state = null, ?HookName $hookName = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): WebhookDeliveryList|Refusal
     {
         $query = [];
         if ($webhookSubscriptionId !== null) {
@@ -14164,6 +14645,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/webhookDeliveries', $query, null, []);
         if (! $response->successful()) {
@@ -14224,10 +14708,11 @@ final readonly class ApiClient
      * @param  bool|null  $carriesPersonalData  Only subscriptions that do, or do not, carry personal data.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listWebhookSubscriptions(?bool $carriesPersonalData = null, ?string $cursor = null, ?int $limit = null): WebhookSubscriptionList|Refusal
+    public function listWebhookSubscriptions(?bool $carriesPersonalData = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): WebhookSubscriptionList|Refusal
     {
         $query = [];
         if ($carriesPersonalData !== null) {
@@ -14238,6 +14723,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/webhookSubscriptions', $query, null, []);
         if (! $response->successful()) {
@@ -14337,10 +14825,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listSchedulableJobs(?string $cursor = null, ?int $limit = null): SchedulableJobList|Refusal
+    public function listSchedulableJobs(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): SchedulableJobList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -14348,6 +14837,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/schedulableJobs', $query, null, []);
         if (! $response->successful()) {
@@ -14367,10 +14859,11 @@ final readonly class ApiClient
      * @param  ScheduledJobRunState|null  $state  Only runs with this state.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listScheduledJobRuns(?string $job = null, ?string $scheduledJobId = null, ?ScheduledJobRunState $state = null, ?string $cursor = null, ?int $limit = null): ScheduledJobRunList|Refusal
+    public function listScheduledJobRuns(?string $job = null, ?string $scheduledJobId = null, ?ScheduledJobRunState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ScheduledJobRunList|Refusal
     {
         $query = [];
         if ($job !== null) {
@@ -14388,6 +14881,9 @@ final readonly class ApiClient
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
         $response = $this->transport->send('GET', '/api/v1/scheduledJobRuns', $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -14403,10 +14899,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listScheduledJobs(?string $cursor = null, ?int $limit = null): ScheduledJobList|Refusal
+    public function listScheduledJobs(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ScheduledJobList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -14414,6 +14911,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/scheduledJobs', $query, null, []);
         if (! $response->successful()) {
@@ -14484,10 +14984,11 @@ final readonly class ApiClient
      * @param  string|null  $settingKey  Only entries about the system setting of this key: every value it was given, changed or put back to its default, across the rows that held it.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listAuditEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $datePreset = null, ?string $actorPersonId = null, ?string $integrationKeyId = null, ?string $personalTokenId = null, ?string $recordType = null, ?string $recordId = null, ?AuditEntryType $type = null, ?string $operationId = null, ?string $requestId = null, ?string $aboutPersonId = null, ?string $settingKey = null, ?string $cursor = null, ?int $limit = null): AuditEntryList|Refusal
+    public function listAuditEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $datePreset = null, ?string $actorPersonId = null, ?string $integrationKeyId = null, ?string $personalTokenId = null, ?string $recordType = null, ?string $recordId = null, ?AuditEntryType $type = null, ?string $operationId = null, ?string $requestId = null, ?string $aboutPersonId = null, ?string $settingKey = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): AuditEntryList|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -14535,6 +15036,9 @@ final readonly class ApiClient
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
         $response = $this->transport->send('GET', '/api/v1/auditEntries', $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -14557,10 +15061,11 @@ final readonly class ApiClient
      * @param  LogLevel|null  $level  Only lines at this level or above.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listLogEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $datePreset = null, ?string $requestId = null, ?string $personId = null, ?string $id = null, ?LogLevel $level = null, ?string $cursor = null, ?int $limit = null): LogEntryList|Refusal
+    public function listLogEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $datePreset = null, ?string $requestId = null, ?string $personId = null, ?string $id = null, ?LogLevel $level = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): LogEntryList|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -14590,6 +15095,9 @@ final readonly class ApiClient
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
         $response = $this->transport->send('GET', '/api/v1/logEntries', $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -14605,10 +15113,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listBlockedAddresses(?string $cursor = null, ?int $limit = null): BlockedAddressList|Refusal
+    public function listBlockedAddresses(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): BlockedAddressList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -14616,6 +15125,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/blockedAddresses', $query, null, []);
         if (! $response->successful()) {
@@ -14671,10 +15183,11 @@ final readonly class ApiClient
      * @param  string|null  $rateLimitClass  Only hits of this rate limit class.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listRateLimitHits(?string $rateLimitClass = null, ?string $cursor = null, ?int $limit = null): RateLimitHitList|Refusal
+    public function listRateLimitHits(?string $rateLimitClass = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): RateLimitHitList|Refusal
     {
         $query = [];
         if ($rateLimitClass !== null) {
@@ -14685,6 +15198,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/rateLimitHits', $query, null, []);
         if (! $response->successful()) {
@@ -14775,10 +15291,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listSettings(?string $cursor = null, ?int $limit = null): SettingList|Refusal
+    public function listSettings(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): SettingList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -14786,6 +15303,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/settings', $query, null, []);
         if (! $response->successful()) {
@@ -14891,10 +15411,11 @@ final readonly class ApiClient
      * @param  ImportRunState|null  $state  Only runs in this state.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listImportRuns(?string $pluginId = null, ?ImportRunState $state = null, ?string $cursor = null, ?int $limit = null): ImportRunList|Refusal
+    public function listImportRuns(?string $pluginId = null, ?ImportRunState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ImportRunList|Refusal
     {
         $query = [];
         if ($pluginId !== null) {
@@ -14908,6 +15429,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/importRuns', $query, null, []);
         if (! $response->successful()) {
@@ -14982,10 +15506,11 @@ final readonly class ApiClient
      * @param  string  $importRunId  The import run's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listUnplacedRecords(string $importRunId, ?string $cursor = null, ?int $limit = null): UnplacedRecordList|Refusal
+    public function listUnplacedRecords(string $importRunId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): UnplacedRecordList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -14993,6 +15518,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/importRuns/{importRunId}/unplacedRecords', ['{importRunId}' => rawurlencode((string) $importRunId)]), $query, null, []);
         if (! $response->successful()) {
@@ -15085,10 +15613,11 @@ final readonly class ApiClient
      * @param  string|null  $type  Only items of this type of work.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listJobQueueItems(?JobQueueItemState $state = null, ?string $type = null, ?string $cursor = null, ?int $limit = null): JobQueueItemList|Refusal
+    public function listJobQueueItems(?JobQueueItemState $state = null, ?string $type = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): JobQueueItemList|Refusal
     {
         $query = [];
         if ($state !== null) {
@@ -15102,6 +15631,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/jobQueueItems', $query, null, []);
         if (! $response->successful()) {
@@ -15139,10 +15671,11 @@ final readonly class ApiClient
      * @param  MigrationStepsState|null  $stepsState  Only migrations whose deferred steps stand so.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listMigrations(?MigrationState $state = null, ?MigrationStepsState $stepsState = null, ?string $cursor = null, ?int $limit = null): MigrationList|Refusal
+    public function listMigrations(?MigrationState $state = null, ?MigrationStepsState $stepsState = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): MigrationList|Refusal
     {
         $query = [];
         if ($state !== null) {
@@ -15156,6 +15689,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/migrations', $query, null, []);
         if (! $response->successful()) {
@@ -15244,10 +15780,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listCheckoutAlerts(?string $cursor = null, ?int $limit = null): CheckoutAlertList|Refusal
+    public function listCheckoutAlerts(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): CheckoutAlertList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -15255,6 +15792,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/checkoutAlerts', $query, null, []);
         if (! $response->successful()) {
@@ -15362,10 +15902,11 @@ final readonly class ApiClient
      * @param  string  $search  The words to find, one to eight with spaces between, as given for the page before.
      * @param  string|null  $cursor  The `nextCursor` of the page before, given for these words and this group alone.
      * @param  int|null  $limit  How many lines at most, from 1 to 50.
+     * @param  bool|null  $returnTotalSize  `true` for the list's total beside the page, as `totalSize` and `totalSizeIsMore`; left out, nothing is counted.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listSearchResults(SearchGroup $searchGroupKey, string $search, ?string $cursor = null, ?int $limit = null): SearchResultList|Refusal
+    public function listSearchResults(SearchGroup $searchGroupKey, string $search, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): SearchResultList|Refusal
     {
         $query = [];
         $query['search'] = $search;
@@ -15374,6 +15915,9 @@ final readonly class ApiClient
         }
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/searchGroups/{searchGroupKey}/results', ['{searchGroupKey}' => rawurlencode((string) $searchGroupKey->value)]), $query, null, []);
         if (! $response->successful()) {

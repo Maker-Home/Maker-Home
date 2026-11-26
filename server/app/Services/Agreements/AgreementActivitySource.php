@@ -12,6 +12,7 @@ use App\Models\Agreements\AgreementSignature;
 use App\Models\People\Person;
 use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
+use App\Support\Api\CursorPager;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -56,6 +57,31 @@ final readonly class AgreementActivitySource implements ActivitySource
     }
 
     /**
+     * The person's signatures, counted in one statement.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function count(Person $person): int
+    {
+        return CursorPager::cappedCount(self::signatures($person));
+    }
+
+    /**
+     * The person's signatures, each with its version and document joined, in no order.
+     *
+     * @param  Person  $person  The person.
+     * @return Builder<AgreementSignature>
+     */
+    private static function signatures(Person $person): Builder
+    {
+        return AgreementSignature::query()
+            ->join('document_versions', 'document_versions.id', '=', 'agreement_signatures.document_version_id')
+            ->join('documents', 'documents.id', '=', 'document_versions.document_id')
+            ->where('agreement_signatures.person_id', $person->id);
+    }
+
+    /**
      * The person's signatures that the bound lets through, newest first, at most the limit.
      *
      * @param  Person  $person  The person.
@@ -65,10 +91,7 @@ final readonly class AgreementActivitySource implements ActivitySource
     #[\Override]
     public function lines(Person $person, ActivityBound $bound, int $limit): array
     {
-        $query = AgreementSignature::query()
-            ->join('document_versions', 'document_versions.id', '=', 'agreement_signatures.document_version_id')
-            ->join('documents', 'documents.id', '=', 'document_versions.document_id')
-            ->where('agreement_signatures.person_id', $person->id)
+        $query = self::signatures($person)
             ->select(['agreement_signatures.*', 'documents.public_id as document_public_id', 'document_versions.title as version_title', 'document_versions.number as version_number'])
             ->withExists('void');
         self::bounded($query, $bound);

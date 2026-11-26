@@ -108,7 +108,7 @@ final readonly class PaymentsReader
             $views[] = new SavedMethodView($method, $person->publicId(), $plugin->publicId(), $plugin->name, self::runsOutBefore($method, $nextRenewal));
         }
 
-        return new Page($views, $found->nextCursor);
+        return $found->withItems($views);
     }
 
     /**

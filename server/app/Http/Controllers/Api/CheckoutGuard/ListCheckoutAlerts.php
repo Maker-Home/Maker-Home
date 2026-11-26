@@ -83,7 +83,7 @@ final readonly class ListCheckoutAlerts
             );
         }
 
-        return new CheckoutAlertList($items, $page->nextCursor);
+        return new CheckoutAlertList($items, $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 
     /**

@@ -47,14 +47,12 @@ final readonly class PersonalNotificationListing
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
             }
         }
-        $entries = array_values(array_filter(
-            $this->catalogue->all(),
-            static fn (NotificationEntry $entry): bool => $entry->audience->isPersonal() && ($after === null || strcmp($entry->key, $after) > 0),
-        ));
+        $personal = array_values(array_filter($this->catalogue->all(), static fn (NotificationEntry $entry): bool => $entry->audience->isPersonal()));
+        $entries = array_values(array_filter($personal, static fn (NotificationEntry $entry): bool => $after === null || strcmp($entry->key, $after) > 0));
         $chosen = array_slice($entries, 0, $page->limit);
         $last = end($chosen);
         $next = count($entries) > $page->limit && $last !== false ? $this->pager->seal(new Cursor([self::CURSOR_KEY => $last->key])) : null;
 
-        return new Page($chosen, $next);
+        return Page::counted($chosen, $next, $page, count($personal));
     }
 }

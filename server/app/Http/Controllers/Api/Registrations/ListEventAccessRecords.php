@@ -85,6 +85,6 @@ final readonly class ListEventAccessRecords
             return $page;
         }
 
-        return new AccessRecordList($this->records->answers($page->items, $caller), $page->nextCursor);
+        return new AccessRecordList($this->records->answers($page->items, $caller), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

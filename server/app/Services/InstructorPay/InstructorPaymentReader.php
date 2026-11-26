@@ -56,7 +56,7 @@ final readonly class InstructorPaymentReader
     public function page(?string $personId, ?string $paidFrom, ?string $paidUntil, PageRequest $page): Page|Refusal
     {
         if (! $this->tables->paymentsAreThere()) {
-            return new Page([], null);
+            return Page::empty($page);
         }
         $query = InstructorPayment::query()->orderByDesc('paid_on')->orderByDesc('id');
         if ($personId !== null) {

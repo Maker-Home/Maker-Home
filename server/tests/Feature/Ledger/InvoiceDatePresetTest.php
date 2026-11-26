@@ -41,7 +41,7 @@ final class InvoiceDatePresetTest extends LedgerTestCase
         $placed = $this->callOperation('GET', "/api/v1/invoices/{$first->public_id}/neighbors?{$query}&raisedPreset=today", headers: $as)->assertStatus(200);
         $bounded = $this->callOperation('GET', "/api/v1/invoices/{$first->public_id}/neighbors?{$query}&".$days->moments('raisedFrom', 'raisedBefore', 0, 0), headers: $as)->assertStatus(200);
         $this->assertSame($bounded->json(), $placed->json());
-        $this->assertSame(2, $placed->json('total'));
+        $this->assertSame(2, $placed->json('totalSize'));
     }
 
     public function test_a_counted_preset_of_weeks_lists_the_invoices_raised_in_its_days(): void

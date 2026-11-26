@@ -208,7 +208,7 @@ final readonly class JobQueueItems
             $sections[] = $queued;
         }
         if ($sections === []) {
-            return new Page([], null);
+            return Page::empty($page);
         }
         $page = $this->pager->page($sections, $page);
         if ($page instanceof Refusal) {
@@ -223,7 +223,7 @@ final readonly class JobQueueItems
             $items[] = $item;
         }
 
-        return new Page($items, $page->nextCursor);
+        return $page->withItems($items);
     }
 
     /**

@@ -87,7 +87,7 @@ final readonly class ChatChannelListing
         $after = $whole[$start + $page->limit] ?? null;
         $next = $after === null ? null : $this->seal($transports, $after[0], $after[1], $after[2]);
 
-        return new Page($this->items($transports, array_map(static fn (array $one): array => [$one[0], $one[3]], $taken)), $next);
+        return Page::counted($this->items($transports, array_map(static fn (array $one): array => [$one[0], $one[3]], $taken)), $next, $page, count($whole));
     }
 
     /**
@@ -151,6 +151,8 @@ final readonly class ChatChannelListing
      * @param  int  $limit  The most channels.
      * @param  array<string, MessagePlacePage>  $reads  The pages read in this request already, by transport and cursor.
      * @return Page<ChatChannel>|Refusal A refusal with code `unavailable` when a chat service cannot be asked now.
+     *                                   The page has no total: the chat services give no count, and their
+     *                                   lists were not read to their end.
      */
     private function paged(array $transports, array $from, int $limit, array &$reads): Page|Refusal
     {
@@ -175,7 +177,7 @@ final readonly class ChatChannelListing
         }
         $next = $index < count($transports) ? $this->seal($transports, $index, $at, $skip) : null;
 
-        return new Page($this->items($transports, $taken), $next);
+        return new Page($this->items($transports, $taken), $next, null, null);
     }
 
     /**

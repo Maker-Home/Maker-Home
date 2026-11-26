@@ -9,13 +9,15 @@ use App\Support\Api\PageRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 use App\Support\Contract\InputDefault;
+use App\Support\Contract\QueryBoolean;
 
 /**
  * The input of searching the website directory (docs/design.md DIR-2, DIR-3): the words, and a small page.
  */
 #[Describes('Words to find, separated by spaces, of which the first five are searched for: a person is found whose name, or a value they show, holds every one, ignoring case. Left out, everyone the website directory shows is found.', field: 'words')]
 #[Describes('The nextCursor of the page before; left out for the first page.', field: 'cursor')]
-#[Describes('The most people a page holds. A page may hold fewer and still have a next one.', field: 'limit')]
+#[Describes('The most people a page holds.', field: 'limit')]
+#[Describes('`true` for the number of people found beside the page, as `totalSize` and `totalSizeIsMore`; left out, nothing is counted.', field: 'returnTotalSize')]
 #[InputDefault('limit', self::DEFAULT_LIMIT)]
 #[Filter('words', reads: 'name')]
 final class SearchWebsiteDirectoryRequest extends ApiRequest
@@ -32,7 +34,7 @@ final class SearchWebsiteDirectoryRequest extends ApiRequest
     /**
      * The fields.
      *
-     * @return array<string, list<string>>
+     * @return array<string, list<mixed>>
      */
     #[\Override]
     public function rules(): array
@@ -41,6 +43,7 @@ final class SearchWebsiteDirectoryRequest extends ApiRequest
             'words' => ['sometimes', 'string', 'min:1', 'max:100'],
             'cursor' => ['sometimes', 'string', 'max:512'],
             'limit' => ['sometimes', 'integer', 'min:1', 'max:'.self::MOST_LIMIT],
+            'returnTotalSize' => ['sometimes', new QueryBoolean],
         ];
     }
 
@@ -63,7 +66,8 @@ final class SearchWebsiteDirectoryRequest extends ApiRequest
     {
         $cursor = $this->validated('cursor');
         $limit = $this->validated('limit', InputDefault::of(self::class, 'limit'));
+        $total = $this->validated('returnTotalSize');
 
-        return new PageRequest(is_string($cursor) ? $cursor : null, is_numeric($limit) ? (int) $limit : self::DEFAULT_LIMIT);
+        return new PageRequest(is_string($cursor) ? $cursor : null, is_numeric($limit) ? (int) $limit : self::DEFAULT_LIMIT, $total === true || $total === 'true');
     }
 }

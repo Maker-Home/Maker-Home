@@ -17,6 +17,7 @@ use App\Models\People\Person;
 use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
 use App\Support\Api\Caller;
+use App\Support\Api\CursorPager;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -82,6 +83,33 @@ final readonly class ChangeActivitySource implements ActivitySource
     }
 
     /**
+     * The writes to the person's record, counted in one statement.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function count(Person $person): int
+    {
+        return CursorPager::cappedCount($this->entries($person));
+    }
+
+    /**
+     * The entries of the writes to the person's record and the records merged into it, in no order.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function entries(Person $person): Builder
+    {
+        $ids = [$person->public_id, ...$this->people->mergedInto($person->public_id)];
+
+        return $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)
+            ->where('record_type', $person->auditRecordType())
+            ->whereIn('record_public_id', $ids)
+            ->where('type', AuditEntryType::Change->value)
+            ->whereIn('action', [AuditAction::Created->value, AuditAction::Updated->value]);
+    }
+
+    /**
      * The writes to the person's record that the bound lets through, newest first, at most the limit,
      * in a fixed number of statements: the records merged in, the entries, and the people who made them.
      *
@@ -94,12 +122,7 @@ final readonly class ChangeActivitySource implements ActivitySource
     #[\Override]
     public function lines(Person $person, ActivityBound $bound, int $limit): array
     {
-        $ids = [$person->public_id, ...$this->people->mergedInto($person->public_id)];
-        $query = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)
-            ->where('record_type', $person->auditRecordType())
-            ->whereIn('record_public_id', $ids)
-            ->where('type', AuditEntryType::Change->value)
-            ->whereIn('action', [AuditAction::Created->value, AuditAction::Updated->value]);
+        $query = $this->entries($person);
         self::bounded($query, $bound);
         /** @var list<object{public_id: string, created_at: string, action: string, actor_person_id: ?string, actor_integration_key_id: ?string, changes: string}> $rows */
         $rows = $query->orderByDesc('created_at')->orderByRaw('public_id COLLATE "C" DESC')->limit($limit)

@@ -49,7 +49,7 @@ final readonly class ListRegistrationBlocks
         if ($personId !== null) {
             $person = $this->people->find($personId);
             if ($person === null) {
-                return new Page([], null);
+                return Page::empty($request->page());
             }
             $personKey = $person->id;
         }
@@ -58,6 +58,6 @@ final readonly class ListRegistrationBlocks
             return $page;
         }
 
-        return new Page($this->answers->of($page->items), $page->nextCursor);
+        return $page->withItems($this->answers->of($page->items));
     }
 }

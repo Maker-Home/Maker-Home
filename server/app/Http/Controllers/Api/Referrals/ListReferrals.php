@@ -46,7 +46,7 @@ final readonly class ListReferrals
             }
             $person = $this->people->find($id);
             if ($person === null) {
-                return new Page([], null);
+                return Page::empty($request->page());
             }
             $keys[$filter] = $person->id;
         }

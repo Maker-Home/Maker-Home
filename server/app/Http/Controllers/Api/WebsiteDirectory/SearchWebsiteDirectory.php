@@ -40,6 +40,6 @@ final readonly class SearchWebsiteDirectory
             return $page;
         }
 
-        return new Page(array_map(WebsiteDirectoryEntry::row(...), $page->items), $page->nextCursor);
+        return $page->withItems(array_map(WebsiteDirectoryEntry::row(...), $page->items));
     }
 }

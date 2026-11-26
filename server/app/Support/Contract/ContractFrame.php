@@ -84,7 +84,7 @@ final readonly class ContractFrame
     public const string IDEMPOTENCY_KEY = 'idempotencyKey';
 
     /** The shared parameters of a page of a list. */
-    public const array PAGE_PARAMETERS = ['cursor', 'limit'];
+    public const array PAGE_PARAMETERS = ['cursor', 'limit', 'returnTotalSize'];
 
     /** The shared headers. */
     public const string NO_STORE = 'noStore';
@@ -113,8 +113,11 @@ count of minor units with an ISO 4217 currency code. Durations are seconds (API-
 (SEC-10). A person's id is their one stable id (SSO-12).
 
 **Lists** are paged by cursor: an answer carries `items` and `nextCursor`, and `nextCursor`
-is null on the last page. A list is filtered and sorted only on the fields it declares, and
-only on fields the caller may see (API-5).
+is null on the last page. Sent `returnTotalSize=true`, it carries `totalSize` too, exactly
+how many records the caller would be given over every page under the filters sent, and
+`totalSizeIsMore`, true where the count stopped at 10,000 and the list holds more. A count
+stopped for its time is left out. A list is filtered and sorted only on the fields it declares,
+and only on fields the caller may see (API-5).
 
 **Refusals.** Every refusal is the one envelope, `{"error": {"code", "message", "devMessage",
 "fields"}}` (API-3); a refusal for a missing permission also carries `permission`, the key of the
@@ -408,6 +411,15 @@ TEXT;
                 'minimum' => 1,
                 'maximum' => PageRequest::MAXIMUM_LIMIT,
                 'default' => PageRequest::DEFAULT_LIMIT,
+            ],
+        ],
+        'returnTotalSize' => [
+            'name' => 'returnTotalSize',
+            'in' => 'query',
+            'required' => false,
+            'description' => 'True for the list\'s total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).',
+            'schema' => [
+                'type' => 'boolean',
             ],
         ],
         'idempotencyKey' => [

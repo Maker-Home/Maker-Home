@@ -22,6 +22,9 @@ use Illuminate\Pagination\Cursor;
  * The cursor names the section and the place in it: a query's own cursor, or an offset into a list, and
  * is sealed by {@see CursorPager} as every cursor is, so it never carries a row key in the clear. Each
  * query must be ordered by columns that make the order total, the last of them unique.
+ *
+ * Its total, where the caller asks for it, is the sum of its sections: a query counted as
+ * {@see CursorPager::countUpTo()} counts it, a list in memory by its length.
  */
 final readonly class SectionPager
 {
@@ -48,6 +51,8 @@ final readonly class SectionPager
             }
             [$section, $place] = $opened;
         }
+        // Counted before a page is read: Laravel's paging adds the cursor's condition to a query itself.
+        $total = $page->returnTotalSize ? $this->total($sections) : null;
         $items = [];
         $next = null;
         for (; $section < count($sections); $section++, $place = null) {
@@ -80,7 +85,27 @@ final readonly class SectionPager
             }
         }
 
-        return new Page($items, $next === null ? null : $this->pager->seal(new Cursor(['section' => $next[0], 'place' => $next[1]])));
+        return Page::counted($items, $next === null ? null : $this->pager->seal(new Cursor(['section' => $next[0], 'place' => $next[1]])), $page, $total);
+    }
+
+    /**
+     * How many items every section holds together, each query counted to one past the count's limit.
+     *
+     * @param  list<EloquentBuilder<covariant Model>|QueryBuilder|list<mixed>>  $sections  The sections.
+     * @return ?int Null where the database stopped one of the counts for its time.
+     */
+    private function total(array $sections): ?int
+    {
+        $total = 0;
+        foreach ($sections as $source) {
+            $counted = is_array($source) ? count($source) : $this->pager->countUpTo($source);
+            if ($counted === null) {
+                return null;
+            }
+            $total += $counted;
+        }
+
+        return $total;
     }
 
     /**

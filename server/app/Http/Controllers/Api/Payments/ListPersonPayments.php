@@ -54,6 +54,6 @@ final readonly class ListPersonPayments
             return $page;
         }
 
-        return new Page(array_map(fn (Payment $payment): LedgerPayment => $this->answers->row($payment), $page->items), $page->nextCursor);
+        return $page->withItems(array_map(fn (Payment $payment): LedgerPayment => $this->answers->row($payment), $page->items));
     }
 }

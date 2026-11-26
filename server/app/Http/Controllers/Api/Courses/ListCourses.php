@@ -15,6 +15,7 @@ use App\Services\Courses\CourseAnswers;
 use App\Services\Courses\Courses;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
+use App\Support\Api\Page;
 use App\Support\Courses\CoursesFor;
 use App\Support\Refusal;
 
@@ -92,14 +93,16 @@ final readonly class ListCourses
         }
         $instructor = $instructorId === null ? null : $this->people->find($instructorId);
         if ($instructorId !== null && $instructor === null) {
-            return new CourseList([], null);
+            $none = Page::empty($request->page());
+
+            return new CourseList([], null, $none->totalSize, $none->totalSizeIsMore);
         }
         $page = $this->courses->page($request->page(), $this->audiencesOf($caller), $request->scheduled(), $needsTeacher, $notMeetingDemand, $request->needsMoreInstructors(), $instructor?->id, $request->words(), $request->sort());
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        return new CourseList($this->answers->courses($page->items, $caller), $page->nextCursor);
+        return new CourseList($this->answers->courses($page->items, $caller), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 
     /**

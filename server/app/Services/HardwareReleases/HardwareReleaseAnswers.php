@@ -77,7 +77,7 @@ final readonly class HardwareReleaseAnswers
         /** @var list<HardwareRelease> $releases */
         $releases = $found->items;
 
-        return new HardwareReleaseList($this->of($releases, $caller), $found->nextCursor);
+        return new HardwareReleaseList($this->of($releases, $caller), $found->nextCursor, $found->totalSize, $found->totalSizeIsMore);
     }
 
     /**

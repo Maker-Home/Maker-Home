@@ -58,21 +58,22 @@ final readonly class ListChatTransports
             $this->registry->installed(),
             static fn (InstalledPlugin $plugin): bool => $plugin->recordId !== null
                 && $plugin->manifest->capability === Capability::MessageTransportInterface
-                && MessageTransports::carries($plugin, Channel::ChatDirectMessage)
-                && ($after === null || strcmp($plugin->name(), $after) > 0),
+                && MessageTransports::carries($plugin, Channel::ChatDirectMessage),
         ));
+        $whole = count($matching);
+        $matching = array_values(array_filter($matching, static fn (InstalledPlugin $plugin): bool => $after === null || strcmp($plugin->name(), $after) > 0));
         $items = array_slice($matching, 0, $page->limit);
         $last = end($items);
         $nextCursor = count($matching) > $page->limit && $last instanceof InstalledPlugin
             ? $this->pager->seal(new Cursor(['name' => $last->name()]))
             : null;
 
-        return new Page(array_map(fn (InstalledPlugin $plugin): ChatTransport => new ChatTransport(
+        return Page::counted(array_map(fn (InstalledPlugin $plugin): ChatTransport => new ChatTransport(
             $plugin->id,
             $plugin->name(),
             $plugin->state,
             $this->accounts->takesTies($plugin),
             $plugin->can(MessageTransportAbility::FindsAccountByEmail),
-        ), $items), $nextCursor);
+        ), $items), $nextCursor, $page, $whole);
     }
 }

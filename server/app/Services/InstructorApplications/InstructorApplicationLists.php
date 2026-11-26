@@ -45,6 +45,6 @@ final readonly class InstructorApplicationLists
             return $page;
         }
 
-        return new InstructorApplicationList($this->answers->of($page->items), $page->nextCursor);
+        return new InstructorApplicationList($this->answers->of($page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

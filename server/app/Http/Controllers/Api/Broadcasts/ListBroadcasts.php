@@ -41,6 +41,6 @@ final readonly class ListBroadcasts
             return $page;
         }
 
-        return new Page($this->answers->rows($page->items, Caller::of($request)), $page->nextCursor);
+        return $page->withItems($this->answers->rows($page->items, Caller::of($request)));
     }
 }

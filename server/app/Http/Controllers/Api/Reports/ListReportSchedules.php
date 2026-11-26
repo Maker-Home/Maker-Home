@@ -37,6 +37,6 @@ final readonly class ListReportSchedules
             $items[] = ReportSchedule::of($schedule, $this->schedules->namesOf($schedule));
         }
 
-        return new ReportScheduleList($items, $page->nextCursor);
+        return new ReportScheduleList($items, $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

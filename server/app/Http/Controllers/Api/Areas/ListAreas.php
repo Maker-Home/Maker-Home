@@ -48,7 +48,7 @@ final readonly class ListAreas
         $within = $this->limits->limitedTo(Caller::of($request), Permission::AccessAreaView, HoldingLimitType::Area);
         $parent = $request->parentId() === null ? null : $this->areas->record($request->parentId());
         if ($request->parentId() !== null && $parent === null) {
-            return new Page([], null);
+            return Page::empty($request->page());
         }
         $keys = $within === null ? null : $this->areas->keysWithin($within);
         if ($request->manageable()) {
@@ -63,6 +63,6 @@ final readonly class ListAreas
             return $page;
         }
 
-        return new Page($this->answers->areaRows($page->items), $page->nextCursor);
+        return $page->withItems($this->answers->areaRows($page->items));
     }
 }

@@ -11,6 +11,7 @@ use App\Services\Audit\AuditChainWriter;
 use App\Services\Audit\AuditPath;
 use App\Services\Audit\AuditReader;
 use App\Services\Audit\AuditSensitiveValueSecrets;
+use App\Support\Api\CursorPager;
 use App\Support\Audit\AuditFieldChange;
 use App\Support\Audit\AuditFilter;
 use App\Support\Audit\AuditPage;
@@ -93,7 +94,7 @@ final class AuditSensitiveValueSecretsTest extends TestCase
 
         $records = new PersonFieldRecords;
         $records->add(AuditedThing::class);
-        $page = (new AuditReader($this->app->make(ConnectionResolverInterface::class), $alone, $records, new MemoryLogger, new PersonRecordReferences))
+        $page = (new AuditReader($this->app->make(ConnectionResolverInterface::class), $alone, $records, new MemoryLogger, new PersonRecordReferences, $this->app->make(CursorPager::class)))
             ->read(AuditFilter::forRecord('auditedThing', $thing->public_id), new FixedAuditReadAllowance(true));
         $this->assertInstanceOf(AuditPage::class, $page);
         $email = array_values(array_filter($page->entries[0]->changes, static fn (AuditFieldChange $change): bool => $change->field === 'contactEmail'))[0];

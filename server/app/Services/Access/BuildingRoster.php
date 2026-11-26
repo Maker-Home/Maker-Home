@@ -97,6 +97,7 @@ final readonly class BuildingRoster
         if ($area !== null) {
             $entries = array_values(array_filter($entries, static fn (RosterEntry $entry): bool => $entry->area->id === $area->id));
         }
+        $whole = count($entries);
         if ($after !== null) {
             $entries = array_values(array_filter($entries, static fn (RosterEntry $entry): bool => self::compare(self::keyOf($entry), $after) > 0));
         }
@@ -108,7 +109,7 @@ final readonly class BuildingRoster
         }
         $this->audit->recordRosterRead(count($items), $area?->public_id);
 
-        return new Page($items, $next);
+        return Page::counted($items, $next, $page, $whole);
     }
 
     /**

@@ -17,9 +17,9 @@ final readonly class ListNeighbors
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  ListNeighbor|null  $previous  The record just before it that is in the list now; null at the start.
      * @param  ListNeighbor|null  $next  The record just after it that is in the list now; null at the end.
-     * @param  int|null  $place  Its place in the list, from 1; null where it is no longer in the list, where it stands past the count's limit of 10,000, or where the list cannot be counted, as a list kept to one standing cannot.
-     * @param  int|null  $total  How many records the list holds, counted to 10,000 and no further; null where the list cannot be counted.
-     * @param  bool  $totalIsMore  Whether the list holds more than 10,000 records, so the total is that limit.
+     * @param  int|null  $place  Its place in the list, from 1; null where it is no longer in the list, where it stands past the count's limit of 10,000, or where the count was stopped for its time.
+     * @param  int|null  $totalSize  How many records the list holds, counted to 10,000 and no further; null where the count was stopped for its time, and in a search's results.
+     * @param  bool  $totalSizeIsMore  Whether the list holds more than 10,000 records, so the total is that limit.
      * @param  bool  $inList  Whether the record is in the list now. A record worked out of its list keeps its place by its own values of the order, and its neighbors are those in the list now.
      */
     public function __construct(
@@ -27,8 +27,8 @@ final readonly class ListNeighbors
         public ?ListNeighbor $previous,
         public ?ListNeighbor $next,
         public ?int $place,
-        public ?int $total,
-        public bool $totalIsMore,
+        public ?int $totalSize,
+        public bool $totalSizeIsMore,
         public bool $inList,
     ) {}
 
@@ -46,8 +46,8 @@ final readonly class ListNeighbors
             previous: (Decode::field($data, 'previous')) === null ? null : ListNeighbor::fromArray(Decode::asObject(Decode::field($data, 'previous'))),
             next: (Decode::field($data, 'next')) === null ? null : ListNeighbor::fromArray(Decode::asObject(Decode::field($data, 'next'))),
             place: (Decode::field($data, 'place')) === null ? null : Decode::asInt(Decode::field($data, 'place')),
-            total: (Decode::field($data, 'total')) === null ? null : Decode::asInt(Decode::field($data, 'total')),
-            totalIsMore: Decode::asBool(Decode::field($data, 'totalIsMore')),
+            totalSize: (Decode::field($data, 'totalSize')) === null ? null : Decode::asInt(Decode::field($data, 'totalSize')),
+            totalSizeIsMore: Decode::asBool(Decode::field($data, 'totalSizeIsMore')),
             inList: Decode::asBool(Decode::field($data, 'inList')),
         );
     }
@@ -64,8 +64,8 @@ final readonly class ListNeighbors
         $fields['previous'] = $this->previous === null ? null : $this->previous->toArray();
         $fields['next'] = $this->next === null ? null : $this->next->toArray();
         $fields['place'] = $this->place;
-        $fields['total'] = $this->total;
-        $fields['totalIsMore'] = $this->totalIsMore;
+        $fields['totalSize'] = $this->totalSize;
+        $fields['totalSizeIsMore'] = $this->totalSizeIsMore;
         $fields['inList'] = $this->inList;
 
         return $fields;

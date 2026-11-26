@@ -148,6 +148,7 @@ final class StudentListTest extends StudentsTestCase
 
         $this->assertSame(self::ids(...$waiting, ...[$onRoster]), $found, 'The members in good standing who have not completed it, and the roster whatever they hold; not one in grace, lapsed or who completed it off the roster.');
         $this->assertSame([4, 2], $sizes);
+        $this->assertSame($found, array_column($this->walkedWithTotal('/api/v1/people?search='.$word, $as, 4), 'id'), 'The instructor is told how many students they are given, and no one else is counted.');
     }
 
     /**

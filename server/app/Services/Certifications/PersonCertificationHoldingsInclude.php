@@ -61,7 +61,7 @@ final readonly class PersonCertificationHoldingsInclude implements RecordInclude
             return $found;
         }
 
-        return new Page($this->answers->holdingAnswers($found->items, $caller), $found->nextCursor);
+        return $found->withItems($this->answers->holdingAnswers($found->items, $caller));
     }
 
     /**

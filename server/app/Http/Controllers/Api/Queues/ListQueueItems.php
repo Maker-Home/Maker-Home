@@ -49,7 +49,7 @@ final readonly class ListQueueItems
 
         return new QueueItemList(
             array_map(static fn (QueueItemState $state): QueueItem => QueueItem::of($queueKey->declaration->key, $state, $shown, $factsShown), $page->items),
-            $page->nextCursor,
+            $page->nextCursor, $page->totalSize, $page->totalSizeIsMore,
         );
     }
 }

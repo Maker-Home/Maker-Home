@@ -61,7 +61,7 @@ final readonly class PersonMessagesInclude implements RecordInclude
         $seesBroadcasts = $broadcastKeys !== [] && $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBroadcastView) === true;
         $broadcasts = $seesBroadcasts ? $this->broadcasts->findManyByKey($broadcastKeys) : [];
 
-        return new Page(array_map(static fn (Message $message): MessageRecord => MessageRecord::of($message, $owner, $message->broadcast_id === null ? null : ($broadcasts[$message->broadcast_id] ?? null)), $messages->items), $messages->nextCursor);
+        return $messages->withItems(array_map(static fn (Message $message): MessageRecord => MessageRecord::of($message, $owner, $message->broadcast_id === null ? null : ($broadcasts[$message->broadcast_id] ?? null)), $messages->items));
     }
 
     /**

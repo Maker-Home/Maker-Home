@@ -71,6 +71,6 @@ final readonly class ListMailingListMembers
         $last = end($items);
         $nextCursor = count($ahead) > $page->limit && $last instanceof ListRecipient ? $this->pager->seal(new Cursor(['address' => $last->address])) : null;
 
-        return new Page(array_map(static fn (ListRecipient $recipient): MailingListMember => new MailingListMember($recipient->address, $recipient->person === null ? null : PersonSummary::of($recipient->person, $seen[$recipient->person->public_id] ?? [])), $items), $nextCursor);
+        return Page::counted(array_map(static fn (ListRecipient $recipient): MailingListMember => new MailingListMember($recipient->address, $recipient->person === null ? null : PersonSummary::of($recipient->person, $seen[$recipient->person->public_id] ?? [])), $items), $nextCursor, $page, count($members));
     }
 }

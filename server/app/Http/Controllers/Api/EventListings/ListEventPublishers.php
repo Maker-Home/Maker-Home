@@ -10,6 +10,7 @@ use App\Http\Resources\EventListings\EventPublisherList;
 use App\Services\EventListings\EventListingPlaces;
 use App\Services\EventListings\EventPublisherDefaultBook;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
 use App\Support\Api\StandardRefusals;
 use App\Support\EventListings\EventListingPlace;
 use App\Support\Refusal;
@@ -50,13 +51,16 @@ final readonly class ListEventPublishers
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave.']);
             }
         }
-        $matching = array_values(array_filter($this->places->all(), static fn (EventListingPlace $place): bool => $after === null || strcmp($place->name(), $after) > 0));
+        $all = $this->places->all();
+        $matching = array_values(array_filter($all, static fn (EventListingPlace $place): bool => $after === null || strcmp($place->name(), $after) > 0));
         $items = array_map(fn (EventListingPlace $place): EventPublisher => EventPublisher::of($place, $this->defaults->ofPlace($place)), array_slice($matching, 0, $page->limit));
         $last = end($items);
         $nextCursor = count($matching) > $page->limit && $last instanceof EventPublisher
             ? $this->pager->seal(new Cursor(['name' => $last->name]))
             : null;
 
-        return new EventPublisherList($items, $nextCursor);
+        $counted = Page::counted($items, $nextCursor, $page, count($all));
+
+        return new EventPublisherList($items, $nextCursor, $counted->totalSize, $counted->totalSizeIsMore);
     }
 }

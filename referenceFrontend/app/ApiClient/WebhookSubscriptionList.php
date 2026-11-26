@@ -16,10 +16,14 @@ final readonly class WebhookSubscriptionList
      *
      * @param  list<WebhookSubscription>  $items  The subscriptions, the newest first.
      * @param  string|null  $nextCursor  The cursor of the next page; null on the last page.
+     * @param  int|null  $totalSize  How many records the list holds for this caller under the filters sent, counted to 10,000; left out unless `returnTotalSize` is sent, and where the count was stopped for its time.
+     * @param  bool|null  $totalSizeIsMore  Whether the count stopped at 10,000 and the list holds more; given with `totalSize`.
      */
     public function __construct(
         public array $items,
         public ?string $nextCursor,
+        public ?int $totalSize,
+        public ?bool $totalSizeIsMore,
     ) {}
 
     /**
@@ -34,6 +38,8 @@ final readonly class WebhookSubscriptionList
         return new self(
             items: array_map(static fn (mixed $item): WebhookSubscription => WebhookSubscription::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'items'))),
             nextCursor: (Decode::field($data, 'nextCursor')) === null ? null : Decode::asString(Decode::field($data, 'nextCursor')),
+            totalSize: ($data['totalSize'] ?? null) === null ? null : Decode::asInt($data['totalSize'] ?? null),
+            totalSizeIsMore: ($data['totalSizeIsMore'] ?? null) === null ? null : Decode::asBool($data['totalSizeIsMore'] ?? null),
         );
     }
 
@@ -47,6 +53,8 @@ final readonly class WebhookSubscriptionList
         $fields = [];
         $fields['items'] = array_map(static fn (WebhookSubscription $item): array => $item->toArray(), $this->items);
         $fields['nextCursor'] = $this->nextCursor;
+        $fields['totalSize'] = $this->totalSize;
+        $fields['totalSizeIsMore'] = $this->totalSizeIsMore;
 
         return $fields;
     }

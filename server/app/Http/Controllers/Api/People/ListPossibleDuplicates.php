@@ -58,6 +58,6 @@ final readonly class ListPossibleDuplicates
             return $candidates;
         }
 
-        return new Page(array_map(static fn (PossibleDuplicate $duplicate): PersonSummary => PersonSummary::of($duplicate->person), $candidates->items), $candidates->nextCursor);
+        return $candidates->withItems(array_map(static fn (PossibleDuplicate $duplicate): PersonSummary => PersonSummary::of($duplicate->person), $candidates->items));
     }
 }

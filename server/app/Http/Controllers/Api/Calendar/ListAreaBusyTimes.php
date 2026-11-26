@@ -38,6 +38,6 @@ final readonly class ListAreaBusyTimes
             return $page;
         }
 
-        return new AreaBusyTimeList($page->items, $page->nextCursor);
+        return new AreaBusyTimeList($page->items, $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

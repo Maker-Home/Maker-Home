@@ -50,7 +50,7 @@ final class ReadEventNeighborsTest extends EventsTestCase
 
             $this->assertSame($listed[$place - 1] ?? null, $placed->json('previous.id'), "Before the event at {$place}.");
             $this->assertSame($listed[$place + 1] ?? null, $placed->json('next.id'), "After the event at {$place}.");
-            $this->assertSame([$place + 1, 6, true], [$placed->json('place'), $placed->json('total'), $placed->json('inList')]);
+            $this->assertSame([$place + 1, 6, true], [$placed->json('place'), $placed->json('totalSize'), $placed->json('inList')]);
         }
         $this->assertSame('Soonest', $this->callOperation('GET', "/api/v1/events/{$listed[1]}/neighbors?{$query}", headers: $as)->json('previous.name'), 'A neighbor is named by its title.');
         $this->assertSame('Draft', $this->callOperation('GET', "/api/v1/events/{$listed[2]}/neighbors?{$query}", headers: $as)->json('previous.name'), 'A draft is a neighbor where the states ask for it.');
@@ -68,8 +68,8 @@ final class ReadEventNeighborsTest extends EventsTestCase
         $left = $this->callOperation('GET', "/api/v1/events/{$draft->public_id}/neighbors?categoryId={$category->id}&state=published", headers: $as)->assertStatus(200);
         $nowhere = $this->callOperation('GET', "/api/v1/events/{$first->public_id}/neighbors?categoryId=".$this->unknownId()->value, headers: $as)->assertStatus(200);
 
-        $this->assertSame([$first->public_id, $last->public_id, false, null, 2], [$left->json('previous.id'), $left->json('next.id'), $left->json('inList'), $left->json('place'), $left->json('total')]);
-        $this->assertSame([null, null, false, null, 0], [$nowhere->json('previous'), $nowhere->json('next'), $nowhere->json('inList'), $nowhere->json('place'), $nowhere->json('total')]);
+        $this->assertSame([$first->public_id, $last->public_id, false, null, 2], [$left->json('previous.id'), $left->json('next.id'), $left->json('inList'), $left->json('place'), $left->json('totalSize')]);
+        $this->assertSame([null, null, false, null, 0], [$nowhere->json('previous'), $nowhere->json('next'), $nowhere->json('inList'), $nowhere->json('place'), $nowhere->json('totalSize')]);
     }
 
     public function test_a_preset_lists_and_places_what_its_two_days_list(): void
@@ -90,7 +90,7 @@ final class ReadEventNeighborsTest extends EventsTestCase
         $this->assertSame([$yesterday->public_id], $this->listedIds("/api/v1/events?{$query}&datePreset=yesterday", $as));
         $placed = $this->callOperation('GET', "/api/v1/events/{$yesterday->public_id}/neighbors?{$query}&datePreset=last7Days", headers: $as)->assertStatus(200);
         $this->assertSame($this->callOperation('GET', "/api/v1/events/{$yesterday->public_id}/neighbors?{$query}&from={$days->day(-6)}&until={$days->day()}", headers: $as)->json(), $placed->json());
-        $this->assertSame(2, $placed->json('total'));
+        $this->assertSame(2, $placed->json('totalSize'));
     }
 
     public function test_a_span_of_a_year_places_an_event_as_the_list_of_a_caller_who_reads_every_event_lists_it(): void
@@ -105,7 +105,7 @@ final class ReadEventNeighborsTest extends EventsTestCase
 
         $this->assertSame([$first->public_id, $middle->public_id, $last->public_id], $this->listedIds('/api/v1/events?'.$query, $as));
         $placed = $this->callOperation('GET', "/api/v1/events/{$middle->public_id}/neighbors?{$query}", headers: $as)->assertStatus(200);
-        $this->assertSame([$first->public_id, $last->public_id, 2, 3], [$placed->json('previous.id'), $placed->json('next.id'), $placed->json('place'), $placed->json('total')]);
+        $this->assertSame([$first->public_id, $last->public_id, 2, 3], [$placed->json('previous.id'), $placed->json('next.id'), $placed->json('place'), $placed->json('totalSize')]);
     }
 
     public function test_the_list_and_the_neighbors_filtered_to_one_run_keep_its_events_alone(): void
@@ -122,7 +122,7 @@ final class ReadEventNeighborsTest extends EventsTestCase
         $this->assertSame($run, $this->listedIds('/api/v1/events?'.$query.'&search=RUN', $as), 'The search keeps a run whose name holds its words.');
         $this->assertSame([], $this->listedIds('/api/v1/events?'.$query.'&search=basics', $as));
         $placed = $this->callOperation('GET', "/api/v1/events/{$run[1]}/neighbors?{$query}", headers: $as)->assertStatus(200);
-        $this->assertSame([$run[0], $run[2], 3], [$placed->json('previous.id'), $placed->json('next.id'), $placed->json('total')]);
+        $this->assertSame([$run[0], $run[2], 3], [$placed->json('previous.id'), $placed->json('next.id'), $placed->json('totalSize')]);
         $this->assertSame([], $this->listedIds('/api/v1/events?firstOfRunId='.$this->unknownId()->value, $as));
     }
 

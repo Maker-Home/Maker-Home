@@ -68,7 +68,7 @@ final readonly class TaughtEventReader
     public function page(Person $person, int $year, PageRequest $page): Page|Refusal
     {
         if (! $this->tables->keptAreThere()) {
-            return new Page([], null);
+            return Page::empty($page);
         }
         $query = Event::query()
             ->whereIn('id', SubmittedPayShare::query()->where('person_id', $person->id)->select('event_id'))

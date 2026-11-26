@@ -49,6 +49,6 @@ final readonly class ListDocuments
             return $list;
         }
 
-        return new Page($this->answers->rows($caller, $list->items), $list->nextCursor);
+        return $list->withItems($this->answers->rows($caller, $list->items));
     }
 }

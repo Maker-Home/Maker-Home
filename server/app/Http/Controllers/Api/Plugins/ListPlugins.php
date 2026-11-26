@@ -11,6 +11,7 @@ use App\Http\Resources\Plugins\PluginList;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
 use App\Support\Api\StandardRefusals;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\MissingPlugin;
@@ -61,25 +62,27 @@ final readonly class ListPlugins
         $plugins = array_values(array_filter(
             $this->registry->installed(),
             static fn (InstalledPlugin $plugin): bool => ($capability === null || $plugin->manifest->capability === $capability)
-                && ($state === null || $plugin->state === $state)
-                && ($after === null || strcmp($plugin->name(), $after) > 0),
+                && ($state === null || $plugin->state === $state),
         ));
         if ($capability === null) {
             foreach ($this->registry->missing() as $missing) {
-                if (($state === null || $missing->state === $state) && ($after === null || strcmp($missing->name, $after) > 0)) {
+                if ($state === null || $missing->state === $state) {
                     $plugins[] = $missing;
                 }
             }
             usort($plugins, static fn (InstalledPlugin|MissingPlugin $one, InstalledPlugin|MissingPlugin $other): int => strcmp(self::nameOf($one), self::nameOf($other)));
         }
-        $matching = $this->answers->many($plugins, Caller::of($request), $state !== null);
+        $whole = $this->answers->many($plugins, Caller::of($request), $state !== null);
+        $matching = array_values(array_filter($whole, static fn (Plugin $plugin): bool => $after === null || strcmp($plugin->name, $after) > 0));
         $items = array_slice($matching, 0, $page->limit);
         $last = end($items);
         $nextCursor = count($matching) > $page->limit && $last instanceof Plugin
             ? $this->pager->seal(new Cursor(['name' => $last->name]))
             : null;
 
-        return new PluginList($items, $nextCursor);
+        $counted = Page::counted($items, $nextCursor, $page, count($whole));
+
+        return new PluginList($items, $nextCursor, $counted->totalSize, $counted->totalSizeIsMore);
     }
 
     /**

@@ -52,6 +52,6 @@ final readonly class ListItems
         }
         $signedIn = $caller->signedInPersonId();
 
-        return new ItemList($this->answers->items($page->items, $whole, new ItemBuyer($signedIn === null ? null : $this->people->find($signedIn->value))), $page->nextCursor);
+        return new ItemList($this->answers->items($page->items, $whole, new ItemBuyer($signedIn === null ? null : $this->people->find($signedIn->value))), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

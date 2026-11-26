@@ -47,12 +47,12 @@ final readonly class AccessCardsInclude implements RecordInclude
         $assigners = $this->cards->assignersOf($cards->items);
         $keys = $this->cards->assigningKeysOf($cards->items);
 
-        return new Page(array_map(static fn (AccessCardRecord $card): AccessCard => AccessCard::of(
+        return $cards->withItems(array_map(static fn (AccessCardRecord $card): AccessCard => AccessCard::of(
             $card,
             $owner,
             $card->assigned_by_person_id === null ? null : ($assigners[$card->assigned_by_person_id] ?? null),
             $card->assigned_by_integration_key_id === null ? null : ($keys[$card->assigned_by_integration_key_id] ?? null),
-        ), $cards->items), $cards->nextCursor);
+        ), $cards->items));
     }
 
     /**

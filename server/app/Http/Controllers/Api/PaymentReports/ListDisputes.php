@@ -63,6 +63,6 @@ final readonly class ListDisputes
             return $page;
         }
 
-        return new Page(array_map(fn (Dispute $dispute): PaymentReportsDispute => PaymentReportsDispute::of($this->disputes->view($dispute)), $page->items), $page->nextCursor);
+        return $page->withItems(array_map(fn (Dispute $dispute): PaymentReportsDispute => PaymentReportsDispute::of($this->disputes->view($dispute)), $page->items));
     }
 }

@@ -34,6 +34,6 @@ final readonly class ListScheduledJobRuns
             return $page;
         }
 
-        return new ScheduledJobRunList(array_map(ScheduledJobRun::of(...), $page->items), $page->nextCursor);
+        return new ScheduledJobRunList(array_map(ScheduledJobRun::of(...), $page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

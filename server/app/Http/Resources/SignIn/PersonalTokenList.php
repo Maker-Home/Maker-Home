@@ -6,6 +6,7 @@ namespace App\Http\Resources\SignIn;
 
 use App\Models\SignIn\SignInSession;
 use App\Support\Api\Page;
+use App\Support\Contract\MayBeLeftOut;
 use Carbon\CarbonImmutable;
 
 /**
@@ -17,10 +18,14 @@ final readonly class PersonalTokenList
     /**
      * @param  list<PersonalToken>  $items  The tokens, the newest first.
      * @param  ?string  $nextCursor  The cursor of the next page; null on the last page.
+     * @param  ?int  $totalSize  How many records the list holds for this caller under the filters sent, counted to 10,000; left out unless `returnTotalSize` is sent, and where the count was stopped for its time.
+     * @param  ?bool  $totalSizeIsMore  Whether the count stopped at 10,000 and the list holds more; given with `totalSize`.
      */
     public function __construct(
         public array $items,
         public ?string $nextCursor,
+        #[MayBeLeftOut] public ?int $totalSize,
+        #[MayBeLeftOut] public ?bool $totalSizeIsMore,
     ) {}
 
     /**
@@ -31,6 +36,6 @@ final readonly class PersonalTokenList
      */
     public static function of(Page $page, array $usedAt): self
     {
-        return new self(array_map(static fn (SignInSession $token): PersonalToken => PersonalToken::of($token, $usedAt[$token->id] ?? null), $page->items), $page->nextCursor);
+        return new self(array_map(static fn (SignInSession $token): PersonalToken => PersonalToken::of($token, $usedAt[$token->id] ?? null), $page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

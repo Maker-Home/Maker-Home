@@ -219,7 +219,7 @@ final readonly class IncomingWebhookRows
             }
         }
 
-        return new Page($items, $rows->nextCursor);
+        return $rows->withItems($items);
     }
 
     /**

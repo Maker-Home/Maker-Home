@@ -68,7 +68,7 @@ final readonly class EventHolds
             return $read;
         }
 
-        return new Page(array_map($this->purchases->view(...), $read->items), $read->nextCursor);
+        return $read->withItems(array_map($this->purchases->view(...), $read->items));
     }
 
     /**

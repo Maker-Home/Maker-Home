@@ -55,13 +55,13 @@ final readonly class ListPersonCreditPayoutOrders
             return $page;
         }
 
-        return new Page(array_map(function (CreditPayoutOrder $order): LedgerPayoutOrder {
+        return $page->withItems(array_map(function (CreditPayoutOrder $order): LedgerPayoutOrder {
             $view = $this->orders->view($order);
             if ($view === null) {
                 throw new \LogicException('An order names its payer and its admin, both on file.');
             }
 
             return LedgerPayoutOrder::of($view);
-        }, $page->items), $page->nextCursor);
+        }, $page->items));
     }
 }

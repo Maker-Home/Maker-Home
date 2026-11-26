@@ -50,6 +50,6 @@ final readonly class ListPlans
             return $page;
         }
 
-        return new Page($this->answers->page($page->items), $page->nextCursor);
+        return $page->withItems($this->answers->page($page->items));
     }
 }

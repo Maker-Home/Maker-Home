@@ -984,7 +984,7 @@ final readonly class MembershipService implements Memberships
         /** @var list<Membership> $rows */
         $rows = $read->items;
 
-        return new Page($this->views($rows), $read->nextCursor);
+        return $read->withItems($this->views($rows));
     }
 
     /**

@@ -16,11 +16,15 @@ final readonly class AuditEntryList
      *
      * @param  list<AuditEntry>  $items  The entries.
      * @param  string|null  $nextCursor  The cursor of the next page; null on the last page.
+     * @param  int|null  $totalSize  How many records the list holds for this caller under the filters sent, counted to 10,000; left out unless `returnTotalSize` is sent, and where the count was stopped for its time.
+     * @param  bool|null  $totalSizeIsMore  Whether the count stopped at 10,000 and the list holds more; given with `totalSize`.
      * @param  int  $recordsNotFollowed  For a person's history (`aboutPersonId`), how many of their records were found and not followed to the records that refer to them, because one read follows at most a fixed number of records: above zero, the history is cut short on every page, and the entries of the records that refer to those are left out, such as a membership's paid periods. Narrow the read by `recordType` and `recordId`, or by time, to see them. Zero when the history is whole, and for any other filter.
      */
     public function __construct(
         public array $items,
         public ?string $nextCursor,
+        public ?int $totalSize,
+        public ?bool $totalSizeIsMore,
         public int $recordsNotFollowed,
     ) {}
 
@@ -36,6 +40,8 @@ final readonly class AuditEntryList
         return new self(
             items: array_map(static fn (mixed $item): AuditEntry => AuditEntry::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'items'))),
             nextCursor: (Decode::field($data, 'nextCursor')) === null ? null : Decode::asString(Decode::field($data, 'nextCursor')),
+            totalSize: ($data['totalSize'] ?? null) === null ? null : Decode::asInt($data['totalSize'] ?? null),
+            totalSizeIsMore: ($data['totalSizeIsMore'] ?? null) === null ? null : Decode::asBool($data['totalSizeIsMore'] ?? null),
             recordsNotFollowed: Decode::asInt(Decode::field($data, 'recordsNotFollowed')),
         );
     }
@@ -50,6 +56,8 @@ final readonly class AuditEntryList
         $fields = [];
         $fields['items'] = array_map(static fn (AuditEntry $item): array => $item->toArray(), $this->items);
         $fields['nextCursor'] = $this->nextCursor;
+        $fields['totalSize'] = $this->totalSize;
+        $fields['totalSizeIsMore'] = $this->totalSizeIsMore;
         $fields['recordsNotFollowed'] = $this->recordsNotFollowed;
 
         return $fields;

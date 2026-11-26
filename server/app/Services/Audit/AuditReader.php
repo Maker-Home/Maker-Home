@@ -14,6 +14,7 @@ use App\Enums\AuditEntryType;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\CredentialType;
+use App\Support\Api\CursorPager;
 use App\Support\Audit\Actor;
 use App\Support\Audit\AuditEntryView;
 use App\Support\Audit\AuditFieldChange;
@@ -78,6 +79,7 @@ final readonly class AuditReader
      * @param  PersonFieldRecords  $personFields  Which kept-apart values are a person's, and whose.
      * @param  LoggerInterface  $log  Where a kept-apart value that does not decrypt is reported.
      * @param  PersonRecordReferences  $references  Which references make a record a person's, beside `personId`.
+     * @param  CursorPager  $pager  Counts the entries a filter asks for, where a page's total is asked.
      * @param  int  $recordCeiling  How many of a person's records one call follows to the records that refer
      *                              to them; past it the search stops, and a warning says so.
      */
@@ -87,6 +89,7 @@ final readonly class AuditReader
         private PersonFieldRecords $personFields,
         private LoggerInterface $log,
         private PersonRecordReferences $references,
+        private CursorPager $pager,
         private int $recordCeiling = self::RECORD_CEILING,
     ) {}
 
@@ -305,11 +308,13 @@ final readonly class AuditReader
      * @param  AuditReadAllowance  $allowance  What the caller may see.
      * @param  ?int  $before  Only entries before this position: the page before's `nextBefore`; null for the first page.
      * @param  int  $limit  The most entries, 1 to 200.
+     * @param  bool  $counted  Whether the page carries how many entries the filter asks for on every page:
+     *                         one statement, counted to one past the count's limit ({@see CursorPager::countUpTo()}).
      * @return AuditPage|Refusal A refusal with code `malformed` when the limit or the position is out of range.
      *
      * @throws \JsonException When an entry's changes are not JSON, or a filter cannot be written as JSON.
      */
-    public function read(AuditFilter $filter, AuditReadAllowance $allowance, ?int $before = null, int $limit = self::DEFAULT_LIMIT): AuditPage|Refusal
+    public function read(AuditFilter $filter, AuditReadAllowance $allowance, ?int $before = null, int $limit = self::DEFAULT_LIMIT, bool $counted = false): AuditPage|Refusal
     {
         if ($limit < 1 || $limit > self::MAXIMUM_LIMIT || ($before !== null && $before < 1)) {
             return new Refusal(
@@ -319,7 +324,7 @@ final readonly class AuditReader
             );
         }
 
-        [$rows, $notFollowed] = $filter->aboutPersonId === null ? [$this->entries($filter, $before, $limit), 0] : $this->aboutPerson($filter, $filter->aboutPersonId, $before, $limit);
+        [$rows, $notFollowed, $total] = $filter->aboutPersonId === null ? $this->entries($filter, $before, $limit, $counted) : $this->aboutPerson($filter, $filter->aboutPersonId, $before, $limit, $counted);
         $more = count($rows) > $limit;
         $rows = array_slice($rows, 0, $limit);
 
@@ -327,23 +332,32 @@ final readonly class AuditReader
         $entries = array_map(fn (object $row): AuditEntryView => $this->view($row, $values), $rows);
         $last = end($entries);
 
-        return new AuditPage($entries, $more && $last !== false ? $last->position : null, $shownFor, $notFollowed);
+        return new AuditPage($entries, $more && $last !== false ? $last->position : null, $shownFor, $notFollowed, $total);
     }
 
     /**
-     * The entries a filter that names no person asks for, newest first, one more than the page.
+     * The entries a filter that names no person asks for, newest first, one more than the page, and how
+     * many it asks for on every page where they are counted.
      *
      * @param  AuditFilter  $filter  Which entries.
      * @param  ?int  $before  Only entries before this position.
      * @param  int  $limit  The page size.
-     * @return list<object>
+     * @param  bool  $counted  Whether they are counted.
+     * @return array{0: list<object>, 1: int, 2: ?int} The entries, none not followed, and the count: null
+     *                                                 where not asked or stopped for its time.
      */
-    private function entries(AuditFilter $filter, ?int $before, int $limit): array
+    private function entries(AuditFilter $filter, ?int $before, int $limit, bool $counted): array
     {
         $query = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES);
         $this->applyFilter($query, $filter, $before);
+        $total = null;
+        if ($counted) {
+            $whole = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES);
+            $this->applyFilter($whole, $filter, null);
+            $total = $this->pager->countUpTo($whole);
+        }
 
-        return array_values($query->orderByDesc('sequence')->limit($limit + 1)->get()->all());
+        return [array_values($query->orderByDesc('sequence')->limit($limit + 1)->get()->all()), 0, $total];
     }
 
     /**
@@ -355,27 +369,50 @@ final readonly class AuditReader
      * @param  string  $personId  The person.
      * @param  ?int  $before  Only entries before this position.
      * @param  int  $limit  The page size.
-     * @return array{0: list<object>, 1: int} The entries, and how many of the person's records were not
-     *                                        followed to the records that refer to them ({@see recordsOf()}).
+     * @param  bool  $counted  Whether they are counted: one statement, the union of the same branches, each
+     *                         without the page's place and cut at one past the count's limit, counted to it.
+     * @return array{0: list<object>, 1: int, 2: ?int} The entries, how many of the person's records were not
+     *                                                 followed to the records that refer to them
+     *                                                 ({@see recordsOf()}), and the count: null where not
+     *                                                 asked or stopped for its time.
      *
      * @throws \JsonException When a value cannot be written as JSON.
      */
-    private function aboutPerson(AuditFilter $filter, string $personId, ?int $before, int $limit): array
+    private function aboutPerson(AuditFilter $filter, string $personId, ?int $before, int $limit, bool $counted): array
     {
         $ids = array_values(array_unique([$personId, ...$filter->mergedPersonIds]));
         $connection = $this->connections->connection();
+        [$records, $notFollowed] = $this->recordsOf($ids, $filter->personRecordType);
+        $found = $this->personUnion($filter, $ids, $records, $before, $limit)->orderByDesc('sequence')->limit($limit + 1)->pluck('id')->all();
+        $total = $counted ? $this->pager->countUpTo($this->personUnion($filter, $ids, $records, null, CursorPager::COUNT_LIMIT)) : null;
+        if ($found === []) {
+            return [[], $notFollowed, $total];
+        }
+
+        return [array_values($connection->table(WriteGuard::AUDIT_ENTRIES)->whereIn('id', $found)->orderByDesc('sequence')->get()->all()), $notFollowed, $total];
+    }
+
+    /**
+     * The union of a person's branches: what they did, what was done for them, and each type of their
+     * records, each through its own index and cut at one more than the limit.
+     *
+     * @param  AuditFilter  $filter  Which entries.
+     * @param  list<string>  $ids  The person's ids: theirs and those merged into theirs.
+     * @param  array<string, list<string>>  $records  Their records' ids, by type.
+     * @param  ?int  $before  Only entries before this position.
+     * @param  int  $limit  How many each branch is cut at, less one.
+     *
+     * @throws \JsonException When a value cannot be written as JSON.
+     */
+    private function personUnion(AuditFilter $filter, array $ids, array $records, ?int $before, int $limit): Builder
+    {
         $union = $this->branch($filter, $before, $limit)->whereRaw('actor_person_id = ANY(?::text[])', [self::textArray($ids)]);
         $union->union($this->branch($filter, $before, $limit)->whereRaw('for_person_id = ANY(?::text[])', [self::textArray($ids)]));
-        [$records, $notFollowed] = $this->recordsOf($ids, $filter->personRecordType);
         foreach ($records as $type => $recordIds) {
             $union->union($this->branch($filter, $before, $limit)->where('record_type', $type)->whereRaw('record_public_id = ANY(?::text[])', [self::textArray($recordIds)]));
         }
-        $found = $union->orderByDesc('sequence')->limit($limit + 1)->pluck('id')->all();
-        if ($found === []) {
-            return [[], $notFollowed];
-        }
 
-        return [array_values($connection->table(WriteGuard::AUDIT_ENTRIES)->whereIn('id', $found)->orderByDesc('sequence')->get()->all()), $notFollowed];
+        return $union;
     }
 
     /**

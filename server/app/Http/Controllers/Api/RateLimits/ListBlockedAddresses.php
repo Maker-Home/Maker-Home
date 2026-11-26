@@ -41,6 +41,6 @@ final readonly class ListBlockedAddresses
 
         $keyIds = $this->keys->publicIdsOf(array_map(static fn (BlockedAddressRecord $block): ?int => $block->blocked_by_integration_key_id, $page->items));
 
-        return new BlockedAddressList(array_map(static fn (BlockedAddressRecord $block): BlockedAddress => BlockedAddress::of($block, $block->blocked_by_integration_key_id === null ? null : ($keyIds[$block->blocked_by_integration_key_id] ?? null)), $page->items), $page->nextCursor);
+        return new BlockedAddressList(array_map(static fn (BlockedAddressRecord $block): BlockedAddress => BlockedAddress::of($block, $block->blocked_by_integration_key_id === null ? null : ($keyIds[$block->blocked_by_integration_key_id] ?? null)), $page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

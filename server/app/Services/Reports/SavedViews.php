@@ -211,7 +211,7 @@ final readonly class SavedViews
         /** @var list<SavedView> $views */
         $views = $read->items;
 
-        return new Page(array_map($this->withListPermission(...), $views), $read->nextCursor);
+        return $read->withItems(array_map($this->withListPermission(...), $views));
     }
 
     /**

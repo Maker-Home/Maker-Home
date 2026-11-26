@@ -87,7 +87,7 @@ final readonly class ReferralAnswers
             return $read;
         }
 
-        return new Page($this->answers($read->items, $caller), $read->nextCursor);
+        return $read->withItems($this->answers($read->items, $caller));
     }
 
     /**

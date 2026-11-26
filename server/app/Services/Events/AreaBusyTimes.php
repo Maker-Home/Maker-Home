@@ -92,6 +92,6 @@ final readonly class AreaBusyTimes
             $items[] = new AreaBusyTime(new AreaSummary($id, $area->name), $startsAt, new \DateTimeImmutable($row->ends_at), $this->days->dayOf($startsAt));
         }
 
-        return new ListPage($items, $page->nextCursor);
+        return $page->withItems($items);
     }
 }

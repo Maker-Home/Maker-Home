@@ -81,13 +81,13 @@ final readonly class ListCertificationHoldings
         }
         $certification = $request->certificationId() === null ? null : $this->certifications->record($request->certificationId());
         if ($request->certificationId() !== null && $certification === null) {
-            return new Page([], null);
+            return Page::empty($request->page());
         }
         $page = $this->holdings->page($request->page(), $reach, $certification, $request->state(), fn (array $people): array => $this->views->nameable($people, $caller), $carries);
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        return new Page($this->answers->holdingAnswers($page->items, $caller), $page->nextCursor);
+        return $page->withItems($this->answers->holdingAnswers($page->items, $caller));
     }
 }

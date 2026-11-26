@@ -116,15 +116,18 @@ final readonly class BillerSwitchList
             && ($filter->sourceRenewal === null || $row->sourceRenewal === $filter->sourceRenewal)));
         $positioned = array_map(static fn (BillerSwitch $row): array => [self::sortKeyOf($row, $filter->sort), $row->membership->id->value, $row], $rows);
         usort($positioned, static fn (array $one, array $other): int => [$one[0], $one[1]] <=> [$other[0], $other[1]]);
+        $whole = count($positioned);
         if ($after !== null) {
             $positioned = array_values(array_filter($positioned, static fn (array $one): bool => [$one[0], $one[1]] > $after));
         }
         $kept = array_slice($positioned, 0, $page->limit);
         $last = $kept === [] ? null : $kept[count($kept) - 1];
 
-        return new Page(
+        return Page::counted(
             array_map(static fn (array $one): BillerSwitch => $one[2], $kept),
             count($positioned) > $page->limit && $last !== null ? $this->pager->seal(new Cursor(['key' => $last[0], 'id' => $last[1]])) : null,
+            $page,
+            $whole,
         );
     }
 

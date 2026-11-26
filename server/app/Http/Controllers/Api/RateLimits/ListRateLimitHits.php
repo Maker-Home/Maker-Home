@@ -53,6 +53,6 @@ final readonly class ListRateLimitHits
             );
         }
 
-        return new RateLimitHitList($items, $page->nextCursor);
+        return new RateLimitHitList($items, $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

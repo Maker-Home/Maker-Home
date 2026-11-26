@@ -44,9 +44,6 @@ final readonly class ListNotifications
             return $page;
         }
 
-        return new Page(
-            array_map(fn (NotificationEntry $entry): Notification => Notification::of($entry, $this->roles->roleIdsOf($entry), $this->wordings->wordingsOf($entry), $this->wordings->sharedPlacesOf($entry)), $page->items),
-            $page->nextCursor,
-        );
+        return $page->withItems(array_map(fn (NotificationEntry $entry): Notification => Notification::of($entry, $this->roles->roleIdsOf($entry), $this->wordings->wordingsOf($entry), $this->wordings->sharedPlacesOf($entry)), $page->items));
     }
 }

@@ -66,7 +66,7 @@ final readonly class InstructorEarningReader
     public function page(?string $personId, ?string $eventId, ?InstructorEarningStatus $status, PageRequest $page): Page|Refusal
     {
         if (! $this->tables->earningsAreThere()) {
-            return new Page([], null);
+            return Page::empty($page);
         }
         $query = InstructorEarning::query()->orderBy('instructor_earnings.id');
         if ($personId !== null) {

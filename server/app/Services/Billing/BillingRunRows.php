@@ -99,7 +99,7 @@ final readonly class BillingRunRows implements PersonReferenceHolder
             );
         }
 
-        return new Page($rows, $found->nextCursor);
+        return $found->withItems($rows);
     }
 
     /**

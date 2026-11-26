@@ -7,12 +7,16 @@ namespace App\Support\Api;
 use App\Support\Refusal;
 use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
+use Illuminate\Routing\Route;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Str;
+use Psr\Log\LoggerInterface;
 
 /**
  * Pages a list by cursor (docs/design.md API-5, SEC-48, SEC-10), on Laravel's own cursor pagination.
@@ -28,6 +32,11 @@ use Illuminate\Support\Str;
  * of the list a person came from ({@see neighbors()}): nothing is kept, and the list is worked out afresh
  * under its own filter and order each time.
  *
+ * It counts a list where the caller asks for its total (API-5, SEC-48): one statement, counted to one past
+ * {@see COUNT_LIMIT}, under a time limit of its own, {@see COUNT_MILLISECONDS}, set inside a savepoint
+ * that is rolled back either way. A count the database stops is left out, and a warning names the
+ * operation and the filters sent, since it is a filter without its index.
+ *
  * Laravel writes a moment into its cursor as text to the second, so a list ordered by a moment would
  * skip, on the next page, the rows made in the same second as the page's last row. A moment is written
  * here with its microseconds and its offset instead.
@@ -40,16 +49,36 @@ final readonly class CursorPager
     /** How a moment is written into a cursor: with its microseconds and its offset. */
     private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
-    /** How far the counts of a record's place go: past it, a list says it holds more than this (SEC-48). */
+    /** How far a list's count goes: past it, a list says it holds more than this (SEC-48). */
     public const int COUNT_LIMIT = 10000;
+
+    /** The longest one count may take, in milliseconds, before the database stops it (SEC-48). */
+    public const int COUNT_MILLISECONDS = 2000;
+
+    /** PostgreSQL's code for a statement stopped by its time limit. */
+    private const string STOPPED_FOR_TIME = '57014';
+
+    /** The page fields of a list's request, which are not filters. */
+    private const array PAGE_FIELDS = ['cursor', 'limit', 'returnTotalSize'];
 
     /**
      * @param  Keyring  $keyring  Seals and opens cursors.
+     * @param  LoggerInterface  $log  Where a count stopped for its time is told.
+     * @param  Router  $router  The request being answered, whose operation and filters a stopped count names.
+     * @param  OperationDeclarations  $operations  Names the operation.
+     * @param  int  $countMilliseconds  The time limit of one count; {@see COUNT_MILLISECONDS} but in a test of the limit.
      */
-    public function __construct(private Keyring $keyring) {}
+    public function __construct(
+        private Keyring $keyring,
+        private LoggerInterface $log,
+        private Router $router,
+        private OperationDeclarations $operations,
+        private int $countMilliseconds = self::COUNT_MILLISECONDS,
+    ) {}
 
     /**
-     * One page of a query.
+     * One page of a query, with the query's count as the list's total where the caller asked for it:
+     * counted as given, before the cursor, without its order.
      *
      * @param  EloquentBuilder<Model>|QueryBuilder  $query  The list's query, filtered and ordered.
      * @param  PageRequest  $page  The page asked for.
@@ -65,6 +94,8 @@ final readonly class CursorPager
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
             }
         }
+        // Counted before the page is read: Laravel's paging adds the cursor's condition to the query itself.
+        $total = $page->returnTotalSize ? $this->countUpTo($query) : null;
         try {
             $paginator = $query->cursorPaginate($page->limit, ['*'], 'cursor', $cursor);
         } catch (\UnexpectedValueException) {
@@ -77,7 +108,7 @@ final readonly class CursorPager
             $next = $this->withWholeMoments($next, $items[count($items) - 1]);
         }
 
-        return new Page($items, $next === null ? null : $this->seal($next));
+        return Page::counted($items, $next === null ? null : $this->seal($next), $page, $total);
     }
 
     /**
@@ -107,9 +138,9 @@ final readonly class CursorPager
         $next = $inList ? ($from[1] ?? null) : ($from[0] ?? null);
         $ahead = $this->countUpTo($this->beyond($query, $orders, $values, true, false));
         $total = $this->countUpTo($query);
-        $place = $inList && $ahead < self::COUNT_LIMIT ? $ahead + 1 : null;
+        $place = $inList && $ahead !== null && $ahead < self::COUNT_LIMIT ? $ahead + 1 : null;
 
-        return new Neighbors($previous, $next, $place, min($total, self::COUNT_LIMIT), $total > self::COUNT_LIMIT, $inList);
+        return new Neighbors($previous, $next, $place, $total === null ? null : min($total, self::COUNT_LIMIT), $total !== null && $total > self::COUNT_LIMIT, $inList);
     }
 
     /**
@@ -228,17 +259,95 @@ final readonly class CursorPager
     }
 
     /**
-     * How many rows a query holds, counted up to one past {@see COUNT_LIMIT} and no further.
+     * How many rows a query holds, counted up to one past {@see COUNT_LIMIT} and no further, in one
+     * statement under the count's time limit ({@see limited()}).
      *
-     * @param  EloquentBuilder<Model>|QueryBuilder  $query  The query; it is not changed.
+     * @param  EloquentBuilder<covariant Model>|QueryBuilder  $query  The query; it is not changed.
+     * @return ?int Null where the database stopped the count for its time.
      */
-    private function countUpTo(EloquentBuilder|QueryBuilder $query): int
+    public function countUpTo(EloquentBuilder|QueryBuilder $query): ?int
+    {
+        $base = $query instanceof EloquentBuilder ? $query->toBase() : $query;
+
+        return $this->limited($base->getConnection(), static fn (): int => self::cappedCount($query));
+    }
+
+    /**
+     * How many rows a query holds, counted up to one past {@see COUNT_LIMIT} and no further, in one
+     * statement and with no time limit of its own: for a part that counts its rows inside a count that
+     * {@see limited()} already runs, as a source of a person's activity does.
+     *
+     * @param  EloquentBuilder<covariant Model>|QueryBuilder  $query  The query; it is not changed.
+     */
+    public static function cappedCount(EloquentBuilder|QueryBuilder $query): int
     {
         $base = clone ($query instanceof EloquentBuilder ? $query->toBase() : $query);
         $base->orders = null;
         $base->limit(self::COUNT_LIMIT + 1);
 
         return $base->newQuery()->fromSub($base, 'counted')->count();
+    }
+
+    /**
+     * Run one count under the count's time limit, set inside a savepoint on the count's own connection
+     * and rolled back either way, so the limit ends with it and nothing of the count is left. A count the
+     * database stops is answered as null, and a warning names the operation and the filters sent.
+     *
+     * @param  ConnectionInterface  $connection  The connection the count is read on.
+     * @param  \Closure(): int  $count  The count: one statement.
+     * @return ?int Null where the database stopped the count for its time.
+     *
+     * @throws \Throwable What the count threw, where the database did not stop it for its time.
+     */
+    public function limited(ConnectionInterface $connection, \Closure $count): ?int
+    {
+        $connection->beginTransaction();
+        try {
+            $connection->selectOne("SELECT set_config('statement_timeout', ?, true)", [(string) $this->countMilliseconds]);
+
+            return $count();
+        } catch (\Throwable $thrown) {
+            if (! self::stoppedForTime($thrown)) {
+                throw $thrown;
+            }
+            $this->tellStopped();
+
+            return null;
+        } finally {
+            $connection->rollBack();
+        }
+    }
+
+    /**
+     * Whether a failure, or one of its causes, is the database stopping a statement for its time.
+     *
+     * @param  \Throwable  $thrown  The failure.
+     */
+    private static function stoppedForTime(\Throwable $thrown): bool
+    {
+        for ($cause = $thrown; $cause !== null; $cause = $cause->getPrevious()) {
+            if ((string) $cause->getCode() === self::STOPPED_FOR_TIME) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Warn that a list's count was stopped for its time, naming the operation and the filters sent, by
+     * name alone: a value sent may be a person's words.
+     */
+    private function tellStopped(): void
+    {
+        $route = $this->router->current();
+        // A route is current only while a request is answered, so the request is there to read.
+        $filters = $route instanceof Route ? array_values(array_diff(array_map(strval(...), array_keys($this->router->getCurrentRequest()->query())), self::PAGE_FIELDS)) : [];
+        $this->log->warning('A list\'s total was left out: its count ran past its time limit', [
+            'operationId' => $route instanceof Route ? $this->operations->operationId($route) : null,
+            'filters' => $filters,
+            'milliseconds' => $this->countMilliseconds,
+        ]);
     }
 
     /**

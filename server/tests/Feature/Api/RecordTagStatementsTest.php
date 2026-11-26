@@ -32,7 +32,7 @@ final class RecordTagStatementsTest extends TestCase
         foreach ([1, 50] as $rows) {
             DB::flushQueryLog();
             DB::enableQueryLog();
-            $page = $writer->write(new Page(array_map($this->row(...), range(1, $rows)), null), $request);
+            $page = $writer->write(new Page(array_map($this->row(...), range(1, $rows)), null, null, null), $request);
             $read = $writer->write($this->row($rows), $request);
             $counts[$rows] = count(DB::getQueryLog());
             DB::disableQueryLog();

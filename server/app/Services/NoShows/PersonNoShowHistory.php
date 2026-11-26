@@ -80,6 +80,7 @@ final readonly class PersonNoShowHistory
             $sorted[] = ['at' => [$this->days->dayOf($noShow->classEndedAt), $noShow->registration->id], 'noShow' => $noShow];
         }
         usort($sorted, static fn (array $one, array $other): int => $other['at'] <=> $one['at']);
+        $whole = count($sorted);
         if ($after !== null) {
             $sorted = array_values(array_filter($sorted, static fn (array $row): bool => $row['at'] < $after));
         }
@@ -87,7 +88,7 @@ final readonly class PersonNoShowHistory
         $last = $rows === [] ? null : $rows[count($rows) - 1]['at'];
         $next = count($sorted) > $page->limit && $last !== null ? $this->pager->seal(new Cursor([self::DAY => $last[0], self::KEY => $last[1]])) : null;
 
-        return new Page($this->answers($person, array_map(static fn (array $row): NoShow => $row['noShow'], $rows)), $next);
+        return Page::counted($this->answers($person, array_map(static fn (array $row): NoShow => $row['noShow'], $rows)), $next, $page, $whole);
     }
 
     /**

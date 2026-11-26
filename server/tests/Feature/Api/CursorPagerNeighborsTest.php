@@ -25,7 +25,7 @@ final class CursorPagerNeighborsTest extends TestCase
 
             $this->assertSame($order[$place - 1] ?? null, $this->idOf($placed->previous), "The row before {$id}.");
             $this->assertSame($order[$place + 1] ?? null, $this->idOf($placed->next), "The row after {$id}.");
-            $this->assertSame([$place + 1, 6, false, true], [$placed->place, $placed->total, $placed->totalIsMore, $placed->inList]);
+            $this->assertSame([$place + 1, 6, false, true], [$placed->place, $placed->totalSize, $placed->totalSizeIsMore, $placed->inList]);
         }
     }
 
@@ -34,7 +34,7 @@ final class CursorPagerNeighborsTest extends TestCase
         $placed = $this->pager()->neighbors($this->letters()->where('id', '<>', 2), (object) ['id' => 2, 'letter' => 'a']);
 
         $this->assertSame([4, 1], [$this->idOf($placed->previous), $this->idOf($placed->next)]);
-        $this->assertSame([null, 5, false], [$placed->place, $placed->total, $placed->inList]);
+        $this->assertSame([null, 5, false], [$placed->place, $placed->totalSize, $placed->inList]);
     }
 
     public function test_the_counts_stop_past_their_limit_and_a_row_past_it_has_no_place(): void
@@ -45,7 +45,7 @@ final class CursorPagerNeighborsTest extends TestCase
         $near = $this->pager()->neighbors($series(), (object) ['id' => 7]);
         $far = $this->pager()->neighbors($series(), (object) ['id' => CursorPager::COUNT_LIMIT + 3]);
 
-        $this->assertSame([7, CursorPager::COUNT_LIMIT, true], [$near->place, $near->total, $near->totalIsMore]);
+        $this->assertSame([7, CursorPager::COUNT_LIMIT, true], [$near->place, $near->totalSize, $near->totalSizeIsMore]);
         $this->assertSame([6, 8], [$this->idOf($near->previous), $this->idOf($near->next)]);
         $this->assertNull($far->place, 'A row past the limit has no place.');
         $this->assertSame([CursorPager::COUNT_LIMIT + 2, CursorPager::COUNT_LIMIT + 4], [$this->idOf($far->previous), $this->idOf($far->next)]);

@@ -213,6 +213,8 @@ final class DocumentReadersTest extends DocumentsTestCase
         $this->assertEqualsCanonicalizing($forEveryone, array_values(array_intersect($toNonmember, $forEveryone)));
         $toMember = array_column($this->walkFull('/api/v1/documents?inMenu=true', $member, 2), 'id');
         $this->assertEqualsCanonicalizing([...$forEveryone, ...$forMembers], array_values(array_intersect($toMember, [...$forEveryone, ...$forMembers])));
+        $this->assertSame($toNonmember, array_column($this->walkedWithTotal('/api/v1/documents?inMenu=true', $nonmember, 2), 'id'), 'A document for a set the caller is not in is not counted.');
+        $this->assertSame($toMember, array_column($this->walkedWithTotal('/api/v1/documents?inMenu=true', $member, 2), 'id'));
     }
 
     public function test_the_list_costs_the_same_for_three_documents_as_for_thirty_and_the_read_the_same_for_one_file_as_for_five(): void

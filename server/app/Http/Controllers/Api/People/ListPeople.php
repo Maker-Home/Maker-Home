@@ -109,7 +109,7 @@ final readonly class ListPeople
             return $page;
         }
 
-        return new Page(array_map(Person::of(...), $this->views->many($page->items, $caller)), $page->nextCursor);
+        return $page->withItems(array_map(Person::of(...), $this->views->many($page->items, $caller)));
     }
 
     /**

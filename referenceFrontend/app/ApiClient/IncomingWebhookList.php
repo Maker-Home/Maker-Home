@@ -16,12 +16,16 @@ final readonly class IncomingWebhookList
      *
      * @param  list<IncomingWebhook>  $items  The calls, the newest first, without their bodies.
      * @param  string|null  $nextCursor  The cursor of the next page; null on the last page.
+     * @param  int|null  $totalSize  How many records the list holds for this caller under the filters sent, counted to 10,000; left out unless `returnTotalSize` is sent, and where the count was stopped for its time.
+     * @param  bool|null  $totalSizeIsMore  Whether the count stopped at 10,000 and the list holds more; given with `totalSize`.
      * @param  int  $waitingForSender  How many calls wait for a sender that could not be asked in its tries.
      * @param  \DateTimeImmutable|null  $waitingForSenderSince  When the first of them arrived; null when none waits.
      */
     public function __construct(
         public array $items,
         public ?string $nextCursor,
+        public ?int $totalSize,
+        public ?bool $totalSizeIsMore,
         public int $waitingForSender,
         public ?\DateTimeImmutable $waitingForSenderSince,
     ) {}
@@ -38,6 +42,8 @@ final readonly class IncomingWebhookList
         return new self(
             items: array_map(static fn (mixed $item): IncomingWebhook => IncomingWebhook::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'items'))),
             nextCursor: (Decode::field($data, 'nextCursor')) === null ? null : Decode::asString(Decode::field($data, 'nextCursor')),
+            totalSize: ($data['totalSize'] ?? null) === null ? null : Decode::asInt($data['totalSize'] ?? null),
+            totalSizeIsMore: ($data['totalSizeIsMore'] ?? null) === null ? null : Decode::asBool($data['totalSizeIsMore'] ?? null),
             waitingForSender: Decode::asInt(Decode::field($data, 'waitingForSender')),
             waitingForSenderSince: (Decode::field($data, 'waitingForSenderSince')) === null ? null : Decode::asMoment(Decode::field($data, 'waitingForSenderSince')),
         );
@@ -53,6 +59,8 @@ final readonly class IncomingWebhookList
         $fields = [];
         $fields['items'] = array_map(static fn (IncomingWebhook $item): array => $item->toArray(), $this->items);
         $fields['nextCursor'] = $this->nextCursor;
+        $fields['totalSize'] = $this->totalSize;
+        $fields['totalSizeIsMore'] = $this->totalSizeIsMore;
         $fields['waitingForSender'] = $this->waitingForSender;
         $fields['waitingForSenderSince'] = $this->waitingForSenderSince === null ? null : Decode::moment($this->waitingForSenderSince);
 

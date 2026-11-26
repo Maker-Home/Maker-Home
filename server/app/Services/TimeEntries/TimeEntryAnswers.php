@@ -147,7 +147,7 @@ final readonly class TimeEntryAnswers
         $items = array_slice($all, $offset, $page->limit);
         $next = $offset + $page->limit < count($all) ? $this->pager->seal(new Cursor([self::OFFSET => $offset + $page->limit])) : null;
 
-        return new Page($items, $next);
+        return Page::counted($items, $next, $page, count($all));
     }
 
     /**

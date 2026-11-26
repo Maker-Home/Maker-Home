@@ -60,6 +60,6 @@ final readonly class ListCertifications
             return $page;
         }
 
-        return new Page($this->answers->certifications($page->items, Caller::of($request)), $page->nextCursor);
+        return $page->withItems($this->answers->certifications($page->items, Caller::of($request)));
     }
 }

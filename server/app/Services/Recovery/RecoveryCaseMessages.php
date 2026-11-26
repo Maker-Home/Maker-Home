@@ -66,7 +66,7 @@ final readonly class RecoveryCaseMessages
             $records[] = MessageRecord::of($message, $person instanceof PublicId ? $person : throw new \LogicException('A message\'s person is always on file.'));
         }
 
-        return new Page($records, $messages->nextCursor);
+        return $messages->withItems($records);
     }
 
     /**

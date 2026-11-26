@@ -14,6 +14,7 @@ use App\Services\Hardware\HardwareAnswers;
 use App\Services\Hardware\HardwareService;
 use App\Services\Tools\Tools;
 use App\Support\Api\Caller;
+use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
@@ -53,13 +54,15 @@ final readonly class ListHardware
         $locationId = $request->locationId();
         $location = $locationId === null ? null : ($this->tools->record($locationId) ?? $this->areas->record($locationId));
         if (($request->areaId() !== null && $area === null) || ($locationId !== null && $location === null)) {
-            return new HardwareList([], null);
+            $none = Page::empty($request->page());
+
+            return new HardwareList([], null, $none->totalSize, $none->totalSizeIsMore);
         }
         $page = $this->hardware->page($request->page(), $request->type(), $request->states(), $within === null ? null : $this->areas->keysWithin($within), $area === null ? null : $this->areas->keysWithin([$area->public_id]), $location);
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        return new HardwareList($this->answers->of($page->items, $caller), $page->nextCursor);
+        return new HardwareList($this->answers->of($page->items, $caller), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

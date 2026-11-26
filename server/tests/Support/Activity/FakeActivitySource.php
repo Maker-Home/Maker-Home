@@ -80,6 +80,21 @@ final class FakeActivitySource implements ActivitySource
     }
 
     /**
+     * How many lines the person holds here, after what it does when asked, as a question is.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function count(Person $person): int
+    {
+        if ($this->whenAsked !== null) {
+            ($this->whenAsked)();
+        }
+
+        return count($this->lines[$person->id] ?? []);
+    }
+
+    /**
      * The person's lines the bound lets through, newest first, at most the limit.
      *
      * @param  Person  $person  The person.

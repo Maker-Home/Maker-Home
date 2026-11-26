@@ -17,6 +17,7 @@ use App\Support\Access\ToolSessionState;
 use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
 use App\Support\Api\Caller;
+use App\Support\Api\CursorPager;
 use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 
@@ -80,6 +81,31 @@ final readonly class ToolSessionActivitySource implements SensitiveActivitySourc
     }
 
     /**
+     * The person's tool sessions in the areas the caller reaches, counted in one statement; none before their table is there, as no line is given.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function count(Person $person): int
+    {
+        return $this->table->isThere() ? CursorPager::cappedCount($this->sessions($person)) : 0;
+    }
+
+    /**
+     * The person's tool sessions, kept to the areas the caller may read them in, in no order.
+     *
+     * @param  Person  $person  The person.
+     * @return Builder<ToolSession>
+     */
+    private function sessions(Person $person): Builder
+    {
+        $query = ToolSession::query()->where('person_id', $person->id);
+        AccessRecords::keepToAreasBy($query, $this->records->reach(($this->caller)(), Permission::AccessToolSessionView), ToolSessions::AREA_SQL);
+
+        return $query;
+    }
+
+    /**
      * The person's sessions that the bound and the caller's reach let through, newest first, at most the
      * limit, in a fixed number of statements: the reaches, the sessions, then their tools and keys.
      *
@@ -94,8 +120,7 @@ final readonly class ToolSessionActivitySource implements SensitiveActivitySourc
             return [];
         }
         $caller = ($this->caller)();
-        $query = ToolSession::query()->where('person_id', $person->id);
-        AccessRecords::keepToAreasBy($query, $this->records->reach($caller, Permission::AccessToolSessionView), ToolSessions::AREA_SQL);
+        $query = $this->sessions($person);
         self::bounded($query, $bound);
         /** @var list<ToolSession> $sessions */
         $sessions = $query->orderByDesc('started_at')->orderByRaw('public_id COLLATE "C" DESC')->limit($limit)->get()->all();

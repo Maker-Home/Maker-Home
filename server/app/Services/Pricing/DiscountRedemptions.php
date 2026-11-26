@@ -12,6 +12,7 @@ use App\Models\People\Person;
 use App\Models\Pricing\DiscountCode;
 use App\Models\Pricing\DiscountRedemption;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\People\PersonMerge;
 use App\Support\Pricing\ClaimingOrder;
@@ -229,9 +230,9 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      * @param  ?string  $orderReference  The reference of the one order whose claims are wanted, of any
      *                                   type; null for every claim.
      * @param  PageRequest  $page  The page asked for.
-     * @return array{claims: list<array{claim: DiscountRedemption, counts: bool}>, nextCursor: ?string}|Refusal
+     * @return Page<array{claim: DiscountRedemption, counts: bool}>|Refusal
      */
-    public function claimsPage(DiscountCode $code, ?string $orderReference, PageRequest $page): array|Refusal
+    public function claimsPage(DiscountCode $code, ?string $orderReference, PageRequest $page): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
         $query = DiscountRedemption::query()->where('discount_code_id', $code->id)->orderByDesc('id');
@@ -246,10 +247,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
         $claims = $read->items;
         $counting = array_map(static fn (DiscountRedemption $claim): int => $claim->id, $this->live(array_values(array_filter($claims, static fn (DiscountRedemption $claim): bool => $claim->released_at === null))));
 
-        return [
-            'claims' => array_map(static fn (DiscountRedemption $claim): array => ['claim' => $claim, 'counts' => in_array($claim->id, $counting, true)], $claims),
-            'nextCursor' => $read->nextCursor,
-        ];
+        return $read->withItems(array_map(static fn (DiscountRedemption $claim): array => ['claim' => $claim, 'counts' => in_array($claim->id, $counting, true)], $claims));
     }
 
     /**

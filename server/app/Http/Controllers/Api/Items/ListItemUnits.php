@@ -41,6 +41,6 @@ final readonly class ListItemUnits
             return $page;
         }
 
-        return new ItemUnitList($this->answers->units($itemId, $page->items), $page->nextCursor);
+        return new ItemUnitList($this->answers->units($itemId, $page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

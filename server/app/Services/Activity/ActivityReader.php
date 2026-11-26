@@ -92,9 +92,11 @@ final readonly class ActivityReader
      * @param  ?list<ActivityType>  $types  Only lines of these types; null for every type offered.
      * @param  ?string  $cursor  The `nextCursor` of the page before; null for the first page.
      * @param  int  $limit  The most lines, at least 1.
+     * @param  bool  $counted  Whether the page carries the list's total: the sum over the sources asked of
+     *                         the lines each gives; a source held back for a reauthentication counts nothing.
      * @return ActivityPage|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(Caller $caller, Person $person, ?array $types, ?string $cursor, int $limit): ActivityPage|Refusal
+    public function page(Caller $caller, Person $person, ?array $types, ?string $cursor, int $limit, bool $counted = false): ActivityPage|Refusal
     {
         $point = null;
         if ($cursor !== null) {
@@ -141,8 +143,47 @@ final readonly class ActivityReader
         $more = count($entries) > $limit;
         $entries = array_slice($entries, 0, $limit);
         $last = $entries === [] ? null : $entries[count($entries) - 1];
+        $total = $counted ? $this->total($asked, $person) : null;
 
-        return new ActivityPage($entries, $more && $last !== null ? $this->seal($last) : null, $offered, $waiting);
+        return new ActivityPage(
+            $entries,
+            $more && $last !== null ? $this->seal($last) : null,
+            $total === null ? null : min($total, CursorPager::COUNT_LIMIT),
+            $total === null ? null : $total > CursorPager::COUNT_LIMIT,
+            $offered,
+            $waiting,
+        );
+    }
+
+    /**
+     * How many lines the sources asked give of the person together, each source's count under the
+     * count's time limit and a savepoint that is rolled back whatever it answers; a source that throws
+     * counts nothing, as it gives nothing, and its fault is logged.
+     *
+     * @param  list<ActivitySource>  $asked  The sources asked.
+     * @param  Person  $person  The person.
+     * @return ?int Null where the database stopped a count for its time.
+     */
+    private function total(array $asked, Person $person): ?int
+    {
+        $total = 0;
+        foreach ($asked as $source) {
+            $before = $this->connections->connection()->transactionLevel();
+            try {
+                $one = $this->cursors->limited($this->connections->connection(), static fn (): int => $source->count($person));
+            } catch (\Throwable $fault) {
+                $this->rollBackTo($before);
+                $this->log->error('An activity source failed and its lines are left out', ['type' => $source->type()->value, 'fault' => $fault::class]);
+
+                continue;
+            }
+            if ($one === null) {
+                return null;
+            }
+            $total += $one;
+        }
+
+        return $total;
     }
 
     /**

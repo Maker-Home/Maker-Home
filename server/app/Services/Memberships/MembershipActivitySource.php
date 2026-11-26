@@ -21,6 +21,7 @@ use App\Models\People\Person;
 use App\Models\People\Suspension;
 use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
+use App\Support\Api\CursorPager;
 use App\Support\Memberships\MembershipFacts;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -94,6 +95,22 @@ final readonly class MembershipActivitySource implements ActivitySource
     public function asksReauthentication(): bool
     {
         return false;
+    }
+
+    /**
+     * The lines it derives of the memberships that cover the person, and their suspensions begun and ended, each counted in one statement.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function count(Person $person): int
+    {
+        $now = $this->days->now();
+        $at = self::moment($now);
+
+        return count($this->membershipLines($person, $now))
+            + CursorPager::cappedCount($this->suspensions->ofPerson($person)->where('starts_at', '<=', $at))
+            + CursorPager::cappedCount($this->suspensions->ofPerson($person)->whereNotNull('ends_at')->where('ends_at', '<=', $at));
     }
 
     /**

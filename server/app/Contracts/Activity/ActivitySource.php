@@ -10,6 +10,7 @@ use App\Models\People\Person;
 use App\Services\Activity\ActivitySources;
 use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
+use App\Support\Api\CursorPager;
 
 /**
  * One type of line in a person's activity (docs/design.md ADM-2, R525, P6): the part that keeps the
@@ -53,4 +54,13 @@ interface ActivitySource
      * @return list<ActivityLine>
      */
     public function lines(Person $person, ActivityBound $bound, int $limit): array;
+
+    /**
+     * How many lines it gives of the person on every page together, for the list's total (API-5): its own
+     * queries counted, each to one past the count's limit ({@see CursorPager::cappedCount()}), and the
+     * lines it derives counted as it derives them. It counts the lines {@see lines()} gives this caller.
+     *
+     * @param  Person  $person  The person, as the path named them.
+     */
+    public function count(Person $person): int;
 }

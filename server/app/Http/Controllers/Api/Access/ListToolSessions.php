@@ -20,6 +20,7 @@ use App\Services\Lists\DayRanges;
 use App\Services\RateLimits\AfterTransactions;
 use App\Services\Tools\Tools;
 use App\Support\Api\Caller;
+use App\Support\Api\Page;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
@@ -80,7 +81,9 @@ final readonly class ListToolSessions
         if (! $this->sessions->kept()
             || ($request->personId() !== null && ! $this->namesShown($person, $caller))
             || ($request->toolId() !== null && $tool === null)) {
-            return new ToolSessionList([], null);
+            $none = Page::empty($request->page());
+
+            return new ToolSessionList([], null, $none->totalSize, $none->totalSizeIsMore);
         }
         $page = $this->sessions->page($request->page(), new ToolSessionFilters(
             $this->records->reach($caller, Permission::AccessToolSessionView),
@@ -94,7 +97,7 @@ final readonly class ListToolSessions
             return $page;
         }
 
-        return new ToolSessionList($this->answers->of($page->items, $caller, $person), $page->nextCursor);
+        return new ToolSessionList($this->answers->of($page->items, $caller, $person), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 
     /**

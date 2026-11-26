@@ -10,6 +10,7 @@ use App\Http\Resources\TimeEntries\TimeEntryList;
 use App\Models\Events\Event;
 use App\Services\TimeEntries\TimeEntryAnswers;
 use App\Support\Api\Caller;
+use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
@@ -44,18 +45,22 @@ final readonly class ListEventTimeEntries
     public function __invoke(ListEventTimeEntriesRequest $request, Event $eventId): TimeEntryList|Refusal
     {
         if (! $this->timed->isTimed($eventId)) {
-            return new TimeEntryList([], null);
+            $none = Page::empty($request->page());
+
+            return new TimeEntryList([], null, $none->totalSize, $none->totalSizeIsMore);
         }
         $meetingId = $request->meetingId();
         $meeting = $meetingId === null ? null : $this->answers->meetingOf($eventId, $meetingId);
         if ($meetingId !== null && $meeting === null) {
-            return new TimeEntryList([], null);
+            $none = Page::empty($request->page());
+
+            return new TimeEntryList([], null, $none->totalSize, $none->totalSizeIsMore);
         }
         $page = $this->answers->page($eventId, $meeting, $request->page(), $this->answers->onlyPersonOf(Caller::of($request), $eventId));
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        return new TimeEntryList($page->items, $page->nextCursor);
+        return new TimeEntryList($page->items, $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

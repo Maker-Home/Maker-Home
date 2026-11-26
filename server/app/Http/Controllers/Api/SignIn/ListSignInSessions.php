@@ -51,6 +51,6 @@ final readonly class ListSignInSessions
             $this->stamps->lastUsedAt($session),
             $session->public_id === $current,
             $personId->publicId(),
-        ), $page->items), $page->nextCursor);
+        ), $page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

@@ -125,7 +125,7 @@ final readonly class SettingsStore
         $last = end($chosen);
         $next = count($names) > $page->limit && $last !== false ? $this->pager->seal(new Cursor(['name' => $last])) : null;
 
-        return new Page($views, $next);
+        return Page::counted($views, $next, $page, count($declarations));
     }
 
     /**

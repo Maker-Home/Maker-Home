@@ -36,7 +36,7 @@ final class ReadInvoiceNeighborsTest extends LedgerTestCase
 
             $this->assertSame($listed[$place - 1] ?? null, $placed->json('previous.id'), "Before the invoice at {$place}.");
             $this->assertSame($listed[$place + 1] ?? null, $placed->json('next.id'), "After the invoice at {$place}.");
-            $this->assertSame([$place + 1, 3, true], [$placed->json('place'), $placed->json('total'), $placed->json('inList')]);
+            $this->assertSame([$place + 1, 3, true], [$placed->json('place'), $placed->json('totalSize'), $placed->json('inList')]);
         }
         $named = $this->callOperation('GET', "/api/v1/invoices/{$listed[1]}/neighbors?{$query}", headers: $as);
         $this->assertSame(LedgerReferences::of($listed[0]), $named->json('previous.name'), 'A neighbor is named by its short reference, cut from its id.');
@@ -54,8 +54,8 @@ final class ReadInvoiceNeighborsTest extends LedgerTestCase
         $left = $this->callOperation('GET', "/api/v1/invoices/{$paid->public_id}/neighbors?personId={$payer->public_id}&state=open", headers: $as)->assertStatus(200);
         $nobody = $this->callOperation('GET', "/api/v1/invoices/{$first->public_id}/neighbors?personId=".$this->unknownId()->value, headers: $as)->assertStatus(200);
 
-        $this->assertSame([$last->public_id, $first->public_id, false, null, 2], [$left->json('previous.id'), $left->json('next.id'), $left->json('inList'), $left->json('place'), $left->json('total')]);
-        $this->assertSame([null, null, false, 0], [$nobody->json('previous'), $nobody->json('next'), $nobody->json('inList'), $nobody->json('total')]);
+        $this->assertSame([$last->public_id, $first->public_id, false, null, 2], [$left->json('previous.id'), $left->json('next.id'), $left->json('inList'), $left->json('place'), $left->json('totalSize')]);
+        $this->assertSame([null, null, false, 0], [$nobody->json('previous'), $nobody->json('next'), $nobody->json('inList'), $nobody->json('totalSize')]);
     }
 
     public function test_an_invoice_whose_payer_the_caller_may_not_name_is_refused_as_an_id_that_names_nothing_is(): void
