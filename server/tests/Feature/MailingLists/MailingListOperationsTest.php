@@ -125,6 +125,8 @@ final class MailingListOperationsTest extends MailingListsTestCase
         $this->assertSame($member->public_id, $all[$address] ?? null);
         $this->assertContains(['address' => $address, 'person' => ['id' => $member->public_id, 'name' => $member->display_name]], ApiTestCase::withoutTags($this->items($list->public_id, $seesPeople)), 'A member names their person by id and name.');
         $this->assertArrayNotHasKey($address, $this->members($list->public_id, $seesNobody), 'A person the caller may not be given is left out.');
+        $this->callOperation('GET', '/api/v1/mailingLists/'.$list->public_id.'/members?limit=1', headers: $seesNobody)->assertStatus(200)
+            ->assertJsonPath('items', [])->assertJsonPath('nextCursor', null);
         $this->assertSame([$subscribed->address => null], $this->members($subscribedList->public_id, $seesNobody), 'A subscription names no person.');
         [, $viewer] = $this->signedIn([Permission::MessagesMailingListView]);
         $this->callOperation('GET', '/api/v1/mailingLists/'.$list->public_id.'/members', headers: $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

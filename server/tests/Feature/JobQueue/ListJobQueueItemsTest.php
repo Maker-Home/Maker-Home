@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\JobQueue;
 
 use App\Enums\Catalogue\Permission;
+use App\Services\JobQueue\JobQueueItems;
 use App\Services\JobQueue\QueuePayloads;
 use App\Support\PublicId;
 use Illuminate\Contracts\Queue\Factory as QueueFactory;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\JobQueue\BoundlessJob;
@@ -122,6 +124,29 @@ final class ListJobQueueItemsTest extends JobQueueApiTestCase
         $this->assertGreaterThan(3, count($whole));
         foreach ($whole as $id) {
             $this->assertInstanceOf(PublicId::class, PublicId::fromText((string) $id));
+        }
+    }
+
+    public function test_a_job_whose_payload_cannot_be_read_is_not_listed_and_not_counted(): void
+    {
+        [$adminId, $as] = $this->person();
+        $this->permissions->hold($adminId, Permission::SystemJobView);
+        $failedId = $this->failedItem($this->ownName('readable'));
+        $counted = $this->app->make(JobQueueItems::class)->failedCount();
+        $broken = [
+            '{"mhJob":{"id":"'.$this->ids->next()->value.'","type":"brokenJob"',
+            '{"mhJob":{"id":"'.$this->ids->next()->value.'"},"type":"brokenJob"}',
+        ];
+        foreach ($broken as $payload) {
+            DB::table('failed_jobs')->insert(['uuid' => (string) Str::uuid(), 'connection' => 'database', 'queue' => $this->ownName('broken'), 'payload' => $payload, 'exception' => 'A broken row.', 'failed_at' => now()]);
+            DB::table('jobs')->insert(['queue' => $this->ownName('broken'), 'payload' => $payload, 'attempts' => 0, 'reserved_at' => null, 'available_at' => now()->getTimestamp(), 'created_at' => now()->getTimestamp()]);
+        }
+
+        $this->assertSame($counted, $this->app->make(JobQueueItems::class)->failedCount(), 'A row whose facts cannot be read is not counted.');
+        $newest = $this->callOperation('GET', '/api/v1/jobQueueItems?state=failed&limit=1', headers: $as)->assertStatus(200);
+        $this->assertSame([$failedId], array_column((array) $newest->json('items'), 'id'), 'The newest failed item is the newest that can be read, on a full page.');
+        foreach (['failed', 'waiting'] as $state) {
+            $this->callOperation('GET', '/api/v1/jobQueueItems?state='.$state.'&type=brokenJob', headers: $as)->assertStatus(200)->assertJsonPath('items', [])->assertJsonPath('nextCursor', null);
         }
     }
 

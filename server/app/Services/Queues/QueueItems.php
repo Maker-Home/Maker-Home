@@ -161,17 +161,18 @@ final readonly class QueueItems
         if ($reader instanceof PagedQueueReader && $given === null && $taken === null) {
             $facts = $reader->after($after, $page->limit + 1);
         } else {
+            // The whole queue as this caller is given it under the filter, in order, then the cursor, then the page.
             $facts = $this->facts($queue);
             if ($given !== null) {
                 $facts = $given($facts);
             }
+            if ($taken !== null) {
+                $counting = $this->countingTakes($queue, $facts, $this->takesOf($queue, self::references($facts)));
+                $facts = array_values(array_filter($facts, static fn (QueueFact $fact): bool => isset($counting[self::itemKey($fact)]) === $taken));
+            }
             if ($after !== null) {
                 $facts = array_values(array_filter($facts, static fn (QueueFact $fact): bool => self::position($fact) > $after));
             }
-        }
-        if ($taken !== null) {
-            $counting = $this->countingTakes($queue, $facts, $this->takesOf($queue, self::references($facts)));
-            $facts = array_values(array_filter($facts, static fn (QueueFact $fact): bool => isset($counting[self::itemKey($fact)]) === $taken));
         }
         $shown = array_slice($facts, 0, $page->limit);
         $next = null;

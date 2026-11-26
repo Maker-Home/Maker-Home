@@ -441,19 +441,20 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
         $this->callOperation('DELETE', '/api/v1/hardwareReleases/'.$running['id'], headers: $admin['headers'])->assertStatus(204);
     }
 
-    public function test_the_list_passes_over_a_release_whose_program_is_gone(): void
+    public function test_the_list_passes_over_a_release_whose_program_is_gone_before_its_page(): void
     {
         $admin = $this->manager();
-        $gone = $this->released($admin['headers']);
         $kept = $this->released($admin['headers']);
+        $gone = $this->released($admin['headers']);
         $release = $this->stored(HardwareRelease::class)->where('public_id', $gone['id'])->sole();
         DB::transaction(fn (): int => $this->app->make(StoredFiles::class)->removeAllOf(HardwareReleases::PURPOSE, $release));
 
         $listed = $this->callOperation('GET', '/api/v1/hardwareReleases?type=reader&limit=200', headers: $admin['headers'])->assertStatus(200);
-
         $ids = array_column((array) $listed->json('items'), 'id');
         $this->assertContains($kept['id'], $ids);
         $this->assertNotContains($gone['id'], $ids);
+        $newest = $this->callOperation('GET', '/api/v1/hardwareReleases?type=reader&limit=1', headers: $admin['headers'])->assertStatus(200);
+        $this->assertSame([$kept['id']], array_column((array) $newest->json('items'), 'id'), 'A page of one holds the newest release with its program, the newer one without passed over.');
     }
 
     public function test_an_order_from_a_version_no_release_on_file_has_goes_back_from_none(): void

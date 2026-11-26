@@ -83,8 +83,8 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class DocumentBook
 {
-    /** The most documents one call reads to fill a page of a list kept to what a caller may see. */
-    private const int SCAN_LIMIT = 2000;
+    /** How many documents for a set are asked of who reads them at once, before a page of a list kept to the caller is cut. */
+    private const int ASK_BATCH = 500;
 
     /** Changing a document, by its key for every record and its mine twin. */
     public const array CHANGE = [Permission::MessagesDocumentEdit, Permission::MessagesDocumentMineEdit];
@@ -762,11 +762,10 @@ final readonly class DocumentBook
     /**
      * One page of the documents the caller may read ({@see refusalToRead()}), by the title of the version each
      * stands at, then by when it was made; the cursor carries both. A retired document is listed only to a
-     * caller who reads every document. Whether the caller reaches a document for a set is asked of the permission
-     * function once for each key of {@see ReadableDocuments::askKeys()}, worked out for the rest of a chunk at
-     * once, so the cost does not grow with the documents: each document is read in that order,
-     * and kept where the caller may read it, until the page is full or a call has read as many as it may,
-     * when the cursor goes on from the last read.
+     * caller who reads every document. Who reads a document for a set is decided before the page is cut: every
+     * document of the list that is for a set is asked of {@see ReadableDocuments::among()}, {@see ASK_BATCH} at
+     * a time, which asks the permission function once for each key of {@see ReadableDocuments::askKeys()}, and
+     * the documents it keeps are a condition of the list's query, so every page but the last is full.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  PageRequest  $request  The page of the list asked for.
@@ -785,30 +784,27 @@ final readonly class DocumentBook
         }
         $query = $this->listed($inMenu, $signing, $courseId, $certificationId);
         $query->whereNull('documents.retired_at');
+        $audienceColumn = $this->versions->keptOnDocument() ? 'documents.audience_set' : 'document_versions.audience_set';
         if (! TokenChoice::admits($caller, Permission::MessagesDocumentMineView, false)) {
-            $query->whereNull($this->versions->keptOnDocument() ? 'documents.audience_set' : 'document_versions.audience_set');
+            $query->whereNull($audienceColumn);
 
             /** @var ListPage<Document>|Refusal */
             return $this->pager->page($query, $request);
         }
 
-        $reached = [];
-        $keys = [];
-
-        return $this->pageKeptTo($query, $request, function (Document $document, DocumentVersion $current, array $rest, array $versions) use ($caller, &$reached, &$keys): bool {
-            $audience = $this->versions->audienceOf($document, $current);
-            if ($audience === null) {
-                return true;
+        /** @var list<Document> $forSets */
+        $forSets = (clone $query)->whereNotNull($audienceColumn)->reorder('documents.id')->get()->all();
+        $kept = [];
+        foreach (array_chunk($forSets, self::ASK_BATCH) as $batch) {
+            foreach ($this->readable->among($caller, $batch, $this->currentOf($batch)) as $document) {
+                $kept[] = $document->id;
             }
-            // For a set read with its document, the keys are worked out for the rest of the chunk at once, from the
-            // first such document reached, so it costs a fixed few statements for the chunk and nothing past the page.
-            if ($audience->key->readsWithDocument() && ! isset($keys[$document->id])) {
-                $keys += $this->readable->askKeys($caller, $rest, $versions);
-            }
-            $key = $audience->key->readsWithDocument() ? $keys[$document->id] : PeopleSets::askKey($audience);
+        }
+        $query->where(static fn (Builder $read): Builder => $read->whereNull($audienceColumn)
+            ->orWhereRaw('documents.id = any(?::bigint[])', ['{'.implode(',', $kept).'}']));
 
-            return $reached[$key] ??= $this->permissions->forRecord($caller, Permission::MessagesDocumentMineView, new DocumentForAudience($document, $current, $audience)) === true;
-        });
+        /** @var ListPage<Document>|Refusal */
+        return $this->pager->page($query, $request);
     }
 
     /**
@@ -828,60 +824,6 @@ final readonly class DocumentBook
     {
         /** @var ListPage<Document>|Refusal */
         return $this->pager->page($this->listed($inMenu, $signing, $courseId, $certificationId), $request);
-    }
-
-    /**
-     * One page of a list of documents kept to what a caller may read: each document is read in the list's
-     * order and kept where the caller may read it, until the page is full or a call has read as many as it
-     * may, when the cursor goes on from the last read.
-     *
-     * @param  Builder<Model>  $query  The list of documents, filtered and ordered.
-     * @param  PageRequest  $request  The page of the list asked for.
-     * @param  Closure(Document, DocumentVersion, list<Document>, array<int, DocumentVersion>): bool  $kept  Whether the caller may read a document, standing at a version, given the documents of its chunk from it on and the version each of the chunk stands at.
-     * @return ListPage<Document>|Refusal A refusal with code `malformed` for a cursor this list did not give.
-     */
-    private function pageKeptTo(Builder $query, PageRequest $request, Closure $kept): ListPage|Refusal
-    {
-        $cursor = null;
-        if ($request->cursor !== null) {
-            $cursor = $this->pager->open($request->cursor);
-            if ($cursor === null) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
-            }
-        }
-        $page = [];
-        $read = 0;
-        while (true) {
-            $chunk = min(self::SCAN_LIMIT - $read, max($request->limit, 100));
-            try {
-                $paginator = (clone $query)->cursorPaginate($chunk, ['*'], 'cursor', $cursor);
-            } catch (\UnexpectedValueException) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
-            }
-            /** @var list<Document> $rows */
-            $rows = array_values($paginator->items());
-            $read += count($rows);
-            $current = $this->currentOf($rows);
-            foreach ($rows as $index => $document) {
-                if (! $kept($document, $current[$document->id], array_slice($rows, $index), $current)) {
-                    continue;
-                }
-                $page[] = $document;
-                if (count($page) === $request->limit) {
-                    $last = $index === count($rows) - 1 && ! $paginator->hasMorePages();
-
-                    return new ListPage($page, $last ? null : $this->pager->seal($this->pager->cursorAfter($paginator, $document)));
-                }
-            }
-            $next = $paginator->hasMorePages() && $rows !== [] ? $this->pager->cursorAfter($paginator, $rows[count($rows) - 1]) : null;
-            if ($next === null) {
-                return new ListPage($page, null);
-            }
-            if ($read >= self::SCAN_LIMIT) {
-                return new ListPage($page, $this->pager->seal($next));
-            }
-            $cursor = $next;
-        }
     }
 
     /**

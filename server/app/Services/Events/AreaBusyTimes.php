@@ -53,6 +53,8 @@ final readonly class AreaBusyTimes
      * @param  string  $until  Its last day, `Y-m-d`, on or after the first.
      * @param  PageRequest  $request  The page of the list asked for.
      * @return ListPage<AreaBusyTime>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     *
+     * @throws \LogicException When an area the list joined is not given by the areas, which nothing leaves so.
      */
     public function page(string $from, string $until, PageRequest $request): ListPage|Refusal
     {
@@ -64,7 +66,7 @@ final readonly class AreaBusyTimes
             ->where('events.private', true)
             ->whereNull('events.canceled_at')
             ->where('events.place_type', EventPlaceType::Area->value)
-            ->whereNotNull('events.area_id')
+            ->join('areas', 'areas.id', '=', 'events.area_id')
             ->where('event_meetings.starts_at', '>=', $start)
             ->where('event_meetings.starts_at', '<', $end)
             ->select(['event_meetings.id as meeting_key', 'event_meetings.starts_at', 'event_meetings.ends_at', 'events.area_id as area_key']);
@@ -81,10 +83,10 @@ final readonly class AreaBusyTimes
         $areas = $this->areas->byKeys(array_values(array_unique(array_map(static fn (object $row): int => (int) $row->area_key, $rows))));
         $items = [];
         foreach ($rows as $row) {
-            $area = $areas[(int) $row->area_key] ?? null;
-            $id = $area === null ? null : PublicId::fromText($area->id);
-            if ($area === null || ! $id instanceof PublicId) {
-                continue;
+            $area = $areas[(int) $row->area_key] ?? throw new \LogicException('A busy time is listed only for an area on record.');
+            $id = PublicId::fromText($area->id);
+            if (! $id instanceof PublicId) {
+                throw new \LogicException('An area keeps a public id.');
             }
             $startsAt = new \DateTimeImmutable($row->starts_at);
             $items[] = new AreaBusyTime(new AreaSummary($id, $area->name), $startsAt, new \DateTimeImmutable($row->ends_at), $this->days->dayOf($startsAt));

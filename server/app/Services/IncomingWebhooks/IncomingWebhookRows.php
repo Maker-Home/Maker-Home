@@ -197,15 +197,15 @@ final readonly class IncomingWebhookRows
     /**
      * One page of the log, the newest first.
      *
-     * @param  ?int  $pluginRecordId  Only this plugin's calls; null for every plugin's.
+     * @param  list<int>  $pluginRecordIds  Only these plugins' calls, by their records' row keys; none lists nothing.
      * @param  ?IncomingWebhookState  $state  Only calls in this state.
      * @param  PageRequest  $page  The page asked for.
      * @return Page<IncomingWebhookRow>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(?int $pluginRecordId, ?IncomingWebhookState $state, PageRequest $page): Page|Refusal
+    public function page(array $pluginRecordIds, ?IncomingWebhookState $state, PageRequest $page): Page|Refusal
     {
         $query = $this->store->table(WorkingTable::IncomingWebhooks)->select(self::LIST_COLUMNS)
-            ->when($pluginRecordId !== null, static fn (Builder $query): Builder => $query->where('plugin_id', $pluginRecordId))
+            ->whereIn('plugin_id', $pluginRecordIds)
             ->when($state !== null, static fn (Builder $query): Builder => $query->where('state', $state?->value))
             ->orderByDesc('id');
         $rows = $this->pager->page($query, $page);

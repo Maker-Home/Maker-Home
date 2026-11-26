@@ -39,6 +39,8 @@ final readonly class ListIncomingWebhooks
      *
      * @param  ListIncomingWebhooksRequest  $request  The filters and the page.
      * @return IncomingWebhookList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     *
+     * @throws \LogicException When a call listed names a plugin with no record, which the list's query leaves out.
      */
     public function __invoke(ListIncomingWebhooksRequest $request): IncomingWebhookList|Refusal
     {
@@ -52,16 +54,14 @@ final readonly class ListIncomingWebhooks
                 }
             }
         }
-        $page = $this->rows->page($pluginRecordId, $request->state(), $request->page());
+        $page = $this->rows->page($pluginRecordId === null ? array_keys($ids) : [$pluginRecordId], $request->state(), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }
         $items = [];
         foreach ($page->items as $row) {
-            $pluginId = $ids[$row->pluginRecordId] ?? null;
-            if ($pluginId !== null) {
-                $items[] = IncomingWebhook::of($row, $pluginId, false, $this->replays->mayGiveUp($row));
-            }
+            $pluginId = $ids[$row->pluginRecordId] ?? throw new \LogicException('A call is listed only for a plugin on record.');
+            $items[] = IncomingWebhook::of($row, $pluginId, false, $this->replays->mayGiveUp($row));
         }
 
         [$waiting, $since] = $this->rows->waitForTheirSender($pluginRecordId, IncomingWebhookWorker::ASK_BACK_TRIES);

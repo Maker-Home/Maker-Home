@@ -50,6 +50,8 @@ final readonly class ListMetrics
      * @param  ListMetricsRequest  $request  The keys and the page.
      * @return MetricList|Refusal A refusal with code `malformed` for a key named twice, or a cursor this
      *                            list did not give.
+     *
+     * @throws \LogicException When a source gives no value for a metric of the page, which it declares it counts.
      */
     public function __invoke(ListMetricsRequest $request): MetricList|Refusal
     {
@@ -83,9 +85,7 @@ final readonly class ListMetrics
         $values = $this->read($shown);
         $items = [];
         foreach ($shown as $key => $entry) {
-            if (isset($values[$key])) {
-                $items[] = Metric::of($entry['definition'], $values[$key]);
-            }
+            $items[] = Metric::of($entry['definition'], $values[$key] ?? throw new \LogicException("The source of the metric {$key} gave no value for it."));
         }
         $last = array_key_last($shown);
         $next = count($given) > $page->limit && $last !== null ? $this->pager->seal(new Cursor(['metricKey' => (string) $last])) : null;

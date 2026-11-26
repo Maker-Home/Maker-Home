@@ -62,9 +62,6 @@ final class DocumentReadersTest extends DocumentsTestCase
      */
     private const string FIRST = '00000000000000000000000000000000';
 
-    /** The statements one call of the list costs a member, whatever the documents of two audiences number. */
-    private const int LIST_STATEMENTS = 29;
-
     /** The statements one call of the list costs a caller who reads every document, likewise. */
     private const int LIST_STATEMENTS_FOR_EVERY = 18;
 
@@ -199,6 +196,25 @@ final class DocumentReadersTest extends DocumentsTestCase
         }
     }
 
+    public function test_every_page_but_the_last_is_full_and_a_document_for_a_set_the_caller_is_not_in_is_on_no_page(): void
+    {
+        [, $nonmember] = $this->signedIn([]);
+        [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
+        $tag = bin2hex(random_bytes(4));
+        $forEveryone = [];
+        $forMembers = [];
+        foreach ([null, PeopleSetKey::GoodStanding, PeopleSetKey::GoodStanding, null, PeopleSetKey::GoodStanding, null, PeopleSetKey::GoodStanding] as $set) {
+            $made = $this->made(self::FIRST." {$tag} ".$this->ids->next()->value, $set === null ? null : new PeopleSetChoice($set))->public_id;
+            $set === null ? $forEveryone[] = $made : $forMembers[] = $made;
+        }
+
+        $toNonmember = array_column($this->walkFull('/api/v1/documents?inMenu=true', $nonmember, 2), 'id');
+        $this->assertSame([], array_values(array_intersect($forMembers, $toNonmember)), 'A document for members is on no page of a nonmember.');
+        $this->assertEqualsCanonicalizing($forEveryone, array_values(array_intersect($toNonmember, $forEveryone)));
+        $toMember = array_column($this->walkFull('/api/v1/documents?inMenu=true', $member, 2), 'id');
+        $this->assertEqualsCanonicalizing([...$forEveryone, ...$forMembers], array_values(array_intersect($toMember, [...$forEveryone, ...$forMembers])));
+    }
+
     public function test_the_list_costs_the_same_for_three_documents_as_for_thirty_and_the_read_the_same_for_one_file_as_for_five(): void
     {
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
@@ -230,7 +246,7 @@ final class DocumentReadersTest extends DocumentsTestCase
         }
         $fiveFiles = $this->statementsOf(fn (): TestResponse => $this->callOperation('GET', $path, headers: $viewer)->assertStatus(200)->assertJsonCount(5, 'files'));
 
-        $this->assertSame([self::LIST_STATEMENTS, self::LIST_STATEMENTS], [$fewForMember, $manyForMember], 'A member\'s list.');
+        $this->assertSame($fewForMember, $manyForMember, 'A member\'s list asks every document for a set before its page, once for each audience, so it costs what the audiences on record cost, whatever the documents number.');
         $this->assertSame([self::LIST_STATEMENTS_FOR_EVERY, self::LIST_STATEMENTS_FOR_EVERY], [$fewForEvery, $manyForEvery], 'The list of every document.');
         $this->assertSame([self::READ_STATEMENTS, self::READ_STATEMENTS], [$oneFile, $fiveFiles], 'The read.');
     }
@@ -525,6 +541,34 @@ final class DocumentReadersTest extends DocumentsTestCase
             }
             $next = $response->json('nextCursor');
             $cursor = is_string($next) ? $next : null;
+        } while ($cursor !== null);
+
+        return $items;
+    }
+
+    /**
+     * Every item a list answers, following its cursor, each page but the last holding a whole page.
+     *
+     * @param  string  $path  The list's path, with any filter.
+     * @param  array<string, string>  $headers  The caller's headers.
+     * @param  int  $limit  The size of a page.
+     * @return list<array<array-key, mixed>>
+     */
+    private function walkFull(string $path, array $headers, int $limit): array
+    {
+        $items = [];
+        $cursor = null;
+        do {
+            $response = $this->callOperation('GET', $path.'&limit='.$limit.($cursor === null ? '' : '&cursor='.$cursor), headers: $headers)->assertStatus(200);
+            $page = (array) $response->json('items');
+            $next = $response->json('nextCursor');
+            $cursor = is_string($next) ? $next : null;
+            if ($cursor !== null) {
+                $this->assertCount($limit, $page, 'A page that is not the last is full.');
+            }
+            foreach ($page as $item) {
+                $items[] = (array) $item;
+            }
         } while ($cursor !== null);
 
         return $items;

@@ -255,6 +255,32 @@ final class ClassPassCheckTest extends AreasTestCase
         $this->assertSame([$person->public_id, null], [$whole->json('items.0.person.id'), $whole->json('items.0.eventRegistrationId')], 'A caller who may not see registrations is not given one.');
     }
 
+    public function test_the_events_record_leaves_out_a_check_whose_person_the_caller_may_not_name_before_its_page_and_keeps_the_doors_unlock(): void
+    {
+        $admin = $this->admin(self::everyPermissionOf([Area::Access]));
+        $doorId = $this->area($admin['headers']);
+        $door = $this->areaKey($doorId);
+        $reader = $this->readerAt($admin['headers'], 'area', $doorId);
+        $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
+        [$event, , $text] = $this->classWithPass(new EventAccess([$door], [], 900, 900, false, [$door => 3600]), $start);
+        $this->travelTo($start->subMinutes(10));
+        $this->current($reader['key'])->assertStatus(200);
+        $unlock = $this->stored(AccessRecord::class)->where('event_id', $event->id)->where('action', AccessAction::Unlock->value)->sole();
+        $this->travel(1)->minutes();
+        $this->scan($text, $reader['key']);
+        $this->travel(1)->minutes();
+        $this->scan($text, $reader['key']);
+        $this->travelBack();
+        $eventsAlone = $this->admin(self::everyPermissionOf([Area::Events]));
+        $withNames = $this->admin([...self::everyPermissionOf([Area::Events]), Permission::MembersPersonView]);
+
+        $named = $this->walkedEventRecords($event, '', $withNames['headers']);
+        $this->assertCount(3, $named, 'A caller who may name the registrant is given both checks and the unlock.');
+        $this->assertSame($unlock->public_id, $named[2]);
+        $this->assertSame([$unlock->public_id], $this->walkedEventRecords($event, '', $eventsAlone['headers']), 'A caller who may not name the registrant is given the unlock alone, on a first page that is full and the last.');
+        $this->assertSame($named, $this->walkedEventRecords($event, 'allowed=true', $withNames['headers']), 'The filter by result keeps the same entries.');
+    }
+
     public function test_a_record_names_a_class_pass_exactly_when_a_class_pass_was_shown(): void
     {
         $start = CarbonImmutable::now()->utc()->addHours(3);
@@ -713,6 +739,33 @@ final class ClassPassCheckTest extends AreasTestCase
     private function personOf(Registration $registration): Person
     {
         return $this->stored(Person::class)->whereKey($registration->person_id)->firstOrFail();
+    }
+
+    /**
+     * Every page of an event's access record, one entry a page, each page but the last full.
+     *
+     * @param  Event  $event  The event.
+     * @param  string  $query  The filters, without the page's.
+     * @param  array<string, string>  $as  The caller's headers.
+     * @return list<string> The entries' ids, in the list's order.
+     */
+    private function walkedEventRecords(Event $event, string $query, array $as): array
+    {
+        $walked = [];
+        $cursor = null;
+        do {
+            $response = $this->eventRecords($event, ltrim($query.'&limit=1'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), '&'), $as)->assertStatus(200);
+            $items = (array) $response->json('items');
+            $cursor = $response->json('nextCursor');
+            $this->assertCount(is_string($cursor) ? 1 : count($items), $items);
+            $this->assertNotSame([], $items, 'No page is empty.');
+            foreach ($items as $item) {
+                $this->assertIsArray($item);
+                $walked[] = (string) $item['id'];
+            }
+        } while (is_string($cursor));
+
+        return $walked;
     }
 
     /**

@@ -189,6 +189,8 @@ final readonly class JobQueueItems
      * @param  ?string  $type  Only items of this type of work.
      * @param  PageRequest  $page  The page asked for.
      * @return Page<QueueItem>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     *
+     * @throws \LogicException When a row the list's query matched holds facts that cannot be read.
      */
     public function page(?JobQueueItemState $state, ?string $type, PageRequest $page): Page|Refusal
     {
@@ -215,9 +217,10 @@ final readonly class JobQueueItems
         $items = [];
         foreach ($page->items as $row) {
             $item = $row instanceof \stdClass ? $this->itemOf($row) : null;
-            if ($item !== null) {
-                $items[] = $item;
+            if ($item === null) {
+                throw new \LogicException('A job the list matched by its facts carries no facts that can be read.');
             }
+            $items[] = $item;
         }
 
         return new Page($items, $page->nextCursor);
@@ -333,9 +336,11 @@ final readonly class JobQueueItems
     }
 
     /**
-     * A table's rows that carry the queue's facts, of one type if asked, matched as text: the type
-     * follows the id, whose 22 characters LIKE's `_` stands for, and is matched as JSON writes it, with a
-     * slash escaped (Laravel's push) or not (a failed row and a retry, written here).
+     * A table's rows that carry the queue's facts, of one type if asked: a payload that is a JSON object,
+     * whose facts block opens with an id of an item's length and a type after it, matched as text. The
+     * type follows the id, whose 22 characters LIKE's `_` stands for, and is matched as JSON writes it,
+     * with a slash escaped (Laravel's push) or not (a failed row and a retry, written here). `IS JSON`
+     * only parses the text, so a payload that holds an escaped NUL is matched as any other.
      *
      * @param  Builder  $table  `jobs` or `failed_jobs`.
      * @param  ?string  $type  The type, or null for every one.
@@ -344,12 +349,11 @@ final readonly class JobQueueItems
      */
     private function withFacts(Builder $table, ?string $type): Builder
     {
-        if ($type === null) {
-            return $table->where('payload', 'like', '%'.self::likeText(QueuedJobFacts::opening()).'%');
-        }
+        $table->whereRaw('payload IS JSON OBJECT');
         $patterns = [];
         foreach ([JSON_UNESCAPED_UNICODE, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES] as $flags) {
-            $text = QueuedJobFacts::opening(str_repeat("\0", QueuedJobFacts::ID_LENGTH)).',"type":'.json_encode($type, $flags | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+            $typeText = $type === null ? '"' : json_encode($type, $flags | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+            $text = QueuedJobFacts::opening(str_repeat("\0", QueuedJobFacts::ID_LENGTH)).',"type":'.$typeText;
             $patterns[] = '%'.str_replace("\0", '_', self::likeText($text)).'%';
         }
 

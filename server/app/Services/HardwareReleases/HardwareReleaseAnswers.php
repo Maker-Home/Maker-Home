@@ -23,6 +23,7 @@ use App\Support\HardwareReleases\ReleaseVersion;
 use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * The answers for releases (docs/design.md HW-15): the one place a release's answer is put together for a
@@ -50,7 +51,7 @@ final readonly class HardwareReleaseAnswers
     ) {}
 
     /**
-     * One page of the releases, newest first.
+     * One page of the releases that keep their program with its fingerprint, newest first.
      *
      * @param  PageRequest  $page  The page asked for.
      * @param  ?HardwareType  $type  Only releases for this type; null for every type.
@@ -59,7 +60,11 @@ final readonly class HardwareReleaseAnswers
      */
     public function page(PageRequest $page, ?HardwareType $type, Caller $caller): HardwareReleaseList|Refusal
     {
-        $query = HardwareRelease::query();
+        // A release whose program is gone, or has no fingerprint, has no answer, so it is left out before the page is cut.
+        $query = HardwareRelease::query()->whereExists(static fn (QueryBuilder $program): QueryBuilder => $program->selectRaw('1')->from('stored_files')
+            ->where('stored_files.purpose', HardwareReleases::PURPOSE)
+            ->whereColumn('stored_files.owner_id', 'hardware_releases.id')
+            ->whereNotNull('stored_files.sha256'));
         if ($type !== null) {
             $query->where('hardware_type', $type->value);
         }

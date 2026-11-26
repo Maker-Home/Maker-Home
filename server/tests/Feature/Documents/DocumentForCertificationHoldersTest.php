@@ -64,9 +64,6 @@ final class DocumentForCertificationHoldersTest extends DocumentsTestCase
         'holdsAnother' => false,
     ];
 
-    /** The statements one call of the list costs a holder, whatever the documents for the holders number. */
-    private const int LIST_STATEMENTS = 22;
-
     /** An organization's time zone behind the server's clock. */
     private const string ZONE_BEHIND_UTC = 'Pacific/Honolulu';
 
@@ -137,7 +134,7 @@ final class DocumentForCertificationHoldersTest extends DocumentsTestCase
         $make = function (int $count) use ($tag, $set): void {
             for ($made = 0; $made < $count; $made++) {
                 // Not in the menu, and titled to come first among the documents not in it that the other tests
-                // leave in the shared database, so a page of as many as there are holds these alone.
+                // leave in the shared database.
                 $this->app->make(DocumentBook::class)->create(new DocumentWriting(str_repeat('0', 40)." {$tag} ".$this->ids->next()->value, ''), $set, false, ActedBy::system());
             }
         };
@@ -148,7 +145,8 @@ final class DocumentForCertificationHoldersTest extends DocumentsTestCase
         $make(45);
         $fifty = $this->statementsOf(fn (): TestResponse => $this->listCall($headers, 50));
 
-        $this->assertSame([self::LIST_STATEMENTS, self::LIST_STATEMENTS], [$five, $fifty]);
+        // Every document of the list for a set is asked before the page, so the cost follows the audiences the other tests leave, never the documents of one.
+        $this->assertSame($five, $fifty);
     }
 
     public function test_a_holding_granted_again_after_it_lapsed_reads_the_document_again(): void

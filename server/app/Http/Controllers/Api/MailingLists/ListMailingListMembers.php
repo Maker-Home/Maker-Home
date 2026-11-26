@@ -63,14 +63,13 @@ final readonly class ListMailingListMembers
         $people = array_values(array_filter(array_map(static fn (ListRecipient $recipient): ?Person => $recipient->person, $recipients)));
         $seen = $people === [] ? [] : $this->visible->visibleClassesOfMany(Caller::of($request), $people);
         $shown = static fn (Person $person): bool => in_array(VisibilityClass::Name, $seen[$person->public_id] ?? [], true);
-        $members = array_values(array_filter(
-            $recipients,
-            static fn (ListRecipient $recipient): bool => ($recipient->person === null || $shown($recipient->person)) && ($after === null || strcmp($recipient->address, $after) > 0),
-        ));
+        // The whole list as this caller is given it, in order, then the cursor, then the page.
+        $members = array_values(array_filter($recipients, static fn (ListRecipient $recipient): bool => $recipient->person === null || $shown($recipient->person)));
         usort($members, static fn (ListRecipient $one, ListRecipient $other): int => strcmp($one->address, $other->address));
-        $items = array_slice($members, 0, $page->limit);
+        $ahead = $after === null ? $members : array_values(array_filter($members, static fn (ListRecipient $recipient): bool => strcmp($recipient->address, $after) > 0));
+        $items = array_slice($ahead, 0, $page->limit);
         $last = end($items);
-        $nextCursor = count($members) > $page->limit && $last instanceof ListRecipient ? $this->pager->seal(new Cursor(['address' => $last->address])) : null;
+        $nextCursor = count($ahead) > $page->limit && $last instanceof ListRecipient ? $this->pager->seal(new Cursor(['address' => $last->address])) : null;
 
         return new Page(array_map(static fn (ListRecipient $recipient): MailingListMember => new MailingListMember($recipient->address, $recipient->person === null ? null : PersonSummary::of($recipient->person, $seen[$recipient->person->public_id] ?? [])), $items), $nextCursor);
     }

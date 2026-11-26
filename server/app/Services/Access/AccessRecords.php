@@ -58,8 +58,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  */
 final readonly class AccessRecords
 {
-    /** The area an entry belongs to, as SQL over `access_records`: the area it was made at, or its tool's area now. */
-    private const string AREA_SQL = '(CASE WHEN access_records.tool_id IS NOT NULL THEN (SELECT tools.area_id FROM tools WHERE tools.id = access_records.tool_id) ELSE access_records.area_id END)';
+    /** How many people of a list are asked at once whether the caller may name them, before its page is cut. */
+    private const int ASK_BATCH = 500;
 
     /**
      * @param  CursorPager  $pager  Pages the list.
@@ -111,20 +111,29 @@ final readonly class AccessRecords
 
     /**
      * Keep a query of the entries to those that belong to some areas: the area each was made at, or its
-     * tool's area now.
+     * tool's area now. An entry names a tool or an area and never both (`access_records_one_location`), so
+     * the two halves are written apart, each on a column the indexes of the access record lead with.
      *
      * @param  Builder<AccessRecord>  $query  The query; changed in place.
      * @param  ?list<int>  $areaKeys  The areas, by row key; null keeps every entry, and none keeps none.
      */
     public static function keepToAreas(Builder $query, ?array $areaKeys): void
     {
-        self::keepToAreasBy($query, $areaKeys, self::AREA_SQL);
+        if ($areaKeys === null) {
+            return;
+        }
+        if ($areaKeys === []) {
+            $query->whereRaw('false');
+
+            return;
+        }
+        $query->where(static fn (Builder $inAreas): Builder => $inAreas->whereIn('access_records.area_id', $areaKeys)
+            ->orWhereIn('access_records.tool_id', static fn (QueryBuilder $tools): QueryBuilder => $tools->select('tools.id')->from('tools')->whereIn('tools.area_id', $areaKeys)));
     }
 
     /**
      * Keep a query of records of an area to those that belong to some areas, by the SQL that gives each
-     * record's area: the entries of the access record by {@see keepToAreas()}, and a tool's sessions by
-     * the tool's area now.
+     * record's area: a tool's sessions by the tool's area now.
      *
      * @template TModel of Model
      *
@@ -151,6 +160,41 @@ final readonly class AccessRecords
     {
         /** @var Builder<Model> $ordered The pager takes any model's query. */
         $ordered = $this->listQuery($filters);
+
+        /** @var Page<AccessRecord>|Refusal */
+        return $this->pager->page($ordered, $page);
+    }
+
+    /**
+     * One page of the entries, newest first, with every entry that names a person the caller may not
+     * name left out before the page is cut, and an unlock entry, which names no person, kept: the people
+     * of the entries the filters keep are asked once, {@see ASK_BATCH} at a time, whose names the caller
+     * may see, and those are a condition of the list's query, so every page but the last is full.
+     *
+     * @param  PageRequest  $page  The page asked for.
+     * @param  AccessRecordFilters  $filters  Which entries are kept.
+     * @param  Caller  $caller  Who is asking.
+     * @return Page<AccessRecord>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function pageNamedTo(PageRequest $page, AccessRecordFilters $filters, Caller $caller): Page|Refusal
+    {
+        $query = $this->listQuery($filters);
+        /** @var list<int> $personKeys */
+        $personKeys = (clone $query)->reorder()->whereNotNull('person_id')->distinct()->pluck('person_id')->all();
+        $named = [];
+        foreach (array_chunk($personKeys, self::ASK_BATCH) as $batch) {
+            $people = array_values(Person::query()->whereKey($batch)->get()->all());
+            $classes = $this->visible->visibleClassesOfMany($caller, $people);
+            foreach ($people as $person) {
+                if (in_array(VisibilityClass::Name, $classes[$person->public_id] ?? [], true)) {
+                    $named[] = $person->id;
+                }
+            }
+        }
+        $query->where(static fn (Builder $shown): Builder => $shown->where('action', AccessAction::Unlock->value)
+            ->orWhereRaw('person_id = any(?::bigint[])', ['{'.implode(',', $named).'}']));
+        /** @var Builder<Model> $ordered The pager takes any model's query. */
+        $ordered = $query;
 
         /** @var Page<AccessRecord>|Refusal */
         return $this->pager->page($ordered, $page);

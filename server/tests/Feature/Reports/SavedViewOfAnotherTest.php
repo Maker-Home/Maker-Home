@@ -117,7 +117,7 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.paymentMethod.view');
     }
 
-    public function test_a_page_of_views_is_read_on_past_a_view_left_out_so_no_gap_tells_it_is_there(): void
+    public function test_a_page_of_views_is_cut_after_the_views_left_out_so_no_gap_tells_they_are_there(): void
     {
         $sample = new SampleReport('paged'.substr($this->ids->next()->value, 0, 12), ReportPeriodType::Day, false, Permission::MembersPersonListView, static fn (ReportQuery $query): array => [], colourFilters: VisibilityClass::Age);
         $this->app->make(ReportDefinitions::class)->add(static fn (): SampleReport => $sample);
@@ -126,19 +126,19 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
         [, $as] = $this->signedIn(self::READS_PEOPLE);
         $cut = $this->made($owner, 'By colour first', ['colour' => 'red'], reportKey: $key);
         $whole = $this->made($owner, 'Every colour after', [], reportKey: $key);
+        $lastCut = $this->made($owner, 'By colour last', ['colour' => 'blue'], reportKey: $key);
+        $alsoWhole = $this->made($owner, 'Every colour again', [], reportKey: $key);
+        $trailingCut = $this->made($owner, 'By colour after all', ['colour' => 'red'], reportKey: $key);
 
         $first = $this->callOperation('GET', '/api/v1/savedViews?reportKey='.$key.'&limit=1', null, $as)->assertStatus(200);
         $this->assertSame([$whole], array_column((array) $first->json('items'), 'id'), 'The page of one holds the view after the one left out.');
-        $ids = [];
         $cursor = $first->json('nextCursor');
-        while (is_string($cursor)) {
-            $page = $this->callOperation('GET', '/api/v1/savedViews?'.http_build_query(['reportKey' => $key, 'limit' => 1, 'cursor' => $cursor]), null, $as)->assertStatus(200);
-            $this->assertCount(1, (array) $page->json('items'), 'No page with a cursor after it is empty.');
-            $ids = [...$ids, ...array_column((array) $page->json('items'), 'id')];
-            $cursor = $page->json('nextCursor');
-        }
-        $this->assertNotContains($cut, $ids);
-        $this->assertSame([$cut, $whole], array_column((array) $this->callOperation('GET', '/api/v1/savedViews?reportKey='.$key.'&limit=2&mine=true', null, $owner)->json('items'), 'id'));
+        $this->assertIsString($cursor);
+        $second = $this->callOperation('GET', '/api/v1/savedViews?'.http_build_query(['reportKey' => $key, 'limit' => 1, 'cursor' => $cursor]), null, $as)->assertStatus(200);
+        $this->assertSame([$alsoWhole], array_column((array) $second->json('items'), 'id'), 'The next page is full, past the view left out.');
+        $this->assertNull($second->json('nextCursor'), 'The last view given ends the list, with no page of nothing after it.');
+        $this->assertSame([$whole, $alsoWhole], array_column((array) $this->callOperation('GET', '/api/v1/savedViews?reportKey='.$key.'&limit=2', null, $as)->json('items'), 'id'));
+        $this->assertSame([$cut, $whole, $lastCut, $alsoWhole, $trailingCut], array_column((array) $this->callOperation('GET', '/api/v1/savedViews?reportKey='.$key.'&limit=5&mine=true', null, $owner)->json('items'), 'id'));
     }
 
     public function test_a_shared_view_in_an_order_the_reader_may_not_use_is_not_listed_to_them_and_a_run_in_it_is_refused(): void

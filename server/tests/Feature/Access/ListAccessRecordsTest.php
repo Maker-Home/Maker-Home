@@ -193,6 +193,38 @@ final class ListAccessRecordsTest extends AreasTestCase
         $this->assertCount(6, $this->ids($this->list('personId='.$person->public_id, $admin['headers'])));
     }
 
+    public function test_a_steward_pages_their_area_and_its_tools_whole_under_each_filter_alone_and_two_together(): void
+    {
+        $admin = $this->recordReader();
+        [$building, $own, $room] = $this->chain($admin['headers'], 3);
+        $roomTool = $this->tool($admin['headers'], $room);
+        $siblingTool = $this->tool($admin['headers'], $this->area($admin['headers'], $building));
+        $readers = [
+            'own' => $this->readerAt($admin['headers'], 'area', $own),
+            'room tool' => $this->readerAt($admin['headers'], 'tool', $roomTool),
+            'sibling tool' => $this->readerAt($admin['headers'], 'tool', $siblingTool),
+            'building' => $this->readerAt($admin['headers'], 'area', $building),
+            'nowhere' => $this->reader($admin['headers']),
+        ];
+        $person = $this->member();
+        foreach ($readers as $reader) {
+            $this->scan($this->badgeOf($person), $reader['key']);
+            $this->scan($this->unknownCode(), $reader['key']);
+        }
+        $steward = $this->steward($own);
+        $stewards = [$readers['own']['id'], $readers['room tool']['id']];
+
+        foreach (['', 'allowed=true', 'allowed=false', 'reason=credentialUnknown', 'action=start', 'areaId='.$own, 'toolId='.$roomTool, 'areaId='.$own.'&allowed=false', 'toolId='.$roomTool.'&allowed=true', 'allowed=false&reason=credentialUnknown'] as $query) {
+            // The admin's list is kept to each of the steward's readers, since the run's database holds every check the other tests left.
+            $expected = [];
+            foreach ($stewards as $hardwareId) {
+                $expected = [...$expected, ...array_keys($this->walked(ltrim($query.'&hardwareId='.$hardwareId, '&'), $admin['headers']))];
+            }
+            $this->assertNotSame([], $expected, "The steward's area has checks under '{$query}'.");
+            $this->assertEqualsCanonicalizing($expected, array_keys($this->walked($query, $steward['headers'])), "Under '{$query}' the steward is given their area's checks and its tools', every page full, and no other.");
+        }
+    }
+
     public function test_it_asks_the_permission_and_a_recent_reauthentication_of_a_person_and_of_a_key_alike(): void
     {
         $admin = $this->recordReader();
@@ -420,6 +452,34 @@ final class ListAccessRecordsTest extends AreasTestCase
     private function list(string $query, array $as): TestResponse
     {
         return $this->callOperation('GET', '/api/v1/accessRecords'.($query === '' ? '' : '?'.$query), headers: $as);
+    }
+
+    /**
+     * Every page of the access record, one check a page, each page but the last full.
+     *
+     * @param  string  $query  The filters, without the page's.
+     * @param  array<string, string>  $as  The caller's headers.
+     * @return array<string, ?string> The checks' hardware ids, by the check's id, in the list's order.
+     */
+    private function walked(string $query, array $as): array
+    {
+        $walked = [];
+        $cursor = null;
+        do {
+            $response = $this->list(ltrim($query.'&limit=1'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), '&'), $as)->assertStatus(200);
+            $items = (array) $response->json('items');
+            $cursor = $response->json('nextCursor');
+            if (is_string($cursor)) {
+                $this->assertCount(1, $items, 'A page that is not the last is full.');
+            }
+            foreach ($items as $item) {
+                $this->assertIsArray($item);
+                $hardware = $item['hardware'] ?? null;
+                $walked[(string) $item['id']] = is_array($hardware) ? (string) $hardware['id'] : null;
+            }
+        } while (is_string($cursor));
+
+        return $walked;
     }
 
     /**

@@ -10,7 +10,6 @@ use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Access\AccessAction;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\Registrations\ListEventAccessRecordsRequest;
-use App\Http\Resources\Access\AccessRecord;
 use App\Http\Resources\Access\AccessRecordList;
 use App\Models\Events\Event;
 use App\Services\Access\AccessRecordFilters;
@@ -75,19 +74,17 @@ final readonly class ListEventAccessRecords
                 return $everyone;
             }
         }
-        $page = $this->records->page($request->page(), new AccessRecordFilters(
+        $page = $this->records->pageNamedTo($request->page(), new AccessRecordFilters(
             within: null,
             allowed: $request->allowed(),
             classPasses: $this->registrations->classPassKeysOfEvent($eventId->id),
             action: AccessAction::Start,
             unlocksOfEvent: $eventId->id,
-        ));
+        ), $caller);
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        $shown = array_values(array_filter($this->records->answers($page->items, $caller), static fn (AccessRecord $entry): bool => $entry->action === AccessAction::Unlock || $entry->person !== null));
-
-        return new AccessRecordList($shown, $page->nextCursor);
+        return new AccessRecordList($this->records->answers($page->items, $caller), $page->nextCursor);
     }
 }

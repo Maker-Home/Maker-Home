@@ -98,6 +98,16 @@ final class ListMetricsTest extends MetricsTestCase
         ], ApiTestCase::withoutTags($this->metricsOf($as, '&key=sampleCollected')['sampleCollected'] ?? null));
     }
 
+    public function test_a_source_that_gives_no_value_for_a_metric_it_declares_throws(): void
+    {
+        $this->addSource(new SampleMetricSource([new MetricDefinition('sampleSilent', 'Sample silent', 'A sample count its source never gives.', MetricUnit::Count, Permission::MembersMembershipView)], []));
+        [, $as] = $this->signedIn([Permission::ReportsMetricView, Permission::MembersMembershipView, Permission::MembersReferralView]);
+        $this->withoutExceptionHandling();
+
+        $this->expectException(\LogicException::class);
+        $this->callOperation('GET', '/api/v1/metrics?key=sampleSilent', headers: $as);
+    }
+
     public function test_an_integration_key_that_holds_both_permissions_is_answered(): void
     {
         $key = $this->key([Permission::ReportsMetricView, Permission::MembersMembershipView, Permission::MembersReferralView]);
