@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Api\Charges;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Http\Requests\Charges\ListChargesRequest;
 use App\Http\Resources\Payments\PaymentsCharge;
-use App\Models\Payments\Charge;
 use App\Services\Ledger\PayerSight;
 use App\Services\Payments\ChargeList;
 use App\Services\Payments\PaymentsReader;
@@ -67,6 +66,6 @@ final readonly class ListCharges
             return $page;
         }
 
-        return $page->withItems(array_map(fn (Charge $charge): PaymentsCharge => PaymentsCharge::of($this->reader->chargeView($charge)), $page->items));
+        return $page->withItems(array_map(PaymentsCharge::of(...), $this->reader->chargeViews($page->items)));
     }
 }

@@ -32,9 +32,10 @@ final readonly class ListReportSchedules
         if ($page instanceof Refusal) {
             return $page;
         }
+        $names = $this->schedules->namesOfEach($page->items);
         $items = [];
         foreach ($page->items as $schedule) {
-            $items[] = ReportSchedule::of($schedule, $this->schedules->namesOf($schedule));
+            $items[] = ReportSchedule::of($schedule, $names[$schedule->id]);
         }
 
         return new ReportScheduleList($items, $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);

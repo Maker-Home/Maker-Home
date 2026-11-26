@@ -116,7 +116,27 @@ final readonly class PaymentMethods
      */
     public function byKey(?int $key): ?PaymentMethod
     {
-        return $key === null ? null : PaymentMethod::query()->whereKey($key)->first();
+        return $key === null ? null : ($this->byKeys([$key])[$key] ?? null);
+    }
+
+    /**
+     * Some methods by their row keys, as {@see byKey()} reads one, in one statement.
+     *
+     * @param  list<?int>  $keys  Their row keys; a null among them is passed over.
+     * @return array<int, PaymentMethod> By row key; a key with no method is left out.
+     */
+    public function byKeys(array $keys): array
+    {
+        $keys = array_values(array_unique(array_filter($keys, static fn (?int $key): bool => $key !== null)));
+        if ($keys === []) {
+            return [];
+        }
+        $methods = [];
+        foreach (PaymentMethod::query()->whereKey($keys)->get() as $method) {
+            $methods[$method->id] = $method;
+        }
+
+        return $methods;
     }
 
     /**

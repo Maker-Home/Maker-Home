@@ -39,7 +39,9 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Audit\Actor;
+use App\Support\IntegrationKeys\KeyStanding;
 use App\Support\Notifications\SharedPlace;
+use App\Support\Permissions\PersonHoldings;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\Reports\KeptReportResult;
@@ -283,12 +285,41 @@ final readonly class ReportSchedules
      */
     public function namesOf(ReportSchedule $schedule): array
     {
-        return [
-            'role' => $schedule->role_id === null ? null : Role::query()->whereKey($schedule->role_id)->first(),
-            'maker' => $schedule->made_by_person_id === null ? null : Person::query()->whereKey($schedule->made_by_person_id)->first(),
-            'makerKey' => $this->keys->publicIdOf($schedule->made_by_integration_key_id),
-            'outlivedMaker' => ! $this->makerStands($schedule, $this->makerOf($schedule)),
-        ];
+        return $this->namesOfEach([$schedule])[$schedule->id];
+    }
+
+    /**
+     * What each of some schedules names, as {@see namesOf()} answers one: the roles, the makers and the
+     * keys read once for them all, and whether each maker may still send it asked of each distinct maker
+     * once ({@see makersStand()}).
+     *
+     * @param  list<ReportSchedule>  $schedules  The schedules.
+     * @return array<int, array{role: ?Role, maker: ?Person, makerKey: ?PublicId, outlivedMaker: bool}> By the schedule's row key.
+     */
+    public function namesOfEach(array $schedules): array
+    {
+        if ($schedules === []) {
+            return [];
+        }
+        $roles = Role::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (ReportSchedule $schedule): ?int => $schedule->role_id, $schedules)))))->get()->keyBy('id');
+        $people = Person::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (ReportSchedule $schedule): ?int => $schedule->made_by_person_id, $schedules)))))->get()->keyBy('id');
+        $keys = IntegrationKey::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (ReportSchedule $schedule): ?int => $schedule->made_by_integration_key_id, $schedules)))))->get()->keyBy('id');
+        $asked = [];
+        foreach ($schedules as $schedule) {
+            $asked[] = [$schedule, $this->makerAmong($schedule, $people->all(), $keys->all()), null];
+        }
+        $stand = $this->makersStand($asked);
+        $names = [];
+        foreach ($schedules as $schedule) {
+            $names[$schedule->id] = [
+                'role' => $schedule->role_id === null ? null : $roles->get($schedule->role_id),
+                'maker' => $schedule->made_by_person_id === null ? null : $people->get($schedule->made_by_person_id),
+                'makerKey' => $schedule->made_by_integration_key_id === null ? null : $keys->get($schedule->made_by_integration_key_id)?->publicId(),
+                'outlivedMaker' => ! $stand[$schedule->id],
+            ];
+        }
+
+        return $names;
     }
 
     /**
@@ -488,42 +519,72 @@ final readonly class ReportSchedules
      */
     private function makerStands(ReportSchedule $schedule, ?ActedBy $maker, ?ReportDefinition $definition = null): bool
     {
-        if ($maker === null || ($maker->person !== null && $this->suspensions->isSuspended($maker->person))) {
-            return false;
-        }
-        $definition ??= $this->definitions->find($schedule->report_key);
-        $needed = [Permission::ReportsReportScheduleCreate];
-        if ($definition !== null) {
-            $needed[] = $definition->permissions()[0];
-            if ($schedule->role_id !== null && $definition->holdsPersonalData()) {
-                $needed[] = Permission::ReportsReportRunExportPersonalData;
-            }
-            foreach ($this->engine->permissionsAsked($definition, $schedule->parameters, $this->lastDaySent(), $schedule->sort) as $permission) {
-                $needed[] = $permission;
-            }
-        }
-        if ($maker->key !== null) {
-            $standing = $this->keys->standingOf($maker->key);
-            if ($standing->state !== IntegrationKeyState::Working) {
-                return false;
-            }
-            if (in_array(Permission::SystemGlobalAdmin, $standing->held, true)) {
-                return true;
-            }
+        return $this->makersStand([[$schedule, $maker, $definition]])[$schedule->id];
+    }
 
-            return array_diff(array_map(static fn (Permission $permission): string => $permission->value, $needed), array_map(static fn (Permission $permission): string => $permission->value, $standing->held)) === [];
-        }
-        if ($maker->person === null) {
-            return false;
-        }
-        $held = $this->holdings->of($maker->person->id);
-        foreach ($needed as $permission) {
-            if (! $held->gives($permission)) {
-                return false;
+    /**
+     * Whether each of some schedules' makers may still send it, as {@see makerStands()} says of one: the
+     * suspensions read once for every maker who is a person, and what each distinct maker's roles or key
+     * give read once for that maker.
+     *
+     * @param  list<array{ReportSchedule, ?ActedBy, ?ReportDefinition}>  $asked  Each schedule, its maker as
+     *                                                                           they stand (null for none), and
+     *                                                                           its report (looked up when null).
+     * @return array<int, bool> By the schedule's row key.
+     */
+    private function makersStand(array $asked): array
+    {
+        $people = [];
+        foreach ($asked as [, $maker]) {
+            if ($maker?->person !== null) {
+                $people[$maker->person->id] = $maker->person;
             }
         }
+        $suspended = $people === [] ? [] : $this->suspensions->currentOfEach(array_values($people));
+        /** @var array<int, KeyStanding> $keyStandings By the key's row key, each read once. */
+        $keyStandings = [];
+        /** @var array<int, PersonHoldings> $holdings By the person's row key, each read once. */
+        $holdings = [];
+        $stands = [];
+        foreach ($asked as [$schedule, $maker, $definition]) {
+            if ($maker === null || ($maker->person !== null && isset($suspended[$maker->person->id]))) {
+                $stands[$schedule->id] = false;
 
-        return true;
+                continue;
+            }
+            $definition ??= $this->definitions->find($schedule->report_key);
+            $needed = [Permission::ReportsReportScheduleCreate];
+            if ($definition !== null) {
+                $needed[] = $definition->permissions()[0];
+                if ($schedule->role_id !== null && $definition->holdsPersonalData()) {
+                    $needed[] = Permission::ReportsReportRunExportPersonalData;
+                }
+                foreach ($this->engine->permissionsAsked($definition, $schedule->parameters, $this->lastDaySent(), $schedule->sort) as $permission) {
+                    $needed[] = $permission;
+                }
+            }
+            if ($maker->key !== null) {
+                $standing = $keyStandings[$maker->key->id] ??= $this->keys->standingOf($maker->key);
+                if ($standing->state !== IntegrationKeyState::Working) {
+                    $stands[$schedule->id] = false;
+                } elseif (in_array(Permission::SystemGlobalAdmin, $standing->held, true)) {
+                    $stands[$schedule->id] = true;
+                } else {
+                    $stands[$schedule->id] = array_diff(array_map(static fn (Permission $permission): string => $permission->value, $needed), array_map(static fn (Permission $permission): string => $permission->value, $standing->held)) === [];
+                }
+
+                continue;
+            }
+            if ($maker->person === null) {
+                $stands[$schedule->id] = false;
+
+                continue;
+            }
+            $held = $holdings[$maker->person->id] ??= $this->holdings->of($maker->person->id);
+            $stands[$schedule->id] = array_filter($needed, static fn (Permission $permission): bool => ! $held->gives($permission)) === [];
+        }
+
+        return $stands;
     }
 
     /**
@@ -543,12 +604,28 @@ final readonly class ReportSchedules
      */
     private function makerOf(ReportSchedule $schedule): ?ActedBy
     {
-        if ($schedule->made_by_person_id !== null) {
-            $person = Person::query()->whereKey($schedule->made_by_person_id)->whereNull('merged_into_person_id')->first();
+        $person = $schedule->made_by_person_id === null ? null : Person::query()->whereKey($schedule->made_by_person_id)->first();
+        $key = $schedule->made_by_person_id !== null || $schedule->made_by_integration_key_id === null ? null : IntegrationKey::query()->whereKey($schedule->made_by_integration_key_id)->first();
 
-            return $person === null ? null : ActedBy::person($person);
+        return $this->makerAmong($schedule, $person === null ? [] : [$person->id => $person], $key === null ? [] : [$key->id => $key]);
+    }
+
+    /**
+     * A schedule's maker as they stand, as {@see makerOf()} says it, among people and keys read already:
+     * the person, unless merged away or not among them; else the key, unless not among them.
+     *
+     * @param  ReportSchedule  $schedule  The schedule.
+     * @param  array<int, Person>  $people  People read, by row key, merged or not.
+     * @param  array<int, IntegrationKey>  $keys  Keys read, by row key.
+     */
+    private function makerAmong(ReportSchedule $schedule, array $people, array $keys): ?ActedBy
+    {
+        if ($schedule->made_by_person_id !== null) {
+            $person = $people[$schedule->made_by_person_id] ?? null;
+
+            return $person === null || $person->merged_into_person_id !== null ? null : ActedBy::person($person);
         }
-        $key = $schedule->made_by_integration_key_id === null ? null : IntegrationKey::query()->whereKey($schedule->made_by_integration_key_id)->first();
+        $key = $schedule->made_by_integration_key_id === null ? null : ($keys[$schedule->made_by_integration_key_id] ?? null);
 
         return $key === null ? null : ActedBy::key($key);
     }

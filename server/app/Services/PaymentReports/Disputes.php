@@ -19,6 +19,7 @@ use App\Models\People\Person;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
+use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
@@ -55,6 +56,7 @@ final readonly class Disputes
      * @param  MembershipDays  $days  The organization's days, which a dispute lost counts on.
      * @param  KeyColumns  $keyColumns  Writes who noted a dispute.
      * @param  IntegrationKeyService  $integrationKeys  The integration key that noted one, as the answer gives it.
+     * @param  LedgerReader  $ledgerReader  The payment a disputed charge made.
      */
     public function __construct(
         private HookAnnouncer $hooks,
@@ -64,6 +66,7 @@ final readonly class Disputes
         private MembershipDays $days,
         private KeyColumns $keyColumns,
         private IntegrationKeyService $integrationKeys,
+        private LedgerReader $ledgerReader,
     ) {}
 
     /**
@@ -150,17 +153,46 @@ final readonly class Disputes
      */
     public function view(Dispute $dispute): DisputeView
     {
-        $events = array_map(static fn (DisputeEvent $event): PaymentReportsDisputeEvent => new PaymentReportsDisputeEvent($event->state, $event->happened_at, $event->amount === null ? null : new MoneyAnswer($event->amount, (string) $event->currency)), $this->eventsOf($dispute));
-        $notes = [];
-        $written = $this->notesOf($dispute);
-        $keys = $this->integrationKeys->publicIdsOf(array_map(static fn (DisputeNote $note): ?int => $note->written_by_integration_key_id, $written));
-        foreach ($written as $note) {
-            $by = $note->written_by_person_id === null ? null : Person::query()->whereKey($note->written_by_person_id)->first()?->publicId();
-            $key = $note->written_by_integration_key_id === null ? null : ($keys[$note->written_by_integration_key_id] ?? null);
-            $notes[] = new PaymentReportsDisputeNote($note->publicId(), $note->words, $note->created_at, $by, $key);
-        }
+        return $this->views([$dispute])[0];
+    }
 
-        return new DisputeView($dispute, $this->payerOf($dispute), $this->chargeOf($dispute)->publicId(), $this->paymentOf($dispute)?->publicId(), $this->statusOf($dispute), $events, $notes);
+    /**
+     * Some disputes as each is read, as {@see view()} reads one: each fact of them all read once for them
+     * all, so a page of disputes costs what one does.
+     *
+     * @param  list<Dispute>  $disputes  The disputes.
+     * @return list<DisputeView> In the order given.
+     */
+    public function views(array $disputes): array
+    {
+        if ($disputes === []) {
+            return [];
+        }
+        $keys = array_values(array_unique(array_map(static fn (Dispute $dispute): int => $dispute->id, $disputes)));
+        $events = [];
+        foreach (DisputeEvent::query()->whereIn('dispute_id', $keys)->orderBy('happened_at')->orderBy('id')->get() as $event) {
+            $events[$event->dispute_id][] = new PaymentReportsDisputeEvent($event->state, $event->happened_at, $event->amount === null ? null : new MoneyAnswer($event->amount, (string) $event->currency));
+        }
+        $written = array_values(DisputeNote::query()->whereIn('dispute_id', $keys)->orderBy('id')->get()->all());
+        $integrationKeys = $this->integrationKeys->publicIdsOf(array_map(static fn (DisputeNote $note): ?int => $note->written_by_integration_key_id, $written));
+        $writers = Person::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (DisputeNote $note): ?int => $note->written_by_person_id, $written)))))->get()->keyBy('id');
+        $notes = [];
+        foreach ($written as $note) {
+            $by = $note->written_by_person_id === null ? null : $writers->get($note->written_by_person_id)?->publicId();
+            $key = $note->written_by_integration_key_id === null ? null : ($integrationKeys[$note->written_by_integration_key_id] ?? null);
+            $notes[$note->dispute_id][] = new PaymentReportsDisputeNote($note->publicId(), $note->words, $note->created_at, $by, $key);
+        }
+        $payers = Person::query()->whereKey(array_values(array_unique(array_map(static fn (Dispute $dispute): int => $dispute->personKey(), $disputes))))->get()->keyBy('id');
+        $charges = Charge::query()->whereKey(array_values(array_unique(array_map(static fn (Dispute $dispute): int => $dispute->charge_id, $disputes))))->get()->keyBy('id');
+        $payments = $this->ledgerReader->paymentsByReference(array_values(array_map(static fn (Charge $charge): string => $charge->public_id, $charges->all())));
+        $statuses = $this->statusesOf($disputes);
+
+        return array_map(static function (Dispute $dispute) use ($events, $notes, $payers, $charges, $payments, $statuses): DisputeView {
+            $payer = $payers->get($dispute->personKey()) ?? throw new \LogicException('A dispute names a payer on file.');
+            $charge = $charges->get($dispute->charge_id) ?? throw new \LogicException('A dispute names a charge on file.');
+
+            return new DisputeView($dispute, $payer, $charge->publicId(), ($payments[$charge->public_id] ?? null)?->publicId(), $statuses[$dispute->id], $events[$dispute->id] ?? [], $notes[$dispute->id] ?? []);
+        }, $disputes);
     }
 
     /**
@@ -250,7 +282,7 @@ final readonly class Disputes
     {
         $charge = Charge::query()->whereKey($dispute->charge_id)->value('public_id');
 
-        return is_string($charge) ? Payment::query()->where('reference', $charge)->first() : null;
+        return is_string($charge) ? $this->ledgerReader->paymentByReference($charge) : null;
     }
 
     /**

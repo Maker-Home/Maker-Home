@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Api\PaymentReports;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Http\Requests\PaymentReports\ListDisputesRequest;
 use App\Http\Resources\PaymentReports\PaymentReportsDispute;
-use App\Models\PaymentReports\Dispute;
 use App\Services\Ledger\PayerSight;
 use App\Services\PaymentReports\Disputes;
 use App\Services\RateLimits\AfterTransactions;
@@ -63,6 +62,6 @@ final readonly class ListDisputes
             return $page;
         }
 
-        return $page->withItems(array_map(fn (Dispute $dispute): PaymentReportsDispute => PaymentReportsDispute::of($this->disputes->view($dispute)), $page->items));
+        return $page->withItems(array_map(PaymentReportsDispute::of(...), $this->disputes->views($page->items)));
     }
 }

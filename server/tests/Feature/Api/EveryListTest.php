@@ -130,16 +130,6 @@ final class EveryListTest extends ApiTestCase
     private const array NOT_LEVEL = [
         // Each queue is counted by its own reader; the faults queue's reads two backup runs and the plugins twice. The queues are a fixed catalogue.
         'listQueues' => 2,
-        // Each charge's view reads its person, lines, invoice lines, invoices, saved method and payment one charge at a time.
-        'listCharges' => 6,
-        // Each dispute's view reads its events, notes, payer, charge and payment, and its status, one dispute at a time.
-        'listDisputes' => 7,
-        // Each case's standing reads its membership's periods, plan changes, grace, corrections and terms given back one case at a time.
-        'listRecoveryCases' => 5,
-        // Each entry's place in its line is read one entry at a time.
-        'listEventWaitlistEntries' => 1,
-        // Each schedule's role and maker, and whether its maker may still run its report, are read one schedule at a time.
-        'listReportSchedules' => 7,
     ];
 
     /** The page size every list is asked for. */

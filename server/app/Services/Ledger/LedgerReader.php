@@ -141,7 +141,27 @@ final readonly class LedgerReader
      */
     public function paymentByReference(string $reference): ?Payment
     {
-        return Payment::query()->where('reference', $reference)->first();
+        return $this->paymentsByReference([$reference])[$reference] ?? null;
+    }
+
+    /**
+     * The payments of some references, as {@see paymentByReference()} reads one, in one statement: a
+     * reference names one payment at most.
+     *
+     * @param  list<string>  $references  The references.
+     * @return array<string, Payment> By reference; one with no payment is left out.
+     */
+    public function paymentsByReference(array $references): array
+    {
+        if ($references === []) {
+            return [];
+        }
+        $payments = [];
+        foreach (Payment::query()->whereIn('reference', array_values(array_unique($references)))->get() as $payment) {
+            $payments[$payment->reference] = $payment;
+        }
+
+        return $payments;
     }
 
     /**

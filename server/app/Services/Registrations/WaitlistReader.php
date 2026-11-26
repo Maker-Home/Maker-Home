@@ -126,11 +126,37 @@ final readonly class WaitlistReader
      */
     public function positionOf(EventWaitlistEntry $entry): ?int
     {
-        if ($entry->ended_at !== null) {
-            return null;
+        return $this->positionsOf([$entry])[$entry->id] ?? null;
+    }
+
+    /**
+     * Each of some places' place in line, as {@see positionOf()} says it for one, in one statement: for
+     * each not ended, the places of its event waiting or offered that joined no later than it.
+     *
+     * @param  list<EventWaitlistEntry>  $entries  The places.
+     * @return array<int, int> By the place's row key; one ended is left out.
+     */
+    public function positionsOf(array $entries): array
+    {
+        $waiting = [];
+        foreach ($entries as $entry) {
+            if ($entry->ended_at === null) {
+                $waiting[$entry->id] = $entry->event_id;
+            }
+        }
+        if ($waiting === []) {
+            return [];
+        }
+        $positions = [];
+        $counted = EventWaitlistEntry::query()->from('event_waitlist_entries as asked')->whereIn('asked.id', array_keys($waiting))
+            ->select('asked.id')
+            ->selectSub(EventWaitlistEntry::query()->from('event_waitlist_entries as ahead')->whereColumn('ahead.event_id', 'asked.event_id')->whereNull('ahead.ended_at')->whereColumn('ahead.id', '<=', 'asked.id')->selectRaw('count(*)'), 'position')
+            ->toBase()->get();
+        foreach ($counted as $row) {
+            $positions[(int) $row->id] = (int) $row->position;
         }
 
-        return EventWaitlistEntry::query()->where('event_id', $entry->event_id)->whereNull('ended_at')->where('id', '<=', $entry->id)->count();
+        return $positions;
     }
 
     /**

@@ -98,8 +98,9 @@ final readonly class WaitlistAnswers
         // The purchases the places that took their seats opened, read for the page at once.
         $purchaseKeys = $whole ? array_values(array_unique(array_filter(array_map(static fn (EventWaitlistEntry $entry): ?int => $entry->purchase_id, $entries)))) : [];
         $purchases = $purchaseKeys === [] ? [] : Purchase::query()->whereKey($purchaseKeys)->get()->keyBy('id')->all();
+        $positions = $whole ? $this->reader->positionsOf($entries) : [];
 
-        return array_map(function (EventWaitlistEntry $entry) use ($events, $titles, $open, $people, $whole, $admin, $purchases): WaitlistEntryAnswer {
+        return array_map(function (EventWaitlistEntry $entry) use ($events, $titles, $open, $people, $whole, $admin, $purchases, $positions): WaitlistEntryAnswer {
             $event = $events->get($entry->event_id) ?? throw new \LogicException('A place on a waitlist names an event on file.');
             $state = $this->reader->stateOf($entry, $open[$event->id]);
             if (! $whole) {
@@ -114,7 +115,7 @@ final readonly class WaitlistAnswers
                 $entry->quantity,
                 $state,
                 $person instanceof Person ? PersonSummary::of($person) : null,
-                $this->reader->positionOf($entry),
+                $positions[$entry->id] ?? null,
                 $this->reader->offerLive($entry) ? $entry->offer_expires_at : null,
                 $this->reader->offerLive($entry) && $entry->offer_shared,
                 $entry->created_at,

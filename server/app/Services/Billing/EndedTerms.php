@@ -124,6 +124,7 @@ final readonly class EndedTerms
         }
         $imported = array_flip(array_map(intval(...), Invoice::query()->whereIn('id', array_values(array_unique(array_map(static fn (InvoiceLine $line): int => $line->invoice_id, $asked))))->where('brought_by_import', true)->pluck('id')->all()));
         $itemLines = [];
+        $membershipLines = [];
         foreach ($asked as $line) {
             if (isset($imported[$line->invoice_id])) {
                 continue;
@@ -131,11 +132,11 @@ final readonly class EndedTerms
             if (self::isItemLine($line)) {
                 $itemLines[] = $line;
             } else {
-                $ended[$line->id] = $this->membershipLineEnded($line, forGood: false);
+                $membershipLines[] = $line;
             }
         }
 
-        return array_replace($ended, $this->itemLinesEnded($itemLines));
+        return array_replace($ended, $this->membershipLinesEnded($membershipLines, forGood: false), $this->itemLinesEnded($itemLines));
     }
 
     /**
@@ -214,41 +215,106 @@ final readonly class EndedTerms
      */
     private function membershipLineEnded(InvoiceLine $line, bool $forGood): bool
     {
-        $membership = Membership::query()->where('public_id', $line->for_record)->first();
-        if ($membership === null) {
-            return false;
-        }
-        if ($line->term_starts_on !== null && $membership->ends_on !== null && $line->term_starts_on > $membership->ends_on) {
-            return true;
-        }
-        $standingEnded = fn (): bool => in_array($this->standings->ownStandingsAt([$membership], $this->days->now())[$membership->id] ?? null, self::ENDED, true);
-        if ($membership->canceled_at !== null && ! ($this->ledger->figures([$line->id])[$line->id] ?? null)?->paidInFull && (! $forGood || $standingEnded())) {
-            return true;
-        }
-        if ($line->term_starts_on === null || $line->term_starts_on >= $this->days->today()) {
-            return false;
-        }
-
-        return $standingEnded() || $this->firstTermRunOut($membership, $line->term_starts_on);
+        return $this->membershipLinesEnded([$line], $forGood)[$line->id];
     }
 
     /**
-     * Whether a membership that was never paid for has its first term run out unpaid (MEM-11, R639): it
-     * is pending with no span, and the plan's grace, as it holds today, has run from the term's first day.
-     * The membership itself stays pending, since standing lapses only from a paid-through day (MEM-6).
+     * Whether what each of some lines of memberships' terms is for has ended, as
+     * {@see membershipLineEnded()} says of each, each fact read once for them all: the memberships, the
+     * figures of the lines of those canceled, the standings of the memberships a line turns on, and the
+     * facts of those whose first term may have run out. A fact is read only for the lines that one line
+     * alone would read it for.
      *
-     * @param  Membership  $membership  The membership.
-     * @param  string  $termStartsOn  The first day of the line's term, `Y-m-d`.
+     * @param  list<InvoiceLine>  $lines  The lines, of the type `membershipTerm`, of invoices no import brought.
+     * @param  bool  $forGood  Whether a cancellation that can still be undone is left out.
+     * @return array<int, bool> By each line's row key.
      */
-    private function firstTermRunOut(Membership $membership, string $termStartsOn): bool
+    private function membershipLinesEnded(array $lines, bool $forGood): array
     {
-        $facts = $this->standings->factsOf([$membership])[$membership->id];
+        if ($lines === []) {
+            return [];
+        }
+        $memberships = Membership::query()->whereIn('public_id', array_values(array_unique(array_map(static fn (InvoiceLine $line): string => (string) $line->for_record, $lines))))->get()->keyBy('public_id')->all();
+        $ended = [];
+        /** @var array<int, array{InvoiceLine, Membership}> $asked The lines not yet decided, each with its membership. */
+        $asked = [];
+        foreach ($lines as $line) {
+            $membership = $memberships[(string) $line->for_record] ?? null;
+            if (! $membership instanceof Membership) {
+                $ended[$line->id] = false;
+            } elseif ($line->term_starts_on !== null && $membership->ends_on !== null && $line->term_starts_on > $membership->ends_on) {
+                $ended[$line->id] = true;
+            } else {
+                $asked[$line->id] = [$line, $membership];
+            }
+        }
+        $canceled = array_keys(array_filter($asked, static fn (array $pair): bool => $pair[1]->canceled_at !== null));
+        $figures = $canceled === [] ? [] : $this->ledger->figures($canceled);
+        // Each line still asked: whether its cancellation ends it, so far as that is known without its standing.
+        $unpaidCanceled = [];
+        foreach ($asked as $key => [$line, $membership]) {
+            $unpaidCanceled[$key] = $membership->canceled_at !== null && ! ($figures[$key] ?? null)?->paidInFull;
+            if ($unpaidCanceled[$key] && ! $forGood) {
+                $ended[$key] = true;
+                unset($asked[$key]);
+            }
+        }
         $today = $this->days->today();
-        if ($facts->spans !== [] || $facts->standingOn($today, false) !== Standing::Pending) {
-            return false;
+        $termBegun = static fn (InvoiceLine $line): bool => $line->term_starts_on !== null && $line->term_starts_on < $today;
+        $standingAsked = [];
+        foreach ($asked as $key => [$line, $membership]) {
+            if ($unpaidCanceled[$key] || $termBegun($line)) {
+                $standingAsked[$membership->id] = $membership;
+            }
+        }
+        $standings = $standingAsked === [] ? [] : $this->standings->ownStandingsAt(array_values($standingAsked), $this->days->now());
+        $standingEnded = static fn (Membership $membership): bool => in_array($standings[$membership->id] ?? null, self::ENDED, true);
+        $runOutAsked = [];
+        foreach ($asked as $key => [$line, $membership]) {
+            if ($unpaidCanceled[$key] && $standingEnded($membership)) {
+                $ended[$key] = true;
+                unset($asked[$key]);
+            } elseif (! $termBegun($line)) {
+                $ended[$key] = false;
+                unset($asked[$key]);
+            } elseif ($standingEnded($membership)) {
+                $ended[$key] = true;
+                unset($asked[$key]);
+            } else {
+                $runOutAsked[$membership->id] = $membership;
+            }
+        }
+        $runOut = $this->firstTermsRunOut(array_values($runOutAsked));
+        foreach ($asked as $key => [$line, $membership]) {
+            $ended[$key] = $runOut[$membership->id]((string) $line->term_starts_on);
         }
 
-        return $today > MembershipFacts::addDays($termStartsOn, $facts->grace->on($today));
+        return $ended;
+    }
+
+    /**
+     * For each of some memberships, whether, were it never paid for, its first term run out unpaid from a
+     * given first day (MEM-11, R639): it is pending with no span, and the plan's grace, as it holds today,
+     * has run from the term's first day. The membership itself stays pending, since standing lapses only
+     * from a paid-through day (MEM-6). The memberships' facts are read once for them all.
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @return array<int, \Closure(string): bool> By the membership's row key: whether its first term run out from the term's first day, `Y-m-d`.
+     */
+    private function firstTermsRunOut(array $memberships): array
+    {
+        if ($memberships === []) {
+            return [];
+        }
+        $facts = $this->standings->factsOf($memberships);
+        $today = $this->days->today();
+        $runOut = [];
+        foreach ($memberships as $membership) {
+            $one = $facts[$membership->id];
+            $runOut[$membership->id] = static fn (string $termStartsOn): bool => $one->spans === [] && $one->standingOn($today, false) === Standing::Pending && $today > MembershipFacts::addDays($termStartsOn, $one->grace->on($today));
+        }
+
+        return $runOut;
     }
 
     /**

@@ -23,6 +23,7 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Payments\ChargeView;
 use App\Support\Payments\SavedMethodView;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -63,25 +64,81 @@ final readonly class PaymentsReader
      */
     public function chargeView(Charge $charge): ChargeView
     {
-        $payer = $charge->person_id === null ? null : Person::query()->whereKey($charge->person_id)->firstOrFail();
-        $parts = ChargeLine::query()->where('charge_id', $charge->id)->orderBy('position')->get();
-        $lines = InvoiceLine::query()->whereIn('id', $parts->pluck('invoice_line_id')->all())->get()->keyBy('id');
-        $invoices = Invoice::query()->whereIn('id', $lines->pluck('invoice_id')->all())->get()->keyBy('id');
-        $paid = [];
-        foreach ($parts as $part) {
-            $line = $lines->get($part->invoice_line_id);
-            $invoice = $line instanceof InvoiceLine ? $invoices->get($line->invoice_id) : null;
-            if ($line instanceof InvoiceLine && $invoice instanceof Invoice) {
-                $paid[] = ['invoiceId' => $invoice->publicId(), 'lineId' => $line->publicId(), 'amount' => $part->amount];
+        return $this->chargeViews([$charge])[0];
+    }
+
+    /**
+     * Some charges each with what it pays, as {@see ChargeView()} reads one: each fact of them all read once
+     * for them all, so a page of charges costs what one does.
+     *
+     * @param  list<Charge>  $charges  The charges.
+     * @return list<ChargeView> In the order given.
+     */
+    public function chargeViews(array $charges): array
+    {
+        if ($charges === []) {
+            return [];
+        }
+        $peopleKeys = [];
+        foreach ($charges as $charge) {
+            $peopleKeys[] = $charge->person_id;
+            $peopleKeys[] = $charge->ordered_by_person_id;
+        }
+        $people = Person::query()->whereKey(array_values(array_unique(array_filter($peopleKeys, static fn (?int $key): bool => $key !== null))))->get()->keyBy('id');
+        $parts = [];
+        foreach (ChargeLine::query()->whereIn('charge_id', array_map(static fn (Charge $charge): int => $charge->id, $charges))->orderBy('charge_id')->orderBy('position')->get() as $part) {
+            $parts[$part->charge_id][] = $part;
+        }
+        $lines = InvoiceLine::query()->whereIn('id', array_values(array_unique(array_merge([], ...array_map(static fn (array $of): array => array_map(static fn (ChargeLine $part): int => $part->invoice_line_id, $of), array_values($parts))))))->get()->keyBy('id');
+        $invoices = Invoice::query()->whereIn('id', array_values(array_unique($lines->pluck('invoice_id')->all())))->get()->keyBy('id');
+        $methods = $this->methods->byKeys(array_map(static fn (Charge $charge): ?int => $charge->payment_method_id, $charges));
+        $payments = $this->ledger->paymentsByReference(array_map(static fn (Charge $charge): string => $charge->public_id, $charges));
+        $keys = $this->keys->publicIdsOf(array_map(static fn (Charge $charge): ?int => $charge->ordered_by_integration_key_id, $charges));
+        $purchases = $this->purchasesOf(array_values(array_filter($charges, static fn (Charge $charge): bool => $charge->payment_method_id === null)));
+
+        return array_map(function (Charge $charge) use ($people, $parts, $lines, $invoices, $methods, $payments, $keys, $purchases): ChargeView {
+            $payer = $charge->person_id === null ? null : ($people->get($charge->person_id) ?? throw new \LogicException('A charge names a payer on file.'));
+            $paid = [];
+            foreach ($parts[$charge->id] ?? [] as $part) {
+                $line = $lines->get($part->invoice_line_id);
+                $invoice = $line instanceof InvoiceLine ? $invoices->get($line->invoice_id) : null;
+                if ($line instanceof InvoiceLine && $invoice instanceof Invoice) {
+                    $paid[] = ['invoiceId' => $invoice->publicId(), 'lineId' => $line->publicId(), 'amount' => $part->amount];
+                }
+            }
+            $method = $charge->payment_method_id === null ? null : ($methods[$charge->payment_method_id] ?? null);
+            $orderedBy = $charge->ordered_by_person_id === null ? null : $people->get($charge->ordered_by_person_id);
+
+            return new ChargeView($charge, $payer, $paid, $method?->publicId(), ($payments[$charge->public_id] ?? null)?->publicId(), $orderedBy?->publicId(), $charge->ordered_by_integration_key_id === null ? null : ($keys[$charge->ordered_by_integration_key_id] ?? null), $purchases[$charge->public_id] ?? null, $this->stuck->charge($charge));
+        }, $charges);
+    }
+
+    /**
+     * The purchase each of some charges with no saved method was made for: the one whose checkout names the
+     * charge, the first made where more than one does.
+     *
+     * @param  list<Charge>  $charges  The charges.
+     * @return array<string, PublicId> The purchase's id by the charge's public id; a charge of no purchase is left out.
+     */
+    private function purchasesOf(array $charges): array
+    {
+        if ($charges === []) {
+            return [];
+        }
+        $purchaseOf = [];
+        foreach (Checkout::query()->whereIn('charge_reference', array_map(static fn (Charge $charge): string => $charge->public_id, $charges))->whereNotNull('purchase_id')->orderBy('purchase_id')->get(['charge_reference', 'purchase_id']) as $checkout) {
+            $purchaseOf[(string) $checkout->charge_reference] ??= (int) $checkout->purchase_id;
+        }
+        $purchases = Purchase::query()->whereKey(array_values(array_unique($purchaseOf)))->get()->keyBy('id');
+        $ids = [];
+        foreach ($purchaseOf as $reference => $key) {
+            $purchase = $purchases->get($key);
+            if ($purchase instanceof Purchase) {
+                $ids[$reference] = $purchase->publicId();
             }
         }
-        $method = $this->methods->byKey($charge->payment_method_id);
-        $payment = $this->ledger->paymentByReference($charge->public_id);
-        $orderedBy = $charge->ordered_by_person_id === null ? null : Person::query()->whereKey($charge->ordered_by_person_id)->first();
 
-        $purchase = $charge->payment_method_id !== null ? null : Purchase::query()->whereIn('id', Checkout::query()->where('charge_reference', $charge->public_id)->select('purchase_id'))->first();
-
-        return new ChargeView($charge, $payer, $paid, $method?->publicId(), $payment?->publicId(), $orderedBy?->publicId(), $this->keys->publicIdOf($charge->ordered_by_integration_key_id), $purchase?->publicId(), $this->stuck->charge($charge));
+        return $ids;
     }
 
     /**
