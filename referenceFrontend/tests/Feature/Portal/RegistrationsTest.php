@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Registrations\Cancellations;
+use App\Http\Controllers\Portal\Registrations\RegistrationsReader;
 use App\Http\Controllers\Portal\Registrations\ShowRegistrations;
 use App\Http\Controllers\Public\Events\MemberSide;
 use App\Http\Middleware\AnswerModal;
@@ -179,6 +180,24 @@ final class RegistrationsTest extends PortalTestCase
         });
     }
 
+    public function test_the_past_and_canceled_have_the_list_bar_with_attendance_and_sort_and_send_them(): void
+    {
+        $this->signInAsMember();
+        $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+
+        $bare = (string) $this->get('/portal/registrations')->assertOk()->getContent();
+        $set = (string) $this->get('/portal/registrations?attendance=attended&sort=createdAt')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#data-testid="pill-attendance".*?<summary class="mh-pill" >Attendance<#s', $bare);
+        $this->assertStringContainsString('data-testid="sort"', $bare);
+        $this->assertStringContainsString('>Attendance: Attended<', $set);
+        $this->assertStringContainsString('Nothing in this list.', $set);
+        $calls = $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations');
+        $this->assertSame(['attendance' => 'attended', 'sort' => 'createdAt', 'limit' => (string) RegistrationsReader::PAGE, 'returnTotalSize' => 'true'], $calls[count($calls) - 1]['query']);
+        $this->get('/portal/registrations?attendance=maybe')->assertStatus(303)->assertRedirect('http://localhost/portal/registrations');
+    }
+
     public function test_a_missed_class_reads_no_show_and_one_an_admin_excused_reads_excused(): void
     {
         $this->signInAsMember();
@@ -193,7 +212,7 @@ final class RegistrationsTest extends PortalTestCase
         $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
 
         $this->assertInOrder($html, ['A missed class', 'data-testid="earlierAttendance">No-show</span>', 'An excused class', 'data-testid="earlierAttendance">Excused</span>']);
-        $this->assertSame(1, substr_count($html, '>No-show</span>'), 'An excused class does not read No-show.');
+        $this->assertSame(1, substr_count($html, 'data-testid="earlierAttendance">No-show</span>'), 'An excused class does not read No-show.');
     }
 
     public function test_a_registration_canceled_with_money_not_refunded_yet_says_so_under_canceled_and_one_with_none_says_nothing(): void

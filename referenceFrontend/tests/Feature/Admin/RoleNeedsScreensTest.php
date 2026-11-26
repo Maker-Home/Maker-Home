@@ -21,6 +21,16 @@ use Tests\Support\InPlace;
  */
 final class RoleNeedsScreensTest extends AdminScreenTestCase
 {
+    /**
+     * The roles the bar of Who has which role offers as its Role filter, none unless a test answers them.
+     */
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
+    }
+
     private const string ADMIN = 'system.globalAdmin';
 
     /** The version tag of a role as the contract's samples give it. */

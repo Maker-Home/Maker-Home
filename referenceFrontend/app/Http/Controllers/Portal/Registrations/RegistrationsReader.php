@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Portal\Registrations;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
+use App\ApiClient\Attendance;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarEventList;
 use App\ApiClient\CalendarMeeting;
@@ -19,6 +20,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationList;
 use App\ApiClient\RegistrationRestsOn;
+use App\ApiClient\RegistrationSort;
 use App\ApiClient\RegistrationState;
 use App\Contracts\PooledReader;
 use App\Http\Controllers\Public\Events\MemberSides;
@@ -215,14 +217,16 @@ final class RegistrationsReader implements PooledReader
      * A page of every registration the person holds, canceled ones included, as the server lists them.
      *
      * @param  ?string  $cursor  The page's cursor; null for the first.
+     * @param  ?Attendance  $attendance  The attendance the list is kept to; null for every registration.
+     * @param  ?RegistrationSort  $sort  The order asked; null for the server's own.
      */
-    public function all(?string $cursor): RegistrationList|ShownRefusal
+    public function all(?string $cursor, ?Attendance $attendance = null, ?RegistrationSort $sort = null): RegistrationList|ShownRefusal
     {
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
             return $this->refusals->forPerson($token ?? PortalRefusals::unreadable(), 'readCurrentToken');
         }
-        $list = $this->of($token->personId, $cursor);
+        $list = $this->of($token->personId, $cursor, $attendance, $sort);
 
         return $list instanceof Refusal ? $this->refusals->forPerson($list, 'listPersonEventRegistrations') : $list;
     }
@@ -234,10 +238,12 @@ final class RegistrationsReader implements PooledReader
      *
      * @param  string  $personId  The person whose registrations are read.
      * @param  ?string  $cursor  The page's cursor; null for the first.
+     * @param  ?Attendance  $attendance  The attendance the list is kept to; null for every registration.
+     * @param  ?RegistrationSort  $sort  The order asked; null for the server's own.
      */
-    public function of(string $personId, ?string $cursor): RegistrationList|Refusal
+    public function of(string $personId, ?string $cursor, ?Attendance $attendance = null, ?RegistrationSort $sort = null): RegistrationList|Refusal
     {
-        return $this->api->listPersonEventRegistrations($personId, cursor: $cursor, limit: self::PAGE, returnTotalSize: true);
+        return $this->api->listPersonEventRegistrations($personId, attendance: $attendance, sort: $sort, cursor: $cursor, limit: self::PAGE, returnTotalSize: true);
     }
 
     /**

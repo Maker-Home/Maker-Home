@@ -23,12 +23,16 @@ use App\Services\Events\EventToSign;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
-use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\ListBars;
+use App\Support\Admin\Lists\ListDeclaration;
+use App\Support\Admin\Lists\ListReader;
+use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Portal\NoShowAppealWords;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
@@ -72,6 +76,8 @@ final readonly class ShowChildRegistrations
      * @param  Session  $session  What the last press left.
      * @param  ClockInterface  $clock  Now, against each start and each last day to appeal.
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
+     * @param  ListRegistry  $lists  The registered lists, this one among them.
+     * @param  ListBars  $bars  The list's bar.
      * @param  UrlGenerator  $urls  Each event's page, and the appeal's.
      * @param  Factory  $views  Blade.
      * @param  EventToSign  $toSign  What the child still has to sign of each, with the guardian's page that signs it.
@@ -84,6 +90,8 @@ final readonly class ShowChildRegistrations
         private Session $session,
         private ClockInterface $clock,
         private OrganizationTime $organization,
+        private ListRegistry $lists,
+        private ListBars $bars,
         private UrlGenerator $urls,
         private Factory $views,
         private EventToSign $toSign,
@@ -95,13 +103,19 @@ final readonly class ShowChildRegistrations
      * @param  Request  $request  The request, with the page of the list in its query.
      * @param  string  $personId  The child's id, from the path.
      */
-    public function __invoke(Request $request, string $personId): Response
+    public function __invoke(Request $request, string $personId): Response|RedirectResponse
     {
         $child = $this->child($personId);
         if ($child === null) {
             return $this->answers->refusedPage(PortalRefusals::notAChild(), 'listPersonEventRegistrations', self::REFUSED_TITLE);
         }
-        $list = $this->reader->of($personId, FormInput::query($request, 'cursor'));
+        $registrations = $this->lists->named(RegistrationsList::CHILD);
+        $query = $this->bars->shownOnly($registrations, ListReader::read($registrations, $request->query->all(), [RegistrationsList::CHILD_FIELD => $personId]));
+        $mended = $this->bars->mended($registrations, $request->query->all(), $query, null);
+        if ($mended !== null) {
+            return new RedirectResponse($mended, 303);
+        }
+        $list = $this->reader->of($personId, $query->get(ListDeclaration::CURSOR), RegistrationsList::attendanceOf($query), RegistrationsList::sortOf($query));
         if ($list instanceof Refusal && in_array($list->error->code, [RefusalCode::NotFound->value, RefusalCode::PermissionMissing->value], true)) {
             return $this->answers->refusedPage(PortalRefusals::notAChild(), 'listPersonEventRegistrations', self::REFUSED_TITLE);
         }
@@ -126,6 +140,9 @@ final readonly class ShowChildRegistrations
             'earlier' => array_values(array_filter($items, static fn (Registration $registration): bool => ! self::isComing($registration, $now))),
             'nextCursor' => $list instanceof RegistrationList ? $list->nextCursor : null,
             'listPage' => $list instanceof RegistrationList ? $list : null,
+            'bar' => $this->bars->bar($registrations, $query),
+            'filtered' => array_diff_key($query->withoutPage(), [ListDeclaration::SORT => true, RegistrationsList::CHILD_FIELD => true]) !== [],
+            'kept' => array_diff_key($query->withoutPage(), [RegistrationsList::CHILD_FIELD => true]),
             'refused' => $list instanceof Refusal ? $this->refusals->forPerson($list, 'listPersonEventRegistrations') : null,
             'faults' => FormFaults::fromSession($this->session),
             'appeals' => $appeals,

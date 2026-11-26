@@ -18,17 +18,25 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\RoleLimitChoices;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\ListBars;
+use App\Support\Admin\Lists\ListReader;
+use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Admin\Roles\ShellAccess;
 use App\Support\Admin\Roles\UnreadableAnswer;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
  * `GET /admin/roles/holdings`: the report of every admin with their roles, when each holding ends and
  * when it was last used, so powers nobody uses can be taken back (docs/design.md PRM-8), a page at a time.
- * An answer the page cannot read is shown as the refusal `unexpected`, never as an error page.
+ * An answer the page cannot read is shown as the refusal `unexpected`, never as an error page. The holdings
+ * are drawn from what their list declares ({@see GivenRolesList}): its address is read by the list's reader,
+ * and over the cards stands the list's bar ({@see ListBars}) with Role and Status, sent by its Apply, then
+ * Clear all; a role's page leads here with Role set. An address the reader had to mend is answered with a
+ * redirect to the address as mended, keeping the cursors of the other cards.
  *
  * Under the holdings, for a person the API says may read the settings, who has a shell on the server
  * (R132): every holder of the global admin permission now, read page by page to the end, ticked where
@@ -92,6 +100,9 @@ final readonly class ListGivenRoles
     /** The part Save the list redraws in place (public/assets/parts.js): the card of who has a shell on the server. */
     public const string SHELL = 'shellAccess';
 
+    /** The query fields of the other cards' pages, which the list's reader does not read and a mended address keeps. */
+    private const array CARD_CURSORS = [self::READING_KEYS_CURSOR, self::OUTLIVING_KEYS_CURSOR, self::CARRYING_SUBSCRIPTIONS_CURSOR, self::CERTIFICATION_HOLDINGS_CURSOR, self::STOPPED_CURSOR];
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  The page when the API refuses.
@@ -99,6 +110,9 @@ final readonly class ListGivenRoles
      * @param  RefusalsForPeople  $refusals  A refusal in one card, as the card shows it.
      * @param  RoleLimitChoices  $limits  The records the holdings are limited to, by which each is named.
      * @param  Factory  $views  Blade.
+     * @param  GivenRolesList  $list  The list's calls to the API.
+     * @param  ListRegistry  $lists  The registered lists, this one among them.
+     * @param  ListBars  $bars  The list's bar.
      */
     public function __construct(
         private ApiClient $api,
@@ -107,17 +121,31 @@ final readonly class ListGivenRoles
         private RefusalsForPeople $refusals,
         private RoleLimitChoices $limits,
         private Factory $views,
+        private GivenRolesList $list,
+        private ListRegistry $lists,
+        private ListBars $bars,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the list's cursor in its query.
+     * @param  Request  $request  The request, with the filters, the list's cursor and the other cards' cursors in its query.
      */
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request): Response|RedirectResponse
     {
+        $list = $this->lists->named(GivenRolesList::ROUTE);
+        $cards = array_intersect_key($request->query->all(), array_flip(self::CARD_CURSORS));
+        $asked = array_diff_key($request->query->all(), $cards);
+        $query = $this->bars->shownOnly($list, ListReader::read($list, $asked));
+        $mended = $this->bars->mended($list, $asked, $query, null);
+        if ($mended !== null) {
+            $cards = array_filter($cards, static fn (mixed $value): bool => is_string($value) && $value !== '');
+
+            return new RedirectResponse($cards === [] ? $mended : $mended.(str_contains($mended, '?') ? '&' : '?').http_build_query($cards), 303);
+        }
+        $bar = $this->bars->bar($list, $query);
         try {
-            $holdings = $this->api->listGivenRoles(cursor: FormInput::query($request, 'cursor'), returnTotalSize: true);
+            $holdings = $this->list->page($query);
         } catch (UnexpectedAnswer $failure) {
             $holdings = UnreadableAnswer::of($failure);
         }
@@ -131,6 +159,8 @@ final readonly class ListGivenRoles
 
         return new Response($this->views->make('admin.roles.holdings', [
             'holdings' => $holdings,
+            'bar' => $bar,
+            'filtered' => $query->withoutPage() !== [],
             'stopped' => $stopped,
             'limits' => $this->limits->forHoldings([...$holdings->items, ...($stopped instanceof GivenRoleList ? $stopped->items : [])]),
             'shell' => $shell,

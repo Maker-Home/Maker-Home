@@ -22,6 +22,16 @@ use Tests\Support\InPlace;
  */
 final class RolesScreensTest extends AdminScreenTestCase
 {
+    /**
+     * The roles the bar of Who has which role offers as its Role filter, none unless a test answers them.
+     */
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
+    }
+
     use PermissionsFormAssertions;
 
     /** The version tag of a role and of a holding as the contract's samples give them, which a form drawn from them sends back. */
@@ -127,6 +137,37 @@ final class RolesScreensTest extends AdminScreenTestCase
         $page->assertSee('Sample Holder')->assertSee('10 Jan 2030, 12:00 UTC');
         $page->assertSee('data-testid="retireRole"', false)->assertSee('<summary class="btn btn-outline-danger">Delete the role</summary>', false);
         $this->assertSame($roleId, $this->api->callsTo('GET', '/api/v1/givenRoles')[0]['query']['roleId']);
+    }
+
+    public function test_a_roles_holders_card_shows_its_first_rows_and_total_and_see_all_leads_to_who_has_which_role_kept_to_the_role(): void
+    {
+        $this->signInHolding(['system.role.view']);
+        $roleId = A::id('front');
+        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Employee', []));
+        $this->scriptCatalogue([A::role('front', 'Employee', [])]);
+        $this->api->answer('GET', '/api/v1/givenRoles', 200, [...A::list([A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee')], 'moreHolders'), 'totalSize' => 23]);
+
+        $page = $this->get('/admin/roles/'.$roleId.'?cursor=elsewhere')->assertOk();
+
+        $this->assertSame(['roleId' => $roleId, 'limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/givenRoles')[0]['query'], 'The card reads its first rows, whatever the address says.');
+        $page->assertSee('<a class="mh-card__more" href="http://localhost/admin/roles/holdings?roleId='.$roleId.'">See all', false);
+        $page->assertSee('data-testid="listTotal">23 total<', false)->assertDontSee('Pages of who has the role');
+    }
+
+    public function test_who_has_which_role_draws_role_and_status_on_its_bar_and_sends_each(): void
+    {
+        $this->signInHolding(['system.role.view']);
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee', []), A::role('board', 'Board member', [])]));
+        $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list([]));
+
+        $page = (string) $this->get('/admin/roles/holdings?roleId='.A::id('front').'&status=stopped&stoppedCursor=two')->assertOk()->getContent();
+
+        $this->assertSame(['roleId' => A::id('front'), 'status' => 'stopped', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/givenRoles')[0]['query']);
+        $this->assertStringContainsString('>Role: Employee<', $page);
+        $this->assertStringContainsString('>Status: Stopped<', $page);
+        $this->assertStringContainsString('value="'.A::id('board').'"', $page, 'Every role is offered.');
+        $this->assertStringContainsString('Nobody in this list.', $page);
+        $this->get('/admin/roles/holdings?status=lost&stoppedCursor=two')->assertStatus(303)->assertRedirect('http://localhost/admin/roles/holdings?stoppedCursor=two');
     }
 
     public function test_a_role_the_api_does_not_find_is_not_found(): void

@@ -6,16 +6,16 @@ namespace Tests\Feature\Admin\Broadcasts;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Broadcasts\BroadcastWords;
-use App\Http\Controllers\Admin\Broadcasts\ListBroadcasts;
 use App\Http\Controllers\Admin\Broadcasts\ShowBroadcast;
 use App\Http\Middleware\AnswerModal;
+use App\Support\Admin\Lists\ListBar;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
  * The broadcast screens (docs/design.md MSG-4, MSG-5, MSG-7, MSG-8), with the client faked, so nothing is sent
- * anywhere: the list with each status and its sums, filtered by status; a broadcast's page with the actions of
+ * anywhere: the list with each status and its sums, filtered by status on the list's bar (ADM-1); a broadcast's page with the actions of
  * each status, each drawn disabled without its permission; the form for a new broadcast and for a change, with
  * the lists and the chat rows, and the lists' field where they cannot be read; Preview and each test,
  * each in place; the window that sends, which says how many each channel reaches from the server's counts
@@ -36,7 +36,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
 
     private const array ALL = ['messages.broadcast.view', 'messages.broadcast.create', 'messages.broadcast.delete', 'messages.broadcast.edit', 'messages.broadcast.edit', 'messages.broadcast.edit', 'messages.messageTransport.view', 'messages.broadcast.send', 'messages.announcement.create', 'messages.announcement.delete', 'messages.announcement.edit', 'messages.broadcast.cancelSend', 'messages.mailingList.view'];
 
-    public function test_the_list_names_each_broadcast_with_its_status_sender_time_and_sums_and_is_filtered_by_status(): void
+    public function test_the_list_names_each_broadcast_with_its_status_sender_time_and_sums_and_is_filtered_by_status_on_its_bar(): void
     {
         $this->signInHolding(self::ALL);
         $this->api->answer('GET', '/api/v1/broadcasts', 200, A::list([
@@ -59,8 +59,11 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Spring open house', 'Draft', '—', '—', '—', 'Class news', 'Scheduled', '15 Jan 2030', '—', 'Shop closed', 'Sending', 'Sample Sender', '449', '297', 'Wrong date', 'Canceled', 'Winter news', 'Sent', 'Sample Sender', '15 Jan 2030', '449', '430']);
         $page->assertSee('href="http://localhost/admin/broadcasts/'.A::id('draft').'"', false);
         $page->assertSee('href="http://localhost/admin/broadcasts?cursor=nextBroadcasts"', false);
-        $page->assertSee('data-mh-target="'.ListBroadcasts::LIST.'"', false);
-        $filtered->assertSee('No broadcast is scheduled.');
+        $page->assertSee('data-mh-target="'.ListBar::TARGET.'"', false);
+        $this->assertMatchesRegularExpression('#data-testid="pill-status".*?<summary class="mh-pill" >Status<#s', (string) $page->getContent(), 'Status is on the bar, not set.');
+        $page->assertDontSee('data-testid="broadcastChips"', false);
+        $filtered->assertSee('>Status: Scheduled<', false);
+        $filtered->assertSee('No broadcast is in this list.');
         $this->assertSame(['status' => 'scheduled', 'limit' => '50', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/broadcasts')[1]['query']);
     }
 

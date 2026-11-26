@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Queues;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\QueueKey;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\Payments\RefundOfItem;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\ListBars;
+use App\Support\Admin\Lists\ListDeclaration;
+use App\Support\Admin\Lists\ListReader;
+use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -19,7 +24,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * `GET /admin/queues/{queueKey}`: a queue's items (docs/design.md QUE-2, listQueueItems), each with the
  * record it is about and the way to where it is fixed ({@see RecordLinks}), since when, who took it and
  * its notes, with taking, taking again to keep it (a take lapses after a while, R105), letting go and
- * adding a note. The list pages by the API's cursor and can be narrowed to items taken or not. An item
+ * adding a note. The list pages by the API's cursor, and is drawn from what it declares ({@see QueueItemsList}):
+ * its address is read by the list's reader, and over the items stands the list's bar ({@see ListBars}) with
+ * Taken, sent by its Apply, then Clear all; an address the reader had to mend is answered with a redirect to
+ * the address as mended. An item
  * leaves when its fact changes, so there is nothing here to tick off. A holder of the queue's settings
  * is led to them. An item about a registration says its class, its first day and what it needs, and
  * leads to the registration ({@see NotEarnedItems}). An item about an instructor's request says what was
@@ -49,7 +57,6 @@ final readonly class ShowQueue
     public const array TAKEN = ['yes' => true, 'no' => false];
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  Who the person is, to offer letting go of what they took.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  RecordLinks  $links  Where each item leads.
@@ -58,9 +65,11 @@ final readonly class ShowQueue
      * @param  ChangeRequestItems  $changeRequests  What an item about an instructor's request says, and where it leads.
      * @param  AttendanceDueItems  $attendanceDue  What an item about an event whose attendance is due says, and where it leads.
      * @param  ClassDemandItems  $classDemand  What an item of the queues of class demand says, and where it leads.
+     * @param  QueueItemsList  $list  The list's calls to the API.
+     * @param  ListRegistry  $lists  The registered lists, this one among them.
+     * @param  ListBars  $bars  The list's bar.
      */
     public function __construct(
-        private ApiClient $api,
         private CurrentPerson $access,
         private AdminAnswers $pages,
         private RecordLinks $links,
@@ -69,6 +78,9 @@ final readonly class ShowQueue
         private ChangeRequestItems $changeRequests,
         private AttendanceDueItems $attendanceDue,
         private ClassDemandItems $classDemand,
+        private QueueItemsList $list,
+        private ListRegistry $lists,
+        private ListBars $bars,
     ) {}
 
     /**
@@ -79,14 +91,24 @@ final readonly class ShowQueue
      *
      * @throws NotFoundHttpException For a key that is no queue's.
      */
-    public function __invoke(Request $request, string $queueKey): Response
+    public function __invoke(Request $request, string $queueKey): Response|RedirectResponse
     {
         $queue = QueueKey::tryFrom($queueKey) ?? throw new NotFoundHttpException;
-        $takenFilter = $request->query('taken');
-        $takenFilter = is_string($takenFilter) && array_key_exists($takenFilter, self::TAKEN) ? $takenFilter : null;
-        $cursor = $request->query('cursor');
-        $cursor = is_string($cursor) && $cursor !== '' ? $cursor : null;
-        $items = $this->api->listQueueItems($queue, $takenFilter === null ? null : self::TAKEN[$takenFilter], $cursor, returnTotalSize: true);
+        $list = $this->lists->named(QueueItemsList::ROUTE);
+        $fixed = [QueueItemsList::QUEUE => $queue->value];
+        $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all(), $fixed));
+        $asked = FormInput::query($request, ListDeclaration::VIEW);
+        $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;
+        $mended = $this->bars->mended($list, $request->query->all(), $query, $view);
+        if ($mended !== null) {
+            return new RedirectResponse($mended, 303);
+        }
+        $bar = $this->bars->bar($list, $query, $view);
+        if ($bar->openView !== $view) {
+            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+        }
+        $cursor = $query->get(ListDeclaration::CURSOR);
+        $items = $this->list->page($queue, $query);
         if ($items instanceof Refusal) {
             return $this->pages->refusedPage($items, 'listQueueItems', 'Needs attention');
         }
@@ -103,7 +125,8 @@ final readonly class ShowQueue
         return new Response($this->views->make('admin.queues.show', [
             'queue' => $queue,
             'items' => $items,
-            'takenFilter' => $takenFilter,
+            'takenFilter' => $query->get(QueueItemsList::TAKEN),
+            'bar' => $bar,
             'cursor' => $cursor,
             'personId' => $this->access->id(),
             'links' => $links,

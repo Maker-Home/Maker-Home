@@ -1,5 +1,6 @@
 {{--
-    One role (App\Http\Controllers\Admin\Roles\ShowRole): who holds it, the form that changes it, sent
+    One role (App\Http\Controllers\Admin\Roles\ShowRole): the first of who holds it ($holders) and their total,
+    with See all in the card's head, which leads to Who has which role kept to the role, where its list's bar is; the form that changes it, sent
     first to the step that shows the change against the role as stored and whose powers it reaches
     (ReviewRoleChange), and retiring it, which leads the page behind an "are you sure" box. Where the
     person may not change roles ($mayChange), the form is drawn in a disabled fieldset, and its submit
@@ -33,7 +34,7 @@
             </x-card>
         </div>
         <div class="col-12">
-            <x-card title="Who has this role" id="holdersTitle" part="holdersList" testid="roleHolders" flush>
+            <x-card title="Who has this role" id="holdersTitle" testid="roleHolders" flush :href="route('admin.roles.holdings', [\App\Http\Controllers\Admin\Roles\GivenRolesList::ROLE => $role->id])">
                 @if ($holders->items === [])
                     <x-empty icon="user">Nobody has this role.</x-empty>
                 @else
@@ -47,7 +48,10 @@
                         @endforeach
                     </x-table>
                 @endif
-                <x-admin.pager target="holdersList" :list="$holders" :cursor="$holders->nextCursor" label="Pages of who has the role" :footer="true" />
+                @php($total = \App\Support\Admin\Lists\ListTotal::words(count($holders->items), $holders->totalSize, $holders->totalSizeIsMore))
+                @if ($total !== null)
+                    <div class="card-footer text-end"><span class="text-secondary small" data-testid="listTotal">{{ $total }}</span></div>
+                @endif
             </x-card>
         </div>
     </div>

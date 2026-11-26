@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Http\Controllers\Portal\Registrations\RegistrationsList;
 use App\Http\Controllers\Portal\Registrations\RegistrationsReader;
+use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Portal\PortalMenu;
 use App\Support\Portal\PortalMenuEntry;
 use App\Support\Portal\PortalSlots;
@@ -13,7 +15,8 @@ use Illuminate\Support\ServiceProvider;
 /**
  * A person's registrations for events (docs/design.md POR-8, EVT-3): their page of registrations at
  * `/portal/registrations` (routes/web/portalRegistrations.php), as an entry of the member's menu after
- * the calendar, and the card "Yours" on their home with the next two.
+ * the calendar, and the card "Yours" on their home with the next two. The lists of My registrations and of
+ * a child's registrations register their declarations (ADM-1).
  */
 final class RegistrationsServiceProvider extends ServiceProvider
 {
@@ -25,7 +28,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
 
     /**
      * Bind the card's reader for the request, so the instance the card takes is the one the home asked, and
-     * add the page to the member's menu and the card to their home.
+     * add the page to the member's menu and the card to their home, and register the lists.
      */
     #[\Override]
     public function register(): void
@@ -36,6 +39,10 @@ final class RegistrationsServiceProvider extends ServiceProvider
         });
         $this->callAfterResolving(PortalSlots::class, static function (PortalSlots $slots): void {
             $slots->addCard('portal.registrations.card', self::CARD_POSITION, RegistrationsReader::class);
+        });
+        $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
+            $lists->add(RegistrationsList::declaration());
+            $lists->add(RegistrationsList::child());
         });
     }
 }

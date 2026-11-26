@@ -126,8 +126,22 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         ]);
         $page->assertSee('href="http://localhost/admin/events/'.A::id('laser').'"', false)->assertSee('href="http://localhost/admin/people/'.A::id('second').'"', false);
         $page->assertSee('id="earning-'.A::id('fix').'"', false);
-        $page->assertSee('href="http://localhost/admin/instructorPay?cursor=nextWaiting" rel="next" data-testid="nextPage" data-mh-target="waitingList"', false);
+        $page->assertSee('href="http://localhost/admin/instructorPay?cursor=nextWaiting" rel="next" data-testid="nextPage" data-mh-target="listBar listResults"', false);
         $this->assertSame(['eventId' => A::id('weld'), 'limit' => '200'], $this->api->callsTo('GET', self::LIST)[1]['query']);
+    }
+
+    public function test_the_waiting_tabs_bar_draws_instructor_and_class_and_sends_each_with_the_status_kept_waiting(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->fallback('GET', self::LIST, 200, A::list([]));
+
+        $bare = (string) $this->get('/admin/instructorPay')->assertOk()->getContent();
+        $this->get('/admin/instructorPay?personId='.A::id('instructor').'&eventId='.A::id('weld'))->assertOk()->assertSee('Nothing in this list waits for approval.');
+
+        foreach (['personId' => 'Instructor', 'eventId' => 'Class'] as $field => $label) {
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $bare, $label.' is on the bar from the start.');
+        }
+        $this->assertSame(['personId' => A::id('instructor'), 'eventId' => A::id('weld'), 'status' => 'waiting', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LIST)[1]['query']);
     }
 
     public function test_approve_approves_the_line_and_the_tab_is_drawn_again_without_its_row(): void

@@ -21,6 +21,16 @@ use Tests\Support\InPlace;
  */
 final class RoleLimitsScreensTest extends AdminScreenTestCase
 {
+    /**
+     * The roles the bar of Who has which role offers as its Role filter, none unless a test answers them.
+     */
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
+    }
+
     /** What a person who may change roles holds. */
     private const array MAY_CHANGE = ['system.role.view', 'system.globalAdmin'];
 

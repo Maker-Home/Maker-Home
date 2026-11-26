@@ -14,11 +14,15 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Events\EventToSign;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
-use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\ListBars;
+use App\Support\Admin\Lists\ListDeclaration;
+use App\Support\Admin\Lists\ListReader;
+use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Portal\NoShowAppealWords;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
@@ -28,7 +32,9 @@ use Psr\Clock\ClockInterface;
  * First what is coming up, the soonest first, each with when and where, how it stands in plain words,
  * and "Cancel my registration" behind a box that says first what canceling now gives back; a
  * registration whose payment is going through says so and offers no cancel. Then the past and canceled
- * ones, a page at a time, each leading to its event. Between the two, only where the person stands on a
+ * ones, a page at a time, each leading to its event, under the list's bar ({@see RegistrationsList}, ADM-1)
+ * with Attendance and Sort, sent by its Apply, then Clear all; an address its reader had to mend is answered
+ * with a redirect to the address as mended. Between the two, only where the person stands on a
  * waiting list, the part "Waiting lists" ({@see WaitlistsReader}): each event with its day, their place
  * or the seat offered and until when, and the buttons the event's panel has, which go back to the event's
  * page. Then the card "Your calendar", which makes the
@@ -69,6 +75,8 @@ final readonly class ShowRegistrations
      * @param  AdminFeedback  $feedback  The row a new pass was just sent for.
      * @param  PortalPerson  $person  The children whose registrations the page leads to.
      * @param  EventToSign  $toSign  What the person still has to sign of each registration among the past, with the page that signs it.
+     * @param  ListRegistry  $lists  The registered lists, this one among them.
+     * @param  ListBars  $bars  The list's bar.
      */
     public function __construct(
         private RegistrationsReader $reader,
@@ -81,15 +89,24 @@ final readonly class ShowRegistrations
         private AdminFeedback $feedback,
         private PortalPerson $person,
         private EventToSign $toSign,
+        private ListRegistry $lists,
+        private ListBars $bars,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the page of every registration in its query.
+     * @param  Request  $request  The request, with the filters, the order and the page of every registration in its query.
      */
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request): Response|RedirectResponse
     {
+        $list = $this->lists->named(RegistrationsList::ROUTE);
+        $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
+        $mended = $this->bars->mended($list, $request->query->all(), $query, null);
+        if ($mended !== null) {
+            return new RedirectResponse($mended, 303);
+        }
+
         return $this->page($request, null, 200);
     }
 
@@ -104,7 +121,9 @@ final readonly class ShowRegistrations
     public function page(Request $request, ?CalendarFeedAddress $madeAddress, int $status): Response
     {
         $coming = $this->reader->coming();
-        $all = $this->reader->all(FormInput::query($request, 'cursor'));
+        $list = $this->lists->named(RegistrationsList::ROUTE);
+        $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
+        $all = $this->reader->all($query->get(ListDeclaration::CURSOR), RegistrationsList::attendanceOf($query), RegistrationsList::sortOf($query));
         $comingIds = is_array($coming) ? array_column($coming, 'registrationId') : [];
         $later = [];
         foreach (is_array($coming) ? $coming : [] as $row) {
@@ -135,6 +154,9 @@ final readonly class ShowRegistrations
             'earlier' => $all instanceof RegistrationList ? array_values(array_filter($all->items, static fn (Registration $registration): bool => ! in_array($registration->id, $comingIds, true))) : [],
             'nextCursor' => $all instanceof RegistrationList ? $all->nextCursor : null,
             'listPage' => $all instanceof RegistrationList ? $all : null,
+            'bar' => $this->bars->bar($list, $query),
+            'filtered' => array_diff_key($query->withoutPage(), [ListDeclaration::SORT => true]) !== [],
+            'kept' => $query->withoutPage(),
             'earlierRefused' => $all instanceof RegistrationList ? null : $all,
             'faults' => FormFaults::fromSession($this->session),
             'cancelKeys' => array_combine($comingIds, array_map(fn (string $id): string => $this->keys->forForm($request, CancelRegistration::form($id)), $comingIds)),

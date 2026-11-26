@@ -289,25 +289,28 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
             'Sample Instructor', '15 Jan 2030', 'Check', '1042', '$75.00',
             'Second Instructor', '10 Jan 2030', 'Cash', '—', '$40.00']);
         $page->assertSee('href="http://localhost/admin/instructorPay/payments/'.A::id('paid').'" data-mh-modal="" data-mh-target="paidList"', false);
-        $page->assertSee('href="http://localhost/admin/instructorPay/paid?cursor=nextPayments" rel="next" data-testid="nextPage" data-mh-target="paidList"', false);
+        $page->assertSee('href="http://localhost/admin/instructorPay/paid?cursor=nextPayments" rel="next" data-testid="nextPage" data-mh-target="listBar listResults"', false);
 
         $shown = $this->get('/admin/instructorPay/payments/'.A::id('paid'));
         $shown->assertSee('Payment to Sample Instructor')->assertSeeInOrder(['Date paid', '15 Jan 2030', 'Method', 'Check', 'Reference', '1042', 'Amount', '$75.00',
             'Note', 'Handed over at the shop.', 'Recorded by', 'Sample Treasurer', 'Class', 'Worked from', 'Amount', 'Laser cutter basics', 'Flat fee: $50.00 for the class', '$50.00']);
     }
 
-    public function test_an_instructors_link_filters_the_paid_tab_to_their_payments(): void
+    public function test_the_paid_tabs_bar_draws_instructor_and_paid_and_an_instructors_link_sets_instructor(): void
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', self::PAYMENTS, 200, A::list([self::payment('paid')]));
         $this->api->answer('GET', self::PAYMENTS, 200, A::list([self::payment('paid')], 'more'));
 
-        $this->get('/admin/instructorPay/paid')->assertSee('href="http://localhost/admin/instructorPay/paid?personId='.A::id('instructor').'" data-mh-target="paidList"', false);
-        $page = $this->get('/admin/instructorPay/paid?personId='.A::id('instructor'));
+        $bare = $this->get('/admin/instructorPay/paid')->assertSee('href="http://localhost/admin/instructorPay/paid?personId='.A::id('instructor').'" data-mh-target="listBar listResults"', false);
+        $page = $this->get('/admin/instructorPay/paid?personId='.A::id('instructor').'&paidFrom=2030-01-01&paidUntil=2030-01-31');
 
-        $page->assertSee('Showing the payments to Sample Instructor.')->assertSee('Show every payment');
-        $page->assertSee('href="http://localhost/admin/instructorPay/paid?personId='.A::id('instructor').'&amp;cursor=more"', false);
-        $this->assertSame(['personId' => A::id('instructor'), 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PAYMENTS)[1]['query']);
+        foreach (['personId' => 'Instructor', 'paidFrom' => 'Paid'] as $field => $label) {
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', (string) $bare->getContent(), $label.' is on the bar from the start.');
+        }
+        $page->assertSee('data-testid="pill-personId"', false)->assertSee('>Paid: ', false)->assertDontSee('data-testid="instructorFilter"', false)->assertDontSee('Show every payment');
+        $page->assertSee('href="http://localhost/admin/instructorPay/paid?personId='.A::id('instructor').'&amp;paidFrom=2030-01-01&amp;paidUntil=2030-01-31&amp;cursor=more"', false);
+        $this->assertSame(['personId' => A::id('instructor'), 'paidFrom' => '2030-01-01', 'paidUntil' => '2030-01-31', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PAYMENTS)[1]['query']);
     }
 
     public function test_void_sends_the_reason_and_the_payment_reads_as_voided_and_offers_nothing(): void

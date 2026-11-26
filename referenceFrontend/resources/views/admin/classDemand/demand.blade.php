@@ -50,7 +50,7 @@
                                 @else
                                     <td>
                                         <x-permitted-action operation="listClassRequests" :label="(string) $course->demand->requestCount" testid="interested" small>
-                                            <a href="{{ route('admin.classDemand.requests', ['courseId' => $course->id]) }}" data-mh-target="tabStrip tabPanel" data-mh-tab data-testid="interested">{{ $course->demand->requestCount }}</a>
+                                            <a href="{{ route('admin.classDemand.requests', ['courseId' => $course->id, ...\App\Http\Controllers\Admin\ClassDemand\ClassDemandTabs::openQuery()]) }}" data-mh-target="tabStrip tabPanel" data-mh-tab data-testid="interested">{{ $course->demand->requestCount }}</a>
                                         </x-permitted-action>
                                     </td>
                                     <td data-testid="demandDays">
@@ -63,7 +63,7 @@
                                     <td>{{ $course->demand->waitlistCount }}</td>
                                     <td>
                                         <x-permitted-action operation="listTeachingOffers" :label="(string) $course->demand->openOfferCount" testid="offers" small>
-                                            <a href="{{ route('admin.classDemand.offers', ['courseId' => $course->id]) }}" data-mh-target="tabStrip tabPanel" data-mh-tab data-testid="offers">{{ $course->demand->openOfferCount }}</a>
+                                            <a href="{{ route('admin.classDemand.offers', ['courseId' => $course->id, ...\App\Http\Controllers\Admin\ClassDemand\ClassDemandTabs::openQuery()]) }}" data-mh-target="tabStrip tabPanel" data-mh-tab data-testid="offers">{{ $course->demand->openOfferCount }}</a>
                                         </x-permitted-action>
                                     </td>
                                     <td>

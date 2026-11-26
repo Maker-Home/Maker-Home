@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Courses;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\ClassDemand\ClassDemandTabs;
 use App\Http\Controllers\Admin\ClassDemand\ExpiringDemand;
 use App\Http\Controllers\Admin\InstructorPay\InstructorPayCard;
 use App\Services\Admin\AdminAnswers;
@@ -135,8 +136,8 @@ final readonly class ShowCourse
             'viewerId' => $this->access->id(),
             'channel' => $this->channel->of($courseId),
             'pay' => $this->pay->ofCourse($course),
-            'requestsLink' => $this->access->mayCall('listClassRequests') ? $this->urls->route('admin.classDemand.requests', ['courseId' => $course->id]) : null,
-            'offersLink' => $this->access->mayCall('listTeachingOffers') ? $this->urls->route('admin.classDemand.offers', ['courseId' => $course->id]) : null,
+            'requestsLink' => $this->access->mayCall('listClassRequests') ? $this->urls->route('admin.classDemand.requests', ['courseId' => $course->id, ...ClassDemandTabs::openQuery()]) : null,
+            'offersLink' => $this->access->mayCall('listTeachingOffers') ? $this->urls->route('admin.classDemand.offers', ['courseId' => $course->id, ...ClassDemandTabs::openQuery()]) : null,
             'expiring' => $course->demand !== null && $this->expiring->shown([$course->demand]),
             'roster' => $course->rosterTypeDeclared
                 ? RosterTypeWords::line(RosterTypeWords::name($course->rosterType, $this->choices->rosterTypes()) ?? $course->rosterType)

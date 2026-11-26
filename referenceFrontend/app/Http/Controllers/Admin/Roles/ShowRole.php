@@ -11,7 +11,6 @@ use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\PermissionCatalogue;
 use App\Services\Admin\RoleNeedChoices;
-use App\Support\Admin\FormInput;
 use App\Support\Admin\Roles\RoleForm;
 use App\Support\Admin\Roles\RoleNeeds;
 use App\Support\Admin\Roles\UnreadableAnswer;
@@ -20,8 +19,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/roles/{roleId}`: one role, in the form that changes it, with who holds it a page at a time
- * (docs/design.md PRM-3, PRM-8), and the way to retire it. Who holds it is also what the dialog that sends
+ * `GET /admin/roles/{roleId}`: one role, in the form that changes it, with the first of who holds it and
+ * their total, and See all, which leads to Who has which role kept to the role (docs/design.md PRM-3, PRM-8,
+ * ADM-1), and the way to retire it. Who holds it is also what the dialog that sends
  * a change shows, so the person sees whose powers the change reaches before it is saved. An answer the
  * page cannot read is shown as the refusal `unexpected`, never as an error page. The form draws the role's
  * permissions with the permissions component, with Advanced and, at the right of each opened permission,
@@ -33,6 +33,9 @@ use Illuminate\Http\Response;
  */
 final readonly class ShowRole
 {
+    /** How many of the role's holders the card shows before See all. */
+    public const int HOLDERS = 10;
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  PermissionCatalogue  $catalogue  The permissions, and the other roles that hold each.
@@ -53,7 +56,7 @@ final readonly class ShowRole
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the holders' cursor in its query.
+     * @param  Request  $request  The request.
      * @param  string  $roleId  The role's id.
      */
     public function __invoke(Request $request, string $roleId): Response
@@ -71,7 +74,7 @@ final readonly class ShowRole
             return $this->answers->refusedPage($roles, 'listRoles', $role->name);
         }
         try {
-            $holders = $this->api->listGivenRoles($roleId, cursor: FormInput::query($request, 'cursor'), returnTotalSize: true);
+            $holders = $this->api->listGivenRoles($roleId, limit: self::HOLDERS, returnTotalSize: true);
         } catch (UnexpectedAnswer $failure) {
             $holders = UnreadableAnswer::of($failure);
         }

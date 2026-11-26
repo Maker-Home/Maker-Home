@@ -18,7 +18,7 @@ use Illuminate\Http\Response;
  * (docs/design.md INS-6, voidInstructorPayment), offered to a person who may manage instructor pay: the
  * payment's instructor, amount and lines as the server answers them, and the reason, which is needed. The
  * payment is kept, marked void, and its lines are owed again. It keeps the filter and the page of the tab
- * it was opened from (`personId`, `cursor`), so Void goes back to them. It reads the payment once. A modal
+ * it was opened from (`personId`, `paidFrom`, `paidUntil`, `cursor`), so Void goes back to them. It reads the payment once. A modal
  * shows it; it is a page of its own with script off.
  */
 final readonly class ShowVoidInstructorPayment
@@ -48,7 +48,7 @@ final readonly class ShowVoidInstructorPayment
     public static function keptOf(Request $request): array
     {
         $kept = [];
-        foreach ([ShowInstructorPayments::INSTRUCTOR, 'cursor'] as $field) {
+        foreach ([PaidList::INSTRUCTOR, PaidList::PAID_FROM, PaidList::PAID_UNTIL, 'cursor'] as $field) {
             $value = FormInput::query($request, $field) ?? FormInput::filled($request, $field);
             if ($value !== null) {
                 $kept[$field] = $value;

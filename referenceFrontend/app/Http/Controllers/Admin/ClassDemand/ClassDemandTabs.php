@@ -6,7 +6,10 @@ namespace App\Http\Controllers\Admin\ClassDemand;
 
 use App\ApiClient\PermissionKey;
 use App\Services\Admin\CurrentPerson;
+use App\Support\Admin\Lists\BuiltInView;
+use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\RefererPage;
+use App\Support\Admin\Words;
 use App\Support\Kit\NoPermission;
 use Illuminate\Http\Request;
 
@@ -21,6 +24,15 @@ final readonly class ClassDemandTabs
 {
     /** The page's title, which every tab shares. */
     public const string TITLE = 'Class demand';
+
+    /** The address's field of the course, on the lists of the requests, the offers and the applications. */
+    public const string COURSE = 'courseId';
+
+    /** The address's field of the status, on the lists of the requests, the offers and the applications. */
+    public const string STATUS = 'status';
+
+    /** The fields of a tab's address a row's press keeps, so the list redrawn in place shows the rows it showed. */
+    private const array KEPT = [self::COURSE, OffersList::CLASS_FIELD, self::STATUS, ListDeclaration::VIEW, ListDeclaration::CURSOR];
 
     /** @var array<string, string> Each tab's route, and what it says, in order. */
     public const array TABS = [
@@ -37,7 +49,7 @@ final readonly class ClassDemandTabs
 
     /**
      * A tab's address as a row's press was made on it: where the request's Referer from this frontend is
-     * that tab, with the course it was narrowed to and the page it showed (`courseId`, `cursor`), so the
+     * that tab, with the filters of its list's bar, the view open and the page it showed, so the
      * list redrawn in place shows the rows its address says; the bare tab otherwise ({@see RefererPage}).
      *
      * @param  Request  $request  The press.
@@ -50,9 +62,46 @@ final readonly class ClassDemandTabs
             return $tab;
         }
         parse_str((string) parse_url($from, PHP_URL_QUERY), $query);
-        $kept = array_filter(['courseId' => $query['courseId'] ?? null, 'cursor' => $query['cursor'] ?? null], static fn (mixed $value): bool => is_string($value) && $value !== '');
+        $kept = array_filter(array_intersect_key($query, array_flip(self::KEPT)), static fn (mixed $value): bool => is_string($value) && $value !== '');
 
         return $kept === [] ? $tab : $tab.'?'.http_build_query($kept);
+    }
+
+    /**
+     * The built-in view Open of the lists of the requests, the offers and the applications, which their tabs
+     * and the links to them open: what is still open, as the tabs showed before their lists had a bar.
+     */
+    public static function openView(): BuiltInView
+    {
+        return new BuiltInView('Open', [self::STATUS => 'open']);
+    }
+
+    /**
+     * The query of the view Open, its key included, which the tabs and the links to the lists carry.
+     *
+     * @return array<string, string>
+     */
+    public static function openQuery(): array
+    {
+        $open = self::openView();
+
+        return [...$open->query, ListDeclaration::VIEW => $open->key()];
+    }
+
+    /**
+     * The words of each status of a list's records, by its value.
+     *
+     * @param  list<\BackedEnum>  $cases  The statuses, as the contract names them.
+     * @return array<string, string>
+     */
+    public static function statuses(array $cases): array
+    {
+        $words = [];
+        foreach ($cases as $case) {
+            $words[(string) $case->value] = Words::of((string) $case->value);
+        }
+
+        return $words;
     }
 
     /**

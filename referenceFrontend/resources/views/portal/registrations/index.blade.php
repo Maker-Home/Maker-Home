@@ -8,7 +8,9 @@
     registration" behind an "are you sure" box (<x-confirm-action>) that says first what canceling now
     gives back, or, where the server says it may be canceled no more, that it is too late and no cancel,
     or, while the payment goes through, that sentence and no cancel; then the past and
-    canceled ones ($earlier), a page at a time, each leading to its event. A part the server refused says
+    canceled ones ($earlier), a page at a time, each leading to its event, under the list's bar (<x-list-bar>,
+    $bar, App\Http\Controllers\Portal\Registrations\RegistrationsList): Attendance and Sort, sent by its Apply,
+    then Clear all, which with the pager redraw the bar and that list in place ($kept, the list's fields). A part the server refused says
     so in its words ($comingRefused, $earlierRefused); a refusal of a cancel is drawn above the list. Under
     each past registration's state, where it answers them, "Checked in" with the time, "Completed" and
     "No-show" (App\Support\Portal\AttendanceWords). Under "Canceled", where money paid for it is not
@@ -36,6 +38,9 @@
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Portal\OnItsWayWords')
 <x-layouts.portal :title="ShowRegistrations::TITLE">
+    <x-slot:scripts>
+        <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
+    </x-slot:scripts>
     <x-page-header :title="ShowRegistrations::TITLE" />
     @include('admin.shared.done')
     @if ($children !== [])
@@ -99,22 +104,25 @@
 
     @include('portal.registrations.waitlists')
 
-    <x-card title="Past and canceled" id="earlierTitle" part="earlierList" testid="earlierRegistrations" flush>
-        @if ($earlierRefused !== null)
-            <div class="card-body"><x-refusal :refusal="$earlierRefused" /></div>
-        @elseif ($earlier === [])
-            <div class="card-body"><x-empty icon="calendar-event" testid="nothingEarlier">Nothing yet.</x-empty></div>
-        @else
-            <x-table label="Past and canceled registrations" :headings="['Event', 'Who', 'Status', 'Registered']">
-                @foreach ($earlier as $registration)
-                    @include('portal.registrations.earlierRow', ['appealCarried' => [], 'acknowledge' => []])
-                @endforeach
-            </x-table>
-        @endif
-        @if ($earlierRefused === null)
-            <x-admin.pager :list="$listPage" target="earlierList" :cursor="$nextCursor" label="More of your registrations" footer />
-        @endif
-    </x-card>
+    <x-list-bar :bar="$bar" label="Past and canceled" class="mb-3" />
+    <x-list-bar.results>
+        <x-card title="Past and canceled" id="earlierTitle" part="earlierList" testid="earlierRegistrations" flush>
+            @if ($earlierRefused !== null)
+                <div class="card-body"><x-refusal :refusal="$earlierRefused" /></div>
+            @elseif ($earlier === [])
+                <div class="card-body"><x-empty icon="calendar-event" testid="nothingEarlier">{{ $filtered ? 'Nothing in this list.' : 'Nothing yet.' }}</x-empty></div>
+            @else
+                <x-table label="Past and canceled registrations" :headings="['Event', 'Who', 'Status', 'Registered']">
+                    @foreach ($earlier as $registration)
+                        @include('portal.registrations.earlierRow', ['appealCarried' => [], 'acknowledge' => []])
+                    @endforeach
+                </x-table>
+            @endif
+            @if ($earlierRefused === null)
+                <x-admin.pager :list="$listPage" :target="\App\Support\Admin\Lists\ListBar::TARGET" :cursor="$nextCursor" :filters="array_keys($kept)" label="More of your registrations" footer />
+            @endif
+        </x-card>
+    </x-list-bar.results>
 
     @include('portal.registrations.calendarFeed')
 </x-layouts.portal>

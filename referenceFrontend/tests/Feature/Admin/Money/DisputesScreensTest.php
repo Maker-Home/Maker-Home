@@ -20,30 +20,44 @@ final class DisputesScreensTest extends AdminScreenTestCase
     /** Everything the treasurer does with disputes. */
     private const array TREASURER = ['money.dispute.view', 'money.dispute.edit', 'money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'money.refundOrder.create', 'money.payment.edit', 'money.refund.create', 'money.refundOrder.confirm', 'money.refundOrder.settle'];
 
-    public function test_the_list_shows_the_open_disputes_first_and_every_one_on_its_chip(): void
+    public function test_the_list_shows_every_dispute_and_the_open_ones_by_the_open_filter_of_its_bar(): void
     {
-        $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/disputes', 200, A::list([M::dispute('dispute')], 'nextDisputes'));
+        $this->signInHolding([...self::TREASURER, 'money.account.view']);
         $this->api->answer('GET', '/api/v1/disputes', 200, A::list([M::dispute('lost', ['state' => 'lost', 'events' => [['state' => 'lost', 'at' => A::MOMENT, 'amount' => null]]])]));
+        $this->api->answer('GET', '/api/v1/disputes', 200, A::list([M::dispute('dispute')], 'nextDisputes'));
 
-        $open = $this->get('/admin/disputes');
-        $all = $this->get('/admin/disputes?show=all');
+        $all = $this->get('/admin/disputes');
+        $open = $this->get('/admin/disputes?open=yes');
 
-        self::assertAdminPage($open);
-        self::assertMenuOffers($open, 'Disputes');
-        $this->assertSame(['open' => 'true', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/disputes')[0]['query']);
-        $this->assertSame(['returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/disputes')[1]['query']);
+        self::assertAdminPage($all);
+        self::assertMenuOffers($all, 'Disputes');
+        $this->assertSame(['returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/disputes')[0]['query']);
+        $this->assertSame(['open' => 'true', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/disputes')[1]['query']);
+        $this->assertMatchesRegularExpression('#data-testid="pill-open".*?<summary class="mh-pill" >Open<#s', (string) $all->getContent(), 'Open is on the bar, not set.');
+        $all->assertDontSee('data-testid="disputeChips"', false)->assertSeeInOrder(['Sample Payer', 'Lost', 'Not named']);
+        $open->assertSee('>Open: Yes<', false)->assertSee('View: Open');
         $open->assertSeeInOrder(['Payer', 'Status', 'Recorded', 'Amount', 'Sample Payer', 'Open', '$50.00']);
-        $open->assertSee('href="http://localhost/admin/disputes/'.A::id('dispute').'"', false)->assertSee('href="http://localhost/admin/disputes?cursor=nextDisputes"', false);
-        $all->assertSeeInOrder(['Sample Payer', 'Lost', 'Not named']);
+        $open->assertSee('href="http://localhost/admin/disputes/'.A::id('dispute').'"', false)->assertSee('href="http://localhost/admin/disputes?open=yes&amp;cursor=nextDisputes"', false);
     }
 
-    public function test_no_open_dispute_says_so(): void
+    public function test_without_the_permission_for_its_field_the_open_filter_is_drawn_disabled(): void
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/disputes', 200, A::list([]));
 
-        $this->get('/admin/disputes')->assertSee('No dispute is open.');
+        $this->get('/admin/disputes?open=yes')->assertStatus(303)->assertRedirect('http://localhost/admin/disputes');
+        $page = (string) $this->get('/admin/disputes')->assertOk()->getContent();
+
+        $this->assertSame([['returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/disputes'), 'query'), 'A field the person is not shown is not sent.');
+        $this->assertMatchesRegularExpression('#<button type="button" class="mh-pill mh-pill--disabled" disabled title="[^"]+" data-testid="pill-open"#', $page);
+    }
+
+    public function test_no_dispute_says_so(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->answer('GET', '/api/v1/disputes', 200, A::list([]));
+
+        $this->get('/admin/disputes')->assertSee('No payment has been disputed.');
     }
 
     public function test_an_open_dispute_says_nothing_is_done_to_the_member_and_why_its_payment_is_not_refunded(): void

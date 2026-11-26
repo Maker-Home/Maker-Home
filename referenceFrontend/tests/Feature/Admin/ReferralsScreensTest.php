@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
-use App\Http\Controllers\Admin\Referrals\ListReferrals;
+use App\Support\Admin\Lists\ListBar;
 use App\Support\Admin\MembershipWords;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -13,8 +13,8 @@ use Tests\Support\InPlace;
 /**
  * The admin's list of referrals (docs/design.md REF-1 to REF-4), with the client faked: each row with the
  * member who referred and the person who joined, each leading to their page, the day joined, the status,
- * each detail, the day it qualifies and each reward; the status chips and the member filter, sent to the
- * API and redrawn in place; the pages; and the menu's entry in the People group, drawn disabled for a
+ * each detail, the day it qualifies and each reward; the list's bar (ADM-1) with Status, Referrer and
+ * Referred person, sent to the API and redrawn in place; the pages; and the menu's entry in the People group, drawn disabled for a
  * person who may not list every membership.
  */
 final class ReferralsScreensTest extends AdminScreenTestCase
@@ -65,22 +65,31 @@ final class ReferralsScreensTest extends AdminScreenTestCase
         $this->assertSame(['returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/referrals')[0]['query']);
     }
 
-    public function test_a_status_chip_and_the_member_filter_are_sent_and_redraw_the_list_in_place_with_its_pages(): void
+    public function test_the_bar_draws_status_referrer_and_referred_person_and_sends_each_with_its_pages_in_place(): void
     {
         $this->signInHolding([...self::LIST]);
         $this->api->answer('GET', '/api/v1/referrals', 200, A::list([self::referral('pending', ['status' => 'pending'])], 'moreReferrals'));
+        $this->api->answer('GET', '/api/v1/referrals', 200, A::list([]));
 
-        $html = (string) $this->get('/admin/referrals?status=pending&referrerId='.A::id('referrer'), InPlace::read(ListReferrals::LIST))->assertOk()->getContent();
+        $html = (string) $this->get('/admin/referrals?status=pending&referrerId='.A::id('referrer'), InPlace::read(ListBar::TARGET))->assertOk()->getContent();
+        $bare = (string) $this->get('/admin/referrals')->assertOk()->getContent();
 
         $this->assertSame(['referrerId' => A::id('referrer'), 'status' => 'pending', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/referrals')[0]['query']);
-        $list = InPlace::part($html, ListReferrals::LIST);
-        $this->assertMatchesRegularExpression('#href="http://localhost/admin/referrals\?referrerId='.A::id('referrer').'&amp;status=pending" data-mh-target="'.ListReferrals::LIST.'"\s+aria-current="true">Pending</a>#', $list);
-        $this->assertStringContainsString('href="http://localhost/admin/referrals?referrerId='.A::id('referrer').'&amp;status=rewarded"', $list);
-        $this->assertStringContainsString('Referrals made by Sample Referrer.', $list);
-        $this->assertStringContainsString('href="http://localhost/admin/referrals?status=pending" data-mh-target="'.ListReferrals::LIST.'" data-testid="everyReferral"', $list);
+        $this->assertSame(['returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/referrals')[1]['query']);
+        $bar = InPlace::part($html, ListBar::PART);
+        $this->assertStringContainsString('>Status: Pending<', $bar);
+        $this->assertMatchesRegularExpression('#data-testid="pill-referrerId".*?<summary class="mh-pill mh-pill--set" aria-current="true">Referrer: #s', $bar, 'The member a person\'s page set is on its pill.');
+        foreach (['status' => 'Status', 'referrerId' => 'Referrer', 'referredId' => 'Referred person'] as $field => $label) {
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $bare, $label.' is on the bar from the start.');
+        }
+        foreach (['referralStatuses', 'referrerFilter', 'everyReferral'] as $gone) {
+            $this->assertStringNotContainsString('data-testid="'.$gone.'"', $html.$bare);
+        }
+        $list = InPlace::part($html, ListBar::RESULTS);
         $this->assertStringContainsString('status=pending', $this->nextPage($list));
         $this->assertStringContainsString('referrerId='.A::id('referrer'), $this->nextPage($list));
         $this->assertStringContainsString('cursor=moreReferrals', $this->nextPage($list));
+        $this->assertStringContainsString('No referral yet.', $bare);
     }
 
     public function test_the_entry_is_drawn_disabled_for_a_person_who_may_not_list_every_membership(): void

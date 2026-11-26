@@ -63,6 +63,24 @@ final class ChildRegistrationsTest extends PortalTestCase
         $this->assertSame(RegistrationsReader::PAGE, (int) $this->api->callsTo('GET', '/api/v1/people/'.$child.'/eventRegistrations')[0]['query']['limit']);
     }
 
+    public function test_the_bar_draws_attendance_and_sort_and_sends_them_for_the_child_alone(): void
+    {
+        $child = $this->signInAsGuardian();
+        $this->api->fallback('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([]));
+        $page = '/portal/profile/children/'.$child.'/registrations';
+
+        $bare = (string) $this->get($page)->assertOk()->getContent();
+        $set = (string) $this->get($page.'?attendance=noShow&sort=-createdAt')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#data-testid="pill-attendance".*?<summary class="mh-pill" >Attendance<#s', $bare);
+        $this->assertStringContainsString('data-testid="sort"', $bare);
+        $this->assertStringContainsString('>Attendance: No-show<', $set);
+        $this->assertStringContainsString('Nothing in this list.', $set);
+        $this->assertSame(['attendance' => 'noShow', 'sort' => '-createdAt', 'limit' => (string) RegistrationsReader::PAGE, 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/people/'.$child.'/eventRegistrations')[1]['query']);
+        $this->assertStringContainsString('href="http://localhost'.$page.'?sort=-createdAt" data-testid="clearAll"', $set, 'Clear all keeps the child, whom the path names, and the order.');
+        $this->get($page.'?personId='.A::id('other'))->assertStatus(303)->assertRedirect('http://localhost'.$page);
+    }
+
     public function test_a_coming_registration_with_something_left_to_sign_says_so_with_sign_for_the_child_and_one_with_nothing_left_says_nothing(): void
     {
         $child = $this->signInAsGuardian();

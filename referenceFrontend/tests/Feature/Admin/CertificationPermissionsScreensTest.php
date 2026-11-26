@@ -28,6 +28,16 @@ use Tests\Support\InPlace;
  */
 final class CertificationPermissionsScreensTest extends AdminScreenTestCase
 {
+    /**
+     * The roles the bar of Who has which role offers as its Role filter, none unless a test answers them.
+     */
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
+    }
+
     use PermissionsFormAssertions;
 
     private const string ADMIN = 'system.globalAdmin';

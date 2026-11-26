@@ -91,14 +91,17 @@ final class QueuesTest extends AdminTestCase
         $response->assertDontSee('Take it');
     }
 
-    public function test_the_taken_filter_is_asked_of_the_api(): void
+    public function test_the_taken_filter_is_drawn_on_the_list_bar_and_asked_of_the_api(): void
     {
         $this->holding();
         $this->api->answer('GET', self::ITEMS, 200, self::page([]));
 
-        $this->get('/admin/queues/guardianMissing?taken=no')->assertOk()->assertSee('data-testid="emptyQueue"', false);
+        $page = $this->get('/admin/queues/guardianMissing?taken=no')->assertOk()->assertSee('data-testid="emptyQueue"', false);
 
         $this->assertSame(['taken' => 'false', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::ITEMS)[0]['query']);
+        $page->assertSee('>Taken: No<', false)->assertDontSee('id="queueChips"', false);
+        $page->assertSee('href="http://localhost/admin/queues/guardianMissing" data-testid="clearAll"', false);
+        $this->get('/admin/queues/guardianMissing?taken=maybe&queueKey=other')->assertStatus(303)->assertRedirect('http://localhost/admin/queues/guardianMissing');
     }
 
     public function test_an_item_nobody_took_can_be_taken_and_one_the_person_took_let_go(): void

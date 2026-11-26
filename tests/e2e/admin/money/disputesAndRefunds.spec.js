@@ -25,8 +25,8 @@ for (const width of [null, NARROWEST]) {
         await expect(page.getByTestId('disputes')).toBeVisible();
         await checkAccessibility(page);
         await checkNoSidewaysScroll(page);
-        await page.getByTestId('disputeChips').getByRole('link', { name: 'All disputes' }).click();
-        await expect(page).toHaveURL(/\/admin\/disputes\?show=all$/);
+        await openPage(page, '/admin/disputes?open=yes');
+        await expect(page.getByTestId('listBar')).toBeVisible();
         await expect(page.getByTestId('disputes')).toBeVisible();
 
         await openPage(page, '/admin/payments');

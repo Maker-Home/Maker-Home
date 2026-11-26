@@ -16,33 +16,40 @@
 
     <x-tab-panel>
         @include('admin.shared.done')
-        <x-card title="Suggestions" id="suggestionsTitle" part="classRequests" flush testid="suggestions">
-            @include('admin.classDemand.rowRefusal')
-            @if ($listed->items === [])
-                <x-empty icon="inbox" testid="noSuggestions">No open suggestions.</x-empty>
-            @else
-                <x-table label="Open suggestions" :headings="['Name', 'Description', 'Person', 'Days', 'Times', 'Since', 'Actions']" actions>
-                    @foreach ($listed->items as $asked)
-                        <tr data-testid="suggestionRow">
-                            <td>{{ $asked->suggestion?->name }}</td>
-                            <td>{{ $asked->suggestion?->description }}</td>
-                            <td>{{ $asked->person?->name }}</td>
-                            <td>{{ ClassDemandWords::days($asked->weekdays) }}</td>
-                            <td>{{ ClassDemandWords::times($asked->timesOfDay) }}</td>
-                            <td><x-moment :at="$asked->createdAt" /></td>
-                            <td>
-                                <div class="btn-list flex-nowrap">
-                                    <x-permitted-action operation="changeClassRequest" label="Set course" testid="setCourse" small>
-                                        <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.classDemand.suggestions.course', ['classRequestId' => $asked->id]) }}" data-mh-modal data-mh-target="classRequests" data-testid="setCourse">Set course</a>
-                                    </x-permitted-action>
-                                    @include('admin.classDemand.close', ['asked' => $asked, 'from' => 'suggestions'])
-                                </div>
-                            </td>
-                        </tr>
-                    @endforeach
-                </x-table>
-            @endif
-            <x-admin.pager target="classRequests" :list="$listed" :cursor="$listed->nextCursor" :filters="[]" label="Pages of the suggestions" footer />
-        </x-card>
+        <x-list-bar :bar="$bar" label="Suggestions" class="mb-3" />
+        <x-list-bar.results>
+            <x-card title="Suggestions" id="suggestionsTitle" part="classRequests" flush testid="suggestions">
+                @include('admin.classDemand.rowRefusal')
+                @if ($listed->items === [])
+                    <x-empty icon="inbox" testid="noSuggestions">{{ $filtered ? 'No suggestion is in this list.' : 'No suggestions yet.' }}</x-empty>
+                @else
+                    <x-table label="Suggestions" :headings="['Name', 'Description', 'Person', 'Days', 'Times', 'Since', 'Actions']" actions>
+                        @foreach ($listed->items as $asked)
+                            <tr data-testid="suggestionRow">
+                                <td>{{ $asked->suggestion?->name }}</td>
+                                <td>{{ $asked->suggestion?->description }}</td>
+                                <td>{{ $asked->person?->name }}</td>
+                                <td>{{ ClassDemandWords::days($asked->weekdays) }}</td>
+                                <td>{{ ClassDemandWords::times($asked->timesOfDay) }}</td>
+                                <td><x-moment :at="$asked->createdAt" /></td>
+                                <td>
+                                    @if ($asked->status->value === 'open')
+                                        <div class="btn-list flex-nowrap">
+                                            <x-permitted-action operation="changeClassRequest" label="Set course" testid="setCourse" small>
+                                                <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.classDemand.suggestions.course', ['classRequestId' => $asked->id]) }}" data-mh-modal data-mh-target="classRequests" data-testid="setCourse">Set course</a>
+                                            </x-permitted-action>
+                                            @include('admin.classDemand.close', ['asked' => $asked, 'from' => 'suggestions'])
+                                        </div>
+                                    @else
+                                        <span class="text-secondary" data-testid="rowStatus">{{ \App\Support\Admin\Words::of($asked->status) }}</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+                @endif
+                <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" :list="$listed" :cursor="$listed->nextCursor" :filters="array_keys($kept)" label="Pages of the suggestions" footer />
+            </x-card>
+        </x-list-bar.results>
     </x-tab-panel>
 </x-layouts.admin>
