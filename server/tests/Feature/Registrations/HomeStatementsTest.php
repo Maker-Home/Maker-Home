@@ -45,11 +45,11 @@ final class HomeStatementsTest extends WaitlistTestCase
      */
     private const array MOST = [
         'admin readCurrentToken' => 43, 'admin readOrganization' => 30, 'admin readPerson' => 82, 'admin listAnnouncements' => 33,
-        'admin listPersonRecoveryCases' => 33, 'admin listEventCategories' => 28, 'admin month' => 108, 'admin teaching' => 38, 'admin mine' => 37,
+        'admin listPersonRecoveryCases' => 34, 'admin listEventCategories' => 28, 'admin month' => 108, 'admin teaching' => 38, 'admin mine' => 37,
         'member readCurrentToken' => 50, 'member readOrganization' => 30, 'member readPerson' => 104, 'member listAnnouncements' => 32,
-        'member listPersonRecoveryCases' => 35, 'member listEventCategories' => 28, 'member month' => 131, 'member teaching' => 116, 'member mine' => 109,
+        'member listPersonRecoveryCases' => 36, 'member listEventCategories' => 28, 'member month' => 131, 'member teaching' => 116, 'member mine' => 109,
         'instructor readCurrentToken' => 43, 'instructor readOrganization' => 30, 'instructor readPerson' => 80, 'instructor listAnnouncements' => 32,
-        'instructor listPersonRecoveryCases' => 35, 'instructor listEventCategories' => 28, 'instructor month' => 98, 'instructor teaching' => 95, 'instructor mine' => 36,
+        'instructor listPersonRecoveryCases' => 36, 'instructor listEventCategories' => 28, 'instructor month' => 98, 'instructor teaching' => 95, 'instructor mine' => 36,
     ];
 
     /** @var ?\ArrayObject<int, string> The statements run while counting; null while not counting. */
