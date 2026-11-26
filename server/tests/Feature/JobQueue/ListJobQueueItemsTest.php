@@ -148,6 +148,9 @@ final class ListJobQueueItemsTest extends JobQueueApiTestCase
         foreach (['failed', 'waiting'] as $state) {
             $this->callOperation('GET', '/api/v1/jobQueueItems?state='.$state.'&type=brokenJob', headers: $as)->assertStatus(200)->assertJsonPath('items', [])->assertJsonPath('nextCursor', null);
         }
+        // The rows no reader can read are taken away again, so that no other test of the run meets them.
+        DB::table('failed_jobs')->whereIn('payload', $broken)->delete();
+        DB::table('jobs')->whereIn('payload', $broken)->delete();
     }
 
     public function test_an_undeclared_input_field_is_refused(): void
