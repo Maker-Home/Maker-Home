@@ -176,7 +176,6 @@ final class OnboardingByCourseTest extends PortalTestCase
     public function test_orientation_is_open_to_a_holder_of_any_one_of_the_steps_permissions(string $permission): void
     {
         $this->signInAsMember(permissions: [$permission]);
-        $this->api->fallback('GET', '/api/v1/queues', 200, A::list([]));
 
         $this->get('/portal')->assertOk()->assertSee('href="http://localhost/portal/onboarding" data-testid="utilitiesOrientation"', false);
     }

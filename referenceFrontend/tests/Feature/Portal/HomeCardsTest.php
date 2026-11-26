@@ -75,7 +75,6 @@ final class HomeCardsTest extends PortalTestCase
             'memberships' => [self::membershipAnswer('good')],
             'balance' => self::balanceAnswer(2500),
         ]));
-        $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
         View::addNamespace('portalTest', __DIR__.'/views');
         $this->app->afterResolving(PortalSlots::class, static function (PortalSlots $slots): void {
             $slots->addCard('portalTest::firstCard', 10);
@@ -83,8 +82,8 @@ final class HomeCardsTest extends PortalTestCase
 
         $html = (string) $this->get('/portal')->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="pageTitle".*data-testid="standing".*data-testid="toFinish".*data-testid="adminCard".*data-testid="calendarEmpty".*data-testid="balance".*data-testid="children".*data-testid="firstCard"#s', $html);
-        $this->assertMatchesRegularExpression('#class="mh-calendar__first">.*data-testid="toFinish".*data-testid="adminCard".*</div>\s*<div class="mh-calendar__main" id="calendarLines" data-mh-part >#s', $html);
+        $this->assertMatchesRegularExpression('#data-testid="pageTitle".*data-testid="standing".*data-testid="toFinish".*data-testid="calendarEmpty".*data-testid="balance".*data-testid="children".*data-testid="firstCard"#s', $html);
+        $this->assertMatchesRegularExpression('#class="mh-calendar__first">.*data-testid="toFinish".*</div>\s*<div class="mh-calendar__main" id="calendarLines" data-mh-part >#s', $html);
     }
 
     public function test_the_badge_tile_stands_first_on_the_page_in_utilities_and_leads_to_the_badge_page(): void
@@ -215,7 +214,6 @@ final class HomeCardsTest extends PortalTestCase
     {
         $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value, PermissionKey::MembersPrivatePhotoView->value]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['secondFactorSetUp' => false]));
-        $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
 
         $response = $this->get('/portal');
 
@@ -227,9 +225,8 @@ final class HomeCardsTest extends PortalTestCase
     {
         $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value, PermissionKey::MembersPrivatePhotoView->value]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['secondFactorSetUp' => true]));
-        $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
 
-        $this->get('/portal')->assertOk()->assertSee('data-testid="adminCard"', false)->assertDontSee('data-testid="setUpSecondFactor"', false);
+        $this->get('/portal')->assertOk()->assertDontSee('data-testid="setUpSecondFactor"', false);
     }
 
     public function test_a_second_factor_is_not_asked_of_a_member_who_holds_no_role(): void
@@ -296,14 +293,11 @@ final class HomeCardsTest extends PortalTestCase
 
         $this->assertStringNotContainsString('You hold a role', $html);
         $this->assertStringNotContainsString('data-testid="areaSwitch', $html);
-        $this->assertStringNotContainsString('data-testid="adminCard"', $html);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/queues'), 'Nothing of the admin side is asked for.');
     }
 
     public function test_a_person_who_holds_a_role_beside_what_their_standing_gives_is_told_of_it_and_shown_the_switch(): void
     {
         $this->signInAsMember(['secondFactorSetUp' => false], [self::membershipAnswer('good')], [PermissionKey::MembersPersonIdentify->value, PermissionKey::MembersPersonListView->value, PermissionKey::MembersReferralCodeMineEdit->value]);
-        $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
@@ -367,72 +361,6 @@ final class HomeCardsTest extends PortalTestCase
         $this->get('/portal')->assertOk()->assertDontSee('Your children');
     }
 
-    public function test_a_member_with_no_role_sees_nothing_of_the_admin_pages_and_no_queue_is_asked_for(): void
-    {
-        $this->signInAsMember();
-
-        $response = $this->get('/portal');
-
-        $response->assertOk()->assertDontSee('data-testid="adminCard"', false)->assertDontSee('http://localhost/admin', false);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/queues'));
-    }
-
-    public function test_a_person_with_a_role_sees_the_admin_card_counting_the_queues_that_hold_something(): void
-    {
-        $this->signInWithRole([
-            ['key' => 'guardianMissing', 'etag' => '"r677561726469616e4d697373696e6771"', 'count' => 2, 'oldestSince' => null],
-            ['key' => 'unreachable', 'etag' => '"r756e726561636861626c657175657565"', 'count' => 0, 'oldestSince' => null],
-            ['key' => 'goneQuiet', 'etag' => '"r676f6e65517569657471756575655375"', 'count' => 9, 'oldestSince' => null],
-            ['key' => 'systemFaults', 'etag' => '"r73797374656d4661756c747371756575"', 'count' => 2, 'oldestSince' => null],
-            ['key' => 'securityEvents', 'etag' => '"r73656375726974794576656e74737175"', 'count' => 1, 'oldestSince' => null],
-        ]);
-
-        $response = $this->get('/portal');
-
-        self::assertPortalPage($response);
-        $response->assertSeeInOrder(['data-testid="adminCard"', 'Admin', 'href="http://localhost/admin"', 'data-testid="adminNeeds"', '4 things need attention'], false);
-        $response->assertDontSee('http://localhost/admin/queues/', false);
-        $this->assertSame('200', $this->api->callsTo('GET', '/api/v1/queues')[0]['query']['limit'] ?? null);
-    }
-
-    public function test_one_queue_that_holds_something_is_one_thing(): void
-    {
-        $this->signInWithRole([['key' => 'guardianMissing', 'etag' => '"r677561726469616e4d697373696e6771"', 'count' => 5, 'oldestSince' => null], ['key' => 'goneQuiet', 'etag' => '"r676f6e65517569657471756575655375"', 'count' => 0, 'oldestSince' => null]]);
-
-        $this->get('/portal')->assertOk()->assertSee('1 thing needs attention');
-    }
-
-    public function test_a_person_with_a_role_and_nothing_in_their_queues_is_told_nothing_needs_attention(): void
-    {
-        $this->signInWithRole([['key' => 'guardianMissing', 'etag' => '"r677561726469616e4d697373696e6771"', 'count' => 0, 'oldestSince' => null]]);
-
-        $this->get('/portal')->assertOk()->assertSeeInOrder(['data-testid="adminCard"', 'Nothing needs attention'], false);
-    }
-
-    public function test_a_person_whose_roles_give_no_queue_is_told_nothing_needs_attention(): void
-    {
-        $this->signInWithRole([]);
-        $this->api->answer('GET', '/api/v1/queues', 403, A::refusal('permissionMissing', 'You may not do that.', [], PermissionKey::SystemQueueItemMineView->value));
-
-        $this->get('/portal')->assertOk()->assertSeeInOrder(['data-testid="adminCard"', 'Nothing needs attention'], false)->assertDontSee('You may not do that.');
-    }
-
-    public function test_any_other_refusal_of_the_queues_is_told_in_the_card_in_the_apis_words(): void
-    {
-        $this->signInWithRole([]);
-        $this->api->answer('GET', '/api/v1/queues', 429, A::refusal('overLimit', 'Too many requests just now. Wait a minute.'));
-
-        $this->get('/portal')->assertOk()->assertSeeInOrder(['data-testid="adminCard"', 'Too many requests just now. Wait a minute.'], false)->assertDontSee('Nothing needs attention');
-    }
-
-    public function test_a_queue_this_frontend_does_not_know_is_counted(): void
-    {
-        $this->signInWithRole([]);
-        $this->api->answerWithAValueAdded('GET', '/api/v1/queues', 200, A::list([['key' => 'someNewQueue', 'etag' => '"r646a610aa8c49789a0fed43ecfe731ba"', 'count' => 4, 'oldestSince' => null]]));
-
-        $this->get('/portal')->assertOk()->assertSee('1 thing needs attention');
-    }
-
     public function test_a_refused_record_reads_nothing_else_of_the_person(): void
     {
         $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value, PermissionKey::MembersPrivatePhotoView->value]);
@@ -442,7 +370,6 @@ final class HomeCardsTest extends PortalTestCase
 
         $this->assertSame([], $this->api->callsTo('GET', $this->path('balance')));
         $this->assertSame([], $this->api->callsTo('GET', $this->path('agreements')));
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/queues'));
     }
 
     /**
@@ -453,20 +380,6 @@ final class HomeCardsTest extends PortalTestCase
     private function path(string $under): string
     {
         return '/api/v1/people/'.$this->personId.'/'.$under;
-    }
-
-    /**
-     * Sign in a person who holds a role, with no membership, whose queues the API lists as given.
-     *
-     * @param  list<array{key: string, count: int}>  $queues  The queues, in the catalogue's order.
-     */
-    private function signInWithRole(array $queues): void
-    {
-        $this->signInHolding([PermissionKey::SystemQueueItemMineView->value]);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['secondFactorSetUp' => true]));
-        if ($queues !== []) {
-            $this->api->answer('GET', '/api/v1/queues', 200, A::list($queues));
-        }
     }
 
     /**

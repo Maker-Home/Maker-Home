@@ -12,8 +12,7 @@
     The Announcements card ($announcements, announcements.card) stands at the top, over the calendar, and
     is not drawn where there is none.
 
-    The cards a person works from stand first with the membership and what is left to finish: the Admin
-    card, and the first cards later packages add (App\Support\Portal\PortalSlots::firstCards), as Teaching
+    The cards a person works from stand first with the membership and what is left to finish: the first cards later packages add (App\Support\Portal\PortalSlots::firstCards), as Teaching
     is. They are above the calendar on a phone and at the top of the side column on a wide
     screen. The other cards stand below the calendar on a phone and under the month on a wide screen.
 
@@ -30,8 +29,7 @@
     while it is not confirmed; $secondFactorMissing whether the person holds a role with no second factor;
     $agreementsDue the agreements they are not current in, each with the way to its signing page, which comes
     back to the home. $balance is null where there is nothing owed,
-    overdue or in credit. $waiting is null for a person with no role, or how many of the queues given to them hold something,
-    for the Admin card. $blockedUntil is the day a block from registering for missed classes ends, in words,
+    overdue or in credit. $blockedUntil is the day a block from registering for missed classes ends, in words,
     while one holds; the warning at the top of the page says it on a phone and wide alike. $noShowWarning is the
     warning for a missed class not yet acknowledged, first in To finish, and $noShowMissedOn the day its class
     ended, in words; beside Acknowledge, Appeal where $noShowAppealOffered, which opens the appeal's form in
@@ -179,15 +177,6 @@
                 </x-card>
             @endif
             </div>
-            @if ($waiting !== null)
-                <x-card title="Admin" id="adminTitle" testid="adminCard" :href="route('admin.home')" more="Admin home">
-                    @if ($waitingRefused !== null)
-                        <x-refusal :refusal="$waitingRefused" />
-                    @else
-                        <p class="mb-0" data-testid="adminNeeds">{{ $waiting === 0 ? 'Nothing needs attention' : ($waiting === 1 ? '1 thing needs attention' : $waiting.' things need attention') }}</p>
-                    @endif
-                </x-card>
-            @endif
             @foreach ($slots->firstCards() as $card)
                 @include($card)
             @endforeach

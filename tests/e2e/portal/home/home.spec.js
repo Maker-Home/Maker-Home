@@ -4,7 +4,7 @@
 // is not shown; on a wide screen the calendar stands on the left and the cards in a column on the right,
 // the membership card first. A member with no role sees no word of the admin pages.
 
-import { makeAdmin, signIn } from '../../admin/adminSession.js';
+import { signIn } from '../../admin/adminSession.js';
 import { runFixture } from '../../helpers/fixtures.js';
 import { checkNoSidewaysScroll } from '../../helpers/pages.js';
 import { stage } from '../../helpers/stage.js';
@@ -66,17 +66,4 @@ test('a guardian sees their child on the home and opens the child\'s page from i
     await children.getByRole('link').first().click();
 
     await expect(page).toHaveURL(new RegExp(`^${stage.frontendUrl}/portal/profile/children/`));
-});
-
-test('an admin sees the Admin card, how many things need attention, and goes from it to the admin home', async ({ page, request }) => {
-    const admin = await makeAdmin(request, 'securityScreens', 'systemAdmin');
-    await signIn(page, admin, '/portal');
-
-    await openPortalPage(page, '/portal');
-    const card = page.getByTestId('adminCard');
-    await expect(card.getByRole('heading', { name: 'Admin' })).toBeVisible();
-    await expect(card.getByTestId('adminNeeds')).toHaveText(/^(Nothing needs attention|1 thing needs attention|\d+ things need attention)$/);
-    await card.getByRole('link', { name: 'Admin home' }).click();
-
-    await expect(page).toHaveURL(`${stage.frontendUrl}/admin`);
 });

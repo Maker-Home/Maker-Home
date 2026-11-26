@@ -20,14 +20,10 @@ use Tests\Support\CalendarAnswers as C;
  */
 final class HomeCallsTest extends PortalTestCase
 {
-    /** The server's words for a role whose powers are not live in this session. */
-    private const string LAPSED = 'Verify with your second factor to use this role, or set one up on the security page if you have none.';
-
     /**
      * The four people, and for each the calls of the two rounds sent together, by their operations, and
      * every call the home makes, in order: each by its method, its path and the names of its query's
-     * fields. The second factor's step of the admin whose powers are not live is what draws the dialog
-     * that asks for it over the Admin card, a write, sent in turn after the rounds.
+     * fields.
      *
      * @return array<string, array{0: string, 1: list<list<string>>, 2: list<string>}>
      */
@@ -47,8 +43,8 @@ final class HomeCallsTest extends PortalTestCase
         return [
             'a plain member' => ['member', [$first, ['listEvents', 'listPersonRecoveryCases']], $firstCalls],
             'an instructor' => ['instructor', [$first, ['listEvents', 'listPersonRecoveryCases', 'listEvents']], [...$firstCalls, 'GET /api/v1/events from,instructorId,limit,until']],
-            'an admin whose powers are live' => ['adminLive', [$first, ['listEvents', 'listPersonRecoveryCases', 'listQueues']], [...$firstCalls, 'GET /api/v1/queues limit']],
-            'an admin whose powers are not live' => ['adminLapsed', [$first, ['listEvents', 'listPersonRecoveryCases']], [...$firstCalls, 'POST /api/v1/frontendReauthentications/secondFactorAgainSteps']],
+            'an admin whose powers are live' => ['adminLive', [$first, ['listEvents', 'listPersonRecoveryCases']], $firstCalls],
+            'an admin whose powers are not live' => ['adminLapsed', [$first, ['listEvents', 'listPersonRecoveryCases']], $firstCalls],
         ];
     }
 
@@ -89,9 +85,8 @@ final class HomeCallsTest extends PortalTestCase
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
-        $this->assertSame(['listEvents', 'listPersonRecoveryCases', 'listQueues'], $this->api->sentTogether[1]);
+        $this->assertSame(['listEvents', 'listPersonRecoveryCases'], $this->api->sentTogether[1]);
         $this->assertStringContainsString('The calendar could not be read just now.', $html);
-        $this->assertStringContainsString('Nothing needs attention', $html);
         $this->assertStringContainsString('data-testid="yoursCard"', $html);
         $this->assertStringContainsString('Coming class', $html);
     }
@@ -119,27 +114,6 @@ final class HomeCallsTest extends PortalTestCase
         $this->assertCount(1, array_filter($this->api->callsTo('GET', '/api/v1/events'), static fn (array $call): bool => ($call['query']['mine'] ?? null) === 'true'));
     }
 
-    public function test_an_admin_whose_powers_are_not_live_is_asked_for_the_second_factor_in_the_admin_card_with_no_call(): void
-    {
-        $this->signInAs('adminLapsed');
-
-        $html = (string) $this->get('/portal')->assertOk()->getContent();
-
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/queues'));
-        $card = substr($html, (int) strpos($html, 'data-testid="adminCard"'));
-        $this->assertStringContainsString('data-code="secondFactorNeeded"', substr($card, 0, (int) strpos($card, '</section>')));
-        $this->assertStringContainsString(self::LAPSED, $card);
-    }
-
-    public function test_an_admin_whose_only_role_is_limited_is_still_asked_about_the_queues(): void
-    {
-        $this->signInAs('adminLapsed', limited: true);
-
-        $this->get('/portal')->assertOk();
-
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/queues'));
-    }
-
     /**
      * Sign in one of the four people, with a calendar that holds two events they are registered for and,
      * for the instructor, a class they teach today.
@@ -163,11 +137,6 @@ final class HomeCallsTest extends PortalTestCase
             $admin ? [PermissionKey::MembersPersonView->value] : [],
             ['member' => true, 'teaching' => $who === 'instructor', 'rolePowersLive' => $who !== 'adminLapsed'],
         );
-        $this->api->fallback('GET', '/api/v1/queues', 200, A::list([]));
-        if ($who === 'adminLapsed') {
-            $this->api->answer('GET', '/api/v1/queues', 403, A::refusal('secondFactorNeeded', self::LAPSED));
-            $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
-        }
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
         $yours = static fn (string $word, string $state): array => ['registration' => C::yoursRegistration(A::id($word), state: $state), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false];
         $events = [

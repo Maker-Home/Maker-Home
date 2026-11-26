@@ -5,21 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Home;
 
 use App\ApiClient\ApiPool;
-use App\ApiClient\CurrentToken;
-use App\ApiClient\GivenRole;
-use App\ApiClient\GivenRoleStatus;
 use App\ApiClient\LedgerBalance;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonAgreementList;
-use App\ApiClient\QueueList;
-use App\ApiClient\QueueSummary;
 use App\ApiClient\Refusal;
-use App\ApiClient\RefusalCode;
 use App\ApiClient\Registration;
 use App\ApiClient\Standing;
-use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Announcements\HomeAnnouncements;
@@ -29,10 +22,8 @@ use App\Services\Portal\PortalPerson;
 use App\Services\Portal\TeachingClasses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
-use App\Support\Api\ShownRefusal;
 use App\Support\Portal\MembershipChoices;
 use App\Support\Portal\NoShowAppealWords;
-use App\Support\Portal\PortalRefusals;
 use App\Support\Portal\PortalSlots;
 use App\Support\Portal\StandingWords;
 use Illuminate\Contracts\Container\Container;
@@ -42,7 +33,6 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
-use Psr\Log\LoggerInterface;
 
 /**
  * `GET /portal`: the member's home, made for a phone first (docs/design.md section 12, POR-1, POR-6).
@@ -74,10 +64,6 @@ use Psr\Log\LoggerInterface;
  * - **What you owe:** owed, overdue and in credit, as the person's record carries them (`readPerson`).
  *   Not drawn when all are nothing.
  * - **Your children:** each child the person is a guardian of, leading to the child's page.
- * - **Admin:** for a person the API says holds a permission a role gives, beyond what their standing
- *   gives, how many of the queues given to a role
- *   they hold have something waiting (`listQueues`), as one link to the admin's home (QUE-1); while their
- *   roles do not count, the second factor that makes them count, with no call.
  * - The cards later packages add (App\Support\Portal\PortalSlots).
  *
  * The home is the shell every other page is reached from, so it always opens: what the API refused is
@@ -90,7 +76,7 @@ use Psr\Log\LoggerInterface;
  * together, what needs those answers: the calendar's events (and the busy times where its view draws them),
  * what the banners and cards read ({@see PortalSlots::readers()}: the payment problem's cases, and the
  * card "Yours"' own list where the calendar's address says it cannot hold the person's next events), the
- * classes on today of a person who teaches, for Utilities, the queues of an admin, and the registration of
+ * classes on today of a person who teaches, for Utilities, and the registration of
  * a missed class. What waits on those answers is read in turn as the page is drawn: the card "Yours"' own
  * list where the calendar could have held it and held fewer, a list's next page, and the agreements where
  * the record could not carry them. One refused or failed read costs only its own card.
@@ -101,9 +87,6 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class ShowHome
 {
-    /** How many queues are read: one page, as large as a list gives, which holds the whole catalogue. */
-    public const int QUEUES_READ = 200;
-
     /** The part Keep membership redraws: the membership's card, or the refusal of the person's record in its place. */
     public const string STANDING = 'homeStanding';
 
@@ -116,9 +99,6 @@ final readonly class ShowHome
     /** The name of the form that acknowledges the warning for a missed class, as its refusal names it. */
     public const string NO_SHOW_FORM = 'noShowAcknowledgment';
 
-    /** The server's words when the person's roles do not count now, as it refuses the queues then. */
-    public const string ROLE_LAPSED = 'Verify with your second factor to use this role, or set one up on the security page if you have none.';
-
     /** How a day is said: "Friday, December 18", as the server says it. */
     private const string DAY = 'l, F j';
 
@@ -129,7 +109,6 @@ final readonly class ShowHome
      * @param  RefusalsForPeople  $refusals  A refusal as the page shows it.
      * @param  IdempotencyKeys  $keys  The idempotency key of the form that sends the link again.
      * @param  Session  $session  What the last form left.
-     * @param  LoggerInterface  $log  Where an answer that cannot be read is told.
      * @param  Factory  $views  Blade.
      * @param  CalendarFeed  $calendar  The calendar.
      * @param  UrlGenerator  $urls  The page's own address.
@@ -147,7 +126,6 @@ final readonly class ShowHome
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private Session $session,
-        private LoggerInterface $log,
         private Factory $views,
         private CalendarFeed $calendar,
         private UrlGenerator $urls,
@@ -185,7 +163,6 @@ final readonly class ShowHome
             $this->container->make($reader)->ask();
         }
         $this->teaching->ask();
-        $queues = $admin && ! $this->lapsed($person) ? $this->pool->listQueues(null, self::QUEUES_READ) : null;
         $registration = $person?->noShowWarning !== null ? $this->pool->readEventRegistration($person->noShowWarning->registrationId) : null;
         $this->pool->send();
 
@@ -218,66 +195,11 @@ final readonly class ShowHome
             'agreementsRefused' => $agreements instanceof Refusal ? $this->refusals->forPerson($agreements, 'listPersonAgreements') : null,
             'balance' => $balance instanceof LedgerBalance && self::owesOrHolds($balance) ? $balance : null,
             'children' => $this->person->children(),
-            ...$this->waiting($admin, $queues),
             'faults' => FormFaults::fromSession($this->session),
             'emailLinkKey' => $this->keys->forForm($request, self::EMAIL_LINK_FORM),
             'calendar' => $this->calendar->shown($request->query(), $this->urls->route('portal.home')),
             'announcements' => $this->announcements->shown(),
         ])->render());
-    }
-
-    /**
-     * How many of the queues given to a role the person holds have something waiting, for a person the
-     * API says holds a permission a role gives. A person whose roles give no queue is told that nothing needs
-     * attention; any other refusal is told in the API's words in the card.
-     *
-     * The queues are not asked for where the server could only answer that the second factor is needed
-     * ({@see self::lapsed()}): the card tells that in the server's words, with no call.
-     *
-     * @param  bool  $admin  Whether the API says the person holds a permission a role gives.
-     * @param  ?PendingCall<QueueList>  $asked  The queues asked for; null for an admin where they were not, as
-     *                                          the server could only answer that the second factor is needed.
-     * @return array{waiting: ?int, waitingRefused: ?ShownRefusal} `waiting` is null where the card is not
-     *                                                             drawn.
-     */
-    private function waiting(bool $admin, ?PendingCall $asked): array
-    {
-        if (! $admin) {
-            return ['waiting' => null, 'waitingRefused' => null];
-        }
-        if ($asked === null) {
-            return ['waiting' => 0, 'waitingRefused' => new ShownRefusal(RefusalCode::SecondFactorNeeded->value, self::ROLE_LAPSED)];
-        }
-        try {
-            $queues = $asked->answer();
-        } catch (UnexpectedAnswer $failure) {
-            $this->log->warning('The person\'s queues could not be read', ['reason' => $failure->getMessage()]);
-            $queues = PortalRefusals::unreadable();
-        }
-        if (! $queues instanceof Refusal) {
-            return ['waiting' => count(array_filter($queues->items, static fn (QueueSummary $queue): bool => $queue->count > 0)), 'waitingRefused' => null];
-        }
-        $shown = $this->refusals->forPerson($queues, 'listQueues');
-
-        return ['waiting' => 0, 'waitingRefused' => $queues->error->code === RefusalCode::PermissionMissing->value ? null : $shown];
-    }
-
-    /**
-     * Whether the server could only refuse the queues because the second factor is needed: the read of who
-     * is calling says the person's roles do not count now, and their own record says they hold a role
-     * that counts with no limit, whose holder the server answers so whatever the queues are. Where the
-     * record carries no roles, or every role is held within a limit, the server is asked.
-     *
-     * @param  ?Person  $person  The person's own record; null where it could not be read.
-     */
-    private function lapsed(?Person $person): bool
-    {
-        $token = $this->access->token();
-        if (! $token instanceof CurrentToken || $token->rolePowersLive || $person?->roles === null) {
-            return false;
-        }
-
-        return array_any($person->roles, static fn (GivenRole $role): bool => $role->limit === null && $role->status === GivenRoleStatus::Counting);
     }
 
     /**

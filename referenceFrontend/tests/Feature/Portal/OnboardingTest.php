@@ -51,7 +51,6 @@ final class OnboardingTest extends PortalTestCase
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
         $this->api->answer('GET', self::PEOPLE, 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/queues', 200, A::list([]));
 
         $home = $this->get('/portal')->assertOk();
 
@@ -71,7 +70,6 @@ final class OnboardingTest extends PortalTestCase
     public function test_the_homes_utilities_hold_only_the_badge_on_a_phone_for_a_person_who_may_use_neither_button(): void
     {
         $this->signInAsMember(permissions: ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certificationHolding.view']);
-        $this->api->fallback('GET', '/api/v1/queues', 200, A::list([]));
 
         $this->get('/portal')->assertOk()
             ->assertSee('<section class="mh-icon-tiles mh-icon-tiles--phone" aria-labelledby="utilitiesTitle" data-testid="utilitiesCard">', false)
