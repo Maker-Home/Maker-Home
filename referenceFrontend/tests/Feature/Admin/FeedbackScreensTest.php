@@ -52,7 +52,7 @@ final class FeedbackScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         self::assertMenuEntryIn($page, 'Feedback', 'Sys Settings');
-        $page->assertSeeInOrder(['Received', 'Type', 'Status', 'Message', 'Page', 'Sender', 'Bug', 'New', 'Save does &lt;b&gt;nothing&lt;/b&gt;. Second line.', 'Events', 'Sample Sender'], false);
+        $page->assertSeeInOrder(['Message', 'Type', 'Status', 'Page', 'Sender', 'Received', 'Save does &lt;b&gt;nothing&lt;/b&gt;. Second line.', 'Bug', 'New', 'Events', 'Sample Sender'], false);
         $this->assertSame(['status' => 'new', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/feedbackReports')[0]['query']);
         $bar = InPlace::part((string) $page->getContent(), ListBar::PART);
         foreach (['type', 'status', 'page', 'senderId'] as $field) {

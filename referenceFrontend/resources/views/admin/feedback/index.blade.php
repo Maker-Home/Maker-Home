@@ -2,9 +2,9 @@
     The admin's Feedback page (App\Http\Controllers\Admin\Feedback\ListFeedback, ADM-19): $reports a page of the
     API's list, the newest first. Over it stands the list's bar (<x-list-bar>, $bar), drawn from what the list
     declares (App\Http\Controllers\Admin\Feedback\FeedbackList): Type, Status, Page and Sender, sent by its
-    Apply, then Clear all, and the view New, which the menu opens. Each row: when it arrived, the type, the
-    status, the start of the message, leading to the report's page, the page it was sent from and who sent it,
-    leading to their page. Every text of a report is the sender's page's and is drawn as text. The bar and the
+    Apply, then Clear all, and the view New, which the menu opens. Each row: the start of the message, leading to
+    the report's page, as every list leads with its record's link; the type, the status, the page it was sent
+    from, who sent it, leading to their page, and when it arrived. Every text of a report is the sender's page's and is drawn as text. The bar and the
     list redraw in place, and the address follows. On a phone the table is a stack of blocks.
 --}}
 @use('App\Http\Controllers\Admin\Feedback\ListFeedback')
@@ -23,13 +23,12 @@
             @if ($reports->items === [])
                 <x-empty testid="noFeedback">{{ $filtered ? 'No report is in this list.' : 'No report yet.' }}</x-empty>
             @else
-                <x-table label="Feedback reports" :headings="['Received', 'Type', 'Status', 'Message', 'Page', 'Sender']">
+                <x-table label="Feedback reports" :headings="['Message', 'Type', 'Status', 'Page', 'Sender', 'Received']">
                     @foreach ($reports->items as $report)
                         <tr data-testid="feedbackRow">
-                            <td><x-moment :at="$report->receivedAt" /></td>
+                            <td><a href="{{ route('admin.feedback.show', ['feedbackReportId' => $report->id]) }}" data-testid="feedbackMessage">{{ FeedbackWords::excerpt($report->message) }}</a></td>
                             <td data-testid="feedbackType">{{ FeedbackWords::type($report->type) }}</td>
                             <td><span class="{{ FeedbackWords::statusBadge($report->status) }}" data-testid="feedbackStatus">{{ FeedbackWords::status($report->status) }}</span></td>
-                            <td><a href="{{ route('admin.feedback.show', ['feedbackReportId' => $report->id]) }}" data-testid="feedbackMessage">{{ FeedbackWords::excerpt($report->message) }}</a></td>
                             <td class="text-break" data-testid="feedbackPage">{{ $report->title ?? $report->url }}</td>
                             <td data-testid="feedbackSender">
                                 @if ($report->sender !== null)
@@ -38,6 +37,7 @@
                                     —
                                 @endif
                             </td>
+                            <td><x-moment :at="$report->receivedAt" /></td>
                         </tr>
                     @endforeach
                 </x-table>
