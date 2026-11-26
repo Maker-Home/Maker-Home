@@ -11,14 +11,14 @@ use Illuminate\Http\Request;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 
 /**
- * Who calls, for the table of holders: a caller the table named by a token of its own, and any other
+ * Who calls, for the permission tests: a caller they named by a token of their own, and any other
  * token as the application identifies it, so an asker that reads the caller's own token row (the current
  * token's read and revocation) is called with a real token.
  */
 final readonly class HolderCallerIdentifier implements CallerIdentifier
 {
     /**
-     * @param  ScriptedCallerIdentifier  $scripted  The callers the table named.
+     * @param  ScriptedCallerIdentifier  $scripted  The callers the tests named.
      * @param  CallerIdentifier  $real  The application's own identifier.
      */
     public function __construct(
@@ -27,7 +27,7 @@ final readonly class HolderCallerIdentifier implements CallerIdentifier
     ) {}
 
     /**
-     * The caller the table named by the request's token, or the one the application finds for it.
+     * The caller the tests named by the request's token, or the one the application finds for it.
      *
      * @param  Request  $request  The request.
      */

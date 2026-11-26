@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Permissions\Holders;
 
 /**
- * The askers of the table of holders, read from the contract of the code the table runs against: each
+ * The askers of the permission tests, read from the contract of the code they run against: each
  * operation that asks a permission, each second ask an operation's own code makes (a line of `bodies.json`
  * named `<operationId>#<what>`), each include of a read, each field the contract shows with a permission,
  * and each visibility class, by one field of it on a person's read.

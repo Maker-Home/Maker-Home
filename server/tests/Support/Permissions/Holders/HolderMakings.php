@@ -24,7 +24,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * The records the table of holders makes for itself where the sample set holds none of a type a path
+ * The records the permission tests' world makes for itself where the sample set holds none of a type a path
  * names: each made once, before any call, as All permissions makes it through the API, or, where nothing
  * of the API makes it, through the service a test makes it with. A record of a person is made for each
  * person a relationship's caller is asked about ({@see HolderWorld::askedAbout()}), so every relationship
@@ -95,42 +95,6 @@ final readonly class HolderMakings
                 $making();
             } catch (\Throwable $thrown) {
                 $failed[] = 'The world could not make '.$what.': '.$thrown->getMessage();
-            }
-        }
-
-        return $failed;
-    }
-
-    /**
-     * Make what the table of ids of none asks beyond the world: a plan not sold online and an item not offered,
-     * which the public reads keep from a caller without a permission, and for each part of a record a record of its
-     * type under another parent than the one the world chooses (a passkey of another person, a picture of another
-     * course, event and item, a file and versions of another document, and a plan change of another membership).
-     *
-     * @param  \Closure(string, array<string, string>, ?array<string, mixed>, ?string=): array<string, mixed>  $call  Calls an operation as All permissions.
-     * @return list<string> What could not be made, with the reason.
-     */
-    public function forMissing(\Closure $call): array
-    {
-        $other = array_values(array_filter($this->world->askedAbout(), fn (int $person): bool => $person !== $this->world->subject))[0] ?? throw new \LogicException('The world asks about nobody but its subject.');
-        $documents = $this->db->table('documents')->where('signing', false)->whereNull('retired_at')->orderBy('created_at')->orderBy('id')->pluck('public_id')->all();
-        $makings = [
-            'a plan not sold online' => fn (): array => $call('createPlan', [], ['name' => 'Holders plan by approval', 'description' => 'Joined only with an admin.', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 1, 'gracePeriodSeconds' => 1209600, 'needsApproval' => false, 'publicCanBuy' => false]),
-            'an item not offered' => fn (): array => $call('createItem', [], ['name' => 'Holders item not offered', 'description' => 'Not offered now.', 'donation' => false, 'prices' => [['term' => 'yearly', 'price' => 6000]], 'numbered' => false, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 1209600, 'offered' => false]),
-            'a passkey of another person' => fn (): mixed => $this->passkey($other),
-            'a picture of another course' => fn (): array => $call('setCoursePicture', ['courseId' => $this->secondOf('courses')], ['_binary' => 'picture']),
-            'a picture of another event' => fn (): array => $call('setEventPicture', ['eventId' => (string) $this->db->table('events')->whereNull('course_id')->whereNull('canceled_at')->orderBy('title')->orderBy('id')->skip(1)->value('public_id')], ['_binary' => 'picture']),
-            'a picture of another item' => fn (): array => $call('addItemPicture', ['itemId' => $this->secondOf('items')], ['_binary' => 'picture']),
-            'a file of another document' => fn (): array => $call('addDocumentFile', ['documentId' => (string) ($documents[1] ?? ''), 'documentFileName' => 'holders.png'], ['_binary' => 'picture']),
-            'versions of another document' => fn (): array => array_map(static fn (int $version): array => $call('publishDocumentVersion', ['documentId' => (string) ($documents[1] ?? '')], ['title' => 'Holders rules '.$version, 'body' => 'Version '.$version.' of the rules.', '_tagOf' => '/api/v1/documents/{documentId}']), [1, 2, 3]),
-            'a plan change of another membership' => fn (): array => $this->planChange($call, true),
-        ];
-        $failed = [];
-        foreach ($makings as $what => $making) {
-            try {
-                $making();
-            } catch (\Throwable $thrown) {
-                $failed[] = 'The table of ids of none could not make '.$what.': '.$thrown->getMessage();
             }
         }
 
@@ -331,16 +295,6 @@ final readonly class HolderMakings
     private function pluginId(string $name): string
     {
         return (string) $this->db->table('plugins')->where('name', $name)->value('public_id');
-    }
-
-    /**
-     * The public id of a table's second row by name.
-     *
-     * @param  string  $table  The table.
-     */
-    private function secondOf(string $table): string
-    {
-        return (string) $this->db->table($table)->orderBy('name')->orderBy('id')->skip(1)->value('public_id');
     }
 
     /**

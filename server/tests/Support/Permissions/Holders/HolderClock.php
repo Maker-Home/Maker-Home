@@ -9,12 +9,12 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
 /**
- * The moment the world of the table of holders is loaded at. The sample set is dated from the clock it is
+ * The moment the permission tests' world is loaded at. The sample set is dated from the clock it is
  * loaded under, its classes on days of the week, so a world loaded at the machine's moment is another world on
  * another day: a series of classes is still running on one day and over on the next, and a relationship's
  * caller is another person. The world is therefore always loaded at the same place in the week where the
  * organization is: the Tuesday of the week the clock stands in, at noon, an hour no class of the set meets at
- * and no day turns over near. The tables were measured on such a day.
+ * and no day turns over near.
  */
 final class HolderClock
 {
@@ -47,7 +47,7 @@ final class HolderClock
     }
 
     /**
-     * Let the clock run on from where it stands, as a real one does, so the calls the table makes happen one
+     * Let the clock run on from where it stands, as a real one does, so the calls the tests make happen one
      * after the other.
      */
     public static function runOn(): void

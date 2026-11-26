@@ -93,7 +93,7 @@ use Tests\Support\Search\FakeSearchEngineState;
  * engine is the fake in memory, written from the samples.
  *
  * It loads the whole sample set a development site loads, with the development plugins listed, as the
- * permission tables do: the small set a test run's load gives leaves the lists of payments, disputes, cases
+ * permission tests do: the small set a test run's load gives leaves the lists of payments, disputes, cases
  * and most people's records with too few to cross a page.
  *
  * A list the samples leave with fewer than three records, or that the sample admin is not answered, proves
@@ -801,7 +801,7 @@ final class EveryListTest extends ApiTestCase
     /**
      * Load the whole sample set a development site loads, with the development plugins listed as a
      * developer's machine lists them, so the set makes what a payment plugin reports (charges, disputes, a
-     * payment held, saved cards): the world the permission tables are measured on.
+     * payment held, saved cards): the world the permission tests ask in.
      */
     private function loadWorld(): void
     {

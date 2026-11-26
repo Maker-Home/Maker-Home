@@ -4,30 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Support\Permissions\Holders;
 
-use App\Contracts\Permissions\AgreementManagedRecord;
-use App\Contracts\Permissions\AudienceRecord;
-use App\Contracts\Permissions\CertificationStewardedRecord;
-use App\Contracts\Permissions\InstructedCourseRecord;
-use App\Contracts\Permissions\InstructedRecord;
-use App\Contracts\Permissions\RecordOfPerson;
-use App\Contracts\Permissions\RoleReachedRecord;
-use App\Models\Memberships\Membership;
-use App\Models\Memberships\MembershipInvitation;
-use App\Models\People\Household;
 use App\Models\People\Person;
-use App\Support\Api\PathRecords;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 
 /**
- * The world the table of holders is asked in: the sample set, and for each path parameter how its record is
+ * The world the permission tests ask the API in: the sample set, and for each path parameter how its record is
  * chosen, and for each relationship who stands in it to which records.
  *
  * A record is chosen by a natural fact of it (a name, a title, a time it is about), never by its id, so the
- * same record is chosen on the code before the overhaul and after. A parameter whose records have no table
- * of their own (a queue's item, a search's result, a key of a catalogue) is chosen from the list the API
- * gives All permissions at the path before it, first row first.
+ * same record is chosen on every run. A parameter whose records have no table of their own (a queue's item, a
+ * search's result, a key of a catalogue) is chosen from the list the API gives All permissions at the path
+ * before it, first row first.
  *
  * A relationship is a set of callers and, for each, a filter: the rows the caller stands in it to, by the
  * column that names them (`people.id` for a person's own row, `person_id` for a record of a person,
@@ -90,9 +79,6 @@ final class HolderWorld
         return "timestamptz '".CarbonImmutable::now()->utc()->format('Y-m-d H:i:s.uP')."'";
     }
 
-    /** The relationships of a person, which reach a person and a record of one. */
-    public const array OF_PERSON = ['own', 'payer', 'householdAdult', 'householdUnder18', 'guardian', 'child', 'student'];
-
     /** @var array<string, ?string> The table of each parameter, null where it has none. */
     private array $tables = [];
 
@@ -104,12 +90,10 @@ final class HolderWorld
 
     /**
      * @param  ConnectionInterface  $db  The run's database.
-     * @param  PathRecords  $resolvers  The resolver of each path parameter.
      * @param  int  $subject  The person whose records everyone but a relationship's caller is asked about.
      */
     public function __construct(
         private readonly ConnectionInterface $db,
-        private readonly PathRecords $resolvers,
         public readonly int $subject,
     ) {}
 
@@ -321,37 +305,6 @@ final class HolderWorld
         }
 
         return null;
-    }
-
-    /**
-     * The relationships, of those given, that reach the record of a parameter, by what its resolver gives.
-     *
-     * @param  string  $parameter  The parameter.
-     * @param  string  $value  Its value.
-     * @param  array<string, mixed>  $before  The records of the parameters before it.
-     * @param  list<string>  $relationships  The relationships to ask of.
-     * @return list<string>
-     */
-    public function reaching(string $parameter, string $value, array &$before, array $relationships): array
-    {
-        $record = $this->resolvers->has($parameter) ? $this->resolvers->resolverFor($parameter)->resolve($value, $before) : null;
-        if ($record === null) {
-            return [];
-        }
-        $before[$parameter] = $record;
-        $ofPerson = $record instanceof Person || $record instanceof Household || $record instanceof Membership || $record instanceof MembershipInvitation || $record instanceof RecordOfPerson;
-
-        return array_values(array_filter($relationships, static fn (string $relationship): bool => match ($relationship) {
-            'student' => $record instanceof Person,
-            'instructor' => $record instanceof InstructedRecord,
-            'courseInstructor' => $record instanceof InstructedCourseRecord,
-            'audience' => $record instanceof AudienceRecord,
-            'queueRole' => $record instanceof RoleReachedRecord,
-            'agreementManager' => $record instanceof AgreementManagedRecord,
-            'certificationSteward' => $record instanceof CertificationStewardedRecord,
-            'scopeSubject' => false,
-            default => $ofPerson,
-        }));
     }
 
     /**

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Permissions\Holders;
 
 /**
- * One asker of the table of holders, a row of it: an operation, a second ask of its own code, an include
+ * One asker of the permission tests: an operation, a second ask of its own code, an include
  * of a read, or a field a read shows with a permission or by its visibility class.
  */
 final readonly class HolderAsker

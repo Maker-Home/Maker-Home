@@ -11,9 +11,9 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Permissions\Holders\HolderClock;
 
 /**
- * The world of the table of holders is loaded at the same place in the week on any day the tables are run: the
- * Tuesday of the clock's week at noon where the organization is, whatever day, hour, month or year the clock
- * stands at and whatever the organization's time zone, so the same cells are measured on any day.
+ * The permission tests' world is loaded at the same place in the week on any day they are run: the Tuesday of
+ * the clock's week at noon where the organization is, whatever day, hour, month or year the clock stands at and
+ * whatever the organization's time zone, so the same world is asked on any day.
  */
 final class HolderClockTest extends TestCase
 {

@@ -31,7 +31,7 @@ use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\FakeActorContext;
 
 /**
- * The one place that makes a caller of the table of holders, and gives a role, a certification, a key or
+ * The one place that makes a caller of the permission tests' world, and gives a role, a certification, a key or
  * a token what it holds. Each caller is defined by who it is (a starting role by its starting key, a key of
  * a hardware preset, a token narrowed to an area), never by a permission of the code before the overhaul
  * but where a permission is read from the contract.
@@ -47,14 +47,8 @@ final class HolderCallers
     /** The starting roles, by starting key, in the order of their columns; All permissions last. */
     public const array STARTING = ['boardMember', 'membership', 'treasurer', 'events', 'communications', 'frontDesk', 'systemAdmin'];
 
-    /** The relationships, in the order of their columns. */
-    public const array RELATIONSHIPS = ['own', 'payer', 'householdAdult', 'householdUnder18', 'guardian', 'child', 'queueRole', 'audience', 'scopeSubject', 'agreementManager', 'certificationSteward', 'instructor', 'courseInstructor', 'student'];
-
     /** The area scopes a personal token is narrowed to, in the order of their columns. */
     public const array SCOPES = ['membersRead', 'membersChange', 'moneyRead', 'moneyChange', 'eventsRead', 'eventsChange', 'certificationsRead', 'certificationsChange', 'accessRead', 'accessChange', 'messagesRead', 'messagesChange', 'reportsRead', 'reportsChange', 'systemRead', 'systemChange'];
-
-    /** The limited holdings, by the type of record each is limited to. */
-    public const array LIMITS = ['area', 'course', 'mailingList'];
 
     /**
      * What a holding at view of the area access gives, each permission named: the certification's column.
@@ -119,24 +113,6 @@ final class HolderCallers
         private readonly ScriptedCallerIdentifier $identifier,
         private readonly ConnectionInterface $db,
     ) {}
-
-    /**
-     * The columns of the table, in order.
-     *
-     * @return list<string>
-     */
-    public static function columns(): array
-    {
-        return [
-            ...self::STARTING,
-            ...array_map(static fn (string $relationship): string => 'rel:'.$relationship, self::RELATIONSHIPS),
-            'goodStanding', 'nobody', 'notLive',
-            'reader', 'checkInTablet', 'wallDisplay',
-            'key:listTools', 'certification:accessView',
-            ...array_merge(...array_map(static fn (string $limit): array => ['limit:'.$limit.':in', 'limit:'.$limit.':out'], self::LIMITS)),
-            ...array_merge(...array_map(static fn (string $scope): array => ['token:'.$scope.'+rolePowers', 'token:'.$scope], self::SCOPES)),
-        ];
-    }
 
     /**
      * Make every caller that is the same for every asker, before any call.
@@ -259,32 +235,6 @@ final class HolderCallers
     public function realToken(string $token): string
     {
         return ($this->real[$token] ?? throw new \LogicException('The caller has no real token.'))();
-    }
-
-    /**
-     * Point a limited column's holding at a record, inside the call's transaction, which is rolled back.
-     *
-     * @param  string  $limit  The type of limit: `area`, `course` or `mailingList`.
-     * @param  string  $recordId  The record's public id.
-     */
-    public function limitTo(string $limit, string $recordId): void
-    {
-        if ($limit === 'course') {
-            $this->name((new Course)->newQuery()->where('public_id', $recordId)->firstOrFail(), $this->holdings['course']);
-
-            return;
-        }
-        $grant = (new RoleGrant)->newQuery()->whereKey($this->holdings[$limit])->firstOrFail();
-        $grant->limit_record = $recordId;
-        $this->acting(fn (): bool => $this->db->transaction(static fn (): bool => $grant->save()));
-    }
-
-    /**
-     * The public id of the check-in tablet, which a call points at a class inside its transaction.
-     */
-    public function tabletId(): string
-    {
-        return (string) $this->db->table('hardware')->where('id', $this->holdings['hardware:checkInTablet'])->value('public_id');
     }
 
     /**

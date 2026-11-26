@@ -20,7 +20,6 @@ use App\Http\Controllers\Api\RecurringItems\TakeItem;
 use App\Services\Ledger\PayerSight;
 use App\Support\Api\OperationDeclarations;
 use Illuminate\Routing\Router;
-use Tests\Feature\Permissions\MissingTableTest;
 use Tests\TestCase;
 
 /**
@@ -35,8 +34,7 @@ use Tests\TestCase;
  * the ledger's sight of a payer, or in the controller by the person's visible classes (`visibleClasses()`) or a
  * refusal whose class is a variable. The second of these is seen: each controller of an operation about a person
  * that asks either is named below with what it does with the answer, so a new one fails until it is read and
- * named. A class asked through a service is held by the table of an id of none ({@see MissingTableTest}), which
- * compares the refusal for a real person with the one for none, caller by caller.
+ * named. A class asked through a service is not held by any test.
  */
 final class PathPersonClassesDeclaredTest extends TestCase
 {
