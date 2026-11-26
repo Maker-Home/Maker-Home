@@ -6,6 +6,7 @@ namespace App\Services\Referrals;
 
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Referrals\ReferralSettlement;
 use App\Enums\Referrals\ReferralStatus;
 use App\Http\Resources\Referrals\Referral as Answer;
 use App\Http\Resources\Referrals\ReferralReward;
@@ -26,11 +27,19 @@ use Illuminate\Database\Eloquent\Model;
  * The referrals as the API lists and reads them (docs/design.md REF-1, REF-4, SEC-10): the newest first,
  * paged by cursor, each with where it stands now as {@see ReferralStanding} works it out. A page reads its
  * referrals, the people they name and whose names the caller may see once each, kept for the answer writer,
- * so it costs the same however long it is. A list kept to some statuses keeps them among the rows of each page it reads, so a page may be
- * shorter than asked, and its cursor reads on.
+ * so it costs the same however long it is.
+ *
+ * A list kept to some statuses is kept to them before it is paged (docs/design.md API-5). A settled
+ * referral stands as its stored settlement says, a condition of the query. Where one not settled stands is
+ * decided by {@see ReferralStanding::of()} alone, so it is asked of every referral not settled that the
+ * other filters keep, {@see BATCH} at a time, each batch in a fixed number of statements, before the page;
+ * the row keys of those that stand so are then a condition of the query.
  */
 final readonly class ReferralAnswers
 {
+    /** How many referrals not settled where each stands is asked of at once. */
+    private const int BATCH = 500;
+
     /**
      * @param  CursorPager  $pager  Pages the referrals.
      * @param  ReferralStanding  $standing  Where each stands.
@@ -66,13 +75,16 @@ final readonly class ReferralAnswers
         if ($referredKey !== null) {
             $query->where('referred_person_id', $referredKey);
         }
+        if ($statuses !== [] && array_diff(array_map(static fn (ReferralStatus $status): string => $status->value, ReferralStatus::cases()), array_map(static fn (ReferralStatus $status): string => $status->value, $statuses)) !== []) {
+            $query = $this->keptTo($query, $statuses);
+        }
         /** @var Page<Referral>|Refusal $read */
         $read = $this->pager->page($query, $page);
         if ($read instanceof Refusal) {
             return $read;
         }
 
-        return new Page($this->answers($read->items, $statuses, $caller), $read->nextCursor);
+        return new Page($this->answers($read->items, $caller), $read->nextCursor);
     }
 
     /**
@@ -83,18 +95,56 @@ final readonly class ReferralAnswers
      */
     public function one(Referral $referral, Caller $caller): Answer
     {
-        return $this->answers([$referral], [], $caller)[0];
+        return $this->answers([$referral], $caller)[0];
     }
 
     /**
-     * The answers for some referrals, in their order, those standing one of some ways alone where any are asked.
+     * A query of referrals kept to those standing one of some ways now: the settled by their stored
+     * settlement, and those not settled by where {@see ReferralStanding::of()} says each stands, asked of
+     * every one the query keeps before it is paged.
+     *
+     * @param  Builder<Model>  $query  The referrals, filtered and ordered; it is changed and given back.
+     * @param  non-empty-list<ReferralStatus>  $statuses  The ways kept, not every one.
+     * @return Builder<Model>
+     */
+    private function keptTo(Builder $query, array $statuses): Builder
+    {
+        $judged = [];
+        if (in_array(ReferralStatus::Pending, $statuses, true) || in_array(ReferralStatus::NoReward, $statuses, true)) {
+            $after = 0;
+            do {
+                /** @var list<Referral> $batch */
+                $batch = array_values((clone $query)->reorder()->whereNull('settlement')->where('id', '>', $after)->orderBy('id')->limit(self::BATCH)->get()->all());
+                foreach ($this->standing->of($batch) as $key => $view) {
+                    if (in_array($view->status, $statuses, true)) {
+                        $judged[] = $key;
+                    }
+                }
+                $after = $batch === [] ? $after : $batch[count($batch) - 1]->id;
+            } while (count($batch) === self::BATCH);
+        }
+        $rewarded = in_array(ReferralStatus::Rewarded, $statuses, true);
+        $noReward = in_array(ReferralStatus::NoReward, $statuses, true);
+
+        return $query->where(static function (Builder $kept) use ($judged, $rewarded, $noReward): void {
+            $kept->whereRaw('id = any(?::bigint[])', ['{'.implode(',', $judged).'}']);
+            if ($rewarded) {
+                $kept->orWhere('settlement', ReferralSettlement::Rewarded->value);
+            }
+            if ($noReward) {
+                $kept->orWhere(static fn (Builder $settled): Builder => $settled->whereNotNull('settlement')->where('settlement', '<>', ReferralSettlement::Rewarded->value));
+            }
+        });
+    }
+
+    /**
+     * The answers for some referrals, in their order.
      *
      * @param  list<Referral>  $referrals  The referrals.
-     * @param  list<ReferralStatus>  $statuses  The ways kept; none for every one.
      * @param  Caller  $caller  Who is asking.
      * @return list<Answer>
      */
-    private function answers(array $referrals, array $statuses, Caller $caller): array
+    private function answers(array $referrals, Caller $caller): array
     {
         if ($referrals === []) {
             return [];
@@ -119,9 +169,6 @@ final readonly class ReferralAnswers
         $answers = [];
         foreach ($referrals as $referral) {
             $standing = $standings[$referral->id];
-            if ($statuses !== [] && ! in_array($standing->status, $statuses, true)) {
-                continue;
-            }
             $answers[] = new Answer(
                 $referral->publicId(),
                 $named[$referral->referrer_person_id] ?? null,

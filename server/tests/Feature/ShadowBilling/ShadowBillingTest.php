@@ -38,6 +38,7 @@ use Database\Fixtures\ItemFixture;
 use Database\Fixtures\RecurringItemFixture;
 use Database\Fixtures\ShadowBillingFixture;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
 use Tests\Feature\Billing\BillingTestCase;
@@ -233,6 +234,25 @@ final class ShadowBillingTest extends BillingTestCase
         $this->assertSame([$today, null], [$second->json('items.0.onDay'), $second->json('nextCursor')]);
     }
 
+    public function test_the_list_for_a_caller_who_sees_some_payers_gives_theirs_alone_at_a_cost_that_does_not_grow_with_the_others(): void
+    {
+        $this->billingToday();
+        [$own] = $this->sourceMember();
+        $this->sourceMember();
+        $this->runJob();
+        [, $as] = $this->signedIn([Permission::MoneyBillerSwitchView], person: $own);
+        $page = fn (): TestResponse => $this->callOperation('GET', '/api/v1/shadowCharges?limit=1', headers: $as)->assertStatus(200);
+        $page();
+        $few = $this->statementsOf($page);
+        $this->sourceMember();
+        $this->sourceMember();
+        $this->runJob();
+
+        $first = $page()->assertJsonCount(1, 'items');
+        $this->assertSame([$own->public_id, null], [$first->json('items.0.payer.id'), $first->json('nextCursor')], 'The caller\'s own charge alone, on one page with no cursor past it.');
+        $this->assertSame($few, $this->statementsOf($page), 'Two more payers hidden from the caller cost the page nothing more: whom it shows is asked once for every payer.');
+    }
+
     public function test_the_two_reports_count_what_was_expected_and_charged_by_day_and_what_the_source_taxes(): void
     {
         $today = $this->billingToday();
@@ -301,6 +321,22 @@ final class ShadowBillingTest extends BillingTestCase
         $this->assertIsArray($items);
 
         return array_values($items);
+    }
+
+    /**
+     * How many statements a call runs.
+     *
+     * @param  \Closure(): mixed  $call  The call.
+     */
+    private function statementsOf(\Closure $call): int
+    {
+        $count = 0;
+        DB::listen(static function () use (&$count): void {
+            $count++;
+        });
+        $call();
+
+        return $count;
     }
 
     /**

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\LegacySubscriptions;
 
 use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\RecordReach;
+use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
 use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionAnswer;
@@ -12,15 +14,16 @@ use App\Http\Resources\LegacySubscriptions\LegacySubscriptionReport as ReportAns
 use App\Http\Resources\Memberships\Money as MoneyAnswer;
 use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Models\LegacySubscriptions\LegacySubscriptionReport;
+use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\Api\StandardRefusals;
 use App\Support\LegacySubscriptions\LegacySubscriptionFilter;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -28,28 +31,31 @@ use Illuminate\Database\Eloquent\Model;
  * by the name of the person it pays for, kept to a filter; and one subscription's history of reports,
  * newest first.
  *
- * A row of the list names its person whole with their money, so it is given only to a caller who may see
- * both, and the rows of anyone else are left out before the list is paged. Whether a payment is late is
- * worked out for each row, so a list kept to it reads the subscriptions in batches, in order, keeping
- * those that are, until it has a page or has read {@see SCAN_LIMIT}; it then gives the page it has with a
- * cursor that goes on after the last one read.
+ * Every filter and the cut to the caller are applied before the page is cut (docs/design.md API-5). A row
+ * names its person whole with their money, so it is given only to a caller who may see both: for a caller
+ * who does not see them of everyone, the permission function is asked of the person of every subscription
+ * the filters keep, {@see BATCH} people at a time, and the people shown are a condition of the query.
+ * Whether a payment is late is decided by one rule ({@see LegacySubscriptionAnswers::paymentLate()}), so a
+ * list kept to it asks it of every active subscription the other filters keep, a few statements each, and
+ * the late ones are a condition of the query. The table stops growing once the move is done.
  */
 final readonly class LegacySubscriptionListing
 {
-    /** The most subscriptions one page reads. */
-    public const int SCAN_LIMIT = 1000;
-
-    /** The fewest subscriptions read at once. */
-    private const int SMALLEST_BATCH = 100;
+    /** How many people, or subscriptions, a fact is asked of at once. */
+    private const int BATCH = 500;
 
     /**
      * @param  LegacySubscriptionAnswers  $answers  Each row as the API gives it.
-     * @param  PermissionAnswer  $permissions  Whose name and money the caller may see.
-     * @param  CursorPager  $pager  Seals and opens the cursor.
+     * @param  PermissionAnswer  $permissions  Whose name and money the caller may see of one person.
+     * @param  VisibleClassesOfMany  $visible  Whose name and money the caller may see of many people at once.
+     * @param  RecordReach  $reach  Whether the caller sees them of everyone.
+     * @param  CursorPager  $pager  Pages the list.
      */
     public function __construct(
         private LegacySubscriptionAnswers $answers,
         private PermissionAnswer $permissions,
+        private VisibleClassesOfMany $visible,
+        private RecordReach $reach,
         private CursorPager $pager,
     ) {}
 
@@ -63,48 +69,30 @@ final readonly class LegacySubscriptionListing
      */
     public function page(LegacySubscriptionFilter $filter, PageRequest $page, Caller $caller): Page|Refusal
     {
-        $cursor = null;
-        if ($page->cursor !== null) {
-            $cursor = $this->pager->open($page->cursor);
-            if ($cursor === null) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
-            }
-        }
         $query = $this->query($filter);
-        $kept = [];
-        $shown = [];
-        $read = 0;
-        while (true) {
-            $chunk = min(self::SCAN_LIMIT - $read, max($page->limit, self::SMALLEST_BATCH));
-            try {
-                $paginator = (clone $query)->cursorPaginate($chunk, ['legacy_subscriptions.*', 'people.display_name'], 'cursor', $cursor);
-            } catch (\UnexpectedValueException) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
-            }
-            /** @var list<LegacySubscription> $rows */
-            $rows = array_values($paginator->items());
-            $read += count($rows);
-            foreach ($rows as $index => $subscription) {
-                $answer = $this->answers->of($subscription);
-                if (! ($shown[$subscription->person_id] ??= $this->shows($caller, $answer)) || ($filter->paymentLate !== null && $answer->paymentLate !== $filter->paymentLate)) {
-                    continue;
-                }
-                $kept[] = $answer;
-                if (count($kept) === $page->limit) {
-                    $last = $index === count($rows) - 1 && ! $paginator->hasMorePages();
-
-                    return new Page($kept, $last ? null : $this->pager->seal($this->pager->cursorAfter($paginator, $subscription)));
-                }
-            }
-            $next = $paginator->hasMorePages() && $rows !== [] ? $this->pager->cursorAfter($paginator, $rows[count($rows) - 1]) : null;
-            if ($next === null) {
-                return new Page($kept, null);
-            }
-            if ($read >= self::SCAN_LIMIT) {
-                return new Page($kept, $this->pager->seal($next));
-            }
-            $cursor = $next;
+        if (! $this->seesEveryone($caller)) {
+            $query->whereRaw('legacy_subscriptions.person_id = any(?::bigint[])', [self::keys($this->peopleShown($query, $caller))]);
         }
+        if ($filter->paymentLate !== null) {
+            $late = self::keys($this->lateAmong($query));
+            $filter->paymentLate
+                ? $query->whereRaw('legacy_subscriptions.id = any(?::bigint[])', [$late])
+                : $query->whereRaw('NOT (legacy_subscriptions.id = any(?::bigint[]))', [$late]);
+        }
+        /** @var Builder<Model> $paged The pager takes any model's query. */
+        $paged = $query;
+        $read = $this->pager->page($paged, $page);
+        if ($read instanceof Refusal) {
+            return $read;
+        }
+
+        return new Page(array_map(function (mixed $subscription): LegacySubscriptionAnswer {
+            if (! $subscription instanceof LegacySubscription) {
+                throw new \LogicException('A page of subscriptions holds subscriptions.');
+            }
+
+            return $this->answers->of($subscription);
+        }, $read->items), $read->nextCursor);
     }
 
     /**
@@ -165,7 +153,80 @@ final readonly class LegacySubscriptionListing
             $query->where('legacy_subscriptions.linked_by', $filter->linkedBy->value);
         }
 
-        return $query->orderBy('people.display_name')->orderBy('legacy_subscriptions.id');
+        return $query->select(['legacy_subscriptions.*', 'people.display_name'])->orderBy('people.display_name')->orderBy('legacy_subscriptions.id');
+    }
+
+    /**
+     * Whether the caller sees the name and the money of everyone, so no row is cut.
+     *
+     * @param  Caller  $caller  Who asks.
+     */
+    private function seesEveryone(Caller $caller): bool
+    {
+        return $this->reach->holdsForEveryRecordUnstamped($caller, VisibilityClass::Name->seenWith()) === true
+            && $this->reach->holdsForEveryRecordUnstamped($caller, VisibilityClass::Money->seenWith()) === true;
+    }
+
+    /**
+     * The row keys of the people of a query's subscriptions whose name and money the caller may see, the
+     * permission function asked of {@see BATCH} of them at a time.
+     *
+     * @param  Builder<LegacySubscription>  $query  The list's query; it is not changed.
+     * @param  Caller  $caller  Who asks.
+     * @return list<int>
+     */
+    private function peopleShown(Builder $query, Caller $caller): array
+    {
+        $shown = [];
+        $people = Person::query()->whereIn('id', (clone $query)->reorder()->select('legacy_subscriptions.person_id')->toBase());
+        $people->chunkById(self::BATCH, function (Collection $batch) use ($caller, &$shown): void {
+            /** @var list<Person> $those */
+            $those = array_values($batch->all());
+            $seen = $this->visible->visibleClassesOfMany($caller, $those);
+            foreach ($those as $person) {
+                if (self::seesBoth($seen[$person->public_id] ?? [])) {
+                    $shown[] = $person->id;
+                }
+            }
+        });
+
+        return $shown;
+    }
+
+    /**
+     * The row keys of a query's subscriptions whose payment is late now, asked of every active one,
+     * {@see BATCH} read at a time.
+     *
+     * @param  Builder<LegacySubscription>  $query  The list's query; it is not changed.
+     * @return list<int>
+     */
+    private function lateAmong(Builder $query): array
+    {
+        $late = [];
+        $after = 0;
+        do {
+            /** @var list<LegacySubscription> $batch */
+            $batch = array_values((clone $query)->reorder()->whereNull('legacy_subscriptions.ended_at')->where('legacy_subscriptions.id', '>', $after)
+                ->orderBy('legacy_subscriptions.id')->limit(self::BATCH)->get()->all());
+            foreach ($batch as $subscription) {
+                if ($this->answers->paymentLate($subscription)) {
+                    $late[] = $subscription->id;
+                }
+            }
+            $after = $batch === [] ? $after : $batch[count($batch) - 1]->id;
+        } while (count($batch) === self::BATCH);
+
+        return $late;
+    }
+
+    /**
+     * Some row keys as one bound value of an array of keys.
+     *
+     * @param  list<int>  $keys  The keys.
+     */
+    private static function keys(array $keys): string
+    {
+        return '{'.implode(',', $keys).'}';
     }
 
     /**
@@ -177,8 +238,16 @@ final readonly class LegacySubscriptionListing
      */
     public function shows(Caller $caller, LegacySubscriptionAnswer $answer): bool
     {
-        $classes = $this->permissions->visibleClasses($caller, $answer->person->id);
+        return self::seesBoth($this->permissions->visibleClasses($caller, $answer->person->id));
+    }
 
+    /**
+     * Whether the classes a caller sees of a person hold both the name and the money.
+     *
+     * @param  list<VisibilityClass>  $classes  The classes seen.
+     */
+    private static function seesBoth(array $classes): bool
+    {
         return in_array(VisibilityClass::Name, $classes, true) && in_array(VisibilityClass::Money, $classes, true);
     }
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\ShadowBilling;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Memberships\Money as MoneyAnswer;
 use App\Http\Resources\Roles\PersonSummary;
@@ -26,19 +26,21 @@ use Illuminate\Pagination\Cursor;
 /**
  * The list of shadow billing's comparison (docs/design.md MIG-15, MIG-40, R129): each row as
  * {@see ShadowComparison} works it out, the newest day first, kept to a filter. A row tells what its payer
- * was charged, so a caller is given a row only where they may see the payer's name and money; the rows
- * of anyone else are left out before the list is paged, so its pages and its cursors count nobody else.
+ * was charged, so a caller is given a row only where they may see the payer's name and money. The list is
+ * worked out whole, so it is kept whole (docs/design.md API-5): every filter, then the cut to the payers
+ * the caller may see, asked once for every payer the filters keep, then the cursor, then the slice. Its
+ * pages and its cursors count nobody else.
  */
 final readonly class ShadowChargeList
 {
     /**
      * @param  ShadowComparison  $comparison  The comparison.
-     * @param  PermissionAnswer  $permissions  Whose name and money the caller may see.
+     * @param  VisibleClassesOfMany  $visible  Whose name and money the caller may see, asked for every payer at once.
      * @param  CursorPager  $pager  Seals and opens the cursor.
      */
     public function __construct(
         private ShadowComparison $comparison,
-        private PermissionAnswer $permissions,
+        private VisibleClassesOfMany $visible,
         private CursorPager $pager,
     ) {}
 
@@ -59,48 +61,26 @@ final readonly class ShadowChargeList
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
             }
         }
-        $compared = array_values(array_filter($this->comparison->compare(), static fn (ComparedCharge $charge): bool => $filter->keeps($charge)
-            && ($after === null || $charge->order() < $after)));
+        $compared = array_values(array_filter($this->comparison->compare(), static fn (ComparedCharge $charge): bool => $filter->keeps($charge)));
         $people = [];
         foreach (Person::query()->whereKey(array_values(array_unique(array_map(static fn (ComparedCharge $charge): int => $charge->payerKey, $compared))))->get() as $person) {
-            $people[$person->id] = $person;
-        }
-        $shown = [];
-        $kept = [];
-        foreach ($compared as $charge) {
-            $payer = $people[$charge->payerKey] ?? null;
-            if ($payer === null || ($filter->payerPersonId !== null && $payer->public_id !== $filter->payerPersonId)) {
-                continue;
-            }
-            if (! ($shown[$payer->id] ??= $this->shows($caller, $payer))) {
-                continue;
-            }
-            $kept[] = [$charge, $payer];
-            if (count($kept) > $page->limit) {
-                break;
+            if ($filter->payerPersonId === null || $person->public_id === $filter->payerPersonId) {
+                $people[$person->id] = $person;
             }
         }
+        $seen = $people === [] ? [] : $this->visible->visibleClassesOfMany($caller, array_values($people));
+        $shown = array_filter($people, static fn (Person $payer): bool => in_array(VisibilityClass::Name, $seen[$payer->public_id], true)
+            && in_array(VisibilityClass::Money, $seen[$payer->public_id], true));
+        $kept = array_values(array_filter($compared, static fn (ComparedCharge $charge): bool => isset($shown[$charge->payerKey])
+            && ($after === null || $charge->order() < $after)));
         $more = count($kept) > $page->limit;
         $kept = array_slice($kept, 0, $page->limit);
-        $last = $kept === [] ? null : $kept[count($kept) - 1][0]->order();
+        $last = $kept === [] ? null : $kept[count($kept) - 1]->order();
 
         return new Page(
-            array_map(static fn (array $one): ShadowCharge => self::answerOf($one[0], $one[1]), $kept),
+            array_map(static fn (ComparedCharge $charge): ShadowCharge => self::answerOf($charge, $shown[$charge->payerKey]), $kept),
             $more && $last !== null ? $this->pager->seal(new Cursor(['onDay' => $last[0], 'expected' => $last[1], 'key' => $last[2]])) : null,
         );
-    }
-
-    /**
-     * Whether the caller may see a payer's name and money.
-     *
-     * @param  Caller  $caller  Who asks.
-     * @param  Person  $payer  The payer.
-     */
-    private function shows(Caller $caller, Person $payer): bool
-    {
-        $classes = $this->permissions->visibleClasses($caller, $payer->publicId());
-
-        return in_array(VisibilityClass::Name, $classes, true) && in_array(VisibilityClass::Money, $classes, true);
     }
 
     /**

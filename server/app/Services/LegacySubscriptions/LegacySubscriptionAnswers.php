@@ -67,7 +67,7 @@ final readonly class LegacySubscriptionAnswers
         $facts = $this->subscriptions->factsOf($subscription);
         $active = $subscription->status() === LegacySubscriptionStatus::Active;
         $expected = $active ? $this->notPaid->expectedOn($subscription) : null;
-        $late = $expected !== null && $this->days->today() > MembershipFacts::addDays($expected, $this->settings->integer(LegacySubscriptionSettings::LATE_DAYS));
+        $late = $this->lateAfter($expected);
         $method = $this->ends->chargeableMethodOf($this->dueItems->payerOf($membership));
         $savedAt = $method?->saved_at;
         $canceledOn = $subscription->ended_at === null ? null : ($subscription->ended_on ?? $this->days->dayOf($subscription->ended_at));
@@ -96,6 +96,27 @@ final readonly class LegacySubscriptionAnswers
             $plugin?->manifest->cancelInstructions,
             $subscription->end_note,
         );
+    }
+
+    /**
+     * Whether a subscription's payment is late now: the one rule, which its answer and a list kept to it
+     * ask. Only an active subscription's payment can be late.
+     *
+     * @param  LegacySubscription  $subscription  The subscription.
+     */
+    public function paymentLate(LegacySubscription $subscription): bool
+    {
+        return $subscription->status() === LegacySubscriptionStatus::Active && $this->lateAfter($this->notPaid->expectedOn($subscription));
+    }
+
+    /**
+     * Whether a payment expected on a day is late today, past the setting's days.
+     *
+     * @param  ?string  $expected  The day it was expected, `Y-m-d`; null where none is expected.
+     */
+    private function lateAfter(?string $expected): bool
+    {
+        return $expected !== null && $this->days->today() > MembershipFacts::addDays($expected, $this->settings->integer(LegacySubscriptionSettings::LATE_DAYS));
     }
 
     /**

@@ -39,29 +39,31 @@ final readonly class RecoveryCaseMessages
     public function __construct(private CursorPager $pager) {}
 
     /**
-     * One page of the messages about a case, the newest first, each with whom it went to.
+     * One page of the messages about a case, the newest first, each with whom it went to. A message that
+     * went to no person, a channel's alone, is left out by the query, before the page is cut.
      *
      * @param  RecoveryCase  $case  The case.
      * @param  PageRequest  $page  The page asked for.
      * @return Page<MessageRecord>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     *
+     * @throws \LogicException When a message's person is not on file, which its foreign key never allows.
      */
     public function page(RecoveryCase $case, PageRequest $page): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = Message::query()->whereIn('notification_key', self::NOTICES)->whereRaw(self::CASE_ID.' = ?', [$case->public_id])->orderByDesc('id');
+        $query = Message::query()->whereIn('notification_key', self::NOTICES)->whereRaw(self::CASE_ID.' = ?', [$case->public_id])->whereNotNull('person_id')->orderByDesc('id');
         /** @var Page<Message>|Refusal $messages */
         $messages = $this->pager->page($query, $page);
         if ($messages instanceof Refusal) {
             return $messages;
         }
-        $keys = array_values(array_unique(array_filter(array_map(static fn (Message $message): ?int => $message->person_id, $messages->items), static fn (?int $key): bool => $key !== null)));
+        $personKey = static fn (Message $message): int => $message->person_id ?? throw new \LogicException('The query keeps messages to a person.');
+        $keys = array_values(array_unique(array_map($personKey, $messages->items)));
         $people = $keys === [] ? [] : Person::query()->whereIn('id', $keys)->pluck('public_id', 'id')->all();
         $records = [];
         foreach ($messages->items as $message) {
-            $person = PublicId::fromText((string) ($message->person_id === null ? '' : ($people[$message->person_id] ?? '')));
-            if ($person instanceof PublicId) {
-                $records[] = MessageRecord::of($message, $person);
-            }
+            $person = PublicId::fromText((string) ($people[$personKey($message)] ?? ''));
+            $records[] = MessageRecord::of($message, $person instanceof PublicId ? $person : throw new \LogicException('A message\'s person is always on file.'));
         }
 
         return new Page($records, $messages->nextCursor);
