@@ -833,7 +833,39 @@ final class StandardsCheckerTest extends TestCase
         $this->assertSame(['cursorPaginate', 'cursorPaginate'], $this->rules('server/app/Services/Events/Sample.php', $code));
         $this->assertSame(['cursorPaginate', 'cursorPaginate'], $this->rules('server/tests/Feature/Sample.php', $code));
         $this->assertSame([], $this->rules('server/app/Support/Api/CursorPager.php', $code));
-        $this->assertSame([], $this->rules('server/app/Support/JobQueue/SectionPager.php', $code));
+        $this->assertSame([], $this->rules('server/app/Support/Api/SectionPager.php', $code));
+    }
+
+    public function test_a_cursor_built_opened_or_read_outside_the_shared_pagers_is_found(): void
+    {
+        $code = <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace App\Services\Events;
+            use App\Support\Api\CursorPager;
+            use Illuminate\Pagination\Cursor;
+            final readonly class Sample
+            {
+                /**
+                 * @param  CursorPager  $pager  The pager.
+                 */
+                public function __construct(private CursorPager $pager) {}
+
+                /**
+                 * A cursor of its own.
+                 *
+                 * @param  string  $sent  The cursor sent.
+                 */
+                public function page(string $sent): string
+                {
+                    return $this->pager->seal(new Cursor(['name' => $this->pager->open($sent)?->parameter('name')]));
+                }
+            }
+            PHP;
+
+        $this->assertSame(['cursor', 'cursor', 'cursor', 'cursor'], $this->rules('server/app/Services/Events/Sample.php', $code));
+        $this->assertSame([], $this->rules('server/app/Support/Api/SamplePager.php', $code));
+        $this->assertSame([], $this->rules('server/tests/Feature/Sample.php', $code));
     }
 
     public function test_a_test_that_travels_back_from_a_clock_its_base_stopped_after_its_own_set_up_is_found(): void

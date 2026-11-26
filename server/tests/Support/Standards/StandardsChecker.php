@@ -109,6 +109,10 @@ use PhpParser\ParserFactory;
  * - `cursorPaginate`: no PHP file but the two pagers, `CursorPager` and `SectionPager` ({@see PAGERS}), calls
  *   `cursorPaginate()` (docs/design.md API-5): every filter a list offers and every cut of a list to its caller
  *   is in the query the pager is given, so nothing reads a page of rows and keeps some of them.
+ * - `cursor`: no PHP file under the server's `app/` or `plugins/` but those of the shared pagers in
+ *   `app/Support/Api` ({@see SHARED_PAGERS}) names `Illuminate\Pagination\Cursor` or, where it names
+ *   `CursorPager`, calls a method named `seal()` or `open()` on anything but itself (docs/design.md API-5):
+ *   every list pages by a shared pager, which alone builds, opens and reads a cursor. The tests are exempt.
  * - `verbName`: every case of the catalogue of verbs, `App\Enums\Catalogue\Verb`, keeps the rule of a verb's
  *   name ({@see VerbNames}): lowerCamelCase, none of the prepositions as a word of its own but in the three it
  *   names, and no standard method's word first.
@@ -170,7 +174,10 @@ final class StandardsChecker
     private const string VERBS_HOME = 'server/app/Enums/Catalogue/Verb.php';
 
     /** The files, from the repository's root, of the two pagers, which alone call `cursorPaginate()`. */
-    private const array PAGERS = ['server/app/Support/Api/CursorPager.php', 'server/app/Support/JobQueue/SectionPager.php'];
+    private const array PAGERS = ['server/app/Support/Api/CursorPager.php', 'server/app/Support/Api/SectionPager.php'];
+
+    /** The folder of the shared pagers, the one place a cursor is built, opened or read. */
+    private const string SHARED_PAGERS = 'server/app/Support/Api/';
 
     /** The two Laravel apps, whose folders are classified alike. */
     private const array APPS = ['server/', 'referenceFrontend/'];
@@ -286,6 +293,9 @@ final class StandardsChecker
             }
             if (! in_array($relative, self::PAGERS, true)) {
                 array_push($findings, ...self::cursorPaginations($statements, $relative));
+            }
+            if ((str_starts_with($relative, 'server/app/') || str_starts_with($relative, 'server/plugins/')) && ! str_starts_with($relative, self::SHARED_PAGERS)) {
+                array_push($findings, ...self::cursors($statements, $relative));
             }
             if (str_starts_with($relative, 'server/tests/')) {
                 $clocks = [...$clocks, ...self::clockFacts($statements, $relative)];
@@ -680,6 +690,42 @@ final class StandardsChecker
             && $node->name instanceof Node\Identifier && strtolower($node->name->toString()) === 'cursorpaginate');
         foreach ($calls as $call) {
             $findings[] = new Finding($relative, 'line '.$call->getStartLine(), 'cursorPaginate', 'calls cursorPaginate(); a list is paged by CursorPager or SectionPager, with every filter and every cut to its caller in the query it is given');
+        }
+
+        return $findings;
+    }
+
+    /**
+     * Each place a file outside the shared pagers builds, opens or reads a cursor: a name of the
+     * framework's cursor, and, in a file that names the cursor pager, a call of a method named `seal` or
+     * `open` on anything but itself: the rule `cursor`.
+     *
+     * @param  array<Node\Stmt>  $statements  The parsed file, its names resolved.
+     * @param  string  $relative  Its path from the repository's root.
+     * @return list<Finding>
+     */
+    private static function cursors(array $statements, string $relative): array
+    {
+        $findings = [];
+        $finder = new NodeFinder;
+        $names = $finder->find($statements, static fn (Node $node): bool => $node instanceof Node\Name);
+        $namesPager = false;
+        foreach ($names as $name) {
+            /** @var Node\Name $name */
+            $resolved = $name->getAttribute('resolvedName');
+            $full = ($resolved instanceof Node\Name ? $resolved : $name)->toString();
+            if ($full === 'Illuminate\\Pagination\\Cursor') {
+                $findings[] = new Finding($relative, 'line '.$name->getStartLine(), 'cursor', 'names Illuminate\\Pagination\\Cursor; a list pages by a shared pager of App\\Support\\Api, which alone builds, opens and reads a cursor');
+            }
+            $namesPager = $namesPager || $full === 'App\\Support\\Api\\CursorPager';
+        }
+        if ($namesPager) {
+            $calls = $finder->find($statements, static fn (Node $node): bool => ($node instanceof Node\Expr\MethodCall || $node instanceof Node\Expr\NullsafeMethodCall)
+                && $node->name instanceof Node\Identifier && in_array(strtolower($node->name->toString()), ['seal', 'open'], true)
+                && ! ($node->var instanceof Node\Expr\Variable && $node->var->name === 'this'));
+            foreach ($calls as $call) {
+                $findings[] = new Finding($relative, 'line '.$call->getStartLine(), 'cursor', 'calls the cursor pager\'s seal() or open(); a list pages by a shared pager of App\\Support\\Api, which alone builds, opens and reads a cursor');
+            }
         }
 
         return $findings;

@@ -10,7 +10,6 @@ use App\Services\Audit\WorkingStore;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\Api\StandardRefusals;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use App\Support\System\LogFilter;
@@ -86,10 +85,6 @@ final readonly class StoredLog
      */
     public function page(LogFilter $filter, PageRequest $page): Page|Refusal
     {
-        // A cursor another list sealed opens here too; one that names no line is refused, never thrown.
-        if ($page->cursor !== null && ! is_int($this->pager->open($page->cursor)?->toArray()['id'] ?? null)) {
-            return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
-        }
         $query = $this->store->table(WorkingTable::LogEntries)->select(['id', 'public_id', 'at', 'level', 'message', 'request_id', 'person_id', 'context']);
         if ($filter->id !== null) {
             $query->where('public_id', $filter->id);

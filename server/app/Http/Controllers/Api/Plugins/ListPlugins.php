@@ -12,11 +12,9 @@ use App\Services\Integrations\PluginRegistry;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
-use App\Support\Api\StandardRefusals;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\MissingPlugin;
 use App\Support\Refusal;
-use Illuminate\Pagination\Cursor;
 
 /**
  * List the installed plugins (docs/design.md INT-2, ADM-4, INT-15, R575, SEC-6): every plugin whose folder is in
@@ -25,15 +23,14 @@ use Illuminate\Pagination\Cursor;
  * it is disabled; a list of one capability holds none of these, each with the sections of its page the caller
  * may be shown but its lines, in name order, one capability's or one state's when asked. A plugin's
  * state is a part of its settings, so a list asked for one state holds only plugins whose settings the
- * caller may see. The list is the folders, so it is paged by the name it stopped at, sealed as every
- * cursor is.
+ * caller may see. The list is the folders, so it is held whole and paged by the shared pager.
  */
 final readonly class ListPlugins
 {
     /**
      * @param  PluginRegistry  $registry  The installed plugins.
      * @param  PluginAnswers  $answers  Makes each answer.
-     * @param  CursorPager  $pager  Seals and opens the cursor.
+     * @param  CursorPager  $pager  Pages the list.
      */
     public function __construct(
         private PluginRegistry $registry,
@@ -50,13 +47,6 @@ final readonly class ListPlugins
     public function __invoke(ListPluginsRequest $request): PluginList|Refusal
     {
         $page = $request->page();
-        $after = null;
-        if ($page->cursor !== null) {
-            $after = $this->pager->open($page->cursor)?->parameter('name');
-            if (! is_string($after)) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave.']);
-            }
-        }
         $capability = $request->capability()?->capability();
         $state = $request->state();
         $plugins = array_values(array_filter(
@@ -73,16 +63,12 @@ final readonly class ListPlugins
             usort($plugins, static fn (InstalledPlugin|MissingPlugin $one, InstalledPlugin|MissingPlugin $other): int => strcmp(self::nameOf($one), self::nameOf($other)));
         }
         $whole = $this->answers->many($plugins, Caller::of($request), $state !== null);
-        $matching = array_values(array_filter($whole, static fn (Plugin $plugin): bool => $after === null || strcmp($plugin->name, $after) > 0));
-        $items = array_slice($matching, 0, $page->limit);
-        $last = end($items);
-        $nextCursor = count($matching) > $page->limit && $last instanceof Plugin
-            ? $this->pager->seal(new Cursor(['name' => $last->name]))
-            : null;
+        $sliced = $this->pager->slice($whole, $page, static fn (Plugin $plugin): string => $plugin->name, boundTo: 'plugins');
+        if ($sliced instanceof Refusal) {
+            return $sliced;
+        }
 
-        $counted = Page::counted($items, $nextCursor, $page, count($whole));
-
-        return new PluginList($items, $nextCursor, $counted->totalSize, $counted->totalSizeIsMore);
+        return new PluginList($sliced->items, $sliced->nextCursor, $sliced->totalSize, $sliced->totalSizeIsMore);
     }
 
     /**

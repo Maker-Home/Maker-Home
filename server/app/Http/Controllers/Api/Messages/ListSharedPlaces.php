@@ -9,10 +9,8 @@ use App\Http\Resources\Messages\MessagePlace;
 use App\Services\Notifications\PostPlaces;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
-use App\Support\Api\StandardRefusals;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
-use Illuminate\Pagination\Cursor;
 
 /**
  * List the shared places a post may go to at one message transport (docs/design.md MSG-12, SLK-1): for a
@@ -20,13 +18,13 @@ use Illuminate\Pagination\Cursor;
  * every plugin ({@see PostPlaces}), and names each place as its outside system does, in the order of its settings. A
  * transport that is off, does not fit or is not a message transport is not found; one that posts to no
  * shared place lists none. A place with a `persistentMost` can be ticked as a persistent place, where an
- * announcement stays shown until its end. Paged by the place it stopped at, sealed as every cursor is.
+ * announcement stays shown until its end. Held whole and paged by the shared pager.
  */
 final readonly class ListSharedPlaces
 {
     /**
      * @param  PostPlaces  $places  The places the transport lists now.
-     * @param  CursorPager  $pager  Seals and opens the cursor.
+     * @param  CursorPager  $pager  Pages the list.
      */
     public function __construct(
         private PostPlaces $places,
@@ -45,29 +43,11 @@ final readonly class ListSharedPlaces
     public function __invoke(PagedListRequest $request, InstalledPlugin $pluginId): Page|Refusal
     {
         $page = $request->page();
-        $after = null;
-        if ($page->cursor !== null) {
-            $after = $this->pager->open($page->cursor)?->parameter('place');
-            if (! is_string($after)) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave.']);
-            }
-        }
         $places = $this->places->of($pluginId->id);
         if ($places instanceof Refusal) {
             return $places;
         }
-        $answered = array_map(MessagePlace::of(...), $places);
-        $whole = count($answered);
-        if ($after !== null) {
-            $at = array_search($after, array_column($answered, 'place'), true);
-            $answered = is_int($at) ? array_slice($answered, $at + 1) : [];
-        }
-        $items = array_slice($answered, 0, $page->limit);
-        $last = end($items);
-        $nextCursor = count($answered) > $page->limit && $last instanceof MessagePlace
-            ? $this->pager->seal(new Cursor(['place' => $last->place]))
-            : null;
 
-        return Page::counted($items, $nextCursor, $page, $whole);
+        return $this->pager->slice(array_map(MessagePlace::of(...), $places), $page, static fn (MessagePlace $place): string => $place->place, boundTo: 'sharedPlaces');
     }
 }

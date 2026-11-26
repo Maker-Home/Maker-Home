@@ -11,7 +11,7 @@ use App\Http\Resources\Roles\BuiltInPermissionHolder;
 use App\Http\Resources\Roles\Permission;
 use App\Http\Resources\Roles\PermissionList;
 use App\Services\Contract\PermissionEntries;
-use App\Support\JobQueue\SectionPager;
+use App\Support\Api\SectionPager;
 use App\Support\Refusal;
 
 /**

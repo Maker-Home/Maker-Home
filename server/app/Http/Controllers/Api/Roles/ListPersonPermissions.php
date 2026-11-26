@@ -17,7 +17,7 @@ use App\Models\Permissions\Role;
 use App\Services\Permissions\CertificationSourceAnswers;
 use App\Services\Permissions\RoleHoldings;
 use App\Support\Api\Caller;
-use App\Support\JobQueue\SectionPager;
+use App\Support\Api\SectionPager;
 use App\Support\Permissions\CertificationGiven;
 use App\Support\Permissions\LimitedGiving;
 use App\Support\Permissions\PersonHoldings;

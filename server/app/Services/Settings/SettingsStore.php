@@ -23,7 +23,6 @@ use App\Support\Settings\SettingChecks;
 use App\Support\Settings\SettingValues;
 use App\Support\Settings\SettingView;
 use Illuminate\Database\ConnectionResolverInterface;
-use Illuminate\Pagination\Cursor;
 
 /**
  * The one place a setting is stored, and where an admin reads what is stored now (docs/design.md OPS-9,
@@ -49,7 +48,7 @@ final readonly class SettingsStore
      * @param  Keyring  $keyring  Encrypts and decrypts the secrets.
      * @param  NamedLock  $locks  Puts writers of one setting one after another.
      * @param  ConnectionResolverInterface  $connections  The database, whose transaction a write joins.
-     * @param  CursorPager  $pager  Seals and opens the list's cursor.
+     * @param  CursorPager  $pager  Pages the list.
      * @param  SettingsReader  $settings  The request's time limit, which is how long a writer waits.
      */
     public function __construct(
@@ -108,24 +107,15 @@ final readonly class SettingsStore
      */
     public function page(PageRequest $page): Page|Refusal
     {
-        $after = null;
-        if ($page->cursor !== null) {
-            // A cursor another list sealed opens here too; it names no setting, and is refused, never thrown.
-            $after = $this->pager->open($page->cursor)?->toArray()['name'] ?? null;
-            if (! is_string($after)) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
-            }
-        }
         $declarations = $this->declarations->all();
         ksort($declarations, SORT_STRING);
-        $names = array_values(array_filter(array_keys($declarations), static fn (string $name): bool => $after === null || strcmp($name, $after) > 0));
-        $chosen = array_slice($names, 0, $page->limit);
-        $rows = Setting::query()->whereIn('name', $chosen)->get()->keyBy('name');
-        $views = array_map(fn (string $name): SettingView => $this->viewOf($declarations[$name], $rows->get($name)), $chosen);
-        $last = end($chosen);
-        $next = count($names) > $page->limit && $last !== false ? $this->pager->seal(new Cursor(['name' => $last])) : null;
+        $sliced = $this->pager->slice(array_map(strval(...), array_keys($declarations)), $page, static fn (string $name): string => $name, boundTo: 'settings');
+        if ($sliced instanceof Refusal) {
+            return $sliced;
+        }
+        $rows = Setting::query()->whereIn('name', $sliced->items)->get()->keyBy('name');
 
-        return Page::counted($views, $next, $page, count($declarations));
+        return $sliced->withItems(array_map(fn (string $name): SettingView => $this->viewOf($declarations[$name], $rows->get($name)), $sliced->items));
     }
 
     /**

@@ -9,11 +9,11 @@ use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\SearchGroup;
 use App\Support\Api\Caller;
-use App\Support\Api\StandardRefusals;
+use App\Support\Api\CursorPager;
+use App\Support\Api\PageRequest;
 use App\Support\Api\TokenChoice;
 use App\Support\Refusal;
 use App\Support\Search\SearchAsk;
-use App\Support\Search\SearchCursors;
 use App\Support\Search\SearchFound;
 use App\Support\Search\SearchGroupPage;
 use App\Support\Search\SearchResult;
@@ -62,13 +62,13 @@ final readonly class SearchAnswers
     /**
      * @param  SearchSources  $sources  What can be searched.
      * @param  SearchEngine  $engine  The search engine.
-     * @param  SearchCursors  $cursors  Seals and opens the cursors of lines.
+     * @param  CursorPager  $pager  Pages a group's lines, held whole.
      * @param  LoggerInterface  $log  Where an ask that failed alone is noted.
      */
     public function __construct(
         private SearchSources $sources,
         private SearchEngine $engine,
-        private SearchCursors $cursors,
+        private CursorPager $pager,
         private LoggerInterface $log,
     ) {}
 
@@ -123,7 +123,8 @@ final readonly class SearchAnswers
 
     /**
      * One page of one group's lines, best first. The group is read whole to its deepest place and every
-     * document found is checked; the cursor then says where the page starts, and the page is cut.
+     * document found is checked; the lines are then paged by the shared pager, the cursor bound to the
+     * group and the words.
      *
      * @param  Caller  $caller  Who searches.
      * @param  SearchGroup  $group  The group.
@@ -138,14 +139,6 @@ final readonly class SearchAnswers
      */
     public function lines(Caller $caller, SearchGroup $group, string $words, ?string $cursor, int $limit, bool $counted = false): SearchResultPage|Refusal
     {
-        $offset = 0;
-        if ($cursor !== null) {
-            $opened = $this->cursors->open($cursor, $group, $words);
-            if ($opened === null || $opened >= self::DEEPEST) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this search gave out for these words.']);
-            }
-            $offset = $opened;
-        }
         $engine = $this->engine();
         if ($engine instanceof Refusal) {
             return $engine;
@@ -160,11 +153,18 @@ final readonly class SearchAnswers
             return $read;
         }
         [$whole, $beyond] = $read;
-        $rest = array_values(array_filter($whole, static fn (array $one): bool => $one[1] >= $offset));
-        $lines = array_slice($rest, 0, $limit);
-        $next = count($rest) > $limit ? $this->cursors->seal($group, $words, $lines[$limit - 1][1] + 1) : null;
+        $sliced = $this->pager->slice(
+            array_map(static fn (array $one): SearchResult => $one[0], $whole),
+            new PageRequest($cursor, $limit, $counted),
+            static fn (SearchResult $line): string => $line->id,
+            $beyond,
+            self::boundTo($group, $words),
+        );
+        if ($sliced instanceof Refusal) {
+            return $sliced;
+        }
 
-        return new SearchResultPage(array_map(static fn (array $one): SearchResult => $one[0], $lines), $next, $counted ? count($whole) : null, $counted ? $beyond : null);
+        return new SearchResultPage($sliced->items, $sliced->nextCursor, $sliced->totalSize, $sliced->totalSizeIsMore);
     }
 
     /**
@@ -221,6 +221,18 @@ final readonly class SearchAnswers
         usort($checked, static fn (array $one, array $other): int => $one[1] <=> $other[1]);
 
         return [$checked, $beyond];
+    }
+
+    /**
+     * What a group's cursor is bound to: the group and a digest of the words, so a cursor goes on only in
+     * the group and with the words it was given for, and never holds the words themselves.
+     *
+     * @param  SearchGroup  $group  The group.
+     * @param  string  $words  The words searched.
+     */
+    private static function boundTo(SearchGroup $group, string $words): string
+    {
+        return 'search '.$group->value.' '.substr(hash('sha256', $words), 0, 32);
     }
 
     /**
@@ -286,9 +298,11 @@ final readonly class SearchAnswers
             return new SearchResultPage(array_map(static fn (array $one): SearchResult => $one[0], $lines), null, null, null);
         }
         $lines = array_slice($lines, 0, $limit);
-        $next = $lines[$limit - 1][1] + 1;
+        $last = $lines[$limit - 1];
+        // The group's own page goes on from here: the lines given are the first of the group read whole.
+        $next = $last[1] + 1 < self::DEEPEST ? $this->pager->sliceCursorAfter($last[0]->id, $limit - 1, self::boundTo($source->group(), $words)) : null;
 
-        return new SearchResultPage(array_map(static fn (array $one): SearchResult => $one[0], $lines), $next < self::DEEPEST ? $this->cursors->seal($source->group(), $words, $next) : null, null, null);
+        return new SearchResultPage(array_map(static fn (array $one): SearchResult => $one[0], $lines), $next, null, null);
     }
 
     /**

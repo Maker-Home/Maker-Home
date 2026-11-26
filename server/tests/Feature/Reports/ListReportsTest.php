@@ -172,7 +172,7 @@ final class ListReportsTest extends ReportsTestCase
             $definition = $definitions->find($key);
             $this->assertNotNull($definition);
             // The list of events' filter of the caller's own registrations is no report's: a run is for the organization.
-            $filters = array_values(array_diff(array_keys($list->rules()), ['cursor', 'limit', ...($key === 'managedEventList' ? ['mine'] : [])]));
+            $filters = array_values(array_diff(array_keys($list->rules()), ['cursor', 'limit', 'returnTotalSize', ...($key === 'managedEventList' ? ['mine'] : [])]));
             $this->assertSame($filters, array_map(static fn (ReportParameter $parameter): string => $parameter->name, $definition->parameters()), $key);
         }
     }

@@ -9,6 +9,7 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\People\Person;
 use App\Services\Audit\AuditReader;
+use App\Support\Api\PageRequest;
 use App\Support\Audit\AuditEntryView;
 use App\Support\Audit\AuditFilter;
 use App\Support\Audit\AuditPage;
@@ -81,7 +82,7 @@ final class AuditReaderCeilingTest extends TestCase
      */
     private function page(AuditReader $reader, Person $person): AuditPage
     {
-        $page = $reader->read(new AuditFilter(aboutPersonId: $person->public_id), new FixedAuditReadAllowance(false), null, AuditReader::MAXIMUM_LIMIT);
+        $page = $reader->read(new AuditFilter(aboutPersonId: $person->public_id), new FixedAuditReadAllowance(false), new PageRequest(null, AuditReader::MAXIMUM_LIMIT));
         $this->assertInstanceOf(AuditPage::class, $page);
 
         return $page;

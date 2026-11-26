@@ -10,6 +10,7 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Refusal;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Pagination\Cursor;
 use Tests\TestCase;
 
@@ -60,5 +61,36 @@ final class CursorPagerPagingTest extends TestCase
         $this->assertInstanceOf(Refusal::class, $page);
         $this->assertSame('malformed', $page->codeText());
         $this->assertSame(['cursor'], array_keys($page->fields));
+    }
+
+    public function test_a_union_of_branches_each_cut_pages_in_the_union_s_order_and_counts_by_the_query_beside_it(): void
+    {
+        $pager = $this->app->make(CursorPager::class);
+        $store = $this->app->make(WorkingStore::class);
+        $all = array_map(intval(...), $store->table(WorkingTable::Migrations)->orderByDesc('id')->pluck('id')->all());
+        $this->assertGreaterThan(4, count($all));
+        // Two branches, each through its own condition, newest first and cut at one more than the page.
+        $union = static function (int $limit) use ($store): Builder {
+            $even = $store->table(WorkingTable::Migrations)->select(['id'])->whereRaw('id % 2 = 0')->orderByDesc('id')->limit($limit + 1);
+
+            return $even->union($store->table(WorkingTable::Migrations)->select(['id'])->whereRaw('id % 2 = 1')->orderByDesc('id')->limit($limit + 1));
+        };
+
+        $seen = [];
+        $totals = [];
+        $cursor = null;
+        do {
+            $page = $pager->page($union(2)->orderByDesc('id'), new PageRequest($cursor, 2, true), $union(CursorPager::COUNT_LIMIT));
+            $this->assertInstanceOf(Page::class, $page);
+            foreach ($page->items as $row) {
+                $this->assertIsObject($row);
+                $seen[] = (int) ((array) $row)['id'];
+            }
+            $totals[] = $page->totalSize;
+            $cursor = $page->nextCursor;
+        } while ($cursor !== null);
+
+        $this->assertSame($all, $seen, 'Every row once, newest first, though each branch reads one page more than the page.');
+        $this->assertSame([count($all)], array_values(array_unique($totals)), 'The total is the count of the query given beside the union.');
     }
 }

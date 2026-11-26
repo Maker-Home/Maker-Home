@@ -9,6 +9,7 @@ use App\Enums\AuditEntryType;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Audit\AuditReader;
+use App\Support\Api\PageRequest;
 use App\Support\Audit\AuditFilter;
 use App\Support\Audit\AuditPage;
 use Database\Fixtures\MembershipFixture;
@@ -91,7 +92,7 @@ final class AuditReaderCostTest extends TestCase
      */
     private function page(Person $person, ?AuditEntryType $type, int $limit): AuditPage
     {
-        $page = $this->app->make(AuditReader::class)->read(new AuditFilter(type: $type, aboutPersonId: $person->public_id), new FixedAuditReadAllowance(false), null, $limit);
+        $page = $this->app->make(AuditReader::class)->read(new AuditFilter(type: $type, aboutPersonId: $person->public_id), new FixedAuditReadAllowance(false), new PageRequest(null, $limit));
         $this->assertInstanceOf(AuditPage::class, $page);
 
         return $page;

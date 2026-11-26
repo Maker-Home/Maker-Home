@@ -13,6 +13,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Services\Audit\AuditPath;
 use App\Services\Audit\AuditReader;
 use App\Support\Api\CursorPager;
+use App\Support\Api\PageRequest;
 use App\Support\Audit\AuditEntryView;
 use App\Support\Audit\AuditFieldChange;
 use App\Support\Audit\AuditFilter;
@@ -67,12 +68,12 @@ final class AuditReaderTest extends TestCase
         $all = new FixedAuditReadAllowance(true);
 
         $first = $this->page($filter, $all, null, 2);
-        $second = $this->page($filter, $all, $first->nextBefore, 2);
-        $third = $this->page($filter, $all, $second->nextBefore, 2);
+        $second = $this->page($filter, $all, $first->nextCursor, 2);
+        $third = $this->page($filter, $all, $second->nextCursor, 2);
 
         $names = array_map(fn (AuditEntryView $entry): mixed => $this->change($entry, 'name')->after, [...$first->entries, ...$second->entries, ...$third->entries]);
         $this->assertSame(['v4', 'v3', 'v2', 'v1', 'v0'], $names);
-        $this->assertNull($third->nextBefore);
+        $this->assertNull($third->nextCursor);
         $this->assertSame(AuditAction::Created, $third->entries[0]->action);
         $this->assertSame($thing->public_id, $third->entries[0]->recordId);
         $this->assertSame('P3rsonActing000000000a', $third->entries[0]->actor->personId);
@@ -239,14 +240,13 @@ final class AuditReaderTest extends TestCase
         DB::transaction(fn (): int => $this->app->make(AuditPath::class)->removeSensitiveValues('auditedThing', $thing->public_id));
     }
 
-    public function test_a_page_out_of_range_is_refused(): void
+    public function test_a_cursor_the_trail_did_not_give_is_refused(): void
     {
         $filter = new AuditFilter;
         $allowance = new FixedAuditReadAllowance(false);
 
-        $this->assertInstanceOf(Refusal::class, $this->reader->read($filter, $allowance, null, 0));
-        $this->assertInstanceOf(Refusal::class, $this->reader->read($filter, $allowance, null, 201));
-        $this->assertInstanceOf(Refusal::class, $this->reader->read($filter, $allowance, 0));
+        $this->assertInstanceOf(Refusal::class, $this->reader->read($filter, $allowance, new PageRequest('not a cursor', 2)));
+        $this->assertInstanceOf(Refusal::class, $this->reader->read($filter, $allowance, new PageRequest($this->app->make(CursorPager::class)->sliceCursorAfter('x', 0), 2)));
     }
 
     /**
@@ -282,12 +282,12 @@ final class AuditReaderTest extends TestCase
      *
      * @param  AuditFilter  $filter  Which entries.
      * @param  AuditReadAllowance  $allowance  What the caller may see.
-     * @param  ?int  $before  The position to read before.
+     * @param  ?string  $cursor  The cursor of the page before.
      * @param  int  $limit  The page size.
      */
-    private function page(AuditFilter $filter, AuditReadAllowance $allowance, ?int $before = null, int $limit = 50): AuditPage
+    private function page(AuditFilter $filter, AuditReadAllowance $allowance, ?string $cursor = null, int $limit = 50): AuditPage
     {
-        $page = $this->reader->read($filter, $allowance, $before, $limit);
+        $page = $this->reader->read($filter, $allowance, new PageRequest($cursor, $limit));
         $this->assertInstanceOf(AuditPage::class, $page);
 
         return $page;

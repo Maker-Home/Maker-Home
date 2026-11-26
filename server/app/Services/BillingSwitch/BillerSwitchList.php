@@ -38,7 +38,6 @@ use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\Api\StandardRefusals;
 use App\Support\BillingSwitch\BillerSwitchFilter;
 use App\Support\BillingSwitch\SwitchFacts;
 use App\Support\Memberships\Money;
@@ -46,7 +45,6 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Pagination\Cursor;
 
 /**
  * The list of the move off the import source (docs/design.md MIG-16, MIG-17, R129): a row for each
@@ -70,7 +68,7 @@ final readonly class BillerSwitchList
      * @param  PermissionAnswer  $permissions  Whose name and money the caller may see.
      * @param  LedgerReader  $ledger  Where each first charge stands.
      * @param  MembershipDays  $days  The day an invoice was raised on, and today.
-     * @param  CursorPager  $pager  Seals and opens the cursor.
+     * @param  CursorPager  $pager  Pages the list.
      * @param  ConnectionResolverInterface  $connections  Reads the renewal lines raised for the memberships. Its default connection is asked at each call.
      * @param  MembershipDueItems  $dueItems  Who pays for a membership.
      * @param  MembershipPlans  $plans  The plan each membership is on now.
@@ -100,13 +98,6 @@ final readonly class BillerSwitchList
      */
     public function page(BillerSwitchFilter $filter, PageRequest $page, Caller $caller): Page|Refusal
     {
-        $after = null;
-        if ($page->cursor !== null) {
-            $after = self::positionOf($this->pager->open($page->cursor));
-            if ($after === null) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
-            }
-        }
         $query = self::listed();
         if ($filter->billedBy !== null) {
             $query->where('billed_by', $filter->billedBy->value);
@@ -116,19 +107,8 @@ final readonly class BillerSwitchList
             && ($filter->sourceRenewal === null || $row->sourceRenewal === $filter->sourceRenewal)));
         $positioned = array_map(static fn (BillerSwitch $row): array => [self::sortKeyOf($row, $filter->sort), $row->membership->id->value, $row], $rows);
         usort($positioned, static fn (array $one, array $other): int => [$one[0], $one[1]] <=> [$other[0], $other[1]]);
-        $whole = count($positioned);
-        if ($after !== null) {
-            $positioned = array_values(array_filter($positioned, static fn (array $one): bool => [$one[0], $one[1]] > $after));
-        }
-        $kept = array_slice($positioned, 0, $page->limit);
-        $last = $kept === [] ? null : $kept[count($kept) - 1];
 
-        return Page::counted(
-            array_map(static fn (array $one): BillerSwitch => $one[2], $kept),
-            count($positioned) > $page->limit && $last !== null ? $this->pager->seal(new Cursor(['key' => $last[0], 'id' => $last[1]])) : null,
-            $page,
-            $whole,
-        );
+        return $this->pager->slice(array_map(static fn (array $one): BillerSwitch => $one[2], $positioned), $page, static fn (BillerSwitch $row): string => $row->membership->id->value, boundTo: 'billerSwitches');
     }
 
     /**
@@ -413,24 +393,6 @@ final readonly class BillerSwitchList
             null => mb_strtolower($row->membership->person->name),
             BillerSwitchSort::PaidThrough => $row->paidThrough ?? self::NO_DAY,
         };
-    }
-
-    /**
-     * Where a cursor stands in the list; null for one this list did not give.
-     *
-     * @param  ?Cursor  $cursor  The cursor, opened.
-     * @return ?array{0: string, 1: string}
-     */
-    private static function positionOf(?Cursor $cursor): ?array
-    {
-        $values = $cursor?->toArray() ?? [];
-        $key = $values['key'] ?? null;
-        $id = $values['id'] ?? null;
-        if (! is_string($key) || ! is_string($id)) {
-            return null;
-        }
-
-        return [$key, $id];
     }
 
     /**

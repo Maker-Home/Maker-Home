@@ -11,7 +11,7 @@ use App\Http\Resources\SignIn\PersonalTokenScopeList;
 use App\Models\People\Person;
 use App\Services\Contract\DeclaredTypes;
 use App\Services\SignIn\PersonalTokenScopes;
-use App\Support\JobQueue\SectionPager;
+use App\Support\Api\SectionPager;
 use App\Support\Refusal;
 
 /**

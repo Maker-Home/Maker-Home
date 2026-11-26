@@ -9,6 +9,7 @@ use App\Contracts\AuditReadAllowance;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Services\Audit\AuditPath;
 use App\Services\Audit\AuditReader;
+use App\Support\Api\PageRequest;
 use App\Support\Audit\AuditFieldChange;
 use App\Support\Audit\AuditFilter;
 use App\Support\Audit\AuditPage;
@@ -89,7 +90,7 @@ trait PersonFieldTrail
      */
     private function madeFields(string $recordType, string $recordId, AuditReadAllowance $allowance): array
     {
-        $page = $this->app->make(AuditReader::class)->read(AuditFilter::forRecord($recordType, $recordId), $allowance, limit: 200);
+        $page = $this->app->make(AuditReader::class)->read(AuditFilter::forRecord($recordType, $recordId), $allowance, new PageRequest(null, 200));
         $this->assertInstanceOf(AuditPage::class, $page);
         $entries = $page->entries;
         $made = end($entries);

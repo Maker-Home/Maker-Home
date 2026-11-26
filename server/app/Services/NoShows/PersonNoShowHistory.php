@@ -19,10 +19,8 @@ use App\Services\Events\EventDays;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\Api\StandardRefusals;
 use App\Support\NoShows\NoShow;
 use App\Support\Refusal;
-use Illuminate\Pagination\Cursor;
 
 /**
  * A person's history of no-shows, as the admin who decides their blocks reads it (docs/design.md EVT-21):
@@ -33,18 +31,12 @@ use Illuminate\Pagination\Cursor;
  */
 final readonly class PersonNoShowHistory
 {
-    /** The cursor's parameter for the day the page's last class ended. */
-    private const string DAY = 'day';
-
-    /** The cursor's parameter for the row key of the page's last registration. */
-    private const string KEY = 'key';
-
     /**
      * @param  NoShows  $noShows  The person's ladder.
      * @param  RegistrationBlockAnswers  $blocks  Each registration with its class, as a block gives it.
      * @param  RegistrationBlockTerms  $terms  The moment the blocks' statuses are read at.
      * @param  EventDays  $days  The organization's day a class ended.
-     * @param  CursorPager  $pager  Seals and opens the cursor.
+     * @param  CursorPager  $pager  Pages the list.
      * @param  NoShowAppealStandings  $appeals  Where each no-show stands for an appeal.
      */
     public function __construct(
@@ -65,30 +57,17 @@ final readonly class PersonNoShowHistory
      */
     public function page(Person $person, PageRequest $page): Page|Refusal
     {
-        $after = null;
-        if ($page->cursor !== null) {
-            $parameters = $this->pager->open($page->cursor)?->toArray() ?? [];
-            $day = $parameters[self::DAY] ?? null;
-            $key = $parameters[self::KEY] ?? null;
-            if (! is_string($day) || ! is_int($key)) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
-            }
-            $after = [$day, $key];
-        }
         $sorted = [];
         foreach ($this->noShows->of([$person])[$person->id] ?? [] as $noShow) {
             $sorted[] = ['at' => [$this->days->dayOf($noShow->classEndedAt), $noShow->registration->id], 'noShow' => $noShow];
         }
         usort($sorted, static fn (array $one, array $other): int => $other['at'] <=> $one['at']);
-        $whole = count($sorted);
-        if ($after !== null) {
-            $sorted = array_values(array_filter($sorted, static fn (array $row): bool => $row['at'] < $after));
+        $sliced = $this->pager->slice(array_map(static fn (array $row): NoShow => $row['noShow'], $sorted), $page, static fn (NoShow $noShow): string => (string) $noShow->registration->id, boundTo: 'personNoShows');
+        if ($sliced instanceof Refusal) {
+            return $sliced;
         }
-        $rows = array_slice($sorted, 0, $page->limit);
-        $last = $rows === [] ? null : $rows[count($rows) - 1]['at'];
-        $next = count($sorted) > $page->limit && $last !== null ? $this->pager->seal(new Cursor([self::DAY => $last[0], self::KEY => $last[1]])) : null;
 
-        return Page::counted($this->answers($person, array_map(static fn (array $row): NoShow => $row['noShow'], $rows)), $next, $page, $whole);
+        return $sliced->withItems($this->answers($person, $sliced->items));
     }
 
     /**

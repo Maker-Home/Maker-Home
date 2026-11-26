@@ -11,7 +11,7 @@ use App\Support\Api\OperationDeclarations;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\RequestMemo;
-use App\Support\JobQueue\SectionPager;
+use App\Support\Api\SectionPager;
 use App\Support\Secrets\Keyring;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;

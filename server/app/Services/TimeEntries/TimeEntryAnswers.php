@@ -22,10 +22,8 @@ use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Illuminate\Pagination\Cursor;
 
 /**
  * The answers of time entries (docs/design.md INS-1, INS-2): one entry, and a class's entries, each worked
@@ -37,12 +35,9 @@ use Illuminate\Pagination\Cursor;
  */
 final readonly class TimeEntryAnswers
 {
-    /** The name of the cursor's one value: how many entries the pages before held. */
-    private const string OFFSET = 'timeEntriesBefore';
-
     /**
      * @param  EventInstructors  $instructors  Who teaches the class.
-     * @param  CursorPager  $pager  Seals and opens the list's cursor.
+     * @param  CursorPager  $pager  Pages the list.
      * @param  IntegrationKeyService  $keys  The id of a key that corrected an entry.
      * @param  RecordReach  $reach  Whether a reader reaches the class through teaching it.
      * @param  PermissionAnswer  $permissions  Whether a reader reads every class's times by a role.
@@ -131,23 +126,12 @@ final readonly class TimeEntryAnswers
      */
     public function page(Event $event, ?EventMeeting $meeting, PageRequest $page, ?string $onlyPersonId = null): Page|Refusal
     {
-        $offset = 0;
-        if ($page->cursor !== null) {
-            $opened = $this->pager->open($page->cursor);
-            $value = $opened?->toArray()[self::OFFSET] ?? null;
-            if (! is_int($value) || $value < 0) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
-            }
-            $offset = $value;
-        }
         $all = $this->of($event, $meeting);
         if ($onlyPersonId !== null) {
             $all = array_values(array_filter($all, static fn (TimeEntry $entry): bool => $entry->instructor->id->value === $onlyPersonId));
         }
-        $items = array_slice($all, $offset, $page->limit);
-        $next = $offset + $page->limit < count($all) ? $this->pager->seal(new Cursor([self::OFFSET => $offset + $page->limit])) : null;
 
-        return Page::counted($items, $next, $page, count($all));
+        return $this->pager->slice($all, $page, static fn (TimeEntry $entry): string => $entry->meetingId->value.' '.$entry->instructor->id->value, boundTo: 'timeEntries');
     }
 
     /**

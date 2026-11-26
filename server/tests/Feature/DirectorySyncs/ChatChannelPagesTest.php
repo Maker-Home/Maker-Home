@@ -11,8 +11,8 @@ use App\Support\Integrations\InstalledPlugin;
 /**
  * The pages of the channels the chat plugins can keep (docs/design.md SLK-4, API-5): where every chat
  * service's list ends within the calls one request may make, the list is read whole and then cut, so
- * every page but the last is full and the transports come in order, each whole; past that, the list pages
- * as the chat services do.
+ * every page but the last is full and the transports come in order, each whole; past that, the list is the
+ * pages those calls read, and its total says the chat service holds more.
  */
 final class ChatChannelPagesTest extends DirectorySyncsTestCase
 {
@@ -39,7 +39,7 @@ final class ChatChannelPagesTest extends DirectorySyncsTestCase
         $this->assertSame([[$transports[1]->id->value, $places[3], $channel->public_id]], array_map(static fn (array $item): array => [$item['pluginId'], $item['place'], $item['directorySyncId']], $synced));
     }
 
-    public function test_a_chat_service_of_more_than_ten_pages_pages_as_it_did(): void
+    public function test_a_chat_service_of_more_than_ten_pages_ends_at_ten_and_says_it_holds_more(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesChatChannelView]);
         $chat = $this->keeper();
@@ -47,11 +47,13 @@ final class ChatChannelPagesTest extends DirectorySyncsTestCase
         $this->fake->placesPerPage = 1;
 
         $read = $this->fake->placePagesRead;
-        [$seen, $sizes] = $this->walk('limit=20&pluginId='.$chat->id->value, $as);
+        [$seen, $sizes] = $this->walk('limit=4&returnTotalSize=true&pluginId='.$chat->id->value, $as);
 
-        $this->assertSame($places, array_column($seen, 'place'), 'Every channel once, in the chat service\'s order.');
-        $this->assertSame([ChatChannelListing::MOST_CALLS, 2], $sizes, 'A page holds what its calls read.');
-        $this->assertSame(ChatChannelListing::MOST_CALLS * 2 + 2, $this->fake->placePagesRead - $read, 'A page read already in the request is not asked again.');
+        $this->assertSame(array_slice($places, 0, ChatChannelListing::MOST_CALLS), array_column($seen, 'place'), 'The first ten pages, once each, in the chat service\'s order; nothing past them.');
+        $this->assertSame([4, 4, 2], $sizes, 'Every page but the last is full.');
+        $this->assertSame(ChatChannelListing::MOST_CALLS * 3, $this->fake->placePagesRead - $read, 'Each request reads the ten pages and no more.');
+        $last = $this->callOperation('GET', '/api/v1/chatChannels?limit=20&returnTotalSize=true&pluginId='.$chat->id->value, headers: $as)->assertStatus(200);
+        $this->assertSame([ChatChannelListing::MOST_CALLS, true], [$last->json('totalSize'), $last->json('totalSizeIsMore')], 'The chat service holds more than the ten pages read.');
     }
 
     /**

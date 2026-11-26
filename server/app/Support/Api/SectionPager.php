@@ -2,12 +2,8 @@
 
 declare(strict_types=1);
 
-namespace App\Support\JobQueue;
+namespace App\Support\Api;
 
-use App\Support\Api\CursorPager;
-use App\Support\Api\Page;
-use App\Support\Api\PageRequest;
-use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Model;
@@ -85,7 +81,7 @@ final readonly class SectionPager
             }
         }
 
-        return Page::counted($items, $next === null ? null : $this->pager->seal(new Cursor(['section' => $next[0], 'place' => $next[1]])), $page, $total);
+        return Page::counted($items, $next === null ? null : $this->pager->seal(new Cursor(['_section' => $next[0], '_place' => $next[1]])), $page, $total);
     }
 
     /**
@@ -122,8 +118,8 @@ final readonly class SectionPager
             return null;
         }
         $parameters = $cursor->toArray();
-        $section = $parameters['section'] ?? null;
-        $place = $parameters['place'] ?? null;
+        $section = $parameters['_section'] ?? null;
+        $place = $parameters['_place'] ?? null;
         if (! is_int($section) || $section < 0 || $section >= $sections || ! (is_int($place) || is_string($place) || $place === null)) {
             return null;
         }

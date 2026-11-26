@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Jobs;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Jobs\SchedulableJob;
 use App\Http\Resources\Jobs\SchedulableJobList;
-use App\Support\JobQueue\SectionPager;
+use App\Support\Api\SectionPager;
 use App\Support\Refusal;
 use App\Support\Scheduling\SchedulableJobs;
 

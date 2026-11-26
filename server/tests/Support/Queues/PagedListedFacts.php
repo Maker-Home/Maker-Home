@@ -8,10 +8,13 @@ use App\Contracts\Queues\PagedQueueReader;
 use App\Support\PublicId;
 use App\Support\Queues\QueueFact;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A queue reader for tests that reads a page as a reader in the database does: it answers the facts it
- * was given, and counts how often it was read whole, counted and read a page at a time.
+ * was given, its query a list of them written into the statement, and counts how often it was read whole,
+ * counted and asked for its query.
  */
 final class PagedListedFacts implements PagedQueueReader
 {
@@ -21,7 +24,7 @@ final class PagedListedFacts implements PagedQueueReader
     /** How many times it was counted. */
     public int $counted = 0;
 
-    /** How many pages were asked for. */
+    /** How many times its query was asked for. */
     public int $paged = 0;
 
     /**
@@ -71,33 +74,35 @@ final class PagedListedFacts implements PagedQueueReader
     }
 
     /**
-     * The items after a place in the order, the oldest first.
-     *
-     * @param  ?array{0: string, 1: string}  $after  The place of the last item of the page before; null for the first page.
-     * @param  int  $limit  The most items to read.
-     * @return list<QueueFact>
+     * Its facts as a query, in the order of every queue's list: when each began, then its id compared
+     * byte by byte, each under a name.
      */
     #[\Override]
-    public function after(?array $after, int $limit): array
+    public function ordered(): Builder
     {
         $this->paged++;
-        $facts = $this->facts;
-        usort($facts, static fn (QueueFact $one, QueueFact $other): int => self::position($one) <=> self::position($other));
-        if ($after !== null) {
-            $facts = array_values(array_filter($facts, static fn (QueueFact $fact): bool => self::position($fact) > $after));
+        $rows = [];
+        $bindings = [];
+        foreach ($this->facts as $index => $fact) {
+            $rows[] = '(?::int, ?::timestamptz, ?::text COLLATE "C")';
+            $bindings = [...$bindings, $index, CarbonImmutable::instance($fact->since)->utc()->format('Y-m-d H:i:s.u').'+00', $fact->recordId->value];
         }
+        $listed = $rows === []
+            ? 'SELECT NULL::int AS fact, NULL::timestamptz AS since, NULL::text AS id WHERE false'
+            : 'SELECT * FROM (VALUES '.implode(', ', $rows).') AS listed(fact, since, id)';
 
-        return array_slice($facts, 0, $limit);
+        return DB::query()->fromRaw("({$listed}) AS facts", $bindings)->orderBy('since')->orderBy('id');
     }
 
     /**
-     * An item's place in the order: when its fact began, in UTC to the microsecond, then its id.
+     * The facts of rows its query read.
      *
-     * @param  QueueFact  $fact  The item.
-     * @return array{0: string, 1: string}
+     * @param  list<object>  $rows  The rows.
+     * @return list<QueueFact>
      */
-    private static function position(QueueFact $fact): array
+    #[\Override]
+    public function factsOf(array $rows): array
     {
-        return [CarbonImmutable::instance($fact->since)->utc()->format('Y-m-d\TH:i:s.u'), $fact->recordId->value];
+        return array_map(fn (object $row): QueueFact => $this->facts[(int) ($row->fact ?? -1)], $rows);
     }
 }

@@ -23,7 +23,7 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\JobQueue\SectionPager;
+use App\Support\Api\SectionPager;
 use App\Support\People\PersonFilter;
 use App\Support\People\PossibleDuplicate;
 use App\Support\Refusal;

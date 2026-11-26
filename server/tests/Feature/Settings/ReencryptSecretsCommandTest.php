@@ -107,7 +107,6 @@ final class ReencryptSecretsCommandTest extends TestCase
         'app/Services/SignIn/SigningKeys.php' => 'Token signing key pair',
         // A cursor is handed to the caller and kept by nobody.
         'app/Support/Api/CursorPager.php' => null,
-        'app/Support/Search/SearchCursors.php' => null,
     ];
 
     #[\Override]

@@ -12,7 +12,7 @@ use App\Services\Permissions\CertificationSourceAnswers;
 use App\Services\Permissions\HoldingNames;
 use App\Services\Permissions\RoleHoldings;
 use App\Support\Api\Caller;
-use App\Support\JobQueue\SectionPager;
+use App\Support\Api\SectionPager;
 use App\Support\Permissions\PermissionHolding;
 use App\Support\Refusal;
 

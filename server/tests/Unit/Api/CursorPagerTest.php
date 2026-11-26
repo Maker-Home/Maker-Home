@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Unit\Api;
 
 use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Refusal;
 use App\Support\Secrets\FrameworkKeys;
 use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
@@ -54,5 +56,43 @@ final class CursorPagerTest extends TestCase
             $this->app->make(Keyring::class)->derivedKey(new KeyPurpose(CursorPager::PURPOSE_NAME, 1)),
             $this->app->make(Keyring::class)->derivedKey(FrameworkKeys::purpose()),
         );
+    }
+
+    public function test_a_list_held_whole_pages_by_key_and_goes_on_from_the_place_of_a_key_that_has_gone(): void
+    {
+        $pager = $this->app->make(CursorPager::class);
+        $key = static fn (string $item): string => $item;
+        $first = $pager->slice(['a', 'b', 'c', 'd', 'e'], new PageRequest(null, 2, true), $key, boundTo: 'letters');
+        $this->assertInstanceOf(Page::class, $first);
+        $this->assertSame([['a', 'b'], 5, false], [$first->items, $first->totalSize, $first->totalSizeIsMore]);
+        $this->assertIsString($first->nextCursor);
+
+        $second = $pager->slice(['a', 'b', 'c', 'd', 'e'], new PageRequest($first->nextCursor, 2), $key, boundTo: 'letters');
+        $this->assertInstanceOf(Page::class, $second);
+        $this->assertSame(['c', 'd'], $second->items);
+        $moved = $pager->slice(['x', 'a', 'b', 'c', 'd', 'e'], new PageRequest($first->nextCursor, 2), $key, boundTo: 'letters');
+        $this->assertInstanceOf(Page::class, $moved);
+        $this->assertSame(['c', 'd'], $moved->items, 'An item added ahead moves nothing: the page starts after the key.');
+        $gone = $pager->slice(['a', 'c', 'd', 'e'], new PageRequest($first->nextCursor, 2), $key, boundTo: 'letters');
+        $this->assertInstanceOf(Page::class, $gone);
+        $this->assertSame(['c', 'd'], $gone->items, 'Where the key has gone, the page starts at its place.');
+
+        $last = $pager->slice(['a', 'b', 'c', 'd', 'e'], new PageRequest($second->nextCursor, 2), $key, boundTo: 'letters');
+        $this->assertInstanceOf(Page::class, $last);
+        $this->assertSame([['e'], null], [$last->items, $last->nextCursor]);
+    }
+
+    public function test_a_held_list_s_cursor_is_refused_on_what_it_was_not_bound_to_and_its_total_says_more_where_the_source_holds_more(): void
+    {
+        $pager = $this->app->make(CursorPager::class);
+        $key = static fn (string $item): string => $item;
+        $first = $pager->slice(['a', 'b', 'c'], new PageRequest(null, 1, true), $key, true, 'one');
+        $this->assertInstanceOf(Page::class, $first);
+        $this->assertSame([3, true], [$first->totalSize, $first->totalSizeIsMore]);
+        $this->assertIsString($first->nextCursor);
+
+        $this->assertInstanceOf(Refusal::class, $pager->slice(['a', 'b', 'c'], new PageRequest($first->nextCursor, 1), $key, boundTo: 'another'));
+        $this->assertInstanceOf(Refusal::class, $pager->slice(['a', 'b', 'c'], new PageRequest($pager->seal(new Cursor(['id' => 1])), 1), $key, boundTo: 'one'));
+        $this->assertInstanceOf(Page::class, $pager->slice(['a', 'b', 'c'], new PageRequest($pager->sliceCursorAfter('a', 0, 'one'), 1), $key, boundTo: 'one'));
     }
 }

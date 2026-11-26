@@ -13,9 +13,7 @@ use App\Support\Access\RosterEntry;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
-use Illuminate\Pagination\Cursor;
 
 /**
  * Who is in the building (docs/design.md HW-10, SEC-67, R592, ACC-29, P5, P6): the one function of who is
@@ -26,21 +24,15 @@ use Illuminate\Pagination\Cursor;
  * nothing, and writes nothing but the one audit entry of each read. Its statements grow with the areas at
  * the top and never with the people on it.
  *
- * The roster is ordered by display name, then by the person's id, and paged by a cursor of the last
- * person's two, sealed as every cursor is: a person who comes or goes between two pages moves no other.
+ * The roster is ordered by display name, then by the person's id, held whole and paged by the shared
+ * pager.
  */
 final readonly class BuildingRoster
 {
-    /** The cursor's key of the last person's display name. */
-    private const string NAME = 'name';
-
-    /** The cursor's key of the last person's id. */
-    private const string PERSON = 'personId';
-
     /**
      * @param  AccessPresence  $presence  Who was present at an area.
      * @param  SettingsReader  $settings  How long a person stays on the roster.
-     * @param  CursorPager  $pager  Seals and opens the cursor.
+     * @param  CursorPager  $pager  Pages the roster.
      * @param  AuditPath  $audit  Records each read.
      */
     public function __construct(
@@ -86,45 +78,17 @@ final readonly class BuildingRoster
      */
     public function page(PageRequest $page, ?Area $area, \DateTimeImmutable $at): Page|Refusal
     {
-        $after = null;
-        if ($page->cursor !== null) {
-            $after = $this->opened($page->cursor);
-            if ($after === null) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
-            }
-        }
         $entries = $this->at($at);
         if ($area !== null) {
             $entries = array_values(array_filter($entries, static fn (RosterEntry $entry): bool => $entry->area->id === $area->id));
         }
-        $whole = count($entries);
-        if ($after !== null) {
-            $entries = array_values(array_filter($entries, static fn (RosterEntry $entry): bool => self::compare(self::keyOf($entry), $after) > 0));
+        $sliced = $this->pager->slice($entries, $page, static fn (RosterEntry $entry): string => $entry->person->public_id, boundTo: 'buildingRoster');
+        if ($sliced instanceof Refusal) {
+            return $sliced;
         }
-        $items = array_slice($entries, 0, $page->limit);
-        $next = null;
-        if (count($entries) > $page->limit) {
-            [$name, $personId] = self::keyOf($items[count($items) - 1]);
-            $next = $this->pager->seal(new Cursor([self::NAME => $name, self::PERSON => $personId]));
-        }
-        $this->audit->recordRosterRead(count($items), $area?->public_id);
+        $this->audit->recordRosterRead(count($sliced->items), $area?->public_id);
 
-        return Page::counted($items, $next, $page, $whole);
-    }
-
-    /**
-     * The last person's place a cursor names, when this server sealed it for this list.
-     *
-     * @param  string  $sealed  The cursor as sent.
-     * @return ?array{0: string, 1: string}
-     */
-    private function opened(string $sealed): ?array
-    {
-        $parameters = $this->pager->open($sealed)?->toArray() ?? [];
-        $name = $parameters[self::NAME] ?? null;
-        $personId = $parameters[self::PERSON] ?? null;
-
-        return is_string($name) && is_string($personId) && count($parameters) === 2 ? [$name, $personId] : null;
+        return $sliced;
     }
 
     /**

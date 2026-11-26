@@ -14,7 +14,6 @@ use App\Support\Queues\QueueFact;
 use App\Support\Queues\QueueInPath;
 use App\Support\Queues\QueuePosting;
 use Tests\Support\Queues\ListedFacts;
-use Tests\Support\Queues\PagedListedFacts;
 use Tests\TestCase;
 
 /**
@@ -65,33 +64,6 @@ final class QueueItemsTest extends TestCase
         $none = $items->summary($queue, static fn (array $facts): array => []);
         $this->assertSame(0, $none->count);
         $this->assertNull($none->oldestSince, 'With nothing given there is no oldest.');
-    }
-
-    public function test_a_reader_that_reads_a_page_is_asked_its_count_and_its_first_item(): void
-    {
-        $ids = $this->app->make(PublicIdGenerator::class);
-        $at = new \DateTimeImmutable('-3 days', new \DateTimeZone('UTC'));
-        $newest = new QueueFact(QueueRecordType::IntegrationKey, $ids->next(), null, $at->modify('+2 days'));
-        $oldest = new QueueFact(QueueRecordType::IntegrationKey, $ids->next(), null, $at);
-        $reader = new PagedListedFacts([$newest, $oldest]);
-        $queue = self::queue($reader);
-        $items = $this->app->make(QueueItems::class);
-
-        $summary = $items->summary($queue);
-        $this->assertSame(2, $summary->count);
-        $this->assertSame($oldest->since, $summary->oldestSince);
-        $this->assertSame([0, 1, 1], [$reader->asked, $reader->counted, $reader->paged], 'It is not read whole: a count and a page of one.');
-
-        $reader->facts = [];
-        $empty = $items->summary($queue);
-        $this->assertSame(0, $empty->count);
-        $this->assertNull($empty->oldestSince);
-        $this->assertSame(1, $reader->paged, 'An empty queue is not asked for a page.');
-
-        $reader->facts = [$newest, $oldest];
-        $given = $items->summary($queue, static fn (array $facts): array => array_values(array_filter($facts, static fn (QueueFact $fact): bool => $fact !== $oldest)));
-        $this->assertSame($newest->since, $given->oldestSince, 'Where only some items are given, the reader is read whole and those are kept.');
-        $this->assertSame(1, $reader->asked);
     }
 
     public function test_an_item_is_found_by_its_record_s_id_only_while_it_is_in_the_queue(): void

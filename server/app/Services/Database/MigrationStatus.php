@@ -11,7 +11,6 @@ use App\Enums\MigrationStepsState;
 use App\Enums\MigrationStepState;
 use App\Support\Database\DeferredStepRow;
 use App\Support\Database\MigrationEntry;
-use App\Support\Database\MigrationPage;
 use App\Support\Database\MigrationStepsStatus;
 use App\Support\Database\MigrationStepStatus;
 
@@ -141,15 +140,16 @@ final readonly class MigrationStatus
     }
 
     /**
-     * One page of every migration, applied or waiting, the newest first by name, each with its steps.
+     * Every migration, applied or waiting, the newest first by name: under a filter on how the steps
+     * stand, each with its steps, since how they stand cannot be told without them; otherwise without
+     * them, for {@see pageWithSteps()} to add to the page's own.
      *
      * @param  ?MigrationState  $state  Only migrations in this state.
      * @param  ?MigrationStepsState  $stepsState  Only migrations whose steps stand so; one with no steps is
      *                                            then left out.
-     * @param  ?string  $before  Only migrations whose names sort before this one, the last of the page before.
-     * @param  int  $limit  The most on the page.
+     * @return list<MigrationEntry>
      */
-    public function page(?MigrationState $state, ?MigrationStepsState $stepsState, ?string $before, int $limit): MigrationPage
+    public function all(?MigrationState $state, ?MigrationStepsState $stepsState): array
     {
         $applied = $this->applied();
         $moments = $this->appliedAt();
@@ -164,19 +164,10 @@ final readonly class MigrationStatus
         }
         krsort($entries, SORT_STRING);
         $matching = array_values(array_filter($entries, static fn (MigrationEntry $entry): bool => $state === null || $entry->state === $state));
-        $ahead = static fn (MigrationEntry $entry): bool => $before === null || strcmp($entry->name, $before) < 0;
         if ($stepsState === null) {
-            $candidates = array_values(array_filter($matching, $ahead));
-            $page = array_slice($candidates, 0, $limit);
-            $steps = $this->steps(array_map(static fn (MigrationEntry $entry): string => $entry->name, $page));
-
-            return new MigrationPage(
-                array_map(static fn (MigrationEntry $entry): MigrationEntry => $entry->withSteps($steps[$entry->name] ?? null), $page),
-                count($candidates) > $limit,
-                count($matching),
-            );
+            return $matching;
         }
-        // Kept to how their steps stand: the steps of every migration in the state are read, so the whole is counted.
+        // Kept to how their steps stand: the steps of every migration in the state are read.
         $steps = $this->steps(array_map(static fn (MigrationEntry $entry): string => $entry->name, $matching));
         $kept = [];
         foreach ($matching as $entry) {
@@ -185,9 +176,21 @@ final readonly class MigrationStatus
                 $kept[] = $entry->withSteps($own);
             }
         }
-        $candidates = array_values(array_filter($kept, $ahead));
 
-        return new MigrationPage(array_slice($candidates, 0, $limit), count($candidates) > $limit, count($kept));
+        return $kept;
+    }
+
+    /**
+     * The migrations of a page, each with its steps, read for the page alone.
+     *
+     * @param  list<MigrationEntry>  $page  The page's migrations.
+     * @return list<MigrationEntry>
+     */
+    public function pageWithSteps(array $page): array
+    {
+        $steps = $this->steps(array_map(static fn (MigrationEntry $entry): string => $entry->name, $page));
+
+        return array_map(static fn (MigrationEntry $entry): MigrationEntry => $entry->withSteps($steps[$entry->name] ?? null), $page);
     }
 
     /**

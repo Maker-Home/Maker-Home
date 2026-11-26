@@ -59,28 +59,19 @@ final readonly class GoneQuiet implements PagedQueueReader
     }
 
     /**
-     * A page of the quiet keys, in the order of the queue's list, read in the database.
+     * The quiet keys, in the order of the queue's list, for a page to be read in the database: the moment
+     * each went quiet and its id compared byte by byte, each selected under a name.
      *
-     * @param  ?array{0: string, 1: string}  $after  The place of the last item of the page before.
-     * @param  int  $limit  The most items to read.
-     * @return list<QueueFact>
+     * @return Builder<IntegrationKey>
      */
     #[\Override]
-    public function after(?array $after, int $limit): array
+    public function ordered(): Builder
     {
-        $since = $this->health->quietSinceSql();
-        $query = $this->quiet();
-        if ($after !== null) {
-            $moment = $after[0].'+00';
-            $query->where(static function (Builder $later) use ($since, $moment, $after): void {
-                $later->whereRaw("{$since} > ?::timestamptz", [$moment])
-                    ->orWhere(static function (Builder $same) use ($since, $moment, $after): void {
-                        $same->whereRaw("{$since} = ?::timestamptz", [$moment])->whereRaw('integration_keys.public_id COLLATE "C" > ?', [$after[1]]);
-                    });
-            });
-        }
+        $named = $this->quiet()->select('integration_keys.*')
+            ->selectRaw($this->health->quietSinceSql().' AS quiet_since')
+            ->selectRaw('integration_keys.public_id COLLATE "C" AS quiet_key');
 
-        return $this->factsOf(array_values($query->orderByRaw($since)->orderByRaw('integration_keys.public_id COLLATE "C"')->limit($limit)->get()->all()));
+        return IntegrationKey::query()->fromSub($named, 'integration_keys')->orderBy('quiet_since')->orderBy('quiet_key');
     }
 
     /**
@@ -94,13 +85,15 @@ final readonly class GoneQuiet implements PagedQueueReader
     }
 
     /**
-     * The items of some quiet keys.
+     * The items of some quiet keys, in their order.
      *
-     * @param  list<IntegrationKey>  $keys  The keys.
+     * @param  list<object>  $rows  The keys.
      * @return list<QueueFact>
      */
-    private function factsOf(array $keys): array
+    #[\Override]
+    public function factsOf(array $rows): array
     {
+        $keys = array_values(array_filter($rows, static fn (object $row): bool => $row instanceof IntegrationKey));
         $facts = $this->health->of($keys);
         $items = [];
         foreach ($keys as $key) {

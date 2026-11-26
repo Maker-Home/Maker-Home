@@ -14,23 +14,21 @@ use App\Services\Notifications\ChatAccountService;
 use App\Services\Notifications\MessageTransports;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
-use App\Support\Api\StandardRefusals;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
-use Illuminate\Pagination\Cursor;
 
 /**
  * List the chat transports a person's account can be tied at (docs/design.md SLK-2, W-60): for a holder
  * of the permission to tie one, who need not be able to see plugins. Each installed message transport
  * that carries chat and has a record, in name order, with whether it takes a new tie now, which is the
- * tie's own answer. Paged by the name it stopped at, sealed as every cursor is.
+ * tie's own answer. Held whole and paged by the shared pager.
  */
 final readonly class ListChatTransports
 {
     /**
      * @param  PluginRegistry  $registry  The installed plugins.
      * @param  ChatAccountService  $accounts  Whether a transport takes a tie.
-     * @param  CursorPager  $pager  Seals and opens the cursor.
+     * @param  CursorPager  $pager  Pages the list.
      */
     public function __construct(
         private PluginRegistry $registry,
@@ -47,33 +45,24 @@ final readonly class ListChatTransports
     public function __invoke(PagedListRequest $request): Page|Refusal
     {
         $page = $request->page();
-        $after = null;
-        if ($page->cursor !== null) {
-            $after = $this->pager->open($page->cursor)?->parameter('name');
-            if (! is_string($after)) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave.']);
-            }
-        }
         $matching = array_values(array_filter(
             $this->registry->installed(),
             static fn (InstalledPlugin $plugin): bool => $plugin->recordId !== null
                 && $plugin->manifest->capability === Capability::MessageTransportInterface
                 && MessageTransports::carries($plugin, Channel::ChatDirectMessage),
         ));
-        $whole = count($matching);
-        $matching = array_values(array_filter($matching, static fn (InstalledPlugin $plugin): bool => $after === null || strcmp($plugin->name(), $after) > 0));
-        $items = array_slice($matching, 0, $page->limit);
-        $last = end($items);
-        $nextCursor = count($matching) > $page->limit && $last instanceof InstalledPlugin
-            ? $this->pager->seal(new Cursor(['name' => $last->name()]))
-            : null;
+        usort($matching, static fn (InstalledPlugin $one, InstalledPlugin $other): int => strcmp($one->name(), $other->name()));
+        $sliced = $this->pager->slice($matching, $page, static fn (InstalledPlugin $plugin): string => $plugin->name(), boundTo: 'chatTransports');
+        if ($sliced instanceof Refusal) {
+            return $sliced;
+        }
 
-        return Page::counted(array_map(fn (InstalledPlugin $plugin): ChatTransport => new ChatTransport(
+        return $sliced->withItems(array_map(fn (InstalledPlugin $plugin): ChatTransport => new ChatTransport(
             $plugin->id,
             $plugin->name(),
             $plugin->state,
             $this->accounts->takesTies($plugin),
             $plugin->can(MessageTransportAbility::FindsAccountByEmail),
-        ), $items), $nextCursor, $page, $whole);
+        ), $sliced->items));
     }
 }

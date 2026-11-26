@@ -9,22 +9,20 @@ use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\MailingLists\MailingListPeopleSet;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
-use App\Support\Api\StandardRefusals;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Refusal;
-use Illuminate\Pagination\Cursor;
 
 /**
  * List the sets of people a computed mailing list may be (docs/design.md MSG-3): each set some part answers but
  * those a document's audience alone may be ({@see PeopleSetKey::readsWithDocument()}), in the catalogue's order,
- * with the type of record it is chosen with and what it is in words. Paged by the set it stopped at, sealed as
- * every cursor is.
+ * with the type of record it is chosen with and what it is in words. Held whole and paged by the shared
+ * pager.
  */
 final readonly class ListPeopleSets
 {
     /**
      * @param  PeopleSets  $sets  The sets.
-     * @param  CursorPager  $pager  Seals and opens the cursor.
+     * @param  CursorPager  $pager  Pages the list.
      */
     public function __construct(
         private PeopleSets $sets,
@@ -41,19 +39,11 @@ final readonly class ListPeopleSets
     {
         $page = $request->page();
         $keys = array_values(array_filter($this->sets->keys(), static fn (PeopleSetKey $key): bool => ! $key->readsWithDocument()));
-        $from = 0;
-        if ($page->cursor !== null) {
-            $after = PeopleSetKey::tryFrom((string) $this->pager->open($page->cursor)?->parameter('set'));
-            $at = $after === null ? false : array_search($after, $keys, true);
-            if ($at === false) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave.']);
-            }
-            $from = $at + 1;
+        $sliced = $this->pager->slice($keys, $page, static fn (PeopleSetKey $set): string => $set->value, boundTo: 'peopleSets');
+        if ($sliced instanceof Refusal) {
+            return $sliced;
         }
-        $items = array_slice($keys, $from, $page->limit);
-        $last = end($items);
-        $nextCursor = $from + $page->limit < count($keys) && $last instanceof PeopleSetKey ? $this->pager->seal(new Cursor(['set' => $last->value])) : null;
 
-        return Page::counted(array_map(static fn (PeopleSetKey $set): MailingListPeopleSet => new MailingListPeopleSet($set, $set->recordType(), $set->words()), $items), $nextCursor, $page, count($keys));
+        return $sliced->withItems(array_map(static fn (PeopleSetKey $set): MailingListPeopleSet => new MailingListPeopleSet($set, $set->recordType(), $set->words()), $sliced->items));
     }
 }

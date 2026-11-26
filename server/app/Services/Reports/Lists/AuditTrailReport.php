@@ -15,6 +15,7 @@ use App\Enums\Reports\ReportPeriodType;
 use App\Http\Requests\Audit\ListAuditEntriesRequest;
 use App\Models\People\Person;
 use App\Services\Audit\AuditReader;
+use App\Support\Api\PageRequest;
 use App\Support\Audit\AuditEntryView;
 use App\Support\Audit\AuditFieldChange;
 use App\Support\Audit\AuditFilter;
@@ -240,9 +241,9 @@ final readonly class AuditTrailReport implements ReportDefinition
         $filter = $this->filter($query);
         $allowance = new NoSensitiveValues;
         $rows = [];
-        $before = null;
+        $cursor = null;
         do {
-            $page = $this->reader->read($filter, $allowance, $before, AuditReader::MAXIMUM_LIMIT);
+            $page = $this->reader->read($filter, $allowance, new PageRequest($cursor, AuditReader::MAXIMUM_LIMIT));
             if (! $page instanceof AuditPage) {
                 throw new \LogicException('The audit trail refused a page of its own.');
             }
@@ -257,8 +258,8 @@ final readonly class AuditTrailReport implements ReportDefinition
                     return $rows;
                 }
             }
-            $before = $page->nextBefore;
-        } while ($before !== null);
+            $cursor = $page->nextCursor;
+        } while ($cursor !== null);
 
         return $rows;
     }

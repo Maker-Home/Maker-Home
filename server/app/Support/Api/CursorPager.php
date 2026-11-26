@@ -12,7 +12,6 @@ use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Pagination\Cursor;
-use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Str;
@@ -58,6 +57,18 @@ final readonly class CursorPager
     /** PostgreSQL's code for a statement stopped by its time limit. */
     private const string STOPPED_FOR_TIME = '57014';
 
+    /** The part of a held list's cursor that holds the key of the last item given. */
+    private const string SLICE_KEY = '_key';
+
+    /** The part of a held list's cursor that holds the place of the last item given. */
+    private const string SLICE_PLACE = '_place';
+
+    /** The part of a held list's cursor that holds what the list is bound to. */
+    private const string SLICE_BOUND = '_bound';
+
+    /** A held list's cursor's parts, in the order they are written. */
+    private const array SLICE_PARTS = [self::SLICE_KEY, self::SLICE_PLACE, self::SLICE_BOUND];
+
     /** The page fields of a list's request, which are not filters. */
     private const array PAGE_FIELDS = ['cursor', 'limit', 'returnTotalSize'];
 
@@ -82,12 +93,18 @@ final readonly class CursorPager
      * One page of a query, with the query's count as the list's total where the caller asked for it:
      * counted as given, before the cursor, without its order.
      *
+     * A query may be a union whose branches are each ordered and cut as the whole is, each through its
+     * own index: the union is then ordered by the names its branches select, the cursor's condition is
+     * added to every branch, and the total is the count of the second query given beside it, since a
+     * union whose branches are cut cannot count itself.
+     *
      * @param  EloquentBuilder<Model>|QueryBuilder  $query  The list's query, filtered and ordered.
      * @param  PageRequest  $page  The page asked for.
+     * @param  EloquentBuilder<Model>|QueryBuilder|null  $counted  The query whose count is the total, where it is not the list's own query.
      * @return Page<mixed>|Refusal A refusal with code `malformed` when the cursor is not one this server
      *                             sealed for a list ordered as this one is.
      */
-    public function page(EloquentBuilder|QueryBuilder $query, PageRequest $page): Page|Refusal
+    public function page(EloquentBuilder|QueryBuilder $query, PageRequest $page, EloquentBuilder|QueryBuilder|null $counted = null): Page|Refusal
     {
         $cursor = null;
         if ($page->cursor !== null) {
@@ -97,7 +114,7 @@ final readonly class CursorPager
             }
         }
         // Counted before the page is read: Laravel's paging adds the cursor's condition to the query itself.
-        $total = $page->returnTotalSize ? $this->countUpTo($query) : null;
+        $total = $page->returnTotalSize ? $this->countUpTo($counted ?? $query) : null;
         try {
             $paginator = $query->cursorPaginate($page->limit, ['*'], 'cursor', $cursor);
         } catch (\UnexpectedValueException) {
@@ -111,6 +128,94 @@ final readonly class CursorPager
         }
 
         return Page::counted($items, $next === null ? null : $this->seal($next), $page, $total);
+    }
+
+    /**
+     * One page of a list held whole: worked out in memory, after every filter and every cut, in its order.
+     *
+     * The cursor holds the key of the page's last item, its place in the list, what the list is bound to
+     * and its direction, sealed as every cursor is. The next page starts after the item with that key;
+     * where no item has the key now, at the place the item stood, so a list that lost the item goes on
+     * from the one that followed it. A cursor bound to another value (another list, another group, other
+     * words) is malformed. The total is the list's length.
+     *
+     * @template TItem
+     *
+     * @param  list<TItem>  $whole  The whole list as this caller is given it, in order.
+     * @param  PageRequest  $page  The page asked for.
+     * @param  \Closure(TItem): string  $keyOf  An item's key: a string no other item of the list has.
+     * @param  bool  $more  Whether the source holds more than was read: the total then says it is more.
+     * @param  string  $boundTo  What the cursor is bound to: a name of the list, with what it is kept to.
+     * @return Page<TItem>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function slice(array $whole, PageRequest $page, \Closure $keyOf, bool $more = false, string $boundTo = ''): Page|Refusal
+    {
+        $start = 0;
+        if ($page->cursor !== null) {
+            $start = $this->startOf($page->cursor, $whole, $keyOf, $boundTo);
+            if ($start === null) {
+                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
+            }
+        }
+        $items = array_slice($whole, $start, $page->limit);
+        $lastPlace = $start + count($items) - 1;
+        $next = $items !== [] && $lastPlace < count($whole) - 1
+            ? $this->sliceCursorAfter($keyOf($items[count($items) - 1]), $lastPlace, $boundTo)
+            : null;
+        if (! $page->returnTotalSize) {
+            return new Page($items, $next, null, null);
+        }
+
+        return new Page($items, $next, min(count($whole), self::COUNT_LIMIT), $more || count($whole) > self::COUNT_LIMIT);
+    }
+
+    /**
+     * The cursor of a list held whole that goes on after one item: for a list whose first page was not
+     * cut by {@see slice()}, as each group of a search of every group is.
+     *
+     * @param  string  $key  The item's key.
+     * @param  int  $place  The item's place in the list, from nought.
+     * @param  string  $boundTo  What the cursor is bound to, as {@see slice()} is given it.
+     */
+    public function sliceCursorAfter(string $key, int $place, string $boundTo = ''): string
+    {
+        return $this->seal(new Cursor([self::SLICE_KEY => $key, self::SLICE_PLACE => $place, self::SLICE_BOUND => $boundTo]));
+    }
+
+    /**
+     * Where a page of a list held whole starts, from the cursor sent.
+     *
+     * @template TItem
+     *
+     * @param  string  $sealed  The cursor as sent.
+     * @param  list<TItem>  $whole  The whole list.
+     * @param  \Closure(TItem): string  $keyOf  An item's key.
+     * @param  string  $boundTo  What this list's cursors are bound to.
+     * @return ?int The place of the page's first item; null for a cursor this list did not give.
+     */
+    private function startOf(string $sealed, array $whole, \Closure $keyOf, string $boundTo): ?int
+    {
+        $cursor = $this->open($sealed);
+        if ($cursor === null || ! $cursor->pointsToNextItems()) {
+            return null;
+        }
+        $parameters = $cursor->toArray();
+        unset($parameters['_pointsToNextItems']);
+        if (array_keys($parameters) !== self::SLICE_PARTS) {
+            return null;
+        }
+        $key = $parameters[self::SLICE_KEY];
+        $place = $parameters[self::SLICE_PLACE];
+        if (! is_string($key) || ! is_int($place) || $place < 0 || $parameters[self::SLICE_BOUND] !== $boundTo) {
+            return null;
+        }
+        foreach ($whole as $index => $item) {
+            if ($keyOf($item) === $key) {
+                return $index + 1;
+            }
+        }
+
+        return min($place, count($whole));
     }
 
     /**
@@ -354,19 +459,6 @@ final readonly class CursorPager
             'filters' => $filters,
             'milliseconds' => $this->countMilliseconds,
         ]);
-    }
-
-    /**
-     * The cursor that goes on after one row of a page Laravel read, with each of the row's moments as it
-     * is stored, to the microsecond: for a list that reads in chunks and stops at a row of its own
-     * choosing, as a list kept to a derived fact does.
-     *
-     * @param  CursorPaginator<array-key, mixed>  $paginator  The chunk the row was read in.
-     * @param  Model|\stdClass  $row  The row: a model, or a row of a plain query.
-     */
-    public function cursorAfter(CursorPaginator $paginator, Model|\stdClass $row): Cursor
-    {
-        return $this->withWholeMoments($paginator->getCursorForItem($row), $row);
     }
 
     /**

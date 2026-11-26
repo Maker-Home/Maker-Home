@@ -15,7 +15,6 @@ use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\Api\StandardRefusals;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Hooks\WebhookDeliveryFilter;
 use App\Support\Hooks\WebhookDeliveryRecord;
@@ -120,9 +119,6 @@ final readonly class WebhookDeliveries
      */
     public function page(WebhookDeliveryFilter $filter, PageRequest $page): Page|Refusal
     {
-        if ($page->cursor !== null && ! is_int($this->pager->open($page->cursor)?->toArray()['id'] ?? null)) {
-            return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
-        }
         $query = $this->read();
         if ($filter->subscriptionId !== null) {
             $subscriptionId = $filter->subscriptionId;

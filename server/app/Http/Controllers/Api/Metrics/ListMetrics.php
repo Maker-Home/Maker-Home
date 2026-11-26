@@ -12,13 +12,11 @@ use App\Http\Resources\Metrics\MetricList;
 use App\Services\Metrics\MetricSources;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
-use App\Support\Api\Page;
 use App\Support\Api\StandardRefusals;
 use App\Support\Api\TokenChoice;
 use App\Support\Metrics\MetricDefinition;
 use App\Support\Metrics\MetricValue;
 use App\Support\Refusal;
-use Illuminate\Pagination\Cursor;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -35,7 +33,7 @@ final readonly class ListMetrics
     /**
      * @param  MetricSources  $sources  The catalogue of metrics.
      * @param  PermissionAnswer  $permissions  Whether the caller holds each metric's own permission.
-     * @param  CursorPager  $pager  Seals and opens the cursor.
+     * @param  CursorPager  $pager  Pages the list.
      * @param  ClockInterface  $clock  The moment the numbers are of.
      */
     public function __construct(
@@ -61,13 +59,6 @@ final readonly class ListMetrics
             return StandardRefusals::malformed(['key' => 'Name each key once.']);
         }
         $page = $request->page();
-        $after = null;
-        if ($page->cursor !== null) {
-            $after = $this->pager->open($page->cursor)?->toArray()['metricKey'] ?? null;
-            if (! is_string($after)) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
-            }
-        }
         $caller = Caller::of($request);
         $held = [];
         $given = [];
@@ -82,20 +73,18 @@ final readonly class ListMetrics
                 $given[$key] = $entry;
             }
         }
-        $whole = count($given);
-        $given = array_filter($given, static fn (string|int $key): bool => $after === null || strcmp((string) $key, $after) > 0, ARRAY_FILTER_USE_KEY);
-        $shown = array_slice($given, 0, $page->limit, true);
+        $sliced = $this->pager->slice(array_map(strval(...), array_keys($given)), $page, static fn (string $key): string => $key, boundTo: 'metrics');
+        if ($sliced instanceof Refusal) {
+            return $sliced;
+        }
+        $shown = array_intersect_key($given, array_flip($sliced->items));
         $values = $this->read($shown);
         $items = [];
-        foreach ($shown as $key => $entry) {
-            $items[] = Metric::of($entry['definition'], $values[$key] ?? throw new \LogicException("The source of the metric {$key} gave no value for it."));
+        foreach ($sliced->items as $key) {
+            $items[] = Metric::of($given[$key]['definition'], $values[$key] ?? throw new \LogicException("The source of the metric {$key} gave no value for it."));
         }
-        $last = array_key_last($shown);
-        $next = count($given) > $page->limit && $last !== null ? $this->pager->seal(new Cursor(['metricKey' => (string) $last])) : null;
 
-        $counted = Page::counted($items, $next, $page, $whole);
-
-        return new MetricList($items, $next, $counted->totalSize, $counted->totalSizeIsMore);
+        return new MetricList($items, $sliced->nextCursor, $sliced->totalSize, $sliced->totalSizeIsMore);
     }
 
     /**

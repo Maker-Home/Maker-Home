@@ -16,7 +16,6 @@ use App\Services\Permissions\RoleHoldings;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Queues\QueueFact;
 use App\Support\Queues\QueueInPath;
@@ -28,7 +27,9 @@ use App\Support\Queues\QueueSettingNames;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
-use Illuminate\Pagination\Cursor;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -47,9 +48,9 @@ use Psr\Clock\ClockInterface;
  *
  * A caller is given only the items {@see NamesShown::itemsGiven()} says they may see (R106): the others
  * are in neither their list nor their count. The items are in the order their facts began, the oldest
- * first, and paged by a sealed cursor that holds the last item's place in that order. A reader that reads
- * a page in the database ({@see PagedQueueReader}) is asked for that page alone where nothing else
- * filters the list; any other list is the reader's whole answer, filtered here. Takes and notes are
+ * first, and paged by the shared pager. A reader that reads a page in the database
+ * ({@see PagedQueueReader}) gives its query, and that page alone is read where nothing else filters the
+ * list; any other list is the reader's whole answer, filtered here and held whole. Takes and notes are
  * read for the items found: those of the page shown, and those of every item only where the list is
  * filtered by being taken.
  */
@@ -61,7 +62,7 @@ final readonly class QueueItems
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a change runs in. Its default connection is asked at each call.
      * @param  NamedLock  $locks  Keeps two takes of one item apart.
-     * @param  CursorPager  $pager  Seals and opens cursors.
+     * @param  CursorPager  $pager  Pages the list.
      * @param  ClockInterface  $clock  The time now.
      * @param  SettingsReader  $settings  How long a take holds.
      * @param  RoleHoldings  $roles  Whether a taker still holds one of the queue's roles.
@@ -90,7 +91,7 @@ final readonly class QueueItems
         $reader = $queue->declaration->reader();
         if ($given === null && $reader instanceof PagedQueueReader) {
             $count = $reader->count();
-            $first = $count === 0 ? [] : $reader->after(null, 1);
+            $first = $count === 0 ? [] : $reader->factsOf(array_values($reader->ordered()->limit(1)->get()->all()));
 
             return new QueueItemsSummary($count, $first === [] ? null : $first[0]->since);
         }
@@ -150,41 +151,33 @@ final readonly class QueueItems
      */
     public function page(QueueInPath $queue, ?bool $taken, PageRequest $page, ?\Closure $given = null): Page|Refusal
     {
-        $after = null;
-        if ($page->cursor !== null) {
-            $after = $this->positionIn($page->cursor);
-            if ($after === null) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
-            }
-        }
         $reader = $queue->declaration->reader();
         if ($reader instanceof PagedQueueReader && $given === null && $taken === null) {
-            $facts = $reader->after($after, $page->limit + 1);
-            // The reader pages itself, so the whole is its count of the queue.
-            $whole = $page->returnTotalSize ? $reader->count() : null;
-        } else {
-            // The whole queue as this caller is given it under the filter, in order, then the cursor, then the page.
-            $facts = $this->facts($queue);
-            if ($given !== null) {
-                $facts = $given($facts);
+            // The reader pages itself: one page is read in the database.
+            /** @var EloquentBuilder<Model>|QueryBuilder $ordered The pager takes any model's query. */
+            $ordered = $reader->ordered();
+            $paged = $this->pager->page($ordered, $page);
+            if ($paged instanceof Refusal) {
+                return $paged;
             }
-            if ($taken !== null) {
-                $counting = $this->countingTakes($queue, $facts, $this->takesOf($queue, self::references($facts)));
-                $facts = array_values(array_filter($facts, static fn (QueueFact $fact): bool => isset($counting[self::itemKey($fact)]) === $taken));
-            }
-            $whole = count($facts);
-            if ($after !== null) {
-                $facts = array_values(array_filter($facts, static fn (QueueFact $fact): bool => self::position($fact) > $after));
-            }
+
+            return $paged->withItems($this->states($queue, $reader->factsOf($paged->items)));
         }
-        $shown = array_slice($facts, 0, $page->limit);
-        $next = null;
-        if (count($facts) > $page->limit) {
-            [$since, $id] = self::position($shown[count($shown) - 1]);
-            $next = $this->pager->seal(new Cursor(['since' => $since, 'id' => $id]));
+        // The whole queue as this caller is given it under the filter, in order, then the page.
+        $facts = $this->facts($queue);
+        if ($given !== null) {
+            $facts = $given($facts);
+        }
+        if ($taken !== null) {
+            $counting = $this->countingTakes($queue, $facts, $this->takesOf($queue, self::references($facts)));
+            $facts = array_values(array_filter($facts, static fn (QueueFact $fact): bool => isset($counting[self::itemKey($fact)]) === $taken));
+        }
+        $sliced = $this->pager->slice($facts, $page, self::itemKey(...), boundTo: 'queueItems');
+        if ($sliced instanceof Refusal) {
+            return $sliced;
         }
 
-        return Page::counted($this->states($queue, $shown), $next, $page, $whole);
+        return $sliced->withItems($this->states($queue, $sliced->items));
     }
 
     /**
@@ -436,21 +429,6 @@ final readonly class QueueItems
         if (! $this->locks->takeForTransaction($name, self::TAKE_WAIT_SECONDS)) {
             throw new \RuntimeException('Another take of the queue item held its lock past the wait.');
         }
-    }
-
-    /**
-     * Where a cursor says the page before ended, or null when it is not one this list sealed.
-     *
-     * @param  string  $sealed  The cursor as sent.
-     * @return ?array{0: string, 1: string}
-     */
-    private function positionIn(string $sealed): ?array
-    {
-        $cursor = $this->pager->open($sealed);
-        $since = $cursor?->toArray()['since'] ?? null;
-        $id = $cursor?->toArray()['id'] ?? null;
-
-        return is_string($since) && is_string($id) && PublicId::fromText($id) instanceof PublicId ? [$since, $id] : null;
     }
 
     /**

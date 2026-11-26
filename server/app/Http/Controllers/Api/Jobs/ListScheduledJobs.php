@@ -9,7 +9,7 @@ use App\Http\Resources\Jobs\ScheduledJobList;
 use App\Services\Scheduling\BuiltInSchedule;
 use App\Services\Scheduling\ScheduledJobAnswers;
 use App\Services\Scheduling\ScheduledJobs;
-use App\Support\JobQueue\SectionPager;
+use App\Support\Api\SectionPager;
 use App\Support\Refusal;
 
 /**

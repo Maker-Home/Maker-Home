@@ -93,7 +93,8 @@ final class QueueOperationsTest extends QueuesTestCase
             $this->giveQueue($queue, [$worker['role']], $manager['headers']);
         }
         $first = $this->callOperation('GET', '/api/v1/queues?limit=2', headers: $worker['headers']);
-        $this->assertSame($declared[1]->value, $first->json('nextCursor'));
+        $this->assertSame([$declared[0]->value, $declared[1]->value], array_column((array) $first->json('items'), 'key'));
+        $this->assertIsString($first->json('nextCursor'));
 
         $this->giveQueue($declared[1], [], $manager['headers']);
         $rest = $this->callOperation('GET', '/api/v1/queues?limit=2&cursor='.urlencode((string) $first->json('nextCursor')), headers: $worker['headers']);
