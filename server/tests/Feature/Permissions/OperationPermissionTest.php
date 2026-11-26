@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Support\Permissions\RoutePermission;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Permissions\Holders\HolderAsker;
-use Tests\Support\Permissions\Holders\HoldersTable;
+use Tests\Support\Permissions\Holders\HolderWorldTestCase;
 use Tests\Support\Roles\GivesPermissions;
 
 /**
@@ -18,21 +18,20 @@ use Tests\Support\Roles\GivesPermissions;
  * which is refused `permissionMissing` naming it; where the operation is built in for a relationship, every caller
  * passes its permission step, and that role is answered as a person who holds nothing. A custom method is refused
  * to a role that holds only its record's edit, since its permission is its verb, or, for a small verb that asks
- * a permission that already exists, that permission (a small verb that asks the edit is held by it). Each second ask the table of holders names and its world reaches is held
- * the same way: the operation's permission with the one asked passes it, and with every other of that one's area is
- * given the refusal its code gives for it.
- *
- * The table of holders cannot show this, since every permission one old key became has the same starting roles.
+ * a permission that already exists, that permission (a small verb that asks the edit is held by it). Each second
+ * ask its world reaches (a line of `bodies.json` named `operation#what`) is held the same way: the operation's
+ * permission with the one asked passes it, and with every other of that one's area is given the refusal its code
+ * gives for it.
  *
  * It calls every operation of the API a few times on the whole sample set, so it is in the group slow.
  */
 #[Group('slow')]
-final class OperationPermissionTest extends HoldersTable
+final class OperationPermissionTest extends HolderWorldTestCase
 {
     use GivesPermissions;
 
     /**
-     * The permission each second ask of the table of holders asks beside its operation's, by asker, with the
+     * The permission each second ask asks beside its operation's, by asker, with the
      * answer its code gives a caller without it: `permissionMissing` naming it, or the refusal of its own.
      *
      * @var array<string, array{0: string, 1: string}>
@@ -45,7 +44,7 @@ final class OperationPermissionTest extends HoldersTable
     ];
 
     /**
-     * The second asks of the table of holders that its world does not reach: the call is refused for another
+     * The second asks that the world does not reach: the call is refused for another
      * reason before the second ask, whoever calls, so this test cannot hold them, and each operation's own
      * tests do.
      *

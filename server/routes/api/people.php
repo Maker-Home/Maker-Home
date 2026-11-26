@@ -177,14 +177,18 @@ Route::get('/people/{personId}/importRefreshes/{importRunId}', [ReadPersonImport
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// What certifications require of a person, and whether they meet each (CERT-15, MEM-22), read in two ways: naming
-// the certifications, by whoever may grant each to the person; naming none, what the onboarding tool grants, by
-// whoever may act on the person in one of its steps. The person is asked only that the caller sees them, and the
-// operation's own code asks the rest. A narrowed personal token is admitted by the members' entries or by the
-// admin work, which granting asks, so one of the certifications without the admin work is refused here, and each
-// way asks its own of the token's choice.
+// What certifications require of a person, and whether they meet each (CERT-15, MEM-22), read in two ways and no
+// other: naming the certifications, by whoever may grant each to the person; naming none, what the onboarding tool
+// grants, by whoever may act on the person in one of its steps. No relationship gives the read. The person is asked
+// only that the caller sees them in the list of people, an instructor their student among them, since an
+// instructor acts on a student by the steps their course carries (PRM-15); the operation's own code asks the rest,
+// each key it asks declared beside: the permission to grant, each step's, and those that show whether a
+// requirement is met, the badge's by the list of people this route asks already. A narrowed personal token is admitted by the members' entries or by the admin work, which
+// granting asks, so one of the certifications without the admin work is refused here, and each way asks its own
+// of the token's choice.
 Route::get('/people/{personId}/requirements', [ListPersonRequirements::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Guardian, Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::Student], namingPerson: []), AlsoAsks::using('certifications.certificationHolding.create'),
+    CheckPermission::byPath(resource: 'personList', alsoFor: [Relationship::Student], namingPerson: []),
+    AlsoAsks::using('certifications.certificationHolding.create', 'members.identityCheck.create', 'members.privatePhoto.edit', 'members.courseField.edit', 'access.accessCard.create', 'members.paperSignature.create'),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::RolePowers),

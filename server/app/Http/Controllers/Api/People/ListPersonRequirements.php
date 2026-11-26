@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\People;
 
 use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\StudentReach;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Requirements\RequirementHolderType;
@@ -47,7 +48,8 @@ use Psr\Clock\ClockInterface;
  * through a course and may not act on its step.
  *
  * Either way a person the caller may not see is refused as one that does not exist is, and the answer names the
- * certifications read.
+ * certifications read. No relationship gives the read (CERT-15): an instructor reaches their student, whom they may
+ * see (PRM-15), and is then asked what their course carries, as anyone is.
  */
 final readonly class ListPersonRequirements
 {
@@ -59,6 +61,7 @@ final readonly class ListPersonRequirements
      * @param  CertificationAnswers  $answers  Each requirement, as its certification's answer names it.
      * @param  ClockInterface  $clock  The moment the person's records are read at.
      * @param  RecordPermissions  $records  The refusal of a caller who reached the person and may do neither, made equal to an id of none's.
+     * @param  StudentReach  $students  Whether the caller reaches the person as their instructor.
      */
     public function __construct(
         private PermissionAnswer $permissions,
@@ -68,6 +71,7 @@ final readonly class ListPersonRequirements
         private CertificationAnswers $answers,
         private ClockInterface $clock,
         private RecordPermissions $records,
+        private StudentReach $students,
     ) {}
 
     /**
@@ -87,11 +91,11 @@ final readonly class ListPersonRequirements
         $caller = Caller::of($request);
         $ids = $request->certificationIds();
         if ($ids !== null) {
-            return $this->asAtRecords($request, $this->named($caller, $personId, $ids));
+            return $this->asAtRecords($request, $personId, $this->named($caller, $personId, $ids));
         }
         $everyone = $this->onboarding->opener($caller, $personId);
         if ($everyone instanceof Refusal) {
-            return $this->asAtRecords($request, $everyone);
+            return $this->asAtRecords($request, $personId, $everyone);
         }
         $certifications = $this->onboarding->granted($caller, $personId, $request->courseId(), ListPersonRequirementsRequest::COURSE, $everyone);
         if ($certifications instanceof Refusal) {
@@ -121,15 +125,21 @@ final readonly class ListPersonRequirements
     /**
      * A refusal of a caller who reached the person and may do neither read, answered as an id of none is answered
      * them ({@see RecordPermissions::notPermittedAt()}), so the person and nobody are told apart by nothing; any
-     * other answer as it is.
+     * other answer as it is. An instructor who reached their student, whom they may see (PRM-15), is told the
+     * permission the read asked of them ({@see RecordPermissions::notPermitted()}), which tells them nothing of the
+     * person they do not see already.
      *
      * @param  ListPersonRequirementsRequest  $request  The call.
+     * @param  Person  $person  The person the path named.
      * @param  PersonRequirementList|Refusal  $answer  The read's answer, or the tool's refusal to open.
      */
-    private function asAtRecords(ListPersonRequirementsRequest $request, PersonRequirementList|Refusal $answer): PersonRequirementList|Refusal
+    private function asAtRecords(ListPersonRequirementsRequest $request, Person $person, PersonRequirementList|Refusal $answer): PersonRequirementList|Refusal
     {
         if (! $answer instanceof Refusal || $answer->code !== RefusalCode::PermissionMissing || ! $answer->permission instanceof Permission) {
             return $answer;
+        }
+        if ($this->students->studentsAmong(Caller::of($request), [$person]) !== []) {
+            return RecordPermissions::notPermitted($request, $answer->permission);
         }
 
         return $this->records->notPermittedAt($request, 'personId', $answer->permission);

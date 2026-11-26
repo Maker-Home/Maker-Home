@@ -647,7 +647,7 @@ final readonly class ApiClient
     /**
      * Read what some certifications require of a person, and whether they meet each now.
      *
-     * `GET /api/v1/people/{personId}/requirements`, permission members.person.view.
+     * `GET /api/v1/people/{personId}/requirements`, permission members.personList.view.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $certificationId  The certifications whose requirements are read, by their ids with a comma between, one to ten, each once, as `Kq7mZx2NvR9tLb4WpY8sHd,Lr8nAy3OwS0uMc5XqZ9tJe`. Their requirements are answered in the order the certifications are sent, each under each certification. An id named twice is refused with malformed, and one the caller may not grant to this person, or that names no certification in use, with unknownReference. Left out, the read is the onboarding tool's: the certifications are those the tool grants, those that entering requires or, with courseId, those the course grants, and each requirement is answered once.

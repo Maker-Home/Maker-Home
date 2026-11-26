@@ -321,7 +321,7 @@ final class RecordRefusalTest extends IntegrationKeysTestCase
     {
         $member = $this->people->withSignIn();
         $holder = $this->people->withSignIn();
-        $this->grantPermissions($holder, [Permission::MembersPersonView]);
+        $this->grantPermissions($holder, [Permission::MembersPersonView, Permission::MembersPersonListView]);
         $records = $this->app->make(RecordPermissions::class);
         $path = '/api/v1/people/'.$this->none().'/requirements';
 
@@ -330,7 +330,7 @@ final class RecordRefusalTest extends IntegrationKeysTestCase
         $toHolder = $records->notPermittedAt($this->requestOf($holder, 'GET', $path), 'personId', Permission::CertificationsCertificationHoldingCreate);
 
         $this->assertEquals($none, $toMember, 'The same refusal as for nobody, naming the same key.');
-        $this->assertSame(['permissionMissing', 'members.person.view'], [$toMember->code->value, $this->keyOf($toMember)]);
+        $this->assertSame(['permissionMissing', 'members.personList.view'], [$toMember->code->value, $this->keyOf($toMember)]);
         $this->assertSame(['permissionMissing', 'certifications.certificationHolding.create'], [$toHolder->code->value, $this->keyOf($toHolder)]);
     }
 

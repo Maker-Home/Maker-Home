@@ -60,7 +60,7 @@ Route::get('/instructorApplications', [ListInstructorApplications::class, '__inv
 // It is decided by a caller who also manages courses and holds what granting the course's certification
 // itself asks, after a recent reauthentication, as adding an instructor asks.
 Route::post('/instructorApplications/{instructorApplicationId}/accept', [AcceptInstructorApplication::class, '__invoke'])->middleware([
-    CheckPermission::byPath(namingPerson: []), AlsoAsks::using('events.courseInstructor.create'),
+    CheckPermission::byPath(namingPerson: []), AlsoAsks::using('events.courseInstructor.create', 'certifications.certificationHolding.create'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

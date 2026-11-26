@@ -18,7 +18,8 @@ use Tests\Feature\Memberships\MembershipsTestCase;
  * Money, and a document's signing, whose permissions are of messages, by a token narrowed to Messages and no
  * longer by one narrowed to Members. Each token carries the admin work, and its person holds every permission
  * the eight ask, so the scope alone tells them apart: the token refused is answered `scopeExcludes`, and the
- * one let through goes on to the record, which here does not exist.
+ * one let through goes on to the record, which here does not exist. That no other operation leaves or enters a
+ * narrowed token's reach is {@see NarrowedTokenReachTest}'s, over every operation and every entry of the choice.
  */
 final class NarrowedTokenMovesTest extends MembershipsTestCase
 {

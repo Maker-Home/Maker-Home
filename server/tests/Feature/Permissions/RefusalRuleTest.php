@@ -9,12 +9,11 @@ use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\PermissionRoute;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\PathRecords;
-use App\Support\PublicId;
 use Illuminate\Routing\Route;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Permissions\Holders\HolderAsker;
-use Tests\Support\Permissions\Holders\HoldersTable;
+use Tests\Support\Permissions\Holders\HolderWorldTestCase;
 use Tests\Support\Roles\GivesPermissions;
 
 /**
@@ -44,7 +43,7 @@ use Tests\Support\Roles\GivesPermissions;
  * It loads the whole sample set and asks every such operation a few times, so it is in the group slow.
  */
 #[Group('slow')]
-final class RefusalRuleTest extends HoldersTable
+final class RefusalRuleTest extends HolderWorldTestCase
 {
     use GivesPermissions;
 
@@ -214,21 +213,6 @@ final class RefusalRuleTest extends HoldersTable
     }
 
     /**
-     * A well-formed id of no record for a parameter, by what it names: a number, a version, a public id, or a key.
-     *
-     * @param  string  $parameter  The parameter.
-     */
-    private static function noRecord(string $parameter): string
-    {
-        return match (true) {
-            str_ends_with($parameter, 'Number') => '987654',
-            str_ends_with($parameter, 'Version') => '98.76.54',
-            str_ends_with($parameter, 'Id') => PublicId::fromBits(str_repeat("\x5A", 16))->value,
-            default => 'noSuchKey',
-        };
-    }
-
-    /**
      * An answer as the previews' rule reads it: a refusal before the body (401 or 403) by its status and code, and
      * anything else, a success or what the body made of the call, as permitted.
      *
@@ -237,23 +221,5 @@ final class RefusalRuleTest extends HoldersTable
     private static function permittedOrRefused(string $answer): string
     {
         return preg_match('/^40[13]/', $answer) === 1 ? $answer : 'permitted';
-    }
-
-    /**
-     * A refusal without its request's id, at any depth.
-     *
-     * @param  array<mixed>  $refusal  The refusal, decoded.
-     * @return array<mixed>
-     */
-    private static function withoutRequestId(array $refusal): array
-    {
-        unset($refusal['requestId']);
-        foreach ($refusal as $field => $value) {
-            if (is_array($value)) {
-                $refusal[$field] = self::withoutRequestId($value);
-            }
-        }
-
-        return $refusal;
     }
 }

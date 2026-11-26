@@ -20,7 +20,7 @@ use Illuminate\Database\Query\Builder;
  *
  * A relationship is a set of callers and, for each, a filter: the rows the caller stands in it to, by the
  * column that names them (`people.id` for a person's own row, `person_id` for a record of a person,
- * `event_id` for a record of a class). A parameter whose table has a column the filter names is chosen among
+ * `event_id` for a record of a class, `event_registrations.id` for a registration made for another). A parameter whose table has a column the filter names is chosen among
  * those rows; any other is chosen as for everyone.
  */
 final class HolderWorld
@@ -128,6 +128,7 @@ final class HolderWorld
             'instructor', 'student' => $q('select distinct i.person_id as k, p.display_name from event_instructors i join people p on p.id = i.person_id join events e on e.id = i.event_id where '.self::noRole().' and (e.published_at is not null or e.private)'
                 ." and e.canceled_at is null and e.registration = 'here' and exists (select 1 from event_meetings m where m.event_id = e.id and m.ends_at > ".self::now().') order by p.display_name limit 8'),
             'courseInstructor' => $q('select distinct i.person_id as k, p.display_name from course_active_instructors i join people p on p.id = i.person_id where '.self::noRole().' order by p.display_name limit 8'),
+            'registrar' => $q('select distinct r.registered_by_person_id as k, p.display_name from event_registrations r join people p on p.id = r.registered_by_person_id where r.reason is null and r.registered_by_person_id <> r.person_id and '.self::noRole().' order by p.display_name limit 8'),
             default => $this->made[$relationship] ?? [],
         }, 0, 8);
     }
@@ -148,7 +149,7 @@ final class HolderWorld
             'householdAdult', 'householdUnder18' => $q('select x.person_id as k from household_members x join household_members me on me.household_id = x.household_id where me.person_id = ? and x.person_id <> me.person_id order by (x.person_id = (select payer_person_id from households where id = x.household_id)) desc, x.person_id'),
             'guardian' => $q('select person_id as k from guardianships where guardian_person_id = ? order by person_id'),
             'child' => $q('select guardian_person_id as k from guardianships where person_id = ? order by guardian_person_id'),
-            'student' => $q('select distinct r.person_id as k from event_registrations r join event_instructors i on i.event_id = r.event_id where i.person_id = ? and r.canceled_at is null order by r.person_id'),
+            'student' => $q('select distinct r.person_id as k from event_registrations r join event_instructors i on i.event_id = r.event_id where i.person_id = ? and r.person_id <> i.person_id and r.canceled_at is null order by r.person_id'),
             default => null,
         };
         if ($people !== null) {
@@ -162,6 +163,12 @@ final class HolderWorld
             ." and e.canceled_at is null and e.registration = 'here' and exists (select 1 from event_meetings m where m.event_id = e.id and m.ends_at > ".self::now().') order by i.event_id');
 
         return match ($relationship) {
+            // Whoever registered another person reaches that registration and the person registered, and nothing
+            // else of theirs.
+            'registrar' => [
+                'event_registrations.id' => $q('select id as k from event_registrations where registered_by_person_id = ? and reason is null and person_id <> registered_by_person_id order by id'),
+                'people.id' => $q('select distinct person_id as k from event_registrations where registered_by_person_id = ? and reason is null and person_id <> registered_by_person_id order by person_id'),
+            ],
             'instructor' => ['events.id' => $events(), 'event_id' => $events()],
             'courseInstructor' => ['courses.id' => $q('select course_id as k from course_active_instructors where person_id = ? order by course_id'), 'course_id' => $q('select course_id as k from course_active_instructors where person_id = ? order by course_id')],
             'queueRole' => ['queues.id' => $q('select q.queue_id as k from queue_roles q join role_grants g on g.role_id = q.role_id where g.person_id = ? order by q.queue_id')],
@@ -198,7 +205,7 @@ final class HolderWorld
     public function askedAbout(): array
     {
         $people = [$this->subject];
-        foreach (['payer', 'householdAdult', 'householdUnder18', 'guardian'] as $relationship) {
+        foreach (['payer', 'householdAdult', 'householdUnder18', 'guardian', 'student'] as $relationship) {
             $caller = $this->callersOf($relationship)[0] ?? null;
             $reached = $caller === null ? null : ($this->filterOf($relationship, $caller)['people.id'][0] ?? null);
             if ($reached !== null) {
@@ -397,14 +404,7 @@ final class HolderWorld
     {
         $columns = $this->columnsOf($table);
         $query = $this->db->table($table)->select(['id', 'public_id']);
-        $under = [];
-        foreach ($filter as $column => $allowed) {
-            [$on, $name] = str_contains($column, '.') ? explode('.', $column, 2) : [null, $column];
-            $names = $on === null && $table !== 'people' ? array_values(array_intersect(self::SAME[(string) $name] ?? [(string) $name], $columns)) : ($on === $table ? [$name] : []);
-            foreach ($names as $one) {
-                $under[(string) $one] = $allowed;
-            }
-        }
+        $under = $this->underColumns($table, $filter);
         $filtered = $under !== [];
         if ($filtered) {
             // A row is under the filter where any column the filter names holds one of its records.
@@ -430,6 +430,64 @@ final class HolderWorld
         $this->orderNaturally($query, $columns);
 
         return array_values($query->limit($most)->get()->all());
+    }
+
+    /**
+     * The columns of a table a filter names, each with the records it allows: a row is under the filter where any
+     * of them holds one of its records.
+     *
+     * @param  string  $table  The table.
+     * @param  array<string, list<int>>  $filter  The rows allowed, by column.
+     * @return array<string, list<int>>
+     */
+    private function underColumns(string $table, array $filter): array
+    {
+        $columns = $this->columnsOf($table);
+        $under = [];
+        foreach ($filter as $column => $allowed) {
+            [$on, $name] = str_contains($column, '.') ? explode('.', $column, 2) : [null, $column];
+            $names = $on === null && $table !== 'people' ? array_values(array_intersect(self::SAME[(string) $name] ?? [(string) $name], $columns)) : ($on === $table ? [$name] : []);
+            foreach ($names as $one) {
+                $under[(string) $one] = $allowed;
+            }
+        }
+
+        return $under;
+    }
+
+    /**
+     * Whether a filter can choose a parameter's record: its table has a column the filter names.
+     *
+     * @param  string  $parameter  The parameter.
+     * @param  array<string, list<int>>  $filter  The rows allowed, by column.
+     */
+    public function reaches(string $parameter, array $filter): bool
+    {
+        $table = $this->tableOf($parameter);
+
+        return $table !== null && $this->underColumns($table, $filter) !== [];
+    }
+
+    /**
+     * Whether a parameter's record, by its public id, is under a filter; false where the filter cannot choose it.
+     *
+     * @param  string  $parameter  The parameter.
+     * @param  string  $publicId  The record's public id.
+     * @param  array<string, list<int>>  $filter  The rows allowed, by column.
+     */
+    public function isUnder(string $parameter, string $publicId, array $filter): bool
+    {
+        $table = $this->tableOf($parameter);
+        $under = $table === null ? [] : $this->underColumns($table, $filter);
+        if ($table === null || $under === []) {
+            return false;
+        }
+
+        return $this->db->table($table)->where('public_id', $publicId)->where(static function (Builder $any) use ($under): void {
+            foreach ($under as $one => $allowed) {
+                $any->orWhereIn($one, $allowed === [] ? [0] : $allowed);
+            }
+        })->exists();
     }
 
     /**

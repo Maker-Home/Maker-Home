@@ -71,7 +71,7 @@ abstract class CertificationsTestCase extends AreasTestCase
     protected function keeper(?Person $person = null): array
     {
         $signedIn = $this->callers->admin($person);
-        $this->grantPermissions($signedIn['person'], [...self::everyPermissionOf([Area::Access, Area::Certifications]), Permission::MembersPersonView]);
+        $this->grantPermissions($signedIn['person'], [...self::everyPermissionOf([Area::Access, Area::Certifications]), Permission::MembersPersonView, Permission::MembersPersonListView]);
 
         return ['person' => $signedIn['person'], 'headers' => $signedIn['headers']];
     }
@@ -93,7 +93,7 @@ abstract class CertificationsTestCase extends AreasTestCase
         $signedIn = $this->callers->admin();
         $this->grantPermissions($signedIn['person'], $permissions ?? self::everyPermissionOf([Area::Certifications]), new HoldingLimit($type, $recordId));
         if ($seesPeople) {
-            $this->grantPermissions($signedIn['person'], [Permission::MembersPersonView]);
+            $this->grantPermissions($signedIn['person'], [Permission::MembersPersonView, Permission::MembersPersonListView]);
         }
 
         return ['person' => $signedIn['person'], 'headers' => $signedIn['headers']];

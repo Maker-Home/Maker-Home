@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\BillingSwitch\SwitchMembershipBiller;
 use App\Http\Controllers\Api\Charges\ListPersonPaymentMethods;
 use App\Http\Controllers\Api\People\ChangePerson;
 use App\Http\Controllers\Api\People\ChangePersonDateOfBirth;
+use App\Http\Controllers\Api\People\ListPersonRequirements;
 use App\Http\Controllers\Api\People\ReadPerson;
 use App\Http\Controllers\Api\People\ReadPersonPhoto;
 use App\Http\Controllers\Api\People\ReadPersonPrivatePhoto;
@@ -20,6 +21,7 @@ use App\Http\Controllers\Api\RecurringItems\TakeItem;
 use App\Services\Ledger\PayerSight;
 use App\Support\Api\OperationDeclarations;
 use Illuminate\Routing\Router;
+use Tests\Feature\Permissions\PathPersonClassesAskedTest;
 use Tests\TestCase;
 
 /**
@@ -34,7 +36,8 @@ use Tests\TestCase;
  * the ledger's sight of a payer, or in the controller by the person's visible classes (`visibleClasses()`) or a
  * refusal whose class is a variable. The second of these is seen: each controller of an operation about a person
  * that asks either is named below with what it does with the answer, so a new one fails until it is read and
- * named. A class asked through a service is not held by any test.
+ * named. A class asked through a service is held by {@see PathPersonClassesAskedTest}, which asks the server as a
+ * caller who holds what the route declares, and compares the refusal for a real person with the one for none.
  */
 final class PathPersonClassesDeclaredTest extends TestCase
 {
@@ -48,6 +51,7 @@ final class PathPersonClassesDeclaredTest extends TestCase
     private const array READ_OTHERWISE = [
         SwitchMembershipBiller::class => 'refuses naming the first of the payer\'s name and money, then the holder\'s name, it does not see: classes its route declares',
         ListPersonPaymentMethods::class => 'refuses naming money, which its route declares and its text names',
+        ListPersonRequirements::class => 'refuses an instructor who reached their student naming the key the read asked of them, a permission its route declares, never a class',
         ReadPerson::class => 'records which classes the read gave; refuses nothing by them',
         ChangePerson::class => 'refuses a stated age sent by a caller not shown the age as malformed input, past the records',
         ChangePersonDateOfBirth::class => 'refuses a date of birth sent by a caller not shown the age as malformed input, past the records',

@@ -22,6 +22,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\Charger;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Audit\Actor;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\Samples\SampleSetLoader;
 use Database\Fixtures\Samples\SampleSetWords;
@@ -57,10 +58,13 @@ use Tests\TestRun;
  * An answer is the status (`200`), the status and the refusal's code (`403:permissionMissing`), `shown` or
  * `absent` for a field or an include, or `-` where the world holds no record for the path.
  *
+ * A test of a rule extends it, reads the rule's operations from the contract and the routes' declarations, and
+ * asks them here; nothing is compared with answers recorded before.
+ *
  * Two variables help whoever reads a failure: `MH_HOLDERS_ONLY`, a pattern, asks only the askers whose name
  * matches it, and `MH_HOLDERS_DEBUG` prints each refusal's message as it is answered.
  */
-abstract class HoldersTable extends ApiTestCase
+abstract class HolderWorldTestCase extends ApiTestCase
 {
     /** The bodies of the askers that take one, beside this class. */
     private const string BODIES = __DIR__.'/bodies.json';
@@ -272,14 +276,142 @@ abstract class HoldersTable extends ApiTestCase
      * @param  HolderAsker  $asker  The asker.
      * @param  string  $token  The caller's token.
      * @param  array<string, string>  $values  The path's values.
+     * @param  ?\Closure(): string  $swap  Gives, inside the call's transaction, the token the call is made with instead, such as a link's.
      * @return array{answer: string, error: array<string, mixed>}
      */
-    protected function answerAs(HolderAsker $asker, string $token, array $values): array
+    protected function answerAs(HolderAsker $asker, string $token, array $values, ?\Closure $swap = null): array
     {
         $this->askerPath = $asker->path;
-        $answer = $this->cell($asker, $values, $token);
+        $answer = $this->cell($asker, $values, $token, $swap);
 
         return ['answer' => $answer, 'error' => $this->lastError];
+    }
+
+    /**
+     * Ask one asker as the caller of a token with no body, no query and no tag: a call the steps before the path's
+     * records judge as they judge any other (who calls, the rate limit, the scope and the permission), since none
+     * of them reads what the call carries. Its answer, as {@see self::answerAs()} gives it.
+     *
+     * @param  HolderAsker  $asker  The asker.
+     * @param  string  $token  The caller's token.
+     * @param  array<string, string>  $values  The path's values.
+     * @param  ?\Closure(): string  $swap  Gives, inside the call's transaction, the token the call is made with instead, such as a link's.
+     * @return array{answer: string, error: array<string, mixed>}
+     */
+    protected function bareAs(HolderAsker $asker, string $token, array $values, ?\Closure $swap = null): array
+    {
+        $headers = ['Authorization' => 'Bearer '.$token];
+        if ($asker->method !== 'GET') {
+            $headers['Idempotency-Key'] = (string) Str::uuid();
+        }
+        $db = $this->app->make(ConnectionInterface::class);
+        $own = $this->keepsOwnTransactions($asker);
+        if (! $own) {
+            $db->beginTransaction();
+        }
+        try {
+            if ($swap !== null) {
+                $headers['Authorization'] = 'Bearer '.$swap();
+            }
+            $this->forgetBetweenCalls();
+            $response = $this->call($asker->method, $this->uri($asker->path, $values), [], [], [], $this->transformHeadersToServerVars($headers));
+            $answer = json_decode((string) $response->getContent(), true);
+            $error = is_array($answer) && is_array($answer['error'] ?? null) ? $answer['error'] : [];
+            $code = $error['code'] ?? null;
+            if (getenv('MH_HOLDERS_DEBUG') !== false && $response->getStatusCode() >= 400) {
+                fwrite(STDERR, $asker->name.' '.$this->uri($asker->path, $values).' '.$response->getStatusCode().' '.json_encode([$error['devMessage'] ?? null, $error['permission'] ?? null])."\n");
+            }
+
+            return ['answer' => $response->getStatusCode().(is_string($code) ? ':'.$code : ''), 'error' => $error];
+        } catch (\Throwable $thrown) {
+            if (getenv('MH_HOLDERS_DEBUG') !== false) {
+                fwrite(STDERR, $asker->name.' thrown '.$thrown->getMessage()."\n");
+            }
+
+            return ['answer' => 'thrown:'.class_basename($thrown), 'error' => ['message' => $thrown->getMessage()]];
+        } finally {
+            while (! $own && $db->transactionLevel() > 0) {
+                $db->rollBack();
+            }
+        }
+    }
+
+    /**
+     * The path's values for an asker, each parameter chosen under the filter given for it, as
+     * {@see HolderWorld::choose()} chooses them; null where the world holds no record for the path under them.
+     *
+     * @param  HolderAsker  $asker  The asker.
+     * @param  array<string, array<string, list<int>>>  $filters  The filter of each parameter; one not named takes everyone's.
+     * @param  list<string>  $filtered  Set to the parameters whose record was found under their filter.
+     * @return ?array<string, string>
+     *
+     * @param-out list<string> $filtered
+     */
+    protected function chosenUnder(HolderAsker $asker, array $filters, array &$filtered = []): ?array
+    {
+        $this->askerPath = $asker->path;
+
+        return $this->world->choose($asker->parameters(), $filters, $this->listed(...), $filtered);
+    }
+
+    /**
+     * A well-formed id of no record for a parameter, by what it names: a number, a version, a public id, or a key.
+     *
+     * @param  string  $parameter  The parameter.
+     */
+    protected static function noRecord(string $parameter): string
+    {
+        return match (true) {
+            str_ends_with($parameter, 'Number') => '987654',
+            str_ends_with($parameter, 'Version') => '98.76.54',
+            str_ends_with($parameter, 'Id') => PublicId::fromBits(str_repeat("\x5A", 16))->value,
+            default => 'noSuchKey',
+        };
+    }
+
+    /**
+     * A refusal without its request's id, at any depth.
+     *
+     * @param  array<mixed>  $refusal  The refusal, decoded.
+     * @return array<mixed>
+     */
+    protected static function withoutRequestId(array $refusal): array
+    {
+        unset($refusal['requestId']);
+        foreach ($refusal as $field => $value) {
+            if (is_array($value)) {
+                $refusal[$field] = self::withoutRequestId($value);
+            }
+        }
+
+        return $refusal;
+    }
+
+    /**
+     * Each operation of the contract, by its id: its entry, with its method and its path under `_method` and `_path`.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    protected function contractOperations(): array
+    {
+        $found = [];
+        foreach ((array) $this->contract['paths'] as $path => $item) {
+            foreach ((array) $item as $method => $operation) {
+                if (is_array($operation) && is_string($operation['operationId'] ?? null)) {
+                    $found[$operation['operationId']] = [...$operation, '_method' => strtoupper((string) $method), '_path' => (string) $path];
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * The world, made by {@see self::world()}: who stands in each relationship, and to which records.
+     */
+    protected function holderWorld(): HolderWorld
+    {
+        return $this->world;
     }
 
     /**
@@ -323,8 +455,9 @@ abstract class HoldersTable extends ApiTestCase
      * @param  HolderAsker  $asker  The asker.
      * @param  array<string, string>  $values  The path's values.
      * @param  string  $token  The caller's token.
+     * @param  ?\Closure(): string  $swap  Gives, inside the call's transaction, the token the call is made with instead.
      */
-    private function cell(HolderAsker $asker, array $values, string $token): string
+    private function cell(HolderAsker $asker, array $values, string $token, ?\Closure $swap = null): string
     {
         $this->lastError = [];
         $body = $asker->body === null ? null : $this->filled($asker->body, $values);
@@ -356,6 +489,9 @@ abstract class HoldersTable extends ApiTestCase
                 if (isset($tagged['If-Match'])) {
                     $headers['If-Match'] = $tagged['If-Match'];
                 }
+            }
+            if ($swap !== null) {
+                $headers['Authorization'] = 'Bearer '.$swap();
             }
             $this->forgetBetweenCalls();
             $type = $binary !== null ? 'application/octet-stream' : ($body === null ? null : 'application/json');
