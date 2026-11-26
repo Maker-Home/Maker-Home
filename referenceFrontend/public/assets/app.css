@@ -5723,11 +5723,13 @@ dialog.mh-badge-dialog::backdrop {
     --feedback-accent: var(--tblr-primary);
 }
 
-.mh-feedback-button {
+.mh-feedback-button,
+.mh-portal .mh-feedback-button {
     position: fixed;
     right: 0.75rem;
     bottom: 0.75rem;
     z-index: 1040;
+    min-height: 0;
     padding: 0.125rem 0.5rem;
     font-size: 0.75rem;
     line-height: 1.4;

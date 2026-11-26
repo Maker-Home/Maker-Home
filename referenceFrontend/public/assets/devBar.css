@@ -61,6 +61,11 @@ body.mh-devbar-on {
     padding-bottom: 2.25rem;
 }
 
+/* The Feedback button stands above the closed strip; the opened list slides over it. */
+body.mh-devbar-on .mh-feedback-button {
+    bottom: calc(var(--mh-devbar-strip, 2.25rem) + 0.5rem);
+}
+
 .mh-devbar--live {
     position: fixed;
     inset: auto 0 0;

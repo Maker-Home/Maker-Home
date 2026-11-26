@@ -118,5 +118,10 @@
 
     bar.classList.add('mh-devbar--live');
     document.body.classList.add('mh-devbar-on');
+    // The strip's height, read closed, so what stands above it (the Feedback button) clears it where its words wrap.
+    const strip = bar.querySelector('.mh-devbar__strip');
+    const measure = () => document.body.style.setProperty('--mh-devbar-strip', `${strip.offsetHeight}px`);
+    measure();
+    window.addEventListener('resize', measure);
     show(keptOpen());
 })();

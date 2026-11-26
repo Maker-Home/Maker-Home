@@ -12,6 +12,6 @@
     $stub = ! $kiosk && request()->hasSession() && app(\App\Services\SignIn\SignedInSession::class)->isSignedIn() ? app(\App\Support\FeedbackWidget::class)->stubAddress() : null;
 @endphp
 @if ($stub !== null)
-    <script src="{{ $stub }}" defer data-endpoint="{{ route('feedback.send', [], false) }}" data-project="referenceFrontend" data-release="{{ app(\App\Support\CheckoutVersion::class)->commit() ?? '' }}" data-fields="{{ json_encode(['_token' => csrf_token()], JSON_THROW_ON_ERROR) }}" data-testid="feedbackWidget"></script>
+    <script src="{{ $stub }}" defer data-endpoint="{{ route('feedback.send', [], false) }}" data-project="referenceFrontend" data-release="{{ app(\App\Support\CheckoutVersion::class)->commit() ?? '' }}" data-fields="{{ json_encode(['_token' => csrf_token()], JSON_THROW_ON_ERROR) }}"></script>
     <button type="button" class="btn btn-primary mh-feedback-button" data-feedback data-testid="feedbackButton">Feedback</button>
 @endif
