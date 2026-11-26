@@ -141,6 +141,11 @@ final class MissingTableTest extends MissingTable
     private const array MOVED_BY_RULING = [
         "registerForEvent\t-\tbase rel:payer" => ['422:unknownReference', 'registering a family, sections 3 and 4: the payer of the household registers its people, and a body naming the path\'s person is refused as for the person'],
         "registerForEvent\t-\tbase rel:householdAdult" => ['422:unknownReference', 'registering a family, sections 3 and 4: an adult of the household registers its people, and a body naming the path\'s person is refused as for the person'],
+        "changePersonDateOfBirth\t-\tbase rel:own" => ['412:changedSinceRead', 'PRM-10: a person gives their own date of birth once, on their profile; the caller is permitted and is answered for the tag the table sends, as the roles that hold the permission are'],
+        "changePersonDateOfBirth\t-\tbase rel:student" => ['412:changedSinceRead', 'PRM-10: a person gives their own date of birth once, on their profile; the caller is permitted and is answered for the tag the table sends, as the roles that hold the permission are'],
+        "changePersonDateOfBirth\t-\tbase token:membersChange" => ['403:permissionMissing', 'PRM-10: giving one\'s own date of birth is a member\'s own act, so a token narrowed to member changes reaches the operation and is refused for the permission; it is refused either way'],
+        "changePersonDateOfBirth\tpersonId\tnone token:membersChange" => ['403:permissionMissing', 'PRM-10: giving one\'s own date of birth is a member\'s own act, so a token narrowed to member changes reaches the operation and is refused for the permission; it is refused either way'],
+        "changePersonDateOfBirth\tpersonId\tbadlyShaped token:membersChange" => ['403:permissionMissing', 'PRM-10: giving one\'s own date of birth is a member\'s own act, so a token narrowed to member changes reaches the operation and is refused for the permission; it is refused either way'],
     ];
 
     /** The operations whose shared record refuses its reader with its own words (the design's section 6). */

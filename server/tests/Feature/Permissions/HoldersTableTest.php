@@ -233,6 +233,9 @@ final class HoldersTableTest extends HoldersTable
      */
     private const array ANSWERED_OTHERWISE_BY_NAME = [
         'setCourseTaxClass token:moneyChange+rolePowers' => ['404:notFound', '403:permissionMissing', 'allowed: the operation also asks events.course.view (x-alsoAsks), the course\'s read, which a token narrowed to Money does not hold, so it is refused naming that key before the course is judged (the design\'s section 5, a condition split with the caller first); rule (a) reads only the system admin\'s powers'],
+        'changePersonDateOfBirth rel:own' => ['403:permissionMissing', '412:changedSinceRead', 'PRM-10: a person gives their own date of birth once, on their profile; the caller is permitted and is answered for the tag the table sends, as the roles that hold the permission are'],
+        'changePersonDateOfBirth rel:student' => ['403:permissionMissing', '412:changedSinceRead', 'PRM-10: a person gives their own date of birth once, on their profile; the caller is permitted and is answered for the tag the table sends, as the roles that hold the permission are'],
+        'changePersonDateOfBirth token:membersChange' => ['403:scopeExcludes', '403:permissionMissing', 'PRM-10: giving one\'s own date of birth is a member\'s own act, so a token narrowed to member changes reaches the operation and is refused for the permission; it is refused either way'],
         'listPersonCertificationHoldings notLive' => ['403:permissionMissing', '403:secondFactorNeeded', 'allowed: the board member\'s role holds certifications.certificationHolding.view, so a caller whose powers are not live is refused for want of a second factor, for a record and for none (the design\'s sections 1 and 6), a refusal for a refusal'],
     ];
 
