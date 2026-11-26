@@ -14,10 +14,10 @@ use App\Enums\AuditEntryType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
-use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
+use App\Support\Api\MergedBound;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -110,22 +110,22 @@ final readonly class ChangeActivitySource implements ActivitySource
     }
 
     /**
-     * The writes to the person's record that the bound lets through, newest first, at most the limit,
+     * The writes to the person's record that the bound lets through, in its direction, at most the limit,
      * in a fixed number of statements: the records merged in, the entries, and the people who made them.
      *
      * @param  Person  $person  The person.
-     * @param  ActivityBound  $bound  Where the lines begin.
+     * @param  MergedBound  $bound  Where the lines begin.
      * @param  int  $limit  The most lines to give.
      *
      * @throws \JsonException When an entry's changes are not JSON.
      */
     #[\Override]
-    public function lines(Person $person, ActivityBound $bound, int $limit): array
+    public function lines(Person $person, MergedBound $bound, int $limit): array
     {
         $query = $this->entries($person);
-        self::bounded($query, $bound);
+        $bound->keep($query, 'created_at', 'public_id');
         /** @var list<object{public_id: string, created_at: string, action: string, actor_person_id: ?string, actor_integration_key_id: ?string, changes: string}> $rows */
-        $rows = $query->orderByDesc('created_at')->orderByRaw('public_id COLLATE "C" DESC')->limit($limit)
+        $rows = $bound->ordered($query, 'created_at', 'public_id')->limit($limit)
             ->get(['public_id', 'created_at', 'action', 'actor_person_id', 'actor_integration_key_id', 'changes'])->all();
         if ($rows === []) {
             return [];
@@ -215,26 +215,5 @@ final readonly class ChangeActivitySource implements ActivitySource
         }
 
         return $actors;
-    }
-
-    /**
-     * Keep the query to the entries a bound lets through.
-     *
-     * @param  Builder  $query  The query; changed in place.
-     * @param  ActivityBound  $bound  Where the lines begin.
-     */
-    private static function bounded(Builder $query, ActivityBound $bound): void
-    {
-        if ($bound->moment === null) {
-            return;
-        }
-        $moment = $bound->moment->format('Y-m-d H:i:s.uP');
-        if ($bound->afterRecordId === null) {
-            $query->where('created_at', $bound->momentIncluded ? '<=' : '<', $moment);
-
-            return;
-        }
-        $after = $bound->afterRecordId->value;
-        $query->where(static fn (Builder $older): Builder => $older->where('created_at', '<', $moment)->orWhere(static fn (Builder $same): Builder => $same->where('created_at', '=', $moment)->whereRaw('public_id COLLATE "C" < ?', [$after])));
     }
 }

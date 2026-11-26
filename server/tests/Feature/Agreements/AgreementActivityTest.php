@@ -13,12 +13,13 @@ use App\Http\Requests\Activity\ListPersonActivityRequest;
 use App\Models\Agreements\AgreementSignatureVoid;
 use App\Models\People\Person;
 use App\Services\Activity\ActivitySources;
-use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
+use App\Support\Api\MergedBound;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
+use Tests\Support\Activity\ReadsUnderMirrors;
 
 /**
  * The agreement lines of a person's activity (docs/design.md ADM-2, R525, AGR-3, AGR-8, MEM-14), through
@@ -30,6 +31,8 @@ use Tests\ApiTestCase;
  */
 final class AgreementActivityTest extends AgreementsTestCase
 {
+    use ReadsUnderMirrors;
+
     /**
      * Call an operation, as the base class does, forgetting the form request of the list after it.
      *
@@ -101,6 +104,8 @@ final class AgreementActivityTest extends AgreementsTestCase
         usort($atOnce, static fn (string $one, string $other): int => strcmp($other, $one));
         $this->assertSame([...$atOnce, $older], [...$first->json('items.*.recordId'), ...$second->json('items.*.recordId')]);
         $second->assertJsonPath('nextCursor', null);
+
+        $this->assertReadsUnderMirrors($this->app->make(ActivitySources::class)->sourceOf(ActivityType::Agreement), $person);
     }
 
     public function test_a_merged_records_signatures_are_under_the_person_kept(): void
@@ -110,7 +115,7 @@ final class AgreementActivityTest extends AgreementsTestCase
         $signature = $this->sign($this->agreement(), $merged);
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged, null));
 
-        $lines = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Agreement)->lines($kept, ActivityBound::newest(), 10);
+        $lines = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Agreement)->lines($kept, MergedBound::newest(), 10);
 
         $this->assertSame([$signature->public_id], array_map(static fn (ActivityLine $line): string => $line->recordId->value, $lines));
         $this->assertSame(AgreementActivity::Signed, $lines[0]->what);
@@ -132,7 +137,7 @@ final class AgreementActivityTest extends AgreementsTestCase
         $statements = [];
         foreach ([2, 6] as $limit) {
             $before = $count;
-            $this->assertCount($limit, $source->lines($person, ActivityBound::newest(), $limit));
+            $this->assertCount($limit, $source->lines($person, MergedBound::newest(), $limit));
             $statements[] = $count - $before;
         }
 

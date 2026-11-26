@@ -19,9 +19,9 @@ use App\Models\Memberships\MembershipPlanChange;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Models\People\Suspension;
-use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
 use App\Support\Api\CursorPager;
+use App\Support\Api\MergedBound;
 use App\Support\Memberships\MembershipFacts;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -114,19 +114,19 @@ final readonly class MembershipActivitySource implements ActivitySource
     }
 
     /**
-     * The person's membership and suspension lines that the bound lets through, newest first, at most the limit.
+     * The person's membership and suspension lines that the bound lets through, in its direction, at most the limit.
      *
      * @param  Person  $person  The person.
-     * @param  ActivityBound  $bound  Where the lines begin.
+     * @param  MergedBound  $bound  Where the lines begin.
      * @param  int  $limit  The most lines to give.
      */
     #[\Override]
-    public function lines(Person $person, ActivityBound $bound, int $limit): array
+    public function lines(Person $person, MergedBound $bound, int $limit): array
     {
         $now = $this->days->now();
         $lines = [...$this->membershipLines($person, $now), ...$this->suspensionLines($person, $bound, $limit, $now)];
-        $lines = array_values(array_filter($lines, static fn (ActivityLine $line): bool => self::admits($bound, $line)));
-        usort($lines, static fn (ActivityLine $one, ActivityLine $other): int => ($other->at <=> $one->at) ?: strcmp($other->recordId->value, $one->recordId->value));
+        $lines = array_values(array_filter($lines, static fn (ActivityLine $line): bool => $bound->admits($line->at, $line->recordId->value)));
+        usort($lines, static fn (ActivityLine $one, ActivityLine $other): int => $bound->compare($one->at, $one->recordId->value, $other->at, $other->recordId->value));
 
         return array_slice($lines, 0, $limit);
     }
@@ -223,26 +223,26 @@ final readonly class MembershipActivitySource implements ActivitySource
 
     /**
      * The person's suspensions and their ends that the bound lets through and whose moment has come,
-     * newest first, at most the limit of each.
+     * in its direction, at most the limit of each.
      *
      * @param  Person  $person  The person.
-     * @param  ActivityBound  $bound  Where the lines begin.
+     * @param  MergedBound  $bound  Where the lines begin.
      * @param  int  $limit  The most lines to give.
      * @param  \DateTimeImmutable  $now  The moment now.
      * @return list<ActivityLine>
      */
-    private function suspensionLines(Person $person, ActivityBound $bound, int $limit, \DateTimeImmutable $now): array
+    private function suspensionLines(Person $person, MergedBound $bound, int $limit, \DateTimeImmutable $now): array
     {
         $at = self::moment($now);
         $begun = $this->suspensions->ofPerson($person)->where('starts_at', '<=', $at);
-        self::bounded($begun, $bound, 'starts_at');
+        $bound->keep($begun, 'starts_at', 'public_id');
         $ended = $this->suspensions->ofPerson($person)->whereNotNull('ends_at')->where('ends_at', '<=', $at);
-        self::bounded($ended, $bound, 'ends_at');
+        $bound->keep($ended, 'ends_at', 'public_id');
         $lines = [];
-        foreach ($begun->orderByDesc('starts_at')->orderByRaw('public_id COLLATE "C" DESC')->limit($limit)->get() as $suspension) {
+        foreach ($bound->ordered($begun, 'starts_at', 'public_id')->limit($limit)->get() as $suspension) {
             $lines[] = new ActivityLine(MembershipActivity::Suspended, $suspension->starts_at->toDateTimeImmutable(), $suspension->publicId());
         }
-        foreach ($ended->orderByDesc('ends_at')->orderByRaw('public_id COLLATE "C" DESC')->limit($limit)->get() as $suspension) {
+        foreach ($bound->ordered($ended, 'ends_at', 'public_id')->limit($limit)->get() as $suspension) {
             $lines[] = new ActivityLine(MembershipActivity::Reinstated, ($suspension->ends_at ?? throw new \LogicException('A suspension that ended has its end.'))->toDateTimeImmutable(), $suspension->publicId());
         }
 
@@ -309,44 +309,6 @@ final readonly class MembershipActivitySource implements ActivitySource
     private static function planFacts(Membership $membership, ?Plan $plan): array
     {
         return ['membershipId' => $membership->public_id, 'planId' => $plan === null ? '' : $plan->public_id, 'plan' => $plan === null ? '' : $plan->name];
-    }
-
-    /**
-     * Whether a bound lets a line through: by its moment, and at the moment of the line the bound is
-     * after, by its record's public id coming after that line's, byte by byte.
-     *
-     * @param  ActivityBound  $bound  Where the lines begin.
-     * @param  ActivityLine  $line  The line.
-     */
-    private static function admits(ActivityBound $bound, ActivityLine $line): bool
-    {
-        if ($bound->moment === null || $bound->afterRecordId === null) {
-            return $bound->admitsMoment($line->at);
-        }
-
-        return $line->at < $bound->moment || ($line->at == $bound->moment && strcmp($line->recordId->value, $bound->afterRecordId->value) < 0);
-    }
-
-    /**
-     * Keep a query of suspensions to the lines a bound lets through.
-     *
-     * @param  Builder<Suspension>  $query  The query; changed in place.
-     * @param  ActivityBound  $bound  Where the lines begin.
-     * @param  'starts_at'|'ends_at'  $column  The column of a line's moment.
-     */
-    private static function bounded(Builder $query, ActivityBound $bound, string $column): void
-    {
-        if ($bound->moment === null) {
-            return;
-        }
-        $moment = self::moment($bound->moment);
-        if ($bound->afterRecordId === null) {
-            $query->where($column, $bound->momentIncluded ? '<=' : '<', $moment);
-
-            return;
-        }
-        $after = $bound->afterRecordId->value;
-        $query->where(static fn (Builder $older): Builder => $older->where($column, '<', $moment)->orWhere(static fn (Builder $same): Builder => $same->where($column, '=', $moment)->whereRaw('public_id COLLATE "C" < ?', [$after])));
     }
 
     /**

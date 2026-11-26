@@ -8,8 +8,8 @@ use App\Contracts\Activity\ActivitySource;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
-use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
+use App\Support\Api\MergedBound;
 
 /**
  * A source of activity for tests: it holds its lines in memory, newest first, and its own order of lines
@@ -18,7 +18,7 @@ use App\Support\Activity\ActivityLine;
  */
 final class FakeActivitySource implements ActivitySource
 {
-    /** @var list<array{personKey: int, bound: ActivityBound, limit: int}> Each question asked, in order. */
+    /** @var list<array{personKey: int, bound: MergedBound, limit: int}> Each question asked, in order. */
     public array $asked = [];
 
     /** @var ?\Closure(): void Something it does when asked, before it answers: a write, or a throw. */
@@ -95,31 +95,35 @@ final class FakeActivitySource implements ActivitySource
     }
 
     /**
-     * The person's lines the bound lets through, newest first, at most the limit.
+     * The person's lines the bound lets through, in its direction, at most the limit: under a mirror,
+     * the newer lines, oldest first, in the reverse of the order given among lines at one moment.
      *
      * @param  Person  $person  The person.
-     * @param  ActivityBound  $bound  Where the lines begin.
+     * @param  MergedBound  $bound  Where the lines begin.
      * @param  int  $limit  The most lines.
      * @return list<ActivityLine>
      */
     #[\Override]
-    public function lines(Person $person, ActivityBound $bound, int $limit): array
+    public function lines(Person $person, MergedBound $bound, int $limit): array
     {
         $this->asked[] = ['personKey' => $person->id, 'bound' => $bound, 'limit' => $limit];
         if ($this->whenAsked !== null) {
             ($this->whenAsked)();
         }
         $held = $this->lines[$person->id] ?? [];
+        if ($bound->mirrored) {
+            $held = array_reverse($held);
+        }
         $passed = false;
         $given = [];
         foreach ($held as $line) {
-            if ($bound->moment === null || $line->at < $bound->moment) {
+            if ($bound->moment === null || ($bound->mirrored ? $line->at > $bound->moment : $line->at < $bound->moment)) {
                 $given[] = $line;
-            } elseif ($bound->momentIncluded && $line->at <= $bound->moment) {
-                if ($bound->afterRecordId === null || $passed) {
+            } elseif ($bound->momentIncluded && $line->at == $bound->moment) {
+                if ($bound->key === null || $passed) {
                     $given[] = $line;
                 }
-                $passed = $passed || $line->recordId->value === $bound->afterRecordId?->value;
+                $passed = $passed || $line->recordId->value === $bound->key;
             }
         }
 

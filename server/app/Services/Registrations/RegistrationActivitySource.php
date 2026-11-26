@@ -14,9 +14,9 @@ use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventRules;
-use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
 use App\Support\Api\CursorPager;
+use App\Support\Api\MergedBound;
 use App\Support\Events\EventRuleSet;
 use App\Support\PublicId;
 use Illuminate\Database\Eloquent\Builder;
@@ -123,22 +123,22 @@ final readonly class RegistrationActivitySource implements ActivitySource
 
     /**
      * The person's registrations, cancels, check-ins, completions and no-shows that the bound lets
-     * through, newest first, at most the limit.
+     * through, in its direction, at most the limit.
      *
      * @param  Person  $person  The person.
-     * @param  ActivityBound  $bound  Where the lines begin.
+     * @param  MergedBound  $bound  Where the lines begin.
      * @param  int  $limit  The most lines to give.
      */
     #[\Override]
-    public function lines(Person $person, ActivityBound $bound, int $limit): array
+    public function lines(Person $person, MergedBound $bound, int $limit): array
     {
         /** @var list<array{RegistrationActivity, \DateTimeImmutable, PublicId, int, ?string}> $found What happened, when, its record, the event's row key, and the meeting's id. */
         $found = [];
         foreach (self::REGISTRATION_MOMENTS as $value => $column) {
             $query = self::moments($person, $column)
                 ->select(['event_registrations.public_id', 'event_registrations.event_id', 'event_registrations.'.$column]);
-            self::bounded($query, $bound, 'event_registrations.'.$column, 'event_registrations.public_id COLLATE "C" < ?');
-            foreach ($query->orderByDesc('event_registrations.'.$column)->orderByRaw('event_registrations.public_id COLLATE "C" DESC')->limit($limit)->get() as $registration) {
+            $bound->keep($query, 'event_registrations.'.$column, 'event_registrations.public_id');
+            foreach ($bound->ordered($query, 'event_registrations.'.$column, 'event_registrations.public_id')->limit($limit)->get() as $registration) {
                 $at = $registration->getAttribute($column);
                 if (! $at instanceof \DateTimeInterface) {
                     throw new \LogicException('A registration line has its moment.');
@@ -148,18 +148,18 @@ final readonly class RegistrationActivitySource implements ActivitySource
         }
         $checkIns = self::checkIns($person)
             ->select(['event_check_ins.public_id', 'event_check_ins.checked_in_at', 'event_registrations.event_id as event_key', 'event_meetings.public_id as meeting_public_id']);
-        self::bounded($checkIns, $bound, 'event_check_ins.checked_in_at', 'event_check_ins.public_id COLLATE "C" < ?');
-        foreach ($checkIns->orderByDesc('event_check_ins.checked_in_at')->orderByRaw('event_check_ins.public_id COLLATE "C" DESC')->limit($limit)->get() as $row) {
+        $bound->keep($checkIns, 'event_check_ins.checked_in_at', 'event_check_ins.public_id');
+        foreach ($bound->ordered($checkIns, 'event_check_ins.checked_in_at', 'event_check_ins.public_id')->limit($limit)->get() as $row) {
             $found[] = [RegistrationActivity::Attended, ($row->checked_in_at ?? throw new \LogicException('A check-in line has its moment.'))->toDateTimeImmutable(), $row->publicId(), (int) $row->getAttribute('event_key'), (string) $row->getAttribute('meeting_public_id')];
         }
         // A no-show is what the ladder works out from the submitted attendance, and never a mark alone.
         foreach ($this->noShows->of([$person])[$person->id] ?? [] as $noShow) {
             $recordId = $noShow->registration->publicId();
-            if (self::admits($bound, $noShow->classEndedAt, $recordId)) {
+            if ($bound->admits($noShow->classEndedAt, $recordId->value)) {
                 $found[] = [RegistrationActivity::Missed, $noShow->classEndedAt, $recordId, $noShow->registration->event_id, null];
             }
         }
-        usort($found, static fn (array $one, array $other): int => [$other[1], $other[2]->value] <=> [$one[1], $one[2]->value]);
+        usort($found, static fn (array $one, array $other): int => $bound->compare($one[1], $one[2]->value, $other[1], $other[2]->value));
         $found = array_slice($found, 0, $limit);
         if ($found === []) {
             return [];
@@ -177,48 +177,5 @@ final readonly class RegistrationActivitySource implements ActivitySource
 
             return new ActivityLine($what, $at, $recordId, $facts);
         }, $found);
-    }
-
-    /**
-     * Keep a query to the lines a bound lets through.
-     *
-     * @template TModel of \Illuminate\Database\Eloquent\Model
-     *
-     * @param  Builder<TModel>  $query  The query; changed in place.
-     * @param  ActivityBound  $bound  Where the lines begin.
-     * @param  string  $moment  The column of a line's moment.
-     * @param  literal-string  $before  The condition that a line's record's public id comes before the one bound, byte by byte.
-     */
-    private static function bounded(Builder $query, ActivityBound $bound, string $moment, string $before): void
-    {
-        if ($bound->moment === null) {
-            return;
-        }
-        // Written to the microsecond with its offset: a moment bound as it is would lose its microseconds.
-        $at = $bound->moment->format('Y-m-d H:i:s.uP');
-        if ($bound->afterRecordId === null) {
-            $query->where($moment, $bound->momentIncluded ? '<=' : '<', $at);
-
-            return;
-        }
-        $after = $bound->afterRecordId->value;
-        $query->where(static fn (Builder $older): Builder => $older->where($moment, '<', $at)->orWhere(static fn (Builder $same): Builder => $same->where($moment, '=', $at)->whereRaw($before, [$after])));
-    }
-
-    /**
-     * Whether a bound lets through a line worked out in memory, by its moment and its record, as
-     * {@see bounded()} keeps a query to it.
-     *
-     * @param  ActivityBound  $bound  Where the lines begin.
-     * @param  \DateTimeImmutable  $at  The line's moment.
-     * @param  PublicId  $recordId  The line's record.
-     */
-    private static function admits(ActivityBound $bound, \DateTimeImmutable $at, PublicId $recordId): bool
-    {
-        if ($bound->moment === null || $bound->afterRecordId === null) {
-            return $bound->admitsMoment($at);
-        }
-
-        return $at < $bound->moment || ($at == $bound->moment && strcmp($recordId->value, $bound->afterRecordId->value) < 0);
     }
 }

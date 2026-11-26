@@ -17,14 +17,15 @@ use App\Models\People\Person;
 use App\Services\Activity\ActivitySources;
 use App\Services\Certifications\CertificationNotices;
 use App\Services\Certifications\HolderOfCertificationHook;
-use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
+use App\Support\Api\MergedBound;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
+use Tests\Support\Activity\ReadsUnderMirrors;
 use Tests\Support\Audit\AuditedModelCensus;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
@@ -39,6 +40,8 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  */
 final class CertificationRecordsTest extends CertificationsTestCase
 {
+    use ReadsUnderMirrors;
+
     public function test_the_models_declare_every_column_and_reference_and_their_tables_act_on_nothing(): void
     {
         $models = [Certification::class, CertificationHolding::class, CertificationGrant::class, CertificationPermission::class];
@@ -127,14 +130,14 @@ final class CertificationRecordsTest extends CertificationsTestCase
         $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$first->json('id').'/revoke', ['reason' => 'Revoked for the activity.'], $admin['headers'])->assertStatus(200);
         $source = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Certification);
 
-        $lines = $source->lines($person, ActivityBound::newest(), 10);
+        $lines = $source->lines($person, MergedBound::newest(), 10);
 
         $this->assertSame([CertificationActivity::Revoked, CertificationActivity::Renewed, CertificationActivity::Granted], array_map(static fn (ActivityLine $line): \BackedEnum => $line->what, $lines));
         $this->assertSame([$first->json('id'), $renewal->json('lastGrant.id'), $first->json('lastGrant.id')], array_map(static fn (ActivityLine $line): string => $line->recordId->value, $lines));
         $this->assertSame(['certificationId' => $id, 'certification' => (string) $first->json('certification.name'), 'method' => 'hand'], ApiTestCase::withoutTags($lines[2]->facts));
-        $after = $source->lines($person, ActivityBound::afterLine($lines[0]->at, $lines[0]->recordId), 1);
+        $after = $source->lines($person, MergedBound::afterLine($lines[0]->at, $lines[0]->recordId->value), 1);
         $this->assertSame([$renewal->json('lastGrant.id')], array_map(static fn (ActivityLine $line): string => $line->recordId->value, $after));
-        $this->assertSame([], $source->lines($this->people->person(), ActivityBound::newest(), 10));
+        $this->assertSame([], $source->lines($this->people->person(), MergedBound::newest(), 10));
         $this->assertStringNotContainsString('Revoked for the activity.', json_encode(array_map(static fn (ActivityLine $line): array => $line->facts, $lines), JSON_THROW_ON_ERROR), 'A line never carries the reason.');
     }
 
@@ -148,10 +151,12 @@ final class CertificationRecordsTest extends CertificationsTestCase
         usort($grants, static fn (string $one, string $other): int => strcmp($other, $one));
         $source = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Certification);
 
-        $first = $source->lines($person, ActivityBound::newest(), 1);
-        $after = $source->lines($person, ActivityBound::afterLine($first[0]->at, $first[0]->recordId), 1);
+        $first = $source->lines($person, MergedBound::newest(), 1);
+        $after = $source->lines($person, MergedBound::afterLine($first[0]->at, $first[0]->recordId->value), 1);
 
         $this->assertSame($grants, array_map(static fn (ActivityLine $line): string => $line->recordId->value, [...$first, ...$after]));
+
+        $this->assertReadsUnderMirrors($source, $person);
     }
 
     public function test_the_holder_is_told_of_a_grant_and_a_revocation_with_the_certifications_name(): void

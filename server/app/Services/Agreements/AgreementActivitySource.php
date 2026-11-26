@@ -10,9 +10,9 @@ use App\Enums\Agreements\AgreementActivity;
 use App\Enums\Catalogue\Permission;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\People\Person;
-use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
 use App\Support\Api\CursorPager;
+use App\Support\Api\MergedBound;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -24,9 +24,6 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final readonly class AgreementActivitySource implements ActivitySource
 {
-    /** How a bound's moment is written into a statement: to the microsecond, with its offset. */
-    private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
-
     /**
      * The type of line it gives.
      */
@@ -82,21 +79,21 @@ final readonly class AgreementActivitySource implements ActivitySource
     }
 
     /**
-     * The person's signatures that the bound lets through, newest first, at most the limit.
+     * The person's signatures that the bound lets through, in its direction, at most the limit.
      *
      * @param  Person  $person  The person.
-     * @param  ActivityBound  $bound  Where the lines begin.
+     * @param  MergedBound  $bound  Where the lines begin.
      * @param  int  $limit  The most lines to give.
      */
     #[\Override]
-    public function lines(Person $person, ActivityBound $bound, int $limit): array
+    public function lines(Person $person, MergedBound $bound, int $limit): array
     {
         $query = self::signatures($person)
             ->select(['agreement_signatures.*', 'documents.public_id as document_public_id', 'document_versions.title as version_title', 'document_versions.number as version_number'])
             ->withExists('void');
-        self::bounded($query, $bound);
+        $bound->keep($query, 'agreement_signatures.signed_at', 'agreement_signatures.public_id');
         $lines = [];
-        foreach ($query->orderByDesc('agreement_signatures.signed_at')->orderByRaw('agreement_signatures.public_id COLLATE "C" DESC')->limit($limit)->get() as $signature) {
+        foreach ($bound->ordered($query, 'agreement_signatures.signed_at', 'agreement_signatures.public_id')->limit($limit)->get() as $signature) {
             $facts = [
                 'documentId' => (string) $signature->getAttribute('document_public_id'),
                 'agreement' => (string) $signature->getAttribute('version_title'),
@@ -111,26 +108,5 @@ final readonly class AgreementActivitySource implements ActivitySource
         }
 
         return $lines;
-    }
-
-    /**
-     * Keep a query to the signatures a bound lets through.
-     *
-     * @param  Builder<AgreementSignature>  $query  The query; changed in place.
-     * @param  ActivityBound  $bound  Where the lines begin.
-     */
-    private static function bounded(Builder $query, ActivityBound $bound): void
-    {
-        if ($bound->moment === null) {
-            return;
-        }
-        if ($bound->afterRecordId === null) {
-            $query->where('agreement_signatures.signed_at', $bound->momentIncluded ? '<=' : '<', $bound->moment->format(self::MOMENT_FORMAT));
-
-            return;
-        }
-        $after = $bound->afterRecordId->value;
-        $moment = $bound->moment->format(self::MOMENT_FORMAT);
-        $query->where(static fn (Builder $older): Builder => $older->where('agreement_signatures.signed_at', '<', $moment)->orWhere(static fn (Builder $same): Builder => $same->where('agreement_signatures.signed_at', '=', $moment)->whereRaw('agreement_signatures.public_id COLLATE "C" < ?', [$after])));
     }
 }

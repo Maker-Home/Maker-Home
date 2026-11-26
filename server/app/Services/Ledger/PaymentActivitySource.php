@@ -11,12 +11,11 @@ use App\Enums\Ledger\PaymentActivity;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\Refund;
 use App\Models\People\Person;
-use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
+use App\Support\Api\MergedBound;
 use App\Support\Ledger\LedgerReferences;
-use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The payment lines of a person's activity (docs/design.md ADM-2, R525, PAY-5, PAY-10, P6): a line for
@@ -32,9 +31,6 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final readonly class PaymentActivitySource implements ActivitySource
 {
-    /** How a bound's moment is written into a statement: to the microsecond, with its offset. */
-    private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
-
     /**
      * @param  \Closure(): Caller  $caller  Who is calling now, to give the payer's money only to a caller who may see it.
      * @param  LedgerReader  $reader  The ledger.
@@ -92,27 +88,27 @@ final readonly class PaymentActivitySource implements ActivitySource
     }
 
     /**
-     * The person's payments and refunds of them that the bound lets through, newest first, at most the limit.
+     * The person's payments and refunds of them that the bound lets through, in its direction, at most the limit.
      *
      * @param  Person  $person  The person.
-     * @param  ActivityBound  $bound  Where the lines begin.
+     * @param  MergedBound  $bound  Where the lines begin.
      * @param  int  $limit  The most lines to give.
      */
     #[\Override]
-    public function lines(Person $person, ActivityBound $bound, int $limit): array
+    public function lines(Person $person, MergedBound $bound, int $limit): array
     {
         if (! $this->sight->shows(($this->caller)(), $person->publicId())) {
             return [];
         }
         $payments = $this->reader->paymentsOfPayer($person);
-        self::bounded($payments, $bound, 'payments.created_at', 'payments.public_id COLLATE "C" < ?');
+        $bound->keep($payments, 'payments.created_at', 'payments.public_id');
         $refunds = Refund::query()
             ->join('payments', 'payments.id', '=', 'refunds.payment_id')
             ->whereIn('refunds.payment_id', $this->reader->paymentsOfPayer($person)->select('payments.id'))
             ->select(['refunds.*', 'payments.public_id as payment_public_id', 'payments.currency as payment_currency']);
-        self::bounded($refunds, $bound, 'refunds.created_at', 'refunds.public_id COLLATE "C" < ?');
+        $bound->keep($refunds, 'refunds.created_at', 'refunds.public_id');
         $lines = [];
-        foreach ($payments->orderByDesc('payments.created_at')->orderByRaw('payments.public_id COLLATE "C" DESC')->limit($limit)->get() as $payment) {
+        foreach ($bound->ordered($payments, 'payments.created_at', 'payments.public_id')->limit($limit)->get() as $payment) {
             $lines[] = new ActivityLine(
                 PaymentActivity::Received,
                 $payment->created_at->toDateTimeImmutable(),
@@ -126,7 +122,7 @@ final readonly class PaymentActivitySource implements ActivitySource
                 ],
             );
         }
-        $refundRows = array_values($refunds->orderByDesc('refunds.created_at')->orderByRaw('refunds.public_id COLLATE "C" DESC')->limit($limit)->get()->all());
+        $refundRows = array_values($bound->ordered($refunds, 'refunds.created_at', 'refunds.public_id')->limit($limit)->get()->all());
         $totals = $this->reader->refundTotals(array_map(static fn (Refund $refund): int => $refund->id, $refundRows));
         foreach ($refundRows as $refund) {
             $paymentId = (string) $refund->getAttribute('payment_public_id');
@@ -142,33 +138,8 @@ final readonly class PaymentActivitySource implements ActivitySource
                 ],
             );
         }
-        usort($lines, static fn (ActivityLine $one, ActivityLine $other): int => [$other->at, $other->recordId->value] <=> [$one->at, $one->recordId->value]);
+        usort($lines, static fn (ActivityLine $one, ActivityLine $other): int => $bound->compare($one->at, $one->recordId->value, $other->at, $other->recordId->value));
 
         return array_slice($lines, 0, $limit);
-    }
-
-    /**
-     * Keep a query to the lines a bound lets through.
-     *
-     * @template TModel of Payment|Refund
-     *
-     * @param  Builder<TModel>  $query  The query; changed in place.
-     * @param  ActivityBound  $bound  Where the lines begin.
-     * @param  string  $moment  The column of a line's moment.
-     * @param  literal-string  $before  The condition that a line's record's id comes before the one bound, byte by byte.
-     */
-    private static function bounded(Builder $query, ActivityBound $bound, string $moment, string $before): void
-    {
-        if ($bound->moment === null) {
-            return;
-        }
-        $at = $bound->moment->format(self::MOMENT_FORMAT);
-        if ($bound->afterRecordId === null) {
-            $query->where($moment, $bound->momentIncluded ? '<=' : '<', $at);
-
-            return;
-        }
-        $after = $bound->afterRecordId->value;
-        $query->where(static fn (Builder $older): Builder => $older->where($moment, '<', $at)->orWhere(static fn (Builder $same): Builder => $same->where($moment, '=', $at)->whereRaw($before, [$after])));
     }
 }

@@ -14,8 +14,8 @@ use App\Models\People\Person;
 use App\Services\Access\AccessRecords;
 use App\Services\Access\ToolSessionActivitySource;
 use App\Services\Access\ToolSessionsTable;
-use App\Support\Activity\ActivityBound;
 use App\Support\Api\Caller;
+use App\Support\Api\MergedBound;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +23,7 @@ use Illuminate\Testing\TestResponse;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
+use Tests\Support\Activity\ReadsUnderMirrors;
 use Tests\Support\Api\ScriptedReauthentications;
 
 /**
@@ -37,6 +38,8 @@ use Tests\Support\Api\ScriptedReauthentications;
  */
 final class ToolSessionHardwareTest extends ToolSessionsTestCase
 {
+    use ReadsUnderMirrors;
+
     public function test_the_hardware_answers_its_open_session_in_its_read_its_row_and_its_own_state(): void
     {
         $tool = $this->tool();
@@ -131,12 +134,15 @@ final class ToolSessionHardwareTest extends ToolSessionsTestCase
         foreach ([$own => 2, $area => 0] as $limit => $lines) {
             $steward = $this->callers->caller($this->steward($limit)['person']);
             $source = new ToolSessionActivitySource($this->app->make(AccessRecords::class), $this->app->make(ToolSessionsTable::class), $this->app->make(PermissionAnswer::class), static fn (): Caller => $steward, $this->app->make(ClockInterface::class));
-            $this->assertCount($lines, $source->lines($person, ActivityBound::newest(), 10), 'Asked for a caller limited to an area, the source gives the sessions at its tools alone.');
+            $this->assertCount($lines, $source->lines($person, MergedBound::newest(), 10), 'Asked for a caller limited to an area, the source gives the sessions at its tools alone.');
         }
         $reauthentications = $this->app->make(ReauthenticationVerifier::class);
         $this->assertInstanceOf(ScriptedReauthentications::class, $reauthentications);
         $reauthentications->given = false;
         $this->activity($person)->assertJsonPath('waitingOnReauthentication', ['toolSession'])->assertJsonPath('items', []);
+
+        $caller = $this->callers->caller($this->manager['person']);
+        $this->assertReadsUnderMirrors($this->app->make(ToolSessionActivitySource::class, ['caller' => static fn (): Caller => $caller]), $person);
     }
 
     public function test_a_scan_off_reads_in_a_persons_activity_as_a_session_ended_and_not_as_refused(): void

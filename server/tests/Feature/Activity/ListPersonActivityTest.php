@@ -162,6 +162,23 @@ final class ListPersonActivityTest extends MembershipsTestCase
         $this->assertSame($whole->json('items.*.recordId'), $seen, 'The pages together are the list in one page.');
     }
 
+    public function test_a_cursor_goes_on_from_its_line_when_the_types_asked_change_between_pages(): void
+    {
+        [, $as] = $this->signedIn(self::READER);
+        $person = $this->people->person();
+        $moment = now()->subHour()->toDateTimeImmutable();
+        $scan = $this->line($moment);
+        $payments = [$this->line($moment), $this->line($moment->modify('-1 second'))];
+        $this->scans->hold($person, [$scan]);
+        $this->payments->hold($person, $payments);
+
+        $first = $this->callOperation('GET', $this->activityOf($person).'?limit=1', headers: $as)->assertStatus(200);
+        $rest = $this->callOperation('GET', $this->activityOf($person).'?types=payment&cursor='.urlencode((string) $first->json('nextCursor')), headers: $as)->assertStatus(200);
+
+        $this->assertSame([$scan->recordId->value], $first->json('items.*.recordId'));
+        $this->assertSame(array_map(static fn (ActivityLine $line): string => $line->recordId->value, $payments), $rest->json('items.*.recordId'), 'A cursor at a line of a type no longer asked goes on from that line.');
+    }
+
     public function test_a_type_the_caller_may_not_see_gives_no_line_and_is_not_offered(): void
     {
         [, $as] = $this->signedIn([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MessagesMessageView]);

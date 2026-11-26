@@ -26,8 +26,8 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipPlanChanges;
 use App\Services\Memberships\PlanService;
 use App\Support\ActedBy;
-use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
+use App\Support\Api\MergedBound;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\NewMembership;
 use App\Support\Memberships\NewPlan;
@@ -38,6 +38,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
+use Tests\Support\Activity\ReadsUnderMirrors;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
@@ -52,6 +53,8 @@ use Tests\Support\Memberships\ShownPlanChange;
  */
 final class MembershipActivityTest extends MembershipsTestCase
 {
+    use ReadsUnderMirrors;
+
     #[\Override]
     protected function setUp(): void
     {
@@ -218,17 +221,19 @@ final class MembershipActivityTest extends MembershipsTestCase
         }
 
         $seen = [];
-        $bound = ActivityBound::newest();
+        $bound = MergedBound::newest();
         for ($page = 0; $page < 10; $page++) {
             $lines = $this->source()->lines($person, $bound, 1);
             if ($lines === []) {
                 break;
             }
             $seen[] = $lines[0]->recordId->value.'/'.$lines[0]->what->value;
-            $bound = ActivityBound::afterLine($lines[0]->at, $lines[0]->recordId);
+            $bound = MergedBound::afterLine($lines[0]->at, $lines[0]->recordId->value);
         }
 
         $this->assertSame(array_map(static fn (ActivityLine $line): string => $line->recordId->value.'/'.$line->what->value, $whole), $seen, 'One at a time, each once and in order.');
+
+        $this->assertReadsUnderMirrors($this->source(), $person);
     }
 
     public function test_a_caller_without_the_permission_is_given_no_line_and_the_type_is_not_offered(): void
@@ -276,10 +281,10 @@ final class MembershipActivityTest extends MembershipsTestCase
         $this->assertInstanceOf(Suspension::class, $suspensions->suspend($many, 'Counted again.', ActedBy::person($this->people->person())));
 
         $counted = function (Person $person): int {
-            $this->source()->lines($person, ActivityBound::newest(), 50);
+            $this->source()->lines($person, MergedBound::newest(), 50);
             DB::flushQueryLog();
             DB::enableQueryLog();
-            $this->source()->lines($person, ActivityBound::newest(), 50);
+            $this->source()->lines($person, MergedBound::newest(), 50);
             $count = count(DB::getQueryLog());
             DB::disableQueryLog();
 
@@ -325,7 +330,7 @@ final class MembershipActivityTest extends MembershipsTestCase
      */
     private function lines(Person $person): array
     {
-        return $this->source()->lines($person, ActivityBound::newest(), 50);
+        return $this->source()->lines($person, MergedBound::newest(), 50);
     }
 
     /**

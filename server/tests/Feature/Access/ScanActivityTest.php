@@ -19,9 +19,9 @@ use App\Models\People\Person;
 use App\Services\Access\AccessRecords;
 use App\Services\Access\ScanActivitySource;
 use App\Services\Activity\ActivitySources;
-use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
 use App\Support\Api\Caller;
+use App\Support\Api\MergedBound;
 use App\Support\Permissions\HoldingLimit;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\MembershipFixture;
@@ -33,6 +33,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Feature\Areas\AreasTestCase;
 use Tests\Support\Access\WithheldReach;
+use Tests\Support\Activity\ReadsUnderMirrors;
 use Tests\Support\Badges\BadgeCodes;
 
 /**
@@ -49,6 +50,8 @@ use Tests\Support\Badges\BadgeCodes;
  */
 final class ScanActivityTest extends AreasTestCase
 {
+    use ReadsUnderMirrors;
+
     private CarbonImmutable $now;
 
     /** Each person's badge, a phone enrolled for them at their first code. */
@@ -201,6 +204,9 @@ final class ScanActivityTest extends AreasTestCase
         $this->assertSame($whole, $seen, 'The pages together are the list in one page.');
 
         $this->assertSame(array_fill(0, 3, 4), array_map(fn (int $limit): int => $this->statementsOf($person, $admin['headers'], $limit), [2, 4, 6]), 'The checks, then their tools, areas and keys, once each, whatever the limit.');
+
+        $caller = $this->callers->caller($admin['person']);
+        $this->assertReadsUnderMirrors($this->app->make(ScanActivitySource::class, ['caller' => static fn (): Caller => $caller]), $person);
     }
 
     public function test_a_merged_persons_scans_are_read_under_the_person_kept(): void
@@ -251,7 +257,7 @@ final class ScanActivityTest extends AreasTestCase
         $offered = $this->activity($person, $steward['headers'])->assertStatus(200);
         $stewardCaller = $this->callers->caller($steward['person']);
         $source = new ScanActivitySource($this->app->make(AccessRecords::class), $this->app->make(PermissionAnswer::class), fn (): Caller => $stewardCaller);
-        $lines = $source->lines($person, ActivityBound::newest(), 10);
+        $lines = $source->lines($person, MergedBound::newest(), 10);
 
         // A holding limited to areas reaches no person, so the list does not offer the scans to a steward.
         $this->assertNotContains('scan', (array) $offered->json('offeredTypes'));

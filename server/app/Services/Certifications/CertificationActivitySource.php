@@ -11,9 +11,9 @@ use App\Enums\Certifications\CertificationActivity;
 use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\People\Person;
-use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
 use App\Support\Api\CursorPager;
+use App\Support\Api\MergedBound;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -25,9 +25,6 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final readonly class CertificationActivitySource implements ActivitySource
 {
-    /** How a bound's moment is written into a statement: to the microsecond, with its offset. */
-    private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
-
     /**
      * The type of line it gives.
      */
@@ -97,24 +94,24 @@ final readonly class CertificationActivitySource implements ActivitySource
     }
 
     /**
-     * The person's grants and revocations that the bound lets through, newest first, at most the limit.
+     * The person's grants and revocations that the bound lets through, in its direction, at most the limit.
      *
      * @param  Person  $person  The person.
-     * @param  ActivityBound  $bound  Where the lines begin.
+     * @param  MergedBound  $bound  Where the lines begin.
      * @param  int  $limit  The most lines to give.
      */
     #[\Override]
-    public function lines(Person $person, ActivityBound $bound, int $limit): array
+    public function lines(Person $person, MergedBound $bound, int $limit): array
     {
         $grants = self::grants($person)
             ->select(['certification_grants.*', 'certifications.public_id as certification_public_id', 'certifications.name as certification_name'])
             ->selectRaw('EXISTS (SELECT 1 FROM certification_grants earlier WHERE earlier.certification_holding_id = certification_grants.certification_holding_id AND earlier.id < certification_grants.id) AS renews');
-        self::bounded($grants, $bound, 'certification_grants.granted_at', 'certification_grants.public_id COLLATE "C" < ?');
+        $bound->keep($grants, 'certification_grants.granted_at', 'certification_grants.public_id');
         $revocations = self::revocations($person)
             ->select(['certification_holdings.*', 'certifications.public_id as certification_public_id', 'certifications.name as certification_name']);
-        self::bounded($revocations, $bound, 'certification_holdings.revoked_at', 'certification_holdings.public_id COLLATE "C" < ?');
+        $bound->keep($revocations, 'certification_holdings.revoked_at', 'certification_holdings.public_id');
         $lines = [];
-        foreach ($grants->orderByDesc('certification_grants.granted_at')->orderByRaw('certification_grants.public_id COLLATE "C" DESC')->limit($limit)->get() as $grant) {
+        foreach ($bound->ordered($grants, 'certification_grants.granted_at', 'certification_grants.public_id')->limit($limit)->get() as $grant) {
             $lines[] = new ActivityLine(
                 (bool) $grant->getAttribute('renews') ? CertificationActivity::Renewed : CertificationActivity::Granted,
                 $grant->granted_at->toDateTimeImmutable(),
@@ -122,7 +119,7 @@ final readonly class CertificationActivitySource implements ActivitySource
                 ['certificationId' => (string) $grant->getAttribute('certification_public_id'), 'certification' => (string) $grant->getAttribute('certification_name'), 'method' => $grant->method->value],
             );
         }
-        foreach ($revocations->orderByDesc('certification_holdings.revoked_at')->orderByRaw('certification_holdings.public_id COLLATE "C" DESC')->limit($limit)->get() as $holding) {
+        foreach ($bound->ordered($revocations, 'certification_holdings.revoked_at', 'certification_holdings.public_id')->limit($limit)->get() as $holding) {
             $lines[] = new ActivityLine(
                 CertificationActivity::Revoked,
                 ($holding->revoked_at ?? throw new \LogicException('A revocation has its moment.'))->toDateTimeImmutable(),
@@ -130,33 +127,8 @@ final readonly class CertificationActivitySource implements ActivitySource
                 ['certificationId' => (string) $holding->getAttribute('certification_public_id'), 'certification' => (string) $holding->getAttribute('certification_name')],
             );
         }
-        usort($lines, static fn (ActivityLine $one, ActivityLine $other): int => [$other->at, $other->recordId->value] <=> [$one->at, $one->recordId->value]);
+        usort($lines, static fn (ActivityLine $one, ActivityLine $other): int => $bound->compare($one->at, $one->recordId->value, $other->at, $other->recordId->value));
 
         return array_slice($lines, 0, $limit);
-    }
-
-    /**
-     * Keep a query to the lines a bound lets through.
-     *
-     * @template TModel of \Illuminate\Database\Eloquent\Model
-     *
-     * @param  Builder<TModel>  $query  The query; changed in place.
-     * @param  ActivityBound  $bound  Where the lines begin.
-     * @param  string  $moment  The column of a line's moment.
-     * @param  literal-string  $before  The condition that a line's record's public id comes before the one bound, byte by byte.
-     */
-    private static function bounded(Builder $query, ActivityBound $bound, string $moment, string $before): void
-    {
-        if ($bound->moment === null) {
-            return;
-        }
-        if ($bound->afterRecordId === null) {
-            $query->where($moment, $bound->momentIncluded ? '<=' : '<', $bound->moment->format(self::MOMENT_FORMAT));
-
-            return;
-        }
-        $after = $bound->afterRecordId->value;
-        $at = $bound->moment->format(self::MOMENT_FORMAT);
-        $query->where(static fn (Builder $older): Builder => $older->where($moment, '<', $at)->orWhere(static fn (Builder $same): Builder => $same->where($moment, '=', $at)->whereRaw($before, [$after])));
     }
 }

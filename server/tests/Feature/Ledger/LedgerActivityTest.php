@@ -16,7 +16,10 @@ use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\Refund;
 use App\Models\People\Person;
+use App\Services\Ledger\InvoiceActivitySource;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Ledger\PaymentActivitySource;
+use App\Support\Api\Caller;
 use App\Support\Ledger\LedgerReferences;
 use App\Support\Ledger\NewPayment;
 use App\Support\Ledger\NewRefund;
@@ -25,6 +28,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
+use Tests\Support\Activity\ReadsUnderMirrors;
 use Tests\Support\Ledger\WithholdingPermissionAnswer;
 
 /**
@@ -37,6 +41,8 @@ use Tests\Support\Ledger\WithholdingPermissionAnswer;
  */
 final class LedgerActivityTest extends LedgerTestCase
 {
+    use ReadsUnderMirrors;
+
     /** What an admin who reads both types holds: a person's activity, their name and money, their invoices and their payments. */
     private const array READER = [Permission::MembersActivityView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MoneyInvoiceView, Permission::MoneyPaymentView];
 
@@ -148,7 +154,7 @@ final class LedgerActivityTest extends LedgerTestCase
 
     public function test_lines_come_newest_first_and_two_pages_neither_repeat_nor_skip(): void
     {
-        [, $as] = $this->signedIn(self::READER);
+        [$reader, $as] = $this->signedIn(self::READER);
         $payer = $this->people->person();
         $first = $this->ledgerRows->invoice($payer);
         $this->ledgerRows->pay($first);
@@ -176,6 +182,10 @@ final class LedgerActivityTest extends LedgerTestCase
         $sorted = $invoiceIds;
         usort($sorted, static fn (string $one, string $other): int => strcmp($other, $one));
         $this->assertSame($sorted, $invoiceIds, 'Lines at one moment come by their record, the greater first.');
+
+        $caller = $this->callers->caller($reader);
+        $this->assertReadsUnderMirrors($this->app->make(InvoiceActivitySource::class, ['caller' => static fn (): Caller => $caller]), $payer);
+        $this->assertReadsUnderMirrors($this->app->make(PaymentActivitySource::class, ['caller' => static fn (): Caller => $caller]), $payer);
     }
 
     public function test_a_merged_persons_lines_are_under_the_person_kept(): void

@@ -14,10 +14,10 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
 use App\Support\Access\ToolSessionState;
-use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
+use App\Support\Api\MergedBound;
 use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 
@@ -106,24 +106,24 @@ final readonly class ToolSessionActivitySource implements SensitiveActivitySourc
     }
 
     /**
-     * The person's sessions that the bound and the caller's reach let through, newest first, at most the
+     * The person's sessions that the bound and the caller's reach let through, in its direction, at most the
      * limit, in a fixed number of statements: the reaches, the sessions, then their tools and keys.
      *
      * @param  Person  $person  The person.
-     * @param  ActivityBound  $bound  Where the lines begin.
+     * @param  MergedBound  $bound  Where the lines begin.
      * @param  int  $limit  The most lines to give.
      */
     #[\Override]
-    public function lines(Person $person, ActivityBound $bound, int $limit): array
+    public function lines(Person $person, MergedBound $bound, int $limit): array
     {
         if (! $this->table->isThere()) {
             return [];
         }
         $caller = ($this->caller)();
         $query = $this->sessions($person);
-        self::bounded($query, $bound);
+        $bound->keep($query, 'started_at', 'public_id');
         /** @var list<ToolSession> $sessions */
-        $sessions = $query->orderByDesc('started_at')->orderByRaw('public_id COLLATE "C" DESC')->limit($limit)->get()->all();
+        $sessions = $bound->ordered($query, 'started_at', 'public_id')->limit($limit)->get()->all();
         if ($sessions === []) {
             return [];
         }
@@ -158,26 +158,5 @@ final readonly class ToolSessionActivitySource implements SensitiveActivitySourc
         }
 
         return $lines;
-    }
-
-    /**
-     * Keep the query to the sessions a bound lets through.
-     *
-     * @param  Builder<ToolSession>  $query  The query; changed in place.
-     * @param  ActivityBound  $bound  Where the lines begin.
-     */
-    private static function bounded(Builder $query, ActivityBound $bound): void
-    {
-        if ($bound->moment === null) {
-            return;
-        }
-        $moment = $bound->moment->format(IntegrationKey::MOMENT_FORMAT);
-        if ($bound->afterRecordId === null) {
-            $query->where('started_at', $bound->momentIncluded ? '<=' : '<', $moment);
-
-            return;
-        }
-        $after = $bound->afterRecordId->value;
-        $query->where(static fn (Builder $older): Builder => $older->where('started_at', '<', $moment)->orWhere(static fn (Builder $same): Builder => $same->where('started_at', '=', $moment)->whereRaw('public_id COLLATE "C" < ?', [$after])));
     }
 }

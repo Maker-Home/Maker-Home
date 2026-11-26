@@ -19,9 +19,9 @@ use App\Models\Notifications\Message;
 use App\Models\People\Person;
 use App\Services\Activity\ActivitySources;
 use App\Services\Notifications\MessageActivitySource;
-use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
 use App\Support\Api\Caller;
+use App\Support\Api\MergedBound;
 use Database\Fixtures\BroadcastFixture;
 use Database\Fixtures\MailingListFixture;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +29,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Feature\Memberships\MembershipsTestCase;
+use Tests\Support\Activity\ReadsUnderMirrors;
 
 /**
  * The message lines of a person's activity (docs/design.md ADM-2, R525, MSG-8, MEM-14), through the real
@@ -40,6 +41,8 @@ use Tests\Feature\Memberships\MembershipsTestCase;
  */
 final class MessageActivityTest extends MembershipsTestCase
 {
+    use ReadsUnderMirrors;
+
     /** What an admin who reads the list and the person's messages holds. */
     private const array READER = [Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MessagesMessageView];
 
@@ -112,7 +115,7 @@ final class MessageActivityTest extends MembershipsTestCase
 
     public function test_two_pages_neither_repeat_nor_skip_among_messages_at_one_moment(): void
     {
-        [, $as] = $this->signedIn(self::READER);
+        [$reader, $as] = $this->signedIn(self::READER);
         $person = $this->people->person();
         $moment = now()->subHour();
         $made = [];
@@ -127,6 +130,9 @@ final class MessageActivityTest extends MembershipsTestCase
         usort($atOnce, static fn (string $one, string $other): int => strcmp($other, $one));
         $this->assertSame([...$atOnce, $made[3]], [...$first->json('items.*.recordId'), ...$second->json('items.*.recordId')]);
         $second->assertJsonPath('nextCursor', null);
+
+        $caller = $this->callers->caller($reader);
+        $this->assertReadsUnderMirrors($this->app->make(MessageActivitySource::class, ['caller' => static fn (): Caller => $caller]), $person);
     }
 
     public function test_a_merged_records_messages_are_under_the_person_kept(): void
@@ -136,7 +142,7 @@ final class MessageActivityTest extends MembershipsTestCase
         $message = $this->message($merged, now()->subHour());
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged, null));
 
-        $lines = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Message)->lines($kept, ActivityBound::newest(), 10);
+        $lines = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Message)->lines($kept, MergedBound::newest(), 10);
 
         $this->assertSame([$message->public_id], array_map(static fn (ActivityLine $line): string => $line->recordId->value, $lines));
         $this->assertSame(MessageActivity::Sent, $lines[0]->what);
@@ -158,11 +164,11 @@ final class MessageActivityTest extends MembershipsTestCase
             $count++;
         });
         // The permission function reads the caller's roles once; that first read is not the source's.
-        $source->lines($person, ActivityBound::newest(), 1);
+        $source->lines($person, MergedBound::newest(), 1);
         $statements = [];
         foreach ([2, 6] as $limit) {
             $before = $count;
-            $lines = $source->lines($person, ActivityBound::newest(), $limit);
+            $lines = $source->lines($person, MergedBound::newest(), $limit);
             $statements[] = $count - $before;
             $this->assertCount($limit, $lines);
             $this->assertArrayHasKey('broadcastId', $lines[$limit - 1]->facts);

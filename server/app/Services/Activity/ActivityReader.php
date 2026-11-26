@@ -12,19 +12,17 @@ use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\Reauthentication;
 use App\Models\People\Person;
 use App\Services\Audit\AuditPath;
-use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityEntry;
 use App\Support\Activity\ActivityLine;
 use App\Support\Activity\ActivityPage;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
-use App\Support\Api\StandardRefusals;
+use App\Support\Api\MergedBound;
+use App\Support\Api\MergedPager;
+use App\Support\Api\PageRequest;
 use App\Support\Api\TokenChoice;
-use App\Support\PublicId;
 use App\Support\Refusal;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
-use Illuminate\Pagination\Cursor;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -38,11 +36,11 @@ use Psr\Log\LoggerInterface;
  * and only where such a type is asked for; without it the type is offered, gives no line and is named
  * as waiting.
  *
- * The order is the moment, newest first, then the type, in the order of its cases, then each source's
- * own order. The cursor is the point of the last line given: its moment to the microsecond, its type
- * and its record, sealed as every cursor is. Each source is asked for one line more than the limit,
- * from where the point stands in that source's terms, and the lines are merged and cut: one small read
- * for each source, and two pages neither repeat nor skip a line.
+ * The list is paged by the shared pager of merged sources ({@see MergedPager}), which owns the cursor,
+ * each source's bound, the merge and the cut. The order is the moment, newest first, then the type, in
+ * the order of its cases, then each source's own order, its line's record the key. Every type is named
+ * to the pager, a type not asked giving nothing, so a cursor at a line of any type is read as it was
+ * given.
  *
  * A source reads and never writes, and that is held: each is asked under a transaction of this class's
  * own, a savepoint inside the caller's, which is rolled back whatever it answers. One that throws is
@@ -59,17 +57,12 @@ final readonly class ActivityReader
     /** The operation that reads the list, for the reauthentication a source asks. */
     public const string OPERATION_ID = 'listPersonActivity';
 
-    /** How a moment is written into the cursor: with its microseconds and its offset. */
-    private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
-
-    /** The names of the cursor's three parts. */
-    private const array CURSOR_PARTS = ['at', 'type', 'id'];
-
     /**
      * @param  ActivitySources  $sources  Every type and its source.
      * @param  PermissionAnswer  $permissions  Whether the caller holds a type's permission for the person.
      * @param  ReauthenticationVerifier  $reauthentications  Whether the caller has given a recent reauthentication.
-     * @param  CursorPager  $cursors  Seals and opens the cursor.
+     * @param  CursorPager  $cursors  Counts under the count's time limit.
+     * @param  MergedPager  $pager  Pages the merged lines.
      * @param  ConnectionResolverInterface  $connections  The connection each source is asked under a savepoint of. Its default connection is asked at each call.
      * @param  LoggerInterface  $log  Where a source's fault is written.
      * @param  AuditPath  $audit  Records the reading of a person whose look-up is recorded.
@@ -79,6 +72,7 @@ final readonly class ActivityReader
         private PermissionAnswer $permissions,
         private ReauthenticationVerifier $reauthentications,
         private CursorPager $cursors,
+        private MergedPager $pager,
         private ConnectionResolverInterface $connections,
         private LoggerInterface $log,
         private AuditPath $audit,
@@ -98,13 +92,6 @@ final readonly class ActivityReader
      */
     public function page(Caller $caller, Person $person, ?array $types, ?string $cursor, int $limit, bool $counted = false): ActivityPage|Refusal
     {
-        $point = null;
-        if ($cursor !== null) {
-            $point = $this->open($cursor);
-            if ($point === null) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
-            }
-        }
         $offered = [];
         $asked = [];
         $waiting = [];
@@ -130,29 +117,31 @@ final readonly class ActivityReader
             $asked[] = $source;
         }
 
-        $entries = [];
+        $byType = [];
         foreach ($asked as $source) {
-            $bound = $this->boundFor($source->type(), $point);
-            foreach ($this->linesOf($source, $person, $bound, $limit + 1) as $line) {
-                $entries[] = new ActivityEntry($source->type(), $line);
-            }
+            $byType[$source->type()->value] = $source;
+        }
+        $sources = [];
+        foreach (ActivityType::cases() as $type) {
+            $source = $byType[$type->value] ?? null;
+            $sources[$type->value] = $source === null
+                ? static fn (): array => []
+                : fn (MergedBound $bound, int $limit): array => array_map(static fn (ActivityLine $line): ActivityEntry => new ActivityEntry($source->type(), $line), $this->linesOf($source, $person, $bound, $limit));
+        }
+        $total = $counted ? $this->total($asked, $person) : null;
+        $page = $this->pager->page(
+            $sources,
+            new PageRequest($cursor, $limit, $counted),
+            static fn (ActivityEntry $entry): \DateTimeImmutable => $entry->line->at,
+            static fn (ActivityEntry $entry): string => $entry->line->recordId->value,
+            $total,
+        );
+        if ($page instanceof Refusal) {
+            return $page;
         }
         $this->recordLookUp($caller, $person, $asked);
-        // Stable, so lines of one source at one moment keep that source's own order.
-        usort($entries, static fn (ActivityEntry $a, ActivityEntry $b): int => [$b->line->at, self::rank($a->type)] <=> [$a->line->at, self::rank($b->type)]);
-        $more = count($entries) > $limit;
-        $entries = array_slice($entries, 0, $limit);
-        $last = $entries === [] ? null : $entries[count($entries) - 1];
-        $total = $counted ? $this->total($asked, $person) : null;
 
-        return new ActivityPage(
-            $entries,
-            $more && $last !== null ? $this->seal($last) : null,
-            $total === null ? null : min($total, CursorPager::COUNT_LIMIT),
-            $total === null ? null : $total > CursorPager::COUNT_LIMIT,
-            $offered,
-            $waiting,
-        );
+        return new ActivityPage($page->items, $page->nextCursor, $page->totalSize, $page->totalSizeIsMore, $offered, $waiting);
     }
 
     /**
@@ -209,35 +198,16 @@ final readonly class ActivityReader
     }
 
     /**
-     * Where a type's lines begin, from the point of the last line given.
-     *
-     * @param  ActivityType  $type  The type asked.
-     * @param  ?array{at: \DateTimeImmutable, type: ActivityType, id: PublicId}  $point  The last line given; null for the first page.
-     */
-    private function boundFor(ActivityType $type, ?array $point): ActivityBound
-    {
-        if ($point === null) {
-            return ActivityBound::newest();
-        }
-
-        return match (self::rank($type) <=> self::rank($point['type'])) {
-            -1 => ActivityBound::before($point['at']),
-            0 => ActivityBound::afterLine($point['at'], $point['id']),
-            1 => ActivityBound::atOrBefore($point['at']),
-        };
-    }
-
-    /**
      * A source's lines, asked under a savepoint that is rolled back whatever it answers, and held to the
-     * bound and the limit; none where it threw, its fault logged.
+     * limit; none where it threw, its fault logged. The pager holds them to the bound.
      *
      * @param  ActivitySource  $source  The source.
      * @param  Person  $person  The person.
-     * @param  ActivityBound  $bound  Where its lines begin.
+     * @param  MergedBound  $bound  Where its lines begin.
      * @param  int  $limit  The most lines.
      * @return list<ActivityLine>
      */
-    private function linesOf(ActivitySource $source, Person $person, ActivityBound $bound, int $limit): array
+    private function linesOf(ActivitySource $source, Person $person, MergedBound $bound, int $limit): array
     {
         $before = $this->connections->connection()->transactionLevel();
         $this->connections->connection()->beginTransaction();
@@ -250,9 +220,8 @@ final readonly class ActivityReader
             return [];
         }
         $this->rollBackTo($before);
-        $kept = array_values(array_filter($lines, static fn (ActivityLine $line): bool => $bound->admitsMoment($line->at)));
 
-        return array_slice($kept, 0, $limit);
+        return array_slice($lines, 0, $limit);
     }
 
     /**
@@ -265,57 +234,5 @@ final readonly class ActivityReader
         while ($this->connections->connection()->transactionLevel() > $level) {
             $this->connections->connection()->rollBack();
         }
-    }
-
-    /**
-     * A type's place among lines at one moment.
-     *
-     * @param  ActivityType  $type  The type.
-     */
-    private static function rank(ActivityType $type): int
-    {
-        return (int) array_search($type, ActivityType::cases(), true);
-    }
-
-    /**
-     * The cursor that goes on after a line.
-     *
-     * @param  ActivityEntry  $last  The last line given.
-     */
-    private function seal(ActivityEntry $last): string
-    {
-        return $this->cursors->seal(new Cursor([
-            'at' => $last->line->at->format(self::MOMENT_FORMAT),
-            'type' => $last->type->value,
-            'id' => $last->line->recordId->value,
-        ]));
-    }
-
-    /**
-     * The point a cursor holds, when this list sealed it.
-     *
-     * @param  string  $sealed  The cursor as sent.
-     * @return ?array{at: \DateTimeImmutable, type: ActivityType, id: PublicId} Null for a cursor not sealed
-     *                                                                          here, changed, or sealed for
-     *                                                                          another list.
-     */
-    private function open(string $sealed): ?array
-    {
-        $parameters = $this->cursors->open($sealed)?->toArray();
-        if ($parameters === null) {
-            return null;
-        }
-        unset($parameters['_pointsToNextItems']);
-        if (array_keys($parameters) !== self::CURSOR_PARTS || ! is_string($parameters['at']) || ! is_string($parameters['type']) || ! is_string($parameters['id'])) {
-            return null;
-        }
-        $type = ActivityType::tryFrom($parameters['type']);
-        $id = PublicId::fromText($parameters['id']);
-        $at = \DateTimeImmutable::createFromFormat(self::MOMENT_FORMAT, $parameters['at']);
-        if ($type === null || $id instanceof Refusal || $at === false) {
-            return null;
-        }
-
-        return ['at' => CarbonImmutable::instance($at)->utc()->toDateTimeImmutable(), 'type' => $type, 'id' => $id];
     }
 }

@@ -10,12 +10,11 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\InvoiceActivity;
 use App\Models\Ledger\Invoice;
 use App\Models\People\Person;
-use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
+use App\Support\Api\MergedBound;
 use App\Support\Ledger\LedgerReferences;
-use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The invoice lines of a person's activity (docs/design.md ADM-2, R525, PAY-5, P6): a line for each
@@ -30,9 +29,6 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final readonly class InvoiceActivitySource implements ActivitySource
 {
-    /** How a bound's moment is written into a statement: to the microsecond, with its offset. */
-    private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
-
     /**
      * @param  \Closure(): Caller  $caller  Who is calling now, to give the payer's money only to a caller who may see it.
      * @param  LedgerReader  $reader  The ledger.
@@ -89,22 +85,22 @@ final readonly class InvoiceActivitySource implements ActivitySource
     }
 
     /**
-     * The person's invoices that the bound lets through, newest first, at most the limit.
+     * The person's invoices that the bound lets through, in its direction, at most the limit.
      *
      * @param  Person  $person  The person.
-     * @param  ActivityBound  $bound  Where the lines begin.
+     * @param  MergedBound  $bound  Where the lines begin.
      * @param  int  $limit  The most lines to give.
      */
     #[\Override]
-    public function lines(Person $person, ActivityBound $bound, int $limit): array
+    public function lines(Person $person, MergedBound $bound, int $limit): array
     {
         if (! $this->sight->shows(($this->caller)(), $person->publicId())) {
             return [];
         }
         $invoices = $this->reader->invoicesOfPayerWithTotals($person);
-        self::bounded($invoices, $bound);
+        $bound->keep($invoices, 'invoices.raised_at', 'invoices.public_id');
         $lines = [];
-        foreach ($invoices->orderByDesc('invoices.raised_at')->orderByRaw('invoices.public_id COLLATE "C" DESC')->limit($limit)->get() as $invoice) {
+        foreach ($bound->ordered($invoices, 'invoices.raised_at', 'invoices.public_id')->limit($limit)->get() as $invoice) {
             $lines[] = new ActivityLine(
                 InvoiceActivity::Raised,
                 $invoice->raised_at->toDateTimeImmutable(),
@@ -119,27 +115,5 @@ final readonly class InvoiceActivitySource implements ActivitySource
         }
 
         return $lines;
-    }
-
-    /**
-     * Keep the query of invoices to those a bound lets through.
-     *
-     * @param  Builder<Invoice>  $query  The query; changed in place.
-     * @param  ActivityBound  $bound  Where the lines begin.
-     */
-    private static function bounded(Builder $query, ActivityBound $bound): void
-    {
-        if ($bound->moment === null) {
-            return;
-        }
-        $moment = $bound->moment->format(self::MOMENT_FORMAT);
-        if ($bound->afterRecordId === null) {
-            $query->where('invoices.raised_at', $bound->momentIncluded ? '<=' : '<', $moment);
-
-            return;
-        }
-        $after = $bound->afterRecordId->value;
-        $query->where(static fn (Builder $older): Builder => $older->where('invoices.raised_at', '<', $moment)
-            ->orWhere(static fn (Builder $same): Builder => $same->where('invoices.raised_at', '=', $moment)->whereRaw('invoices.public_id COLLATE "C" < ?', [$after])));
     }
 }

@@ -10,12 +10,14 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\Activity\ListPersonActivityRequest;
 use App\Models\People\Person;
+use App\Services\Audit\ChangeActivitySource;
 use App\Support\Api\Caller;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Memberships\MembershipsTestCase;
+use Tests\Support\Activity\ReadsUnderMirrors;
 
 /**
  * The changes to a person's record in their activity (docs/design.md ADM-2, AUD-1, AUD-7, MEM-14), through
@@ -29,6 +31,8 @@ use Tests\Feature\Memberships\MembershipsTestCase;
  */
 final class ChangeActivityTest extends MembershipsTestCase
 {
+    use ReadsUnderMirrors;
+
     /** What an admin who reads the changes holds. */
     private const array AUDITOR = [Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::SystemAuditEntryView];
 
@@ -127,7 +131,7 @@ final class ChangeActivityTest extends MembershipsTestCase
 
     public function test_two_pages_neither_repeat_nor_skip_and_a_page_takes_the_same_statements_whatever_its_limit(): void
     {
-        [, $as] = $this->signedIn(self::AUDITOR);
+        [$auditor, $as] = $this->signedIn(self::AUDITOR);
         $person = $this->people->person();
         $this->travelTo(CarbonImmutable::now()->addMinute()->startOfSecond());
         foreach (['One', 'Two', 'Three', 'Four'] as $index => $name) {
@@ -153,6 +157,9 @@ final class ChangeActivityTest extends MembershipsTestCase
         $this->assertSame($whole, $seen);
 
         $this->assertSame(array_fill(0, 3, 1), array_map(fn (int $limit): int => $this->statementsOf($person, $as, $limit), [1, 3, 5]));
+
+        $caller = $this->callers->caller($auditor);
+        $this->assertReadsUnderMirrors($this->app->make(ChangeActivitySource::class, ['caller' => static fn (): Caller => $caller]), $person);
     }
 
     public function test_a_merged_records_lines_and_the_merge_are_read_under_the_person_kept(): void
