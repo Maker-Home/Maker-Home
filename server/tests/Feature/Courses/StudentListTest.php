@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Courses;
 
+use App\Contracts\Memberships\Memberships;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Courses\RosterScope;
+use App\Enums\Memberships\MembershipWriter;
+use App\Models\Memberships\Membership;
+use App\Models\People\Person;
+use App\Support\Memberships\NewMembership;
+use App\Support\Refusal;
 
 /**
  * The list of people for an instructor (docs/design.md EVT-1, API-5, PRM-15): their students alone,
@@ -14,8 +20,10 @@ use App\Enums\Courses\RosterScope;
  * they gave a photo and nothing else; any other filter refused. Who completed a course is asked only by a
  * caller who may view the holdings of what it grants, a holding limited to the course counting. A caller
  * who lists every person is answered, with `registeredForCourseId`, the course's registrants alone, and
- * with `completedCourseId` or `notCompletedCourseId` everyone who has, or has not, completed it. A member who
- * teaches nothing is refused as before. The clock stands still in each test.
+ * with `completedCourseId` or `notCompletedCourseId` everyone who has, or has not, completed it. An
+ * instructor of a course kept to those not completed is given exactly their roster and the members in
+ * good standing who have not completed it, on full pages. A member who teaches nothing is refused as
+ * before. The clock stands still in each test.
  */
 final class StudentListTest extends StudentsTestCase
 {
@@ -109,6 +117,54 @@ final class StudentListTest extends StudentsTestCase
         $this->assertEqualsCanonicalizing(self::ids($registrant, $waiting, $nonmember), $this->listedIds($admin, $all, 'notCompletedCourseId='.$course->public_id), 'Everyone who has not.');
         $this->assertSame(self::ids($done), $this->listedIds($admin, $all, 'registeredForCourseId='.$course->public_id.'&completedCourseId='.$course->public_id), 'The filters keep to all they name together.');
         $this->callOperation('GET', '/api/v1/people?completedCourseId='.$this->unknownId()->value, headers: $admin)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+    }
+
+    public function test_an_instructor_is_given_their_roster_and_the_members_in_good_standing_not_completed_and_nobody_else_on_full_pages(): void
+    {
+        [$event, , $certification] = $this->scopedClass(RosterScope::NotCompleted);
+        $instructor = $this->member(null);
+        $this->teach($event, [$instructor]);
+        $word = 'Stu'.bin2hex(random_bytes(4));
+        $named = fn (string $name, int $from, int $through): Person => $this->paid($this->people->person(name: "{$word} {$name}"), $from, $through);
+        $waiting = array_map(static fn (string $name): Person => $named($name, -10, 20), ['Ann', 'Ben', 'Cal', 'Dee', 'Eve']);
+        $this->holds($named('Fay', -10, 20), $certification);
+        $onRoster = $named('Gus', -10, 20);
+        $this->holds($onRoster, $certification);
+        $this->registered($event, $onRoster);
+        $named('Hal', -33, -3);
+        $named('Ivy', -60, -30);
+        $as = $this->live($instructor);
+
+        $found = [];
+        $sizes = [];
+        $cursor = null;
+        do {
+            $page = $this->callOperation('GET', '/api/v1/people?limit=4&search='.$word.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
+            $ids = array_map(static fn (mixed $item): string => is_array($item) ? (string) $item['id'] : '', (array) $page->json('items'));
+            $found = [...$found, ...$ids];
+            $sizes[] = count($ids);
+            $cursor = $page->json('nextCursor');
+        } while (is_string($cursor));
+
+        $this->assertSame(self::ids(...$waiting, ...[$onRoster]), $found, 'The members in good standing who have not completed it, and the roster whatever they hold; not one in grace, lapsed or who completed it off the roster.');
+        $this->assertSame([4, 2], $sizes);
+    }
+
+    /**
+     * A person given a membership of one person paid over days counted from today.
+     *
+     * @param  Person  $person  The holder.
+     * @param  int  $from  The first day.
+     * @param  int  $through  The last paid day.
+     */
+    private function paid(Person $person, int $from, int $through): Person
+    {
+        $memberships = $this->app->make(Memberships::class);
+        $membership = $memberships->open(new NewMembership($person, $this->fixture->plan()));
+        $this->assertInstanceOf(Membership::class, $membership);
+        $this->assertNotInstanceOf(Refusal::class, $memberships->recordPeriod($membership, $this->fixture->day($from), $this->fixture->day($through), MembershipWriter::Payment));
+
+        return $person;
     }
 
     public function test_an_instructor_of_another_course_is_answered_an_empty_page_for_this_one(): void

@@ -184,7 +184,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
         $this->assertSame([$onPlan->public_id], $this->callOperation('GET', $search.'&planId='.$plan->public_id, headers: $as)->assertStatus(200)->json('items.*.id'));
     }
 
-    public function test_a_standing_filter_pages_one_at_a_time_across_more_than_one_chunk(): void
+    public function test_a_standing_filter_pages_one_at_a_time_past_people_of_no_standing(): void
     {
         $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $word = 'Zq'.$this->unknownId();

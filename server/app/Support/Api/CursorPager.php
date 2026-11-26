@@ -43,9 +43,6 @@ final readonly class CursorPager
     /** How far the counts of a record's place go: past it, a list says it holds more than this (SEC-48). */
     public const int COUNT_LIMIT = 10000;
 
-    /** How many rows the walk of a list kept to a derived fact reads at once. */
-    private const int WALK_CHUNK = 100;
-
     /**
      * @param  Keyring  $keyring  Seals and opens cursors.
      */
@@ -113,65 +110,6 @@ final readonly class CursorPager
         $place = $inList && $ahead < self::COUNT_LIMIT ? $ahead + 1 : null;
 
         return new Neighbors($previous, $next, $place, min($total, self::COUNT_LIMIT), $total > self::COUNT_LIMIT, $inList);
-    }
-
-    /**
-     * Where one row stands in a list kept to a derived fact, which the database cannot count
-     * (docs/design.md ADM-1, P6): the list's own walk, each way from the row, reads rows in order in
-     * chunks and asks which of them the list keeps, until it finds one or has read the list's own limit
-     * of rows that way. It answers no place and no total. The row is placed by its own values of the
-     * order's columns, as {@see neighbors()} places it, and is in the list where the query holds it and
-     * the list keeps it.
-     *
-     * @param  EloquentBuilder<Model>|QueryBuilder  $query  The list's query, filtered and ordered as for a page, but for the derived fact.
-     * @param  Model|\stdClass  $row  The row, read with every column the list is ordered by.
-     * @param  \Closure(list<Model|\stdClass>): list<Model|\stdClass>  $keep  The rows of a chunk the list keeps, given and answered in order.
-     * @param  int  $readLimit  The most rows the walk reads each way, the row itself apart.
-     * @return Neighbors<mixed> Each neighbor as the query reads a row.
-     *
-     * @throws \LogicException When the query is ordered by an expression or by nothing, or the row lacks a value of the order.
-     */
-    public function neighborsKeptTo(EloquentBuilder|QueryBuilder $query, Model|\stdClass $row, \Closure $keep, int $readLimit): Neighbors
-    {
-        $orders = $this->orders($query);
-        $values = $this->valuesOf($orders, $row);
-        $inList = false;
-        $next = null;
-        $read = 0;
-        $after = $this->beyond($query, $orders, $values, false, true);
-        $first = true;
-        while ($read < $readLimit) {
-            // The first chunk starts at the row itself, where the query holds it.
-            $asked = min(self::WALK_CHUNK, $readLimit - $read) + ($first ? 1 : 0);
-            $chunk = array_values((clone $after)->limit($asked)->get()->all());
-            $fetched = count($chunk);
-            if ($first && $chunk !== [] && $this->isRow($chunk[0], $orders, $values)) {
-                $inList = $keep([$chunk[0]]) !== [];
-                array_shift($chunk);
-            }
-            $first = false;
-            $read += count($chunk);
-            $next = $keep($chunk)[0] ?? null;
-            if ($next !== null || $fetched < $asked || $chunk === []) {
-                break;
-            }
-            $after = $this->beyond($query, $orders, $this->valuesOf($orders, $chunk[count($chunk) - 1]), false, false);
-        }
-        $previous = null;
-        $read = 0;
-        $before = $this->beyond($query, $orders, $values, true, false);
-        while ($read < $readLimit) {
-            $asked = min(self::WALK_CHUNK, $readLimit - $read);
-            $chunk = array_values($this->reversed(clone $before, $orders)->limit($asked)->get()->all());
-            $read += count($chunk);
-            $previous = $keep($chunk)[0] ?? null;
-            if ($previous !== null || count($chunk) < $asked) {
-                break;
-            }
-            $before = $this->beyond($query, $orders, $this->valuesOf($orders, $chunk[count($chunk) - 1]), true, false);
-        }
-
-        return new Neighbors($previous, $next, null, null, false, $inList);
     }
 
     /**

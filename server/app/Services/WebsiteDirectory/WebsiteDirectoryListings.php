@@ -12,10 +12,10 @@ use App\Models\People\ProfileField;
 use App\Models\People\ProfileFieldValue;
 use App\Models\WebsiteDirectory\WebsiteDirectoryListing;
 use App\Services\People\PersonPhotos;
-use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
+use App\Support\JobQueue\SectionPager;
 use App\Support\Refusal;
 use App\Support\WebsiteDirectory\ListingChoices;
 use App\Support\WebsiteDirectory\ShownEntry;
@@ -36,34 +36,30 @@ use Illuminate\Database\Eloquent\Builder;
  * so they show as they chose the day they are known to be 18. Anyone not shown is shown nowhere, and
  * nothing says they exist: a search leaves them out before a page is cut, and gives no count.
  *
- * A search reads every listed person in name order, in chunks, and matches the words only against what
- * {@see shownOf()} shows of each, so the query itself filters on being listed and on nothing searched
- * for. It reads on until it has a page and one more shown match, or has read {@see SCAN_LIMIT} people,
- * or has read everyone. A cursor is given only when a further shown match was found, or when the walk
- * stopped at its limit of people read, which depends on how many are listed and on nothing the caller
- * typed: so neither a page nor a cursor tells of a person or a value the website directory does not show.
+ * A search reads every listed person in name order, {@see BATCH} at a time, and matches the words only
+ * against what {@see shownOf()} shows of each, so the query itself filters on being listed and on nothing
+ * searched for. Every shown match is kept, and only then is the page cut from them (API-5): so every
+ * page but the last is full, and neither a page nor a cursor tells of a person or a value the website
+ * directory does not show.
  */
 final readonly class WebsiteDirectoryListings
 {
-    /** The most listed people one search reads to find a page. */
-    public const int SCAN_LIMIT = 500;
+    /** How many listed people a search reads at once. */
+    private const int BATCH = 500;
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a change runs in. Its default connection is asked at each call.
      * @param  MembershipStandings  $standings  Who stands in good standing or grace now.
      * @param  PersonAges  $ages  Who is known to be an adult.
      * @param  PersonPhotos  $photos  Who has a photo.
-     * @param  CursorPager  $pager  Seals and opens a search's cursor.
-     * @param  int  $scanLimit  The most listed people one search reads, {@see SCAN_LIMIT} but where a test
-     *                          walks past it with fewer.
+     * @param  SectionPager  $sections  Pages the shown matches, held whole.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private MembershipStandings $standings,
         private PersonAges $ages,
         private PersonPhotos $photos,
-        private CursorPager $pager,
-        private int $scanLimit = self::SCAN_LIMIT,
+        private SectionPager $sections,
     ) {}
 
     /**
@@ -190,49 +186,19 @@ final readonly class WebsiteDirectoryListings
      */
     public function search(array $words, PageRequest $page): Page|Refusal
     {
-        $cursor = null;
-        if ($page->cursor !== null) {
-            $cursor = $this->pager->open($page->cursor);
-            if ($cursor === null) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this search gave out.']);
+        $matches = [];
+        foreach ($this->listed()->lazy(self::BATCH)->chunk(self::BATCH) as $batch) {
+            /** @var list<Person> $people */
+            $people = array_values($batch->all());
+            foreach ($this->shownOf($people) as $entry) {
+                if ($entry->matches($words)) {
+                    $matches[] = $entry;
+                }
             }
         }
-        $query = $this->listed();
-        $kept = [];
-        $afterKept = null;
-        $read = 0;
-        while (true) {
-            $chunk = min($this->scanLimit - $read, max($page->limit + 1, 100));
-            try {
-                $paginator = (clone $query)->cursorPaginate($chunk, ['*'], 'cursor', $cursor);
-            } catch (\UnexpectedValueException) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this search gave out.']);
-            }
-            /** @var list<Person> $rows */
-            $rows = array_values($paginator->items());
-            $read += count($rows);
-            $shown = $this->shownOf($rows);
-            foreach ($rows as $person) {
-                $entry = $shown[$person->id] ?? null;
-                if ($entry === null || ! $entry->matches($words)) {
-                    continue;
-                }
-                if (count($kept) === $page->limit && $afterKept !== null) {
-                    // A further shown match: the page is whole, and there is more to read.
-                    return new Page($kept, $this->pager->seal($afterKept));
-                }
-                $kept[] = $entry;
-                $afterKept = $this->pager->cursorAfter($paginator, $person);
-            }
-            if (! $paginator->hasMorePages() || $rows === []) {
-                return new Page($kept, null);
-            }
-            $next = $this->pager->cursorAfter($paginator, $rows[count($rows) - 1]);
-            if ($read >= $this->scanLimit) {
-                return new Page($kept, $this->pager->seal($next));
-            }
-            $cursor = $next;
-        }
+
+        /** @var Page<ShownEntry>|Refusal */
+        return $this->sections->page([$matches], $page);
     }
 
     /**

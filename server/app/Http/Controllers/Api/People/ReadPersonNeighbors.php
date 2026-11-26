@@ -20,8 +20,8 @@ use App\Support\Refusal;
  * can step through the list it was opened from. The list is worked out afresh and nothing is kept. It is
  * read as the list is, by a caller who may see the names of everyone, and a filter or an order on a field
  * the caller may not see is refused as the list refuses it. A person who is no longer in the list keeps
- * their place by their own name or moment made. A list kept to one standing answers the people on either
- * side and no place and no total. A caller who may not name the person the path names is answered not
+ * their place by their own name or moment made. A list kept to one standing answers a place and a total as
+ * any list does. A caller who may not name the person the path names is answered not
  * found, as for an id that names nobody (R129). `hasComingRegistration` asks, as the list asks it, the
  * permission to view every event's registrations.
  */

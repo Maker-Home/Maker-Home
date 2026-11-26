@@ -7,6 +7,7 @@ namespace App\Services\People;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\PossibleDuplicates;
 use App\Contracts\People\Suspensions;
+use App\Enums\Memberships\Standing;
 use App\Enums\People\ContactPointType;
 use App\Enums\People\SavedMethodFilter;
 use App\Models\Memberships\Membership;
@@ -16,12 +17,12 @@ use App\Models\People\Person;
 use App\Services\Billing\ChargeableMethods;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Memberships\MembershipPlans;
+use App\Services\Memberships\StandingCandidates;
 use App\Services\Registrations\ComingRegistrations;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\Api\StandardRefusals;
 use App\Support\JobQueue\SectionPager;
 use App\Support\People\PersonFilter;
 use App\Support\People\PossibleDuplicate;
@@ -36,19 +37,18 @@ use Psr\Clock\ClockInterface;
  * who stand, filtered and ordered as asked, paged by a sealed cursor. A person merged into another is on
  * no list.
  *
- * Every filter but standing, and an instructor's set of students, is a condition of the query: whether a
- * person has a coming registration is one, as {@see ComingRegistrations} says what one is, and so are
- * whether they are registered for a class of a course and whether they completed one. Standing is
- * derived when asked (MEM-6), and so is who is in such a set, which reads standing, so a
- * list kept to one standing or one such set reads people in chunks and keeps those who stand so, until it has a page or
- * has read {@see SCAN_LIMIT} people; it then gives the page it has, perhaps short, with a cursor to read
- * on from. The possible duplicates of a person are at most {@see MOST_DUPLICATES}, paged in memory.
+ * Every filter is a condition of the query: whether a person has a coming registration is one, as
+ * {@see ComingRegistrations} says what one is, and so are whether they are registered for a class of a
+ * course and whether they completed one, and being suspended now. Any other standing is derived when
+ * asked (MEM-6), and so is who is in an instructor's set of students, which reads standing: such a list
+ * asks the one function that decides it of every candidate before its page, {@see StandingCandidates::BATCH}
+ * at a time, the candidates of a standing as {@see StandingCandidates} narrows them, and keeps the row
+ * keys it keeps as a condition of the query. So every page but the last is full, and the list is placed
+ * and counted as any other (API-5). The possible duplicates of a person are at most
+ * {@see MOST_DUPLICATES}, paged in memory.
  */
 final readonly class PersonListing
 {
-    /** The most people one call reads to find a page kept to one standing. */
-    public const int SCAN_LIMIT = 1000;
-
     /** The most possible duplicates of one person that are listed. */
     public const int MOST_DUPLICATES = 200;
 
@@ -63,6 +63,7 @@ final readonly class PersonListing
      * @param  MembershipPlans  $plans  Which memberships are on a plan today.
      * @param  CertificationHoldings  $holdings  Who holds every certification required to enter.
      * @param  ComingRegistrations  $coming  Who holds a coming registration.
+     * @param  StandingCandidates  $candidates  The people a standing could hold for.
      */
     public function __construct(
         private CursorPager $pager,
@@ -75,6 +76,7 @@ final readonly class PersonListing
         private MembershipPlans $plans,
         private CertificationHoldings $holdings,
         private ComingRegistrations $coming,
+        private StandingCandidates $candidates,
     ) {}
 
     /**
@@ -86,23 +88,17 @@ final readonly class PersonListing
      */
     public function page(PersonFilter $filter, PageRequest $page): Page|Refusal
     {
-        $query = $this->query($filter);
-        if ($filter->standing === null && $filter->among?->keep === null) {
-            /** @var Builder<Model> $any The pager takes any model's query. */
-            $any = $query;
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->listed($filter);
 
-            /** @var Page<Person>|Refusal */
-            return $this->pager->page($any, $page);
-        }
-
-        return $this->pageKept($query, $filter, $page);
+        /** @var Page<Person>|Refusal */
+        return $this->pager->page($query, $page);
     }
 
     /**
      * Where a person stands in the list a filter keeps (docs/design.md ADM-1, R526): the people on either
      * side, their place and the total, placed by their own name or moment made whether or not the filter
-     * keeps them now. A list kept to one standing is walked each way under {@see SCAN_LIMIT}, as its page
-     * is read, and answers no place and no total.
+     * keeps them now.
      *
      * @param  PersonFilter  $filter  Which people, in what order.
      * @param  Person  $person  The person.
@@ -111,22 +107,10 @@ final readonly class PersonListing
     public function neighbors(PersonFilter $filter, Person $person): Neighbors
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = $this->query($filter);
-        if ($filter->standing === null && $filter->among?->keep === null) {
-            /** @var Neighbors<Person> */
-            return $this->pager->neighbors($query, $person);
-        }
-        $standing = $filter->standing;
-        $among = $filter->among;
+        $query = $this->listed($filter);
 
         /** @var Neighbors<Person> */
-        return $this->pager->neighborsKeptTo($query, $person, function (array $rows) use ($standing, $among): array {
-            /** @var list<Person> $rows */
-            $standings = $standing === null ? [] : $this->standings->peopleNow($rows);
-            $kept = $standing === null ? $rows : array_values(array_filter($rows, static fn (Person $row): bool => ($standings[$row->id] ?? null) === $standing));
-
-            return $among === null ? $kept : $among->kept($kept);
-        }, self::SCAN_LIMIT);
+        return $this->pager->neighbors($query, $person);
     }
 
     /**
@@ -214,57 +198,48 @@ final readonly class PersonListing
     }
 
     /**
-     * One page of a query's people who stand as the filter asks now and are in the set it keeps to, each
-     * worked out when asked for a chunk of rows at once.
+     * The query of the people a list by a filter gives, ordered as {@see query()} orders it: with its
+     * standing and its set of students as conditions too. Suspended is a condition of its own. Any other
+     * standing, and a set whose rule reads standing, are asked of every candidate the rest of the filter
+     * keeps, {@see StandingCandidates::BATCH} at a time in row-key order, and the row keys they keep are
+     * the condition, so the query holds exactly the people the list gives.
      *
-     * @param  Builder<Person>  $query  The query, filtered and ordered.
-     * @param  PersonFilter  $filter  The filter, whose standing or set is one read when asked.
-     * @param  PageRequest  $page  The page asked for.
-     * @return Page<Person>|Refusal
+     * @param  PersonFilter  $filter  The filter.
+     * @return Builder<Person>
      */
-    private function pageKept(Builder $query, PersonFilter $filter, PageRequest $page): Page|Refusal
+    private function listed(PersonFilter $filter): Builder
     {
-        $cursor = null;
-        if ($page->cursor !== null) {
-            $cursor = $this->pager->open($page->cursor);
-            if ($cursor === null) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
-            }
+        $query = $this->query($filter);
+        $now = CarbonImmutable::instance($this->clock->now());
+        $standing = $filter->standing;
+        if ($standing === Standing::Suspended) {
+            $query->whereIn('id', $this->suspensions->suspendedPeopleAt($now));
+            $standing = null;
+        }
+        $among = $filter->among;
+        if ($standing === null && $among?->keep === null) {
+            return $query;
+        }
+        $candidates = (clone $query)->reorder()->select('id');
+        if ($standing !== null) {
+            $candidates->whereIn('id', $this->candidates->people($standing, $now)->select('id'));
         }
         $kept = [];
-        $read = 0;
-        while (true) {
-            $chunk = min(self::SCAN_LIMIT - $read, max($page->limit, 100));
-            try {
-                $paginator = (clone $query)->cursorPaginate($chunk, ['*'], 'cursor', $cursor);
-            } catch (\UnexpectedValueException) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
+        $after = 0;
+        do {
+            /** @var list<Person> $batch */
+            $batch = array_values((clone $candidates)->where('id', '>', $after)->orderBy('id')->limit(StandingCandidates::BATCH)->get()->all());
+            if ($batch === []) {
+                break;
             }
-            /** @var list<Person> $rows */
-            $rows = array_values($paginator->items());
-            $read += count($rows);
-            $standings = $filter->standing === null ? [] : $this->standings->peopleNow($rows);
-            $standingKept = $filter->standing === null ? $rows : array_values(array_filter($rows, static fn (Person $row): bool => ($standings[$row->id] ?? null) === $filter->standing));
-            $inSet = array_flip(array_map(static fn (Person $row): int => $row->id, $filter->among === null ? $standingKept : $filter->among->kept($standingKept)));
-            foreach ($rows as $index => $person) {
-                if (! isset($inSet[$person->id])) {
-                    continue;
-                }
-                $kept[] = $person;
-                if (count($kept) === $page->limit) {
-                    $last = $index === count($rows) - 1 && ! $paginator->hasMorePages();
+            $after = $batch[count($batch) - 1]->id;
+            $standings = $standing === null ? [] : $this->standings->peopleNow($batch);
+            $standingKept = $standing === null ? $batch : array_values(array_filter($batch, static fn (Person $person): bool => ($standings[$person->id] ?? null) === $standing));
+            foreach ($among === null ? $standingKept : $among->kept($standingKept) as $person) {
+                $kept[] = $person->id;
+            }
+        } while (count($batch) === StandingCandidates::BATCH);
 
-                    return new Page($kept, $last ? null : $this->pager->seal($this->pager->cursorAfter($paginator, $person)));
-                }
-            }
-            $next = $paginator->hasMorePages() && $rows !== [] ? $this->pager->cursorAfter($paginator, $rows[count($rows) - 1]) : null;
-            if ($next === null) {
-                return new Page($kept, null);
-            }
-            if ($read >= self::SCAN_LIMIT) {
-                return new Page($kept, $this->pager->seal($next));
-            }
-            $cursor = $next;
-        }
+        return $query->whereRaw('id = any(?::bigint[])', ['{'.implode(',', $kept).'}']);
     }
 }

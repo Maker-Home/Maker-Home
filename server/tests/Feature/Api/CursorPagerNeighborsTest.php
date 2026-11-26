@@ -11,9 +11,8 @@ use Tests\TestCase;
 
 /**
  * Where one row stands in a real query (docs/design.md ADM-1, R526, SEC-48): the rows on either side
- * under the query's own order, its place and the total, counted to the limit and no further, and the walk
- * of a list kept to a fact the database cannot count. The lists are rows the database makes up, so no
- * other test's rows reach them.
+ * under the query's own order, its place and the total, counted to the limit and no further. The lists
+ * are rows the database makes up, so no other test's rows reach them.
  */
 final class CursorPagerNeighborsTest extends TestCase
 {
@@ -59,20 +58,6 @@ final class CursorPagerNeighborsTest extends TestCase
 
         $this->assertSame([null, 2], [$this->idOf($first->previous), $this->idOf($first->next)]);
         $this->assertSame([3, null], [$this->idOf($last->previous), $this->idOf($last->next)]);
-    }
-
-    public function test_a_list_kept_to_a_derived_fact_is_walked_each_way_and_answers_no_place(): void
-    {
-        $series = fn (): Builder => DB::query()->fromRaw('generate_series(1, 500) as listed(id)')->orderBy('id');
-        $everyHundredth = static fn (array $rows): array => array_values(array_filter($rows, static fn (\stdClass $row): bool => ((int) ($row->id ?? 0)) % 100 === 0));
-
-        $kept = $this->pager()->neighborsKeptTo($series(), (object) ['id' => 200], $everyHundredth, 1000);
-        $left = $this->pager()->neighborsKeptTo($series(), (object) ['id' => 250], $everyHundredth, 1000);
-        $short = $this->pager()->neighborsKeptTo($series(), (object) ['id' => 250], $everyHundredth, 30);
-
-        $this->assertSame([100, 300, null, null, true], [$this->idOf($kept->previous), $this->idOf($kept->next), $kept->place, $kept->total, $kept->inList]);
-        $this->assertSame([200, 300, false], [$this->idOf($left->previous), $this->idOf($left->next), $left->inList]);
-        $this->assertSame([null, null], [$this->idOf($short->previous), $this->idOf($short->next)], 'The walk reads no more than its limit each way.');
     }
 
     public function test_a_list_ordered_by_an_expression_is_refused(): void

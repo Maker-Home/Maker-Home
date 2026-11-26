@@ -14,7 +14,7 @@ use App\Support\Memberships\MembershipFilter;
  * readMembershipNeighbors (docs/design.md ADM-1, R526, SEC-10, R129): a membership's place in the list
  * of memberships under the list's own filters and order. The memberships on either side are those beside
  * it on the list's own pages, with equal days in the ordered column; a list kept to one standing answers
- * its neighbors and no place; a membership whose holder the caller may not be given is passed over; and
+ * its neighbors, a place and a total, as any list does; a membership whose holder the caller may not be given is passed over; and
  * the call is refused as the list is.
  */
 final class ReadMembershipNeighborsTest extends MembershipsTestCase
@@ -45,7 +45,7 @@ final class ReadMembershipNeighborsTest extends MembershipsTestCase
         $this->assertSame($this->holderOf($made[3])->display_name, $newest->json('previous.name'), 'A neighbor is named by its holder.');
     }
 
-    public function test_the_memberships_of_one_standing_answer_their_neighbors_and_no_place(): void
+    public function test_the_memberships_of_one_standing_answer_their_neighbors_a_place_and_a_total(): void
     {
         $plan = $this->fixture->plan();
         $first = $this->fixture->lapsed($plan);
@@ -58,7 +58,7 @@ final class ReadMembershipNeighborsTest extends MembershipsTestCase
         $outside = $this->callOperation('GET', "/api/v1/memberships/{$between->public_id}/neighbors?{$query}", headers: $as)->assertStatus(200);
 
         $this->assertSame([null, $first->public_id, true], [$placed->json('previous'), $placed->json('next.id'), $placed->json('inList')], 'The newest first, and the good one between passed over.');
-        $this->assertSame([null, null], [$placed->json('place'), $placed->json('total')]);
+        $this->assertSame([1, 2], [$placed->json('place'), $placed->json('total')]);
         $this->assertSame([$last->public_id, $first->public_id, false], [$outside->json('previous.id'), $outside->json('next.id'), $outside->json('inList')]);
     }
 

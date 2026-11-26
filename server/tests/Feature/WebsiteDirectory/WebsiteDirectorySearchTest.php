@@ -8,7 +8,6 @@ use App\Contracts\People\PersonRecords;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Models\People\Person;
 use App\Models\People\ProfileField;
-use App\Services\WebsiteDirectory\WebsiteDirectoryListings;
 use App\Support\People\NewPerson;
 use App\Support\People\ProfileFieldChange;
 use App\Support\WebsiteDirectory\ListingChoices;
@@ -17,13 +16,12 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\People\PersonProfileTestCase;
 
 /**
- * What a search of the website directory tells, and of whom (docs/design.md DIR-1 to DIR-4, SEC-10, API-5): the
- * walk reads listed people in name order and matches the words only against what the website directory shows of
+ * What a search of the website directory tells, and of whom (docs/design.md DIR-1 to DIR-4, SEC-10, API-5): a
+ * search reads every listed person and matches the words only against what the website directory shows of
  * each, so neither a page nor its cursor tells of a person who is not shown, or of a value that does
  * not show: a person under 18 or with no date of birth by their name alone, a lapsed or suspended
  * person nowhere, and a value whose field was taken out of the website directory, made admins' alone or
- * retired nowhere. A walk past its limit of people read gives a short page with a cursor and loses
- * nobody.
+ * retired nowhere. Every page but the last is full, and nobody is lost across them.
  */
 final class WebsiteDirectorySearchTest extends PersonProfileTestCase
 {
@@ -147,29 +145,29 @@ final class WebsiteDirectorySearchTest extends PersonProfileTestCase
             ->assertJsonPath('ageReason', null)->assertJsonPath('shown', true);
     }
 
-    public function test_a_walk_past_its_limit_of_people_read_gives_a_short_page_with_a_cursor_and_loses_nobody(): void
+    public function test_every_page_but_the_last_is_full_and_nobody_is_lost_across_them(): void
     {
-        $this->app->instance(WebsiteDirectoryListings::class, $this->app->make(WebsiteDirectoryListings::class, ['scanLimit' => 7]));
         [, $as] = $this->member();
         $word = 'Weave'.bin2hex(random_bytes(4));
         $people = [];
         foreach (range(10, 21) as $n) {
             $people[] = $this->listed("{$word} {$n}")->public_id;
+            $this->listed("{$word} {$n} young", age: 16);
         }
 
         $found = [];
-        $short = 0;
+        $sizes = [];
         $cursor = null;
         do {
-            $page = $this->callOperation('GET', '/api/v1/websiteDirectoryListings?limit=25&words='.urlencode($word).($cursor === null ? '' : '&cursor='.$cursor), headers: $as)->assertStatus(200);
+            $page = $this->callOperation('GET', '/api/v1/websiteDirectoryListings?limit=5&words='.urlencode($word).($cursor === null ? '' : '&cursor='.$cursor), headers: $as)->assertStatus(200);
             $items = array_column((array) $page->json('items'), 'personId');
             $found = [...$found, ...$items];
+            $sizes[] = count($items);
             $cursor = $page->json('nextCursor');
-            $short += is_string($cursor) && count($items) < 25 ? 1 : 0;
         } while (is_string($cursor));
 
         $this->assertSame($people, $found, 'Every match is found once, in name order, across the pages.');
-        $this->assertGreaterThan(1, $short, 'A walk stopped at its limit gives a short page and a cursor.');
+        $this->assertSame([5, 5, 2], $sizes, 'The people not shown take no place on a page.');
     }
 
     /**

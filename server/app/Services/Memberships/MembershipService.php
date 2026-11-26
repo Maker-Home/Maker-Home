@@ -51,7 +51,6 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Pagination\Cursor;
 
 /**
  * Memberships (docs/design.md MEM-2, MEM-6, MEM-11, MIG-14, MIG-25, R66): the one place a
@@ -76,15 +75,13 @@ use Illuminate\Pagination\Cursor;
  * The people a write names are read again under a lock inside its transaction, so nothing is written
  * about a person a merge has just folded into another; the plan a household is covered by is read under
  * a shared lock, so a change of its size waits for the opening and is judged with it. A list derives each row's standing as it is
- * read, never from a stored value; a list asked for one standing reads rows in order until it has a
- * page of them or has read {@see SCAN_LIMIT} rows, and then gives the page it has, perhaps short, with
- * the cursor after the last row it read.
+ * read, never from a stored value; a list asked for one standing asks it of every membership the rest of
+ * its filter keeps that the standing could hold for ({@see StandingCandidates}), before its page, and
+ * keeps the row keys of those that stand so as a condition of its query, so its pages are full and it is
+ * placed and counted as any other (API-5).
  */
 final readonly class MembershipService implements Memberships
 {
-    /** How many rows one call of a list filtered by standing reads at most. */
-    public const int SCAN_LIMIT = 1000;
-
     /** The day that sorts after every real one, for a membership with no such day or no end. */
     private const string LAST_DAY = '9999-12-31';
 
@@ -119,6 +116,7 @@ final readonly class MembershipService implements Memberships
      * @param  Ledger  $ledger  The payer's ledger lock, which an assignment to be paid takes before any row.
      * @param  RenewalsByInvoice  $byInvoice  Which memberships renew by invoice.
      * @param  FreeMonthCounts  $freeMonths  The free months each membership has left.
+     * @param  StandingCandidates  $candidates  The memberships a standing could hold for.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -148,6 +146,7 @@ final readonly class MembershipService implements Memberships
         private Ledger $ledger,
         private RenewalsByInvoice $byInvoice,
         private FreeMonthCounts $freeMonths,
+        private StandingCandidates $candidates,
     ) {}
 
     /**
@@ -814,15 +813,14 @@ final readonly class MembershipService implements Memberships
      */
     public function page(MembershipFilter $filter, PageRequest $page, ?array $shownHolders = null): Page|Refusal
     {
-        return $this->pageOf($this->listQuery($filter, $shownHolders), $page, $filter->standing);
+        return $this->viewPage($this->listed($filter, $shownHolders), $page);
     }
 
     /**
      * Where a membership stands in the list a filter keeps (docs/design.md ADM-1, R526): the memberships
      * on either side, its place and the total, kept to the holders a caller may be told of, as a page is.
-     * It is placed by its own days of the order whether or not the filter keeps it now. A list kept to one
-     * standing is walked each way under {@see SCAN_LIMIT}, as its page is read, and answers no place and
-     * no total. Each neighbor is answered with its holder, as a row of the list names it.
+     * It is placed by its own days of the order whether or not the filter keeps it now. Each neighbor is
+     * answered with its holder, as a row of the list names it.
      *
      * @param  MembershipFilter  $filter  The filters and the order.
      * @param  Membership  $membership  The membership.
@@ -832,22 +830,9 @@ final readonly class MembershipService implements Memberships
     public function neighbors(MembershipFilter $filter, Membership $membership, ?array $shownHolders = null): Neighbors
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = $this->listQuery($filter, $shownHolders);
+        $query = $this->listed($filter, $shownHolders);
         $row = Membership::query()->fromSub($this->ordered()->where('memberships.id', $membership->id), 'memberships')->firstOrFail();
-        $standing = $filter->standing;
-        $placed = $standing === null
-            ? $this->pager->neighbors($query, $row)
-            : $this->pager->neighborsKeptTo($query, $row, function (array $rows) use ($standing): array {
-                /** @var list<Membership> $rows */
-                $kept = [];
-                foreach ($this->views($rows) as $index => $view) {
-                    if ($view->standing === $standing) {
-                        $kept[] = $rows[$index];
-                    }
-                }
-
-                return $kept;
-            }, self::SCAN_LIMIT);
+        $placed = $this->pager->neighbors($query, $row);
         /** @var list<Membership> $beside */
         $beside = array_values(array_filter([$placed->previous, $placed->next], static fn (mixed $row): bool => $row instanceof Membership));
         $views = [];
@@ -856,6 +841,44 @@ final readonly class MembershipService implements Memberships
         }
 
         return $placed->map(static fn (mixed $row): MembershipView => $views[$row instanceof Membership ? $row->id : 0]);
+    }
+
+    /**
+     * The query of the memberships a list by a filter gives, as {@see listQuery()} orders it, its standing
+     * a condition too: standing is asked of every membership the rest of the filter keeps that the
+     * standing could hold for, {@see StandingCandidates::BATCH} at a time in row-key order, and the row
+     * keys of those that stand so now are the condition.
+     *
+     * @param  MembershipFilter  $filter  The filters and the order.
+     * @param  ?list<Person>  $shownHolders  The people the caller may name; null for every one.
+     * @return Builder<Membership>
+     */
+    private function listed(MembershipFilter $filter, ?array $shownHolders): Builder
+    {
+        $query = $this->listQuery($filter, $shownHolders);
+        $standing = $filter->standing;
+        if ($standing === null) {
+            return $query;
+        }
+        $now = $this->days->now();
+        $candidates = (clone $query)->reorder()->whereIn('id', $this->candidates->memberships($standing, $now)->select('id'));
+        $kept = [];
+        $after = 0;
+        do {
+            /** @var list<Membership> $batch */
+            $batch = array_values((clone $candidates)->where('id', '>', $after)->orderBy('id')->limit(StandingCandidates::BATCH)->get()->all());
+            if ($batch === []) {
+                break;
+            }
+            $after = $batch[count($batch) - 1]->id;
+            foreach ($this->standings->standingsAt($batch, $now) as $key => $standingNow) {
+                if ($standingNow === $standing) {
+                    $kept[] = $key;
+                }
+            }
+        } while (count($batch) === StandingCandidates::BATCH);
+
+        return $query->whereRaw('id = any(?::bigint[])', ['{'.implode(',', $kept).'}']);
     }
 
     /**
@@ -917,7 +940,7 @@ final readonly class MembershipService implements Memberships
             }
         })->orderByDesc('id');
 
-        return $this->pageOf($query, $page, null);
+        return $this->viewPage($query, $page);
     }
 
     /**
@@ -944,65 +967,24 @@ final readonly class MembershipService implements Memberships
     }
 
     /**
-     * One page of a query of memberships, kept to one standing where one is asked for.
+     * One page of a query of memberships, each answered with its standing now.
      *
      * @param  Builder<Membership>  $query  The query, filtered and ordered by columns that end in `id`.
      * @param  PageRequest  $page  The page asked for.
-     * @param  ?Standing  $standing  The standing kept, or null for every row.
-     * @return Page<MembershipView>|Refusal
+     * @return Page<MembershipView>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    private function pageOf(Builder $query, PageRequest $page, ?Standing $standing): Page|Refusal
+    private function viewPage(Builder $query, PageRequest $page): Page|Refusal
     {
-        $cursor = null;
-        if ($page->cursor !== null) {
-            $cursor = $this->pager->open($page->cursor);
-            if ($cursor === null) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
-            }
+        /** @var Builder<Model> $any The pager takes any model's query. */
+        $any = $query;
+        $read = $this->pager->page($any, $page);
+        if ($read instanceof Refusal) {
+            return $read;
         }
-        $kept = [];
-        $read = 0;
-        while (true) {
-            $chunk = $standing === null ? $page->limit : min(self::SCAN_LIMIT - $read, max($page->limit, 100));
-            try {
-                $paginator = (clone $query)->cursorPaginate($chunk, ['*'], 'cursor', $cursor);
-            } catch (\UnexpectedValueException) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
-            }
-            /** @var list<Membership> $rows */
-            $rows = array_values($paginator->items());
-            $views = $this->views($rows);
-            $read += count($rows);
-            foreach ($views as $index => $view) {
-                if ($standing !== null && $view->standing !== $standing) {
-                    continue;
-                }
-                $kept[] = $view;
-                if (count($kept) === $page->limit) {
-                    $last = $index === count($rows) - 1 && ! $paginator->hasMorePages();
+        /** @var list<Membership> $rows */
+        $rows = $read->items;
 
-                    return new Page($kept, $last ? null : $this->seal($paginator->getCursorForItem($rows[$index])));
-                }
-            }
-            $next = $paginator->nextCursor();
-            if ($next === null) {
-                return new Page($kept, null);
-            }
-            if ($standing === null || $read >= self::SCAN_LIMIT) {
-                return new Page($kept, $this->seal($next));
-            }
-            $cursor = $next;
-        }
-    }
-
-    /**
-     * A cursor sealed as the caller is given it.
-     *
-     * @param  Cursor  $cursor  Laravel's cursor.
-     */
-    private function seal(Cursor $cursor): string
-    {
-        return $this->pager->seal($cursor);
+        return new Page($this->views($rows), $read->nextCursor);
     }
 
     /**

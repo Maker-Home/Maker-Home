@@ -26,7 +26,8 @@ use Tests\Support\Permissions\FixedKeyPermissions;
  * readPersonNeighbors (docs/design.md ADM-1, R526, SEC-10, SEC-48): a person's place in a list of people,
  * under the list's own words, filters and order. The people on either side are those beside them on the
  * list's own pages, for each order and both ways; a person worked out of the list keeps their place; a
- * list kept to one standing answers its neighbors and no place; and the call is refused as the list is.
+ * list kept to one standing answers its neighbors, a place and a total, as any list does; and the call is
+ * refused as the list is.
  */
 final class ReadPersonNeighborsTest extends PeopleOperationsTestCase
 {
@@ -73,7 +74,7 @@ final class ReadPersonNeighborsTest extends PeopleOperationsTestCase
         $this->assertSame($third->public_id, $before->json('next.id'), 'Next from the one before is the next still in the list.');
     }
 
-    public function test_the_people_of_one_standing_answer_their_neighbors_and_no_place(): void
+    public function test_the_people_of_one_standing_answer_their_neighbors_a_place_and_a_total(): void
     {
         $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $word = 'Zq'.$this->unknownId();
@@ -90,8 +91,8 @@ final class ReadPersonNeighborsTest extends PeopleOperationsTestCase
         $outside = $this->callOperation('GET', "/api/v1/people/{$none->public_id}/neighbors?{$query}", headers: $as)->assertStatus(200);
 
         $this->assertSame([null, $alsoGood->public_id, true], [$placed->json('previous'), $placed->json('next.id'), $placed->json('inList')], 'The one between, of no standing, is passed over.');
-        $this->assertSame([null, null, false], [$placed->json('place'), $placed->json('total'), $placed->json('totalIsMore')]);
-        $this->assertSame([$good->public_id, $alsoGood->public_id, false], [$outside->json('previous.id'), $outside->json('next.id'), $outside->json('inList')]);
+        $this->assertSame([1, 2, false], [$placed->json('place'), $placed->json('total'), $placed->json('totalIsMore')]);
+        $this->assertSame([$good->public_id, $alsoGood->public_id, false, null, 2], [$outside->json('previous.id'), $outside->json('next.id'), $outside->json('inList'), $outside->json('place'), $outside->json('total')]);
     }
 
     public function test_a_filter_or_an_order_the_list_refuses_is_refused_and_so_is_a_field_it_does_not_take(): void

@@ -13,6 +13,7 @@ use App\Enums\Memberships\Standing;
 use App\Models\People\Person;
 use App\Services\Certifications\CertificationStandings;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Memberships\StandingCandidates;
 use App\Support\Courses\StudentSet;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -25,7 +26,9 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * deleted, whose list of instructors the instructor is
  * on, every member in good standing who lacks, counting now, one of the certifications it grants. A
  * holding counts as the doors count one: not revoked, with a grant, current or due for renewal. Standing
- * is the memberships part's answer, worked out when asked; good alone counts, never grace.
+ * is the memberships part's answer, worked out when asked; good alone counts, never grace. Of those not
+ * registered, only the people good standing could hold for ({@see StandingCandidates}) are candidates, so a
+ * list asks standing of no more than they.
  *
  * It asks nothing of who may see whom: it reads the records and nothing of a caller, so the permission
  * function asks it with no cycle between them.
@@ -40,6 +43,7 @@ final readonly class CourseStudentSets implements CourseStudents
      * @param  CertificationStandings  $certificationStandings  Which holdings count.
      * @param  MembershipDays  $days  The organization's today, for which holdings count.
      * @param  RosterScopeColumn  $scopeColumn  Whether a course keeps its roster scope yet.
+     * @param  StandingCandidates  $standingCandidates  The people good standing could hold for.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -49,6 +53,7 @@ final readonly class CourseStudentSets implements CourseStudents
         private CertificationStandings $certificationStandings,
         private MembershipDays $days,
         private RosterScopeColumn $scopeColumn,
+        private StandingCandidates $standingCandidates,
     ) {}
 
     /**
@@ -172,7 +177,9 @@ final readonly class CourseStudentSets implements CourseStudents
         $candidates = $this->connections->connection()->table('people', 'student')->select('student.id')->where(function (QueryBuilder $in) use ($registered, $courses): void {
             $in->whereIn('student.id', $registered);
             if ($courses !== []) {
-                $in->orWhereExists($this->lacking($courses));
+                $in->orWhere(fn (QueryBuilder $waiting): QueryBuilder => $waiting
+                    ->whereIn('student.id', $this->standingCandidates->people(Standing::Good, $this->days->now())->select('id'))
+                    ->whereExists($this->lacking($courses)));
             }
         });
         if ($courses === []) {
