@@ -755,6 +755,12 @@ final readonly class MembershipService implements Memberships
         $extensions = $this->graceExtensions->inForceOn($facts, $today);
         $byInvoice = array_flip($this->byInvoice->byInvoiceOf($memberships));
         $freeMonthsLeft = $this->freeMonths->leftOf($memberships);
+        // The renewal holds are asked once for the memberships that renew, each on today.
+        $renewing = array_values(array_filter($memberships, fn (Membership $membership): bool => $this->renews($membership, $standings[$membership->id])));
+        $held = [];
+        foreach ($this->holds->heldAmong(array_map(static fn (Membership $membership): array => ['membership' => $membership, 'onDay' => $today], $renewing)) as $position => $reasons) {
+            $held[$renewing[$position]->id] = $reasons;
+        }
 
         $views = [];
         foreach ($memberships as $membership) {
@@ -775,7 +781,7 @@ final readonly class MembershipService implements Memberships
                 $facts[$membership->id],
                 $standings[$membership->id],
                 $brought[$membership->id] ?? null,
-                $this->renews($membership, $standings[$membership->id]) ? $this->holds->heldFor($membership, $today) : [],
+                $held[$membership->id] ?? [],
                 $waitingViews[$membership->id] ?? null,
                 $onPlans[$membership->id]['people'],
                 $onPlans[$membership->id]['invitations'],

@@ -127,15 +127,33 @@ final readonly class Destinations
      */
     public function knownEmail(Person $person): ?string
     {
-        $known = [];
-        foreach ($this->people->contactPoints($person) as $point) {
-            if ($point->type === ContactPointType::Email && ($point->for_sign_in || $point->confirmed_at !== null)) {
-                $known[$point->for_sign_in ? 0 : ($point->for_messages ? 1 : 2)] ??= $point->value;
+        return $this->knownEmailsOf([$person])[$person->id] ?? null;
+    }
+
+    /**
+     * The email address known to be each of some people's, as {@see knownEmail()} answers for one: their
+     * ways to reach them read once for them all.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, string> By the people's row keys; a person with none is not there.
+     */
+    public function knownEmailsOf(array $people): array
+    {
+        $emails = [];
+        foreach ($this->people->contactPointsOfEach($people) as $personId => $points) {
+            $known = [];
+            foreach ($points as $point) {
+                if ($point->type === ContactPointType::Email && ($point->for_sign_in || $point->confirmed_at !== null)) {
+                    $known[$point->for_sign_in ? 0 : ($point->for_messages ? 1 : 2)] ??= $point->value;
+                }
+            }
+            ksort($known);
+            if ($known !== []) {
+                $emails[$personId] = reset($known);
             }
         }
-        ksort($known);
 
-        return $known === [] ? null : reset($known);
+        return $emails;
     }
 
     /**

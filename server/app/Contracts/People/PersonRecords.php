@@ -191,6 +191,14 @@ interface PersonRecords
     public function contactPoints(Person $person): array;
 
     /**
+     * Every way to reach each of some people, as {@see contactPoints()} answers for one, in one read.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, list<ContactPoint>> By the people's row keys; a person with none is not there.
+     */
+    public function contactPointsOfEach(array $people): array;
+
+    /**
      * The address messages go to, or null when there is none (MEM-21, SEC-14). For a person who signs in
      * it is the address they set for messages once that is confirmed, and until then, or where they set
      * none, their sign-in address: an address they typed and nobody proved is sent its confirming link

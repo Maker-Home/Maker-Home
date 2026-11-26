@@ -119,9 +119,12 @@ final readonly class MailingListRecipients
     {
         $addresses = [];
         $points = $this->people->emailsOf($people);
+        // Those whose messages go to an address not known to be theirs have every way to reach them read once for them all.
+        $unknown = array_values(array_filter($people, static fn (Person $person): bool => ! (isset($points[$person->id]) && ($points[$person->id]->for_sign_in || $points[$person->id]->confirmed_at !== null))));
+        $others = $this->destinations->knownEmailsOf($unknown);
         foreach ($people as $person) {
             $point = $points[$person->id] ?? null;
-            $known = $point !== null && ($point->for_sign_in || $point->confirmed_at !== null) ? $point->value : $this->destinations->knownEmail($person);
+            $known = $point !== null && ($point->for_sign_in || $point->confirmed_at !== null) ? $point->value : ($others[$person->id] ?? null);
             if ($known !== null) {
                 $addresses[$person->id] = mb_strtolower($known);
             }

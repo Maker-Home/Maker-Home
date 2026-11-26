@@ -44,6 +44,11 @@ final readonly class ListNotifications
             return $page;
         }
 
-        return $page->withItems(array_map(fn (NotificationEntry $entry): Notification => Notification::of($entry, $this->roles->roleIdsOf($entry), $this->wordings->wordingsOf($entry), $this->wordings->sharedPlacesOf($entry)), $page->items));
+        // The wording and the places of the page's notifications are read once for the page.
+        $entries = $page->items;
+        $wordings = $this->wordings->wordingsOfEach($entries);
+        $places = $this->wordings->sharedPlacesOfEach($entries);
+
+        return $page->withItems(array_map(fn (NotificationEntry $entry): Notification => Notification::of($entry, $this->roles->roleIdsOf($entry), $wordings[$entry->key], $places[$entry->key]), $page->items));
     }
 }

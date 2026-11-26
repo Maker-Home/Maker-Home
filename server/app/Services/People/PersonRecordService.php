@@ -467,7 +467,27 @@ final readonly class PersonRecordService implements PersonRecords
     #[\Override]
     public function contactPoints(Person $person): array
     {
-        return array_values(ContactPoint::query()->where('person_id', $person->id)->orderBy('id')->get()->all());
+        return $this->contactPointsOfEach([$person])[$person->id] ?? [];
+    }
+
+    /**
+     * Every way to reach each of some people, oldest first.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, list<ContactPoint>> By the people's row keys; a person with none is not there.
+     */
+    #[\Override]
+    public function contactPointsOfEach(array $people): array
+    {
+        if ($people === []) {
+            return [];
+        }
+        $points = [];
+        foreach (ContactPoint::query()->whereIn('person_id', array_values(array_unique(array_map(static fn (Person $person): int => $person->id, $people))))->orderBy('id')->get() as $point) {
+            $points[$point->person_id][] = $point;
+        }
+
+        return $points;
     }
 
     /**

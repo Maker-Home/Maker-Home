@@ -12,18 +12,30 @@ use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\CredentialType;
+use App\Enums\Items\ItemPriceTerm;
+use App\Models\AccessCards\AccessCard;
+use App\Models\Items\RecurringItem;
 use App\Models\People\Person;
+use App\Models\RateLimits\BlockedAddress;
 use App\Services\Contract\ContractFiles;
 use App\Services\Search\GuardedSearchEngine;
 use App\Services\Settings\StoredSettings;
 use App\Services\SignIn\SigningKeys;
 use App\Support\Api\NoFailureLimit;
 use App\Support\Api\RecordTag;
+use App\Support\Api\RequestMemo;
 use App\Support\Audit\Actor;
+use Database\Fixtures\AccessCardFixture;
 use Database\Fixtures\CallerFixture;
+use Database\Fixtures\IntegrationScreensFixture;
+use Database\Fixtures\ItemFixture;
+use Database\Fixtures\RecurringItemFixture;
 use Database\Fixtures\SampleAdminFixture;
 use Database\Fixtures\Samples\SampleSetWords;
+use Database\Fixtures\SecurityScreensFixture;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Group;
@@ -49,7 +61,9 @@ use Tests\Support\Search\FakeSearchEngineState;
  * that list's order, until one holds three records or more, and walked for that one, so
  * `/people/{personId}/payments` is tried for the people of `/people`; a person's list is tried first for
  * the sample admin. A person's list the admin is refused is called as that person. The admin is given
- * personal tokens and sign-ins of their own by the caller fixture, which the samples make none of. A
+ * three each of what the samples make none or few of, by the fixtures the tests already have: personal
+ * tokens, sign-ins, access cards and recurring items of their own, and blocked addresses and webhook
+ * subscriptions. A
  * required filter is given a value the samples answer: the sample family's name for a search, and four
  * weeks either side of today for a span of days, which a list that asks a span or a preset in its place is
  * given too. The admin has just proven who they are again, as a list of sensitive records asks. The search
@@ -62,8 +76,16 @@ use Tests\Support\Search\FakeSearchEngineState;
  * it, is not reached here: the samples set up no chat service that large.
  *
  * A list the samples leave with fewer than three records, or that the sample admin is not answered, proves
- * nothing of its pages. Each is named by the second test, which is skipped with their names, so the run's
+ * nothing of its pages. Each is named by the last test, which is skipped with their names, so the run's
  * output says how many lists were not walked.
+ *
+ * A list reads each fact of its rows once for the page (API-5, P6): its statements stay level as its rows
+ * grow. Each list walked is read again at `limit` 1 and at as many of its records as it holds, at most
+ * {@see MOST_MEASURED}, each called once before it is counted, and the statements of each call are counted
+ * by their shape and the class that asked them. A list asks again for its rows where its larger page costs
+ * more than {@see ALLOWANCE} statement beyond its page of one and a shape is asked at least twice more, and
+ * once more for every two rows added; the second test fails it, naming each such shape, unless it is in
+ * {@see NOT_LEVEL}, the findings not mended yet, which fails a list it names that is level now.
  *
  * It takes seconds, so it is in the group slow, which the default run leaves out and a landing runs.
  */
@@ -72,11 +94,39 @@ final class EveryListTest extends ApiTestCase
 {
     use ClassDatabaseOfItsOwn;
 
-    /** The page size every list is asked for. */
     /** The lists the walk's own reads add to as it goes, whose total alone may grow between pages. */
     private const array GROWING = ['listAuditEntries', 'listLogEntries'];
 
+    /**
+     * The lists that read again for each row they give, by their operation, each with the statements it was
+     * measured to add for each row: each is a finding to mend by reading the fact once for the page. A list
+     * not named here that reads again for its rows fails the test, and one named here that no longer does
+     * fails it until it is taken out, so the list only shrinks.
+     *
+     * @var array<string, int>
+     */
+    private const array NOT_LEVEL = [
+        // Each invoice's lines, figures, taxes, adjustments and payments are read for it alone (LedgerReader::view).
+        'listInvoices' => 10,
+        'listPersonInvoices' => 10,
+        // Each payment's allocations, lines, invoices, refunds and credits, and its charge and purchase, are read for it alone (LedgerReader::paymentView).
+        'listPayments' => 13,
+        'listPersonPayments' => 13,
+        // Each queue is counted by its own reader; the faults queue's reads two backup runs and the plugins twice. The queues are a fixed catalogue.
+        'listQueues' => 2,
+    ];
+
+    /** The page size every list is asked for. */
     private const int LIMIT = 2;
+
+    /** How many of the application's callers of a statement name it, nearest first. */
+    private const int ASKERS = 6;
+
+    /** The most statements a list's larger page may cost beyond its page of one and be level whatever it asks. */
+    private const int ALLOWANCE = 1;
+
+    /** The most items of the larger page whose statements are counted against a page of one. */
+    private const int MOST_MEASURED = 10;
 
     /** The fewest records a list must hold for its walk to cross a page and prove something. */
     private const int FEWEST = 3;
@@ -96,8 +146,14 @@ final class EveryListTest extends ApiTestCase
     /** @var array<string, mixed> The contract, as committed. */
     private array $contract = [];
 
+    /** @var ?list<array{0: string, 1: string}> Each statement run while counting, by its shape and the class that asked it; null while not counting. */
+    private ?array $recorded = null;
+
+    /** @var array<string, array{one: int, more: int, size: int, shapes: array<string, array{0: int, 1: string}>}> What each walked list's first page cost, by its operation. */
+    private array $measured = [];
+
     /**
-     * @return list<string> Each list not walked, by its operation and why.
+     * @return array{notWalked: list<string>, measured: array<string, array{one: int, more: int, size: int, shapes: array<string, array{0: int, 1: string}>}>} Each list not walked, by its operation and why, and what each walked list's first page cost.
      */
     public function test_every_page_of_every_list_but_its_last_is_full_and_no_item_comes_twice(): array
     {
@@ -122,15 +178,25 @@ final class EveryListTest extends ApiTestCase
         $reauthentications->given = true;
         $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
         $this->contract = ContractFiles::read($this->app->make(ContractFiles::class)->contractPath());
+        $this->listenForStatements();
 
         $admin = $this->asSystem(fn (): Person => $this->app->make(SampleAdminFixture::class)->sampleAdmin());
         $callers = $this->app->make(CallerFixture::class);
         $headers = $this->asSystem(static fn (): array => $callers->admin($admin))['headers'];
         $this->adminId = $admin->public_id;
         // The admin's own records that the samples make none or few of, each by the fixture the tests already have.
+        $cards = $this->app->make(AccessCardFixture::class);
+        $security = $this->app->make(SecurityScreensFixture::class);
+        $integrations = $this->app->make(IntegrationScreensFixture::class);
+        $items = $this->app->make(ItemFixture::class);
+        $recurring = $this->app->make(RecurringItemFixture::class);
         for ($made = 0; $made < self::FEWEST; $made++) {
             $this->asSystem(static fn (): array => $callers->withPersonalToken($admin));
             $this->asSystem(static fn (): array => $callers->signedIn($admin));
+            $this->asSystem(static fn (): AccessCard => $cards->assign($admin));
+            $this->asSystem(static fn (): BlockedAddress => $security->blockedAddress());
+            $this->asSystem(static fn (): array => $integrations->subscription());
+            $this->asSystem(static fn (): RecurringItem => $recurring->given($admin, $items->term($items->item(numbered: false), ItemPriceTerm::Yearly), $admin));
         }
 
         $broken = [];
@@ -147,10 +213,12 @@ final class EveryListTest extends ApiTestCase
             $most = null;
             foreach ($urls as $url) {
                 $grows = in_array($operationId, self::GROWING, true);
-                [$count, $problem, $status, $code] = $this->walk($url, $headers, $grows);
+                $as = $headers;
+                [$count, $problem, $status, $code] = $this->walk($url, $as, $grows);
                 if ($status === 403 && preg_match('#/people/([^/]+)/#', $url, $person) === 1) {
                     // A list of a person's own, which an admin is not given, is called as that person.
-                    [$count, $problem, $status, $code] = $this->walk($url, $this->signedInAs(rawurldecode($person[1])), $grows);
+                    $as = $this->signedInAs(rawurldecode($person[1]));
+                    [$count, $problem, $status, $code] = $this->walk($url, $as, $grows);
                 }
                 if ($problem !== null) {
                     $broken[] = "{$operationId} ({$url}): {$problem}";
@@ -159,6 +227,7 @@ final class EveryListTest extends ApiTestCase
                 }
                 if ($status === 200 && $count >= self::FEWEST) {
                     $walked++;
+                    $this->measured[$operationId] = $this->statementsOf($url, $as, min($count, self::MOST_MEASURED));
 
                     continue 2;
                 }
@@ -173,15 +242,57 @@ final class EveryListTest extends ApiTestCase
         $this->assertSame([], $broken, "A list cut a page short, gave an item twice, did not end or did not say the total it gave: a filter or a cut is applied after its page is read.\n".implode("\n", $broken));
         $this->assertGreaterThan(0, $walked, 'The walk crossed pages of some lists.');
 
-        return $notWalked;
+        return ['notWalked' => $notWalked, 'measured' => $this->measured];
     }
 
     /**
-     * @param  list<string>  $notWalked  Each list not walked, by its operation and why.
+     * @param  array{notWalked: list<string>, measured: array<string, array{one: int, more: int, size: int, shapes: array<string, array{0: int, 1: string}>}>}  $walk  What the walk found.
      */
     #[Depends('test_every_page_of_every_list_but_its_last_is_full_and_no_item_comes_twice')]
-    public function test_every_list_held_records_enough_to_be_walked(array $notWalked): void
+    public function test_a_list_costs_the_same_statements_for_more_rows(array $walk): void
     {
+        $grows = [];
+        $level = [];
+        foreach ($walk['measured'] as $operationId => $measured) {
+            $repeating = self::repeating($measured);
+            if ($repeating !== [] && ! isset(self::NOT_LEVEL[$operationId])) {
+                $shapes = array_map(static fn (string $shape, array $counted): string => "  {$counted[0]} more: {$counted[1]}\n    {$shape}", array_keys($repeating), $repeating);
+                $grows[] = "{$operationId}: {$measured['one']} statements for one row, {$measured['more']} for {$measured['size']}; asked again for the rows:\n".implode("\n", $shapes);
+            }
+            if ($repeating === [] && isset(self::NOT_LEVEL[$operationId])) {
+                $level[] = $operationId;
+            }
+        }
+        $this->assertSame([], $grows, "A list reads once for each row it gives: read the fact once for the page.\n".implode("\n", $grows));
+        $this->assertSame([], $level, 'A list named as not level is level now: take it out of NOT_LEVEL.');
+        $this->assertSame([], array_values(array_diff(array_keys(self::NOT_LEVEL), array_keys($walk['measured']))), 'Each list named as not level is walked and measured.');
+    }
+
+    /**
+     * The statements a list asks again for the rows it gives: each shape its larger page asks at least
+     * twice more than its page of one, and at least once more for every two rows added. A read of the
+     * page's related records that a page of one skips, or asks once more, is not one, and a list whose
+     * larger page costs at most {@see ALLOWANCE} statements more than its page of one asks nothing again.
+     *
+     * @param  array{one: int, more: int, size: int, shapes: array<string, array{0: int, 1: string}>}  $measured  What the list's first page cost.
+     * @return array<string, array{0: int, 1: string}> How many more times each such shape was asked, and by whom, by the shape.
+     */
+    private static function repeating(array $measured): array
+    {
+        if ($measured['more'] - $measured['one'] <= self::ALLOWANCE) {
+            return [];
+        }
+
+        return array_filter($measured['shapes'], static fn (array $counted): bool => $counted[0] >= 2 && 2 * $counted[0] >= $measured['size'] - 1);
+    }
+
+    /**
+     * @param  array{notWalked: list<string>, measured: array<string, mixed>}  $walk  What the walk found.
+     */
+    #[Depends('test_every_page_of_every_list_but_its_last_is_full_and_no_item_comes_twice')]
+    public function test_every_list_held_records_enough_to_be_walked(array $walk): void
+    {
+        $notWalked = $walk['notWalked'];
         if ($notWalked !== []) {
             $this->markTestSkipped(count($notWalked)." lists were not walked, so their pages are not proven:\n".implode("\n", $notWalked));
         }
@@ -252,6 +363,94 @@ final class EveryListTest extends ApiTestCase
         }
 
         return [count($seen), 'the walk did not end in '.self::MOST_PAGES.' pages', 200, ''];
+    }
+
+    /**
+     * What a list's first page costs at one item and at more, over the same records: the statements of each
+     * call, counted as the call is answered, and each statement's shape (its values taken out) with the class
+     * of the application that asked it, for the shapes the larger page asks more often. Each is called once
+     * before it is counted, so what a first call alone reads is not counted.
+     *
+     * @param  string  $url  The list's address.
+     * @param  array<string, string>  $headers  The caller's headers, as the walk called the list.
+     * @param  int  $size  The larger page's size.
+     * @return array{one: int, more: int, size: int, shapes: array<string, array{0: int, 1: string}>} The statements at one item and at `size`, and each shape asked more often at `size`, with how many more times and the class that asked it.
+     */
+    private function statementsOf(string $url, array $headers, int $size): array
+    {
+        $filters = $this->requiredQuery($url);
+        $server = $this->transformHeadersToServerVars($headers);
+        $read = function (int $limit) use ($url, &$filters, $server): void {
+            $response = $this->call('GET', $url.'?'.http_build_query(['limit' => $limit, ...$filters]), [], [], [], $server);
+            if ($response->getStatusCode() === 400 && ! isset($filters['from']) && $response->json('error.fields.from') !== null) {
+                $filters = [...$filters, ...array_intersect_key(self::values(), ['from' => true, 'until' => true])];
+                $response = $this->call('GET', $url.'?'.http_build_query(['limit' => $limit, ...$filters]), [], [], [], $server);
+            }
+            $this->assertSame(200, $response->getStatusCode(), "{$url}: ".$response->getContent());
+        };
+        $counted = [];
+        foreach ([1, $size] as $limit) {
+            $read($limit);
+            $this->recorded = [];
+            $read($limit);
+            // The listener has added to it while the list was read.
+            $counted[$limit] = $this->recorded ?? [];
+            $this->recorded = null;
+        }
+        $shapes = [];
+        foreach ([1 => -1, $size => 1] as $limit => $sign) {
+            foreach ($counted[$limit] as [$shape, $asker]) {
+                // A shape is counted for each class that asks it, so one asked by several is named by each.
+                $key = explode(' < ', $asker)[0].' '.$shape;
+                $shapes[$key] ??= [0, $asker];
+                $shapes[$key][0] += $sign;
+            }
+        }
+        $shapes = array_filter($shapes, static fn (array $shape): bool => $shape[0] > 0);
+        uasort($shapes, static fn (array $a, array $b): int => $b[0] <=> $a[0]);
+
+        return ['one' => count($counted[1]), 'more' => count($counted[$size]), 'size' => $size, 'shapes' => $shapes];
+    }
+
+    /**
+     * Count each statement while {@see $recorded} is a list, by its shape and the class that asked it.
+     */
+    private function listenForStatements(): void
+    {
+        DB::listen(function (QueryExecuted $query): void {
+            if ($this->recorded !== null) {
+                $this->recorded[] = [self::shape($query->sql), self::asker()];
+            }
+        });
+    }
+
+    /**
+     * A statement's shape: its text with its values taken out and a list of values written as one.
+     *
+     * @param  string  $sql  The statement.
+     */
+    private static function shape(string $sql): string
+    {
+        $shape = (string) preg_replace(["/'(?:[^']|'')*'/", '/\b\d+\b/', '/\?(?:\s*,\s*\?)+/', '/\s+/'], ["'?'", '?', '?…', ' '], $sql);
+
+        return mb_strimwidth($shape, 0, 400, '…');
+    }
+
+    /**
+     * The classes and methods of the application that asked a statement, nearest first, at most
+     * {@see ASKERS}: those on the stack outside the models and the parts that run statements for others.
+     */
+    private static function asker(): string
+    {
+        $askers = [];
+        foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 80) as $frame) {
+            $class = $frame['class'] ?? '';
+            if (str_starts_with($class, 'App\\') && ! str_starts_with($class, 'App\\Models\\') && ! str_starts_with($class, 'App\\Support\\Database\\') && $class !== RequestMemo::class) {
+                $askers[] = $class.'::'.$frame['function'];
+            }
+        }
+
+        return implode(' < ', array_slice(array_values(array_unique($askers)), 0, self::ASKERS));
     }
 
     /**

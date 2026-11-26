@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\SignIn;
 
-use App\Contracts\SignIn\SignInSessions;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\SignIn\SignInSession;
 use App\Http\Resources\SignIn\SignInSessionList;
@@ -21,12 +20,10 @@ use App\Support\Refusal;
 final readonly class ListSignInSessions
 {
     /**
-     * @param  SignInSessionService  $sessions  The sessions.
-     * @param  SignInSessions  $stamps  When each was last used.
+     * @param  SignInSessionService  $sessions  The sessions, and when each was last used.
      */
     public function __construct(
         private SignInSessionService $sessions,
-        private SignInSessions $stamps,
     ) {}
 
     /**
@@ -43,12 +40,14 @@ final readonly class ListSignInSessions
             return $page;
         }
         $current = Caller::of($request)->signInSessionId?->value;
+        // When each was last used is read once for the page.
+        $used = $this->sessions->usedAtOfMany($page->items);
 
         return new SignInSessionList(array_map(fn (SignInSessionRecord $session): SignInSession => new SignInSession(
             $session->publicId(),
             $session->device,
             $session->created_at,
-            $this->stamps->lastUsedAt($session),
+            $used[$session->id] ?? $session->created_at,
             $session->public_id === $current,
             $personId->publicId(),
         ), $page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);

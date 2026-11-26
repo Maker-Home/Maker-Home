@@ -84,7 +84,35 @@ final readonly class NotificationWordings
      */
     public function wordingsOf(NotificationEntry $entry): array
     {
-        return array_map(fn (WordingVersion $version): Wording => $this->wordingOf($entry, $version), $entry->versions());
+        return $this->wordingsOfEach([$entry])[$entry->key];
+    }
+
+    /**
+     * The wording of each of some notifications in each version its channels carry, the long first, as
+     * {@see wordingsOf()} answers one: the admins' rows of them all read once.
+     *
+     * @param  list<NotificationEntry>  $entries  The notifications.
+     * @return array<string, list<Wording>> By the notification's key.
+     */
+    public function wordingsOfEach(array $entries): array
+    {
+        $rows = [];
+        if ($entries !== [] && $this->column->isThere()) {
+            foreach (NotificationWording::query()->whereIn('notification_key', array_values(array_unique(array_map(static fn (NotificationEntry $entry): string => $entry->key, $entries))))->get() as $row) {
+                $rows[$row->notification_key][$row->version->value] ??= $row;
+            }
+        }
+        $wordings = [];
+        foreach ($entries as $entry) {
+            $wordings[$entry->key] = array_map(static function (WordingVersion $version) use ($entry, $rows): Wording {
+                $default = $entry->defaultWording($version);
+                $row = $rows[$entry->key][$version->value] ?? null;
+
+                return $row === null ? $default : new Wording($version, $row->subject, $row->body);
+            }, $entry->versions());
+        }
+
+        return $wordings;
     }
 
     /**
@@ -97,15 +125,35 @@ final readonly class NotificationWordings
      */
     public function sharedPlacesOf(NotificationEntry $entry): array
     {
-        $rows = NotificationSharedPlace::query()->where('notification_key', $entry->key)->orderBy('id')->get();
-        $pluginIds = PluginRecord::query()->whereKey($rows->pluck('plugin_id')->all())->pluck('public_id', 'id')->all();
+        return $this->sharedPlacesOfEach([$entry])[$entry->key];
+    }
+
+    /**
+     * The shared places each of some notifications is posted to, in the order they were chosen, as
+     * {@see sharedPlacesOf()} answers one: the places of them all and their transports read once.
+     *
+     * @param  list<NotificationEntry>  $entries  The notifications.
+     * @return array<string, list<SharedPlace>> By the notification's key.
+     *
+     * @throws \LogicException When a place's transport has no public id, which only a broken row can be.
+     */
+    public function sharedPlacesOfEach(array $entries): array
+    {
         $places = [];
+        foreach ($entries as $entry) {
+            $places[$entry->key] = [];
+        }
+        if ($places === []) {
+            return [];
+        }
+        $rows = NotificationSharedPlace::query()->whereIn('notification_key', array_keys($places))->orderBy('id')->get();
+        $pluginIds = PluginRecord::query()->whereKey($rows->pluck('plugin_id')->all())->pluck('public_id', 'id')->all();
         foreach ($rows as $row) {
             $id = PublicId::fromText((string) ($pluginIds[$row->plugin_id] ?? ''));
             if (! $id instanceof PublicId) {
                 throw new \LogicException('A shared place names its transport.');
             }
-            $places[] = new SharedPlace($id, $row->place);
+            $places[$row->notification_key][] = new SharedPlace($id, $row->place);
         }
 
         return $places;
