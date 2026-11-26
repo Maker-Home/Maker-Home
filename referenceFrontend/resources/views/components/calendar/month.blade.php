@@ -76,5 +76,5 @@
             @endforeach
         </tbody>
     </table>
-    <p class="mh-month__key"><span class="mh-month__key-on">Something is on</span><span class="mh-month__key-today">Today</span></p>
+    <p class="mh-month__key"><span class="mh-month__key-on">Event</span><span class="mh-month__key-today">Today</span></p>
 </div>

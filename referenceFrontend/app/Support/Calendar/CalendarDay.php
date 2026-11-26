@@ -6,7 +6,7 @@ namespace App\Support\Calendar;
 
 /**
  * One day in the calendar's month: the date, whether it belongs to the month shown or only fills its
- * first or last week, whether it is today, and whether something is on.
+ * first or last week, whether it is today, and whether an event is on.
  */
 final readonly class CalendarDay
 {

@@ -29,7 +29,7 @@ use App\Support\Events\ShownEventPicture;
  * - **The first mark:** "Drop-in" for an event nobody registers for; for one of several meetings its type
  *   and the count, "Class · 4 Wednesdays" where every meeting is on one weekday and "Class · 4 meetings"
  *   otherwise, the count alone for a general event; else its first category, or "Class".
- * - **More marks:** two more of its categories at most, then "Moved" and "Canceled".
+ * - **More marks:** two more of its categories at most, then "Registration required" where a person must register, "Moved" and "Canceled".
  * - **What it asks:** its age marks alone, in the server's words ("Ages 16 and up"); the agreements,
  *   which nearly every event asks, and being for members are said on the event's page.
  * - **The price:** the one the caller pays, with the member's small under it for anyone else, "member
@@ -55,6 +55,9 @@ final class CalendarLines
 
     /** The one mark of an event for members that the server answers in its short form. */
     public const string FOR_MEMBERS = 'For members';
+
+    /** The mark of an event a person must register for. */
+    public const string REGISTRATION_REQUIRED = 'Registration required';
 
     /** How many categories a line shows after its first mark. */
     public const int MORE_CATEGORIES = 2;
@@ -165,6 +168,9 @@ final class CalendarLines
     {
         $others = array_values(array_filter($event->categories ?? [], static fn (CalendarNamed $category): bool => $category->id !== $usedCategory?->id));
         $marks = array_map(static fn (CalendarNamed $category): CalendarMark => new CalendarMark($category->name, CalendarTone::Plain), array_slice($others, 0, self::MORE_CATEGORIES));
+        if ($event->registration !== EventRegistration::None) {
+            $marks[] = new CalendarMark(self::REGISTRATION_REQUIRED, CalendarTone::Plain);
+        }
         if ($event->move !== null) {
             $marks[] = new CalendarMark('Moved', CalendarTone::Lacking);
         }
