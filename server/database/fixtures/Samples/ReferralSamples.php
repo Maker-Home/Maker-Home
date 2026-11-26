@@ -41,9 +41,9 @@ use Illuminate\Database\ConnectionResolverInterface;
 /**
  * A chapter of the sample set: referrals (docs/design.md REF-1 to REF-4), so a development site has codes and
  * referrals in each standing to show. Three members get their referral codes: two on the regular plan by the
- * month and one of a household. Five people join with those codes at the real now, each paying some months
- * ahead on the regular plan by the month: one with a month paid is pending; one with three months paid gave
- * its referrer a free month; one gave its referrer credit; one whose second month was refunded gave nothing;
+ * month and one of a household. Seven people join with those codes at the real now, each paying some months
+ * ahead on the regular plan by the month: one with a month paid is pending; three with three months paid
+ * each gave the same referrer a free month; one gave its referrer credit; one whose second month was refunded gave nothing;
  * and one who then took a place in its referrer's household settled as of the same household. The codes and
  * the joins are made through the referrals part's own services as though referrals were offered, and the
  * credit as though the organization rewarded credit, for the load alone: the organization's settings are left
@@ -64,6 +64,8 @@ final readonly class ReferralSamples implements SampleChapterOfManyPayers
         ['firstName' => 'Vesna', 'referrer' => 1, 'months' => 3, 'refunded' => false, 'household' => false],
         ['firstName' => 'Wynn', 'referrer' => 1, 'months' => 2, 'refunded' => true, 'household' => false],
         ['firstName' => 'Zev', 'referrer' => 2, 'months' => 3, 'refunded' => false, 'household' => true],
+        ['firstName' => 'Xanthe', 'referrer' => 0, 'months' => 3, 'refunded' => false, 'household' => false],
+        ['firstName' => 'Yorick', 'referrer' => 0, 'months' => 3, 'refunded' => false, 'household' => false],
     ];
 
     /** Why the second month of one joiner was refunded. */

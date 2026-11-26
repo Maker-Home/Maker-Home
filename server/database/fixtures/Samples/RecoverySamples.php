@@ -43,7 +43,7 @@ use Illuminate\Database\ConnectionInterface;
  * so the payments board has rows to show and the queue Payments to recover has items, each at a step of
  * its own. The members in grace whose cases the admins follow pay without a saved card, and each case is
  * opened on the morning their unpaid term began, as the renewal that found nothing to charge opens it:
- * one came to the admins today; one holds a note an admin logged that is not a contact; one was held for
+ * one came to the admins today; one holds three notes an admin logged, none a contact; one was held for
  * a promise to pay whose day has passed, and whose grace an admin then extended, with a reason; one is the
  * case of a member by the year, held for a promise and contacted before its day for a contact came; one is
  * at its last step, its grace ending within days.
@@ -81,6 +81,14 @@ final readonly class RecoverySamples implements SampleChapter
         38 => ['note' => null, 'contact' => null, 'hold' => 2, 'grace' => 6],
         65 => ['note' => null, 'contact' => 1, 'hold' => 1, 'grace' => null],
         70 => ['note' => null, 'contact' => null, 'hold' => null, 'grace' => null],
+    ];
+
+    /**
+     * The notes an admin logged on a case before the note of {@see CASES}, by roster number: each by the day
+     * after the case opened, none a contact.
+     */
+    private const array EARLIER_NOTES = [
+        40 => [1 => 'The card on file expired last month.', 2 => 'The member asked by email for the amount owed.'],
     ];
 
     /**
@@ -202,6 +210,10 @@ final readonly class RecoverySamples implements SampleChapter
                 }
                 $on = CarbonImmutable::parse($day)->addDays($after)->format('Y-m-d');
                 $actions[] = new SampleAction($context->morningOf($on)->modify('+10 hours'), $this->key(), fn (): int => ($opened[$sample->number] ?? false) ? $this->follow($context, $sample, $step, $on) : 0);
+            }
+            foreach (self::EARLIER_NOTES[$sample->number] ?? [] as $after => $text) {
+                $on = CarbonImmutable::parse($day)->addDays($after)->format('Y-m-d');
+                $actions[] = new SampleAction($context->morningOf($on)->modify('+10 hours'), $this->key(), fn (): int => ($opened[$sample->number] ?? false) ? $this->follow($context, $sample, 'note', $on, $text) : 0);
             }
         }
 
@@ -396,11 +408,12 @@ final readonly class RecoverySamples implements SampleChapter
      * @param  SamplePerson  $sample  The member.
      * @param  string  $step  `note`, `contact`, `hold` or `grace`.
      * @param  string  $on  The day it is taken, `Y-m-d`.
+     * @param  ?string  $text  What a note says; null for the words of its step.
      * @return int How many records it made.
      *
      * @throws \LogicException When the hold or the extension is refused.
      */
-    private function follow(SampleContext $context, SamplePerson $sample, string $step, string $on): int
+    private function follow(SampleContext $context, SamplePerson $sample, string $step, string $on, ?string $text = null): int
     {
         $membership = $this->membershipOf($context, $sample);
         $case = $membership === null ? null : $this->reader->openCaseFor(InvoiceLineType::MembershipTerm, $membership->public_id);
@@ -424,7 +437,7 @@ final readonly class RecoverySamples implements SampleChapter
 
             return 1;
         }
-        $this->notes->add($case, ActedBy::person($context->admin()), $step === 'contact' ? self::CONTACT : SampleSetWords::REASONS['caseNote'], $step === 'contact');
+        $this->notes->add($case, ActedBy::person($context->admin()), $text ?? ($step === 'contact' ? self::CONTACT : SampleSetWords::REASONS['caseNote']), $step === 'contact');
 
         return 1;
     }

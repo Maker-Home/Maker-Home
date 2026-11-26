@@ -63,7 +63,7 @@ use Database\Fixtures\RecurringItemFixture;
  * made here. The liability waiver, whose second
  * version is published three months before the real now, when everyone who signed the first signs it
  * again, and the member agreement. The organization's profile fields. Six pages, one of them
- * retired and one given a second version. Three discount codes: one live, one for an amount, one ended.
+ * retired and one given a second and a third version. Three discount codes: one live, one for an amount, one ended.
  * Four saved views of the lists of people and of memberships, the sample admin's, two in an order of their
  * list's and three shared. Each is found by its name or its key and made where it is not there.
  */
@@ -206,6 +206,12 @@ final readonly class RestSamples implements SampleChapter
                 $actions[] = new SampleAction($context->at(0.3), $this->key(), function () use ($context, &$made): int {
                     $current = $this->documents->current($made['shopRules']);
                     self::accepted($this->documents->publish($made['shopRules'], new DocumentWriting($current->title, SampleSetWords::SHOP_RULES_SECOND), ActedBy::person($context->admin()), null, null));
+
+                    return 0;
+                });
+                $actions[] = new SampleAction($context->at(0.7), $this->key(), function () use ($context, &$made): int {
+                    $current = $this->documents->current($made['shopRules']);
+                    self::accepted($this->documents->publish($made['shopRules'], new DocumentWriting($current->title, SampleSetWords::SHOP_RULES_THIRD), ActedBy::person($context->admin()), null, null));
 
                     return 0;
                 });

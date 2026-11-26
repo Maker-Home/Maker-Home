@@ -17,6 +17,7 @@ use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
 use App\Models\People\Person;
+use App\Models\Registrations\EventWaitlistEntry;
 use App\Models\Registrations\Registration;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Events\EventBook;
@@ -25,6 +26,8 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\PaymentMethods;
 use App\Services\People\PersonListing;
 use App\Services\Registrations\Registrations;
+use App\Services\Registrations\WaitlistReader;
+use App\Services\Registrations\Waitlists;
 use App\Support\ActedBy;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Api\Page;
@@ -51,7 +54,7 @@ use Psr\Clock\ClockInterface;
  * time, and given back what they paid, and one is canceled the morning of its class, after the deadline,
  * and given nothing back. At the real now, and again at each load after, the coming events are filled as
  * the set's words say: the next woodshop class to three seats left with the sample member among them, the
- * next laser class full with Ben among them, the sample member on the last woodshop class of the coming
+ * next laser class full with Ben among them and three people waiting for a seat, the sample member on the last woodshop class of the coming
  * weeks, a child registered with their guardian where an age line asks it, and the rest part full. A load
  * counts the registrations each event holds and adds only what is missing, so a second load adds nothing
  * and a load weeks on fills the events that have come to be the next ones.
@@ -76,6 +79,12 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
     /** The sample people registered only where named: the sample member and Ben. */
     private const array NAMED = ['Ada', 'Ben'];
 
+    /** How many people wait for a seat at the full class. */
+    private const int WAITING = 3;
+
+    /** The address the people on the waitlist join from, one kept for documentation. */
+    private const string CALLER_ADDRESS = '2001:db8:5a::1';
+
     /** The plugin the set's payments name, as its dues do. */
     private const string PLUGIN = 'SamplePayments';
 
@@ -91,6 +100,8 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
      * @param  ClockInterface  $clock  The moment, as the walk moves it.
      * @param  EventBook  $events  An event's age lines and seats.
      * @param  PaymentMethods  $methods  Whether a person has a saved card.
+     * @param  Waitlists  $waitlists  Puts people on the full class's waitlist.
+     * @param  WaitlistReader  $waitlist  Who waits there already.
      */
     public function __construct(
         private Registrations $registrations,
@@ -104,6 +115,8 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
         private ClockInterface $clock,
         private EventBook $events,
         private PaymentMethods $methods,
+        private Waitlists $waitlists,
+        private WaitlistReader $waitlist,
     ) {}
 
     /**
@@ -247,6 +260,9 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
                 default => [],
             };
             $made += count($this->fill($context, $next, $this->target($next, SampleSetWords::COMING_REGISTRATIONS[$row]), $this->candidates($context, $first, 0, $this->asksGuardian($next)), true));
+            if (SampleSetWords::COMING_REGISTRATIONS[$row] === 'full') {
+                $made += $this->waitlisted($context, $next);
+            }
             if ($row === 'woodshopSafety' && $ada !== null && count($coming) > 1) {
                 $made += count($this->fill($context, $coming[count($coming) - 1]['event'], 1, [[$ada, []]], true));
             }
@@ -256,6 +272,32 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
         }
         if ($ada !== null && isset($firstComing['woodshopSafety'], $firstComing[SampleSetWords::RESTS_ON_WOODSHOP])) {
             $made += $this->restingOn($context, $ada, $firstComing['woodshopSafety'][0], $firstComing[SampleSetWords::RESTS_ON_WOODSHOP]);
+        }
+
+        return $made;
+    }
+
+    /**
+     * Put people on a full class's waitlist, as each would join it on the site, the registrants first and
+     * then the people by roster number, until {@see WAITING} wait for a seat; one the class refuses, such as
+     * one registered already, is passed over.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  Event  $event  The full class.
+     * @return int How many joined.
+     */
+    private function waitlisted(SampleContext $context, Event $event): int
+    {
+        $waiting = count($this->waitlist->standingAt([$event->id])[$event->id] ?? []);
+        $made = 0;
+        foreach ([...$context->registrants, ...array_values($context->people)] as $person) {
+            if ($waiting >= self::WAITING) {
+                break;
+            }
+            if ($this->waitlists->join($event, $person, null, 1, self::CALLER_ADDRESS) instanceof EventWaitlistEntry) {
+                $waiting++;
+                $made++;
+            }
         }
 
         return $made;

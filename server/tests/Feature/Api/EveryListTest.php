@@ -17,10 +17,16 @@ use App\Models\AccessCards\AccessCard;
 use App\Models\Items\RecurringItem;
 use App\Models\People\Person;
 use App\Models\RateLimits\BlockedAddress;
+use App\Providers\IntegrationsServiceProvider;
 use App\Services\Contract\ContractFiles;
+use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRegistry;
+use App\Services\Payments\Charger;
+use App\Services\Payments\PaymentMethods;
 use App\Services\Search\GuardedSearchEngine;
 use App\Services\Settings\StoredSettings;
 use App\Services\SignIn\SigningKeys;
+use App\Support\Api\CursorPager;
 use App\Support\Api\NoFailureLimit;
 use App\Support\Api\RecordTag;
 use App\Support\Api\RequestMemo;
@@ -31,7 +37,9 @@ use Database\Fixtures\IntegrationScreensFixture;
 use Database\Fixtures\ItemFixture;
 use Database\Fixtures\RecurringItemFixture;
 use Database\Fixtures\SampleAdminFixture;
+use Database\Fixtures\Samples\SampleSetLoader;
 use Database\Fixtures\Samples\SampleSetWords;
+use Database\Fixtures\Samples\SampleSize;
 use Database\Fixtures\SecurityScreensFixture;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Events\QueryExecuted;
@@ -54,7 +62,8 @@ use Tests\Support\Search\FakeSearchEngineState;
  * sample set and, as the sample admin, calls every paged list of the contract with `limit` 2, walking each
  * to its end by its `nextCursor`: every page but the last holds exactly two items, no item is given twice,
  * and the walk ends. Each page asks the list's total too, and every page says it, and the walk is given
- * exactly that many items (API-5). The first page answers no `previousCursor` and every later page one.
+ * exactly that many items (API-5), or, where the list holds more than the most a total counts, says that
+ * most and that it holds more, and the walk is given more. The first page answers no `previousCursor` and every later page one.
  * From the last page the walk goes back by each page's `previousCursor` to the first: each page reached
  * going back holds the items of the page before it going forward, in order, and says the total, and the
  * first page reached going back answers no `previousCursor`. The walk's own reads add to two lists as it
@@ -76,8 +85,9 @@ use Tests\Support\Search\FakeSearchEngineState;
  * given too. The admin has just proven who they are again, as a list of sensitive records asks. The search
  * engine is the fake in memory, written from the samples.
  *
- * It loads the small sample set, which a test run's load gives: the whole set a development site loads
- * takes about 40 seconds more and fills no more lists.
+ * It loads the whole sample set a development site loads, with the development plugins listed, as the
+ * permission tables do: the small set a test run's load gives leaves the lists of payments, disputes, cases
+ * and most people's records with too few to cross a page.
  *
  * A list the samples leave with fewer than three records, or that the sample admin is not answered, proves
  * nothing of its pages. Each is named by the last test, which is skipped with their names, so the run's
@@ -112,6 +122,12 @@ final class EveryListTest extends ApiTestCase
     private const array NOT_LEVEL = [
         // Each queue is counted by its own reader; the faults queue's reads two backup runs and the plugins twice. The queues are a fixed catalogue.
         'listQueues' => 2,
+        // Each charge's view reads its person, lines, invoice lines, invoices, saved method and payment one charge at a time.
+        'listCharges' => 6,
+        // Each dispute's view reads its events, notes, payer, charge and payment, and its status, one dispute at a time.
+        'listDisputes' => 7,
+        // Each case's standing reads its membership's periods, plan changes, grace, corrections and terms given back one case at a time.
+        'listRecoveryCases' => 5,
     ];
 
     /** The page size every list is asked for. */
@@ -161,8 +177,7 @@ final class EveryListTest extends ApiTestCase
         }
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:5c::1']);
         $this->app->make(StoredSettings::class)->refresh();
-        [$exit, $output] = $this->runCommand('mh:db:load-samples');
-        $this->assertSame(0, $exit, $output);
+        $this->loadWorld();
         $this->bindSearchEngine();
         [$exit, $output] = $this->runCommand('mh:search:rebuild');
         $this->assertSame(0, $exit, $output);
@@ -314,6 +329,7 @@ final class EveryListTest extends ApiTestCase
         $first = null;
         $total = null;
         $pages = [];
+        $capped = false;
         $filters = $this->requiredQuery($url);
         for ($page = 1; $page <= self::MOST_PAGES; $page++) {
             $response = $this->pageAt($url, $filters, $cursor, $headers);
@@ -334,7 +350,9 @@ final class EveryListTest extends ApiTestCase
             $next = $response->json('nextCursor');
             $previous = $response->json('previousCursor');
             $said = [$response->json('totalSize'), $response->json('totalSizeIsMore')];
-            if (! is_int($said[0]) || $said[1] !== false) {
+            // A list past the most a total counts says that most and that it holds more (API-5).
+            $capped = $said[1] === true && $said[0] === CursorPager::COUNT_LIMIT;
+            if (! is_int($said[0]) || ($said[1] !== false && ! $capped)) {
                 return [count($seen), "page {$page} did not say the list's total", $status, ''];
             }
             if ($total !== null && ($said[0] < $total || (! $grows && $said[0] !== $total))) {
@@ -357,7 +375,7 @@ final class EveryListTest extends ApiTestCase
             }
             $pages[] = ['names' => $names, 'previous' => $previous];
             if (! is_string($next)) {
-                if (count($seen) < $first || count($seen) > $total) {
+                if (count($seen) < $first || (count($seen) > $total && ! $capped)) {
                     return [count($seen), "the total said {$first}, then {$total}, and the walk was given ".count($seen), 200, ''];
                 }
 
@@ -698,6 +716,26 @@ final class EveryListTest extends ApiTestCase
         }
 
         return $this->people[$personId];
+    }
+
+    /**
+     * Load the whole sample set a development site loads, with the development plugins listed as a
+     * developer's machine lists them, so the set makes what a payment plugin reports (charges, disputes, a
+     * payment held, saved cards): the world the permission tables are measured on.
+     */
+    private function loadWorld(): void
+    {
+        $development = [base_path(IntegrationsServiceProvider::DEVELOPMENT_PLUGINS)];
+        $this->app->instance(PluginFolders::class, new PluginFolders([base_path('plugins'), ...$development], $this->app->make(LoggerInterface::class), $development));
+        foreach ([PluginRegistry::class, PaymentMethods::class, Charger::class] as $part) {
+            $this->app->forgetInstance($part);
+        }
+        $counts = $this->asSystem(fn (): array => $this->app->make(SampleSetLoader::class)->load(SampleSize::whole()));
+        $troubles = [];
+        foreach ($counts as $count) {
+            $troubles = [...$troubles, ...$count->troubles];
+        }
+        $this->assertSame([], $troubles, 'The sample set loads whole.');
     }
 
     /**

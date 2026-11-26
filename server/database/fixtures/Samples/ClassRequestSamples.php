@@ -26,7 +26,8 @@ use App\Support\Refusal;
  * The chapter of class requests (docs/design.md EVT-17), made at the real now through the class requests
  * part, as each person would ask on the portal: for each course for everyone that is offered and has no
  * published class meeting on the day of loading or later, a few of the set's people ask for it, each with
- * days and times of their own, and two of them suggest a class that does not exist yet. Every request
+ * days and times of their own, the first sample member who signs in asks for the first three of them, and
+ * two of the people suggest a class that does not exist yet. Every request
  * passes the checks of asking, so none is for a course with a class coming. A load adds only what is
  * missing: the askers are taken in the set's own order, the registrants and then the people by roster
  * number, whether this load made them or found them, and a person who has asked already is not asked
@@ -35,6 +36,12 @@ use App\Support\Refusal;
  */
 final readonly class ClassRequestSamples implements SampleChapter
 {
+    /** The roster number of the sample member who asks for several courses, the first who signs in. */
+    private const int KEEN = 0;
+
+    /** How many courses that member asks for. */
+    private const int KEEN_ASKS = 3;
+
     /** The classes the set's people suggest: a name, what it would teach. */
     private const array SUGGESTIONS = [
         ['Intro to Soldering', "Learn to solder through-hole parts and build a small blinking light kit to take home.\nIrons and kits would be provided."],
@@ -116,11 +123,13 @@ final readonly class ClassRequestSamples implements SampleChapter
         }
         $made = 0;
         $place = 0;
+        $askable = [];
         foreach (array_values($context->courses) as $index => $facts) {
             $course = $this->courses->record($facts->id);
             if ($course === null || $course->retired_at !== null || $course->audience !== EventAudience::Everyone || $this->hasClassFromToday($context, $facts->id)) {
                 continue;
             }
+            $askable[] = [$course, $facts->id];
             for ($asker = 0; $asker < 2 + ($index % 4); $asker++) {
                 $person = $people[$place++ % count($people)];
                 if ($this->reader->openFor($person->id, $course->id) !== null) {
@@ -128,6 +137,14 @@ final readonly class ClassRequestSamples implements SampleChapter
                 }
                 $asked = $this->requests->request($person, new ClassRequestAsk($facts->id, null, null, self::days($place), self::times($place)), null);
                 $made += $asked instanceof ClassRequest ? 1 : 0;
+            }
+        }
+        $keen = $context->people[self::KEEN] ?? null;
+        if ($keen !== null) {
+            foreach (array_slice($askable, 0, self::KEEN_ASKS) as $number => [$course, $courseId]) {
+                if ($this->reader->openFor($keen->id, $course->id) === null) {
+                    $made += $this->requests->request($keen, new ClassRequestAsk($courseId, null, null, self::days($number + 1), self::times($number + 1)), null) instanceof ClassRequest ? 1 : 0;
+                }
             }
         }
         foreach (self::SUGGESTIONS as $number => [$name, $description]) {

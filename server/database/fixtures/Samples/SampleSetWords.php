@@ -346,6 +346,9 @@ final class SampleSetWords
     /** The second version of the shop rules, in Markdown: numbered, with strong emphasis and a block quote. */
     public const string SHOP_RULES_SECOND = "# Shop rules\n\n1. Use only the tools you are signed off on.\n2. Wear closed shoes and **safety glasses** in the shops.\n3. Clean up before you leave, and put tools back.\n4. Ask when you are unsure.\n\n> Stop the machine first, then ask.\n";
 
+    /** The third version of the shop rules, the one in force: the second with a rule about working alone. */
+    public const string SHOP_RULES_THIRD = "# Shop rules\n\n1. Use only the tools you are signed off on.\n2. Wear closed shoes and **safety glasses** in the shops.\n3. Clean up before you leave, and put tools back.\n4. Ask when you are unsure.\n5. Never run the table saw or the lathe alone in the building.\n\n> Stop the machine first, then ask.\n";
+
     /** The discount codes: the live one, the one for an amount, the one that ended. */
     public const array DISCOUNT_CODES = [
         'live' => ['MAKEMORE10', 'Ten percent off a class seat'],
