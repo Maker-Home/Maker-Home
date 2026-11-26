@@ -78,6 +78,15 @@ interface Guardianships
     public function childrenOf(Person $guardian): array;
 
     /**
+     * The children under 18 each of some people is a guardian of, as {@see childrenOf()} answers for one,
+     * in a fixed number of reads.
+     *
+     * @param  list<Person>  $guardians  The people.
+     * @return array<int, list<Person>> By the people's row keys; a person who is no child's guardian is not there.
+     */
+    public function childrenOfEach(array $guardians): array;
+
+    /**
      * Whether any guardian is tied to a person on record, whatever their age reads now: a record that holds
      * them to be a child, which their own date of birth may not contradict (PRM-10).
      *

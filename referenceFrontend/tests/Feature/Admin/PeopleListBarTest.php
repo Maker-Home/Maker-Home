@@ -24,7 +24,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * carrying the list's address, the person's page asking the neighbors with the same filters and order and
  * drawing Back first in the group beside Previous and Next, and a page opened another way, or with a
  * carried address that fails a check, drawing Back alone. Registered for course, Completed course, Did not
- * complete course and Registered for a coming class each stand alone and send their field, the server's
+ * complete course and Registered for a coming class each stand alone and send their field, the courses
+ * read once for the three, the server's
  * refusal of a course is drawn in place of the list, and the neighbors are asked with them.
  */
 final class PeopleListBarTest extends AdminTestCase
@@ -205,6 +206,22 @@ final class PeopleListBarTest extends AdminTestCase
 
         $this->get('/admin/people?search=ada&standing=lapsed&sort=-legalName')->assertStatus(303)->assertRedirect(self::LIST.'?search=ada&sort=-legalName');
         $this->assertSame([], $this->api->callsTo('GET', self::PEOPLE));
+    }
+
+    public function test_the_three_course_filters_ask_for_the_courses_once_for_a_page(): void
+    {
+        $this->holding(...self::SEES_ALL, ...self::SEES_COURSES);
+        $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
+        $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
+        $this->api->always('GET', '/api/v1/courses', 200, self::page([self::course(self::COURSE, 'Course one')]));
+
+        $page = (string) $this->get('/admin/people?completedCourseId='.self::COURSE)->assertOk()->getContent();
+
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/courses'), 'Registered for course, Completed course and Did not complete course share one read of the courses.');
+        foreach (['registeredForCourseId', 'notCompletedCourseId'] as $field) {
+            $this->assertMatchesRegularExpression('#name="'.$field.'" value="'.self::COURSE.'"\s*>\s*<span>Course one</span>#', $page, "{$field} still offers the courses.");
+        }
+        $this->assertStringContainsString('>Completed course: Course one', self::menu($page, 'pill-completedCourseId'));
     }
 
     public function test_add_filter_holds_registered_for_course_completed_course_did_not_complete_course_and_registered_for_a_coming_class_and_apply_sends_each(): void

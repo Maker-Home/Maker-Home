@@ -84,12 +84,13 @@ final readonly class PersonListing
      *
      * @param  PersonFilter  $filter  Which people, in what order.
      * @param  PageRequest  $page  The page asked for.
+     * @param  ?\DateTimeImmutable  $at  The moment a standing is judged at, so the rows can show where each stands at the same one; now when null.
      * @return Page<Person>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PersonFilter $filter, PageRequest $page): Page|Refusal
+    public function page(PersonFilter $filter, PageRequest $page, ?\DateTimeImmutable $at = null): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = $this->listed($filter);
+        $query = $this->listed($filter, $at);
 
         /** @var Page<Person>|Refusal */
         return $this->pager->page($query, $page);
@@ -206,12 +207,13 @@ final readonly class PersonListing
      * stands are of one moment.
      *
      * @param  PersonFilter  $filter  The filter.
+     * @param  ?\DateTimeImmutable  $at  The moment a standing is judged at; now when null.
      * @return Builder<Person>
      */
-    private function listed(PersonFilter $filter): Builder
+    private function listed(PersonFilter $filter, ?\DateTimeImmutable $at = null): Builder
     {
         $query = $this->query($filter);
-        $now = CarbonImmutable::instance($this->clock->now());
+        $now = CarbonImmutable::instance($at ?? $this->clock->now());
         $standing = $filter->standing;
         if ($standing === Standing::Suspended) {
             $query->whereIn('id', $this->suspensions->suspendedPeopleAt($now));

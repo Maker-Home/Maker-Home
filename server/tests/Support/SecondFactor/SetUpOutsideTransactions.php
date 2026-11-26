@@ -30,4 +30,16 @@ final readonly class SetUpOutsideTransactions implements SecondFactorStates
     {
         return $this->database->transactionLevel() === 0;
     }
+
+    /**
+     * Everyone outside a transaction, nobody inside one.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, true>
+     */
+    #[\Override]
+    public function setUpAmong(array $people): array
+    {
+        return $this->database->transactionLevel() === 0 ? array_fill_keys(array_map(static fn (Person $person): int => $person->id, $people), true) : [];
+    }
 }

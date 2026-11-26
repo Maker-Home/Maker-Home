@@ -40,4 +40,23 @@ final readonly class ChargedPeople implements ContactDetailsCharge
     {
         return $this->isInChargeElsewhere($person) ? $this->broughtAt : null;
     }
+
+    /**
+     * The people the test named, each with the moment the test gave.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, ?\DateTimeImmutable>
+     */
+    #[\Override]
+    public function inChargeElsewhereOfEach(array $people): array
+    {
+        $charged = [];
+        foreach ($people as $person) {
+            if ($this->isInChargeElsewhere($person)) {
+                $charged[$person->id] = $this->broughtAt;
+            }
+        }
+
+        return $charged;
+    }
 }

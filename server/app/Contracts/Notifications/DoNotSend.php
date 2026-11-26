@@ -32,6 +32,14 @@ interface DoNotSend
     public function listedAmong(array $addresses): array;
 
     /**
+     * Why each of some addresses is on the list, ignoring case, in one read.
+     *
+     * @param  list<string>  $addresses  Email addresses, or a transport's own ids for chat accounts.
+     * @return array<string, NotWorkingReason> By the address in lower case; one not on the list is not there.
+     */
+    public function reasonsFor(array $addresses): array;
+
+    /**
      * Take an address off the list, ignoring case, because a link sent to it was used. Inside the
      * caller's transaction, through the audit path, with somebody known to be acting.
      *

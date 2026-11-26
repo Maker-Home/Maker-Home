@@ -13,8 +13,8 @@ use App\Support\Search\SearchDocument;
  * One group's pages of lines (docs/design.md ADM-13, API-5), through the whole API layer: the group is
  * read whole to its deepest place and every document found is checked against its record before the page
  * is cut, so every page but the last is full, the lines are exactly those that pass in the engine's order,
- * a document whose record the caller may not be given is on no page, and a page asks the engine at most
- * three times.
+ * a document whose record the caller may not be given is on no page, every page's total is the count of
+ * the lines the caller is given, and a page asks the engine at most three times.
  */
 final class SearchResultPagesTest extends SearchTestCase
 {
@@ -49,12 +49,14 @@ final class SearchResultPagesTest extends SearchTestCase
 
         $seen = [];
         $sizes = [];
+        $totals = [];
         $cursor = null;
         do {
-            $page = $this->lines(SearchGroup::Events, 'lathe', $member, ['limit' => 4, ...($cursor === null ? [] : ['cursor' => $cursor])])->assertStatus(200);
+            $page = $this->lines(SearchGroup::Events, 'lathe', $member, ['limit' => 4, 'returnTotalSize' => 'true', ...($cursor === null ? [] : ['cursor' => $cursor])])->assertStatus(200);
             $ids = array_column((array) $page->json('items'), 'id');
             $seen = [...$seen, ...$ids];
             $sizes[] = count($ids);
+            $totals[] = [$page->json('totalSize'), $page->json('totalSizeIsMore')];
             $cursor = $page->json('nextCursor');
         } while (is_string($cursor) && count($sizes) < 20);
 
@@ -62,6 +64,7 @@ final class SearchResultPagesTest extends SearchTestCase
         $this->assertSame($shown, $seen, 'Exactly the lines that pass, in the engine\'s order, each once.');
         $this->assertSame(array_fill(0, count($sizes) - 1, 4), array_slice($sizes, 0, -1), 'Every page but the last is full.');
         $this->assertGreaterThan(0, end($sizes));
+        $this->assertSame(array_fill(0, count($sizes), [count($shown), false]), $totals, 'Every page says the total of the lines the caller is given, which is the lines walked.');
     }
 
     public function test_a_page_asks_the_engine_at_most_three_times_and_a_group_deeper_than_250_gives_250_and_no_cursor_past_it(): void

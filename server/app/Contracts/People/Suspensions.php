@@ -54,6 +54,14 @@ interface Suspensions
     public function current(Person $person): ?Suspension;
 
     /**
+     * The suspension that holds now of each of some people, as {@see current()} answers for one, in one read.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, Suspension> By the people's row keys; a person no suspension holds for is not there.
+     */
+    public function currentOfEach(array $people): array;
+
+    /**
      * Whether the person is suspended now.
      *
      * @param  Person  $person  The person.

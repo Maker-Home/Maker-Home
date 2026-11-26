@@ -34,4 +34,16 @@ final readonly class NoContactDetailsCharge implements ContactDetailsCharge
     {
         return null;
     }
+
+    /**
+     * Nobody.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, ?\DateTimeImmutable>
+     */
+    #[\Override]
+    public function inChargeElsewhereOfEach(array $people): array
+    {
+        return [];
+    }
 }

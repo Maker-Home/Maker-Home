@@ -130,6 +130,27 @@ final readonly class SuspensionService implements Suspensions
     }
 
     /**
+     * The suspension that holds now of each of some people, the latest made if several do.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, Suspension> By the people's row keys.
+     */
+    #[\Override]
+    public function currentOfEach(array $people): array
+    {
+        if ($people === []) {
+            return [];
+        }
+        $current = [];
+        $query = self::holdingAt(Suspension::query()->whereIn('person_id', array_map(static fn (Person $person): int => $person->id, $people)), $this->now())->orderByDesc('id');
+        foreach ($query->get() as $suspension) {
+            $current[$suspension->person_id] ??= $suspension;
+        }
+
+        return $current;
+    }
+
+    /**
      * Whether the person is suspended now.
      *
      * @param  Person  $person  The person.

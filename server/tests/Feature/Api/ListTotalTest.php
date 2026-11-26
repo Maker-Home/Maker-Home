@@ -10,6 +10,7 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Api\RequestMemo;
 use App\Support\JobQueue\SectionPager;
 use App\Support\Secrets\Keyring;
 use Illuminate\Database\ConnectionInterface;
@@ -65,7 +66,7 @@ final class ListTotalTest extends TestCase
     public function test_a_count_the_database_stops_is_left_out_the_page_is_answered_and_a_warning_is_logged(): void
     {
         $log = new MemoryLogger;
-        $pager = new CursorPager($this->app->make(Keyring::class), $log, $this->app->make(Router::class), $this->app->make(OperationDeclarations::class), 1);
+        $pager = new CursorPager($this->app->make(Keyring::class), $log, $this->app->make(Router::class), $this->app->make(OperationDeclarations::class), $this->app->make(RequestMemo::class), 1);
         $slow = DB::query()->fromRaw('generate_series(1, 3) AS numbers(n) CROSS JOIN LATERAL (SELECT pg_sleep(0.05)) AS slept')->select('numbers.n')->orderBy('numbers.n');
 
         $page = $pager->page($slow, new PageRequest(null, 2, true));

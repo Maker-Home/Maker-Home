@@ -544,6 +544,30 @@ final readonly class PersonRecordService implements PersonRecords
     }
 
     /**
+     * The address each of some people set for their messages, confirmed or not.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, ContactPoint> By the people's row keys.
+     */
+    #[\Override]
+    public function messageEmailsOf(array $people): array
+    {
+        return $this->messagePointsOf($people, ContactPointType::Email);
+    }
+
+    /**
+     * The phone number of each of some people.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, ContactPoint> By the people's row keys.
+     */
+    #[\Override]
+    public function phonesOf(array $people): array
+    {
+        return $this->messagePointsOf($people, ContactPointType::Phone);
+    }
+
+    /**
      * Write one corrected column, announcing the change when there is one.
      *
      * @param  Person  $person  The person.
@@ -621,7 +645,29 @@ final readonly class PersonRecordService implements PersonRecords
      */
     private function messagePoint(Person $person, ContactPointType $type): ?ContactPoint
     {
-        return ContactPoint::query()->where('person_id', $person->id)->where('type', $type->value)->where('for_messages', true)->first();
+        return $this->messagePointsOf([$person], $type)[$person->id] ?? null;
+    }
+
+    /**
+     * Each of some people's point of a type that messages go to, in one read.
+     *
+     * @param  list<Person>  $people  The people.
+     * @param  ContactPointType  $type  Its type.
+     * @return array<int, ContactPoint> By the people's row keys; a person with none is not there.
+     */
+    private function messagePointsOf(array $people, ContactPointType $type): array
+    {
+        if ($people === []) {
+            return [];
+        }
+        $points = [];
+        $query = ContactPoint::query()->whereIn('person_id', array_map(static fn (Person $person): int => $person->id, $people))
+            ->where('type', $type->value)->where('for_messages', true)->orderBy('id');
+        foreach ($query->get() as $point) {
+            $points[$point->person_id] ??= $point;
+        }
+
+        return $points;
     }
 
     /**

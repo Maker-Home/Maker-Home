@@ -21,6 +21,9 @@ final class RequestMemo
     /** @var ?array<string, array<int|string, mixed>> What is kept, by area, then by key; null while off. */
     private ?array $kept = null;
 
+    /** Whether the rollback under way is of a transaction that only read, which leaves what is kept. */
+    private bool $rollingBackReads = false;
+
     /**
      * Start keeping, for one request that only reads.
      */
@@ -44,6 +47,34 @@ final class RequestMemo
     {
         if ($this->kept !== null) {
             $this->kept = [];
+        }
+    }
+
+    /**
+     * Forget everything kept, as {@see forget()} does, because a transaction was rolled back: what was read
+     * inside it may not stand. A rollback {@see rollBackReads()} makes leaves it.
+     */
+    public function rolledBack(): void
+    {
+        if (! $this->rollingBackReads) {
+            $this->forget();
+        }
+    }
+
+    /**
+     * Roll back a transaction that only read, keeping what is kept: one opened to hold a setting for a
+     * single read, such as a count's time limit, which writes nothing, so nothing read in the request
+     * before it or inside it is undone.
+     *
+     * @param  Closure(): void  $rollBack  Rolls the transaction back.
+     */
+    public function rollBackReads(Closure $rollBack): void
+    {
+        $this->rollingBackReads = true;
+        try {
+            $rollBack();
+        } finally {
+            $this->rollingBackReads = false;
         }
     }
 

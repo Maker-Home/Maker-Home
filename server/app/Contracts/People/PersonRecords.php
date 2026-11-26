@@ -223,4 +223,21 @@ interface PersonRecords
      * @param  Person  $person  The person.
      */
     public function phone(Person $person): ?ContactPoint;
+
+    /**
+     * The address each of some people set for their messages, as {@see messageEmail()} answers for one, in
+     * one read.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, ContactPoint> By the people's row keys; a person with none is not there.
+     */
+    public function messageEmailsOf(array $people): array;
+
+    /**
+     * The phone number of each of some people, as {@see phone()} answers for one, in one read.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, ContactPoint> By the people's row keys; a person with none is not there.
+     */
+    public function phonesOf(array $people): array;
 }

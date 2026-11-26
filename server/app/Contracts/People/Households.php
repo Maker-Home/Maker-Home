@@ -124,6 +124,14 @@ interface Households
     public function of(Person $person): ?Household;
 
     /**
+     * The household each of some people is in, as {@see of()} answers for one, in a fixed number of reads.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, Household> By the people's row keys; a person in none is not there.
+     */
+    public function ofEach(array $people): array;
+
+    /**
      * Who pays for a household.
      *
      * @param  Household  $household  The household.

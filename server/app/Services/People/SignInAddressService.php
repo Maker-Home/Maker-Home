@@ -100,6 +100,26 @@ final readonly class SignInAddressService implements SignInAddresses
     }
 
     /**
+     * The sign-in address of each of some people.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, ContactPoint> By the people's row keys.
+     */
+    #[\Override]
+    public function ofEach(array $people): array
+    {
+        if ($people === []) {
+            return [];
+        }
+        $addresses = [];
+        foreach (ContactPoint::query()->whereIn('person_id', array_map(static fn (Person $person): int => $person->id, $people))->where('for_sign_in', true)->orderBy('id')->get() as $point) {
+            $addresses[$point->person_id] ??= $point;
+        }
+
+        return $addresses;
+    }
+
+    /**
      * Whether someone else signs in with an address.
      *
      * @param  string  $address  The address.

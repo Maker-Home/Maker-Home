@@ -302,6 +302,37 @@ final readonly class HouseholdService implements Households
     }
 
     /**
+     * The household each of some people is in, in two reads: their places that have not ended, and the
+     * households.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, Household> By the people's row keys.
+     */
+    #[\Override]
+    public function ofEach(array $people): array
+    {
+        if ($people === []) {
+            return [];
+        }
+        $places = [];
+        foreach (HouseholdMember::query()->whereIn('person_id', array_map(static fn (Person $person): int => $person->id, $people))->whereNull('last_day')->orderBy('id')->get() as $place) {
+            $places[$place->person_id] ??= $place->household_id;
+        }
+        if ($places === []) {
+            return [];
+        }
+        $households = Household::query()->whereKey(array_values(array_unique($places)))->get()->keyBy('id')->all();
+        $of = [];
+        foreach ($places as $personKey => $householdKey) {
+            if (isset($households[$householdKey])) {
+                $of[$personKey] = $households[$householdKey];
+            }
+        }
+
+        return $of;
+    }
+
+    /**
      * Who pays.
      *
      * @param  Household  $household  The household.

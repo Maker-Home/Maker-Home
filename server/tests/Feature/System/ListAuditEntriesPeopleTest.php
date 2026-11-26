@@ -207,6 +207,37 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $this->assertNull($cut->json('nextCursor'), 'Its last page reads as the last, so only the field says what is missing.');
     }
 
+    public function test_a_persons_history_walked_two_at_a_time_says_a_total_of_exactly_the_entries_walked_an_entry_they_made_on_themselves_once(): void
+    {
+        $holder = $this->person(36);
+        $this->changedBySomeoneElse($holder, '+15550121'.random_int(10, 99));
+        // What the person changes on their own record is done to them and done by them: two branches of the history reach it.
+        foreach (['Own Name One', 'Own Name Two'] as $name) {
+            $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person($holder->public_id), fn (): Person|Refusal => $this->app->make(PersonRecords::class)->changeDetails($holder, new DetailsChange(displayName: $name)));
+        }
+        $reader = $this->staff(self::everyPermissionOf([Area::Members]));
+        $this->give($reader, $this->auditReader());
+        $as = $this->signedIn($reader);
+
+        $seen = [];
+        $totals = [];
+        $cursor = null;
+        $pages = 0;
+        do {
+            $response = $this->callOperation('GET', '/api/v1/auditEntries?limit=2&type=change&returnTotalSize=true&aboutPersonId='.$holder->public_id.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
+            foreach ((array) $response->json('items') as $entry) {
+                $seen[] = is_array($entry) ? $entry['id'] : null;
+            }
+            $totals[] = [$response->json('totalSize'), $response->json('totalSizeIsMore')];
+            $cursor = $response->json('nextCursor');
+            $pages++;
+        } while (is_string($cursor) && $pages < 100);
+
+        $this->assertSame(array_values(array_unique($seen)), $seen, 'Each entry comes once.');
+        $this->assertGreaterThan(2, count($seen));
+        $this->assertSame(array_fill(0, $pages, [count($seen), false]), $totals, 'Every page says a total of exactly the entries walked, an entry two branches reach counted once.');
+    }
+
     public function test_a_persons_history_paged_two_at_a_time_across_types_of_record_holds_every_entry_once_newest_first(): void
     {
         $memberships = $this->app->make(MembershipFixture::class);

@@ -36,4 +36,16 @@ final class ChosenSecondFactors implements SecondFactorStates
     {
         return in_array($person->id, $this->people, true);
     }
+
+    /**
+     * The people the test gave one.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, true>
+     */
+    #[\Override]
+    public function setUpAmong(array $people): array
+    {
+        return array_fill_keys(array_values(array_filter(array_map(static fn (Person $person): int => $person->id, $people), fn (int $key): bool => in_array($key, $this->people, true))), true);
+    }
 }

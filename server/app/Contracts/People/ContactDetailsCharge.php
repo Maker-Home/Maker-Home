@@ -30,4 +30,13 @@ interface ContactDetailsCharge
      * @return ?\DateTimeImmutable Null while no import source is in charge of them, or none has brought them yet.
      */
     public function lastBroughtAt(Person $person): ?\DateTimeImmutable;
+
+    /**
+     * Of some people, those the import source is in charge of, each with when it last brought them, as
+     * {@see isInChargeElsewhere()} and {@see lastBroughtAt()} answer for one, in a fixed number of reads.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, ?\DateTimeImmutable> By the row keys of those it is in charge of; null where it has not brought them yet.
+     */
+    public function inChargeElsewhereOfEach(array $people): array;
 }

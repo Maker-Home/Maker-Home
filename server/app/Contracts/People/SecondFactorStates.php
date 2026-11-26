@@ -18,4 +18,13 @@ interface SecondFactorStates
      * @param  Person  $person  The person.
      */
     public function isSetUp(Person $person): bool;
+
+    /**
+     * Which of some people have a second factor set up, as {@see isSetUp()} answers for one, in a fixed
+     * number of reads.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, true> By the row keys of those who have one.
+     */
+    public function setUpAmong(array $people): array;
 }

@@ -17,6 +17,7 @@ use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
+use Psr\Clock\ClockInterface;
 
 /**
  * List and search the people on record (docs/design.md ADM-1, API-5, MEM-1, EVT-1): the roll, with words
@@ -53,6 +54,7 @@ final readonly class ListPeople
      * @param  PermissionAnswer  $permissions  Whether the caller sees everyone's names.
      * @param  StudentReach  $students  The caller's students, where they reach any.
      * @param  PersonCourseFilters  $courses  The courses named, and who registered for or completed each.
+     * @param  ClockInterface  $clock  The one moment the list judges standing at and its rows show it at.
      */
     public function __construct(
         private PersonListing $listing,
@@ -61,6 +63,7 @@ final readonly class ListPeople
         private PermissionAnswer $permissions,
         private StudentReach $students,
         private PersonCourseFilters $courses,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -104,12 +107,14 @@ final readonly class ListPeople
         if ($filter instanceof Refusal) {
             return $filter;
         }
-        $page = $this->listing->page($filter, $request->page());
+        // A row shows where a person stands at the moment the list judged it, so a list by standing never shows another.
+        $now = $this->clock->now();
+        $page = $this->listing->page($filter, $request->page(), $now);
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        return $page->withItems(array_map(Person::of(...), $this->views->many($page->items, $caller)));
+        return $page->withItems(array_map(Person::of(...), $this->views->many($page->items, $caller, $now)));
     }
 
     /**

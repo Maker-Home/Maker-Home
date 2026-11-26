@@ -101,6 +101,20 @@ final class ScriptedGuardianships implements Guardianships
     }
 
     /**
+     * Not asked.
+     *
+     * @param  list<Person>  $guardians  The people.
+     * @return array<int, list<Person>>
+     *
+     * @throws \LogicException Always.
+     */
+    #[\Override]
+    public function childrenOfEach(array $guardians): array
+    {
+        throw new \LogicException('The decider asks only a person\'s guardians.');
+    }
+
+    /**
      * Not asked by the decider.
      *
      * @param  Person  $person  The person.

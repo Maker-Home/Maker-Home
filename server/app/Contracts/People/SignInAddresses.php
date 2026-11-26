@@ -48,6 +48,14 @@ interface SignInAddresses
     public function of(Person $person): ?ContactPoint;
 
     /**
+     * The sign-in address of each of some people, in one read.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, ContactPoint> By the people's row keys; a person with no sign-in is not there.
+     */
+    public function ofEach(array $people): array;
+
+    /**
      * Whether another person than the one given signs in with an address, ignoring case.
      *
      * @param  string  $address  The address.

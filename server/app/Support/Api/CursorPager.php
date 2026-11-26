@@ -66,6 +66,7 @@ final readonly class CursorPager
      * @param  LoggerInterface  $log  Where a count stopped for its time is told.
      * @param  Router  $router  The request being answered, whose operation and filters a stopped count names.
      * @param  OperationDeclarations  $operations  Names the operation.
+     * @param  RequestMemo  $memo  What the request has read, which the count's own rollback leaves.
      * @param  int  $countMilliseconds  The time limit of one count; {@see COUNT_MILLISECONDS} but in a test of the limit.
      */
     public function __construct(
@@ -73,6 +74,7 @@ final readonly class CursorPager
         private LoggerInterface $log,
         private Router $router,
         private OperationDeclarations $operations,
+        private RequestMemo $memo,
         private int $countMilliseconds = self::COUNT_MILLISECONDS,
     ) {}
 
@@ -290,7 +292,9 @@ final readonly class CursorPager
 
     /**
      * Run one count under the count's time limit, set inside a savepoint on the count's own connection
-     * and rolled back either way, so the limit ends with it and nothing of the count is left. A count the
+     * and rolled back either way, so the limit ends with it and nothing of the count is left. The count
+     * writes nothing, so its rollback leaves what the request has read ({@see RequestMemo::rollBackReads()}),
+     * and the count costs the page its own statements and no other. A count the
      * database stops is answered as null, and a warning names the operation and the filters sent.
      *
      * @param  ConnectionInterface  $connection  The connection the count is read on.
@@ -314,7 +318,9 @@ final readonly class CursorPager
 
             return null;
         } finally {
-            $connection->rollBack();
+            $this->memo->rollBackReads(static function () use ($connection): void {
+                $connection->rollBack();
+            });
         }
     }
 

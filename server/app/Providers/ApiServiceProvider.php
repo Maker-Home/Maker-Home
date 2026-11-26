@@ -114,13 +114,18 @@ final class ApiServiceProvider extends ServiceProvider
      * limit class a limiter until the rate limits part defines its own, register the kept answers as a
      * re-encryptable store, schedule their daily purge, and empty the request's memo whenever a record is
      * written, since every record is written by saving or deleting its model (AUD-1), and whenever a
-     * transaction is rolled back, since what was read inside it may not stand.
+     * transaction is rolled back, since what was read inside it may not stand, but for one that only read
+     * and says so ({@see RequestMemo::rollBackReads()}).
      */
     public function boot(): void
     {
         $memo = $this->app->make(RequestMemo::class);
-        $this->app->make(Dispatcher::class)->listen(['eloquent.saved: *', 'eloquent.deleted: *', TransactionRolledBack::class], static function () use ($memo): void {
+        $events = $this->app->make(Dispatcher::class);
+        $events->listen(['eloquent.saved: *', 'eloquent.deleted: *'], static function () use ($memo): void {
             $memo->forget();
+        });
+        $events->listen(TransactionRolledBack::class, static function () use ($memo): void {
+            $memo->rolledBack();
         });
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(PurgeIdempotencyKeys::class)->daily();

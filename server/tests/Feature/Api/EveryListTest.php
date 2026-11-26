@@ -40,10 +40,10 @@ use Tests\Support\Search\FakeSearchEngineState;
  * sample set and, as the sample admin, calls every paged list of the contract with `limit` 2, walking each
  * to its end by its `nextCursor`: every page but the last holds exactly two items, no item is given twice,
  * and the walk ends. Each page asks the list's total too, and every page says it, and the walk is given
- * exactly that many items (API-5). The walk's own reads add to a few lists as it goes, the audit trail's
- * recorded readings and the system log: so a total may grow from page to page and never fall, and the
- * items walked are at least the first page's total and at most the last's. No list of them is kept here,
- * so a list added edits nothing.
+ * exactly that many items (API-5). The walk's own reads add to two lists as it goes, the audit trail's
+ * recorded readings and the system log ({@see GROWING}): their total may grow from page to page and never
+ * fall, and the items walked are at least the first page's total and at most the last's. Every other
+ * list's total is the same on every page, and the walk is given exactly that many.
  *
  * A list whose path names a record is tried for the first 25 records of the list at the path before it, in
  * that list's order, until one holds three records or more, and walked for that one, so
@@ -73,6 +73,9 @@ final class EveryListTest extends ApiTestCase
     use ClassDatabaseOfItsOwn;
 
     /** The page size every list is asked for. */
+    /** The lists the walk's own reads add to as it goes, whose total alone may grow between pages. */
+    private const array GROWING = ['listAuditEntries', 'listLogEntries'];
+
     private const int LIMIT = 2;
 
     /** The fewest records a list must hold for its walk to cross a page and prove something. */
@@ -143,10 +146,11 @@ final class EveryListTest extends ApiTestCase
             }
             $most = null;
             foreach ($urls as $url) {
-                [$count, $problem, $status, $code] = $this->walk($url, $headers);
+                $grows = in_array($operationId, self::GROWING, true);
+                [$count, $problem, $status, $code] = $this->walk($url, $headers, $grows);
                 if ($status === 403 && preg_match('#/people/([^/]+)/#', $url, $person) === 1) {
                     // A list of a person's own, which an admin is not given, is called as that person.
-                    [$count, $problem, $status, $code] = $this->walk($url, $this->signedInAs(rawurldecode($person[1])));
+                    [$count, $problem, $status, $code] = $this->walk($url, $this->signedInAs(rawurldecode($person[1])), $grows);
                 }
                 if ($problem !== null) {
                     $broken[] = "{$operationId} ({$url}): {$problem}";
@@ -189,9 +193,10 @@ final class EveryListTest extends ApiTestCase
      *
      * @param  string  $url  The list's address.
      * @param  array<string, string>  $headers  The caller's headers.
+     * @param  bool  $grows  Whether the walk's own reads add to the list, so its total may grow between pages; else it holds.
      * @return array{0: int, 1: ?string, 2: int, 3: string} The items walked, what broke the rule or null, the first page's status, and the code of its refusal.
      */
-    private function walk(string $url, array $headers): array
+    private function walk(string $url, array $headers, bool $grows = false): array
     {
         $seen = [];
         $cursors = [];
@@ -221,7 +226,7 @@ final class EveryListTest extends ApiTestCase
             if (! is_int($said[0]) || $said[1] !== false) {
                 return [count($seen), "page {$page} did not say the list's total", $status, ''];
             }
-            if ($total !== null && $said[0] < $total) {
+            if ($total !== null && ($said[0] < $total || (! $grows && $said[0] !== $total))) {
                 return [count($seen), "page {$page} said a total of {$said[0]} after {$total}", $status, ''];
             }
             $first ??= $said[0];

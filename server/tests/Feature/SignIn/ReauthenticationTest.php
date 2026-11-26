@@ -283,6 +283,18 @@ final class ReauthenticationTest extends SignInTestCase
             {
                 return true;
             }
+
+            /**
+             * Everyone.
+             *
+             * @param  list<Person>  $people  The people.
+             * @return array<int, true>
+             */
+            #[\Override]
+            public function setUpAmong(array $people): array
+            {
+                return array_fill_keys(array_map(static fn (Person $person): int => $person->id, $people), true);
+            }
         });
         foreach ([ReauthenticationService::class, Reauthentications::class, ReauthenticationVerifier::class] as $holdsSecondFactors) {
             $this->app->forgetInstance($holdsSecondFactors);

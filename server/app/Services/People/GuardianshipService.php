@@ -186,13 +186,40 @@ final readonly class GuardianshipService implements Guardianships
     #[\Override]
     public function childrenOf(Person $guardian): array
     {
-        $ids = Guardianship::query()->where('guardian_person_id', $guardian->id)->pluck('person_id')->all();
+        return $this->childrenOfEach([$guardian])[$guardian->id] ?? [];
+    }
 
-        $children = $this->people($ids);
+    /**
+     * The children under 18 each of some people is a guardian of, by name: the ties, the children and
+     * whether each is under 18 read once for all of them.
+     *
+     * @param  list<Person>  $guardians  The people.
+     * @return array<int, list<Person>> By the people's row keys.
+     */
+    #[\Override]
+    public function childrenOfEach(array $guardians): array
+    {
+        if ($guardians === []) {
+            return [];
+        }
+        $guardiansOf = [];
+        foreach (Guardianship::query()->whereIn('guardian_person_id', array_map(static fn (Person $guardian): int => $guardian->id, $guardians))->get(['person_id', 'guardian_person_id']) as $tie) {
+            $guardiansOf[$tie->person_id][] = $tie->guardian_person_id;
+        }
+        $children = $this->people(array_keys($guardiansOf));
         $ages = $this->minors->agesOnRecord($children);
         $now = $this->clock->now();
+        $of = [];
+        foreach ($children as $child) {
+            if (! $this->minors->isUnder18On($ages[$child->id], $now)) {
+                continue;
+            }
+            foreach ($guardiansOf[$child->id] as $guardianKey) {
+                $of[$guardianKey][] = $child;
+            }
+        }
 
-        return array_values(array_filter($children, fn (Person $child): bool => $this->minors->isUnder18On($ages[$child->id], $now)));
+        return $of;
     }
 
     /**

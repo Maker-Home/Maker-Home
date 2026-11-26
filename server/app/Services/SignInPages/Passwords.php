@@ -125,6 +125,21 @@ final readonly class Passwords
     }
 
     /**
+     * Which of some people have a password, in one read.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @return array<int, true> By the row keys of those who have one.
+     */
+    public function holdersAmong(array $personKeys): array
+    {
+        if ($personKeys === []) {
+            return [];
+        }
+
+        return array_fill_keys(array_map(static fn (mixed $key): int => (int) $key, Password::query()->whereIn('person_id', $personKeys)->distinct()->pluck('person_id')->all()), true);
+    }
+
+    /**
      * What is wrong with a password the person chose; null when nothing is.
      *
      * @param  Person  $person  The person.

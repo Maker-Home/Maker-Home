@@ -36,6 +36,27 @@ final readonly class DoNotSendList implements DoNotSend
     }
 
     /**
+     * Why each of some addresses is on the list, by the address in lower case.
+     *
+     * @param  list<string>  $addresses  The addresses.
+     * @return array<string, NotWorkingReason>
+     */
+    #[\Override]
+    public function reasonsFor(array $addresses): array
+    {
+        $lower = array_values(array_unique(array_map(mb_strtolower(...), $addresses)));
+        if ($lower === []) {
+            return [];
+        }
+        $reasons = [];
+        foreach (DoNotSendAddress::query()->whereIn(new Expression('lower(address)'), $lower)->orderBy('id')->get() as $listed) {
+            $reasons[mb_strtolower($listed->address)] ??= $listed->reason;
+        }
+
+        return $reasons;
+    }
+
+    /**
      * Which of some addresses are on the list, in lower case.
      *
      * @param  list<string>  $addresses  The addresses.

@@ -37,25 +37,11 @@ final readonly class ChatAccountPoints implements ChatAccounts
      *
      * @param  Person  $person  The person.
      * @return list<ReachablePoint>
-     *
-     * @throws \LogicException When a chat account's transport has no public id, which only a broken row can be.
      */
     #[\Override]
     public function of(Person $person): array
     {
-        $accounts = $this->accounts->of($person);
-        $plugins = $accounts === [] ? [] : PluginRecord::query()->whereKey(array_map(static fn (ChatAccount $account): int => $account->plugin_id, $accounts))->get()->keyBy('id')->all();
-        $points = [];
-        foreach ($accounts as $account) {
-            $plugin = $plugins[$account->plugin_id] ?? null;
-            $pluginId = PublicId::fromText($plugin instanceof PluginRecord ? $plugin->public_id : '');
-            if (! $plugin instanceof PluginRecord || ! $pluginId instanceof PublicId) {
-                throw new \LogicException('A chat account names its transport.');
-            }
-            $points[] = new ReachablePoint(Channel::ChatDirectMessage, $pluginId, $plugin->name, $account->account, $this->doNotSend->reasonFor($account->account), $account->tied_by);
-        }
-
-        return $points;
+        return $this->ofEach([$person])[$person->id] ?? [];
     }
 
     /**
@@ -63,26 +49,99 @@ final readonly class ChatAccountPoints implements ChatAccounts
      *
      * @param  Person  $person  The person.
      * @return list<UntiedChatAccountView>
-     *
-     * @throws \LogicException When an untied account's transport has no public id, which only a broken row can be.
      */
     #[\Override]
     public function untiedOf(Person $person): array
     {
-        $untied = array_values(UntiedChatAccount::query()->where('person_id', $person->id)->orderBy('id')->get()->all());
+        return $this->untiedOfEach([$person])[$person->id] ?? [];
+    }
+
+    /**
+     * The chat accounts of each of some people, oldest first, each as a way to reach them: the accounts,
+     * their transports and the do-not-send list each read once for all of them.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, list<ReachablePoint>> By the people's row keys.
+     *
+     * @throws \LogicException When a chat account's transport has no public id, which only a broken row can be.
+     */
+    #[\Override]
+    public function ofEach(array $people): array
+    {
+        $accounts = $this->accounts->ofEach($people);
+        if ($accounts === []) {
+            return [];
+        }
+        $all = array_merge(...array_values($accounts));
+        $plugins = $this->plugins(array_map(static fn (ChatAccount $account): int => $account->plugin_id, $all));
+        $reasons = $this->doNotSend->reasonsFor(array_map(static fn (ChatAccount $account): string => $account->account, $all));
+        $points = [];
+        foreach ($accounts as $personKey => $ofPerson) {
+            foreach ($ofPerson as $account) {
+                $points[$personKey][] = new ReachablePoint(Channel::ChatDirectMessage, self::pluginId($plugins, $account->plugin_id, 'A chat account names its transport.'), $plugins[$account->plugin_id]->name, $account->account, $reasons[mb_strtolower($account->account)] ?? null, $account->tied_by);
+            }
+        }
+
+        return $points;
+    }
+
+    /**
+     * The accounts an admin untied from each of some people by hand, oldest first, with their transports
+     * read once for all of them.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, list<UntiedChatAccountView>> By the people's row keys.
+     *
+     * @throws \LogicException When an untied account's transport has no public id, which only a broken row can be.
+     */
+    #[\Override]
+    public function untiedOfEach(array $people): array
+    {
+        if ($people === []) {
+            return [];
+        }
+        $untied = array_values(UntiedChatAccount::query()->whereIn('person_id', array_map(static fn (Person $person): int => $person->id, $people))->orderBy('id')->get()->all());
         if ($untied === []) {
             return [];
         }
-        $plugins = PluginRecord::query()->whereKey(array_map(static fn (UntiedChatAccount $one): int => $one->plugin_id, $untied))->get()->keyBy('id')->all();
+        $plugins = $this->plugins(array_map(static fn (UntiedChatAccount $one): int => $one->plugin_id, $untied));
+        $views = [];
+        foreach ($untied as $one) {
+            $views[$one->person_id][] = new UntiedChatAccountView(self::pluginId($plugins, $one->plugin_id, 'An untied chat account names its transport.'), $plugins[$one->plugin_id]->name, $one->account);
+        }
 
-        return array_map(static function (UntiedChatAccount $one) use ($plugins): UntiedChatAccountView {
-            $plugin = $plugins[$one->plugin_id] ?? null;
-            $pluginId = PublicId::fromText($plugin instanceof PluginRecord ? $plugin->public_id : '');
-            if (! $plugin instanceof PluginRecord || ! $pluginId instanceof PublicId) {
-                throw new \LogicException('An untied chat account names its transport.');
-            }
+        return $views;
+    }
 
-            return new UntiedChatAccountView($pluginId, $plugin->name, $one->account);
-        }, $untied);
+    /**
+     * The transports of some row keys, in one read.
+     *
+     * @param  list<int>  $keys  Their row keys.
+     * @return array<int, PluginRecord> By row key.
+     */
+    private function plugins(array $keys): array
+    {
+        /** @var array<int, PluginRecord> */
+        return PluginRecord::query()->whereKey(array_values(array_unique($keys)))->get()->keyBy('id')->all();
+    }
+
+    /**
+     * The public id of a transport an account names.
+     *
+     * @param  array<int, PluginRecord>  $plugins  The transports read, by row key.
+     * @param  int  $key  The transport's row key.
+     * @param  string  $broken  What a broken row is said to break.
+     *
+     * @throws \LogicException When the transport is not there or has no public id, which only a broken row can be.
+     */
+    private static function pluginId(array $plugins, int $key, string $broken): PublicId
+    {
+        $plugin = $plugins[$key] ?? null;
+        $pluginId = PublicId::fromText($plugin instanceof PluginRecord ? $plugin->public_id : '');
+        if (! $pluginId instanceof PublicId) {
+            throw new \LogicException($broken);
+        }
+
+        return $pluginId;
     }
 }

@@ -38,4 +38,28 @@ final readonly class NoChatAccounts implements ChatAccounts
     {
         return [];
     }
+
+    /**
+     * None.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, list<ReachablePoint>>
+     */
+    #[\Override]
+    public function ofEach(array $people): array
+    {
+        return [];
+    }
+
+    /**
+     * None.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, list<UntiedChatAccountView>>
+     */
+    #[\Override]
+    public function untiedOfEach(array $people): array
+    {
+        return [];
+    }
 }

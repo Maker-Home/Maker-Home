@@ -162,6 +162,28 @@ final readonly class SecondFactorService implements SecondFactorStates
     }
 
     /**
+     * Which of some people have a second factor set up: an authenticator app, or a passkey or security
+     * key, read in two statements.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, true> By the row keys of those who have one.
+     */
+    #[\Override]
+    public function setUpAmong(array $people): array
+    {
+        if ($people === []) {
+            return [];
+        }
+        $keys = array_map(static fn (Person $person): int => $person->id, $people);
+        $holders = [
+            ...Authenticator::query()->whereIn('person_id', $keys)->distinct()->pluck('person_id')->all(),
+            ...Passkey::query()->whereIn('person_id', $keys)->distinct()->pluck('person_id')->all(),
+        ];
+
+        return array_fill_keys(array_map(intval(...), $holders), true);
+    }
+
+    /**
      * The person's authenticator apps, the oldest first.
      *
      * @param  Person  $person  The person.

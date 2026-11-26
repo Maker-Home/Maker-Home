@@ -123,6 +123,11 @@ final readonly class ListBars
         $pills = [];
         $more = [];
         $elsewhere = [];
+        // Filters that choose among the same records (a course registered for, completed, not completed) read them once for the bar.
+        $read = [];
+        $records = function (ListFilter $filter) use (&$read): array {
+            return $filter->records === null ? [] : ($read[$filter->records] ??= $this->records($filter));
+        };
         foreach ($list->filters as $filter) {
             if (in_array($filter->field, $list->routeParameters, true) || ($filter->elsewhere && ! $this->shown($filter->shownWith))) {
                 continue;
@@ -155,7 +160,7 @@ final readonly class ListBars
 
                 continue;
             }
-            $pill = $this->pill($filter, $query, $address, $here);
+            $pill = $this->pill($filter, $query, $address, $here, $records);
             if ($filter->shown || $pill->set) {
                 $pills[] = $pill;
             } else {
@@ -408,8 +413,9 @@ final readonly class ListBars
      * @param  ListQuery  $query  The list's query.
      * @param  \Closure(array<string, ?string>): string  $address  The list's address with some fields changed.
      * @param  string  $here  The list's address as it stands, its path and query without the page, which the search of the roll is given.
+     * @param  \Closure(ListFilter): array<string, string>  $records  The choices of a record's filter, read once for the bar for each reader.
      */
-    private function pill(ListFilter $filter, ListQuery $query, \Closure $address, string $here): BarPill
+    private function pill(ListFilter $filter, ListQuery $query, \Closure $address, string $here, \Closure $records): BarPill
     {
         $values = array_map($query->get(...), $filter->fields());
         $set = array_filter($values, static fn (?string $value): bool => $value !== null) !== [];
@@ -425,7 +431,7 @@ final readonly class ListBars
         if ($filter->type === ListFilterType::Person) {
             return $this->personPill($filter, $query, $remove, $here);
         }
-        $choices = $filter->type === ListFilterType::Record ? $this->records($filter) : $filter->choices;
+        $choices = $filter->type === ListFilterType::Record ? $records($filter) : $filter->choices;
         $value = $values[0] ?? null;
         $radios = [new BarChoice('', self::ANY, $value === null)];
         foreach ($choices as $choice => $label) {
