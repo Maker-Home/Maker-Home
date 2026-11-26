@@ -106,6 +106,9 @@ use PhpParser\ParserFactory;
  *   or a connection class that extends it. It keeps a `ConnectionResolverInterface` and asks it for the
  *   connection at each call, since one instance can outlive the connection it was given when the process
  *   moves to another database. A connection given as a method's argument is not kept and is allowed.
+ * - `cursorPaginate`: no PHP file but the two pagers, `CursorPager` and `SectionPager` ({@see PAGERS}), calls
+ *   `cursorPaginate()` (docs/design.md API-5): every filter a list offers and every cut of a list to its caller
+ *   is in the query the pager is given, so nothing reads a page of rows and keeps some of them.
  * - `verbName`: every case of the catalogue of verbs, `App\Enums\Catalogue\Verb`, keeps the rule of a verb's
  *   name ({@see VerbNames}): lowerCamelCase, none of the prepositions as a word of its own but in the three it
  *   names, and no standard method's word first.
@@ -165,6 +168,9 @@ final class StandardsChecker
 
     /** The file, from the repository's root, of the catalogue of verbs. */
     private const string VERBS_HOME = 'server/app/Enums/Catalogue/Verb.php';
+
+    /** The files, from the repository's root, of the two pagers, which alone call `cursorPaginate()`. */
+    private const array PAGERS = ['server/app/Support/Api/CursorPager.php', 'server/app/Support/JobQueue/SectionPager.php'];
 
     /** The two Laravel apps, whose folders are classified alike. */
     private const array APPS = ['server/', 'referenceFrontend/'];
@@ -277,6 +283,9 @@ final class StandardsChecker
             }
             if (str_starts_with($relative, 'server/app/')) {
                 array_push($findings, ...self::keptConnections($statements, $relative));
+            }
+            if (! in_array($relative, self::PAGERS, true)) {
+                array_push($findings, ...self::cursorPaginations($statements, $relative));
             }
             if (str_starts_with($relative, 'server/tests/')) {
                 $clocks = [...$clocks, ...self::clockFacts($statements, $relative)];
@@ -655,6 +664,25 @@ final class StandardsChecker
         }
 
         return $files;
+    }
+
+    /**
+     * Each call of `cursorPaginate()`, on an object or a class: the rule `cursorPaginate`.
+     *
+     * @param  array<Node\Stmt>  $statements  The parsed file.
+     * @param  string  $relative  Its path from the repository's root.
+     * @return list<Finding>
+     */
+    private static function cursorPaginations(array $statements, string $relative): array
+    {
+        $findings = [];
+        $calls = (new NodeFinder)->find($statements, static fn (Node $node): bool => ($node instanceof Node\Expr\MethodCall || $node instanceof Node\Expr\NullsafeMethodCall || $node instanceof Node\Expr\StaticCall)
+            && $node->name instanceof Node\Identifier && strtolower($node->name->toString()) === 'cursorpaginate');
+        foreach ($calls as $call) {
+            $findings[] = new Finding($relative, 'line '.$call->getStartLine(), 'cursorPaginate', 'calls cursorPaginate(); a list is paged by CursorPager or SectionPager, with every filter and every cut to its caller in the query it is given');
+        }
+
+        return $findings;
     }
 
     /**

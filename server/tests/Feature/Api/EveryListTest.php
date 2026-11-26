@@ -1,0 +1,444 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Api;
+
+use App\Contracts\ActorContext;
+use App\Contracts\RateLimits\FailureLimit;
+use App\Contracts\ReauthenticationVerifier;
+use App\Contracts\Search\SearchEngine;
+use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\CredentialType;
+use App\Models\People\Person;
+use App\Services\Contract\ContractFiles;
+use App\Services\Search\GuardedSearchEngine;
+use App\Services\Settings\StoredSettings;
+use App\Services\SignIn\SigningKeys;
+use App\Support\Api\NoFailureLimit;
+use App\Support\Api\RecordTag;
+use App\Support\Audit\Actor;
+use Database\Fixtures\CallerFixture;
+use Database\Fixtures\SampleAdminFixture;
+use Database\Fixtures\Samples\SampleSetWords;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Support\Facades\RateLimiter;
+use PHPUnit\Framework\Attributes\Depends;
+use PHPUnit\Framework\Attributes\Group;
+use Psr\Log\LoggerInterface;
+use Tests\ApiTestCase;
+use Tests\Support\Api\ScriptedReauthentications;
+use Tests\Support\Database\ClassDatabaseOfItsOwn;
+use Tests\Support\Search\FakeSearchEngine;
+use Tests\Support\Search\FakeSearchEngineState;
+
+/**
+ * Every filter a list offers, and every cut of a list to its caller, is applied before its page is cut
+ * (docs/design.md API-5): nothing is filtered, dropped or cut after a page is read. The test loads the
+ * sample set and, as the sample admin, calls every paged list of the contract with `limit` 2, walking each
+ * to its end by its `nextCursor`: every page but the last holds exactly two items, no item is given twice,
+ * and the walk ends. No list of them is kept here, so a list added edits nothing.
+ *
+ * A list whose path names a record is tried for the first 25 records of the list at the path before it, in
+ * that list's order, until one holds three records or more, and walked for that one, so
+ * `/people/{personId}/payments` is tried for the people of `/people`; a person's list is tried first for
+ * the sample admin. A person's list the admin is refused is called as that person. The admin is given
+ * personal tokens and sign-ins of their own by the caller fixture, which the samples make none of. A
+ * required filter is given a value the samples answer: the sample family's name for a search, and four
+ * weeks either side of today for a span of days, which a list that asks a span or a preset in its place is
+ * given too. The admin has just proven who they are again, as a list of sensitive records asks. The search
+ * engine is the fake in memory, written from the samples.
+ *
+ * It loads the small sample set, which a test run's load gives: the whole set a development site loads
+ * takes about 40 seconds more and fills no more lists.
+ *
+ * The rule's one exception, the chat channels where the chat service holds more than a request may read of
+ * it, is not reached here: the samples set up no chat service that large.
+ *
+ * A list the samples leave with fewer than three records, or that the sample admin is not answered, proves
+ * nothing of its pages. Each is named by the second test, which is skipped with their names, so the run's
+ * output says how many lists were not walked.
+ *
+ * It takes seconds, so it is in the group slow, which the default run leaves out and a landing runs.
+ */
+#[Group('slow')]
+final class EveryListTest extends ApiTestCase
+{
+    use ClassDatabaseOfItsOwn;
+
+    /** The page size every list is asked for. */
+    private const int LIMIT = 2;
+
+    /** The fewest records a list must hold for its walk to cross a page and prove something. */
+    private const int FEWEST = 3;
+
+    /** The most pages a walk reads before it is held not to end. */
+    private const int MOST_PAGES = 100_000;
+
+    /** The most records of a path's type a list is tried for, in their list's order, until one fills three pages' worth. */
+    private const int CANDIDATES = 25;
+
+    /** The sample admin's public id, the first person a list of a person's records is tried for. */
+    private string $adminId = '';
+
+    /** @var array<string, array<string, string>> The headers of each sample person signed in, by their id. */
+    private array $people = [];
+
+    /** @var array<string, mixed> The contract, as committed. */
+    private array $contract = [];
+
+    /**
+     * @return list<string> Each list not walked, by its operation and why.
+     */
+    public function test_every_page_of_every_list_but_its_last_is_full_and_no_item_comes_twice(): array
+    {
+        $keys = $this->app->make(SigningKeys::class);
+        if (! $keys->exist()) {
+            $keys->make();
+        }
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:5c::1']);
+        $this->app->make(StoredSettings::class)->refresh();
+        [$exit, $output] = $this->runCommand('mh:db:load-samples');
+        $this->assertSame(0, $exit, $output);
+        $this->bindSearchEngine();
+        [$exit, $output] = $this->runCommand('mh:search:rebuild');
+        $this->assertSame(0, $exit, $output);
+        // The walk makes thousands of reads from one caller.
+        foreach (RateLimitClass::cases() as $class) {
+            RateLimiter::for($class->value, static fn (): Limit => Limit::none());
+        }
+        $this->app->instance(FailureLimit::class, new NoFailureLimit);
+        // The admin has just proven who they are again, as a list of sensitive records asks.
+        $reauthentications = new ScriptedReauthentications;
+        $reauthentications->given = true;
+        $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
+        $this->contract = ContractFiles::read($this->app->make(ContractFiles::class)->contractPath());
+
+        $admin = $this->asSystem(fn (): Person => $this->app->make(SampleAdminFixture::class)->sampleAdmin());
+        $callers = $this->app->make(CallerFixture::class);
+        $headers = $this->asSystem(static fn (): array => $callers->admin($admin))['headers'];
+        $this->adminId = $admin->public_id;
+        // The admin's own records that the samples make none or few of, each by the fixture the tests already have.
+        for ($made = 0; $made < self::FEWEST; $made++) {
+            $this->asSystem(static fn (): array => $callers->withPersonalToken($admin));
+            $this->asSystem(static fn (): array => $callers->signedIn($admin));
+        }
+
+        $broken = [];
+        $notWalked = [];
+        $walked = 0;
+        $filled = [];
+        foreach ($this->pagedLists() as $template => $operationId) {
+            $urls = $this->filled($template, $headers, $filled);
+            if ($urls === []) {
+                $notWalked[] = "{$operationId}: no record for its path";
+
+                continue;
+            }
+            $most = null;
+            foreach ($urls as $url) {
+                [$count, $problem, $status, $code] = $this->walk($url, $headers);
+                if ($status === 403 && preg_match('#/people/([^/]+)/#', $url, $person) === 1) {
+                    // A list of a person's own, which an admin is not given, is called as that person.
+                    [$count, $problem, $status, $code] = $this->walk($url, $this->signedInAs(rawurldecode($person[1])));
+                }
+                if ($problem !== null) {
+                    $broken[] = "{$operationId} ({$url}): {$problem}";
+
+                    continue 2;
+                }
+                if ($status === 200 && $count >= self::FEWEST) {
+                    $walked++;
+
+                    continue 2;
+                }
+                if ($most === null || $status === 200 && ($most[1] !== 200 || $count > $most[0])) {
+                    $most = [$count, $status, $code];
+                }
+            }
+            $tried = count($urls) === 1 ? '' : ' (the most of '.count($urls).' records tried)';
+            $notWalked[] = $most[1] !== 200 ? "{$operationId}: answered {$most[1]} {$most[2]}{$tried}" : "{$operationId}: {$most[0]} records{$tried}";
+        }
+
+        $this->assertSame([], $broken, "A list cut a page short, gave an item twice or did not end: a filter or a cut is applied after its page is read.\n".implode("\n", $broken));
+        $this->assertGreaterThan(0, $walked, 'The walk crossed pages of some lists.');
+
+        return $notWalked;
+    }
+
+    /**
+     * @param  list<string>  $notWalked  Each list not walked, by its operation and why.
+     */
+    #[Depends('test_every_page_of_every_list_but_its_last_is_full_and_no_item_comes_twice')]
+    public function test_every_list_held_records_enough_to_be_walked(array $notWalked): void
+    {
+        if ($notWalked !== []) {
+            $this->markTestSkipped(count($notWalked)." lists were not walked, so their pages are not proven:\n".implode("\n", $notWalked));
+        }
+        $this->assertSame([], $notWalked);
+    }
+
+    /**
+     * Walk a list from its first page to its last, `limit` 2.
+     *
+     * @param  string  $url  The list's address.
+     * @param  array<string, string>  $headers  The caller's headers.
+     * @return array{0: int, 1: ?string, 2: int, 3: string} The items walked, what broke the rule or null, the first page's status, and the code of its refusal.
+     */
+    private function walk(string $url, array $headers): array
+    {
+        $seen = [];
+        $cursors = [];
+        $cursor = null;
+        $filters = $this->requiredQuery($url);
+        for ($page = 1; $page <= self::MOST_PAGES; $page++) {
+            $query = ['limit' => self::LIMIT, ...$filters, ...($cursor === null ? [] : ['cursor' => $cursor])];
+            $response = $this->callOperation('GET', $url.'?'.http_build_query($query), headers: $headers);
+            $status = $response->getStatusCode();
+            if ($page === 1 && $status === 400 && ! isset($filters['from']) && $response->json('error.fields.from') !== null) {
+                // A list that asks a span of days or a preset in its place is given the span.
+                $filters = [...$filters, ...array_intersect_key(self::values(), ['from' => true, 'until' => true])];
+                $page = 0;
+
+                continue;
+            }
+            $this->assertLessThan(500, $status, "{$url}: ".$response->getContent());
+            if ($status !== 200) {
+                return [count($seen), $page === 1 ? null : "page {$page} answered {$status}", $status, (string) $response->json('error.code')];
+            }
+            $items = $response->json('items');
+            $this->assertIsArray($items, "{$url} answers a list.");
+            $next = $response->json('nextCursor');
+            if (is_string($next) && count($items) !== self::LIMIT) {
+                return [count($seen), "page {$page} held ".count($items).' items and a next cursor', $status, ''];
+            }
+            foreach ($items as $item) {
+                $name = self::named($item);
+                if (isset($seen[$name])) {
+                    return [count($seen), "page {$page} gave {$name} again", $status, ''];
+                }
+                $seen[$name] = true;
+            }
+            if (! is_string($next)) {
+                return [count($seen), null, 200, ''];
+            }
+            if (isset($cursors[$next])) {
+                return [count($seen), "page {$page} gave a cursor it gave before", $status, ''];
+            }
+            $cursors[$next] = true;
+            $cursor = $next;
+        }
+
+        return [count($seen), 'the walk did not end in '.self::MOST_PAGES.' pages', 200, ''];
+    }
+
+    /**
+     * What names an item: its id or its key, or else all of it but its tag.
+     *
+     * @param  array<string, mixed>|scalar|null  $item  The item, decoded: a record, or a plain value.
+     */
+    private static function named(mixed $item): string
+    {
+        if (is_array($item)) {
+            foreach (['id', 'key'] as $field) {
+                if (is_string($item[$field] ?? null)) {
+                    return $item[$field];
+                }
+            }
+            unset($item[RecordTag::FIELD]);
+        }
+
+        return (string) json_encode($item);
+    }
+
+    /**
+     * Every paged list of the contract: a read that takes `limit`, by its path template.
+     *
+     * @return array<string, string> The operation's id, by the path template.
+     */
+    private function pagedLists(): array
+    {
+        $lists = [];
+        foreach (is_array($this->contract['paths'] ?? null) ? $this->contract['paths'] : [] as $template => $item) {
+            $read = is_array($item) && is_array($item['get'] ?? null) ? $item['get'] : null;
+            if ($read !== null && in_array('limit', $this->queryParameters($read, false), true)) {
+                $lists[(string) $template] = (string) $read['operationId'];
+            }
+        }
+        ksort($lists);
+        $this->assertNotEmpty($lists, 'The contract has paged lists.');
+
+        return $lists;
+    }
+
+    /**
+     * The names of a read's query parameters, or only those it requires.
+     *
+     * @param  array<string, mixed>  $read  The read's entry in the contract.
+     * @param  bool  $required  Only those it requires.
+     * @return list<string>
+     */
+    private function queryParameters(array $read, bool $required): array
+    {
+        $names = [];
+        foreach (is_array($read['parameters'] ?? null) ? $read['parameters'] : [] as $parameter) {
+            if (is_array($parameter) && is_string($parameter['$ref'] ?? null)) {
+                $parameter = $this->contract['components']['parameters'][substr($parameter['$ref'], strlen('#/components/parameters/'))] ?? null;
+            }
+            if (is_array($parameter) && ($parameter['in'] ?? null) === 'query' && (! $required || ($parameter['required'] ?? false) === true)) {
+                $names[] = (string) $parameter['name'];
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * The values of the query parameters the read at an address requires, from {@see values()}.
+     *
+     * @param  string  $url  The address, its path filled.
+     * @return array<string, string>
+     */
+    private function requiredQuery(string $url): array
+    {
+        $values = self::values();
+        $query = [];
+        foreach ($this->contract['paths'] as $template => $item) {
+            $pattern = '#^'.preg_replace('/\\\\\{[^}]+\\\\\}/', '[^/]+', preg_quote((string) $template, '#')).'$#';
+            if (is_array($item['get'] ?? null) && preg_match($pattern, $url) === 1) {
+                foreach ($this->queryParameters($item['get'], true) as $name) {
+                    $this->assertArrayHasKey($name, $values, "{$url} requires {$name}, which the walk gives no value.");
+                    $query[$name] = $values[$name];
+                }
+            }
+        }
+
+        return $query;
+    }
+
+    /**
+     * The query parameters the read at an address offers.
+     *
+     * @param  string  $url  The address, its path filled.
+     * @return list<string>
+     */
+    private function offered(string $url): array
+    {
+        $names = [];
+        foreach ($this->contract['paths'] as $template => $item) {
+            $pattern = '#^'.preg_replace('/\\\\\{[^}]+\\\\\}/', '[^/]+', preg_quote((string) $template, '#')).'$#';
+            if (is_array($item['get'] ?? null) && preg_match($pattern, $url) === 1) {
+                $names = [...$names, ...$this->queryParameters($item['get'], false)];
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * The values the walk gives a filter a list requires: the sample family's name for a search, and four
+     * weeks either side of today for a span of days.
+     *
+     * @return array<string, string>
+     */
+    private static function values(): array
+    {
+        return ['search' => SampleSetWords::FAMILY_NAME, 'from' => now()->subWeeks(4)->toDateString(), 'until' => now()->addWeeks(4)->toDateString()];
+    }
+
+    /**
+     * The addresses a path template can be read at: itself where it has no parameter, and, for its last
+     * parameter, the id or key of each of the first rows of the list at the path before it, at most
+     * {@see CANDIDATES}, in that list's order: a key is the row's
+     * `key`, or the field named by the last word of the parameter, so `{searchGroupKey}` is a row's `group`.
+     *
+     * @param  string  $template  The path template.
+     * @param  array<string, string>  $headers  The caller's headers.
+     * @param  array<string, list<string>>  $filled  The addresses each template was filled with so far.
+     * @return list<string>
+     *
+     * @param-out array<string, list<string>> $filled
+     */
+    private function filled(string $template, array $headers, array &$filled): array
+    {
+        if (isset($filled[$template])) {
+            return $filled[$template];
+        }
+        if (preg_match('#^(.*)/\{([A-Za-z]+)\}(.*)$#', $template, $parts) !== 1) {
+            return $filled[$template] = [$template];
+        }
+        [, $before, $parameter, $after] = $parts;
+        // A list of a person's records is tried first for the sample admin, whose own records the walk makes.
+        $urls = $parameter === 'personId' && $before === '/api/v1/people' ? [$before.'/'.rawurlencode($this->adminId).$after] : [];
+        foreach ($this->filled($before, $headers, $filled) as $list) {
+            // A read that offers no `limit`, such as the search's groups, is read as it is.
+            $query = [...(in_array('limit', $this->offered($list), true) ? ['limit' => self::CANDIDATES] : []), ...$this->requiredQuery($list)];
+            $response = $this->call('GET', $list.'?'.http_build_query($query), [], [], [], $this->transformHeadersToServerVars($headers));
+            $rows = $response->getStatusCode() === 200 ? $response->json('items') : null;
+            foreach (is_array($rows) ? $rows : [] as $row) {
+                $value = is_array($row) ? ($row[$parameter] ?? (str_ends_with($parameter, 'Id') ? ($row['id'] ?? null) : ($row['key'] ?? $row[self::lastWord($parameter)] ?? null))) : null;
+                if (is_string($value) && count($urls) < self::CANDIDATES && ! in_array($list.'/'.rawurlencode($value).$after, $urls, true)) {
+                    $urls[] = $list.'/'.rawurlencode($value).$after;
+                }
+            }
+        }
+
+        return $filled[$template] = $urls;
+    }
+
+    /**
+     * The last word of a parameter's name before its `Key`, as a field's name: `group` of `searchGroupKey`.
+     *
+     * @param  string  $parameter  The parameter's name.
+     */
+    private static function lastWord(string $parameter): string
+    {
+        return preg_match('/([A-Z]?[a-z]+)Key$/', $parameter, $word) === 1 ? lcfirst($word[1]) : $parameter;
+    }
+
+    /**
+     * The headers of a sample person signed in, made once.
+     *
+     * @param  string  $personId  The person's public id.
+     * @return array<string, string>
+     */
+    private function signedInAs(string $personId): array
+    {
+        if (! isset($this->people[$personId])) {
+            $person = (new Person)->newQuery()->where('public_id', $personId)->firstOrFail();
+            $callers = $this->app->make(CallerFixture::class);
+            $this->people[$personId] = $this->asSystem(static fn (): array => $callers->signedIn($person))['headers'];
+        }
+
+        return $this->people[$personId];
+    }
+
+    /**
+     * Bind the search engine's fake in memory, as the search part's own tests do, so the samples can be
+     * written to it and searched.
+     */
+    private function bindSearchEngine(): void
+    {
+        $state = new FakeSearchEngineState;
+        $this->app->instance(FakeSearchEngineState::class, $state);
+        $this->app->instance(SearchEngine::class, new GuardedSearchEngine(new FakeSearchEngine($state), $this->app->make(LoggerInterface::class)));
+        foreach ($this->app->make('router')->getRoutes()->getRoutes() as $route) {
+            $route->flushController();
+        }
+    }
+
+    /**
+     * Run something as the system acting at a developer's request.
+     *
+     * @template TResult
+     *
+     * @param  \Closure(): TResult  $work  The work.
+     * @return TResult
+     */
+    private function asSystem(\Closure $work): mixed
+    {
+        return $this->app->make(ActorContext::class)->actingAs(new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'sampleData'), $work);
+    }
+}

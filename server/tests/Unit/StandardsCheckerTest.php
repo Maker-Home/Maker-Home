@@ -809,6 +809,33 @@ final class StandardsCheckerTest extends TestCase
         $this->assertSame([], $this->rules('server/database/fixtures/Samples/Sample.php', $code));
     }
 
+    public function test_a_call_of_cursor_paginate_is_found_everywhere_but_the_two_pagers(): void
+    {
+        $code = <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace App\Services\Events;
+            use Illuminate\Database\Eloquent\Builder;
+            final class Sample
+            {
+                /**
+                 * A page read and then kept in part.
+                 *
+                 * @param  Builder<\App\Models\Events\Event>  $query  The query.
+                 */
+                public function page(Builder $query): int
+                {
+                    return count(array_filter($query->cursorPaginate(2)->items())) + count($query?->cursorPaginate(2)->items() ?? []);
+                }
+            }
+            PHP;
+
+        $this->assertSame(['cursorPaginate', 'cursorPaginate'], $this->rules('server/app/Services/Events/Sample.php', $code));
+        $this->assertSame(['cursorPaginate', 'cursorPaginate'], $this->rules('server/tests/Feature/Sample.php', $code));
+        $this->assertSame([], $this->rules('server/app/Support/Api/CursorPager.php', $code));
+        $this->assertSame([], $this->rules('server/app/Support/JobQueue/SectionPager.php', $code));
+    }
+
     public function test_a_test_that_travels_back_from_a_clock_its_base_stopped_after_its_own_set_up_is_found(): void
     {
         $base = <<<'PHP'
