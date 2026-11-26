@@ -409,6 +409,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
             ->assertSee('href="http://localhost'.self::PAGE.'?noShowsCursor=NextNoShows" rel="next"', false);
 
         $this->scriptBlock(self::block());
+        $this->api->answerFor('GET', self::API_NO_SHOWS, ['cursor' => 'NextNoShows', 'returnTotalSize' => 'true'], 200, ['previousCursor' => 'PreviousNoShows'] + A::list([self::excusedNoShow()]));
         $this->get(self::PAGE.'?noShowsCursor=NextNoShows')->assertOk()->assertSee('href="http://localhost'.self::PAGE.'" data-mh-target="noShowHistory">First page</a>', false);
         $this->assertSame(['cursor' => 'NextNoShows', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::API_NO_SHOWS)[1]['query']);
     }

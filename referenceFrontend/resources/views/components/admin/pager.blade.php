@@ -6,7 +6,9 @@
     for the next page (null on the last) and the query field `name` that carries this list's cursor, so two
     lists on one page page apart, and it makes the addresses from the page's path, the list's own `filters`
     (the query fields it keeps from page to page) and the cursors, the page before's from `list`'s
-    previousCursor, never from the whole of the request's address. Where a list names no filters, the page's other query
+    previousCursor, never from the whole of the request's address. Given `list`, the first page is the page
+    whose answer has no previousCursor, however it was reached, and "First page" is drawn disabled there,
+    whatever `first` says; without it, the first page is the one whose address carries no cursor. Where a list names no filters, the page's other query
     fields are kept but any that a sign-in secret or a card's number could travel in (App\Support\SecretFields::KEPT_OUT). `footer`
     puts it in a card's footer. `list` is the client's list answer of the page drawn, asked with
     returnTotalSize: the pager says its total beside the links, as "142 total", and "10,000+ total" where the
@@ -33,6 +35,10 @@
         $next = $cursor === null ? null : $at([...$kept, $name => $cursor]);
         $previous = $list === null || $list->previousCursor === null ? null : $at([...$kept, $name => $list->previousCursor]);
         $first = is_string(request()->query($name)) ? $at($kept) : null;
+    }
+    if ($list !== null && $list->previousCursor === null) {
+        // The answer has no page before: this is the first page, however it was reached.
+        $first = null;
     }
     $total = $list === null ? null : \App\Support\Admin\Lists\ListTotal::words(count($list->items), $list->totalSize, $list->totalSizeIsMore);
     $links = $first !== null || $previous !== null || $next !== null;

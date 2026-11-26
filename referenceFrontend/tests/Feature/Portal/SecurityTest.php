@@ -136,7 +136,7 @@ final class SecurityTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/signInSessions', 200, A::list([A::signInSession('otherDevice', self::FIREFOX)], 'nextSessions'));
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/personalTokens', 200, A::list([A::personalToken('calendarToken', 'Calendar script')], 'nextTokens'));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/personalTokens', 200, ['previousCursor' => 'previousTokens'] + A::list([A::personalToken('calendarToken', 'Calendar script')], 'nextTokens'));
         $next = 'http://localhost/portal/security?tokensCursor=nextTokens&amp;cursor=nextSessions';
 
         $first = (string) $this->get('/portal/security?tokensCursor=nextTokens')->assertOk()->getContent();

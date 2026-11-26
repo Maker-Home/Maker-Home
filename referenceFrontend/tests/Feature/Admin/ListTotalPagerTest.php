@@ -14,7 +14,8 @@ use Tests\TestCase;
  * with the links; the total alone where the list fits on one page; the number and a plus where the count
  * stopped at its ceiling; the links alone where the answer carries no total; nothing of an empty
  * list, whose own empty state says so; and "Previous page" between "First page" and "Next page", a link
- * back where the list answers a cursor for the page before and disabled where it does not.
+ * back where the list answers a cursor for the page before and disabled where it does not, as "First page"
+ * is on a page whose answer has no page before, however it was reached.
  */
 final class ListTotalPagerTest extends TestCase
 {
@@ -69,6 +70,15 @@ final class ListTotalPagerTest extends TestCase
 
         $this->assertStringContainsString('href="http://localhost/admin/aList?status=open&amp;cursor=p" rel="prev" data-testid="previousPage"', $pager);
         $this->assertStringContainsString('<li class="page-item disabled"><span class="page-link">Next page</span></li>', $pager);
+    }
+
+    public function test_the_first_page_reached_by_going_back_draws_first_page_and_previous_page_disabled(): void
+    {
+        $this->app->instance('request', Request::create('/admin/aList', 'GET', ['cursor' => 'back']));
+        $pager = $this->pager(self::list(2, 142, false), ':cursor="\'n\'"');
+
+        $this->assertMatchesRegularExpression('#<li class="page-item disabled"><span class="page-link">First page</span></li>\s*<li class="page-item disabled"><span class="page-link">Previous page</span></li>#', $pager);
+        $this->assertStringContainsString('href="http://localhost/admin/aList?cursor=n" rel="next"', $pager);
     }
 
     /**

@@ -23,7 +23,9 @@ use Illuminate\Pagination\Cursor;
  * before it than a page holds, the first page is answered whole in its place. Each query must be ordered
  * by columns that make the order total, the last of them unique.
  *
- * A page's cursor back is null exactly where no section holds an item before the page's first.
+ * A page's cursor back is null exactly where no section holds an item before the page's first, and its
+ * cursor on is null exactly where no section holds an item after its last. A cursor another list sealed is
+ * refused as `malformed`.
  *
  * Its total, where the caller asks for it, is the sum of its sections: a query counted as
  * {@see CursorPager::countUpTo()} counts it, a list in memory by its length.
@@ -53,6 +55,27 @@ final readonly class SectionPager
         }
         // Counted before a page is read: Laravel's paging adds the cursor's condition to a query itself.
         $total = $page->returnTotalSize ? $this->total($sections) : null;
+        try {
+            return $this->read($sections, $opened, $page, $total);
+        } catch (\UnexpectedValueException) {
+            // Laravel's answer to a cursor that lacks a column a section is ordered by: one another list sealed.
+            return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
+        }
+    }
+
+    /**
+     * The page a cursor names, or the first page.
+     *
+     * @param  list<EloquentBuilder<covariant Model>|QueryBuilder|list<mixed>>  $sections  The sections, in order.
+     * @param  ?array{0: int, 1: int|string|null, 2: bool}  $opened  The section, the place and the direction the cursor names; null for the first page.
+     * @param  PageRequest  $page  The page asked for.
+     * @param  ?int  $total  The list's total, where it was asked.
+     * @return Page<mixed>
+     *
+     * @throws \UnexpectedValueException Laravel's, for a query's cursor that lacks a column the section is ordered by.
+     */
+    private function read(array $sections, ?array $opened, PageRequest $page, ?int $total): Page
+    {
         if ($opened !== null && ! $opened[2]) {
             $before = $this->before($sections, $opened[0], $opened[1], $page->limit);
             if ($before !== null) {
@@ -69,7 +92,8 @@ final readonly class SectionPager
         for (; $section < count($sections); $section++, $place = null) {
             $remaining = $page->limit - count($entries);
             if ($remaining === 0) {
-                $next = [$section, null];
+                // The page fills at a section's end: a page after it only where a later section holds an item.
+                $next = $this->holds($sections, $section, count($sections)) ? [$section, null] : null;
 
                 break;
             }
@@ -88,7 +112,7 @@ final readonly class SectionPager
 
                 continue;
             }
-            $paginator = $source->cursorPaginate($remaining, ['*'], 'cursor', is_string($place) ? Cursor::fromEncoded($place) : null);
+            $paginator = (clone $source)->cursorPaginate($remaining, ['*'], 'cursor', is_string($place) ? Cursor::fromEncoded($place) : null);
             $rows = array_values($paginator->items());
             foreach ($rows as $index => $row) {
                 $entries[] = ['item' => $row, 'section' => $section, 'offset' => null, 'first' => $place === null && $index === 0];
@@ -180,7 +204,7 @@ final readonly class SectionPager
     {
         $section = $entry['section'];
         if ($entry['first']) {
-            return $this->holdsBefore($sections, $section) ? $this->seal([$section, null], false) : null;
+            return $this->holds($sections, 0, $section) ? $this->seal([$section, null], false) : null;
         }
         $source = $sections[$section];
         if (is_array($source)) {
@@ -192,14 +216,15 @@ final readonly class SectionPager
     }
 
     /**
-     * Whether any section before one holds an item.
+     * Whether any section of a run holds an item, each query asked on a copy.
      *
      * @param  list<EloquentBuilder<covariant Model>|QueryBuilder|list<mixed>>  $sections  The sections.
-     * @param  int  $section  The section.
+     * @param  int  $from  The run's first section.
+     * @param  int  $to  The section just after the run.
      */
-    private function holdsBefore(array $sections, int $section): bool
+    private function holds(array $sections, int $from, int $to): bool
     {
-        for ($at = 0; $at < $section; $at++) {
+        for ($at = $from; $at < $to; $at++) {
             $source = $sections[$at];
             if (is_array($source) ? $source !== [] : (clone $source)->exists()) {
                 return true;

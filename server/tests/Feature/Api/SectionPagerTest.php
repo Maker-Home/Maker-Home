@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api;
 
+use App\Enums\Catalogue\RefusalCode;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\SectionPager;
+use App\Support\Refusal;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Tests\Support\Api\ListedRow;
 use Tests\Support\Api\ListedRows;
 use Tests\TestCase;
 
@@ -70,6 +74,39 @@ final class SectionPagerTest extends TestCase
         $this->assertSame([['q1', 'q2'], null], [self::names($back), $back->previousCursor]);
     }
 
+    public function test_a_page_past_a_query_section_whose_rows_were_removed_still_has_the_page_before(): void
+    {
+        $first = $this->read([$this->listed(['q1', 'q2', 'q3', 'q4']), ['b1', 'b2']], null);
+        $this->assertSame(['q1', 'q2'], self::names($first));
+
+        $second = $this->read([$this->listed(['q1', 'q2']), ['b1', 'b2']], $first->nextCursor);
+        $this->assertSame(['b1', 'b2'], self::names($second));
+        $this->assertIsString($second->previousCursor, 'Items stand before the page.');
+        $back = $this->read([$this->listed(['q1', 'q2']), ['b1', 'b2']], $second->previousCursor);
+
+        $this->assertSame(['q1', 'q2'], self::names($back));
+    }
+
+    public function test_a_page_that_fills_at_a_section_s_end_has_no_next_page_where_every_later_section_is_empty(): void
+    {
+        $listed = $this->read([['a1', 'a2'], []], null);
+        $queried = $this->read([['a1', 'a2'], $this->listed(['q1'])->where('id', '<', 0)], null);
+
+        $this->assertSame([['a1', 'a2'], null], [self::names($listed), $listed->nextCursor]);
+        $this->assertSame([['a1', 'a2'], null], [self::names($queried), $queried->nextCursor]);
+    }
+
+    public function test_a_cursor_of_a_query_ordered_otherwise_is_refused_as_malformed(): void
+    {
+        $first = $this->read([$this->listed(['q1', 'q2', 'q3'])], null);
+        $this->assertIsString($first->nextCursor);
+
+        $answer = $this->app->make(SectionPager::class)->page([$this->listed(['q1', 'q2', 'q3'], 'name')], new PageRequest($first->nextCursor, 2, false));
+
+        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertSame(RefusalCode::Malformed, $answer->code);
+    }
+
     /**
      * One page of a list of three or two sections: a list, a query of the names given, and a list.
      *
@@ -92,6 +129,42 @@ final class SectionPagerTest extends TestCase
         $this->assertInstanceOf(Page::class, $page);
 
         return $page;
+    }
+
+    /**
+     * One page of the sections given, two items to a page.
+     *
+     * @param  list<Builder<ListedRow>|list<string>>  $sections  The sections.
+     * @param  ?string  $cursor  The cursor sent.
+     * @return Page<mixed>
+     */
+    private function read(array $sections, ?string $cursor): Page
+    {
+        $page = $this->app->make(SectionPager::class)->page($sections, new PageRequest($cursor, 2, false));
+        $this->assertInstanceOf(Page::class, $page);
+
+        return $page;
+    }
+
+    /**
+     * A query of the names given, numbered from one in their order.
+     *
+     * @param  list<string>  $names  The names.
+     * @param  ?string  $orderedFirst  A column the query is ordered by before its id, or null for its id alone.
+     * @return Builder<ListedRow>
+     */
+    private function listed(array $names, ?string $orderedFirst = null): Builder
+    {
+        $rows = [];
+        foreach ($names as $index => $name) {
+            $rows[] = [$index + 1, self::AT, $name];
+        }
+        $query = ListedRows::query($rows);
+        if ($orderedFirst !== null) {
+            $query->orderBy($orderedFirst);
+        }
+
+        return $query->orderBy('id');
     }
 
     /**

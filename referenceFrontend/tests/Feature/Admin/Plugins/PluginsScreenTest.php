@@ -117,7 +117,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     public function test_the_next_page_sends_the_apis_cursor(): void
     {
         $this->holding(PermissionKey::SystemPluginView);
-        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [self::plugin()], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [self::plugin()], 'previousCursor' => 'previousPageCursor', 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins?cursor=nextPageCursor');
 
