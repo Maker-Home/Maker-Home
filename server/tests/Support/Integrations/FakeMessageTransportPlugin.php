@@ -63,6 +63,12 @@ final class FakeMessageTransportPlugin implements MessageTransportInterface, Per
     /** Whether every call about places is answered as unavailable. */
     public bool $down = false;
 
+    /** How many places a page of its list of places holds; null for every place on one page. */
+    public ?int $placesPerPage = null;
+
+    /** How many pages of its list of places it was asked for. */
+    public int $placePagesRead = 0;
+
     /** @var list<array{message: OutgoingMessage, sent: SentMessage}> Every message it carried, in order. */
     public array $carried = [];
 
@@ -139,9 +145,9 @@ final class FakeMessageTransportPlugin implements MessageTransportInterface, Per
     }
 
     /**
-     * Every place it keeps, on one page.
+     * The places it keeps, every one on one page, or {@see placesPerPage} a page where a test sets it.
      *
-     * @param  ?string  $cursor  Never given back, since there is one page.
+     * @param  ?string  $cursor  The place in its list the page starts at, as it gave it; null for the first page.
      */
     #[\Override]
     public function listPlaces(?string $cursor): MessagePlacePage|Refusal
@@ -149,15 +155,21 @@ final class FakeMessageTransportPlugin implements MessageTransportInterface, Per
         if ($this->down) {
             return self::unavailable();
         }
-        if ($cursor !== null) {
-            return new Refusal(RefusalCode::Malformed, 'The page asked for is not one the fake gave.', 'The fake has one page.');
+        $this->placePagesRead++;
+        if ($cursor !== null && ($this->placesPerPage === null || ! ctype_digit($cursor))) {
+            return new Refusal(RefusalCode::Malformed, 'The page asked for is not one the fake gave.', 'The fake gives its pages\' cursors alone.');
         }
         $places = [];
         foreach ($this->places as $id => $place) {
             $places[] = new MessagePlace((string) $id, $place['name'], $place['private']);
         }
+        if ($this->placesPerPage === null) {
+            return new MessagePlacePage($places, null);
+        }
+        $from = (int) $cursor;
+        $next = $from + $this->placesPerPage;
 
-        return new MessagePlacePage($places, null);
+        return new MessagePlacePage(array_slice($places, $from, $this->placesPerPage), $next < count($places) ? (string) $next : null);
     }
 
     /**

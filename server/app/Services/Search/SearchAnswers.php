@@ -32,11 +32,14 @@ use Psr\Log\LoggerInterface;
  * through the reader its own operation uses, as this caller, and a record that reader would not give
  * makes no line. So a document that is stale or wrong shows nothing.
  *
- * It answers no count. A group asks the engine for its page and {@see LOOKAHEAD} more, and gives a cursor
- * only where one of those further documents passed the same check, so a cursor always leads to a line.
- * Where the check leaves a page short and the engine holds more, the page reads on before it says there
- * is no more. No search reaches past the {@see DEEPEST}th document of the engine's order. Every group's first page is one
- * call to the engine, held to the search's own limit, and one batched read for each group that found
+ * It answers no count. One group's page reads the group whole, to its {@see DEEPEST}th document, in at
+ * most three asks of the engine, checks every document found, and only then cuts the page from the
+ * lines that passed (API-5): so every page but the last is full, and a cursor always leads to a line. The
+ * search across groups asks the engine once for every group's first page and {@see LOOKAHEAD} more, and
+ * gives a cursor only where one of those further documents passed the same check; where the check leaves
+ * that page short and the engine holds more, it reads on before it says there is no more. No search
+ * reaches past the {@see DEEPEST}th document of the engine's order. Every group's first page is one call
+ * to the engine, held to the search's own limit, and one batched read for each group that found
  * something: those are its largest cost.
  *
  * Where search is not set up, or with the engine down, both answer `unavailable` in a plain sentence,
@@ -44,13 +47,13 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class SearchAnswers
 {
-    /** How many documents beyond a page are asked for, to tell whether a further line exists. */
+    /** How many documents beyond a group's first page the search across groups asks for, to tell whether a further line exists. */
     public const int LOOKAHEAD = 3;
 
     /** The deepest place in the engine's order a search reaches: no line is given past it. */
     public const int DEEPEST = SearchAsk::MOST_OFFSET;
 
-    /** How many documents each further window asks for where a page reads on past documents the check dropped. */
+    /** How many documents each further window asks for where the search across groups reads on past documents the check dropped. */
     public const int READ_ON = 50;
 
     /** What a person reads while the engine cannot answer. */
@@ -119,7 +122,8 @@ final readonly class SearchAnswers
     }
 
     /**
-     * One page of one group's lines, best first.
+     * One page of one group's lines, best first. The group is read whole to its deepest place and every
+     * document found is checked; the cursor then says where the page starts, and the page is cut.
      *
      * @param  Caller  $caller  Who searches.
      * @param  SearchGroup  $group  The group.
@@ -146,20 +150,69 @@ final readonly class SearchAnswers
         }
         $source = $this->sources->source($group);
         // A personal token its person narrowed is asked only the groups of the areas it was given (API-18).
-        if ($source !== null && ! TokenChoice::givesAreaOf($caller, ...$source->permissions())) {
+        if ($source === null || ! TokenChoice::givesAreaOf($caller, ...$source->permissions())) {
             return new SearchResultPage([], null);
         }
-        $ask = $source?->ask($caller, $words, min($limit + self::LOOKAHEAD, self::DEEPEST - $offset), $offset);
-        if ($source === null || $ask === null) {
-            return new SearchResultPage([], null);
+        $whole = $this->whole($caller, $source, $words);
+        if ($whole instanceof Refusal) {
+            return $whole;
         }
-        $found = $engine->find([$ask]);
-        $one = $found instanceof Refusal ? $found : $found[0];
-        if ($one instanceof Refusal) {
-            return $this->notWorking();
-        }
+        $rest = array_values(array_filter($whole, static fn (array $one): bool => $one[1] >= $offset));
+        $lines = array_slice($rest, 0, $limit);
+        $next = count($rest) > $limit ? $this->cursors->seal($group, $words, $lines[$limit - 1][1] + 1) : null;
 
-        return $this->page($caller, $source, $words, $one, $offset, $limit);
+        return new SearchResultPage(array_map(static fn (array $one): SearchResult => $one[0], $lines), $next);
+    }
+
+    /**
+     * Every line of one group for the caller, to the group's deepest place, each with its place in the
+     * engine's order: the group read in windows of the most one ask may give, at most three asks, until
+     * the engine holds no more or the {@see DEEPEST}th document is read, and every document found checked
+     * in one batched read through the group's own reader. A document found twice gives one line, at its
+     * first place.
+     *
+     * @param  Caller  $caller  Who searches.
+     * @param  SearchSource  $source  The group's source.
+     * @param  string  $words  The words typed.
+     * @return list<array{SearchResult, int}>|Refusal A refusal with code `unavailable` when an ask cannot be answered.
+     */
+    private function whole(Caller $caller, SearchSource $source, string $words): array|Refusal
+    {
+        $hits = [];
+        $mostAsks = intdiv(self::DEEPEST + SearchAsk::MOST_LIMIT - 1, SearchAsk::MOST_LIMIT);
+        for ($offset = 0, $asks = 0; $offset < self::DEEPEST && $asks < $mostAsks; $asks++) {
+            $ask = $source->ask($caller, $words, min(SearchAsk::MOST_LIMIT, self::DEEPEST - $offset), $offset);
+            if ($ask === null) {
+                return [];
+            }
+            $found = $this->engine->find([$ask]);
+            $one = $found instanceof Refusal ? $found : $found[0];
+            if ($one instanceof Refusal) {
+                return $this->notWorking();
+            }
+            foreach ($one->hits as $hit) {
+                $hits[$hit->id] ??= $hit;
+            }
+            if (! $one->more || $one->hits === []) {
+                break;
+            }
+            $offset += count($one->hits);
+        }
+        if ($hits === []) {
+            return [];
+        }
+        $places = array_flip(array_map(strval(...), array_keys($hits)));
+        $checked = [];
+        foreach ($source->lines($caller, array_values($hits)) as $line) {
+            $place = $places[$line->id] ?? null;
+            if ($place !== null && ! isset($checked[$line->id])) {
+                $checked[$line->id] = [$line, $place];
+            }
+        }
+        $checked = array_values($checked);
+        usort($checked, static fn (array $one, array $other): int => $one[1] <=> $other[1]);
+
+        return $checked;
     }
 
     /**
@@ -181,7 +234,7 @@ final readonly class SearchAnswers
     }
 
     /**
-     * A page of lines from what one ask found: the final check, then the cursor where a further line
+     * A group's first page in the search across groups, from what its one ask found: the final check, then the cursor where a further line
      * passed it. Where the check leaves no more lines than the limit and the engine says it holds more,
      * the page reads on, a window of {@see READ_ON} at a time, to the {@see DEEPEST}th document, before
      * it answers that there is no more: so documents the check drops never hide a line behind them, and
