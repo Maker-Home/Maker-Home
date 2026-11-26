@@ -6455,4 +6455,89 @@ final class ApiPool
         return $this->waiting[] = new PendingCall('readSearchState', '/api/v1/searchState', [], [],
             static fn (Response $response): SearchState => SearchState::fromArray(Decode::asObject($response->object())), $this);
     }
+
+    /**
+     * List the feedback reports, newest first.
+     *
+     * `GET /api/v1/feedbackReports`, permission system.feedbackReport.view.
+     *
+     * @param  FeedbackType|null  $type  Only the reports of this type.
+     * @param  FeedbackStatus|null  $status  Only the reports that stand so.
+     * @param  string|null  $page  Only the reports sent from a page whose address holds this text, in any case.
+     * @param  string|null  $senderId  Only the reports this person sent. An id that names nobody lists nothing.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<FeedbackReportList>
+     */
+    public function listFeedbackReports(?FeedbackType $type = null, ?FeedbackStatus $status = null, ?string $page = null, ?string $senderId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($type !== null) {
+            $query['type'] = $type->value;
+        }
+        if ($status !== null) {
+            $query['status'] = $status->value;
+        }
+        if ($page !== null) {
+            $query['page'] = $page;
+        }
+        if ($senderId !== null) {
+            $query['senderId'] = $senderId;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listFeedbackReports', '/api/v1/feedbackReports', $query, [],
+            static fn (Response $response): FeedbackReportList => FeedbackReportList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read one feedback report.
+     *
+     * `GET /api/v1/feedbackReports/{feedbackReportId}`, permission system.feedbackReport.view.
+     *
+     * @param  string  $feedbackReportId  The feedback report's id.
+     * @return PendingCall<FeedbackReport>
+     */
+    public function readFeedbackReport(string $feedbackReportId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readFeedbackReport', strtr('/api/v1/feedbackReports/{feedbackReportId}', ['{feedbackReportId}' => rawurlencode((string) $feedbackReportId)]), [], [],
+            static fn (Response $response): FeedbackReport => FeedbackReport::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read the screenshot of a feedback report.
+     *
+     * `GET /api/v1/feedbackReports/{feedbackReportId}/screenshot`, permission system.feedbackReport.view.
+     *
+     * @param  string  $feedbackReportId  The feedback report's id.
+     * @return PendingCall<FileAnswer>
+     */
+    public function readFeedbackReportScreenshot(string $feedbackReportId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readFeedbackReportScreenshot', strtr('/api/v1/feedbackReports/{feedbackReportId}/screenshot', ['{feedbackReportId}' => rawurlencode((string) $feedbackReportId)]), [], [],
+            static fn (Response $response): FileAnswer => FileAnswer::of($response), $this);
+    }
+
+    /**
+     * Read the recording of a feedback report.
+     *
+     * `GET /api/v1/feedbackReports/{feedbackReportId}/video`, permission system.feedbackReport.view.
+     *
+     * @param  string  $feedbackReportId  The feedback report's id.
+     * @return PendingCall<FileAnswer>
+     */
+    public function readFeedbackReportVideo(string $feedbackReportId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readFeedbackReportVideo', strtr('/api/v1/feedbackReports/{feedbackReportId}/video', ['{feedbackReportId}' => rawurlencode((string) $feedbackReportId)]), [], [],
+            static fn (Response $response): FileAnswer => FileAnswer::of($response), $this);
+    }
 }

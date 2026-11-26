@@ -54,7 +54,7 @@ final class RateLimitSettingsTest extends TestCase
         $checks = $this->app->make(SettingChecks::class);
         $defaults = ['publicReading' => 30, 'publicWriting' => 20, 'signIn' => 20, 'signInStep' => 20, 'checkout' => 10, 'signedInMember' => 20,
             'admin' => 30, 'integration' => 60, 'accessCheck' => 40, 'incomingNotification' => 10, 'classScheduling' => 10,
-            'checkIn' => 40, 'eventWalkInCode' => 5];
+            'checkIn' => 40, 'eventWalkInCode' => 5, 'feedbackReport' => 5];
 
         foreach (RateLimitClass::cases() as $class) {
             $name = RateLimitSettings::failuresPerMinute($class);

@@ -38,7 +38,8 @@ final class MiddlewareTest extends TestCase
         $this->assertStringContainsString("default-src 'self'", $policy);
         $this->assertStringContainsString("script-src 'self';", $policy);
         $this->assertStringContainsString("style-src 'self';", $policy);
-        $this->assertStringContainsString("img-src 'self' data:;", $policy);
+        $this->assertStringContainsString("img-src 'self' data: blob:;", $policy);
+        $this->assertStringContainsString("media-src 'self' blob:;", $policy);
         $this->assertStringContainsString("frame-ancestors 'none'", $policy);
         $this->assertStringNotContainsString('unsafe', $policy);
         $this->assertStringNotContainsString('http', $policy);

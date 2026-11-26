@@ -332,6 +332,7 @@ TEXT;
         'system' => ['area' => Area::System, 'title' => 'System status', 'description' => 'Health, the published specification and what the organization calls itself, and retrying a failed job (OPS-4, API-9, OPS-9).'],
         'checkoutGuard' => ['area' => Area::System, 'title' => 'Checkout guard', 'description' => 'The guard in front of public payment forms: attempts counted, a challenge, a pause (SEC-12, SEC-15).'],
         'search' => ['area' => Area::System, 'title' => 'Search', 'description' => 'Searching across the system for what the caller may read, the results grouped by type (ADM-13).'],
+        'feedback' => ['area' => Area::System, 'title' => 'Feedback', 'description' => 'Reports sent with the Feedback button, and the admins reading, closing, reopening and deleting them (ADM-19).'],
     ];
 
     /**

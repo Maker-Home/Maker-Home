@@ -97,6 +97,7 @@ final class ApiTags
             ['name' => 'system', 'area' => 'system', 'title' => 'System status'],
             ['name' => 'checkoutGuard', 'area' => 'system', 'title' => 'Checkout guard'],
             ['name' => 'search', 'area' => 'system', 'title' => 'Search'],
+            ['name' => 'feedback', 'area' => 'system', 'title' => 'Feedback'],
         ];
     }
 }

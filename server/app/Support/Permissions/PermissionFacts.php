@@ -141,6 +141,9 @@ final readonly class PermissionFacts
         'reports.report.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
         'reports.reportRun.create' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
         'reports.reportRun.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
+        'system.feedbackReport.close' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
+        'system.feedbackReport.reopen' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
+        'system.feedbackReport.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
         'system.auditEntry.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
         'system.incomingWebhook.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
         'system.logEntry.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
@@ -502,6 +505,9 @@ final readonly class PermissionFacts
         'system.incomingWebhook.replay' => 'Replay an incoming webhook',
         'system.integrationKey.delete' => 'Revoke API keys',
         'system.integrationKey.replace' => 'Replace an API key',
+        'system.feedbackReport.close' => 'Close a feedback report',
+        'system.feedbackReport.mine.create' => 'Send feedback',
+        'system.feedbackReport.reopen' => 'Reopen a feedback report',
         'system.jobQueueItem.retry' => 'Retry a failed job',
         'system.plugin.disable' => 'Turn a plugin off',
         'system.plugin.enable' => 'Turn a plugin on',
@@ -740,6 +746,7 @@ final readonly class PermissionFacts
         ['tag' => 'imports', 'label' => 'Settle gone record', 'permissions' => ['system.importRun.settleGoneRecord'], 'sentence' => 'Marks as dealt with a record the old member system no longer gives. Its link ends.'],
         ['tag' => 'checkoutGuard', 'label' => 'Pause checkout', 'permissions' => ['system.checkoutState.pause', 'system.checkoutState.resume'], 'sentence' => ''],
         ['tag' => 'search', 'label' => 'Rebuild', 'permissions' => ['system.searchState.rebuild'], 'sentence' => ''],
+        ['tag' => 'feedback', 'label' => 'Close', 'permissions' => ['system.feedbackReport.close', 'system.feedbackReport.reopen'], 'sentence' => 'Close a report as done or declined, and reopen one.'],
     ];
 
     /**

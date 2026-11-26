@@ -90,6 +90,7 @@ final class PermissionRows
             ['name' => 'system', 'title' => 'System status', 'area' => 'system', 'group' => 'system', 'cells' => [], 'ticks' => [['name' => 'retryJobs', 'label' => 'Retry jobs', 'permissions' => ['system.jobQueueItem.retry']]]],
             ['name' => 'checkoutGuard', 'title' => 'Checkout guard', 'area' => 'system', 'group' => 'checkoutGuard', 'cells' => [], 'ticks' => [['name' => 'pauseCheckout', 'label' => 'Pause checkout', 'permissions' => ['system.checkoutState.pause', 'system.checkoutState.resume']]]],
             ['name' => 'search', 'title' => 'Search', 'area' => 'system', 'group' => 'search', 'cells' => [], 'ticks' => [['name' => 'rebuild', 'label' => 'Rebuild', 'permissions' => ['system.searchState.rebuild']]]],
+            ['name' => 'feedback', 'title' => 'Feedback', 'area' => 'system', 'group' => 'feedback', 'cells' => [], 'ticks' => [['name' => 'close', 'label' => 'Close', 'permissions' => ['system.feedbackReport.close', 'system.feedbackReport.reopen'], 'sentence' => 'Close a report as done or declined, and reopen one.']]],
         ];
     }
 }

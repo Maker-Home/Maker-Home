@@ -221,6 +221,7 @@
             </div>
         </div>
     @endif
+    <x-feedback-widget :kiosk="$kiosk" />
     <div class="mh-notices" data-mh-notices aria-live="polite" data-testid="notices"></div>
     <dialog class="mh-modal" data-mh-modal data-testid="modalDialog"><div class="mh-modal__frame" data-mh-modal-content></div></dialog>
     @if ($devBar)

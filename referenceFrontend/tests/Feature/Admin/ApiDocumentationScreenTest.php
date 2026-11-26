@@ -36,7 +36,7 @@ final class ApiDocumentationScreenTest extends AdminScreenTestCase
         $this->assertDoesNotMatchRegularExpression('/(src|href)="(https?:)?\/\/(?!source\.mh\.test\/|localhost[\/"])/i', $html, 'Nothing from another host.');
         preg_match_all('/<(?:script|link)\b[^>]*\b(?:src|href)="([^"]*)"/i', $html, $loaded);
         foreach ($loaded[1] as $address) {
-            $this->assertMatchesRegularExpression('#^/assets/#', $address, 'Every script and stylesheet is the frontend\'s own.');
+            $this->assertMatchesRegularExpression('#^/(assets|feedbackWidget)/#', $address, 'Every script and stylesheet is the frontend\'s own.');
         }
         $page->assertSeeInOrder(['<noscript>', 'This page needs JavaScript.', 'href="/admin/apiDocumentation/openapi.json"', 'Download the OpenAPI file', '</noscript>'], false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/specification'), 'The viewer reads the contract in the browser, not as the page opens.');

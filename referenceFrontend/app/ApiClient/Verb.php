@@ -88,6 +88,7 @@ enum Verb: string
     case Rebuild = 'rebuild';
     case Revoke = 'revoke';
     case Check = 'check';
+    case Reopen = 'reopen';
 
     /**
      * Its row's label in x-catalogues.verbs, as the catalogue gives it.
@@ -172,6 +173,7 @@ enum Verb: string
             self::Rebuild => 'Rebuild',
             self::Revoke => 'Revoke',
             self::Check => 'Check',
+            self::Reopen => 'Reopen',
         };
     }
 }

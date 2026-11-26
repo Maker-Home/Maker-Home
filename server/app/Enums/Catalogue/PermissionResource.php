@@ -290,6 +290,8 @@ enum PermissionResource: string
 
     case SystemClient = 'system.client';
 
+    case SystemFeedbackReport = 'system.feedbackReport';
+
     case SystemImportLink = 'system.importLink';
 
     case SystemImportRun = 'system.importRun';
@@ -475,6 +477,7 @@ enum PermissionResource: string
             self::SystemCheckoutAlert => 'checkoutGuard',
             self::SystemCheckoutState => 'checkoutGuard',
             self::SystemClient => 'clients',
+            self::SystemFeedbackReport => 'feedback',
             self::SystemImportLink => 'imports',
             self::SystemImportRun => 'imports',
             self::SystemIncomingWebhook => 'hooks',

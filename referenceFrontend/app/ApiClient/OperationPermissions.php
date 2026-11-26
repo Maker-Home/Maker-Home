@@ -642,6 +642,14 @@ final class OperationPermissions
         'readSearchNeighbors' => ['permission' => PermissionKey::SystemSearchView, 'public' => false, 'for' => [Relationship::Own], 'forEach' => [], 'alsoAsks' => []],
         'readSearchState' => ['permission' => PermissionKey::SystemSearchStateView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'startSearchRebuild' => ['permission' => PermissionKey::SystemSearchStateRebuild, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'listFeedbackReports' => ['permission' => PermissionKey::SystemFeedbackReportView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'sendFeedbackReport' => ['permission' => null, 'public' => false, 'for' => [BuiltInHolder::SignedIn], 'forEach' => [], 'alsoAsks' => []],
+        'readFeedbackReport' => ['permission' => PermissionKey::SystemFeedbackReportView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'deleteFeedbackReport' => ['permission' => PermissionKey::SystemFeedbackReportDelete, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'closeFeedbackReport' => ['permission' => PermissionKey::SystemFeedbackReportClose, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'reopenFeedbackReport' => ['permission' => PermissionKey::SystemFeedbackReportReopen, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'readFeedbackReportScreenshot' => ['permission' => PermissionKey::SystemFeedbackReportView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'readFeedbackReportVideo' => ['permission' => PermissionKey::SystemFeedbackReportView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
     ];
 
     /**

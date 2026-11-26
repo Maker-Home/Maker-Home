@@ -43,6 +43,7 @@
             'noShowAppeal' => 'Appeal',
             'instructorApplication' => 'An instructor application',
             'eventListing' => 'A listing to post',
+            'feedbackReport' => 'A feedback report',
         ],
         'per' => [
             'address' => 'IP address',

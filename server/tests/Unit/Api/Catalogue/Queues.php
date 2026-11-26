@@ -35,5 +35,6 @@ final class Queues
         'instructorApplications' => ['startingRole' => 'Events', 'tells' => ['name']],
         'instructorPay' => ['startingRole' => 'Treasurer', 'tells' => ['name', 'money']],
         'listingsToPost' => ['startingRole' => 'Events', 'tells' => []],
+        'feedback' => ['startingRole' => 'System admin', 'tells' => ['name']],
     ];
 }

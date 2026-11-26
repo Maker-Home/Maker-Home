@@ -29,7 +29,8 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * the Waiting tab of instructor pay while it waits for approval, and of the Approved tab once approved.
  * An item of the queue out of step with the source, about the person a membership billed here covers,
  * leads to that membership's page (MIG-42), beside the person's own page its heading leads to. A listing
- * of an event waiting to be posted by hand leads to its event's page, at its card "Posted to" (EVT-38).
+ * of an event waiting to be posted by hand leads to its event's page, at its card "Posted to" (EVT-38). A
+ * feedback report leads to its own page (ADM-19).
  * The one map from a type of record to its screen is here.
  */
 final readonly class RecordLinks
@@ -59,6 +60,7 @@ final readonly class RecordLinks
         'instructorEarningApproved' => ['admin.instructorPay.approved', 'listInstructorPaymentsDue', 'The instructor\'s pay'],
         'sourceRoll' => ['admin.memberships.show', 'readMembership', 'The membership'],
         'eventListing' => ['admin.events.show', 'readEventNeighbors', 'The event'],
+        'feedbackReport' => ['admin.feedback.show', 'readFeedbackReport', 'The report'],
     ];
 
     /**
@@ -69,9 +71,9 @@ final readonly class RecordLinks
      * applied, is on the Applications tab (EVT-41), and a block from registering and an appeal of a
      * no-show, each about its person, are decided on their own pages (EVT-21, EVT-22), and a line of what
      * an instructor earned, about its instructor, is reviewed on the treasurer's page of instructor pay
-     * (INS-5).
+     * (INS-5), and a feedback report, about the person who sent it, is read and closed on its own page (ADM-19).
      */
-    public const array OWN_PAGE = ['payment', 'dispute', 'recoveryCase', 'teachingOffer', 'instructorApplication', 'registrationBlock', 'noShowAppeal', 'instructorEarning'];
+    public const array OWN_PAGE = ['payment', 'dispute', 'recoveryCase', 'teachingOffer', 'instructorApplication', 'registrationBlock', 'noShowAppeal', 'instructorEarning', 'feedbackReport'];
 
     /**
      * Whether an item about a person leads on to another screen as well as to the person's page: one of a
@@ -140,6 +142,7 @@ final readonly class RecordLinks
             'noShowAppeal' => ['noShowAppealId' => $id],
             'sourceRoll' => ['membershipId' => (string) $item->sourceRoll?->membershipId],
             'eventListing' => ['eventId' => $item->eventListing === null ? $id : $item->eventListing->eventId],
+            'feedbackReport' => ['feedbackReportId' => $id],
             default => [],
         };
         $address = $this->urls->route($to[0], $parameters);

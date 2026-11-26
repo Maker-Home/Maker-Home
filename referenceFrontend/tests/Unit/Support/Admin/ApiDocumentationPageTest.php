@@ -20,7 +20,7 @@ final class ApiDocumentationPageTest extends TestCase
         $this->assertSame(ApiDocumentationPage::POLICY, ApiDocumentationPage::for(Request::create('/admin/apiDocumentation')));
         $this->assertSame(ApiDocumentationPage::POLICY, ApiDocumentationPage::for(Request::create('/admin/apiDocumentation?anything=1')));
         $this->assertSame(
-            "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; font-src 'self'; "
+            "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; font-src 'self'; "
             ."object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
             ApiDocumentationPage::POLICY,
         );

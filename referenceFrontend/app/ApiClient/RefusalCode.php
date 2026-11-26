@@ -243,4 +243,8 @@ enum RefusalCode: string
     case SourceRecordStale = 'sourceRecordStale';
     case SourceStillRenews = 'sourceStillRenews';
     case ReferralsOff = 'referralsOff';
+    case ReportVersionUnsupported = 'reportVersionUnsupported';
+    case AttachmentTooLarge = 'attachmentTooLarge';
+    case AttachmentRefused = 'attachmentRefused';
+    case ReportClosed = 'reportClosed';
 }

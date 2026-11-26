@@ -1032,6 +1032,20 @@ enum RefusalCode: string
     /** Referrals are not offered now, so no referral code is given (REF-1). */
     case ReferralsOff = 'referralsOff';
 
+    // The feedback part.
+
+    /** The feedback report is of a version of the Feedback widget's protocol the server does not take: the page is out of date (ADM-19). */
+    case ReportVersionUnsupported = 'reportVersionUnsupported';
+
+    /** The screenshot or the recording is larger than a feedback report takes. fields names which (ADM-19). */
+    case AttachmentTooLarge = 'attachmentTooLarge';
+
+    /** The screenshot or the recording is not of a type a feedback report takes, or its picture is too large. fields names which (ADM-19). */
+    case AttachmentRefused = 'attachmentRefused';
+
+    /** The feedback report is closed already (ADM-19). */
+    case ReportClosed = 'reportClosed';
+
     /**
      * The type of refusal this code is, so one code always leaves with one status.
      */
@@ -1318,6 +1332,11 @@ enum RefusalCode: string
             self::SourceStillRenews => RefusalType::Rule,
             // The referrals part.
             self::ReferralsOff => RefusalType::Rule,
+            // The feedback part.
+            self::ReportVersionUnsupported => RefusalType::Malformed,
+            self::AttachmentTooLarge => RefusalType::TooLarge,
+            self::AttachmentRefused => RefusalType::Rule,
+            self::ReportClosed => RefusalType::Conflict,
         };
     }
 }

@@ -110,4 +110,9 @@ enum QueueRecordType: string
 
     /** A listing of an event at a place it is posted to, marked posted at `/events/{eventId}/listings/{publisherId}/markPosted` (EVT-38). */
     case EventListing = 'eventListing';
+
+    // The feedback part.
+
+    /** A feedback report, read at `/feedbackReports/{feedbackReportId}` (ADM-19). */
+    case FeedbackReport = 'feedbackReport';
 }

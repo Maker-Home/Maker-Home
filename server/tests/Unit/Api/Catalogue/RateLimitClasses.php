@@ -25,5 +25,6 @@ final class RateLimitClasses
         'classScheduling' => ['person'],
         'checkIn' => ['person', 'token'],
         'eventWalkInCode' => ['person'],
+        'feedbackReport' => ['person'],
     ];
 }

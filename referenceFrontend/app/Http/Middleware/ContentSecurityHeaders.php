@@ -18,7 +18,9 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Everything comes from the frontend's own origin: no inline script, no `style` attribute and no
  * `<style>` element, no other host. The kit's stylesheet draws some small pictures as `data:` images,
- * so images may be those too. A form posts only to the frontend itself, the sign-in form included: the
+ * so images may be those too. The Feedback widget shows the screenshot and the recording a person is about
+ * to send from the browser's own memory, so a picture and a video may be `blob:` too, as the widget's
+ * documentation asks, and nothing looser (docs/design.md ADM-19). A form posts only to the frontend itself, the sign-in form included: the
  * browser is never sent to the server. No page may be framed. A checkout page, under `/checkout`,
  * adds the outside hosts its payment plugin names, each under its directive, to its own answer alone
  * ({@see CheckoutPageHosts}): no other page can. A public paying page that draws the check public checkout
@@ -42,7 +44,7 @@ final readonly class ContentSecurityHeaders
     public const string HEADER = 'Content-Security-Policy';
 
     /** The policy. */
-    public const string POLICY = "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; "
+    public const string POLICY = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; script-src 'self'; style-src 'self'; "
         ."connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
     /** The policy of a file that loads nothing and runs nothing, which an answer may carry and keeps. */

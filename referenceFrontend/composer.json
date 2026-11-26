@@ -3,8 +3,15 @@
     "description": "The MakerHome reference frontend: the public pages, the member portal and the admin screens",
     "type": "project",
     "license": "AGPL-3.0-or-later",
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/carl689/feedback"
+        }
+    ],
     "require": {
         "php": "^8.5",
+        "carl689/feedback": "dev-main",
         "laravel/framework": "^13.0",
         "league/commonmark": "^2.10"
     },

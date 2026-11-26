@@ -24,4 +24,5 @@ enum RateLimitClass: string
     case ClassScheduling = 'classScheduling';
     case CheckIn = 'checkIn';
     case EventWalkInCode = 'eventWalkInCode';
+    case FeedbackReport = 'feedbackReport';
 }

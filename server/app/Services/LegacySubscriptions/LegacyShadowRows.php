@@ -43,8 +43,8 @@ final readonly class LegacyShadowRows
     {
         return $this->store->statement(
             WorkingTable::LegacyShadowRows,
-            'INSERT INTO legacy_shadow_rows (legacy_subscription_id, legacy_subscription_report_id, type, amount, currency, on_day, written_at) '
-                ."VALUES (?, ?, ?, ?, ?, ?::date, ?::timestamptz) ON CONFLICT (legacy_subscription_id, type, on_day, coalesce(legacy_subscription_report_id, '')) DO NOTHING",
+            'INSERT INTO legacy_shadow_rows (legacy_subscription_id, legacy_subscription_report_uuid, type, amount, currency, on_day, written_at) '
+                ."VALUES (?, ?, ?, ?, ?, ?::date, ?::timestamptz) ON CONFLICT (legacy_subscription_id, type, on_day, coalesce(legacy_subscription_report_uuid, '')) DO NOTHING",
             [$subscription->public_id, $reportId, $type->value, $amount?->amount, $amount?->currency, $onDay, $this->clock->now()->format(self::MOMENT_FORMAT)],
         ) === 1;
     }
@@ -64,7 +64,7 @@ final readonly class LegacyShadowRows
                 'type' => LegacyShadowRowType::from((string) $row->type),
                 'onDay' => (string) $row->on_day,
                 'amount' => $amount,
-                'reportId' => is_string($row->legacy_subscription_report_id ?? null) ? $row->legacy_subscription_report_id : null,
+                'reportId' => is_string($row->legacy_subscription_report_uuid ?? null) ? $row->legacy_subscription_report_uuid : null,
             ];
         }
 

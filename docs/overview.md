@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 307 of 353. Partly built: 12. Not started: 34.
+In the whole section, built: 308 of 353. Partly built: 12. Not started: 33.
 
 ### Members and plans
 Built: 30 of 33.
@@ -367,7 +367,7 @@ Built: 8 of 9.
 | Commands typed in Slack: my standing, what can I use, coming classes | Later | Useful | SLK-8 | |
 
 ### Admin screens, queues and reports
-Built: 24 of 25.
+Built: 25 of 25.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -394,7 +394,7 @@ Built: 24 of 25.
 | The report catalogue, board summary first | Launch | Asked | REP-4 | ✓ |
 | Reports sent on a schedule, by email or to a Slack channel | Launch | Asked | REP-5, SLK-10 | ✓ |
 | Reports through the API | Launch | Asked | REP-6 | ✓ |
-| A very small blue Feedback button at the bottom right of every page for a signed-in person: a bug, a feature request or a message, with an optional screenshot or screen recording and the page's errors. Admins read, play and close the reports on a Feedback page, and new ones wait in a queue | Launch | Asked | ADM-19, QUE-3 | |
+| A very small blue Feedback button at the bottom right of every page for a signed-in person: a bug, a feature request or a message, with an optional screenshot or screen recording and the page's errors. Admins read, play and close the reports on a Feedback page, and new ones wait in a queue | Launch | Asked | ADM-19, QUE-3 | ✓ |
 | The entrance station: a check-in tablet at the entrance where a person scans a badge or a class pass and signs what the building requires | Launch | Asked | ADM-8, HW-12 | ✓ |
 
 ### Sign-in for other services

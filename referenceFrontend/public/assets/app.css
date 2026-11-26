@@ -5712,3 +5712,36 @@ dialog.mh-badge-dialog::backdrop {
         margin-left: 0.75rem;
     }
 }
+
+/*
+ * The Feedback button (docs/design.md ADM-19, <x-feedback-widget>): very small, in the kit's primary blue,
+ * floating at the bottom right of every page for a signed-in person, above the page and below a dialog. The
+ * widget's panel takes the same blue as its accent, in both themes. A report's message keeps its lines, and
+ * an error's stack scrolls within its cell.
+ */
+:root {
+    --feedback-accent: var(--tblr-primary);
+}
+
+.mh-feedback-button {
+    position: fixed;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 1040;
+    padding: 0.125rem 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    border-radius: 999px;
+    box-shadow: var(--mh-shadow-drop);
+}
+
+.mh-feedback-message {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.mh-feedback-stack {
+    max-height: 16rem;
+    overflow: auto;
+    white-space: pre;
+}

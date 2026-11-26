@@ -34,7 +34,7 @@ final class PathResolversPartOfTest extends TestCase
         'clientId' => null, 'closureId' => null, 'courseId' => null, 'creditPayoutOrderId' => null, 'directorySyncId' => null,
         'discountCodeClaimId' => null, 'discountCodeId' => null, 'disputeId' => null, 'documentFileName' => null, 'documentId' => null,
         'eventCategoryId' => null, 'eventChangeRequestId' => null, 'eventCheckInId' => null, 'eventId' => null, 'eventRegistrationId' => null,
-        'eventWaitlistEntryId' => null, 'eventWalkInCodeId' => null, 'freeMonthGrantId' => null, 'guardianPersonId' => null, 'hardwareId' => null,
+        'eventWaitlistEntryId' => null, 'eventWalkInCodeId' => null, 'feedbackReportId' => null, 'freeMonthGrantId' => null, 'guardianPersonId' => null, 'hardwareId' => null,
         'hardwareReleaseId' => null, 'hardwareType' => null, 'heldPaymentId' => null, 'householdId' => null, 'importRunId' => null,
         'incomingWebhookId' => null, 'instructorApplicationId' => null, 'instructorEarningId' => null, 'instructorPaymentId' => null, 'integrationKeyId' => null,
         'invoiceId' => null, 'itemId' => null, 'itemUnitId' => null, 'itemWaitlistEntryId' => null, 'jobQueueItemId' => null,

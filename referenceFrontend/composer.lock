@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "02cdb5b2eddbd39ba8cfbaafc1373779",
+    "content-hash": "6c4f00cbf629df486fe64c02db95fc96",
     "packages": [
         {
             "name": "brick/math",
@@ -139,6 +139,40 @@
                 }
             ],
             "time": "2026-09-06T14:11:38+00:00"
+        },
+        {
+            "name": "carl689/feedback",
+            "version": "dev-main",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/carl689/feedback.git",
+                "reference": "1c3ea94b5a7fe6dd81e7f67932e6b9339aed8600"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/carl689/feedback/zipball/1c3ea94b5a7fe6dd81e7f67932e6b9339aed8600",
+                "reference": "1c3ea94b5a7fe6dd81e7f67932e6b9339aed8600",
+                "shasum": ""
+            },
+            "default-branch": true,
+            "type": "library",
+            "license": [
+                "MIT"
+            ],
+            "description": "A dependency-free widget that sends a person's bug report, feature request or message, with the page's console errors and an optional screenshot and screen recording, to your own backend.",
+            "homepage": "https://github.com/carl689/feedback",
+            "keywords": [
+                "bug report",
+                "feedback",
+                "screen recording",
+                "screenshot",
+                "widget"
+            ],
+            "support": {
+                "source": "https://github.com/carl689/feedback/tree/main",
+                "issues": "https://github.com/carl689/feedback/issues"
+            },
+            "time": "2026-11-24T14:14:49+00:00"
         },
         {
             "name": "dflydev/dot-access-data",
@@ -8061,7 +8095,9 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {},
+    "stability-flags": {
+        "carl689/feedback": 20
+    },
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {

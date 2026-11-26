@@ -15989,6 +15989,209 @@ final readonly class ApiClient
     }
 
     /**
+     * List the feedback reports, newest first.
+     *
+     * `GET /api/v1/feedbackReports`, permission system.feedbackReport.view.
+     *
+     * @param  FeedbackType|null  $type  Only the reports of this type.
+     * @param  FeedbackStatus|null  $status  Only the reports that stand so.
+     * @param  string|null  $page  Only the reports sent from a page whose address holds this text, in any case.
+     * @param  string|null  $senderId  Only the reports this person sent. An id that names nobody lists nothing.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listFeedbackReports(?FeedbackType $type = null, ?FeedbackStatus $status = null, ?string $page = null, ?string $senderId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): FeedbackReportList|Refusal
+    {
+        $query = [];
+        if ($type !== null) {
+            $query['type'] = $type->value;
+        }
+        if ($status !== null) {
+            $query['status'] = $status->value;
+        }
+        if ($page !== null) {
+            $query['page'] = $page;
+        }
+        if ($senderId !== null) {
+            $query['senderId'] = $senderId;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', '/api/v1/feedbackReports', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FeedbackReportList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Send a feedback report.
+     *
+     * `POST /api/v1/feedbackReports`, built in for signedIn.
+     *
+     * @param  SendFeedbackReportRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function sendFeedbackReport(SendFeedbackReportRequest $body, ?string $idempotencyKey = null): FeedbackReport|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', '/api/v1/feedbackReports', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FeedbackReport::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read one feedback report.
+     *
+     * `GET /api/v1/feedbackReports/{feedbackReportId}`, permission system.feedbackReport.view.
+     *
+     * @param  string  $feedbackReportId  The feedback report's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readFeedbackReport(string $feedbackReportId): FeedbackReport|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/feedbackReports/{feedbackReportId}', ['{feedbackReportId}' => rawurlencode((string) $feedbackReportId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FeedbackReport::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Delete a feedback report with its screenshot and recording.
+     *
+     * `DELETE /api/v1/feedbackReports/{feedbackReportId}`, permission system.feedbackReport.delete.
+     *
+     * @param  string  $feedbackReportId  The feedback report's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function deleteFeedbackReport(string $feedbackReportId, string $ifMatch): true|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/feedbackReports/{feedbackReportId}', ['{feedbackReportId}' => rawurlencode((string) $feedbackReportId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * Close a feedback report as done or declined.
+     *
+     * `POST /api/v1/feedbackReports/{feedbackReportId}/close`, permission system.feedbackReport.close.
+     *
+     * @param  string  $feedbackReportId  The feedback report's id.
+     * @param  CloseFeedbackReportRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function closeFeedbackReport(string $feedbackReportId, CloseFeedbackReportRequest $body, string $ifMatch, ?string $idempotencyKey = null): FeedbackReport|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/feedbackReports/{feedbackReportId}/close', ['{feedbackReportId}' => rawurlencode((string) $feedbackReportId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FeedbackReport::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Reopen a closed feedback report.
+     *
+     * `POST /api/v1/feedbackReports/{feedbackReportId}/reopen`, permission system.feedbackReport.reopen.
+     *
+     * @param  string  $feedbackReportId  The feedback report's id.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function reopenFeedbackReport(string $feedbackReportId, string $ifMatch, ?string $idempotencyKey = null): FeedbackReport|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/feedbackReports/{feedbackReportId}/reopen', ['{feedbackReportId}' => rawurlencode((string) $feedbackReportId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FeedbackReport::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read the screenshot of a feedback report.
+     *
+     * `GET /api/v1/feedbackReports/{feedbackReportId}/screenshot`, permission system.feedbackReport.view.
+     *
+     * @param  string  $feedbackReportId  The feedback report's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readFeedbackReportScreenshot(string $feedbackReportId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/feedbackReports/{feedbackReportId}/screenshot', ['{feedbackReportId}' => rawurlencode((string) $feedbackReportId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
+     * Read the recording of a feedback report.
+     *
+     * `GET /api/v1/feedbackReports/{feedbackReportId}/video`, permission system.feedbackReport.view.
+     *
+     * @param  string  $feedbackReportId  The feedback report's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readFeedbackReportVideo(string $feedbackReportId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/feedbackReports/{feedbackReportId}/video', ['{feedbackReportId}' => rawurlencode((string) $feedbackReportId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
      * The refusal an answer that is not a success carries.
      *
      * @param  Response  $response  The answer.

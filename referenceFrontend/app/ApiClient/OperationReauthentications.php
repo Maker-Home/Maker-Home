@@ -637,6 +637,14 @@ final class OperationReauthentications
         'readSearchNeighbors' => Reauthentication::None,
         'readSearchState' => Reauthentication::None,
         'startSearchRebuild' => Reauthentication::None,
+        'listFeedbackReports' => Reauthentication::None,
+        'sendFeedbackReport' => Reauthentication::None,
+        'readFeedbackReport' => Reauthentication::None,
+        'deleteFeedbackReport' => Reauthentication::None,
+        'closeFeedbackReport' => Reauthentication::None,
+        'reopenFeedbackReport' => Reauthentication::None,
+        'readFeedbackReportScreenshot' => Reauthentication::None,
+        'readFeedbackReportVideo' => Reauthentication::None,
     ];
 
     /**

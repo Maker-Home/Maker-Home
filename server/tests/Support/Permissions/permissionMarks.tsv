@@ -430,6 +430,11 @@ system.client.create
 system.client.delete		
 system.client.edit		
 system.client.view		
+system.feedbackReport.close	yes	
+system.feedbackReport.delete		
+system.feedbackReport.mine.create		
+system.feedbackReport.reopen	yes	
+system.feedbackReport.view	yes	
 system.globalAdmin		
 system.importLink.create		
 system.importLink.delete		

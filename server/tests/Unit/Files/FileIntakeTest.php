@@ -38,6 +38,8 @@ final class FileIntakeTest extends TestCase
             'webp' => [StoredFileType::Webp, 'RIFF'."\x24\0\0\0".'WEBPVP8 '],
             'pdf' => [StoredFileType::Pdf, '%PDF-1.7'."\n%\xE2\xE3"],
             'elf' => [StoredFileType::Elf, "\x7FELF\x02\x01\x01\0\0\0\0\0"],
+            'webm' => [StoredFileType::Webm, "\x1A\x45\xDF\xA3\x9F\x42\x86\x81\x01\x42\xF7\x81"],
+            'mp4' => [StoredFileType::Mp4, "\0\0\0\x20ftypisom\0\0"],
         ];
     }
 

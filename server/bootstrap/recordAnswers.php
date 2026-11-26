@@ -71,6 +71,8 @@ return [
     'App\\Http\\Resources\\EventListings\\EventPublisher' => null,
     'App\\Http\\Resources\\EventListings\\EventPublisherList' => null,
     'App\\Http\\Resources\\Events\\ClassSchedulingOptions' => null,
+    'App\\Http\\Resources\\Feedback\\FeedbackReport' => null,
+    'App\\Http\\Resources\\Feedback\\FeedbackReportList' => null,
     'App\\Http\\Resources\\FrontendAuthenticators\\OwnSecondFactors' => 'personId',
     'App\\Http\\Resources\\FrontendSecurity\\SignInSecurity' => 'personId',
     'App\\Http\\Resources\\Hardware\\CheckInTablet' => null,

@@ -21,7 +21,7 @@ final class ApiDocumentationPage
     public const string PATH = 'admin/apiDocumentation';
 
     /** The strict policy, but for the styles the viewer writes. */
-    public const string POLICY = "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    public const string POLICY = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; "
         ."connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
     /**

@@ -280,5 +280,10 @@ final class RefusalCodes
         'sourceStillRenews' => 422,
         // The referrals part.
         'referralsOff' => 422,
+        // The feedback part.
+        'reportVersionUnsupported' => 400,
+        'attachmentTooLarge' => 413,
+        'attachmentRefused' => 422,
+        'reportClosed' => 409,
     ];
 }

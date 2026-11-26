@@ -46,6 +46,12 @@ enum StoredFileType: string
      */
     case Elf = 'elf';
 
+    /** A WebM video, as a browser records a screen (docs/design.md ADM-19). */
+    case Webm = 'webm';
+
+    /** An MP4 video, as a browser records a screen (docs/design.md ADM-19). */
+    case Mp4 = 'mp4';
+
     /** How many bytes from its start decide a binary type. */
     public const int HEAD_BYTES = 12;
 
@@ -63,6 +69,8 @@ enum StoredFileType: string
             self::Text => 'text/plain; charset=utf-8',
             self::Csv => 'text/csv; charset=utf-8',
             self::Elf => 'application/octet-stream',
+            self::Webm => 'video/webm',
+            self::Mp4 => 'video/mp4',
         };
     }
 
@@ -100,6 +108,8 @@ enum StoredFileType: string
             self::Webp => strlen($head) >= 12 && str_starts_with($head, 'RIFF') && substr($head, 8, 4) === 'WEBP',
             self::Pdf => str_starts_with($head, '%PDF-'),
             self::Elf => str_starts_with($head, "\x7FELF"),
+            self::Webm => str_starts_with($head, "\x1A\x45\xDF\xA3"),
+            self::Mp4 => strlen($head) >= 8 && substr($head, 4, 4) === 'ftyp',
             self::Text, self::Csv => false,
         };
     }

@@ -95,6 +95,13 @@ enum RateLimitClass: string
     case EventWalkInCode = 'eventWalkInCode';
 
     /**
+     * A signed-in person sending a feedback report (ADM-19): counted for the person, a number of reports
+     * stored an hour. A report sent again under the id it was stored with, and a call that stores nothing,
+     * are not counted.
+     */
+    case FeedbackReport = 'feedbackReport';
+
+    /**
      * What the limits of the class are counted by.
      *
      * @return list<CountedBy>
@@ -115,6 +122,7 @@ enum RateLimitClass: string
             self::ClassScheduling => [CountedBy::Person],
             self::CheckIn => [CountedBy::Person, CountedBy::Token],
             self::EventWalkInCode => [CountedBy::Person],
+            self::FeedbackReport => [CountedBy::Person],
         };
     }
 
@@ -126,7 +134,7 @@ enum RateLimitClass: string
      */
     public function countsWhatIsMade(): bool
     {
-        return $this === self::ClassScheduling || $this === self::EventWalkInCode;
+        return $this === self::ClassScheduling || $this === self::EventWalkInCode || $this === self::FeedbackReport;
     }
 
     /**
@@ -148,7 +156,7 @@ enum RateLimitClass: string
     {
         return match ($this) {
             self::ClassScheduling => 86_400,
-            self::EventWalkInCode => 3_600,
+            self::EventWalkInCode, self::FeedbackReport => 3_600,
             default => 60,
         };
     }

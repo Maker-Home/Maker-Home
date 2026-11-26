@@ -439,6 +439,11 @@ enum PermissionKey: string
     case SystemClientDelete = 'system.client.delete';
     case SystemClientEdit = 'system.client.edit';
     case SystemClientView = 'system.client.view';
+    case SystemFeedbackReportClose = 'system.feedbackReport.close';
+    case SystemFeedbackReportDelete = 'system.feedbackReport.delete';
+    case SystemFeedbackReportMineCreate = 'system.feedbackReport.mine.create';
+    case SystemFeedbackReportReopen = 'system.feedbackReport.reopen';
+    case SystemFeedbackReportView = 'system.feedbackReport.view';
     case SystemGlobalAdmin = 'system.globalAdmin';
     case SystemImportLinkCreate = 'system.importLink.create';
     case SystemImportLinkDelete = 'system.importLink.delete';

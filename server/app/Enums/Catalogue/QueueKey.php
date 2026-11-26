@@ -102,6 +102,11 @@ enum QueueKey: string
     /** A listing of an event at a place that takes it only by hand, with a post, a change or a cancel due (EVT-38). */
     case ListingsToPost = 'listingsToPost';
 
+    // The feedback part.
+
+    /** A report sent with the Feedback button, while it is new (ADM-19). */
+    case Feedback = 'feedback';
+
     /**
      * The visibility classes of a person's fields that an item of the queue tells of the person it is
      * about (SEC-10, R106): a caller who may not see all of them for that person is not given the item.
@@ -143,6 +148,8 @@ enum QueueKey: string
             self::InstructorPay => [VisibilityClass::Name, VisibilityClass::Money],
             // The event listings part.
             self::ListingsToPost => [],
+            // The feedback part.
+            self::Feedback => [VisibilityClass::Name],
         };
     }
 
@@ -185,6 +192,8 @@ enum QueueKey: string
             self::InstructorPay => 'Treasurer',
             // The event listings part.
             self::ListingsToPost => 'Events',
+            // The feedback part.
+            self::Feedback => 'System admin',
         };
     }
 }

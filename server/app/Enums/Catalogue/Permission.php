@@ -1301,6 +1301,21 @@ enum Permission: string
     /** View client apps. */
     case SystemClientView = 'system.client.view';
 
+    /** Close a feedback report. */
+    case SystemFeedbackReportClose = 'system.feedbackReport.close';
+
+    /** Delete feedback reports. */
+    case SystemFeedbackReportDelete = 'system.feedbackReport.delete';
+
+    /** Send feedback. */
+    case SystemFeedbackReportMineCreate = 'system.feedbackReport.mine.create';
+
+    /** Reopen a feedback report. */
+    case SystemFeedbackReportReopen = 'system.feedbackReport.reopen';
+
+    /** View feedback reports. */
+    case SystemFeedbackReportView = 'system.feedbackReport.view';
+
     /** All permissions. */
     case SystemGlobalAdmin = 'system.globalAdmin';
 
@@ -1746,6 +1761,7 @@ enum Permission: string
             self::ReportsSavedViewMineDelete => ['own'],
             self::ReportsSavedViewMineEdit => ['own'],
             self::ReportsSavedViewMineView => ['own'],
+            self::SystemFeedbackReportMineCreate => ['signedIn'],
             self::SystemQueueItemMineEdit => ['queueRole'],
             self::SystemQueueItemMineRelease => ['queueRole'],
             self::SystemQueueItemMineTake => ['queueRole'],

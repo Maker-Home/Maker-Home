@@ -52,6 +52,7 @@ final class QueueWords
         'instructorPay' => ['Instructor pay to review', 'Instructor pay to review'],
         'sourceOutOfStep' => ['Out of step with the source', 'Out of step with the source'],
         'listingsToPost' => ['Listing to post', 'Listings to post'],
+        'feedback' => ['Feedback report', 'Feedback reports'],
     ];
 
     /**
