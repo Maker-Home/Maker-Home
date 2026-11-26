@@ -49,10 +49,10 @@ use Psr\Log\LoggerInterface;
  * takes from the server's `yours` whether they may register and whether they are registered; a visitor's
  * address that names Mine is read without it, so a visitor's calendar is the same with it or without.
  *
- * In the Month and Week views of a calendar that is not filtered, it also calls listAreaBusyTimes for the
+ * In every view of a calendar that is not filtered, it also calls listAreaBusyTimes for the
  * same span (EVT-26): the times areas are taken by private events, which the calendar draws as blocks that
  * say "Private event". A private event is no class, not free, of no category, needs no sign-up and is
- * nobody's own, so a chip shows none, and the list of what is coming shows none since nobody can come.
+ * nobody's own, so a chip shows none.
  *
  * The events read are kept for the rest of the page ({@see CalendarPageEvents}), so a card of the same page
  * asks the server nothing it has already answered.
@@ -170,7 +170,7 @@ final class CalendarFeed
         $this->today = $today;
         $this->read->asked($query, $span);
         $this->eventsCall = $this->pool->listEvents(...self::eventsAsked($query, $span, null));
-        $this->busyCall = $query->view !== CalendarView::List && ! $query->isFiltered() ? $this->pool->listAreaBusyTimes($span->fromDay(), $span->untilDay(), null, self::PAGE) : null;
+        $this->busyCall = ! $query->isFiltered() ? $this->pool->listAreaBusyTimes($span->fromDay(), $span->untilDay(), null, self::PAGE) : null;
     }
 
     /**

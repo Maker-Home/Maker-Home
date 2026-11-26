@@ -308,11 +308,19 @@ final class CalendarPagesTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#Morning class.*<div class="mh-event mh-event--busy" data-testid="calendarBusy">\s*<span class="mh-event__body">\s*<span class="mh-event__title">Private event</span>\s*<span class="mh-event__meta">12:00 pm to 3:00 pm · Wood shop</span>\s*</span>\s*</div>.*Evening class#s', $html);
     }
 
-    public function test_the_list_and_a_filtered_month_never_ask_for_the_busy_times(): void
+    public function test_the_list_draws_the_block_for_a_private_event_among_the_days_events(): void
     {
-        $this->get('/')->assertOk();
+        $today = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->setTime(0, 0);
+        $this->api->answer('GET', '/api/v1/areaBusyTimes', 200, A::list([C::busyTime('Wood shop', $today->setTime(12, 0))]));
+
+        $this->get('/')->assertOk()->assertSee('Private event')->assertSee('Wood shop');
+    }
+
+    public function test_a_filtered_calendar_never_asks_for_the_busy_times(): void
+    {
         $this->get('/?view=month&show=free')->assertOk();
         $this->get('/?view=week&show=classes')->assertOk();
+        $this->get('/?show=free')->assertOk();
 
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/areaBusyTimes'));
     }

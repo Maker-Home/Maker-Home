@@ -1169,7 +1169,7 @@ The first slice of events builds step 1. Check-ins come with the rest of phase 3
 ### W-54 Booking an area for a private event
 1. Admins create a private event in the area for the period. A private use of an area is a private event.
 2. The area is held, as by any event. Scheduling anything else there for that time is warned of as a double booking, naming the private event and its time to whoever may read it, and the person scheduling may go on (W-39).
-3. Admins see it on their own list. It is never published. The public calendar shows it as a block that says "Private event", with its area and its times and nothing else, so members can see that the room is taken. No other public list and no page shows it to anyone, a member included, and nothing is announced for it.
+3. Admins see it on their own list. It is never published. The public calendar shows it, in its list, month and week, as a block that says "Private event", with its area and its times and nothing else, so members can see that the room is taken. No other public list and no page shows it to anyone, a member included, and nothing is announced for it.
 
 This is built, on the server, the admin's forms and the public calendar's month and week (`design.md` EVT-26).
 

@@ -14,8 +14,7 @@
     categories, and the link to the month after the list. Nothing here filters, counts or prices. Where it
     is given, it stands for `events`, `categories`, `unavailable`, `more`, `today`, `query` and `page`,
     which the component page passes one by one, and for `busyTimes`, the times areas are taken by private
-    events (EVT-26), which the Month and the Week draw as blocks that say "Private event" and the list of
-    what is coming never draws. Where the server could not be read (`unavailable` is not
+    events (EVT-26), which the List, the Month and the Week draw as blocks that say "Private event". Where the server could not be read (`unavailable` is not
     null), the calendar says it cannot be shown now, with the server's words where it gave some, and never
     that nothing is on. With neither an event nor a block on, it says "Nothing is on the calendar yet."; with a filter on and
     nothing matching, "No results." and "Show everything".
@@ -68,11 +67,16 @@
     $query ??= \App\Support\Calendar\CalendarQuery::fromQuery(request()->query());
     $page ??= request()->url();
     $view = $views ? $query->view : \App\Enums\CalendarView::List;
-    $busyTimes = $view === \App\Enums\CalendarView::List ? [] : $busyTimes;
     $daysOn = [];
     foreach ($events as $event) {
         foreach ($event->days as $day) {
             $daysOn[$day] = $day;
+        }
+    }
+    $linkedDays = [];
+    foreach ($events as $event) {
+        foreach ($event->days as $day) {
+            $linkedDays[$day] ??= $event->day();
         }
     }
     $month = \App\Support\Calendar\CalendarMonth::fromAddress($query->month, $today, array_values($daysOn));
@@ -142,7 +146,7 @@
     @if ($view !== \App\Enums\CalendarView::Month || $part)
         <div class="mh-calendar__month"@if ($part) id="{{ \App\Support\Calendar\CalendarShown::MONTH }}" data-mh-part @if ($view === \App\Enums\CalendarView::Month) hidden @endif @endif>
             @if ($view !== \App\Enums\CalendarView::Month)
-                <x-calendar.month :month="$month" :id="$id.'Month'" :prefix="$id" :step-target="\App\Support\Calendar\CalendarShown::WHOLE" :linked="array_map(static fn (\App\Support\Calendar\CalendarEvent $event): string => $event->day(), $events)"
+                <x-calendar.month :month="$month" :id="$id.'Month'" :prefix="$id" :step-target="\App\Support\Calendar\CalendarShown::WHOLE" :linked="$linkedDays"
                     :previous-href="$query->inMonth($month->previous())->link($page)" :next-href="$query->inMonth($month->next())->link($page)" />
             @endif
         </div>

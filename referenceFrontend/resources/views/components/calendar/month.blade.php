@@ -4,8 +4,9 @@
     page's Month view: a box for each day, with its events' titles as links on a wide screen and a dot on
     a phone, where the list follows it. The arrows lead to the month before and after, as links.
 
-    A day on which a line meets is marked; it is a link where the list draws a day for it (`linked`, each
-    as `Y-m-d`), and in the big month every line is drawn on every day it meets on, so a class of several
+    A day on which a line meets is marked; it is a link where a day of the list holds its line (`linked`: each
+    such day as `Y-m-d`, to the day of the list that holds the line, which for a later meeting of a class is
+    the day of its first), and in the big month every line is drawn on every day it meets on, so a class of several
     meetings stands on each.
 
     In the big month, each time an area is taken by a private event (`busyTimes`, EVT-26) is drawn on its
@@ -65,8 +66,8 @@
                                         <span class="mh-month__event mh-month__event--busy" title="{{ $busy->whenAndWhere() }}" data-testid="calendarMonthBusy">Private event<span class="visually-hidden"> {{ $busy->whenAndWhere() }}</span></span>
                                     @endforeach
                                 </div>
-                            @elseif ($day->on && $day->inMonth && in_array($day->date->format('Y-m-d'), $linked, true))
-                                <a @class($dayClasses) href="#{{ $day->anchor($prefix) }}" @if ($day->today) aria-current="date" @endif>{{ $day->date->format('j') }}</a>
+                            @elseif ($day->on && $day->inMonth && isset($linked[$day->date->format('Y-m-d')]))
+                                <a @class($dayClasses) href="#{{ \App\Support\Calendar\CalendarDay::anchorOf($prefix, $linked[$day->date->format('Y-m-d')]) }}" @if ($day->today) aria-current="date" @endif>{{ $day->date->format('j') }}</a>
                             @else
                                 <span @class($dayClasses) @if ($day->today) aria-current="date" @endif>{{ $day->date->format('j') }}</span>
                             @endif
