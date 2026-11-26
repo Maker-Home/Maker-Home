@@ -27,9 +27,13 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * condition of the query: the type, the day the case's first line was due, whether a personal contact was
  * logged, and whether a hold is in force today, each read from the records when asked. Where a case stands
  * is decided by one function ({@see RecoveryReader::standingsOf()}), so a list kept to standings asks it of
- * every case the other filters keep, {@see BATCH} at a time, each batch in a fixed number of statements,
- * before the page; the row keys of the cases that stand so are then a condition of the query, which is
- * paged as any other.
+ * every candidate the other filters keep, {@see BATCH} at a time, each batch in a fixed number of
+ * statements, before the page; the row keys of the cases that stand so are then a condition of the query,
+ * which is paged as any other. The candidates are narrowed in SQL by the one stored fact the function reads
+ * first: a case an admin closed is ended whatever else is true of it
+ * ({@see RecoveryReader::standingFrom()}), so where ended is not asked a closed case is no candidate, and
+ * the cases closed over the years cost a list of open cases nothing. The candidates stay a superset, and
+ * the function decides each.
  */
 final readonly class RecoveryCaseListing
 {
@@ -143,8 +147,9 @@ final readonly class RecoveryCaseListing
     }
 
     /**
-     * The row keys of a query's cases that stand one of some ways now, asked of every case of the query
-     * {@see BATCH} at a time, in the order of their keys.
+     * The row keys of a query's cases that stand one of some ways now, asked of every candidate of the
+     * query {@see BATCH} at a time, in the order of their keys: every case of the query, but a closed one
+     * where ended is not asked.
      *
      * @param  Builder<RecoveryCase>  $query  The query, filtered; it is not changed.
      * @param  list<RecoveryCaseStanding>  $standings  The standings kept.
@@ -152,11 +157,18 @@ final readonly class RecoveryCaseListing
      */
     private function keysStanding(Builder $query, array $standings): array
     {
+        $candidates = clone $query;
+        if (! in_array(RecoveryCaseStanding::Ended, $standings, true)) {
+            // A closed case is ended whatever else is true of it: it can stand no other way.
+            $candidates->whereNotExists(static function (QueryBuilder $closures): void {
+                $closures->selectRaw('1')->from('recovery_closures')->whereColumn('recovery_closures.recovery_case_id', 'recovery_cases.id');
+            });
+        }
         $keys = [];
         $after = 0;
         do {
             /** @var list<RecoveryCase> $batch */
-            $batch = array_values((clone $query)->reorder()->where('recovery_cases.id', '>', $after)->orderBy('recovery_cases.id')->limit(self::BATCH)->get()->all());
+            $batch = array_values((clone $candidates)->reorder()->where('recovery_cases.id', '>', $after)->orderBy('recovery_cases.id')->limit(self::BATCH)->get()->all());
             foreach ($this->reader->standingsOf($batch) as $key => $standing) {
                 if (in_array($standing, $standings, true)) {
                     $keys[] = $key;

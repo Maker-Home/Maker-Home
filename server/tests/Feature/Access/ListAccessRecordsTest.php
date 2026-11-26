@@ -33,7 +33,8 @@ use Tests\Support\Lists\OrganizationDays;
  * start, newest first, with what it names and never what was scanned; each filter keeps the matching
  * checks alone, and one that names nothing the caller may see keeps none; each check says whether it let in
  * a member the agreements were not asked of (MIG-24), and a filter keeps those or the others; an area's steward is given the
- * checks of their area, of every area inside it and of the tools there, and no other; the operation asks
+ * checks of their area, of every area inside it and of the tools there, and no other, a check at a tool
+ * belonging to the area the tool is in now; the operation asks
  * the permission and a recent reauthentication; each person a page names to another caller is recorded
  * as read.
  */
@@ -223,6 +224,28 @@ final class ListAccessRecordsTest extends AreasTestCase
             $this->assertNotSame([], $expected, "The steward's area has checks under '{$query}'.");
             $this->assertEqualsCanonicalizing($expected, array_keys($this->walked($query, $steward['headers'])), "Under '{$query}' the steward is given their area's checks and its tools', every page full, and no other.");
         }
+    }
+
+    public function test_a_check_at_a_tool_moved_to_another_area_is_given_to_the_new_area_s_steward_and_no_longer_to_the_old_area_s(): void
+    {
+        $admin = $this->recordReader();
+        $building = $this->area($admin['headers']);
+        $old = $this->area($admin['headers'], $building);
+        $new = $this->area($admin['headers'], $building);
+        $tool = $this->tool($admin['headers'], $old);
+        $reader = $this->readerAt($admin['headers'], 'tool', $tool);
+        $this->scan($this->badgeOf($this->member()), $reader['key']);
+        $check = $this->ids($this->list('hardwareId='.$reader['id'], $admin['headers']));
+        $this->assertCount(1, $check);
+        $oldSteward = $this->steward($old);
+        $newSteward = $this->steward($new);
+        $this->assertSame($check, $this->ids($this->list('', $oldSteward['headers'])), 'Before the move, the old area\'s steward is given the check at its tool.');
+        $this->assertSame([], $this->ids($this->list('', $newSteward['headers'])));
+
+        $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$tool, ['areaId' => $new], $admin['headers'])->assertStatus(200);
+
+        $this->assertSame([], $this->ids($this->list('', $oldSteward['headers'])), 'A check belongs to its tool\'s area now: the old area\'s steward is no longer given it.');
+        $this->assertSame($check, $this->ids($this->list('', $newSteward['headers'])), 'The new area\'s steward is given it.');
     }
 
     public function test_it_asks_the_permission_and_a_recent_reauthentication_of_a_person_and_of_a_key_alike(): void

@@ -202,7 +202,8 @@ final readonly class PersonListing
      * standing and its set of students as conditions too. Suspended is a condition of its own. Any other
      * standing, and a set whose rule reads standing, are asked of every candidate the rest of the filter
      * keeps, {@see StandingCandidates::BATCH} at a time in row-key order, and the row keys they keep are
-     * the condition, so the query holds exactly the people the list gives.
+     * the condition, so the query holds exactly the people the list gives. The candidates and where each
+     * stands are of one moment.
      *
      * @param  PersonFilter  $filter  The filter.
      * @return Builder<Person>
@@ -233,7 +234,7 @@ final readonly class PersonListing
                 break;
             }
             $after = $batch[count($batch) - 1]->id;
-            $standings = $standing === null ? [] : $this->standings->peopleNow($batch);
+            $standings = $standing === null ? [] : $this->standings->peopleAt($batch, $now);
             $standingKept = $standing === null ? $batch : array_values(array_filter($batch, static fn (Person $person): bool => ($standings[$person->id] ?? null) === $standing));
             foreach ($among === null ? $standingKept : $among->kept($standingKept) as $person) {
                 $kept[] = $person->id;

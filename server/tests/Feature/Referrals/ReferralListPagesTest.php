@@ -18,7 +18,8 @@ use Tests\Feature\Memberships\MembershipsTestCase;
  * listPersonReferrals and listReferrals kept to statuses before their pages are cut (docs/design.md REF-4,
  * API-5): a settled referral by its stored settlement, and one not settled by where it stands now, asked
  * of every one before the page; each status gives full pages of exactly the referrals that stand so, the
- * newest first; and a page costs the same statements however many referrals not settled there are.
+ * newest first; a page costs the same statements however many referrals not settled there are; and a list
+ * kept to pending and no reward together asks nothing of the referrals not settled, which stand one of the two.
  */
 final class ReferralListPagesTest extends MembershipsTestCase
 {
@@ -74,6 +75,24 @@ final class ReferralListPagesTest extends MembershipsTestCase
         }
 
         $this->assertSame($few, $this->statementsOf($page), 'Six referrals not settled cost a page what two do: where they stand is asked in one batch.');
+    }
+
+    public function test_a_list_kept_to_pending_and_no_reward_asks_nothing_of_the_referrals_not_settled(): void
+    {
+        $member = $this->member();
+        foreach (range(1, 2) as $made) {
+            $this->referral($member, $this->fixture->inGoodStanding());
+            $this->referral($member, $this->fixture->lapsed());
+        }
+        $this->referral($member, $this->fixture->inGoodStanding(), ReferralSettlement::Rewarded);
+        [, $as] = $this->signedIn(person: $member);
+        $path = '/api/v1/people/'.$member->public_id.'/referrals?limit=2';
+        $every = fn (): TestResponse => $this->callOperation('GET', $path, null, $as)->assertStatus(200)->assertJsonCount(2, 'items');
+        $kept = fn (): TestResponse => $this->callOperation('GET', $path.'&status=pending,noReward', null, $as)->assertStatus(200)->assertJsonCount(2, 'items');
+        $every();
+        $kept();
+
+        $this->assertSame($this->statementsOf($every), $this->statementsOf($kept), 'One not settled is pending or earned nothing: where both are asked, where each stands is not asked before the page.');
     }
 
     /**

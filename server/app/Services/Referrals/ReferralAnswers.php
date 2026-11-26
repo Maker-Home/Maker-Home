@@ -30,10 +30,13 @@ use Illuminate\Database\Eloquent\Model;
  * so it costs the same however long it is.
  *
  * A list kept to some statuses is kept to them before it is paged (docs/design.md API-5). A settled
- * referral stands as its stored settlement says, a condition of the query. Where one not settled stands is
- * decided by {@see ReferralStanding::of()} alone, so it is asked of every referral not settled that the
- * other filters keep, {@see BATCH} at a time, each batch in a fixed number of statements, before the page;
- * the row keys of those that stand so are then a condition of the query.
+ * referral stands as its stored settlement says, a condition of the query. One not settled is pending or
+ * earned nothing, never rewarded, so where both of those are asked every referral not settled is kept by
+ * the query alone. Where only one of them is, which it is is decided by {@see ReferralStanding::of()}
+ * alone, so it is asked of every referral not settled that the other filters keep, {@see BATCH} at a time,
+ * each batch in a fixed number of statements, before the page; the row keys of those that stand so are
+ * then a condition of the query. A referral that earned nothing by a refund, an end or a lapse is never
+ * settled, so that set grows with the referrals: no stored column tells it from a pending one.
  */
 final readonly class ReferralAnswers
 {
@@ -101,7 +104,7 @@ final readonly class ReferralAnswers
     /**
      * A query of referrals kept to those standing one of some ways now: the settled by their stored
      * settlement, and those not settled by where {@see ReferralStanding::of()} says each stands, asked of
-     * every one the query keeps before it is paged.
+     * every one the query keeps before it is paged, unless both ways one not settled can stand are asked.
      *
      * @param  Builder<Model>  $query  The referrals, filtered and ordered; it is changed and given back.
      * @param  non-empty-list<ReferralStatus>  $statuses  The ways kept, not every one.
@@ -110,7 +113,14 @@ final readonly class ReferralAnswers
     private function keptTo(Builder $query, array $statuses): Builder
     {
         $judged = [];
-        if (in_array(ReferralStatus::Pending, $statuses, true) || in_array(ReferralStatus::NoReward, $statuses, true)) {
+        $pending = in_array(ReferralStatus::Pending, $statuses, true);
+        $rewarded = in_array(ReferralStatus::Rewarded, $statuses, true);
+        $noReward = in_array(ReferralStatus::NoReward, $statuses, true);
+        if ($pending && $noReward) {
+            // Not every way is asked, so rewarded is not; one not settled is pending or earned nothing, so it is kept without asking which.
+            return $query->where(static fn (Builder $kept): Builder => $kept->whereNull('settlement')->orWhere('settlement', '<>', ReferralSettlement::Rewarded->value));
+        }
+        if ($pending || $noReward) {
             $after = 0;
             do {
                 /** @var list<Referral> $batch */
@@ -123,8 +133,6 @@ final readonly class ReferralAnswers
                 $after = $batch === [] ? $after : $batch[count($batch) - 1]->id;
             } while (count($batch) === self::BATCH);
         }
-        $rewarded = in_array(ReferralStatus::Rewarded, $statuses, true);
-        $noReward = in_array(ReferralStatus::NoReward, $statuses, true);
 
         return $query->where(static function (Builder $kept) use ($judged, $rewarded, $noReward): void {
             $kept->whereRaw('id = any(?::bigint[])', ['{'.implode(',', $judged).'}']);

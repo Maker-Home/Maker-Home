@@ -8,16 +8,23 @@ use App\Contracts\Memberships\Memberships;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Memberships\MembershipBiller;
+use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\Standing;
 use App\Http\Requests\People\ListPeopleRequest;
+use App\Models\Memberships\GraceExtension;
 use App\Models\Memberships\Membership;
+use App\Models\Memberships\MembershipPeriod;
+use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
+use App\Services\Memberships\GraceExtensionWriter;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\StandingCandidates;
 use App\Services\Memberships\StandingService;
 use App\Support\ActedBy;
+use App\Support\Memberships\GraceExtensionSettings;
 use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -29,8 +36,10 @@ use Symfony\Component\HttpFoundation\Response;
  * The lists kept to one standing (docs/design.md MEM-6, API-5, SEC-48): `listPeople` and `listMemberships`
  * asked for each standing give exactly the people and the memberships the one function that decides
  * standing keeps, in the list's order, on a roll larger than a page and larger than the thousand rows the
- * lists once read at most, and every page but the last is full. A list by standing costs a fixed number of
- * statements for every {@see StandingCandidates::BATCH} candidates.
+ * lists once read at most, and every page but the last is full. The roll holds a member in grace only by an
+ * admin's extension, past the longest grace of every plan, and members whose spans a correction ended
+ * earlier, in good standing and in grace. A list by standing costs a fixed number of statements for every
+ * {@see StandingCandidates::BATCH} candidates.
  *
  * A roll of over a thousand is made by copying memberships the fixtures made, with their spans, a row at a
  * time in SQL, since a thousand made through the services would take minutes; the copies are deleted when
@@ -69,7 +78,10 @@ final class ListsByStandingTest extends MembershipsTestCase
     {
         $word = 'Roll'.bin2hex(random_bytes(4));
         $plan = $this->fixture->plan();
+        $extended = $this->inGraceOnlyByAnExtension($word, $plan);
         $this->roll($word, $plan);
+        $correctedGood = $this->corrected($word, $plan, 10);
+        $correctedGrace = $this->corrected($word, $plan, -3);
         [, $as] = $this->signedIn(self::LISTS);
         $people = array_values($this->stored(Person::class)->where('display_name', 'like', "%{$word}%")->orderBy('display_name')->orderBy('id')->get()->all());
         $memberships = array_values($this->stored(Membership::class)->where('plan_id', $plan->id)->orderByDesc('id')->get()->all());
@@ -77,6 +89,8 @@ final class ListsByStandingTest extends MembershipsTestCase
         $this->assertGreaterThan(1000, count($memberships));
         $personStandings = $this->peopleStandings($people);
         $membershipStandings = $this->app->make(StandingService::class)->standingsAt($memberships, $this->app->make(MembershipDays::class)->now());
+        $this->assertSame([Standing::Grace, Standing::Good, Standing::Grace], [$membershipStandings[$extended->id], $membershipStandings[$correctedGood->id], $membershipStandings[$correctedGrace->id]], 'In grace by the extension alone; good to the corrected day; in grace from the corrected day.');
+        $this->assertSame([Standing::Grace, Standing::Good, Standing::Grace], [$personStandings[$extended->person_id], $personStandings[$correctedGood->person_id], $personStandings[$correctedGrace->person_id]]);
 
         foreach (Standing::cases() as $standing) {
             $expected = [];
@@ -168,6 +182,55 @@ final class ListsByStandingTest extends MembershipsTestCase
             $this->fixture->inGoodStanding($plan, $suspended);
             $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($suspended, 'Sample suspension.', ActedBy::person($this->people->person(50))));
         }
+    }
+
+    /**
+     * A membership on a plan held in grace by an admin's extension alone: paid through a day inside the
+     * plan's grace when it was extended, and then the clock is moved past the longest grace of every plan
+     * and every history, so its span is not paid late enough for any plan's grace and only the extension
+     * keeps it in grace. The holder is named with a word.
+     *
+     * @param  string  $word  The word the holder's name holds.
+     * @param  Plan  $plan  The plan.
+     */
+    private function inGraceOnlyByAnExtension(string $word, Plan $plan): Membership
+    {
+        $memberships = $this->app->make(Memberships::class);
+        $membership = $memberships->open(new NewMembership($this->people->person(name: "{$word} extended"), $plan));
+        $this->assertInstanceOf(Membership::class, $membership);
+        $this->assertNotInstanceOf(Refusal::class, $memberships->recordPeriod($membership, $this->fixture->day(-33), $this->fixture->day(-3), MembershipWriter::Payment));
+        $longest = (int) DB::scalar('select (greatest(coalesce((select max(grace_period_seconds) from plans), 0), coalesce((select max(grace_period_seconds) from plan_grace_periods), 0)) + 86399) / 86400');
+        $moved = $longest + 2;
+        $this->assertLessThanOrEqual(GraceExtensionSettings::DEFAULT_MOST_DAYS, $moved + 5, 'The extension reaches past the longest grace.');
+        $extension = $this->app->make(GraceExtensionWriter::class)->extend($membership, ActedBy::person($this->people->person(50)), $this->fixture->day($moved + 5), 'A hardship.');
+        $this->assertInstanceOf(GraceExtension::class, $extension);
+        $this->travel($moved)->days();
+
+        return $membership;
+    }
+
+    /**
+     * A membership on a plan billed by the import source, paid from ten days ago to thirty days on, whose
+     * span a correction ends on a day earlier. The holder is named with a word.
+     *
+     * @param  string  $word  The word the holder's name holds.
+     * @param  Plan  $plan  The plan.
+     * @param  int  $through  The corrected last paid day, in days from today.
+     */
+    private function corrected(string $word, Plan $plan, int $through): Membership
+    {
+        $holder = $this->people->person(name: "{$word} corrected {$through}");
+
+        return $this->actors->actingAs(self::importActor(), function () use ($holder, $plan, $through): Membership {
+            $memberships = $this->app->make(Memberships::class);
+            $membership = $memberships->open(new NewMembership($holder, $plan, billedBy: MembershipBiller::ImportSource));
+            $this->assertInstanceOf(Membership::class, $membership);
+            $period = $memberships->recordPeriod($membership, $this->fixture->day(-10), $this->fixture->day(30), MembershipWriter::Import);
+            $this->assertInstanceOf(MembershipPeriod::class, $period);
+            $this->assertInstanceOf(MembershipPeriodCorrection::class, $memberships->correctPeriod($period, $this->fixture->day($through), MembershipWriter::Import));
+
+            return $membership;
+        });
     }
 
     /**

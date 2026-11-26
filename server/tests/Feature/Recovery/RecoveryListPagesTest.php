@@ -6,18 +6,24 @@ namespace Tests\Feature\Recovery;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Notifications\Channel;
+use App\Models\Ledger\Invoice;
+use App\Models\Ledger\Payment;
 use App\Models\Notifications\Message;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
+use App\Models\Recovery\RecoveryClosure;
 use App\Services\Notifications\MessageDelivery;
 use App\Services\Notifications\MessageRecords;
+use App\Services\Recovery\RecoveryClosures;
 use App\Services\Recovery\RecoveryHolds;
 use App\Services\Recovery\RecoveryNotices;
 use App\Support\ActedBy;
 use App\Support\Notifications\Destination;
 use App\Support\Notifications\Recipient;
 use App\Support\Notifications\SharedPlace;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\FakeActorContext;
@@ -26,7 +32,9 @@ use Tests\Support\FakeActorContext;
  * The lists of cases and of a case's messages are kept before their pages are cut (docs/design.md API-5,
  * PAY-35, PAY-22, PAY-26): the board and a person's list kept to standings give full pages, every case
  * that stands so and none that does not; a case's messages leave out one that went to no person by their
- * query; and a page kept to standings costs the same statements however many cases a person has.
+ * query; a page kept to standings costs the same statements however many cases a person has; a case in
+ * every standing stays on the pages of its own standing alone; and a case an admin closed is no candidate
+ * of a list that does not ask for ended cases, so where it stands is not asked.
  */
 final class RecoveryListPagesTest extends RecoveryTestCase
 {
@@ -78,6 +86,69 @@ final class RecoveryListPagesTest extends RecoveryTestCase
         $this->assertSame($few, $this->statementsOf($page), 'Seven cases cost a page what two do: their standings are asked in one batch.');
     }
 
+    public function test_a_case_in_every_standing_is_on_the_pages_of_its_own_standing_alone(): void
+    {
+        [$admin, $as] = $this->signedIn(self::ADMIN);
+        $payer = $this->people->person();
+        ['invoice' => $chargedInvoice, 'charge' => $charge] = $this->chargedInvoice($this->people->person(), 'tryAgainLater');
+        $made = ['retrying' => [$this->openCase($chargedInvoice, $charge)], 'waitingOnMember' => [], 'withAdmins' => [], 'recovered' => [], 'ended' => []];
+        foreach (range(1, 2) as $round) {
+            $made['waitingOnMember'][] = $this->donationCase($payer, 100 + $round);
+            $held = $this->donationCase($payer, 200 + $round);
+            DB::transaction(fn (): mixed => $this->app->make(RecoveryHolds::class)->hold($held, ActedBy::person($admin), 'A hardship.', $this->ledgerRows->day(5)));
+            $made['withAdmins'][] = $held;
+            $paidInvoice = $this->ledgerRows->invoice($payer, [300 + $round], InvoiceLineType::Donation, forId: $this->unknownId()->value);
+            $paid = $this->openCase($paidInvoice, null);
+            $this->paidOutside($paidInvoice, 300 + $round);
+            $made['recovered'][] = $paid;
+            $made['ended'][] = $this->closed($this->donationCase($payer, 400 + $round), $admin);
+        }
+        $paidAfter = $this->ledgerRows->invoice($payer, [500], InvoiceLineType::Donation, forId: $this->unknownId()->value);
+        $made['ended'][] = $this->closed($this->openCase($paidAfter, null), $admin);
+        $this->paidOutside($paidAfter, 500);
+        $mine = array_merge(...array_values(array_map(static fn (array $cases): array => array_map(static fn (RecoveryCase $case): string => $case->public_id, $cases), $made)));
+
+        foreach ($made as $standing => $cases) {
+            $ids = array_map(static fn (RecoveryCase $case): string => $case->public_id, $cases);
+            $board = $this->pages('/api/v1/recoveryCases?standing='.$standing.'&limit=1', $as);
+            $this->assertFullPages($board, 1);
+            $this->assertSame($ids, array_values(array_intersect(array_merge(...$board), $mine)), 'The board kept to '.$standing.' holds each case that stands so, the oldest first, and no other of these.');
+            if ($standing !== 'retrying') {
+                $theirs = $this->pages('/api/v1/people/'.$payer->public_id.'/recoveryCases?standing='.$standing.'&limit=1', $as);
+                $this->assertSame(array_map(static fn (string $id): array => [$id], array_reverse($ids)), $theirs, 'The payer\'s list kept to '.$standing.': one case a page, the newest first.');
+            }
+        }
+        $open = $this->pages('/api/v1/recoveryCases?standing=retrying,waitingOnMember,withAdmins,recovered&limit=2', $as);
+        $this->assertFullPages($open, 2);
+        $this->assertEqualsCanonicalizing(array_map(static fn (RecoveryCase $case): string => $case->public_id, [...$made['retrying'], ...$made['waitingOnMember'], ...$made['withAdmins'], ...$made['recovered']]), array_values(array_intersect(array_merge(...$open), $mine)), 'Every standing but ended keeps no closed case, one paid after it was closed included.');
+    }
+
+    public function test_a_closed_case_adds_nothing_to_a_list_of_open_standings(): void
+    {
+        [$admin, $as] = $this->signedIn(self::ADMIN);
+        $payer = $this->people->person();
+        foreach (range(1, 2) as $made) {
+            $this->donationCase($payer, 100 + $made);
+        }
+        $path = '/api/v1/recoveryCases?standing=waitingOnMember,withAdmins&type=donation&limit=2';
+        $page = fn (): TestResponse => $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
+        $page();
+        $few = $this->statementsOf($page);
+        $closed = [];
+        foreach (range(1, 3) as $made) {
+            $closed[] = $this->closed($this->donationCase($payer, 200 + $made), $admin)->id;
+        }
+        $asked = [];
+        DB::listen(static function (QueryExecuted $statement) use (&$asked): void {
+            if (str_contains($statement->sql, 'from "recovery_case_lines"') && str_contains($statement->sql, '"recovery_case_id" in')) {
+                array_push($asked, ...$statement->bindings);
+            }
+        });
+
+        $this->assertSame($few, $this->statementsOf($page), 'Three closed cases cost the page nothing.');
+        $this->assertSame([], array_values(array_intersect($closed, array_map(intval(...), $asked))), 'Where a closed case stands is not asked.');
+    }
+
     public function test_a_case_s_messages_leave_out_one_that_went_to_no_person_by_their_query_and_give_full_pages(): void
     {
         [, $as] = $this->signedIn(self::ADMIN);
@@ -104,6 +175,31 @@ final class RecoveryListPagesTest extends RecoveryTestCase
     private function donationCase(Person $payer, int $amount): RecoveryCase
     {
         return $this->openCase($this->ledgerRows->invoice($payer, [$amount], InvoiceLineType::Donation, forId: $this->unknownId()->value), null);
+    }
+
+    /**
+     * A case closed by an admin.
+     *
+     * @param  RecoveryCase  $case  The case, open.
+     * @param  Person  $admin  The admin who closes it.
+     */
+    private function closed(RecoveryCase $case, Person $admin): RecoveryCase
+    {
+        $closure = DB::transaction(fn (): mixed => $this->app->make(RecoveryClosures::class)->close($case, ActedBy::person($admin), 'Settled in person.'));
+        $this->assertInstanceOf(RecoveryClosure::class, $closure);
+
+        return $case;
+    }
+
+    /**
+     * An invoice paid in full by a check recorded by hand.
+     *
+     * @param  Invoice  $invoice  The invoice.
+     * @param  int  $amount  What it owes, in minor units.
+     */
+    private function paidOutside(Invoice $invoice, int $amount): void
+    {
+        $this->assertInstanceOf(Payment::class, $this->ledger()->recordOutsidePayment($invoice, $this->ledgerRows->money($amount), LedgerOutsideMethod::Check, $this->ledgerRows->day(0), null, ActedBy::system()));
     }
 
     /**

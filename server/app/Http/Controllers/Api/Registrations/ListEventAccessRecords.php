@@ -26,11 +26,11 @@ use App\Support\Refusal;
  * Whoever sees every registration of events reads it, with a recent reauthentication, as the access
  * record is read (SEC-8, SEC-59). It shows no more than the class's registrations show the same caller:
  * an entry whose person the caller may not see is left out, as their registration is (R129); an unlock
- * entry names no person and is never left out for one. Those are
- * left out of a page after it is read, so the filter by result is taken only from a caller who sees the
- * name of everyone, and is otherwise refused, as the list of people refuses a filter on a field the
- * caller may not see: a page's size would tell how many checks of people the caller is not given the
- * filter keeps. A refusal is counted as a security event. The Access
+ * entry names no person and is never left out for one. Those are left out before the page is cut (API-5):
+ * whose names the caller may see is asked of the people of the event's checks, and those are a condition
+ * of the list's query, so every page but the last is full. The filter by result is taken only from a
+ * caller who sees the name of everyone, and is otherwise refused, as the list of people refuses a filter
+ * on a field the caller may not see. A refusal is counted as a security event. The Access
  * log on a class's registrations page reads it when the page opens, and again for allowed or refused
  * alone. Each reading is recorded as a sensitive read on each person it names.
  */

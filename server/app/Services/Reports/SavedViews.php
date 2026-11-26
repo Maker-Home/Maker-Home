@@ -32,6 +32,9 @@ use Illuminate\Database\Eloquent\Model;
  */
 final readonly class SavedViews
 {
+    /** How many views are read at once to be asked whether each is given. */
+    private const int BATCH = 500;
+
     /**
      * @param  CursorPager  $pager  Pages a person's views.
      * @param  ReportDefinitions  $definitions  The catalogue, for whom a view may be shared with.
@@ -159,8 +162,9 @@ final readonly class SavedViews
      * One page of the views a person is given, of every report or of one, the oldest first: their own,
      * and unless only their own are asked, the views other people share of the reports given, each with
      * whom it may be shared set on it. Where the caller is given only some of them, every view of the list
-     * is asked whether it is given before the page is cut, and those given are a condition of the list's
-     * query, so a view left out leaves no gap in a page that would tell it is there.
+     * is asked whether it is given before the page is cut, read {@see BATCH} at a time, and those given are
+     * a condition of the list's query, so a view left out leaves no gap in a page that would tell it is
+     * there.
      *
      * @param  Person  $person  Whose.
      * @param  PageRequest  $page  The page.
@@ -184,11 +188,17 @@ final readonly class SavedViews
         }
         if ($given !== null) {
             $kept = [];
-            foreach ((clone $query)->get() as $view) {
-                if ($given($this->withListPermission($view))) {
-                    $kept[] = $view->id;
+            $after = 0;
+            do {
+                /** @var list<SavedView> $batch */
+                $batch = array_values((clone $query)->reorder()->where('id', '>', $after)->orderBy('id')->limit(self::BATCH)->get()->all());
+                foreach ($batch as $view) {
+                    if ($given($this->withListPermission($view))) {
+                        $kept[] = $view->id;
+                    }
                 }
-            }
+                $after = $batch === [] ? $after : $batch[count($batch) - 1]->id;
+            } while (count($batch) === self::BATCH);
             $query->whereRaw('id = any(?::bigint[])', ['{'.implode(',', $kept).'}']);
         }
         /** @var Builder<Model> $ordered The pager takes any model's query. */
