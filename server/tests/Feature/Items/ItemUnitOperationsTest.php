@@ -96,7 +96,7 @@ final class ItemUnitOperationsTest extends ItemsTestCase
         $page = $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units?limit=200', headers: $as)->assertStatus(200);
 
         $this->assertSame('no-store', $page->headers->get('Cache-Control'));
-        $this->assertSame(['items', 'nextCursor'], array_keys((array) $page->json()));
+        $this->assertSame(['items', 'nextCursor', 'previousCursor'], array_keys((array) $page->json()));
         $items = collect((array) $page->json('items'));
         $this->assertSame([$first->public_id, $second->public_id, $third->public_id], $items->pluck('id')->all());
         $this->assertNotContains($other->public_id, $items->pluck('id')->all());

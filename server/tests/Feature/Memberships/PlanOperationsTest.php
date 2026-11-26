@@ -228,7 +228,7 @@ final class PlanOperationsTest extends MembershipsTestCase
         $cursor = null;
         do {
             $page = $this->callOperation('GET', '/api/v1/plans?limit=200'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
-            $this->assertSame(['items', 'nextCursor'], array_keys((array) $page->json()));
+            $this->assertSame(['items', 'nextCursor', 'previousCursor'], array_keys((array) $page->json()));
             $ids = [...$ids, ...array_column((array) $page->json('items'), 'id')];
             $cursor = $page->json('nextCursor');
         } while (is_string($cursor));
@@ -237,6 +237,9 @@ final class PlanOperationsTest extends MembershipsTestCase
         $one = $this->callOperation('GET', '/api/v1/plans?limit=1', headers: $as)->assertStatus(200);
         $this->assertCount(1, (array) $one->json('items'));
         $this->assertIsString($one->json('nextCursor'));
+        $this->assertNull($one->json('previousCursor'));
+        $later = $this->callOperation('GET', '/api/v1/plans?limit=1&cursor='.urlencode((string) $one->json('nextCursor')), headers: $as)->assertStatus(200);
+        $this->assertIsString($later->json('previousCursor'));
         $this->callOperation('GET', '/api/v1/plans?cursor=madeUp', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
         $this->callOperation('GET', '/api/v1/plans?name=x', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
     }

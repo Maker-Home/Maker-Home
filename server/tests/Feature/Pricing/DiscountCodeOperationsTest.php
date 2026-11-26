@@ -217,7 +217,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
 
         $first = $this->callOperation('GET', "{$path}?limit=2", headers: $as)->assertStatus(200);
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
-        $this->assertSame(['items', 'nextCursor'], array_keys((array) $first->json()));
+        $this->assertSame(['items', 'nextCursor', 'previousCursor'], array_keys((array) $first->json()));
         $cursor = $first->json('nextCursor');
         $this->assertIsString($cursor);
         $second = $this->callOperation('GET', "{$path}?limit=2&cursor=".urlencode($cursor), headers: $as)->assertStatus(200)->assertJsonPath('nextCursor', null);
@@ -353,7 +353,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
 
         $page = $this->callOperation('GET', '/api/v1/discountCodes?limit=200', headers: $as)->assertStatus(200);
 
-        $this->assertSame(['items', 'nextCursor'], array_keys((array) $page->json()));
+        $this->assertSame(['items', 'nextCursor', 'previousCursor'], array_keys((array) $page->json()));
         $items = collect((array) $page->json('items'));
         $ids = $items->pluck('id')->all();
         $this->assertLessThan(array_search($older->public_id, $ids, true), array_search($newer->public_id, $ids, true));

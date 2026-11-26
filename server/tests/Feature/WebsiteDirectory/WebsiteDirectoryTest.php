@@ -139,7 +139,7 @@ final class WebsiteDirectoryTest extends PersonProfileTestCase
         }
 
         $first = $this->callOperation('GET', '/api/v1/websiteDirectoryListings?words='.urlencode("woodwork {$word}").'&limit=2', headers: $as)->assertStatus(200);
-        $this->assertSame(['items', 'nextCursor'], array_keys((array) $first->json()));
+        $this->assertSame(['items', 'nextCursor', 'previousCursor'], array_keys((array) $first->json()));
         $this->assertSame([$people['Abe']->public_id, $people['Bea']->public_id], array_column((array) $first->json('items'), 'personId'));
         $second = $this->callOperation('GET', '/api/v1/websiteDirectoryListings?words='.urlencode($word).'&limit=2&cursor='.$first->json('nextCursor'), headers: $as)->assertStatus(200);
         $this->assertSame([$people['Cal']->public_id], array_column((array) $second->json('items'), 'personId'));

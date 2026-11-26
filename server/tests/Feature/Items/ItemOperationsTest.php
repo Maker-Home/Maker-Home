@@ -110,7 +110,7 @@ final class ItemOperationsTest extends ItemsTestCase
         $this->callOperation('GET', '/api/v1/items/'.$plain->public_id, headers: $member)->assertStatus(200)->assertJsonPath('units', null)->assertJsonPath('freeUnits', null);
 
         $page = $this->callOperation('GET', '/api/v1/items?limit=200')->assertStatus(200);
-        $this->assertSame(['items', 'nextCursor'], array_keys((array) $page->json()));
+        $this->assertSame(['items', 'nextCursor', 'previousCursor'], array_keys((array) $page->json()));
         $ids = collect((array) $page->json('items'))->pluck('id')->all();
         $this->assertLessThan(array_search($plain->public_id, $ids, true), array_search($item->public_id, $ids, true));
         $this->callOperation('GET', '/api/v1/items?cursor=madeUp')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);

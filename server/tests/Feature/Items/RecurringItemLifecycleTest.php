@@ -113,7 +113,7 @@ final class RecurringItemLifecycleTest extends RecurringItemsTestCase
         $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $personal)->assertStatus(200)->assertJsonPath('holder.id', $member->public_id);
         $list = $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/recurringItems', headers: $personal)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
         $this->assertSame([$holding->public_id], collect((array) $list->json('items'))->pluck('id')->all());
-        $this->assertSame(['items', 'nextCursor'], array_keys((array) $list->json()));
+        $this->assertSame(['items', 'nextCursor', 'previousCursor'], array_keys((array) $list->json()));
         $this->assertSame($entries, $this->auditEntries(), 'Reading stores nothing.');
         $this->assertSame(0, DB::table('unit_releases')->where('recurring_item_id', $holding->id)->count());
     }

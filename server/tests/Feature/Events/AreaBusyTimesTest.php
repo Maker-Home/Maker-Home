@@ -42,7 +42,7 @@ final class AreaBusyTimesTest extends EventsTestCase
         $bodies = [];
         foreach ([[], $member, $token, $this->key(), $admin] as $caller) {
             $read = $this->callOperation('GET', $query, headers: $caller)->assertStatus(200);
-            $this->assertSame(['items', 'nextCursor'], array_keys((array) $read->json()));
+            $this->assertSame(['items', 'nextCursor', 'previousCursor'], array_keys((array) $read->json()));
             $bodies[] = (string) json_encode($read->json('items'));
         }
 

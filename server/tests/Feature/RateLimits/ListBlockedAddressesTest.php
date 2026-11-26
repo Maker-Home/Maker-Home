@@ -33,7 +33,7 @@ final class ListBlockedAddressesTest extends RateLimitsTestCase
 
         $page->assertStatus(200);
         $this->assertSame('no-store', $page->headers->get('Cache-Control'));
-        $this->assertSame(['items', 'nextCursor'], array_keys((array) $page->json()));
+        $this->assertSame(['items', 'nextCursor', 'previousCursor'], array_keys((array) $page->json()));
         $this->assertSame([$ending, $second, $first], array_column((array) $page->json('items'), 'range'));
         $this->assertSame(['id', 'etag', 'range', 'reason', 'blockedByPersonId', 'createdAt', 'endsAt'], array_keys((array) $page->json('items.0')));
         $this->assertIsString($page->json('nextCursor'));

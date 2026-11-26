@@ -114,7 +114,7 @@ final class ImportOperationsTest extends ImportsTestCase
 
         $page->assertStatus(200);
         $this->assertSame('no-store', $page->headers->get('Cache-Control'));
-        $this->assertSame(['items', 'nextCursor'], array_keys((array) $page->json()));
+        $this->assertSame(['items', 'nextCursor', 'previousCursor'], array_keys((array) $page->json()));
         $page->assertJsonPath('items.0.id', $second->publicId->value);
         $this->assertSame(self::RUN_FIELDS, array_keys((array) $page->json('items.0')));
         $next = $this->callOperation('GET', '/api/v1/importRuns?pluginId='.$source->id->value.'&state=finished&limit=1&cursor='.urlencode((string) $page->json('nextCursor')), headers: $as);

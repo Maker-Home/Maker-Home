@@ -133,6 +133,35 @@ final class PaymentOperationsTest extends LedgerTestCase
         $this->callOperation('GET', '/api/v1/payments', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
+    public function test_in_a_page_of_payments_of_two_payers_with_credit_each_payment_is_left_its_own_payers_credit(): void
+    {
+        [$admin, $as] = $this->signedIn([Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView]);
+        $one = $this->people->person();
+        $other = $this->people->person();
+        // The other payer's credit is the older, so a payout taken from the oldest credit of anyone would take theirs.
+        $second = $this->ledgerRows->pay($this->ledgerRows->invoice($other, [1000]), 1500);
+        $first = $this->ledgerRows->pay($this->ledgerRows->invoice($one, [1000]), 1300);
+        $order = $this->ledger()->orderPayout($one, $this->ledgerRows->money(200), LedgerOutsideMethod::Transfer, null, ActedBy::person($admin));
+        $this->assertInstanceOf(CreditPayoutOrder::class, $order);
+        $this->assertInstanceOf(CreditPayout::class, $this->ledger()->confirmPayout($order, ActedBy::person($admin)));
+
+        $items = array_column((array) $this->callOperation('GET', '/api/v1/payments?limit=20', headers: $as)->assertStatus(200)->json('items'), null, 'id');
+
+        $this->assertArrayHasKey($first->public_id, $items);
+        $this->assertArrayHasKey($second->public_id, $items);
+        $this->assertSame(300, $items[$first->public_id]['leftAsCredit']['amount'] ?? null);
+        $this->assertSame(500, $items[$second->public_id]['leftAsCredit']['amount'] ?? null);
+        foreach ([$first, $second] as $payment) {
+            $alone = $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $as)->assertStatus(200);
+            $this->assertSame([$alone->json('leftAsCredit'), $alone->json('awaitingDecision')], [$items[$payment->public_id]['leftAsCredit'], $items[$payment->public_id]['awaitingDecision']], 'A row of the page is what the payment read alone is.');
+        }
+        $reader = $this->app->make(LedgerReader::class);
+        $left = static fn (array $credits): array => array_map(static fn (array $credit): int => $credit['left'], $credits);
+        $together = $reader->creditsOfEach([$first, $second]);
+        $this->assertSame([[100], [500]], [$left($together[$first->id] ?? []), $left($together[$second->id] ?? [])], 'Each payer\'s payout comes off their own credit alone.');
+        $this->assertSame([$left($reader->creditsOf($first)), $left($reader->creditsOf($second))], [$left($together[$first->id] ?? []), $left($together[$second->id] ?? [])], 'Read together, each is left what it is read alone.');
+    }
+
     public function test_a_payout_of_credit_is_ordered_then_confirmed_once_and_spends_the_credit_then(): void
     {
         [$admin, $as] = $this->signedIn([Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyInvoiceView, Permission::MoneyAccountView, Permission::MembersPersonView]);

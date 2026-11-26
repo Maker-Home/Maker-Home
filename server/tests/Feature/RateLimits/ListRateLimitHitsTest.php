@@ -30,7 +30,7 @@ final class ListRateLimitHitsTest extends RateLimitsTestCase
 
         $response->assertStatus(200);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['items', 'nextCursor'], array_keys((array) $response->json()));
+        $this->assertSame(['items', 'nextCursor', 'previousCursor'], array_keys((array) $response->json()));
         $mine = array_values(array_filter((array) $response->json('items'), static fn (mixed $hit): bool => is_array($hit) && $hit['subject'] === $subject));
         $this->assertCount(1, $mine);
         $this->assertSame('signIn', $mine[0]['rateLimitClass']);
