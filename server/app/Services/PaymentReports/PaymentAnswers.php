@@ -23,8 +23,7 @@ use App\Services\Purchases\Purchases;
  * its read, a row of its lists and the answer of a write to it: what the ledger holds of it, the purchase
  * it paid, the charge through which a plugin here took it and the newest dispute of that charge; and, by
  * the read alone, the payment company's own id for its charge and each order to refund it that is not
- * settled yet. Each is read in a fixed number of statements, so a page of rows costs a fixed number for
- * each row.
+ * settled yet. A page of rows reads each fact once for the page, so it costs what one row does.
  */
 final readonly class PaymentAnswers
 {
@@ -60,7 +59,7 @@ final readonly class PaymentAnswers
      */
     public function read(Payment $payment): LedgerPayment
     {
-        return $this->answer($payment, true);
+        return $this->answers([$payment], true)[0];
     }
 
     /**
@@ -70,47 +69,89 @@ final readonly class PaymentAnswers
      */
     public function row(Payment $payment): LedgerPayment
     {
-        return $this->answer($payment, false);
+        return $this->rows([$payment])[0];
     }
 
     /**
-     * A payment as answered, whole or as a row.
+     * Some payments as the rows of a list give them, in the order given, each fact read once for them all.
      *
-     * @param  Payment  $payment  The payment.
+     * @param  list<Payment>  $payments  The payments.
+     * @return list<LedgerPayment>
+     */
+    public function rows(array $payments): array
+    {
+        return $this->answers($payments, false);
+    }
+
+    /**
+     * Payments as answered, whole or as rows, in the order given: what the ledger holds of each, its
+     * purchase, its charge and the newest dispute of that charge, and the people and keys that recorded
+     * them, each read once for them all; what the read alone gives is read for each.
+     *
+     * @param  list<Payment>  $payments  The payments.
      * @param  bool  $whole  Whether to read what is given by the read alone.
+     * @return list<LedgerPayment>
      */
-    private function answer(Payment $payment, bool $whole): LedgerPayment
+    private function answers(array $payments, bool $whole): array
     {
-        $charge = $this->chargeOf($payment);
-        $dispute = $charge === null ? null : Dispute::query()->where('charge_id', $charge->id)->orderByDesc('id')->first();
+        if ($payments === []) {
+            return [];
+        }
+        $views = $this->reader->paymentViews($payments);
+        $charges = $this->chargesOf($payments);
+        $disputes = [];
+        foreach (Dispute::query()->whereIn('charge_id', array_values(array_map(static fn (Charge $charge): int => $charge->id, $charges)))->orderByDesc('id')->get() as $dispute) {
+            $disputes[$dispute->charge_id] ??= $dispute;
+        }
+        $statuses = $this->disputes->statusesOf(array_values($disputes));
+        $recordedBy = $this->reader->personIds(array_map(static fn (Payment $payment): ?int => $payment->recorded_by_person_id, $payments));
+        $purchases = $this->purchases->paidByEach($payments);
+        // Null before the migration that keeps the key has run, as for every payment a key did not record.
+        $keys = $this->keys->publicIdsOf(array_map(static fn (Payment $payment): ?int => $payment->recorded_by_integration_key_id, $payments));
 
-        return LedgerPayment::of(
-            $this->reader->paymentView($payment),
-            $this->reader->personId($payment->recorded_by_person_id),
-            $this->purchases->paidBy($payment),
-            $whole ? $this->references->of($payment) : null,
-            $charge?->publicId(),
-            $dispute === null ? null : new LedgerPaymentDispute($dispute->publicId(), $this->disputes->statusOf($dispute)),
-            $whole ? $this->openOrders($payment) : null,
-            $whole ? $this->orders->refundable($payment) : null,
-            // Null before the migration that keeps the key has run, as for every payment a key did not record.
-            $this->keys->publicIdOf($payment->recorded_by_integration_key_id),
-        );
-    }
-
-    /**
-     * The charge through which a plugin here took a payment, whatever it stands at; null for a payment
-     * recorded by hand or brought by the import.
-     *
-     * @param  Payment  $payment  The payment.
-     */
-    private function chargeOf(Payment $payment): ?Charge
-    {
-        if ($payment->brought_by_import || $payment->method !== LedgerPaymentMethod::Plugin) {
-            return null;
+        $answers = [];
+        foreach ($payments as $payment) {
+            $charge = $charges[$payment->id] ?? null;
+            $dispute = $charge === null ? null : ($disputes[$charge->id] ?? null);
+            $answers[] = LedgerPayment::of(
+                $views[$payment->id],
+                $payment->recorded_by_person_id === null ? null : ($recordedBy[$payment->recorded_by_person_id] ?? null),
+                $purchases[$payment->id] ?? null,
+                $whole ? $this->references->of($payment) : null,
+                $charge?->publicId(),
+                $dispute === null ? null : new LedgerPaymentDispute($dispute->publicId(), $statuses[$dispute->id]),
+                $whole ? $this->openOrders($payment) : null,
+                $whole ? $this->orders->refundable($payment) : null,
+                $payment->recorded_by_integration_key_id === null ? null : ($keys[$payment->recorded_by_integration_key_id] ?? null),
+            );
         }
 
-        return Charge::query()->where('public_id', $payment->reference)->first();
+        return $answers;
+    }
+
+    /**
+     * The charge through which a plugin here took each of some payments, whatever it stands at; a payment
+     * recorded by hand or brought by the import has none.
+     *
+     * @param  list<Payment>  $payments  The payments.
+     * @return array<int, Charge> By the payment's row key; a payment with no charge is left out.
+     */
+    private function chargesOf(array $payments): array
+    {
+        $taken = array_values(array_filter($payments, static fn (Payment $payment): bool => ! $payment->brought_by_import && $payment->method === LedgerPaymentMethod::Plugin));
+        if ($taken === []) {
+            return [];
+        }
+        $charges = Charge::query()->whereIn('public_id', array_values(array_unique(array_map(static fn (Payment $payment): string => $payment->reference, $taken))))->get()->keyBy('public_id');
+        $of = [];
+        foreach ($taken as $payment) {
+            $charge = $charges->get($payment->reference);
+            if ($charge instanceof Charge) {
+                $of[$payment->id] = $charge;
+            }
+        }
+
+        return $of;
     }
 
     /**

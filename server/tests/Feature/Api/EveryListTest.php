@@ -110,12 +110,6 @@ final class EveryListTest extends ApiTestCase
      * @var array<string, int>
      */
     private const array NOT_LEVEL = [
-        // Each invoice's lines, figures, taxes, adjustments and payments are read for it alone (LedgerReader::view).
-        'listInvoices' => 10,
-        'listPersonInvoices' => 10,
-        // Each payment's allocations, lines, invoices, refunds and credits, and its charge and purchase, are read for it alone (LedgerReader::paymentView).
-        'listPayments' => 13,
-        'listPersonPayments' => 13,
         // Each queue is counted by its own reader; the faults queue's reads two backup runs and the plugins twice. The queues are a fixed catalogue.
         'listQueues' => 2,
     ];

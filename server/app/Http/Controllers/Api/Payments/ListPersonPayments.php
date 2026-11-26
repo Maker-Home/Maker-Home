@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Api\Payments;
 
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Ledger\LedgerPayment;
-use App\Models\Ledger\Payment;
 use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PayerSight;
@@ -54,6 +53,6 @@ final readonly class ListPersonPayments
             return $page;
         }
 
-        return $page->withItems(array_map(fn (Payment $payment): LedgerPayment => $this->answers->row($payment), $page->items));
+        return $page->withItems($this->answers->rows($page->items));
     }
 }

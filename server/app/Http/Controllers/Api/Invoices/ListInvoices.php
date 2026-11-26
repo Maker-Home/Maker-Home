@@ -8,7 +8,6 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Http\Requests\Invoices\ListInvoicesRequest;
 use App\Http\Resources\Ledger\LedgerInvoice;
-use App\Models\Ledger\Invoice;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PayerSight;
 use App\Services\Lists\DayRanges;
@@ -81,6 +80,6 @@ final readonly class ListInvoices
             return $page;
         }
 
-        return $page->withItems(array_map(fn (Invoice $invoice): LedgerInvoice => LedgerInvoice::of($this->reader->view($invoice)), $page->items));
+        return $page->withItems(array_values(array_map(LedgerInvoice::of(...), $this->reader->views($page->items))));
     }
 }

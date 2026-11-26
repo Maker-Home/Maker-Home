@@ -207,10 +207,28 @@ final readonly class Disputes
      */
     public function statusOf(Dispute $dispute): PaymentDisputeState
     {
-        $events = $this->eventsOf($dispute);
-        $newest = $events[count($events) - 1] ?? null;
+        return $this->statusesOf([$dispute])[$dispute->id];
+    }
 
-        return $newest === null ? PaymentDisputeState::Opened : $newest->state;
+    /**
+     * Where each of some disputes stands, as {@see statusOf()} says it for one: its newest report by the
+     * company's own time, read for them all in one statement.
+     *
+     * @param  list<Dispute>  $disputes  The disputes.
+     * @return array<int, PaymentDisputeState> By the dispute's row key, for each asked.
+     */
+    public function statusesOf(array $disputes): array
+    {
+        if ($disputes === []) {
+            return [];
+        }
+        $statuses = array_fill_keys(array_map(static fn (Dispute $dispute): int => $dispute->id, $disputes), PaymentDisputeState::Opened);
+        // The oldest first, so the newest of each is the last written.
+        foreach (DisputeEvent::query()->whereIn('dispute_id', array_keys($statuses))->orderBy('happened_at')->orderBy('id')->get() as $event) {
+            $statuses[$event->dispute_id] = $event->state;
+        }
+
+        return $statuses;
     }
 
     /**

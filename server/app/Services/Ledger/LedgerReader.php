@@ -198,7 +198,27 @@ final readonly class LedgerReader
      */
     public function personId(?int $personKey): ?PublicId
     {
-        return $personKey === null ? null : Person::query()->whereKey($personKey)->first()?->publicId();
+        return $personKey === null ? null : ($this->personIds([$personKey])[$personKey] ?? null);
+    }
+
+    /**
+     * The public ids of some people, by row key, read in one statement.
+     *
+     * @param  list<?int>  $personKeys  The people's row keys; a null among them is passed over.
+     * @return array<int, PublicId> By the person's row key; one not on file is left out.
+     */
+    public function personIds(array $personKeys): array
+    {
+        $keys = array_values(array_unique(array_filter($personKeys, static fn (?int $key): bool => $key !== null)));
+        if ($keys === []) {
+            return [];
+        }
+        $ids = [];
+        foreach (Person::query()->whereKey($keys)->get() as $person) {
+            $ids[$person->id] = $person->publicId();
+        }
+
+        return $ids;
     }
 
     /**
@@ -394,11 +414,8 @@ final readonly class LedgerReader
     }
 
     /**
-     * An invoice with its lines, what each comes to and what each payment paid of it: what it allocated to
-     * the invoice's lines, less what voids of them gave back of it as credit, so the shares add up to what
-     * the invoice answers as paid by payments. Its payer is the person it belongs to now
-     * ({@see PresentPayer::whoseInvoice()}); the person it was raised for, and the legal name it keeps of
-     * them, are read beside.
+     * An invoice with its lines, what each comes to and what each payment paid of it, as
+     * {@see views()} reads it.
      *
      * @param  Invoice  $invoice  The invoice.
      *
@@ -406,53 +423,118 @@ final readonly class LedgerReader
      */
     public function view(Invoice $invoice): InvoiceView
     {
-        $lines = $this->linesOf($invoice);
-        $keys = array_map(static fn (InvoiceLine $line): int => $line->id, $lines);
-        $figured = FiguresQuery::invoiceFigures($this->connections->connection(), $keys)->where('invoices.id', $invoice->id)
-            ->selectRaw(PresentPayer::whoseInvoice('figures.owed').' as whose')->first();
-        $payer = $figured === null ? null : Person::query()->whereKey((int) $figured->whose)->first();
-        if ($figured === null || $payer === null) {
-            throw new \LogicException('An invoice\'s payer is always on file.');
+        return $this->views([$invoice])[$invoice->id];
+    }
+
+    /**
+     * Each of some invoices with its lines, what each comes to and what each payment paid of it: what it
+     * allocated to the invoice's lines, less what voids of them gave back of it as credit, so the shares add
+     * up to what the invoice answers as paid by payments. Its payer is the person it belongs to now
+     * ({@see PresentPayer::whoseInvoice()}); the person it was raised for, and the legal name it keeps of
+     * them, are read beside. Each fact is read once for them all, so a page of invoices costs what one does.
+     *
+     * @param  list<Invoice>  $invoices  The invoices.
+     * @return array<int, InvoiceView> By the invoice's row key.
+     *
+     * @throws \LogicException When a payer or a person an invoice was raised for is not on file, which neither ever leaves.
+     */
+    public function views(array $invoices): array
+    {
+        if ($invoices === []) {
+            return [];
         }
+        $invoiceKeys = array_map(static fn (Invoice $invoice): int => $invoice->id, $invoices);
+        $linesOf = [];
+        foreach (InvoiceLine::query()->whereIn('invoice_id', $invoiceKeys)->orderBy('position')->get() as $line) {
+            $linesOf[$line->invoice_id][] = $line;
+        }
+        $keys = array_merge(...array_map(static fn (array $lines): array => array_map(static fn (InvoiceLine $line): int => $line->id, $lines), array_values($linesOf)));
+        $figured = FiguresQuery::invoiceFigures($this->connections->connection(), $keys)->whereIn('invoices.id', $invoiceKeys)
+            ->addSelect('invoices.id')->selectRaw(PresentPayer::whoseInvoice('figures.owed').' as whose')->get()->keyBy('id');
+        $personKeys = [
+            ...array_map(static fn (object $row): int => (int) $row->whose, $figured->all()),
+            ...array_map(static fn (Invoice $invoice): int => $invoice->payer_person_id, $invoices),
+            ...array_filter(array_map(static fn (Invoice $invoice): ?int => $invoice->raised_by_person_id, $invoices)),
+        ];
+        $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id');
         $figures = $this->figures($keys);
         $changes = $this->byLine(InvoiceLinePriceChange::query()->whereIn('invoice_line_id', $keys)->orderBy('position')->get()->all());
         $taxes = $this->byLine(InvoiceLineTax::query()->whereIn('invoice_line_id', $keys)->orderBy('position')->get()->all());
         $adjustments = $this->byLine(InvoiceAdjustment::query()->whereIn('invoice_line_id', $keys)->orderBy('id')->get()->all());
-        $views = [];
-        foreach ($lines as $line) {
-            $views[] = new LineView($line, $changes[$line->id] ?? [], $taxes[$line->id] ?? [], $adjustments[$line->id] ?? [], $figures[$line->id]);
-        }
-        $shares = [];
-        $byPayment = PaymentAllocation::query()->whereIn('invoice_line_id', $keys)->whereNotNull('payment_id')
-            ->selectRaw('payment_id, sum(amount) as paid')->groupBy('payment_id')->orderBy('payment_id')->get();
-        $givenBack = Credit::query()->whereIn('given_back_of_line_id', $keys)->whereNotNull('from_payment_id')
-            ->selectRaw('from_payment_id, sum(amount) as amount')->groupBy('from_payment_id')->pluck('amount', 'from_payment_id')->all();
-        $payments = Payment::query()->whereIn('id', $byPayment->pluck('payment_id')->all())->get()->keyBy('id');
-        foreach ($byPayment as $row) {
-            $paymentKey = (int) $row->getAttribute('payment_id');
-            $payment = $payments->get($paymentKey);
-            if ($payment instanceof Payment) {
-                $shares[] = new PaidShare($payment, (int) $row->getAttribute('paid') - (int) ($givenBack[$paymentKey] ?? 0));
+        $lineInvoice = [];
+        foreach ($linesOf as $invoiceKey => $lines) {
+            foreach ($lines as $line) {
+                $lineInvoice[$line->id] = $invoiceKey;
             }
         }
-
-        $raisedBy = $invoice->raised_by_person_id === null ? null : Person::query()->whereKey($invoice->raised_by_person_id)->first();
-        // Null before the migration that keeps the key has run, as for every invoice a key did not raise.
-        $raisedByKey = $invoice->raised_by_integration_key_id === null ? null : IntegrationKey::query()->whereKey($invoice->raised_by_integration_key_id)->first()?->publicId();
-        $raisedFor = $payer->id === $invoice->payer_person_id ? $payer : Person::query()->whereKey($invoice->payer_person_id)->first();
-        if ($raisedFor === null) {
-            throw new \LogicException('The person an invoice was raised for is always on file.');
+        // What each payment allocated to each invoice's lines, and what voids of them gave back of it as credit.
+        $allocated = [];
+        foreach (PaymentAllocation::query()->whereIn('invoice_line_id', $keys)->whereNotNull('payment_id')
+            ->selectRaw('invoice_line_id, payment_id, sum(amount) as paid')->groupBy('invoice_line_id', 'payment_id')->get() as $row) {
+            $invoiceKey = $lineInvoice[(int) $row->getAttribute('invoice_line_id')];
+            $paymentKey = (int) $row->getAttribute('payment_id');
+            $allocated[$invoiceKey][$paymentKey] = ($allocated[$invoiceKey][$paymentKey] ?? 0) + (int) $row->getAttribute('paid');
         }
-        $state = LedgerInvoiceState::from((string) $figured->state);
+        $givenBack = [];
+        foreach (Credit::query()->whereIn('given_back_of_line_id', $keys)->whereNotNull('from_payment_id')
+            ->selectRaw('given_back_of_line_id, from_payment_id, sum(amount) as amount')->groupBy('given_back_of_line_id', 'from_payment_id')->get() as $row) {
+            $invoiceKey = $lineInvoice[(int) $row->getAttribute('given_back_of_line_id')];
+            $paymentKey = (int) $row->getAttribute('from_payment_id');
+            $givenBack[$invoiceKey][$paymentKey] = ($givenBack[$invoiceKey][$paymentKey] ?? 0) + (int) $row->getAttribute('amount');
+        }
+        $payments = Payment::query()->whereIn('id', array_values(array_unique(array_merge([], ...array_map(array_keys(...), array_values($allocated))))))->get()->keyBy('id');
+        // Null before the migration that keeps the key has run, as for every invoice a key did not raise.
+        $keyIds = [];
+        foreach (IntegrationKey::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (Invoice $invoice): ?int => $invoice->raised_by_integration_key_id, $invoices)))))->get() as $key) {
+            $keyIds[$key->id] = $key->publicId();
+        }
+        $today = $this->days->today();
 
-        return new InvoiceView($invoice, $payer, $raisedFor, $this->legalNames->of($invoice, $raisedFor), $views, $shares, $state, $this->days->today(), $raisedBy, $raisedByKey);
+        $views = [];
+        foreach ($invoices as $invoice) {
+            $row = $figured->get($invoice->id);
+            $payer = $row === null ? null : $people->get((int) $row->whose);
+            if ($row === null || ! $payer instanceof Person) {
+                throw new \LogicException('An invoice\'s payer is always on file.');
+            }
+            $lineViews = [];
+            foreach ($linesOf[$invoice->id] ?? [] as $line) {
+                $lineViews[] = new LineView($line, $changes[$line->id] ?? [], $taxes[$line->id] ?? [], $adjustments[$line->id] ?? [], $figures[$line->id]);
+            }
+            $paidBy = $allocated[$invoice->id] ?? [];
+            ksort($paidBy);
+            $shares = [];
+            foreach ($paidBy as $paymentKey => $paid) {
+                $payment = $payments->get($paymentKey);
+                if ($payment instanceof Payment) {
+                    $shares[] = new PaidShare($payment, $paid - ($givenBack[$invoice->id][$paymentKey] ?? 0));
+                }
+            }
+            $raisedBy = $invoice->raised_by_person_id === null ? null : $people->get($invoice->raised_by_person_id);
+            $raisedFor = $people->get($invoice->payer_person_id);
+            if (! $raisedFor instanceof Person) {
+                throw new \LogicException('The person an invoice was raised for is always on file.');
+            }
+            $views[$invoice->id] = new InvoiceView(
+                $invoice,
+                $payer,
+                $raisedFor,
+                $this->legalNames->of($invoice, $raisedFor),
+                $lineViews,
+                $shares,
+                LedgerInvoiceState::from((string) $row->state),
+                $today,
+                $raisedBy instanceof Person ? $raisedBy : null,
+                $invoice->raised_by_integration_key_id === null ? null : ($keyIds[$invoice->raised_by_integration_key_id] ?? null),
+            );
+        }
+
+        return $views;
     }
 
     /**
-     * A payment with each line it paid, each refund of it and what it left as credit: each line's share is
-     * what it allocated to the line in all, in the order it first paid it, less once what a void of the
-     * line gave back of it as credit, as a refund reads it ({@see PaidOfLines}), and what it
-     * left as credit is what it paid beyond what was owed and what voids gave back of it.
+     * A payment with each line it paid, each refund of it and what it left as credit, as
+     * {@see paymentViews()} reads it.
      *
      * @param  Payment  $payment  The payment.
      *
@@ -460,73 +542,134 @@ final readonly class LedgerReader
      */
     public function paymentView(Payment $payment): PaymentView
     {
-        $payer = Person::query()->whereKey($payment->payer_person_id)->first();
-        if ($payer === null) {
-            throw new \LogicException('A payment\'s payer is always on file.');
-        }
-        $allocations = PaymentAllocation::query()->where('payment_id', $payment->id)->orderBy('id')->get()->all();
-        $lineKeys = array_values(array_unique(array_map(static fn (PaymentAllocation $allocation): int => $allocation->invoice_line_id, $allocations)));
-        $lines = InvoiceLine::query()->whereIn('id', $lineKeys)->get()->keyBy('id');
-        $invoices = Invoice::query()->whereIn('id', $lines->pluck('invoice_id')->all())->get()->keyBy('id');
-        $taxes = $this->byLine(InvoiceLineTax::query()->whereIn('invoice_line_id', $lineKeys)->orderBy('position')->get()->all());
-        $givenBack = Credit::query()->where('from_payment_id', $payment->id)->whereNotNull('given_back_of_line_id')
-            ->selectRaw('given_back_of_line_id, sum(amount) as amount')->groupBy('given_back_of_line_id')->pluck('amount', 'given_back_of_line_id')->all();
-        // Its allocations to each line, less once what a void of the line gave back of it as credit.
-        $ofLines = PaidOfLines::of(
-            array_values(array_map(static fn (PaymentAllocation $allocation): array => ['payment' => $payment->id, 'line' => $allocation->invoice_line_id, 'amount' => $allocation->amount], $allocations)),
-            [$payment->id => array_map(static fn (mixed $amount): int => (int) $amount, $givenBack)],
-        );
-        $paid = [];
-        foreach ($ofLines[$payment->id] ?? [] as $lineKey => $amount) {
-            $line = $lines->get($lineKey);
-            $invoice = $line instanceof InvoiceLine ? $invoices->get($line->invoice_id) : null;
-            if ($line instanceof InvoiceLine && $invoice instanceof Invoice) {
-                $paid[] = new PaidLineShare($line, $invoice, $taxes[$line->id] ?? [], $amount);
-            }
-        }
-        $refundRows = array_values(Refund::query()->where('payment_id', $payment->id)->orderBy('id')->get()->all());
-        $totals = $this->refundTotals(array_map(static fn (Refund $refund): int => $refund->id, $refundRows));
-        $disputes = Dispute::query()->whereIn('id', array_values(array_filter(array_map(static fn (Refund $refund): ?int => $refund->dispute_id, $refundRows))))->get()->keyBy('id');
-        $refunds = array_map(static fn (Refund $refund): array => ['refund' => $refund, 'amount' => $totals[$refund->id] ?? 0, 'disputeId' => $refund->dispute_id === null ? null : $disputes->get($refund->dispute_id)?->publicId()], $refundRows);
-        $credits = $this->creditsOf($payment);
-        $takenBack = (int) RefundCredit::query()->whereIn('credit_id', array_map(static fn (array $credit): int => $credit['credit']->id, $credits))->sum('amount');
-        $awaiting = array_sum(array_map(static fn (array $credit): int => $credit['awaiting'] ? $credit['left'] : 0, $credits));
-
-        return new PaymentView($payment, $payer, $this->legalNames->of($payment, $payer), $paid, $refunds, Credit::query()->where('from_payment_id', $payment->id)->whereNull('given_back_of_line_id')->first(), array_sum(array_map(static fn (mixed $amount): int => (int) $amount, $givenBack)), $takenBack, $awaiting);
+        return $this->paymentViews([$payment])[$payment->id];
     }
 
     /**
-     * The credits a payment left, the oldest first: what it paid beyond what was owed, what voids of the
-     * lines it paid gave back of it, or the whole of it where it could not be applied. Each comes with what
-     * is left of it and whether it awaits a decision. One that awaits is left all it was, less what
-     * refunds took of it; any other is left what is left of it to spend ({@see creditsToSpend()}), what
-     * purchases open now hold of it counted as left.
+     * Each of some payments with each line it paid, each refund of it and what it left as credit: each
+     * line's share is what it allocated to the line in all, in the order it first paid it, less once what a
+     * void of the line gave back of it as credit, as a refund reads it ({@see PaidOfLines}), and what it
+     * left as credit is what it paid beyond what was owed and what voids gave back of it. Each fact is read
+     * once for them all, so a page of payments costs what one does.
+     *
+     * @param  list<Payment>  $payments  The payments.
+     * @return array<int, PaymentView> By the payment's row key.
+     *
+     * @throws \LogicException When a payer is not on file, which a payer never leaves.
+     */
+    public function paymentViews(array $payments): array
+    {
+        if ($payments === []) {
+            return [];
+        }
+        $paymentKeys = array_map(static fn (Payment $payment): int => $payment->id, $payments);
+        $payers = Person::query()->whereKey(array_values(array_unique(array_map(static fn (Payment $payment): int => $payment->payer_person_id, $payments))))->get()->keyBy('id');
+        $allocations = [];
+        foreach (PaymentAllocation::query()->whereIn('payment_id', $paymentKeys)->orderBy('id')->get() as $allocation) {
+            $allocations[(int) $allocation->payment_id][] = $allocation;
+        }
+        $lineKeys = array_values(array_unique(array_merge([], ...array_map(static fn (array $of): array => array_map(static fn (PaymentAllocation $allocation): int => $allocation->invoice_line_id, $of), array_values($allocations)))));
+        $lines = InvoiceLine::query()->whereIn('id', $lineKeys)->get()->keyBy('id');
+        $invoices = Invoice::query()->whereIn('id', $lines->pluck('invoice_id')->unique()->values()->all())->get()->keyBy('id');
+        $taxes = $this->byLine(InvoiceLineTax::query()->whereIn('invoice_line_id', $lineKeys)->orderBy('position')->get()->all());
+        $givenBack = [];
+        foreach (Credit::query()->whereIn('from_payment_id', $paymentKeys)->whereNotNull('given_back_of_line_id')
+            ->selectRaw('from_payment_id, given_back_of_line_id, sum(amount) as amount')->groupBy('from_payment_id', 'given_back_of_line_id')->get() as $row) {
+            $givenBack[(int) $row->getAttribute('from_payment_id')][(int) $row->getAttribute('given_back_of_line_id')] = (int) $row->getAttribute('amount');
+        }
+        // Each payment's allocations to each line, less once what a void of the line gave back of it as credit.
+        $ofLines = PaidOfLines::of(
+            array_merge([], ...array_map(static fn (array $of): array => array_map(static fn (PaymentAllocation $allocation): array => ['payment' => (int) $allocation->payment_id, 'line' => $allocation->invoice_line_id, 'amount' => $allocation->amount], $of), array_values($allocations))),
+            $givenBack,
+        );
+        $refundsOf = [];
+        foreach (Refund::query()->whereIn('payment_id', $paymentKeys)->orderBy('id')->get() as $refund) {
+            $refundsOf[$refund->payment_id][] = $refund;
+        }
+        $refundRows = array_merge([], ...array_values($refundsOf));
+        $totals = $this->refundTotals(array_map(static fn (Refund $refund): int => $refund->id, $refundRows));
+        $disputes = Dispute::query()->whereIn('id', array_values(array_unique(array_filter(array_map(static fn (Refund $refund): ?int => $refund->dispute_id, $refundRows)))))->get()->keyBy('id');
+        $creditsOf = $this->creditsOfEach($payments);
+        $takenBack = $this->takenBack(array_merge([], ...array_map(static fn (array $credits): array => array_map(static fn (array $credit): int => $credit['credit']->id, $credits), array_values($creditsOf))));
+
+        $views = [];
+        foreach ($payments as $payment) {
+            $payer = $payers->get($payment->payer_person_id);
+            if (! $payer instanceof Person) {
+                throw new \LogicException('A payment\'s payer is always on file.');
+            }
+            $paid = [];
+            foreach ($ofLines[$payment->id] ?? [] as $lineKey => $amount) {
+                $line = $lines->get($lineKey);
+                $invoice = $line instanceof InvoiceLine ? $invoices->get($line->invoice_id) : null;
+                if ($line instanceof InvoiceLine && $invoice instanceof Invoice) {
+                    $paid[] = new PaidLineShare($line, $invoice, $taxes[$line->id] ?? [], $amount);
+                }
+            }
+            $refunds = array_map(static fn (Refund $refund): array => ['refund' => $refund, 'amount' => $totals[$refund->id] ?? 0, 'disputeId' => $refund->dispute_id === null ? null : $disputes->get($refund->dispute_id)?->publicId()], $refundsOf[$payment->id] ?? []);
+            $credits = $creditsOf[$payment->id] ?? [];
+            $taken = array_sum(array_map(static fn (array $credit): int => $takenBack[$credit['credit']->id] ?? 0, $credits));
+            $awaiting = array_sum(array_map(static fn (array $credit): int => $credit['awaiting'] ? $credit['left'] : 0, $credits));
+            $leftOver = null;
+            foreach ($credits as ['credit' => $credit]) {
+                if ($credit->given_back_of_line_id === null) {
+                    $leftOver = $credit;
+
+                    break;
+                }
+            }
+            $views[$payment->id] = new PaymentView($payment, $payer, $this->legalNames->of($payment, $payer), $paid, $refunds, $leftOver, array_sum($givenBack[$payment->id] ?? []), $taken, $awaiting);
+        }
+
+        return $views;
+    }
+
+    /**
+     * The credits a payment left, the oldest first, as {@see creditsOfEach()} reads them.
      *
      * @param  Payment  $payment  The payment.
      * @return list<array{credit: Credit, left: int, awaiting: bool}>
      */
     public function creditsOf(Payment $payment): array
     {
-        $credits = array_values(Credit::query()->where('from_payment_id', $payment->id)->orderBy('id')->get()->all());
+        return $this->creditsOfEach([$payment])[$payment->id] ?? [];
+    }
+
+    /**
+     * The credits each of some payments left, the oldest first: what it paid beyond what was owed, what
+     * voids of the lines it paid gave back of it, or the whole of it where it could not be applied. Each
+     * comes with what is left of it and whether it awaits a decision. One that awaits is left all it was,
+     * less what refunds took of it; any other is left what is left of it to spend ({@see creditsToSpend()}),
+     * what purchases open now hold of it counted as left. Read once for them all.
+     *
+     * @param  list<Payment>  $payments  The payments.
+     * @return array<int, list<array{credit: Credit, left: int, awaiting: bool}>> By the payment's row key; a payment that left none is left out.
+     */
+    public function creditsOfEach(array $payments): array
+    {
+        if ($payments === []) {
+            return [];
+        }
+        $credits = array_values(Credit::query()->whereIn('from_payment_id', array_map(static fn (Payment $payment): int => $payment->id, $payments))->orderBy('id')->get()->all());
         if ($credits === []) {
             return [];
         }
         $keys = array_map(static fn (Credit $credit): int => $credit->id, $credits);
         $released = array_flip(array_map(static fn (mixed $key): int => (int) $key, CreditRelease::query()->whereIn('credit_id', $keys)->pluck('credit_id')->all()));
         $taken = $this->takenBack($keys);
+        $payers = array_values(array_map(static fn (mixed $key): int => (int) $key, Person::query()->whereKey(array_values(array_unique(array_map(static fn (Credit $credit): int => $credit->payer_person_id, $credits))))->pluck('id')->all()));
         $spendable = [];
-        foreach (array_unique(array_map(static fn (Credit $credit): int => $credit->payer_person_id, $credits)) as $payerKey) {
-            $payer = Person::query()->whereKey($payerKey)->first();
-            // What purchases hold is still the payment's credit: a refund of it takes it back as it is.
-            foreach ($payer === null ? [] : $this->leftToSpend($payer, false, 0) as ['credit' => $credit, 'left' => $left]) {
-                $spendable[$credit->id] = $left;
+        // What purchases hold is still the payment's credit: a refund of it takes it back as it is.
+        foreach ($this->leftToSpendOfEach(array_fill_keys($payers, 0), false) as $left) {
+            foreach ($left as ['credit' => $credit, 'left' => $amount]) {
+                $spendable[$credit->id] = $amount;
             }
         }
         $answer = [];
         foreach ($credits as $credit) {
             $awaiting = $credit->awaiting_decision && ! isset($released[$credit->id]);
             $left = $awaiting ? max(0, $credit->amount - ($taken[$credit->id] ?? 0)) : ($spendable[$credit->id] ?? 0);
-            $answer[] = ['credit' => $credit, 'left' => $left, 'awaiting' => $awaiting && $left > 0];
+            $answer[(int) $credit->from_payment_id][] = ['credit' => $credit, 'left' => $left, 'awaiting' => $awaiting && $left > 0];
         }
 
         return $answer;
@@ -702,7 +845,7 @@ final readonly class LedgerReader
 
     /**
      * The credits of a payer that still have something to spend, as {@see creditsToSpend()} works them out,
-     * with an amount that purchases hold left out from the oldest first.
+     * with an amount that purchases hold left out from the oldest first, as {@see leftToSpendOfEach()} reads them.
      *
      * @param  Person  $payer  The payer.
      * @param  bool  $keepHeld  Whether what refunds on their way hold is counted as left.
@@ -711,32 +854,53 @@ final readonly class LedgerReader
      */
     private function leftToSpend(Person $payer, bool $keepHeld, int $purchasesHold): array
     {
-        $credits = array_values($this->spendable(Credit::query()->where('payer_person_id', $payer->id))->where('brought_by_import', false)->orderBy('id')->get()->all());
+        return $this->leftToSpendOfEach([$payer->id => $purchasesHold], $keepHeld)[$payer->id];
+    }
+
+    /**
+     * The credits of each of some payers that still have something to spend, as {@see creditsToSpend()}
+     * works them out, with an amount that purchases hold of each payer's credit left out from the oldest
+     * first: what each credit was, less what was spent of it and what refunds took back of it, less what
+     * refunds on their way hold of it, then the payer's payouts taken from the oldest first, then what
+     * purchases hold. Each fact is read once for every payer.
+     *
+     * @param  array<int, int>  $purchasesHold  What purchases hold of each payer's credit, by the payer's row key: the payers asked.
+     * @param  bool  $keepHeld  Whether what refunds on their way hold is counted as left.
+     * @return array<int, list<array{credit: Credit, left: int}>> By the payer's row key, for each payer asked.
+     */
+    private function leftToSpendOfEach(array $purchasesHold, bool $keepHeld): array
+    {
+        $payerKeys = array_keys($purchasesHold);
+        $answer = array_fill_keys($payerKeys, []);
+        if ($payerKeys === []) {
+            return $answer;
+        }
+        $credits = array_values($this->spendable(Credit::query()->whereIn('payer_person_id', $payerKeys))->where('brought_by_import', false)->orderBy('id')->get()->all());
         $keys = array_map(static fn (Credit $credit): int => $credit->id, $credits);
         $used = PaymentAllocation::query()->whereIn('credit_id', $keys)
             ->selectRaw('credit_id, sum(amount) as used')->groupBy('credit_id')->pluck('used', 'credit_id')->all();
         $taken = $this->takenBack($keys);
         $held = $this->underWay->creditsHeld($keys);
-        $paidOut = (int) CreditPayoutOrder::query()->where('payer_person_id', $payer->id)
-            ->whereIn('id', CreditPayout::query()->select('credit_payout_order_id'))->sum('amount');
-        $left = [];
+        $paidOut = array_map(static fn (mixed $amount): int => (int) $amount, CreditPayoutOrder::query()->whereIn('payer_person_id', $payerKeys)
+            ->whereIn('id', CreditPayout::query()->select('credit_payout_order_id'))->selectRaw('payer_person_id, sum(amount) as amount')->groupBy('payer_person_id')->pluck('amount', 'payer_person_id')->all());
         foreach ($credits as $credit) {
+            $payerKey = $credit->payer_person_id;
             $remaining = $credit->amount - (int) ($used[$credit->id] ?? 0) - ($taken[$credit->id] ?? 0);
             $holding = min(max(0, $remaining), $held[$credit->id] ?? 0);
             $remaining -= $holding;
-            $fromPayouts = min($remaining, $paidOut);
-            $paidOut -= $fromPayouts;
+            $fromPayouts = min($remaining, $paidOut[$payerKey] ?? 0);
+            $paidOut[$payerKey] = ($paidOut[$payerKey] ?? 0) - $fromPayouts;
             $remaining -= $fromPayouts;
-            $forPurchases = min(max(0, $remaining), $purchasesHold);
-            $purchasesHold -= $forPurchases;
+            $forPurchases = min(max(0, $remaining), $purchasesHold[$payerKey]);
+            $purchasesHold[$payerKey] -= $forPurchases;
             $remaining -= $forPurchases;
             $remaining += $keepHeld ? $holding : 0;
             if ($remaining > 0) {
-                $left[] = ['credit' => $credit, 'left' => $remaining];
+                $answer[$payerKey][] = ['credit' => $credit, 'left' => $remaining];
             }
         }
 
-        return $left;
+        return $answer;
     }
 
     /**

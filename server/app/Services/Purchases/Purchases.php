@@ -286,12 +286,36 @@ final readonly class Purchases
      */
     public function paidBy(Payment $payment): ?PaidPurchase
     {
-        if ($payment->method !== LedgerPaymentMethod::Plugin) {
-            return null;
-        }
-        $purchase = Purchase::query()->whereIn('id', Checkout::query()->where('charge_reference', $payment->reference)->whereNotNull('purchase_id')->select('purchase_id'))->first();
+        return $this->paidByEach([$payment])[$payment->id] ?? null;
+    }
 
-        return $purchase === null ? null : new PaidPurchase($purchase, $this->stateOf($purchase));
+    /**
+     * The purchase each of some payments paid for, with where it stands now, as {@see paidBy()} says it for
+     * one: the purchases are read for them all in two statements, and where each stands is worked out for each.
+     *
+     * @param  list<Payment>  $payments  The payments.
+     * @return array<int, PaidPurchase> By the payment's row key; a payment of no purchase is left out.
+     */
+    public function paidByEach(array $payments): array
+    {
+        $references = array_values(array_unique(array_map(static fn (Payment $payment): string => $payment->reference, array_filter($payments, static fn (Payment $payment): bool => $payment->method === LedgerPaymentMethod::Plugin))));
+        if ($references === []) {
+            return [];
+        }
+        $purchaseOf = [];
+        foreach (Checkout::query()->whereIn('charge_reference', $references)->whereNotNull('purchase_id')->orderBy('purchase_id')->get(['charge_reference', 'purchase_id']) as $checkout) {
+            $purchaseOf[(string) $checkout->charge_reference] ??= (int) $checkout->purchase_id;
+        }
+        $purchases = Purchase::query()->whereKey(array_values(array_unique($purchaseOf)))->get()->keyBy('id');
+        $paid = [];
+        foreach ($payments as $payment) {
+            $purchase = $payment->method === LedgerPaymentMethod::Plugin && isset($purchaseOf[$payment->reference]) ? $purchases->get($purchaseOf[$payment->reference]) : null;
+            if ($purchase instanceof Purchase) {
+                $paid[$payment->id] = new PaidPurchase($purchase, $this->stateOf($purchase));
+            }
+        }
+
+        return $paid;
     }
 
     /**
