@@ -43,8 +43,8 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
             PluginAnswers::section('facts', ['lines' => [['label' => 'Waiting for a person', 'value' => '2 records', 'at' => null, 'tone' => 'warning']]]),
             self::runsSection(true),
         ]));
-        $this->api->answer('GET', '/api/v1/plugins/'.self::SOURCE_ID.'/faults', 200, ['items' => [], 'nextCursor' => null]);
-        $this->api->answer('GET', '/api/v1/importRuns', 200, ['items' => [self::importRun(), self::importRun(['id' => 'ImportRunId00000000002', 'dryRun' => false, 'state' => 'failed', 'failure' => 'The source did not answer.', 'madeCount' => 0, 'changedCount' => 0, 'unchangedCount' => 0])], 'nextCursor' => 'nextRuns']);
+        $this->api->answer('GET', '/api/v1/plugins/'.self::SOURCE_ID.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/importRuns', 200, ['items' => [self::importRun(), self::importRun(['id' => 'ImportRunId00000000002', 'dryRun' => false, 'state' => 'failed', 'failure' => 'The source did not answer.', 'madeCount' => 0, 'changedCount' => 0, 'unchangedCount' => 0])], 'previousCursor' => null, 'nextCursor' => 'nextRuns']);
 
         $response = $this->get('/admin/plugins/'.self::SOURCE_ID.'?runState=finished');
 
@@ -65,7 +65,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
     public function test_a_person_who_may_see_only_the_runs_is_shown_the_runs_no_setting_or_status_and_a_dry_run_drawn_disabled(): void
     {
         $this->holding(PermissionKey::SystemImportRunView);
-        $this->api->answer('GET', '/api/v1/importRuns', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/importRuns', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::SOURCE_ID);
 
@@ -128,7 +128,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
-        $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->answer('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::source());
 
         $response = $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->assertOk();
@@ -144,11 +144,11 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord);
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun(['dryRun' => false]));
-        $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->assertOk()->assertDontSee('data-testid="realRunForm"', false);
 
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun(['state' => 'running', 'finishedAt' => null]));
-        $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->assertOk()->assertDontSee('data-testid="realRunForm"', false);
     }
 
@@ -156,7 +156,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemImportRunView);
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
-        $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $this->api->answer('GET', '/api/v1/plugins/'.self::SOURCE_ID, 404, self::refusal('notFound', 'That was not found.'));
 
@@ -187,7 +187,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
             self::line(['reason' => 'Two people here hold its address.']),
-        ], 'nextCursor' => 'nextUnplaced']);
+        ], 'previousCursor' => null, 'nextCursor' => 'nextUnplaced']);
 
         $response = $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID);
 
@@ -213,7 +213,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
             self::line(['sourceReference' => 'source-4713', 'reason' => 'Nobody here holds its address.', 'personId' => self::LINKED_ID, 'settled' => true]),
             self::line(['type' => 'memberships', 'sourceReference' => 'source-4714', 'reason' => 'The source no longer gives it.', 'personId' => self::LINKED_ID, 'gone' => true]),
             self::line(['type' => 'people', 'sourceReference' => 'source-4715', 'reason' => 'The source no longer gives it.', 'personId' => self::LINKED_ID, 'gone' => true, 'settled' => true]),
-        ], 'nextCursor' => null]);
+        ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID);
 
@@ -241,7 +241,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
             self::line(['sourceReference' => 'source-4722', 'reason' => 'The source no longer gives it.', 'personId' => self::LINKED_ID, 'gone' => true, 'settled' => true, 'linkEnd' => 'settled']),
             self::line(['sourceReference' => 'source-4723', 'reason' => 'The source no longer gives it.', 'personId' => self::LINKED_ID, 'gone' => true, 'linkEnd' => 'undone']),
             self::line(['type' => 'memberships', 'sourceReference' => 'source-4724', 'reason' => 'The source no longer gives it.', 'personId' => self::LINKED_ID, 'gone' => true, 'linkEnd' => 'leftHousehold']),
-        ], 'nextCursor' => null]);
+        ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID);
 
@@ -259,7 +259,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
             self::line(['linkable' => true]),
             self::line(['sourceReference' => 'source-4713', 'personId' => self::LINKED_ID, 'settled' => true]),
             self::line(['sourceReference' => 'source-4714', 'personId' => self::LINKED_ID, 'gone' => true]),
-        ], 'nextCursor' => null]);
+        ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $html = (string) $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->assertOk()->getContent();
 
@@ -278,11 +278,11 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
                 self::line(['linkable' => true]),
                 self::line(['sourceReference' => 'source-4713', 'personId' => self::LINKED_ID, 'settled' => true]),
                 self::line(['sourceReference' => 'source-4714', 'personId' => self::LINKED_ID, 'gone' => true]),
-            ], 'nextCursor' => null]);
+            ], 'previousCursor' => null, 'nextCursor' => null]);
         });
         $this->assertControlsDisabledNotLeftOut('/admin/plugins/'.self::SOURCE_ID, [PermissionKey::SystemImportRunView], function (): void {
             $this->api->always('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::onlyRuns());
-            $this->api->answer('GET', '/api/v1/importRuns', 200, ['items' => [], 'nextCursor' => null]);
+            $this->api->answer('GET', '/api/v1/importRuns', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         });
     }
 
@@ -294,7 +294,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('GET', '/api/v1/people', 200, ['items' => [
             ['id' => self::LINKED_ID, 'etag' => '"rfeb9b13ebc05dcdd51c89fc7556ffd2c"', 'displayName' => 'Sample Person', 'email' => 'sample.person@example.org'],
             ['id' => 'OtherPersonId000000001', 'etag' => '"rc746ac9906d17921b92916b4f9e14b12"', 'displayName' => 'Sample Person'],
-        ], 'nextCursor' => 'morePeople']);
+        ], 'previousCursor' => null, 'nextCursor' => 'morePeople']);
 
         $response = $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/links?sourceReference=source-4711&search=Sample');
 
@@ -471,7 +471,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
             self::line(['type' => 'memberships', 'sourceReference' => 'source-4714', 'personId' => self::LINKED_ID, 'gone' => true]),
-        ], 'nextCursor' => null]);
+        ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $page = $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->assertOk();
 
@@ -490,7 +490,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->api->always('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun(['unplacedCount' => 1, 'settledCount' => 1]));
         $this->api->always('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
             self::line(['type' => 'people', 'sourceReference' => 'source-4715', 'personId' => self::LINKED_ID, 'gone' => true, 'settled' => true]),
-        ], 'nextCursor' => null]);
+        ], 'previousCursor' => null, 'nextCursor' => null]);
         $page = 'http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'?cursor=pageTwo';
 
         $this->call('POST', '/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/settlements', ['pluginId' => self::SOURCE_ID, 'type' => 'people', 'sourceReference' => 'source-4715', 'cursor' => 'pageTwo'], [], [], InPlace::pressed(ShowImportRun::RECORDS, $page))
@@ -512,7 +512,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->api->always('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
             self::line(['sourceReference' => 'source-4713', 'personId' => self::LINKED_ID, 'settled' => true]),
             self::line(['sourceReference' => 'source-4711']),
-        ], 'nextCursor' => null]);
+        ], 'previousCursor' => null, 'nextCursor' => null]);
         $page = 'http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID;
 
         $this->call('DELETE', '/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/links/'.self::LINKED_ID, ['pluginId' => self::SOURCE_ID, 'sourceReference' => 'source-4713'], [], [], InPlace::pressed(ShowImportRun::RECORDS, $page))
@@ -527,7 +527,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemImportRunView);
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun(['dryRun' => false, 'state' => 'failed', 'failure' => 'The source answered with a page it could not read.', 'madeCount' => 4, 'changedCount' => 2, 'unchangedCount' => 9, 'refusedCount' => 1, 'comparison' => []]));
-        $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->assertOk();
 

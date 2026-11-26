@@ -67,6 +67,7 @@ final readonly class ListReportSchedules
             'me' => $this->access->id(),
             'makerLinks' => $this->makerLinks($schedules->items),
             'listPage' => $schedules,
+            'previous' => $schedules->previousCursor === null ? null : $this->urls->route('admin.reports.schedules.index', ['cursor' => $schedules->previousCursor]),
             'next' => $schedules->nextCursor === null ? null : $this->urls->route('admin.reports.schedules.index', ['cursor' => $schedules->nextCursor]),
             'first' => $cursor === null ? null : $this->urls->route('admin.reports.schedules.index'),
         ])->render());

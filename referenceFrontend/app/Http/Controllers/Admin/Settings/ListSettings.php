@@ -65,6 +65,7 @@ final readonly class ListSettings
             'settings' => $list instanceof Refusal ? [] : $list->items,
             'listRefusal' => $refused,
             'listPage' => $list instanceof Refusal ? null : $list,
+            'previous' => $list instanceof Refusal || $list->previousCursor === null ? null : $this->urls->route('admin.settings', ['cursor' => $list->previousCursor]),
             'next' => $list instanceof Refusal || $list->nextCursor === null ? null : $this->urls->route('admin.settings', ['cursor' => $list->nextCursor]),
             'first' => $cursor === null ? null : $this->urls->route('admin.settings'),
             'organization' => $this->time->organization(),

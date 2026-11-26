@@ -10,6 +10,8 @@
     several, the first chosen until one is typed, or one line with the service as a hidden field where there is one. Channel is an existing
     channel, chosen in the select of the chosen service's channels not synced yet ($channels, by the
     service's plugin id), or a new one with its name and whether it is private; both are always offered.
+    Where the chat services hold more channels than the API reads in one request, $channelsShown is the
+    count it read, and the line under the selects says "Showing the first 2,000 channels." with it.
     It carries $idempotencyKey, the key its save sends. formFits.js shows only what the choices take: the
     record's select of the part chosen, the select of the service chosen, and the existing or the new
     channel's fields; with script off all of it shows. Where the read of the services or the channels was
@@ -175,6 +177,9 @@
                         @endif
                     </div>
                 @endforeach
+                @if ($channelsShown !== null)
+                    <div class="form-text" data-testid="channelsMore">Showing the first {{ number_format($channelsShown) }} channels.</div>
+                @endif
             </div>
             <div data-mh-shown-when="{{ DirectorySyncInput::CHANNEL }}:{{ DirectorySyncInput::NEW }}" data-testid="newChannel">
                 @include('admin.shared.field', ['form' => $form, 'field' => DirectorySyncInput::NAME, 'name' => DirectorySyncInput::NAME, 'label' => 'Name', 'autocomplete' => 'off', 'value' => ''])

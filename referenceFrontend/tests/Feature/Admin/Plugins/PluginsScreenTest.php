@@ -37,7 +37,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     public function test_the_list_shows_each_plugin_with_its_capability_state_and_faults_and_pages_on(): void
     {
         $this->holding(PermissionKey::SystemPluginView);
-        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [self::plugin(), self::plugin(['id' => 'PluginId00000000000002', 'etag' => '"r324aea2f4b31bbc320fd8198c156eac1"', 'name' => 'Second sample', 'state' => 'off', 'recentFaultCount' => 3])], 'nextCursor' => 'nextPageCursor']);
+        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [self::plugin(), self::plugin(['id' => 'PluginId00000000000002', 'etag' => '"r324aea2f4b31bbc320fd8198c156eac1"', 'name' => 'Second sample', 'state' => 'off', 'recentFaultCount' => 3])], 'previousCursor' => null, 'nextCursor' => 'nextPageCursor']);
 
         $response = $this->get('/admin/plugins?capability=messageTransportInterface&state=inUse');
 
@@ -57,7 +57,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemImportRunView);
         $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [PluginAnswers::without('PluginId00000000000009', 'Sample source', 'importSourceInterface', [
             PluginAnswers::section('importRuns', ['pluginId' => 'PluginId00000000000009', 'mayStartRuns' => false, 'mayLinkRecords' => false, 'mayUnlinkRecords' => false, 'maySettleGoneRecords' => false, 'mayRefreshPeople' => false, 'waitingForAPerson' => 0]),
-        ])], 'nextCursor' => null]);
+        ])], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins');
 
@@ -77,7 +77,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
                 ['label' => 'Key', 'value' => 'Not saved yet', 'at' => null, 'tone' => 'warning'],
             ]]),
         ]));
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
 
@@ -94,7 +94,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
             ['title' => 'Payouts can\'t be read', 'detail' => 'Turn on Transaction search for the account\'s REST app.', 'since' => null],
         ]]));
         $this->api->answer('GET', self::PLUGIN_PATH, 200, $answer);
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
 
@@ -106,7 +106,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginDisable);
         $missing = ['id' => 'PluginId0000000000000M', 'etag' => '"r3923233f9a23cf562450e49f6138696a"', 'name' => 'Gone plugin', 'capability' => null, 'sections' => [], 'filesMissing' => true];
-        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [$missing], 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [$missing], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins')->assertOk();
 
@@ -117,7 +117,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     public function test_the_next_page_sends_the_apis_cursor(): void
     {
         $this->holding(PermissionKey::SystemPluginView);
-        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [self::plugin()], 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [self::plugin()], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins?cursor=nextPageCursor');
 
@@ -144,7 +144,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [[
             'id' => 'FaultId000000000000001',
             'etag' => '"r2761e0f5f9f6a3f8fc32d8e5f0e66a6b"', 'at' => self::at('-1 day'), 'type' => 'timedOut', 'action' => 'messageTransportInterface.selfTest', 'summary' => 'The outside system did not answer in time.', 'requestId' => 'request-1',
-        ]], 'nextCursor' => 'faultsCursor']);
+        ]], 'previousCursor' => null, 'nextCursor' => 'faultsCursor']);
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID);
 
@@ -169,7 +169,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [
             ['id' => 'FaultId000000000000002', 'etag' => '"r9d216a47ee7434b1242aacd013c1ac7f"', 'at' => self::at('-2 hours'), 'type' => 'threw', 'action' => 'messageTransportInterface.send', 'summary' => 'It threw RuntimeException.', 'requestId' => 'request-2'],
             ['id' => 'FaultId000000000000003', 'etag' => '"r0314293694ec19d415136f48bf9180c1"', 'at' => self::at('-3 hours'), 'type' => 'nonsense', 'action' => 'calendarInterface.publishListing', 'summary' => 'A value it answered breaks its contract.', 'requestId' => null],
-        ], 'nextCursor' => null]);
+        ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID);
 
@@ -183,8 +183,8 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemPluginView);
         $unfit = self::plugin(['fits' => false, 'unfitReason' => 'It was built for another version of this server, and cannot be used until it is updated.']);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, $unfit);
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
-        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [$unfit, self::plugin(['id' => 'PluginId00000000000002', 'etag' => '"r324aea2f4b31bbc320fd8198c156eac1"', 'name' => 'Second sample'])], 'nextCursor' => null]);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [$unfit, self::plugin(['id' => 'PluginId00000000000002', 'etag' => '"r324aea2f4b31bbc320fd8198c156eac1"', 'name' => 'Second sample'])], 'previousCursor' => null, 'nextCursor' => null]);
 
         $page = $this->get('/admin/plugins/'.self::PLUGIN_ID);
         $list = $this->get('/admin/plugins');
@@ -208,8 +208,8 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $reason = 'No dev mode available. This plugin\'s developer did not give it a mode for development sites, so it is not used on this one. On a real server it is used as its state says.';
         $held = self::plugin(['fits' => false, 'unfitReason' => $reason, 'noDevelopmentMode' => true]);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, $held);
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
-        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [$held], 'nextCursor' => null]);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [$held], 'previousCursor' => null, 'nextCursor' => null]);
 
         $page = $this->get('/admin/plugins/'.self::PLUGIN_ID);
         $list = $this->get('/admin/plugins');
@@ -225,8 +225,8 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $settings[3] = [...$settings[3], 'description' => 'Every call goes to the company\'s sandbox.', 'changeable' => false];
         $plugin = self::plugin(['devMode' => true, 'settings' => $settings]);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, $plugin);
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
-        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [$plugin], 'nextCursor' => null]);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [$plugin], 'previousCursor' => null, 'nextCursor' => null]);
 
         $page = $this->get('/admin/plugins/'.self::PLUGIN_ID);
         $list = $this->get('/admin/plugins');
@@ -242,8 +242,8 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemPluginView);
         $plugin = self::plugin(['capability' => 'importSourceInterface', 'devMode' => true]);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, $plugin);
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
-        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [$plugin], 'nextCursor' => null]);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [$plugin], 'previousCursor' => null, 'nextCursor' => null]);
 
         $page = $this->get('/admin/plugins/'.self::PLUGIN_ID);
         $list = $this->get('/admin/plugins');
@@ -258,8 +258,8 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $words = 'Give this plugin only the bot token and the signing secret of a workspace kept for testing.';
         $plugin = self::plugin(['devMode' => true, 'devModeCredentials' => $words]);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, $plugin);
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
-        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [$plugin], 'nextCursor' => null]);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [$plugin], 'previousCursor' => null, 'nextCursor' => null]);
 
         $page = $this->get('/admin/plugins/'.self::PLUGIN_ID);
         $list = $this->get('/admin/plugins');
@@ -272,7 +272,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk()->assertDontSee('pluginSiteUse', false)->assertDontSee('pluginDevMode', false)->assertSeeInOrder(['data-testid="settingsForm"', 'Sandbox'], false);
     }
@@ -290,7 +290,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID);
 
@@ -301,7 +301,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID);
         $html = (string) $response->getContent();
@@ -319,7 +319,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->assertControlsDisabledNotLeftOut('/admin/plugins/'.self::PLUGIN_ID, [PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView], function (): void {
             $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
-            $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+            $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         });
     }
 
@@ -351,7 +351,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
             ['key' => 'sandbox', 'etag' => '"rf9bc6c038f2b852ecdc81bf6cdf987d9"', 'type' => 'boolean', 'description' => 'Whether calls go to the test sandbox.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true],
         ]]);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, $unset);
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 200, $unset);
 
         $page = $this->get('/admin/plugins/'.self::PLUGIN_ID);
@@ -367,7 +367,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['settings' => self::unsetSettings()]));
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
 
@@ -486,7 +486,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
             ->assertRedirect('http://localhost/admin/plugins/'.self::PLUGIN_ID)
             ->assertSessionHas('_old_input', ['settings' => ['senderAddress' => 'not an address'], 'etag' => self::TAG]);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $page = $this->get('/admin/plugins/'.self::PLUGIN_ID);
 
@@ -579,7 +579,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginEnable);
         $this->api->always('GET', self::PLUGIN_PATH, 200, self::plugin());
-        $this->api->always('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->always('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->cutOff('POST', self::PLUGIN_PATH.'/test');
         $this->api->answer('POST', self::PLUGIN_PATH.'/test', 200, ['passed' => true, 'detail' => 'The key can send.']);
 
@@ -601,7 +601,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginEnable);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
 
@@ -618,7 +618,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginEnable);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $on = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="'.preg_quote(NoPermission::WORDS, '/').'" data-testid="switchOffForm">/', (string) $on->getContent());
     }
@@ -627,7 +627,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginDisable);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['state' => 'off']));
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $off = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="'.preg_quote(NoPermission::WORDS, '/').'" data-testid="switchOnForm">/', (string) $off->getContent());
     }
@@ -636,7 +636,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['state' => 'off', 'fits' => false, 'unfitReason' => null, 'incomingWebhookAddress' => null]));
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
 
@@ -653,7 +653,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [[
             'id' => 'FaultId000000000000001',
             'etag' => '"r2761e0f5f9f6a3f8fc32d8e5f0e66a6b"', 'at' => self::at('-1 hour'), 'type' => 'threw', 'action' => 'paymentInterface.chargeSavedMethod', 'summary' => 'It stopped with an error.', 'requestId' => null,
-        ]], 'nextCursor' => null]);
+        ]], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
 
@@ -667,8 +667,8 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     public function test_the_list_filters_by_status_with_plain_choices_and_says_when_nothing_matches_or_nothing_is_installed(): void
     {
         $this->holding(PermissionKey::SystemPluginView);
-        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [], 'nextCursor' => null]);
-        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $filtered = $this->get('/admin/plugins?state=off')->assertOk();
         $none = $this->get('/admin/plugins')->assertOk();
@@ -698,10 +698,10 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $drawn = '"r00000000000000000000000000000001"';
         $after = '"r00000000000000000000000000000002"';
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['etag' => $drawn]));
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->answer('POST', self::PLUGIN_PATH.'/disable', 200, self::plugin(['etag' => $after, 'state' => 'off']));
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['etag' => $after, 'state' => 'off']));
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $first = InPlace::parts((string) $this->get($page)->assertOk()->getContent(), ShowPlugin::STATE);
         $this->call('POST', '/admin/plugins/'.self::PLUGIN_ID.'/disable', ['etag' => $drawn], [], [], InPlace::pressed(ShowPlugin::STATE, $page))->assertNoContent();
@@ -721,7 +721,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $drawn = '"r00000000000000000000000000000001"';
         $this->api->answer('POST', self::PLUGIN_PATH.'/disable', 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['etag' => '"r0000000000000000000000000000beef"', 'name' => 'Newer mail']));
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $this->call('POST', '/admin/plugins/'.self::PLUGIN_ID.'/disable', ['etag' => $drawn], [], [], InPlace::pressed(ShowPlugin::STATE, $page))->assertRedirect($page);
         $html = (string) $this->get($page, InPlace::read(ShowPlugin::STATE))->assertOk()->getContent();
@@ -742,7 +742,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $this->assertCount(1, $this->api->callsTo('POST', self::PLUGIN_PATH.'/disable'));
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['state' => 'off', 'fits' => false, 'unfitReason' => 'It is off.']));
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $html = (string) $this->get($page, InPlace::read(ShowPlugin::STATE))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowPlugin::STATE);
@@ -758,7 +758,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginEnable);
         $page = 'http://localhost/admin/plugins/'.self::PLUGIN_ID;
         $this->api->always('GET', self::PLUGIN_PATH, 200, self::plugin());
-        $this->api->always('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->always('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->answer('POST', self::PLUGIN_PATH.'/test', 200, ['passed' => true, 'detail' => 'The key can send.']);
         $this->api->answer('POST', self::PLUGIN_PATH.'/test', 200, ['passed' => false, 'detail' => 'The outside system refused the key.']);
 
@@ -778,7 +778,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $head = InPlace::part((string) $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk()->getContent(), 'pluginHead');
 
@@ -791,7 +791,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['state' => 'off']));
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $head = InPlace::part((string) $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk()->getContent(), 'pluginHead');
 
@@ -806,7 +806,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $words = 'The Sample mail plugin cannot be disabled yet: It keeps 2 stored files, which are opened there.';
         $this->api->answer('POST', self::PLUGIN_PATH.'/disable', 409, self::refusal('stillDependedOn', $words));
         $this->api->always('GET', self::PLUGIN_PATH, 200, self::plugin());
-        $this->api->always('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->always('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $this->call('POST', '/admin/plugins/'.self::PLUGIN_ID.'/disable', ['etag' => self::TAG], [], [], InPlace::pressed(ShowPlugin::STATE, $page))->assertRedirect($page);
         $html = (string) $this->get($page, InPlace::read(ShowPlugin::STATE))->assertOk()->getContent();

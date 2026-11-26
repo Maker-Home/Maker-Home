@@ -39,6 +39,7 @@
             </x-table>
         @endif
         <x-admin.pager :list="$codes" target="codesList" footer :first="$cursor !== null ? route('admin.discountCodes.index') : null"
+                       :previous="$codes->previousCursor !== null ? route('admin.discountCodes.index', ['cursor' => $codes->previousCursor]) : null"
                        :next="$codes->nextCursor !== null ? route('admin.discountCodes.index', ['cursor' => $codes->nextCursor]) : null" label="Pages of the discount codes" />
     </x-card>
 </x-layouts.admin>

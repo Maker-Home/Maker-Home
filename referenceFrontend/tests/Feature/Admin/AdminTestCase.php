@@ -189,11 +189,11 @@ abstract class AdminTestCase extends TestCase
      *
      * @param  list<array<string, mixed>>  $items  The items.
      * @param  ?string  $nextCursor  The next page's cursor; null on the last.
-     * @return array{items: list<array<string, mixed>>, nextCursor: ?string}
+     * @return array{items: list<array<string, mixed>>, previousCursor: null, nextCursor: ?string}
      */
     protected static function page(array $items, ?string $nextCursor = null): array
     {
-        return ['items' => $items, 'nextCursor' => $nextCursor];
+        return ['items' => $items, 'previousCursor' => null, 'nextCursor' => $nextCursor];
     }
 
     /**

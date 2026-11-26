@@ -79,7 +79,7 @@
             </x-table>
         @endif
         @if ($allMemberships && $memberships !== null && ! $memberships instanceof ShownRefusal)
-            <x-admin.pager :list="$memberships" :target="$pagedParts ?? 'membershipsList'" footer :first="$cursors['memberships'] !== null ? route('admin.people.show', $pageQuery(null)) : null" :next="$memberships->nextCursor !== null ? route('admin.people.show', $pageQuery($memberships->nextCursor)) : null" label="Pages of the memberships" />
+            <x-admin.pager :list="$memberships" :target="$pagedParts ?? 'membershipsList'" footer :first="$cursors['memberships'] !== null ? route('admin.people.show', $pageQuery(null)) : null" :previous="$memberships->previousCursor !== null ? route('admin.people.show', $pageQuery($memberships->previousCursor)) : null" :next="$memberships->nextCursor !== null ? route('admin.people.show', $pageQuery($memberships->nextCursor)) : null" label="Pages of the memberships" />
         @elseif (! $allMemberships)
             <div class="card-footer"><x-permitted-action operation="listPersonMemberships" :relationships="$relationships" label="Show ended memberships" testid="endedMemberships" small><a href="{{ route('admin.people.show', ['personId' => $person->id, ...ShowPerson::ALL_MEMBERSHIPS]) }}" data-mh-target="{{ $pagedParts ?? 'membershipsList' }}" data-testid="endedMemberships">Show ended memberships</a></x-permitted-action></div>
         @endif

@@ -78,6 +78,7 @@
                 </x-table>
             @endif
             <x-admin.pager :list="$keys" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage"
+                           :previous="$keys->previousCursor !== null ? route('admin.keys.index', [...$kept, 'cursor' => $keys->previousCursor]) : null"
                            :next="$keys->nextCursor !== null ? route('admin.keys.index', [...$kept, 'cursor' => $keys->nextCursor]) : null" label="Pages of the keys" />
         </x-card>
     </x-list-bar.results>

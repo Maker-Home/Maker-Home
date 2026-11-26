@@ -172,6 +172,7 @@
                         @endif
                     </div>
                     <x-admin.pager :list="$messages" target="messagesList notesList" footer :first="$cursors['messages'] !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'messages', null)) : null"
+                                   :previous="$messages->previousCursor !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'messages', $messages->previousCursor)) : null"
                                    :next="$messages->nextCursor !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'messages', $messages->nextCursor)) : null" label="Pages of the messages" />
                 @endif
             </x-card>
@@ -201,6 +202,7 @@
                         </ul>
                     @endif
                     <x-admin.pager :list="$notes" target="messagesList notesList" footer :first="$cursors['notes'] !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'notes', null)) : null"
+                                   :previous="$notes->previousCursor !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'notes', $notes->previousCursor)) : null"
                                    :next="$notes->nextCursor !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'notes', $notes->nextCursor)) : null" label="Pages of the notes" />
                     @if ($noteKey !== null)
                         <div class="card-body">

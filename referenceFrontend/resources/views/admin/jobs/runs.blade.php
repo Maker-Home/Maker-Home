@@ -49,6 +49,7 @@
                     </x-table>
                 @endif
                 <x-admin.pager :list="$runs" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.jobs.runs', $kept) : null"
+                               :previous="$runs !== null && $runs->previousCursor !== null ? route('admin.jobs.runs', [...$kept, 'cursor' => $runs->previousCursor]) : null"
                                :next="$runs !== null && $runs->nextCursor !== null ? route('admin.jobs.runs', [...$kept, 'cursor' => $runs->nextCursor]) : null" label="Pages of the runs" />
             </x-card>
         </x-list-bar.results>

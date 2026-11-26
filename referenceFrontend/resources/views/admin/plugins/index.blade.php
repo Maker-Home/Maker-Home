@@ -88,6 +88,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager :list="$listPage" target="pluginsList" :first="$firstPage" :next="$nextPage" label="Pages of the plugins" footer />
+        <x-admin.pager :list="$listPage" target="pluginsList" :first="$firstPage" :previous="$previousPage" :next="$nextPage" label="Pages of the plugins" footer />
     </section>
 </x-layouts.admin>

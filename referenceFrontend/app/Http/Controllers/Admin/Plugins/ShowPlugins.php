@@ -65,6 +65,7 @@ final readonly class ShowPlugins
             'states' => $this->permissions->mayCall('listPlugins') ? PluginState::cases() : [],
             'listPage' => $answer,
             'firstPage' => $this->urls->route('admin.plugins', $filters),
+            'previousPage' => $answer->previousCursor === null ? null : $this->urls->route('admin.plugins', [...$filters, 'cursor' => $answer->previousCursor]),
             'nextPage' => $answer->nextCursor === null ? null : $this->urls->route('admin.plugins', [...$filters, 'cursor' => $answer->nextCursor]),
         ]);
     }

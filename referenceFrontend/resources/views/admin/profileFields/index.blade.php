@@ -69,6 +69,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager :list="$fields" target="profileFieldsList" footer :first="$cursor !== null ? route('admin.profileFields.index') : null" :next="$fields->nextCursor !== null ? route('admin.profileFields.index', ['cursor' => $fields->nextCursor]) : null" label="Pages of the profile fields" />
+        <x-admin.pager :list="$fields" target="profileFieldsList" footer :first="$cursor !== null ? route('admin.profileFields.index') : null" :previous="$fields->previousCursor !== null ? route('admin.profileFields.index', ['cursor' => $fields->previousCursor]) : null" :next="$fields->nextCursor !== null ? route('admin.profileFields.index', ['cursor' => $fields->nextCursor]) : null" label="Pages of the profile fields" />
     </section>
 </x-layouts.admin>

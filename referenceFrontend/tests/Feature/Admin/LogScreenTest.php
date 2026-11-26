@@ -23,7 +23,7 @@ final class LogScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemLogEntryView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [self::line()], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [self::line()], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/log')->assertOk();
 
@@ -47,7 +47,7 @@ final class LogScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemLogEntryView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $html = (string) $this->get('/admin/log')->assertOk()->getContent();
 
@@ -74,7 +74,7 @@ final class LogScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemLogEntryView);
         $this->organizationIn('America/New_York');
-        $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [], 'nextCursor' => 'more']);
+        $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => 'more']);
 
         $html = (string) $this->get('/admin/log?from=2001-01-01&to=2001-02-01&level=error&personId='.self::PERSON_ID.'&id=Line000000000000000000001')->assertOk()->getContent();
 
@@ -91,12 +91,12 @@ final class LogScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemLogEntryView, PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [self::line()], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [self::line()], 'previousCursor' => null, 'nextCursor' => null]);
         $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [[
             'id' => 'QueueItem000000000000001',
             'etag' => '"r8c4b66faf3727d290d568cb6ec35c0bb"', 'type' => 'hook.deliver', 'state' => 'failed', 'attempts' => 3, 'nextAttemptAt' => null,
             'lastError' => 'The address answered 500.', 'requestId' => 'Request0000000000000000001', 'createdAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600),
-        ]], 'nextCursor' => null]);
+        ]], 'previousCursor' => null, 'nextCursor' => null]);
 
         $log = (string) $this->get('/admin/log')->assertOk()->getContent();
         $queue = (string) $this->get('/admin/jobs/queue')->assertOk()->getContent();
@@ -141,7 +141,7 @@ final class LogScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemLogEntryView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $this->get('/admin/log?id=LineLineLineLineLine01')->assertOk();
 

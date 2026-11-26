@@ -23,7 +23,7 @@ final class ContractAnswersTest extends TestCase
         $this->assertNull(ContractAnswers::problem('DELETE', '/api/v1/roles/RoleRoleRoleRoleRole01', 204, ''));
         $this->assertNull(ContractAnswers::problem('PUT', '/api/v1/settings/organization.name', 400, self::refusal('malformed')));
         $this->assertNull(ContractAnswers::problem('PUT', '/api/v1/settings/organization.name', 403, self::refusal('reauthenticationNeeded')));
-        $this->assertNull(ContractAnswers::problem('GET', '/api/v1/settings', 200, '{"items":['.self::SETTING.'],"nextCursor":null}'));
+        $this->assertNull(ContractAnswers::problem('GET', '/api/v1/settings', 200, '{"items":['.self::SETTING.'],"nextCursor":null,"previousCursor":null}'));
     }
 
     public function test_a_status_the_operation_does_not_answer_is_named(): void
@@ -45,7 +45,7 @@ final class ContractAnswersTest extends TestCase
         $undeclared = ContractAnswers::problem('GET', '/api/v1/settings/organization.name', 200, substr(self::SETTING, 0, -1).',"structured":false}');
         $wrongType = ContractAnswers::problem('GET', '/api/v1/settings/organization.name', 200, str_replace('"isSet":true', '"isSet":"yes"', self::SETTING));
         $notInList = ContractAnswers::problem('GET', '/api/v1/settings/organization.name', 200, str_replace('"type":"text"', '"type":"colour"', self::SETTING));
-        $listForObject = ContractAnswers::problem('GET', '/api/v1/settings', 200, '{"items":[[]],"nextCursor":null}');
+        $listForObject = ContractAnswers::problem('GET', '/api/v1/settings', 200, '{"items":[[]],"nextCursor":null,"previousCursor":null}');
 
         $this->assertSame('readSetting 200: the body has no type.', $missing);
         $this->assertSame('readSetting 200: the body has structured, which the contract does not declare.', $undeclared);

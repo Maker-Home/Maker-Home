@@ -61,6 +61,7 @@
                     </x-table>
                 @endif
                 <x-admin.pager :list="$deliveries" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.webhookDeliveries', $kept) : null"
+                               :previous="$deliveries !== null && $deliveries->previousCursor !== null ? route('admin.webhookDeliveries', [...$kept, 'cursor' => $deliveries->previousCursor]) : null"
                                :next="$deliveries !== null && $deliveries->nextCursor !== null ? route('admin.webhookDeliveries', [...$kept, 'cursor' => $deliveries->nextCursor]) : null" label="Pages of the deliveries" />
             </section>
         </x-list-bar.results>

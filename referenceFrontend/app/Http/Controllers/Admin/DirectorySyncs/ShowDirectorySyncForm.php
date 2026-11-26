@@ -23,7 +23,8 @@ use Illuminate\Http\Response;
  * channel by its name, private or not; and the parts of the directory with the records a part names
  * ({@see MailingListChoices}). It carries the idempotency key its save sends. A refused read of the
  * services or of the channels is drawn with no form, and so is a site where no chat plugin that syncs
- * channels is enabled, saying so. The Directory sync page opens it in a modal, and it is a page of its own
+ * channels is enabled, saying so. Where the chat services hold more channels than one request reads, the
+ * form says how many it shows. The Directory sync page opens it in a modal, and it is a page of its own
  * with script off. A course's page opens it with its part of the directory fixed to the people who
  * completed the course ({@see DirectorySyncInput::fixed()}).
  */
@@ -60,9 +61,9 @@ final readonly class ShowDirectorySyncForm
         if ($services instanceof ShownRefusal || $services === []) {
             return $this->noForm($services instanceof ShownRefusal ? $services : null);
         }
-        $channels = $this->chatChannels();
-        if ($channels instanceof ShownRefusal) {
-            return $this->noForm($channels);
+        $read = $this->chatChannels();
+        if ($read instanceof ShownRefusal) {
+            return $this->noForm($read);
         }
         $sets = $this->choices->sets();
         $records = $sets instanceof ShownRefusal ? [] : $this->choices->records($sets);
@@ -70,7 +71,8 @@ final readonly class ShowDirectorySyncForm
         return new Response($this->views->make('admin.directorySyncs.form', [
             'unread' => null, 'noService' => false,
             'services' => $services,
-            'channels' => self::byService($services, $channels),
+            'channels' => self::byService($services, $read['channels']),
+            'channelsShown' => $read['shown'],
             'sets' => $sets,
             'records' => $records,
             'fixed' => DirectorySyncInput::fixed($request, $sets, $records),
@@ -88,7 +90,7 @@ final readonly class ShowDirectorySyncForm
     {
         return new Response($this->views->make('admin.directorySyncs.form', [
             'unread' => $unread, 'noService' => $unread === null,
-            'services' => [], 'channels' => [], 'sets' => [], 'records' => [], 'fixed' => null, 'idempotencyKey' => '',
+            'services' => [], 'channels' => [], 'channelsShown' => null, 'sets' => [], 'records' => [], 'fixed' => null, 'idempotencyKey' => '',
         ])->render());
     }
 
@@ -110,18 +112,24 @@ final readonly class ShowDirectorySyncForm
     }
 
     /**
-     * Every channel the chat plugins in use list, page after page, or the refusal of a read.
+     * Every channel the chat plugins in use list, page after page, or the refusal of a read. The first read
+     * asks for the list's total: where the API says the chat services hold more than it read
+     * (totalSizeIsMore), `shown` is that total, the count of channels the list holds; otherwise null.
      *
-     * @return list<ChatChannel>|ShownRefusal
+     * @return array{channels: list<ChatChannel>, shown: ?int}|ShownRefusal
      */
     private function chatChannels(): array|ShownRefusal
     {
         $channels = [];
+        $shown = null;
         $cursor = null;
         for ($read = 0; $read < self::PAGES; $read++) {
-            $page = $this->api->listChatChannels(cursor: $cursor, limit: MailingListChoices::MOST);
+            $page = $this->api->listChatChannels(cursor: $cursor, limit: MailingListChoices::MOST, returnTotalSize: $read === 0 ? true : null);
             if ($page instanceof Refusal) {
                 return $this->refusals->forPerson($page, 'listChatChannels');
+            }
+            if ($read === 0 && $page->totalSizeIsMore === true) {
+                $shown = $page->totalSize;
             }
             array_push($channels, ...$page->items);
             $cursor = $page->nextCursor;
@@ -130,6 +138,6 @@ final readonly class ShowDirectorySyncForm
             }
         }
 
-        return $channels;
+        return ['channels' => $channels, 'shown' => $shown];
     }
 }

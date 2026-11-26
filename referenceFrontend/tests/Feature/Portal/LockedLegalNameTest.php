@@ -39,7 +39,7 @@ final class LockedLegalNameTest extends PortalTestCase
     {
         $this->signInAsMember(['legalName' => 'Sample Member Legal', 'legalNameLocked' => true]);
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['legalName' => 'Sample Member Legal', 'legalNameLocked' => true]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/identityChecks', 200, ['items' => [self::check($this->personId, '-3 days')], 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/identityChecks', 200, ['items' => [self::check($this->personId, '-3 days')], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId));
         $day = CarbonImmutable::now('UTC')->modify('-3 days')->format('j M Y');
 

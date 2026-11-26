@@ -54,6 +54,7 @@ final readonly class ShowWebhookSubscriptions
             'subscriptions' => $answer->items,
             'listPage' => $answer,
             'firstPage' => $this->urls->route('admin.webhooks'),
+            'previousPage' => $answer->previousCursor === null ? null : $this->urls->route('admin.webhooks', ['cursor' => $answer->previousCursor]),
             'nextPage' => $answer->nextCursor === null ? null : $this->urls->route('admin.webhooks', ['cursor' => $answer->nextCursor]),
             'refusal' => $this->feedback->refusal(),
             'notice' => $this->feedback->notice(),

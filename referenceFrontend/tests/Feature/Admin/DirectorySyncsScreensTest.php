@@ -18,7 +18,8 @@ use Tests\Support\InPlace;
  * The Directory sync page (docs/design.md SLK-4), with the client faked: each directory sync with the part
  * of the directory it follows, its channel named with its chat service, whether it removes people, when it
  * last synced and its status; the empty list and a refused one; Add drawn disabled where no chat plugin
- * syncs channels; the form with one chat service and with two, that adds an existing channel or a new one,
+ * syncs channels; the form with one chat service and with two, saying how many channels it shows where the
+ * chat services hold more, that adds an existing channel or a new one,
  * with the key it sends, again after the reauthentication the API asks; each refusal drawn in the modal,
  * one naming the channel's name under Name; Stop syncing confirmed and the list redrawn in place; and Add
  * and Stop syncing drawn disabled for a person who may view and not manage directory syncs.
@@ -124,7 +125,21 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $this->assertSame('200', $chat[0]['query']['limit']);
         $this->assertSame('more', $chat[1]['query']['cursor']);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/peopleSets'));
+        $form->assertDontSee('channelsMore');
         $this->assertMatchesRegularExpression('#<input type="hidden" name="'.IdempotencyKeys::FIELD.'" value="[0-9a-f]{32}">#', (string) $form->getContent());
+    }
+
+    public function test_the_form_says_how_many_channels_it_shows_where_the_chat_services_hold_more_than_one_request_reads(): void
+    {
+        $this->signInHolding(self::MANAGES);
+        $this->api->fallback('GET', self::SERVICES, 200, A::list([self::service('chatPlugin', 'Chat')]));
+        $this->api->answer('GET', self::CHAT, 200, [...A::list([self::chat('general-talk', 'talk')]), 'totalSize' => 2000, 'totalSizeIsMore' => true]);
+        $this->scriptChoices();
+
+        $form = $this->get('/admin/directorySyncs/new')->assertOk();
+
+        $form->assertSee('<div class="form-text" data-testid="channelsMore">Showing the first 2,000 channels.</div>', false);
+        $this->assertSame('true', $this->api->callsTo('GET', self::CHAT)[0]['query']['returnTotalSize']);
     }
 
     public function test_the_form_with_two_services_offers_a_radio_for_each_and_a_select_of_each_ones_channels_shown_with_it(): void

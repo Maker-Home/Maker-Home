@@ -131,7 +131,7 @@
                     @endforeach
                 </ul>
             @endif
-            <x-admin.pager :first="$firstPage" :next="$nextPage" label="Pages of the sample list" :target="\App\Support\Admin\Lists\ListBar::TARGET" />
+            <x-admin.pager :first="$firstPage" :previous="$previousPage" :next="$nextPage" label="Pages of the sample list" :target="\App\Support\Admin\Lists\ListBar::TARGET" />
         </x-list-bar.results>
     </section>
 

@@ -36,7 +36,7 @@
                 </x-table>
             @endif
             <div class="card-footer">
-                <x-admin.pager :list="$listPage" target="schedulableList" :next="$next" :first="$first" />
+                <x-admin.pager :list="$listPage" target="schedulableList" :previous="$previous" :next="$next" :first="$first" />
             </div>
         </x-card>
     </x-tab-panel>

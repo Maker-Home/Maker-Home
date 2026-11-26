@@ -95,6 +95,7 @@
                     </x-table>
                 @endif
                 <x-admin.pager :list="$cases" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.recoveryCases.index', $kept) : null"
+                               :previous="$cases !== null && $cases->previousCursor !== null ? route('admin.recoveryCases.index', [...$kept, 'cursor' => $cases->previousCursor]) : null"
                                :next="$cases !== null && $cases->nextCursor !== null ? route('admin.recoveryCases.index', [...$kept, 'cursor' => $cases->nextCursor]) : null" label="Pages of the cases" />
             </x-card>
         </x-list-bar.results>

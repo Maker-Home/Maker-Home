@@ -58,7 +58,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
     {
         return self::person($id, [
             'legalNameLocked' => false,
-            'included' => ['identityChecks' => ['items' => $checks, 'nextCursor' => null]],
+            'included' => ['identityChecks' => ['items' => $checks, 'previousCursor' => null, 'nextCursor' => null]],
             'includable' => ['identityChecks'],
             'includeWaiting' => [],
             ...$fields,

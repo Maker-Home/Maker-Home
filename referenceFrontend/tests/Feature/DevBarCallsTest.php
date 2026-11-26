@@ -198,10 +198,10 @@ final class DevBarCallsTest extends TestCase
     public function test_a_call_made_before_a_redirect_opens_the_same_way(): void
     {
         $api = (new ScriptedApi)
-            ->always('GET', '/api/v1/eventCategories', 200, ['items' => [], 'nextCursor' => null])
-            ->always('GET', '/api/v1/announcements', 200, ['items' => [], 'nextCursor' => null])
-            ->always('GET', '/api/v1/events', 200, ['items' => [], 'nextCursor' => null])
-            ->always('GET', '/api/v1/mailingLists', 200, ['items' => [], 'nextCursor' => null])
+            ->always('GET', '/api/v1/eventCategories', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
+            ->always('GET', '/api/v1/announcements', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
+            ->always('GET', '/api/v1/events', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
+            ->always('GET', '/api/v1/mailingLists', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
             ->always('GET', '/api/v1/organization', 200, ['etag' => '"ra856beffb3057acb98efa5afcc9d15c2"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true]);
         $this->app->instance(ApiTransport::class, $api);
         Route::middleware('web')->post('/aFormThatRedirects', function (): RedirectResponse {

@@ -233,7 +233,7 @@ final class LayoutTest extends AdminScreenTestCase
 
         $this->api->answer('GET', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', 'Your role\'s powers have lapsed.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
-        $this->api->answer('GET', '/api/v1/roles', 200, ['items' => [], 'nextCursor' => 'theNextPage']);
+        $this->api->answer('GET', '/api/v1/roles', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => 'theNextPage']);
 
         $refused = $this->get('/admin/roles?code=aSecretInTheQuery')->assertStatus(403)->assertSee('data-testid="confirmDialog"', false)->assertSee('data-testid="refusal"', false);
 

@@ -34,7 +34,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
             self::setting('signIn.tokenSeconds', 600, type: 'integer'),
             self::setting('plugins.mail.key', null, secret: true, isSet: true),
             self::setting('organization.colors', ['primary' => 'blue'], type: 'structured'),
-        ], 'nextCursor' => 'theNextCursor']);
+        ], 'previousCursor' => null, 'nextCursor' => 'theNextCursor']);
 
         $response = $this->get('/admin/settings')->assertOk();
 
@@ -52,7 +52,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->answer('GET', '/api/v1/organization', 200, A::organization('America/New_York', A::organizationLogo()));
-        $this->answer('GET', '/api/v1/settings', 200, ['items' => [], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/settings', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $html = (string) $this->get('/admin/settings')->assertOk()->getContent();
 
@@ -75,7 +75,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/settings', 200, ['items' => [], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/settings', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $card = InPlace::part((string) $this->get('/admin/settings')->assertOk()->getContent(), 'organizationCard');
 
@@ -88,7 +88,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemSettingView);
         $this->answer('GET', '/api/v1/organization', 200, A::organization('America/New_York', A::organizationLogo()));
-        $this->answer('GET', '/api/v1/settings', 200, ['items' => [], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/settings', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $card = InPlace::part((string) $this->get('/admin/settings')->assertOk()->getContent(), 'organizationCard');
 
@@ -97,7 +97,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->assertStringContainsString('<fieldset disabled="">', $card, 'The file field is drawn inside a disabled fieldset.');
         $this->assertControlsDisabledNotLeftOut('/admin/settings', [PermissionKey::SystemSettingView], function (): void {
             $this->answer('GET', '/api/v1/organization', 200, A::organization('America/New_York', A::organizationLogo()));
-            $this->answer('GET', '/api/v1/settings', 200, ['items' => [], 'nextCursor' => null]);
+            $this->answer('GET', '/api/v1/settings', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         });
     }
 
@@ -121,7 +121,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/settings', 200, ['items' => [], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/settings', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->refuse('PUT', '/api/v1/organization/logo', 422, 'fileRefused', 'That file is not a PNG, JPEG or WebP picture.');
         $page = 'http://localhost/admin/settings';
 
@@ -162,7 +162,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
             self::setting('checkoutPaused', false, type: 'boolean'),
             self::setting('frontAddressHeader', ''),
             self::setting('alertPlace', null, isSet: false),
-        ], 'nextCursor' => null]);
+        ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/settings')->assertOk();
 
@@ -193,7 +193,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->answer('GET', '/api/v1/settings', 200, ['items' => [
             self::setting('classDemandCountsExpiring', false, type: 'boolean'),
             self::setting('classDemandThreshold', 3, type: 'integer'),
-        ], 'nextCursor' => null]);
+        ], 'previousCursor' => null, 'nextCursor' => null]);
         $this->answer('GET', '/api/v1/settings/classDemandCountsExpiring', 200, self::setting('classDemandCountsExpiring', false, type: 'boolean'));
 
         $this->get('/admin/settings')->assertOk()
@@ -209,7 +209,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->answer('GET', '/api/v1/settings', 200, ['items' => [
             self::setting('organizationPostalAddress', ''),
             self::setting('organizationReasonsToJoin', ''),
-        ], 'nextCursor' => null]);
+        ], 'previousCursor' => null, 'nextCursor' => null]);
         $this->answer('GET', '/api/v1/settings/organizationReasonsToJoin', 200, self::setting('organizationReasonsToJoin', "Tools for members.\nClasses <b>every</b> week."));
 
         $this->get('/admin/settings')->assertOk()
@@ -257,7 +257,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemSettingView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/settings', 200, ['items' => [], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/settings', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $this->get('/admin/settings?cursor=theNextCursor')->assertOk()->assertSee('href="http://localhost/admin/settings"', false);
 

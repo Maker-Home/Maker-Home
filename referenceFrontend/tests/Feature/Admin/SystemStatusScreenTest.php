@@ -38,7 +38,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemSearchStateView, PermissionKey::SystemBackupView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginView);
         $this->answer('GET', '/api/v1/systemStatus', 200, self::systemStatus());
-        $this->answer('GET', '/api/v1/migrations', 200, ['items' => [self::migration(self::APPLIED)], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/migrations', 200, ['items' => [self::migration(self::APPLIED)], 'previousCursor' => null, 'nextCursor' => null]);
         $this->answer('GET', '/api/v1/searchState', 200, self::search(true, true, false, 4, 4));
         $this->answer('GET', '/api/v1/backups/status', 200, self::backups(true, false, 'succeeded'));
 
@@ -75,7 +75,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemJobView);
         $this->answer('GET', '/api/v1/systemStatus', 200, self::systemStatus(plugins: false));
-        $this->answer('GET', '/api/v1/migrations', 200, ['items' => [], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/migrations', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $html = (string) $this->get('/admin/system')->assertOk()->getContent();
 
@@ -97,7 +97,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
             'upToDate' => false, 'appliedCount' => 10, 'waitingCount' => 2, 'waiting' => [self::WAITING, '0001_01_01_000005_add_doors'], 'lastUpgrade' => null,
             'stepsRunning' => [self::RUNNING, self::APPLIED], 'stepsFailed' => [self::FAILED], 'stepsWaiting' => [self::WAITING], 'freeDiskBytes' => null, 'diskMarginBytes' => 1073741824,
         ], plugins: false));
-        $this->answer('GET', '/api/v1/migrations', 200, ['items' => [], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/migrations', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $html = (string) $this->get('/admin/system')->assertOk()->getContent();
 
@@ -121,7 +121,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemJobView);
         $this->answer('GET', '/api/v1/systemStatus', 200, self::systemStatus(database: [...self::database(), 'stepsFailed' => [self::FAILED]], plugins: false));
-        $this->answer('GET', '/api/v1/migrations', 200, ['items' => [], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/migrations', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $html = (string) $this->get('/admin/system')->assertOk()->getContent();
 
@@ -138,7 +138,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
             jobQueue: ['waitingCount' => 4, 'failedCount' => 2, 'oldestWaitingSince' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600), 'stuck' => true],
             pluginsWaiting: [2, 1],
         ));
-        $this->answer('GET', '/api/v1/migrations', 200, ['items' => [], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/migrations', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->answer('GET', '/api/v1/searchState', 200, self::search(true, false, true, 4, 3));
         $this->answer('GET', '/api/v1/backups/status', 200, self::backups(false, true, 'failed'));
 
@@ -167,7 +167,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemSearchStateView, PermissionKey::SystemBackupView, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
         $this->answer('GET', '/api/v1/systemStatus', 200, self::systemStatus(scheduler: ['lastRunStartedAt' => null, 'stopped' => true, 'failedRunCount' => 0], jobQueue: ['waitingCount' => 1, 'failedCount' => 0, 'oldestWaitingSince' => null, 'stuck' => false]));
-        $this->answer('GET', '/api/v1/migrations', 200, ['items' => [], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/migrations', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->answer('GET', '/api/v1/searchState', 200, self::search(false, false, false, 4, null));
         $this->refuse('GET', '/api/v1/backups/status', 503, 'unavailable', 'The backups can\'t be read right now.');
 
@@ -201,7 +201,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
             self::migration(self::FAILED, 'applied', 7, true, 'failed', [self::step(1, 'succeeded'), self::step(2, 'failed', 'Ran out of disk.'), self::step(3, 'interrupted'), self::step(null, 'waiting')]),
             self::migration(self::RUNNING, 'applied', 6, true, 'running', [self::step(1, 'running'), self::step(null, 'waiting')]),
             self::migration(self::APPLIED, 'applied', 5, false, null, []),
-        ], 'nextCursor' => null]);
+        ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $html = (string) $this->get('/admin/system')->assertOk()->getContent();
 
@@ -235,7 +235,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
             self::migration(self::WAITING, 'waiting', null),
             self::migration(self::RUNNING, 'applied', 6, appliedAt: $appliedAt),
             self::migration(self::APPLIED, 'applied', 5),
-        ], 'nextCursor' => null]);
+        ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $results = InPlace::part((string) $this->get('/admin/system')->assertOk()->getContent(), ListBar::RESULTS);
 
@@ -249,7 +249,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemJobView);
         $this->answer('GET', '/api/v1/systemStatus', 200, self::systemStatus(plugins: false));
-        $this->answer('GET', '/api/v1/migrations', 200, ['items' => [self::migration(self::APPLIED)], 'nextCursor' => 'nextMigrations']);
+        $this->answer('GET', '/api/v1/migrations', 200, ['items' => [self::migration(self::APPLIED)], 'previousCursor' => null, 'nextCursor' => 'nextMigrations']);
 
         $html = (string) $this->get('/admin/system?state=applied&stepsState=failed')->assertOk()->getContent();
         $this->get('/admin/system?state=applied&stepsState=failed&cursor=nextMigrations')->assertOk();
@@ -301,7 +301,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
         $this->call('POST', '/admin/system/migrations/'.self::FAILED.'/retry', ['stepsState' => 'failed'], [], [], InPlace::pressed(ShowSystemStatus::RETRY_TARGET, $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $this->answer('GET', '/api/v1/systemStatus', 200, self::systemStatus(database: [...self::database(), 'stepsWaiting' => [self::FAILED]], plugins: false));
-        $this->answer('GET', '/api/v1/migrations', 200, ['items' => [self::migration(self::FAILED, 'applied', 7, true, 'waiting', [self::step(1, 'waiting'), self::step(null, 'waiting')])], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/migrations', 200, ['items' => [self::migration(self::FAILED, 'applied', 7, true, 'waiting', [self::step(1, 'waiting'), self::step(null, 'waiting')])], 'previousCursor' => null, 'nextCursor' => null]);
         $html = (string) $this->get($page, InPlace::read(ShowSystemStatus::RETRY_TARGET))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowSystemStatus::RETRY_TARGET);
@@ -320,7 +320,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
 
         $this->call('POST', '/admin/system/migrations/'.self::FAILED.'/retry', [], [], [], InPlace::pressed(ShowSystemStatus::RETRY_TARGET, $page))->assertRedirect($page);
         $this->answer('GET', '/api/v1/systemStatus', 200, self::systemStatus(database: [...self::database(), 'stepsFailed' => [self::FAILED]], plugins: false));
-        $this->answer('GET', '/api/v1/migrations', 200, ['items' => [self::migration(self::APPLIED), self::migration(self::FAILED, 'applied', 7, true, 'failed', [self::step(1, 'failed', 'Ran out of disk.')])], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/migrations', 200, ['items' => [self::migration(self::APPLIED), self::migration(self::FAILED, 'applied', 7, true, 'failed', [self::step(1, 'failed', 'Ran out of disk.')])], 'previousCursor' => null, 'nextCursor' => null]);
         $html = (string) $this->get($page)->assertOk()->getContent();
 
         $results = InPlace::part($html, ListBar::RESULTS);
@@ -334,7 +334,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
         $this->assertControlsDisabledNotLeftOut('/admin/system', [PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView], function () use (&$drawing): void {
             $drawing++;
             $this->answer('GET', '/api/v1/systemStatus', 200, self::systemStatus(database: [...self::database(), 'stepsFailed' => [self::FAILED]], plugins: $drawing === 1));
-            $this->answer('GET', '/api/v1/migrations', 200, ['items' => [self::migration(self::FAILED, 'applied', 7, true, 'failed', [self::step(1, 'failed')])], 'nextCursor' => null]);
+            $this->answer('GET', '/api/v1/migrations', 200, ['items' => [self::migration(self::FAILED, 'applied', 7, true, 'failed', [self::step(1, 'failed')])], 'previousCursor' => null, 'nextCursor' => null]);
             $this->answer('GET', '/api/v1/searchState', 200, self::search(true, true, false, 1, 1));
             $this->answer('GET', '/api/v1/backups/status', 200, self::backups(true, false, 'succeeded'));
         });

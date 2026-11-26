@@ -139,7 +139,7 @@ final class BadgeTest extends PortalTestCase
     {
         $this->signInAsMember();
         $list = '/api/v1/people/'.$this->personId.'/badgeEnrollments';
-        $this->api->fallback('GET', $list, 200, ['items' => [self::enrollment('otherPhone', 'Chrome on Android'), self::enrollment('oldPhone', 'Phone', A::MOMENT)], 'nextCursor' => 'second']);
+        $this->api->fallback('GET', $list, 200, ['items' => [self::enrollment('otherPhone', 'Chrome on Android'), self::enrollment('oldPhone', 'Phone', A::MOMENT)], 'previousCursor' => null, 'nextCursor' => 'second']);
 
         $other = $this->getJson('/portal/badge/enrollments/'.A::id('otherPhone'));
         $old = $this->getJson('/portal/badge/enrollments/'.A::id('oldPhone'));
@@ -153,8 +153,8 @@ final class BadgeTest extends PortalTestCase
     {
         $this->signInAsMember();
         $list = '/api/v1/people/'.$this->personId.'/badgeEnrollments';
-        $this->api->answer('GET', $list, 200, ['items' => [self::enrollment('otherPhone', 'Chrome on Android')], 'nextCursor' => 'second']);
-        $this->api->answer('GET', $list, 200, ['items' => [self::enrollment('oldPhone', 'Phone')], 'nextCursor' => null]);
+        $this->api->answer('GET', $list, 200, ['items' => [self::enrollment('otherPhone', 'Chrome on Android')], 'previousCursor' => null, 'nextCursor' => 'second']);
+        $this->api->answer('GET', $list, 200, ['items' => [self::enrollment('oldPhone', 'Phone')], 'previousCursor' => null, 'nextCursor' => null]);
 
         $answer = $this->getJson('/portal/badge/enrollments/'.A::id('someoneElses'));
 

@@ -69,7 +69,7 @@ final readonly class ListPlaces
         $bar = null;
         $kept = [];
         $cursor = null;
-        $page = ['items' => [], 'nextCursor' => null];
+        $page = ['items' => [], 'nextCursor' => null, 'previousCursor' => null];
         $toolPage = null;
         if ($tools) {
             $list = $this->lists->named(ToolList::ROUTE);
@@ -88,7 +88,7 @@ final readonly class ListPlaces
             if ($listed instanceof Refusal) {
                 return $this->pages->refusedPage($listed, Places::operation('list', $type), PlaceWords::plural($type));
             }
-            $page = ['items' => array_map(PlaceShown::ofTool(...), $listed->items), 'nextCursor' => $listed->nextCursor];
+            $page = ['items' => array_map(PlaceShown::ofTool(...), $listed->items), 'nextCursor' => $listed->nextCursor, 'previousCursor' => $listed->previousCursor];
             $toolPage = $listed;
             $kept = $query->withoutPage();
             $cursor = $query->get(ListDeclaration::CURSOR);
@@ -116,6 +116,7 @@ final readonly class ListPlaces
             'tree' => $tools ? null : AreaTree::of($areas),
             'stewards' => $stewards,
             'nextCursor' => $page['nextCursor'],
+            'previousCursor' => $page['previousCursor'],
             'toolPage' => $toolPage,
             'cursor' => $cursor,
             'bar' => $bar,

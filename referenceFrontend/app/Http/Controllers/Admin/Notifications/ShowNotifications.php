@@ -51,6 +51,7 @@ final readonly class ShowNotifications
             'notifications' => $answer->items,
             'listPage' => $answer,
             'firstPage' => $this->urls->route('admin.notifications'),
+            'previousPage' => $answer->previousCursor === null ? null : $this->urls->route('admin.notifications', ['cursor' => $answer->previousCursor]),
             'nextPage' => $answer->nextCursor === null ? null : $this->urls->route('admin.notifications', ['cursor' => $answer->nextCursor]),
         ]);
     }

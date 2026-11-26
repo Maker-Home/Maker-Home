@@ -49,6 +49,7 @@ final readonly class ListSchedulableJobs
             'jobs' => $list instanceof Refusal ? [] : $list->items,
             'listRefusal' => $refused,
             'listPage' => $list instanceof Refusal ? null : $list,
+            'previous' => $list instanceof Refusal || $list->previousCursor === null ? null : $this->urls->route('admin.jobs.schedulable', ['cursor' => $list->previousCursor]),
             'next' => $list instanceof Refusal || $list->nextCursor === null ? null : $this->urls->route('admin.jobs.schedulable', ['cursor' => $list->nextCursor]),
             'first' => $cursor === null ? null : $this->urls->route('admin.jobs.schedulable'),
         ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));

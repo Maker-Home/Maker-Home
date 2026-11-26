@@ -48,6 +48,7 @@
             </x-table>
         @endif
         <x-admin.pager :list="$broadcasts" target="broadcastsList" footer :first="$cursor !== null ? route('admin.broadcasts.index', $kept) : null"
+                       :previous="$broadcasts->previousCursor !== null ? route('admin.broadcasts.index', [...$kept, 'cursor' => $broadcasts->previousCursor]) : null"
                        :next="$broadcasts->nextCursor !== null ? route('admin.broadcasts.index', [...$kept, 'cursor' => $broadcasts->nextCursor]) : null" label="Pages of the broadcasts" />
     </x-card>
 </x-layouts.admin>

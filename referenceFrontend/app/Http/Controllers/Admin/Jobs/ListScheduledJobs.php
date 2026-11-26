@@ -72,6 +72,7 @@ final readonly class ListScheduledJobs
             'jobs' => $list instanceof Refusal ? [] : $list->items,
             'listPage' => $list instanceof Refusal ? null : $list,
             'listRefusal' => $refused,
+            'previous' => $list instanceof Refusal || $list->previousCursor === null ? null : $this->urls->route('admin.jobs', [self::CURSOR => $list->previousCursor]),
             'next' => $list instanceof Refusal || $list->nextCursor === null ? null : $this->urls->route('admin.jobs', [self::CURSOR => $list->nextCursor]),
             'first' => $cursor === null ? null : $this->urls->route('admin.jobs'),
             'cursor' => $cursor,

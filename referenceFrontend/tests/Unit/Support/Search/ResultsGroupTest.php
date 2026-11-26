@@ -57,7 +57,7 @@ final class ResultsGroupTest extends TestCase
     {
         $found = new SearchGroupResults('"rf8bdb97826dd75860ebdcf86e6f48eec"', SearchGroup::Plans, new SearchResultList([
             self::line('old one', true), self::line('new one'), self::line('old two', true), self::line('new two'),
-        ], null, null, null));
+        ], null, null, null, null));
 
         $group = ResultsGroup::from($found);
 
@@ -70,8 +70,8 @@ final class ResultsGroupTest extends TestCase
     {
         $three = [self::line('a'), self::line('b'), self::line('c')];
 
-        $whole = ResultsGroup::from(new SearchGroupResults('"r12f946c71f7ee30049242bf04d57e1bd"', SearchGroup::Payments, new SearchResultList($three, null, null, null)));
-        $further = ResultsGroup::from(new SearchGroupResults('"r12f946c71f7ee30049242bf04d57e1bd"', SearchGroup::Payments, new SearchResultList($three, 'next', null, null)));
+        $whole = ResultsGroup::from(new SearchGroupResults('"r12f946c71f7ee30049242bf04d57e1bd"', SearchGroup::Payments, new SearchResultList($three, null, null, null, null)));
+        $further = ResultsGroup::from(new SearchGroupResults('"r12f946c71f7ee30049242bf04d57e1bd"', SearchGroup::Payments, new SearchResultList($three, 'next', null, null, null)));
 
         $this->assertNotNull($whole);
         $this->assertNotNull($further);
@@ -82,8 +82,8 @@ final class ResultsGroupTest extends TestCase
 
     public function test_a_group_this_frontend_does_not_know_or_with_no_lines_is_not_drawn(): void
     {
-        $this->assertNull(ResultsGroup::from(new SearchGroupResults('"r7f517416f66a52af15971f379010ae26"', 'somethingNew', new SearchResultList([self::line('a')], null, null, null))));
-        $this->assertNull(ResultsGroup::from(new SearchGroupResults('"r12f946c71f7ee30049242bf04d57e1bd"', SearchGroup::Payments, new SearchResultList([], null, null, null))));
+        $this->assertNull(ResultsGroup::from(new SearchGroupResults('"r7f517416f66a52af15971f379010ae26"', 'somethingNew', new SearchResultList([self::line('a')], null, null, null, null))));
+        $this->assertNull(ResultsGroup::from(new SearchGroupResults('"r12f946c71f7ee30049242bf04d57e1bd"', SearchGroup::Payments, new SearchResultList([], null, null, null, null))));
     }
 
     public function test_see_all_names_the_group_in_its_own_words(): void

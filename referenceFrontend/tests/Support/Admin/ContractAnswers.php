@@ -51,7 +51,7 @@ final class ContractAnswers
      */
     public static function list(array $items, ?string $nextCursor = null): array
     {
-        return ['items' => $items, 'nextCursor' => $nextCursor];
+        return ['items' => $items, 'previousCursor' => null, 'nextCursor' => $nextCursor];
     }
 
     /**

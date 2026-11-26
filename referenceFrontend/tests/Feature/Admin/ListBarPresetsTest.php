@@ -175,7 +175,7 @@ final class ListBarPresetsTest extends AdminScreenTestCase
     public function test_the_access_record_and_the_audit_trail_call_the_server_with_their_preset(): void
     {
         $this->signInHolding(['access.accessRecord.view', 'access.toolSession.view', 'system.auditEntry.view']);
-        $this->api->answer('GET', '/api/v1/accessRecords', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/accessRecords', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->answer('GET', '/api/v1/auditEntries', 200, [...A::list([]), 'recordsNotFollowed' => 0]);
 
         $access = (string) $this->get('/admin/accessRecords?checkedAtPreset=yesterday')->assertOk()->getContent();

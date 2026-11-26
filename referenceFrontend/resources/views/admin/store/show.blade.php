@@ -149,7 +149,7 @@
                         </x-table>
                     @endif
                     @if (! $units instanceof ShownRefusal)
-                        <x-admin.pager :list="$units" target="unitsList" footer :first="$cursor !== null ? route('admin.store.show', ['itemId' => $item->id, ...$kept]) : null" :next="$units->nextCursor !== null ? route('admin.store.show', ['itemId' => $item->id, ...$kept, \App\Http\Controllers\Admin\Store\ShowItem::UNITS_CURSOR => $units->nextCursor]) : null" label="Pages of the units" />
+                        <x-admin.pager :list="$units" target="unitsList" footer :first="$cursor !== null ? route('admin.store.show', ['itemId' => $item->id, ...$kept]) : null" :previous="$units->previousCursor !== null ? route('admin.store.show', ['itemId' => $item->id, ...$kept, \App\Http\Controllers\Admin\Store\ShowItem::UNITS_CURSOR => $units->previousCursor]) : null" :next="$units->nextCursor !== null ? route('admin.store.show', ['itemId' => $item->id, ...$kept, \App\Http\Controllers\Admin\Store\ShowItem::UNITS_CURSOR => $units->nextCursor]) : null" label="Pages of the units" />
                     @endif
                 </x-card>
             @endif
@@ -191,6 +191,7 @@
                     @endif
                     @if (! $recurring instanceof ShownRefusal)
                         <x-admin.pager :list="$recurring" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$recurringCursor !== null ? route('admin.store.show', $kept) : null"
+                                       :previous="$recurring->previousCursor !== null ? route('admin.store.show', [...$kept, 'cursor' => $recurring->previousCursor]) : null"
                                        :next="$recurring->nextCursor !== null ? route('admin.store.show', [...$kept, 'cursor' => $recurring->nextCursor]) : null" label="Pages of the recurring items" />
                     @endif
                 </x-list-bar.results>

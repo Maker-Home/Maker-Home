@@ -58,7 +58,7 @@
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager :list="$certifications" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage" :next="$certifications->nextCursor !== null ? route('admin.certifications.index', [...$kept, 'cursor' => $certifications->nextCursor]) : null" label="Pages of the certifications" />
+            <x-admin.pager :list="$certifications" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage" :previous="$certifications->previousCursor !== null ? route('admin.certifications.index', [...$kept, 'cursor' => $certifications->previousCursor]) : null" :next="$certifications->nextCursor !== null ? route('admin.certifications.index', [...$kept, 'cursor' => $certifications->nextCursor]) : null" label="Pages of the certifications" />
         </x-card>
     </x-list-bar.results>
 </x-layouts.admin>

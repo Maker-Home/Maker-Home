@@ -112,6 +112,7 @@ final readonly class ShowImportRun
             'unplacedRefusal' => $unplaced instanceof UnplacedRecordList ? null : $this->refusals->forPerson($unplaced, 'listUnplacedRecords'),
             'unplacedPage' => $unplaced instanceof UnplacedRecordList ? $unplaced : null,
             'firstUnplaced' => $page,
+            'previousUnplaced' => $unplaced instanceof UnplacedRecordList && $unplaced->previousCursor !== null ? $page.'?'.http_build_query([self::CURSOR => $unplaced->previousCursor]) : null,
             'nextUnplaced' => $unplaced instanceof UnplacedRecordList && $unplaced->nextCursor !== null ? $page.'?'.http_build_query([self::CURSOR => $unplaced->nextCursor]) : null,
             'cursor' => $cursor,
             'refusal' => $besideRow === null ? $refusal : null,

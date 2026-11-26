@@ -96,6 +96,7 @@
                     @endforeach
                 </x-table>
                 <x-admin.pager :list="$events" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage"
+                               :previous="$events->previousCursor !== null ? route('admin.events.index', [...$kept, 'cursor' => $events->previousCursor]) : null"
                                :next="$events->nextCursor !== null ? route('admin.events.index', [...$kept, 'cursor' => $events->nextCursor]) : null" label="Pages of the events" />
             </div>
         @endif

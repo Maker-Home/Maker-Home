@@ -32,7 +32,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
     public function test_the_catalogue_is_listed_and_paged_on(): void
     {
         $this->holding(PermissionKey::MessagesNotificationView);
-        $this->api->answer('GET', '/api/v1/notifications', 200, ['items' => [self::notification()], 'nextCursor' => 'nextNotifications']);
+        $this->api->answer('GET', '/api/v1/notifications', 200, ['items' => [self::notification()], 'previousCursor' => null, 'nextCursor' => 'nextNotifications']);
 
         $response = $this->get('/admin/notifications');
 
@@ -47,8 +47,8 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
     public function test_the_catalogue_asks_its_total_on_every_page_and_says_it_beside_the_links(): void
     {
         $this->holding(PermissionKey::MessagesNotificationView);
-        $this->api->answer('GET', '/api/v1/notifications', 200, ['items' => [self::notification()], 'nextCursor' => 'nextNotifications', 'totalSize' => 1204, 'totalSizeIsMore' => false]);
-        $this->api->answer('GET', '/api/v1/notifications', 200, ['items' => [self::notification()], 'nextCursor' => null, 'totalSize' => 1204, 'totalSizeIsMore' => false]);
+        $this->api->answer('GET', '/api/v1/notifications', 200, ['items' => [self::notification()], 'previousCursor' => null, 'nextCursor' => 'nextNotifications', 'totalSize' => 1204, 'totalSizeIsMore' => false]);
+        $this->api->answer('GET', '/api/v1/notifications', 200, ['items' => [self::notification()], 'previousCursor' => null, 'nextCursor' => null, 'totalSize' => 1204, 'totalSizeIsMore' => false]);
 
         $first = $this->get('/admin/notifications')->assertOk();
         $last = $this->get('/admin/notifications?cursor=nextNotifications')->assertOk();
@@ -65,7 +65,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('GET', '/api/v1/notifications', 200, ['items' => [
             self::notification(['key' => 'security.passwordChanged', 'hook' => 'password.changed']),
             self::notification(['key' => 'signIn.link', 'hook' => null]),
-        ], 'nextCursor' => null]);
+        ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/notifications')->assertOk();
 
@@ -311,7 +311,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
         $this->api->always('GET', self::PATH, 200, self::posted([]));
-        $this->api->always('GET', '/api/v1/plugins', 200, ['items' => [self::transport()], 'nextCursor' => null]);
+        $this->api->always('GET', '/api/v1/plugins', 200, ['items' => [self::transport()], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->answer('PATCH', self::PATH, 400, self::refusal('malformed', 'A shared place needs another look.', ['sharedPlaces.0.place' => 'There is no such place.']));
 
         $this->post('/admin/notifications/'.self::KEY.'/wording', [

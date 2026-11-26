@@ -27,6 +27,7 @@
             </x-table>
         @endif
         <x-admin.pager :list="$charges" target="stuckChargesList" footer :first="$cursor !== null ? route('admin.charges.stuck') : null"
+                       :previous="$charges->previousCursor !== null ? route('admin.charges.stuck', ['cursor' => $charges->previousCursor]) : null"
                        :next="$charges->nextCursor !== null ? route('admin.charges.stuck', ['cursor' => $charges->nextCursor]) : null" label="Pages of the stuck charges" />
     </x-card>
 </x-layouts.admin>

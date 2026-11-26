@@ -69,6 +69,7 @@
                     </x-table>
                 @endif
                 <x-admin.pager :list="$payments" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.payments.index', $kept) : null"
+                               :previous="$payments->previousCursor !== null ? route('admin.payments.index', [...$kept, 'cursor' => $payments->previousCursor]) : null"
                                :next="$payments->nextCursor !== null ? route('admin.payments.index', [...$kept, 'cursor' => $payments->nextCursor]) : null" label="Pages of the payments" />
             </x-card>
         </x-list-bar.results>

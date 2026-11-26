@@ -41,7 +41,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [
             self::builtInJob('scheduling.purgeRuns', self::timing('daily', '09:00', zone: 'America/New_York')),
             self::scheduledJob(self::SCHEDULED_ID, 'integrationKeys.announceQuietKeys', 'morning', parameters: ['days' => 7]),
-        ], 'nextCursor' => null]);
+        ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/jobs')->assertOk();
 
@@ -70,7 +70,7 @@ final class JobsScreensTest extends SystemScreenTestCase
             self::builtInJob('a.daily', self::timing('daily', '09:00', zone: 'America/New_York')),
             self::builtInJob('a.weekly', self::timing('weekly', '06:00', 0)),
             self::builtInJob('a.unknown', null),
-        ], 'nextCursor' => null]);
+        ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/jobs')->assertOk();
 
@@ -104,7 +104,7 @@ final class JobsScreensTest extends SystemScreenTestCase
     public function test_the_jobs_that_can_be_scheduled_are_listed_with_their_parameters(): void
     {
         $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemScheduledJobCreate, PermissionKey::SystemScheduledJobDelete);
-        $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/jobs/schedulable')->assertOk();
 
@@ -116,9 +116,9 @@ final class JobsScreensTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemJobView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [self::scheduledJob(self::SCHEDULED_ID, 'integrationKeys.announceQuietKeys', 'morning')], 'nextCursor' => null]);
-        $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'nextCursor' => null]);
-        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed')], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [self::scheduledJob(self::SCHEDULED_ID, 'integrationKeys.announceQuietKeys', 'morning')], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed')], 'previousCursor' => null, 'nextCursor' => null]);
 
         $schedule = (string) $this->get('/admin/jobs')->assertOk()->assertDontSee('action="http://localhost/admin/jobs/'.self::SCHEDULED_ID.'/remove"', false)->getContent();
         $schedulable = (string) $this->get('/admin/jobs/schedulable')->assertOk()->assertDontSee('href="http://localhost/admin/jobs/schedulable/integrationKeys.announceQuietKeys"', false)->getContent();
@@ -132,11 +132,11 @@ final class JobsScreensTest extends SystemScreenTestCase
     public function test_the_pages_of_the_jobs_drawn_with_the_view_permission_alone_leave_out_no_control(): void
     {
         $this->assertControlsDisabledNotLeftOut('/admin/jobs/schedulable', [PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView], function (): void {
-            $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'nextCursor' => null]);
+            $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'previousCursor' => null, 'nextCursor' => null]);
         });
         $this->assertControlsDisabledNotLeftOut('/admin/jobs/queue', [PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView], function (): void {
             $this->organizationIn();
-            $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed')], 'nextCursor' => null]);
+            $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed')], 'previousCursor' => null, 'nextCursor' => null]);
         });
     }
 
@@ -144,8 +144,8 @@ final class JobsScreensTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemJobView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob('another.job')], 'nextCursor' => 'secondPage']);
-        $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob('another.job')], 'previousCursor' => null, 'nextCursor' => 'secondPage']);
+        $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/jobs/schedulable/integrationKeys.announceQuietKeys')->assertOk();
 
@@ -163,7 +163,7 @@ final class JobsScreensTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemJobView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $this->get('/admin/jobs/schedulable/no.suchJob')->assertNotFound()->assertSee('There is no task of that name to schedule.');
     }
@@ -220,7 +220,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->organizationIn();
         $this->answer('POST', '/api/v1/scheduledJobs', 201, self::scheduledJob(self::SCHEDULED_ID, 'scheduling.purgeRuns', 'weekly'));
         $this->refuse('POST', '/api/v1/scheduledJobs', 422, 'notSchedulable', 'That job cannot be scheduled with those parameters.', ['parameters.days' => 'This is a whole number of days.']);
-        $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'previousCursor' => null, 'nextCursor' => null]);
         $fromModal = [AnswerModal::HEADER => '1'];
 
         $saved = $this->from('/admin/jobs/schedulable')->post('/admin/jobs/schedulable/scheduling.purgeRuns', ['runNow' => '0', 'schedule' => 'weekly'], $fromModal);
@@ -250,7 +250,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemScheduledJobCreate, PermissionKey::SystemScheduledJobDelete);
         $this->organizationIn();
         $this->refuse('POST', '/api/v1/scheduledJobs', 422, 'notSchedulable', 'That job cannot be scheduled with those parameters.', ['parameters.days' => 'This is a whole number of days.']);
-        $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'previousCursor' => null, 'nextCursor' => null]);
 
         $this->post('/admin/jobs/schedulable/integrationKeys.announceQuietKeys', [
             'schedule' => 'daily',
@@ -295,7 +295,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemScheduledJobCreate, PermissionKey::SystemScheduledJobDelete);
         $this->organizationIn();
         $this->refuse('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID, 404, 'notFound', 'That was not found.');
-        $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $this->post('/admin/jobs/'.self::SCHEDULED_ID.'/remove', ['etag' => self::TAG]);
 
@@ -312,7 +312,7 @@ final class JobsScreensTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemJobView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('done')], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('done')], 'previousCursor' => null, 'nextCursor' => null]);
 
         $plain = (string) $this->get('/admin/jobs/queue')->assertOk()->getContent();
         $failed = (string) $this->get('/admin/jobs/queue?state=failed')->assertOk()->getContent();
@@ -343,7 +343,7 @@ final class JobsScreensTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemJobView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed')], 'nextCursor' => 'nextItems']);
+        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed')], 'previousCursor' => null, 'nextCursor' => 'nextItems']);
 
         $html = (string) $this->get('/admin/jobs/queue?state=failed&type=hook.deliver&view=built-in-failed')->assertOk()->getContent();
 
@@ -358,7 +358,7 @@ final class JobsScreensTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemJobView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/scheduledJobRuns', 200, ['items' => [self::failedRun()], 'nextCursor' => 'nextRuns']);
+        $this->answer('GET', '/api/v1/scheduledJobRuns', 200, ['items' => [self::failedRun()], 'previousCursor' => null, 'nextCursor' => 'nextRuns']);
 
         $response = $this->get('/admin/jobs/runs?state=failed&job=scheduling.purgeRuns')->assertOk();
 
@@ -387,7 +387,7 @@ final class JobsScreensTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemJobView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/scheduledJobRuns', 200, ['items' => [self::failedRun()], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/scheduledJobRuns', 200, ['items' => [self::failedRun()], 'previousCursor' => null, 'nextCursor' => null]);
 
         $html = (string) $this->get('/admin/jobs/runs?state=failed&scheduledJobId='.self::SCHEDULED_ID)->assertOk()->getContent();
 
@@ -433,7 +433,7 @@ final class JobsScreensTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemJobQueueItemRetry);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed'), self::queueItem('done', 'QueueItem000000000000002')], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed'), self::queueItem('done', 'QueueItem000000000000002')], 'previousCursor' => null, 'nextCursor' => null]);
         $this->answer('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retry', 202, self::queueItem('waiting'));
 
         $response = $this->get('/admin/jobs/queue')->assertOk();
@@ -465,7 +465,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
         $this->call('POST', '/admin/jobs/queue/'.self::ITEM_ID.'/retry', ['state' => 'failed', 'type' => 'hook.deliver'], [], [], InPlace::pressed(ListBar::RESULTS, $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed', 'QueueItem000000000000002')], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed', 'QueueItem000000000000002')], 'previousCursor' => null, 'nextCursor' => null]);
         $html = (string) $this->get($page, InPlace::read(ListBar::RESULTS))->assertOk()->getContent();
 
         $results = InPlace::part($html, ListBar::RESULTS);
@@ -483,7 +483,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $page = 'http://localhost/admin/jobs/queue';
 
         $this->call('POST', '/admin/jobs/queue/'.self::ITEM_ID.'/retry', [], [], [], InPlace::pressed(ListBar::RESULTS, $page))->assertRedirect($page);
-        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed'), self::queueItem('failed', 'QueueItem000000000000002')], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed'), self::queueItem('failed', 'QueueItem000000000000002')], 'previousCursor' => null, 'nextCursor' => null]);
         $html = (string) $this->get($page)->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#data-id="'.self::ITEM_ID.'">.*?</tr>\s*<tr data-testid="retryRefused">.*?Only a failed item can be tried again\.#s', InPlace::part($html, ListBar::RESULTS));
@@ -495,7 +495,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->signInHolding(PermissionKey::SystemJobView);
         $this->organizationIn();
         $page = 'http://localhost/admin/jobs/queue';
-        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed')], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed')], 'previousCursor' => null, 'nextCursor' => null]);
 
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="retry-'.self::ITEM_ID.'">Try again/', InPlace::part((string) $this->get($page)->getContent(), ListBar::RESULTS));
     }
@@ -511,7 +511,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $rows = static fn (string $first): array => ['items' => [
             ['etag' => $first] + self::scheduledJob(self::SCHEDULED_ID, 'integrationKeys.announceQuietKeys', 'morning'),
             ['etag' => $other] + self::scheduledJob($second, 'integrationKeys.announceQuietKeys', 'daily'),
-        ], 'nextCursor' => null];
+        ], 'previousCursor' => null, 'nextCursor' => null];
         $this->answer('GET', '/api/v1/scheduledJobs', 200, $rows($drawn));
         $this->refuse('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID, 412, 'changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.');
         $this->answer('GET', '/api/v1/scheduledJobs', 200, $rows('"r0000000000000000000000000000beef"'));
@@ -537,8 +537,8 @@ final class JobsScreensTest extends SystemScreenTestCase
 
         $this->call('POST', '/admin/jobs/'.self::SCHEDULED_ID.'/remove', ['etag' => self::TAG, 'cursor' => 'secondPage'], [], [], InPlace::pressed(ListScheduledJobs::LIST, $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [self::builtInJob('scheduling.purgeRuns', self::timing('daily', '00:00'))], 'nextCursor' => null]);
-        $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [self::scheduledJob(self::SCHEDULED_ID, 'integrationKeys.announceQuietKeys', 'morning')], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [self::builtInJob('scheduling.purgeRuns', self::timing('daily', '00:00'))], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [self::scheduledJob(self::SCHEDULED_ID, 'integrationKeys.announceQuietKeys', 'morning')], 'previousCursor' => null, 'nextCursor' => null]);
         $html = (string) $this->get($page, InPlace::read(ListScheduledJobs::LIST))->assertOk()->getContent();
 
         $this->assertStringNotContainsString('data-job="integrationKeys.announceQuietKeys"', InPlace::part($html, ListScheduledJobs::LIST));

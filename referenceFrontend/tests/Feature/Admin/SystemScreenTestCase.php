@@ -157,8 +157,8 @@ abstract class SystemScreenTestCase extends TestCase
      */
     protected function homeWithNoQueues(): void
     {
-        $this->answer('GET', '/api/v1/queues', 200, ['items' => [], 'nextCursor' => null]);
-        $this->answer('GET', '/api/v1/metrics', 200, ['items' => [], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/queues', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/metrics', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
     }
 
     /**

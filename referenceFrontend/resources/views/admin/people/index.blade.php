@@ -95,7 +95,7 @@
                         </tr>
                     @endforeach
                 </x-table>
-                <x-admin.pager :list="$people" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage" :next="$people->nextCursor !== null ? route('admin.people.index', [...$kept, 'cursor' => $people->nextCursor]) : null" label="Pages of people" />
+                <x-admin.pager :list="$people" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage" :previous="$people->previousCursor !== null ? route('admin.people.index', [...$kept, 'cursor' => $people->previousCursor]) : null" :next="$people->nextCursor !== null ? route('admin.people.index', [...$kept, 'cursor' => $people->nextCursor]) : null" label="Pages of people" />
             </div>
         @endif
     </x-list-bar.results>

@@ -174,7 +174,7 @@ final readonly class ShowInPlaceParts
      * @param  Request  $request  The page's address.
      * @param  list<array{number: int, name: string, here: bool, key: string}>  $people  The sample people.
      * @param  string  $path  The page's path.
-     * @return array{bar: ListBar, rows: list<array{number: int, name: string, here: bool, key: string}>, firstPage: ?string, nextPage: ?string}
+     * @return array{bar: ListBar, rows: list<array{number: int, name: string, here: bool, key: string}>, firstPage: ?string, previousPage: ?string, nextPage: ?string}
      */
     private function list(Request $request, array $people, string $path): array
     {
@@ -223,6 +223,7 @@ final readonly class ShowInPlaceParts
             'bar' => $bar,
             'rows' => array_slice($rows, ($page - 1) * self::PAGE_SIZE, self::PAGE_SIZE),
             'firstPage' => $page > 1 ? $at($kept) : null,
+            'previousPage' => $page > 2 ? $at([...$kept, self::PAGE => (string) ($page - 1)]) : ($page > 1 ? $at($kept) : null),
             'nextPage' => count($rows) > $page * self::PAGE_SIZE ? $at([...$kept, self::PAGE => (string) ($page + 1)]) : null,
         ];
     }
