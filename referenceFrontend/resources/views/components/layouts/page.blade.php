@@ -1,7 +1,7 @@
 {{--
     The page shell every area shares: the kit's stylesheet and script, the frontend's own stylesheet,
-    the site's icon (the portal's own, assets/portal/icon.svg, so no browser asks for a /favicon.ico
-    that is not there), a skip link, the header, the page, and the footer with the link to the source
+    the site's icon (the organization's logo where it has one, else the portal's own,
+    assets/portal/icon.svg, so no browser asks for a /favicon.ico that is not there), a skip link, the header, the page, and the footer with the link to the source
     (POR-17).
     Every page shows the theme the person chose, Light, Dark or Auto, and dark where they have chosen none
     (App\Services\Theme\ThemeChoice, read from its cookie, asking the API nothing but on the first page
@@ -125,7 +125,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }} · {{ $siteName }}</title>
     <script src="{{ $versioned['assets/theme.js'] }}"></script>
-    <link rel="icon" href="{{ $versioned['assets/portal/icon.svg'] }}" type="image/svg+xml">
+    @if ($logo !== null)
+        <link rel="icon" href="{{ route('organization.logo', ['organizationLogoId' => $logo->id]) }}">
+    @else
+        <link rel="icon" href="{{ $versioned['assets/portal/icon.svg'] }}" type="image/svg+xml">
+    @endif
     <link rel="stylesheet" href="{{ $versioned['assets/vendor/tabler/tabler.min.css'] }}">
     <link rel="stylesheet" href="{{ $versioned['assets/app.css'] }}">
     <script src="{{ $versioned['assets/vendor/tabler/tabler.min.js'] }}" defer></script>
