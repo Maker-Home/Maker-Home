@@ -12,17 +12,21 @@ use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\CredentialType;
+use App\Enums\Integrations\PluginFaultType;
 use App\Enums\Items\ItemPriceTerm;
+use App\Enums\Reports\ReportScheduleFrequency;
 use App\Models\AccessCards\AccessCard;
 use App\Models\Items\RecurringItem;
 use App\Models\People\Person;
 use App\Models\RateLimits\BlockedAddress;
 use App\Providers\IntegrationsServiceProvider;
 use App\Services\Contract\ContractFiles;
+use App\Services\Integrations\PluginFaults;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Payments\Charger;
 use App\Services\Payments\PaymentMethods;
+use App\Services\Scheduling\SchedulerRuns;
 use App\Services\Search\GuardedSearchEngine;
 use App\Services\Settings\StoredSettings;
 use App\Services\SignIn\SigningKeys;
@@ -31,6 +35,7 @@ use App\Support\Api\NoFailureLimit;
 use App\Support\Api\RecordTag;
 use App\Support\Api\RequestMemo;
 use App\Support\Audit\Actor;
+use App\Support\Integrations\InstalledPlugin;
 use Database\Fixtures\AccessCardFixture;
 use Database\Fixtures\CallerFixture;
 use Database\Fixtures\IntegrationScreensFixture;
@@ -73,13 +78,15 @@ use Tests\Support\Search\FakeSearchEngineState;
  * `previousCursor` to the lines added since. Every other list's total is the same on every page, and the
  * walk is given exactly that many.
  *
- * A list whose path names a record is tried for the first 25 records of the list at the path before it, in
- * that list's order, until one holds three records or more, and walked for that one, so
- * `/people/{personId}/payments` is tried for the people of `/people`; a person's list is tried first for
- * the sample admin. A person's list the admin is refused is called as that person. The admin is given
+ * A list whose path names a record is tried first for the records the database ranks highest by how many
+ * of what the list shows each holds ({@see RANKED}), then for the sample admin where it is a person's list,
+ * and then for the first 25 records of the list at the path before it, in that list's order, until one
+ * holds three records or more, and walked for that one, so `/people/{personId}/payments` is tried for the
+ * people of `/people`. A person's list the admin is refused is called as that person. The admin is given
  * three each of what the samples make none or few of, by the fixtures the tests already have: personal
  * tokens, sign-ins, access cards and recurring items of their own, and blocked addresses and webhook
- * subscriptions. A
+ * subscriptions; and three each of what only the scheduler, a failure or a person signed in makes, by the
+ * parts that record them: a scheduled job's runs, a plugin's faults, and schedules of a report. A
  * required filter is given a value the samples answer: the sample family's name for a search, and four
  * weeks either side of today for a span of days, which a list that asks a span or a preset in its place is
  * given too. The admin has just proven who they are again, as a list of sensitive records asks. The search
@@ -101,7 +108,8 @@ use Tests\Support\Search\FakeSearchEngineState;
  * once more for every two rows added; the second test fails it, naming each such shape, unless it is in
  * {@see NOT_LEVEL}, the findings not mended yet, which fails a list it names that is level now.
  *
- * It takes seconds, so it is in the group slow, which the default run leaves out and a landing runs.
+ * It takes minutes, so it is in the group slow, which the default run leaves out and a landing runs. The
+ * variable of the environment {@see ONLY} names the only lists to walk, so one list can be tried alone.
  */
 #[Group('slow')]
 final class EveryListTest extends ApiTestCase
@@ -128,6 +136,10 @@ final class EveryListTest extends ApiTestCase
         'listDisputes' => 7,
         // Each case's standing reads its membership's periods, plan changes, grace, corrections and terms given back one case at a time.
         'listRecoveryCases' => 5,
+        // Each entry's place in its line is read one entry at a time.
+        'listEventWaitlistEntries' => 1,
+        // Each schedule's role and maker, and whether its maker may still run its report, are read one schedule at a time.
+        'listReportSchedules' => 7,
     ];
 
     /** The page size every list is asked for. */
@@ -150,6 +162,44 @@ final class EveryListTest extends ApiTestCase
 
     /** The most records of a path's type a list is tried for, in their list's order, until one fills three pages' worth. */
     private const int CANDIDATES = 25;
+
+    /**
+     * For a list whose path names a record, the statement that ranks the records of that type by how many
+     * of what the list shows each holds, the most first, as their public ids: those records are tried
+     * before any other.
+     *
+     * @var array<string, string>
+     */
+    private const array RANKED = [
+        '/api/v1/certificationHoldings/{certificationHoldingId}/grants' => 'SELECT h.public_id FROM certification_grants g JOIN certification_holdings h ON h.id = g.certification_holding_id GROUP BY h.public_id',
+        '/api/v1/discountCodes/{discountCodeId}/claims' => 'SELECT c.public_id FROM discount_redemptions r JOIN discount_codes c ON c.id = r.discount_code_id GROUP BY c.public_id',
+        '/api/v1/events/{eventId}/accessRecords' => 'SELECT e.public_id FROM access_records r JOIN events e ON e.id = r.event_id GROUP BY e.public_id',
+        '/api/v1/events/{eventId}/changeRequests' => 'SELECT e.public_id FROM event_change_requests r JOIN events e ON e.id = r.event_id GROUP BY e.public_id',
+        '/api/v1/events/{eventId}/checkIns' => 'SELECT e.public_id FROM event_check_ins c JOIN event_registrations r ON r.id = c.event_registration_id JOIN events e ON e.id = r.event_id GROUP BY e.public_id',
+        '/api/v1/events/{eventId}/purchases' => 'SELECT e.public_id FROM event_purchases p JOIN events e ON e.id = p.event_id GROUP BY e.public_id',
+        '/api/v1/events/{eventId}/signatureRequests' => 'SELECT e.public_id FROM signature_requests s JOIN event_check_ins c ON c.id = s.event_check_in_id JOIN event_registrations r ON r.id = c.event_registration_id JOIN events e ON e.id = r.event_id GROUP BY e.public_id',
+        '/api/v1/events/{eventId}/timeEntries' => 'SELECT e.public_id FROM event_time_entries t JOIN event_meetings m ON m.id = t.meeting_id JOIN events e ON e.id = m.event_id GROUP BY e.public_id',
+        '/api/v1/events/{eventId}/waitlistEntries' => 'SELECT e.public_id FROM event_waitlist_entries w JOIN events e ON e.id = w.event_id GROUP BY e.public_id',
+        '/api/v1/events/{eventId}/walkInCodes' => 'SELECT e.public_id FROM event_walk_in_codes w JOIN events e ON e.id = w.event_id GROUP BY e.public_id',
+        '/api/v1/memberships/{membershipId}/freeMonthGrants' => 'SELECT m.public_id FROM free_month_grants g JOIN memberships m ON m.id = g.membership_id GROUP BY m.public_id',
+        '/api/v1/people/{personId}/badgeEnrollments' => 'SELECT p.public_id FROM badge_enrollments b JOIN people p ON p.id = b.person_id GROUP BY p.public_id',
+        '/api/v1/people/{personId}/eventWaitlistEntries' => 'SELECT p.public_id FROM event_waitlist_entries w JOIN people p ON p.id = w.person_id GROUP BY p.public_id',
+        '/api/v1/people/{personId}/identityChecks' => 'SELECT p.public_id FROM identity_checks c JOIN people p ON p.id = c.person_id GROUP BY p.public_id',
+        '/api/v1/people/{personId}/instructorEarnings' => 'SELECT p.public_id FROM instructor_earnings i JOIN people p ON p.id = i.person_id GROUP BY p.public_id',
+        '/api/v1/people/{personId}/instructorPayments' => 'SELECT p.public_id FROM instructor_payments i JOIN people p ON p.id = i.person_id GROUP BY p.public_id',
+        '/api/v1/people/{personId}/itemWaitlistEntries' => 'SELECT p.public_id FROM item_waitlist_entries w JOIN people p ON p.id = w.person_id GROUP BY p.public_id',
+        '/api/v1/people/{personId}/memberships' => 'SELECT p.public_id FROM memberships m JOIN people p ON p.id = m.person_id GROUP BY p.public_id',
+        '/api/v1/people/{personId}/noShows' => 'SELECT p.public_id FROM event_no_shows n JOIN event_registrations r ON r.id = n.event_registration_id JOIN people p ON p.id = r.person_id GROUP BY p.public_id',
+        '/api/v1/people/{personId}/recoveryCases' => 'SELECT p.public_id FROM recovery_cases c JOIN people p ON p.id = c.payer_person_id GROUP BY p.public_id',
+        '/api/v1/people/{personId}/signatureRequests' => 'SELECT p.public_id FROM signature_requests s JOIN people p ON p.id = s.person_id GROUP BY p.public_id',
+        '/api/v1/people/{personId}/taughtEvents' => 'SELECT p.public_id FROM event_instructors i JOIN people p ON p.id = i.person_id GROUP BY p.public_id',
+    ];
+
+    /** How many of the records a statement of {@see RANKED} ranks highest are tried first. */
+    private const int RANKED_TRIED = 3;
+
+    /** The variable of the environment that names the only lists to walk, by their operations, separated by commas; unset or empty walks every list. */
+    private const string ONLY = 'MH_EVERY_LIST_ONLY';
 
     /** The sample admin's public id, the first person a list of a person's records is tried for. */
     private string $adminId = '';
@@ -211,12 +261,31 @@ final class EveryListTest extends ApiTestCase
             $this->asSystem(static fn (): array => $integrations->subscription());
             $this->asSystem(static fn (): RecurringItem => $recurring->given($admin, $items->term($items->item(numbered: false), ItemPriceTerm::Yearly), $admin));
         }
+        // What only a failure or the scheduler makes, three each, by the parts that record them: the runs of
+        // a scheduled job, and the faults of the first plugin with a record.
+        $runs = $this->app->make(SchedulerRuns::class);
+        $faults = $this->app->make(PluginFaults::class);
+        $plugin = array_values(array_filter($this->app->make(PluginRegistry::class)->installed(), static fn (InstalledPlugin $installed): bool => $installed->recordId !== null))[0] ?? null;
+        $this->assertNotNull($plugin, 'A plugin has a record.');
+        foreach (PluginFaultType::cases() as $type) {
+            $this->asSystem(static fn (): bool => $runs->finish($runs->start('everyList.tick'), null));
+            $this->asSystem(static fn (): ?string => $faults->record($plugin, 'everyList.call', $type, "The call failed: {$type->value}."));
+        }
+        // A schedule of a report is made only by a person signed in, which the samples are not: the admin makes three.
+        $role = $this->callOperation('GET', '/api/v1/roles?limit=1', headers: $headers)->json('items.0.id');
+        foreach (ReportScheduleFrequency::cases() as $frequency) {
+            $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'peopleList', 'frequency' => $frequency->value, 'roleId' => $role], [...$headers, 'Idempotency-Key' => bin2hex(random_bytes(16))])->assertStatus(201);
+        }
 
         $broken = [];
         $notWalked = [];
         $walked = 0;
         $filled = [];
+        $only = array_filter(explode(',', (string) getenv(self::ONLY)));
         foreach ($this->pagedLists() as $template => $operationId) {
+            if ($only !== [] && ! in_array($operationId, $only, true)) {
+                continue;
+            }
             $urls = $this->filled($template, $headers, $filled);
             if ($urls === []) {
                 $notWalked[] = "{$operationId}: no record for its path";
@@ -278,7 +347,9 @@ final class EveryListTest extends ApiTestCase
         }
         $this->assertSame([], $grows, "A list reads once for each row it gives: read the fact once for the page.\n".implode("\n", $grows));
         $this->assertSame([], $level, 'A list named as not level is level now: take it out of NOT_LEVEL.');
-        $this->assertSame([], array_values(array_diff(array_keys(self::NOT_LEVEL), array_keys($walk['measured']))), 'Each list named as not level is walked and measured.');
+        if ((string) getenv(self::ONLY) === '') {
+            $this->assertSame([], array_values(array_diff(array_keys(self::NOT_LEVEL), array_keys($walk['measured']))), 'Each list named as not level is walked and measured.');
+        }
     }
 
     /**
@@ -673,8 +744,17 @@ final class EveryListTest extends ApiTestCase
             return $filled[$template] = [$template];
         }
         [, $before, $parameter, $after] = $parts;
-        // A list of a person's records is tried first for the sample admin, whose own records the walk makes.
-        $urls = $parameter === 'personId' && $before === '/api/v1/people' ? [$before.'/'.rawurlencode($this->adminId).$after] : [];
+        // The records that hold the most of what the list shows are tried first.
+        $urls = [];
+        if (isset(self::RANKED[$template])) {
+            foreach (DB::select(self::RANKED[$template].' ORDER BY count(*) DESC, 1 LIMIT '.self::RANKED_TRIED) as $row) {
+                $urls[] = $before.'/'.rawurlencode((string) $row->public_id).$after;
+            }
+        }
+        // A list of a person's records is tried next for the sample admin, whose own records the walk makes.
+        if ($parameter === 'personId' && $before === '/api/v1/people' && ! in_array($before.'/'.rawurlencode($this->adminId).$after, $urls, true)) {
+            $urls[] = $before.'/'.rawurlencode($this->adminId).$after;
+        }
         foreach ($this->filled($before, $headers, $filled) as $list) {
             // A read that offers no `limit`, such as the search's groups, is read as it is.
             $query = [...(in_array('limit', $this->offered($list), true) ? ['limit' => self::CANDIDATES] : []), ...$this->requiredQuery($list)];

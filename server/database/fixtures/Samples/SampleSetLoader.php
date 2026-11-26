@@ -67,6 +67,8 @@ final readonly class SampleSetLoader
      * @param  MailingListSamples  $mailingLists  The mailing lists and the broadcasts, every one a draft.
      * @param  AnnouncementSamples  $announcements  The announcements on the homes, none sent anywhere else.
      * @param  ReferralSamples  $referrals  The referral codes of three members, and referrals in each standing.
+     * @param  ClosureSamples  $closures  The times the space is closed, after the last sample event.
+     * @param  MemberRecordSamples  $memberRecords  A member's phones for the badge and ID checks, and an instructor's walk-in codes.
      * @param  SearchSamples  $search  The search engine of a development site, given its copy.
      */
     public function __construct(
@@ -105,9 +107,11 @@ final readonly class SampleSetLoader
         MailingListSamples $mailingLists,
         AnnouncementSamples $announcements,
         ReferralSamples $referrals,
+        ClosureSamples $closures,
+        MemberRecordSamples $memberRecords,
         SearchSamples $search,
     ) {
-        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $toolSessions, $registrations, $instructors, $payouts, $classRequests, $teachingOffers, $instructorApplications, $changeRequests, $shadowBilling, $recovery, $certifications, $doors, $payArrangements, $attendance, $noShows, $timeEntries, $instructorEarnings, $instructorPayments, $queues, $reportedPayments, $mailingLists, $announcements, $referrals, $search];
+        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $toolSessions, $registrations, $instructors, $payouts, $classRequests, $teachingOffers, $instructorApplications, $changeRequests, $shadowBilling, $recovery, $certifications, $doors, $payArrangements, $attendance, $noShows, $timeEntries, $instructorEarnings, $instructorPayments, $queues, $reportedPayments, $mailingLists, $announcements, $referrals, $closures, $memberRecords, $search];
     }
 
     /**

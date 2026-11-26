@@ -17,6 +17,7 @@ use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventLists;
 use App\Services\Events\EventRules;
+use App\Support\ActedBy;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\EventChangeRequests\EventChangeRequestAsk;
@@ -29,8 +30,9 @@ use Carbon\CarbonImmutable;
  * The chapter of requests to move or cancel a class (docs/design.md EVT-11), made at the real now through
  * the class change requests part, as an instructor would ask on the portal: the sample member who teaches
  * the class after next ({@see InstructorSamples}) asks for a class they teach, one not started where there
- * is one, to have its meetings to come moved a week on, so the events role's queue of requests from
- * instructors holds one waiting. A meeting that has started keeps its time, so a class under way is asked
+ * is one, to have its meetings to come moved a week on: they ask once and withdraw it, ask again and the
+ * sample admin declines it, since the room is taken that evening, and ask a third time, so the class shows
+ * each way a request ends and the events role's queue of requests from instructors holds one waiting. A meeting that has started keeps its time, so a class under way is asked
  * of as well. Only the set's own classes that somebody is signed up for are asked of: for any other the
  * move would be made at once and nothing would wait. Where a class of theirs has a request waiting
  * already, or none has anybody signed up, nothing more is asked, so a second load on the same day adds
@@ -46,6 +48,9 @@ final readonly class EventChangeRequestSamples implements SampleChapter
 
     /** Why they ask. */
     private const string REASON = 'I am away at a conference that week. The same evening a week later suits me.';
+
+    /** Why the sample admin declines the second request. */
+    private const string DECLINE_REASON = 'The classroom is booked for a private event that evening. Ask again once it is free.';
 
     /**
      * @param  EventChangeRequests  $requests  Makes the request.
@@ -148,9 +153,18 @@ final readonly class EventChangeRequestSamples implements SampleChapter
                 ? new MeetingInput($meeting->public_id, $meeting->starts_at->addDays(7)->toDateTimeImmutable(), $ends ? $meeting->ends_at->addDays(7)->toDateTimeImmutable() : null)
                 : new MeetingInput($meeting->public_id, $meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable()), $meetings[$event->id]);
             // One refused, as a class whose time cannot be asked, is passed over for the next.
-            if ($this->requests->request($event, $person, new EventChangeRequestAsk(EventChangeRequestType::Move, self::REASON, $moved)) instanceof EventChangeRequest) {
-                return 1;
+            $ask = new EventChangeRequestAsk(EventChangeRequestType::Move, self::REASON, $moved);
+            $first = $this->requests->request($event, $person, $ask);
+            if (! $first instanceof EventChangeRequest) {
+                continue;
             }
+            $this->requests->withdraw($first, $person);
+            $second = $this->requests->request($event, $person, $ask);
+            if ($second instanceof EventChangeRequest) {
+                $this->requests->decline($second, ActedBy::person($context->admin()), self::DECLINE_REASON);
+            }
+
+            return 1 + ($second instanceof EventChangeRequest ? 1 : 0) + ($this->requests->request($event, $person, $ask) instanceof EventChangeRequest ? 1 : 0);
         }
 
         return 0;

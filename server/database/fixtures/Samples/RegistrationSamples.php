@@ -54,8 +54,10 @@ use Psr\Clock\ClockInterface;
  * time, and given back what they paid, and one is canceled the morning of its class, after the deadline,
  * and given nothing back. At the real now, and again at each load after, the coming events are filled as
  * the set's words say: the next woodshop class to three seats left with the sample member among them, the
- * next laser class full with Ben among them and three people waiting for a seat, the sample member on the last woodshop class of the coming
- * weeks, a child registered with their guardian where an age line asks it, and the rest part full. A load
+ * next laser class full with Ben among them, the next orientation full with three people waiting for a
+ * seat, the first of whom left the waitlist twice and joined it again (the laser class asks a certification
+ * the rest of the set does not hold, so nobody else can wait for it), the sample member on the last
+ * woodshop class of the coming weeks, a child registered with their guardian where an age line asks it, and the rest part full. A load
  * counts the registrations each event holds and adds only what is missing, so a second load adds nothing
  * and a load weeks on fills the events that have come to be the next ones.
  *
@@ -82,8 +84,8 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
     /** How many people wait for a seat at the full class. */
     private const int WAITING = 3;
 
-    /** The address the people on the waitlist join from, one kept for documentation. */
-    private const string CALLER_ADDRESS = '2001:db8:5a::1';
+    /** The addresses the people on the waitlist join from, each from a network of their own, all kept for documentation: this, their place on it, and `::1`. */
+    private const string CALLER_ADDRESS = '2001:db8:5a:';
 
     /** The plugin the set's payments name, as its dues do. */
     private const string PLUGIN = 'SamplePayments';
@@ -290,14 +292,28 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
     {
         $waiting = count($this->waitlist->standingAt([$event->id])[$event->id] ?? []);
         $made = 0;
+        $first = null;
         foreach ([...$context->registrants, ...array_values($context->people)] as $person) {
             if ($waiting >= self::WAITING) {
                 break;
             }
-            if ($this->waitlists->join($event, $person, null, 1, self::CALLER_ADDRESS) instanceof EventWaitlistEntry) {
+            $entry = $this->waitlists->join($event, $person, null, 1, self::CALLER_ADDRESS.($waiting + 1).'::1');
+            if ($entry instanceof EventWaitlistEntry) {
+                $first ??= [$person, $entry];
                 $waiting++;
                 $made++;
             }
+        }
+        // The first to wait left the waitlist twice and joined it again, so their places show the ended ones.
+        $first = $made === self::WAITING ? $first : null;
+        for ($again = 1; $first !== null && $again < self::WAITING; $again++) {
+            $this->waitlists->leave($first[1], ActedBy::person($first[0]));
+            $entry = $this->waitlists->join($event, $first[0], null, 1, self::CALLER_ADDRESS.'1::1');
+            if (! $entry instanceof EventWaitlistEntry) {
+                break;
+            }
+            $first = [$first[0], $entry];
+            $made++;
         }
 
         return $made;

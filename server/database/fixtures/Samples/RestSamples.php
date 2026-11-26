@@ -402,7 +402,8 @@ final readonly class RestSamples implements SampleChapter
 
     /**
      * The full service: each unit of it free at the real now given to a member in good standing without
-     * charge, by the sample admin, and the next members put on its waitlist. A service someone waits for
+     * charge, by the sample admin, and the next members put on its waitlist, the first of whom left it twice
+     * and joined it again. A service someone waits for
      * already is left as it is.
      *
      * @param  SampleContext  $context  The load.
@@ -439,8 +440,16 @@ final readonly class RestSamples implements SampleChapter
             self::accepted($this->holdings->take(new ItemTake($member, $term, $context->admin(), RecurringItemFixture::shown($this->holdings, $member, $term, true, true), true, true, 'A sample assignment.')));
             $made++;
         }
+        $first = null;
         foreach (array_slice($members, 0, self::WAITING) as $member) {
-            self::accepted($this->waitlists->join($item, $member));
+            $entry = self::accepted($this->waitlists->join($item, $member));
+            $first ??= [$member, $entry];
+            $made++;
+        }
+        // The first to wait left the waitlist twice and joined it again, so their places show the ended ones.
+        for ($again = 1; $first !== null && $again < self::WAITING; $again++) {
+            $this->waitlists->leave($first[1], ActedBy::person($first[0]));
+            $first = [$first[0], self::accepted($this->waitlists->join($item, $first[0]))];
             $made++;
         }
 

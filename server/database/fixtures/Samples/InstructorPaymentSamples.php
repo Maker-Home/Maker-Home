@@ -20,14 +20,25 @@ use App\Support\Refusal;
  * What the instructors of the sample classes were paid (docs/design.md INS-6), so the page of instructor
  * pay shows each status: the first line of the set's own submitted class, which the earnings chapter
  * approved, is paid by transfer; and of another sample instructor's lines, the first two are approved and
- * the first of them is paid by check, so the second stays approved and owed, and any later line of theirs
- * waits. Each is recorded as the sample admin. It runs after the earnings chapter, and touches only the
- * lines of sample people's classes. A line paid already is left as it is, so a second load adds nothing.
+ * the first of them is paid by check, so the second stays approved and owed; their third and fourth lines,
+ * where they have them, are approved and paid, by check and then by transfer, each on a payment of its own;
+ * and any later line of theirs waits. Each is recorded as the sample admin. It
+ * runs after the earnings chapter, and touches only the lines of sample people's classes. A line paid already is left as it is, so a second load adds nothing.
  */
 final readonly class InstructorPaymentSamples implements SampleChapter
 {
     /** The sample member who teaches the class whose attendance is submitted, as the attendance chapter names them. */
     private const int TEACHER = 0;
+
+    /** How many of the other instructor's lines after the second are paid, at most. */
+    private const int PAID_MORE = 2;
+
+    /**
+     * How the other instructor's paid lines were paid, in turn: the method and its reference.
+     *
+     * @var list<array{0: LedgerOutsideMethod, 1: string}>
+     */
+    private const array LATER_PAYMENTS = [[LedgerOutsideMethod::Check, '1042'], [LedgerOutsideMethod::Check, '1057'], [LedgerOutsideMethod::Transfer, 'TR-20533']];
 
     /**
      * @param  InstructorEarnings  $earnings  Approves the lines.
@@ -110,12 +121,17 @@ final readonly class InstructorPaymentSamples implements SampleChapter
             return $made;
         }
         $person = array_values(array_filter($others, static fn (Person $other): bool => $other->id === $instructor))[0];
-        foreach ([$theirs[0], $theirs[1]] as $line) {
+        // Their lines after the second are approved and paid too, each on a payment of its own, at most two.
+        $paid = [$theirs[0], ...array_slice($theirs, 2, self::PAID_MORE)];
+        foreach ([$theirs[0], $theirs[1], ...array_slice($paid, 1)] as $line) {
             $this->earnings->approve($line, ActedBy::person($context->admin()));
         }
-        $this->pay($person, [$theirs[0]], LedgerOutsideMethod::Check, '1042', $context);
+        foreach ($paid as $place => $line) {
+            [$method, $reference] = self::LATER_PAYMENTS[$place];
+            $this->pay($person, [$line], $method, $reference, $context);
+        }
 
-        return $made + 1;
+        return $made + count($paid);
     }
 
     /**

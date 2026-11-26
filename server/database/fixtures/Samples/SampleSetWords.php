@@ -413,7 +413,7 @@ final class SampleSetWords
         'woodshopSafety' => 'left:3',
         'laserOrientation' => 'full',
         'jointerPlanerBandsaw' => 2,
-        'newMemberOrientation' => 4,
+        'newMemberOrientation' => 'full',
         'penTurning' => 1,
         'timer555' => 2,
         'drawstringBag' => 1,
