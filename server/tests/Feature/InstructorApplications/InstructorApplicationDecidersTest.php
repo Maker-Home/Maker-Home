@@ -158,6 +158,18 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
     }
 
+    public function test_accepting_for_a_course_that_names_no_certification_is_permitted_to_a_caller_holding_what_the_route_declares(): void
+    {
+        [$id, $person, , $course] = $this->opened();
+        $this->assertNull($course->instructor_certification_id);
+        [, $declared] = $this->signedIn([Permission::EventsInstructorApplicationAccept, Permission::EventsCourseInstructorCreate, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationCreate, Permission::MembersPersonView]);
+
+        $this->accept($id, $declared)->assertStatus(200)->assertJsonPath('status', 'accepted');
+
+        $this->assertNotNull($this->stored(Course::class)->whereKey($course->id)->value('instructor_certification_id'), 'The certification was defined.');
+        $this->assertSame(1, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
+    }
+
     public function test_a_person_who_decides_accepts_their_own_application_as_they_may_add_themselves_to_the_instructors(): void
     {
         // Decided: a person who may decide can add themselves to a course's instructors directly, so taking

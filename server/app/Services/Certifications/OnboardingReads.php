@@ -82,7 +82,7 @@ final readonly class OnboardingReads
      */
     public function opener(Caller $caller, Person $person): bool|Refusal
     {
-        $scope = $this->tokenRefusal($caller, Permission::MembersPersonMineView);
+        $scope = $this->tokenRefusal($caller, Permission::MembersPersonListMineView);
         if ($scope !== null) {
             return $scope;
         }
@@ -175,8 +175,8 @@ final readonly class OnboardingReads
 
     /**
      * Why a narrowed personal token does not reach what a permission gives to a read, as the scope step would
-     * answer an operation that declared it, or null where it does: the read declares the people's permission, so
-     * the scope step admits a token by that alone, and each way of the read asks its own here.
+     * answer an operation that declared it, or null where it does: the read declares the list of people's permission,
+     * so the scope step admits a token by that alone, and each way of the read asks its own here.
      *
      * @param  Caller  $caller  Who reads.
      * @param  Permission  $permission  What the way of the read asks.

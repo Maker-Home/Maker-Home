@@ -421,13 +421,16 @@ final class BuiltInRuleTest extends HolderWorldTestCase
     /**
      * Whether an answer lets the caller past the steps that judge who calls: anything but a refusal of 401, 403 or
      * `404:notFound`, and a call that threw; a refusal naming a key the operation's own code asks a second time
-     * (`x-alsoAsks`) is past them.
+     * (`x-alsoAsks`) is past them, unless that key is the operation's own or its mine twin, which the steps ask.
      *
      * @param  array{answer: string, error: array<string, mixed>}  $answer  The answer.
      */
     private function permitted(array $answer): bool
     {
-        if ($answer['answer'] === '403:permissionMissing' && in_array($answer['error']['permission'] ?? null, (array) ($this->operation['x-alsoAsks'] ?? []), true)) {
+        $own = is_string($this->operation['x-permission'] ?? null) ? (string) $this->operation['x-permission'] : '';
+        $steps = $own === '' ? [] : [$own, (string) preg_replace('/^([^.]+\.[^.]+)\.(?!mine\.)/', '$1.mine.', $own)];
+        $second = array_values(array_diff(array_map('strval', (array) ($this->operation['x-alsoAsks'] ?? [])), $steps));
+        if ($answer['answer'] === '403:permissionMissing' && in_array($answer['error']['permission'] ?? null, $second, true)) {
             return true;
         }
 

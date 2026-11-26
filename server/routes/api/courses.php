@@ -122,7 +122,8 @@ Route::get('/courses/{courseId}/pictures/{coursePictureId}', [ReadCoursePicture:
     DeclareRefusals::using(RefusalCode::AudienceExcludes, RefusalCode::Unavailable),
 ]);
 // A course's instructors are the holders of its certification for teachers: adding one grants it, and
-// taking one off revokes it, each asking in its own code what granting and revoking ask (CERT-11). The
+// taking one off revokes it, each asking in its own code what granting and revoking ask (CERT-11), declared
+// beside: adding asks the grant, and defining the certification where the course names none yet. The
 // list is read through a role alone, so a person who reads the course as one who can come to it is
 // refused it as any permission is refused, and counted so.
 Route::get('/courses/{courseId}/instructors', [ListCourseInstructors::class, '__invoke'])->middleware([
@@ -132,7 +133,7 @@ Route::get('/courses/{courseId}/instructors', [ListCourseInstructors::class, '__
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/courses/{courseId}/instructors', [AddCourseInstructor::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'courseInstructor'),
+    CheckPermission::byPath(resource: 'courseInstructor'), AlsoAsks::using('certifications.certificationHolding.create', 'certifications.certification.create'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -151,7 +152,7 @@ Route::patch('/courses/{courseId}/instructors/{personId}', [ChangeCourseInstruct
     RequireIfMatch::of('courseInstructor'),
 ]);
 Route::delete('/courses/{courseId}/instructors/{personId}', [RemoveCourseInstructor::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'courseInstructor', namingPerson: []),
+    CheckPermission::byPath(resource: 'courseInstructor', namingPerson: []), AlsoAsks::using('certifications.certificationHolding.revoke'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
