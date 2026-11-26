@@ -45,13 +45,14 @@ final readonly class ShowWebhookSubscriptions
      */
     public function __invoke(Request $request): View|Response|RedirectResponse
     {
-        $answer = $this->api->listWebhookSubscriptions(cursor: FormInput::query($request, 'cursor'));
+        $answer = $this->api->listWebhookSubscriptions(cursor: FormInput::query($request, 'cursor'), returnTotalSize: true);
         if (! $answer instanceof WebhookSubscriptionList) {
             return $this->answers->unreadable($answer, 'listWebhookSubscriptions', 'Outgoing webhooks');
         }
 
         return $this->views->make('admin.hooks.subscriptions', [
             'subscriptions' => $answer->items,
+            'listPage' => $answer,
             'firstPage' => $this->urls->route('admin.webhooks'),
             'nextPage' => $answer->nextCursor === null ? null : $this->urls->route('admin.webhooks', ['cursor' => $answer->nextCursor]),
             'refusal' => $this->feedback->refusal(),

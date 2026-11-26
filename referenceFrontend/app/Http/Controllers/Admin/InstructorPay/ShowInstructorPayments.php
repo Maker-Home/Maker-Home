@@ -54,7 +54,7 @@ final readonly class ShowInstructorPayments
         }
         $instructor = FormInput::query($request, self::INSTRUCTOR);
         $cursor = FormInput::query($request, 'cursor');
-        $listed = $this->api->listInstructorPayments(personId: $instructor, cursor: $cursor);
+        $listed = $this->api->listInstructorPayments(personId: $instructor, cursor: $cursor, returnTotalSize: true);
         if ($listed instanceof Refusal) {
             return $this->pages->refusedPage($listed, 'listInstructorPayments', InstructorPayTabs::TITLE);
         }

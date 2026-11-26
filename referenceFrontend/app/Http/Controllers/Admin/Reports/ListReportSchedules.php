@@ -53,7 +53,7 @@ final readonly class ListReportSchedules
     public function __invoke(Request $request): Response
     {
         $cursor = QueryText::of($request, 'cursor');
-        $schedules = $this->api->listReportSchedules($cursor);
+        $schedules = $this->api->listReportSchedules($cursor, returnTotalSize: true);
         if ($schedules instanceof Refusal) {
             return $this->answers->refusedPage($schedules, 'listReportSchedules', self::TITLE);
         }
@@ -66,6 +66,7 @@ final readonly class ListReportSchedules
             'transports' => $this->choices->transports(),
             'me' => $this->access->id(),
             'makerLinks' => $this->makerLinks($schedules->items),
+            'listPage' => $schedules,
             'next' => $schedules->nextCursor === null ? null : $this->urls->route('admin.reports.schedules.index', ['cursor' => $schedules->nextCursor]),
             'first' => $cursor === null ? null : $this->urls->route('admin.reports.schedules.index'),
         ])->render());

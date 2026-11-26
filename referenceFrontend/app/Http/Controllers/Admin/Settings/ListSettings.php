@@ -57,13 +57,14 @@ final readonly class ListSettings
     public function __invoke(Request $request): Response
     {
         $cursor = QueryText::of($request, 'cursor');
-        $list = $this->api->listSettings($cursor);
+        $list = $this->api->listSettings($cursor, returnTotalSize: true);
         $refused = $list instanceof Refusal ? $this->refusals->forPerson($list, 'listSettings') : null;
         $faults = FormFaults::fromSession($this->session);
 
         return new Response($this->views->make('admin.settings.index', [
             'settings' => $list instanceof Refusal ? [] : $list->items,
             'listRefusal' => $refused,
+            'listPage' => $list instanceof Refusal ? null : $list,
             'next' => $list instanceof Refusal || $list->nextCursor === null ? null : $this->urls->route('admin.settings', ['cursor' => $list->nextCursor]),
             'first' => $cursor === null ? null : $this->urls->route('admin.settings'),
             'organization' => $this->time->organization(),

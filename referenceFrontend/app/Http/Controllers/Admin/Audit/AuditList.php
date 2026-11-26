@@ -98,6 +98,7 @@ final readonly class AuditList
             aboutPersonId: $query->get('aboutPersonId'),
             settingKey: $query->get('settingKey'),
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 }

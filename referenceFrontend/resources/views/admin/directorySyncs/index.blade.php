@@ -56,7 +56,7 @@
             </x-table>
         @endif
         @unless ($syncs instanceof ShownRefusal)
-            <x-admin.pager :target="\App\Http\Controllers\Admin\DirectorySyncs\ListDirectorySyncs::PART" :cursor="$syncs->nextCursor" :filters="[]" label="Pages of the directory syncs" :footer="true" />
+            <x-admin.pager :target="\App\Http\Controllers\Admin\DirectorySyncs\ListDirectorySyncs::PART" :list="$syncs" :cursor="$syncs->nextCursor" :filters="[]" label="Pages of the directory syncs" :footer="true" />
         @endunless
     </x-card>
 </x-layouts.admin>

@@ -100,7 +100,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/discountCodes/'.A::id('code').'/claims?orderReference=ORDER-1');
 
         self::assertAdminPage($page);
-        $this->assertSame(['orderReference' => 'ORDER-1'], $this->api->callsTo('GET', $path)[0]['query']);
+        $this->assertSame(['orderReference' => 'ORDER-1', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', $path)[0]['query']);
         $page->assertSeeInOrder(['The payer', 'Purchase', A::id('purchase'), 'Released', 'Not on record yet', 'Registration', A::id('registration'), 'Counts']);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'href="http://localhost/admin/people/'), 'A claim with no payer links to nobody.');
         $page->assertSee('href="http://localhost/admin/discountCodes/'.A::id('code').'/claims?orderReference=ORDER-1&amp;cursor=nextClaims"', false);
@@ -132,7 +132,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/discountCodes/'.A::id('code').'/claims')->assertOk()->getContent();
         $this->get('/admin/discountCodes/'.A::id('code').'/claims?orderReference=&bogus=1')->assertStatus(303)->assertRedirect('http://localhost/admin/discountCodes/'.A::id('code').'/claims');
 
-        $this->assertSame([[]], array_column($this->api->callsTo('GET', $path), 'query'), 'The mended address is not read.');
+        $this->assertSame([['returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', $path), 'query'), 'The mended address is not read.');
         $this->assertMatchesRegularExpression('#data-testid="pill-orderReference".*?<summary class="mh-pill" >Order<#s', $html);
         $this->assertStringNotContainsString('data-testid="clearAll"', $html);
     }

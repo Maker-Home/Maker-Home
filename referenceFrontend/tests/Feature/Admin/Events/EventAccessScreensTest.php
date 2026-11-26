@@ -507,7 +507,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
 
         $log = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'eventAccessLog');
 
-        $this->assertSame(['limit' => '25'], $this->api->callsTo('GET', self::LOG)[0]['query']);
+        $this->assertSame(['limit' => '25', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LOG)[0]['query']);
         $this->assertSame(2, substr_count($log, 'data-testid="accessLogRow"'));
         $this->assertLessThan(strpos($log, 'Laser cutter'), strpos($log, 'Greta Sample'), 'Newest first, as the server answers.');
         $this->assertMatchesRegularExpression('#data-testid="accessLogWhere"[^>]*>Main building</td>#', $log);
@@ -535,7 +535,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->assertStringContainsString('href="'.$next.'" rel="next" data-testid="nextPage" data-mh-target="eventAccessLog"', $first);
 
         $second = InPlace::part((string) $this->get($next, InPlace::read('eventAccessLog'))->assertOk()->getContent(), 'eventAccessLog');
-        $this->assertSame(['cursor' => 'NextCursorNextCursor01', 'limit' => '25'], $this->api->callsTo('GET', self::LOG)[2]['query']);
+        $this->assertSame(['cursor' => 'NextCursorNextCursor01', 'limit' => '25', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LOG)[2]['query']);
         $this->assertStringContainsString('data-id="'.A::id('second').'"', $second);
     }
 

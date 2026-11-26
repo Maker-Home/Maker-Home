@@ -68,7 +68,7 @@
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.documents.index', $kept) : null"
+            <x-admin.pager :list="$list" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.documents.index', $kept) : null"
                            :next="$list->nextCursor !== null ? route('admin.documents.index', [...$kept, 'cursor' => $list->nextCursor]) : null" label="Pages of the list of documents" />
         </x-card>
     </x-list-bar.results>

@@ -82,6 +82,7 @@ final readonly class LogList
             id: $query->get('id'),
             level: LogLevel::tryFrom($query->get('level') ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 }

@@ -69,7 +69,7 @@ final class PersonRegistrationsTabTest extends AdminTestCase
         $page = $this->get(self::TAB)->assertOk();
         $html = (string) $page->getContent();
 
-        $this->assertSame(['sort' => '-createdAt', 'limit' => '10'], $this->api->callsTo('GET', self::PERSON.'/eventRegistrations')[0]['query']);
+        $this->assertSame(['sort' => '-createdAt', 'limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PERSON.'/eventRegistrations')[0]['query']);
         $page->assertSeeInOrder(['id="tabPanel"', 'data-testid="registrations"', 'Event', 'Starts', 'Registered', 'Status', 'Attendance',
             'Laser basics', '+2 guests', 'Confirmed', 'Completed',
             'Welding basics', 'Confirmed', 'Attended',
@@ -135,7 +135,7 @@ final class PersonRegistrationsTabTest extends AdminTestCase
 
         $page = $this->get(self::TAB.'?registrationsCursor=registrationsTwo&noShowsCursor=noShowsTwo')->assertOk();
 
-        $this->assertSame(['sort' => '-createdAt', 'cursor' => 'registrationsTwo', 'limit' => '10'], $this->api->callsTo('GET', self::PERSON.'/eventRegistrations')[0]['query']);
+        $this->assertSame(['sort' => '-createdAt', 'cursor' => 'registrationsTwo', 'limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PERSON.'/eventRegistrations')[0]['query']);
         $this->assertSame('noShowsTwo', $this->api->callsTo('GET', self::PERSON.'/noShows')[0]['query']['cursor']);
         $page->assertSee('href="http://localhost'.self::TAB.'?noShowsCursor=noShowsTwo&amp;registrationsCursor=registrationsThree" rel="next" data-testid="nextPage" data-mh-target="'.ShowPersonRegistrations::PAGED.'"', false);
         $page->assertSee('href="http://localhost'.self::TAB.'?registrationsCursor=registrationsTwo&amp;noShowsCursor=noShowsThree" rel="next" data-testid="nextPage" data-mh-target="'.ShowPersonRegistrations::PAGED.'"', false);

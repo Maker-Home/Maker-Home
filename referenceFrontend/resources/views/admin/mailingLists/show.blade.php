@@ -96,7 +96,7 @@
                         @endforeach
                     </x-table>
                 @endif
-                <x-admin.pager :target="\App\Http\Controllers\Admin\MailingLists\ShowMailingList::RECIPIENTS" :cursor="$members->nextCursor" :filters="[]" label="Pages of the recipients" :footer="true" />
+                <x-admin.pager :target="\App\Http\Controllers\Admin\MailingLists\ShowMailingList::RECIPIENTS" :list="$members" :cursor="$members->nextCursor" :filters="[]" label="Pages of the recipients" :footer="true" />
             @endif
         </x-card>
     </x-split>

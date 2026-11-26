@@ -75,7 +75,7 @@
                             </tr>
                         @endforeach
                     </x-table>
-                    <x-admin.pager target="casesList payoutsList" footer :first="$casesCursor !== null ? route('admin.accounts.show', ['personId' => $person->id]) : null"
+                    <x-admin.pager :list="$cases" target="casesList payoutsList" footer :first="$casesCursor !== null ? route('admin.accounts.show', ['personId' => $person->id]) : null"
                                    :next="$cases->nextCursor !== null ? route('admin.accounts.show', ['personId' => $person->id, 'casesCursor' => $cases->nextCursor]) : null" label="Pages of the recovery cases" />
                 @endif
             </x-card>
@@ -97,7 +97,7 @@
                             </tr>
                         @endforeach
                     </x-table>
-                    <x-admin.pager target="casesList payoutsList" footer :first="$cursor !== null ? route('admin.accounts.show', ['personId' => $person->id]) : null"
+                    <x-admin.pager :list="$orders" target="casesList payoutsList" footer :first="$cursor !== null ? route('admin.accounts.show', ['personId' => $person->id]) : null"
                                    :next="$orders->nextCursor !== null ? route('admin.accounts.show', ['personId' => $person->id, 'cursor' => $orders->nextCursor]) : null" label="Pages of the credit paid out" />
                 @endif
             </x-card>

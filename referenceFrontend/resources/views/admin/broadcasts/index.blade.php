@@ -47,7 +47,7 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager target="broadcastsList" footer :first="$cursor !== null ? route('admin.broadcasts.index', $kept) : null"
+        <x-admin.pager :list="$broadcasts" target="broadcastsList" footer :first="$cursor !== null ? route('admin.broadcasts.index', $kept) : null"
                        :next="$broadcasts->nextCursor !== null ? route('admin.broadcasts.index', [...$kept, 'cursor' => $broadcasts->nextCursor]) : null" label="Pages of the broadcasts" />
     </x-card>
 </x-layouts.admin>

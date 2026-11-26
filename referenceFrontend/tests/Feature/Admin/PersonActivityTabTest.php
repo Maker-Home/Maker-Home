@@ -113,7 +113,7 @@ final class PersonActivityTabTest extends AdminTestCase
 
         $page = $this->get(self::TAB)->assertOk();
 
-        $this->assertSame(['limit' => '50'], $this->api->callsTo('GET', self::ACTIVITY)[0]['query']);
+        $this->assertSame(['limit' => '50', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::ACTIVITY)[0]['query']);
         $page->assertSeeInOrder([
             'id="tabPanel"', 'data-testid="activity"', '<time',
             'Let in at Laser cutter with badge.',
@@ -238,7 +238,7 @@ final class PersonActivityTabTest extends AdminTestCase
 
         $page = $this->get(self::TAB.'?types=payment&activityCursor=old')->assertOk();
 
-        $this->assertSame(['types' => 'payment', 'cursor' => 'old', 'limit' => '50'], $this->api->callsTo('GET', self::ACTIVITY)[0]['query']);
+        $this->assertSame(['types' => 'payment', 'cursor' => 'old', 'limit' => '50', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::ACTIVITY)[0]['query']);
         $target = 'data-mh-target="'.ShowPersonActivity::PART.'"';
         $page->assertSeeInOrder([
             'data-testid="activityTypes"',

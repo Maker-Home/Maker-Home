@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Enums\SearchArea;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\Lists\ListTotal;
 use App\Support\Search\SearchGroupAddress;
 use App\Support\Search\TypedWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -23,8 +24,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * `GET /admin/search/{searchGroupKey}` and `GET /portal/search/{searchGroupKey}`: "See all", one group's
  * lines of a search, a page at a time, best first (docs/design.md D212, listSearchResults). Next follows
  * the server's cursor; Previous goes back along the cursors of the pages before, which the address
- * carries in `before`, the first page's as an empty value. It shows no total: the server never answers
- * a count for search, and the server stops at its own deepest line. A group the area does not offer is
+ * carries in `before`, the first page's as an empty value. Every page asks the total, the lines that
+ * passed the server's check to its deepest line, and says it beside the links (ADM-1); the server stops
+ * at its own deepest line. A group the area does not offer is
  * not found, and words too short to search for go back to the results page, which says so.
  *
  * Where the group steps ({@see SearchArea::steps()}), each line's link carries this page's own address
@@ -82,7 +84,7 @@ final readonly class ShowSearchGroup
         }
         $cursor = self::cursorOf($request);
         $before = self::cursorsBefore($request);
-        $answer = $this->api->listSearchResults($group, $words->text, $cursor, self::PAGE);
+        $answer = $this->api->listSearchResults($group, $words->text, $cursor, self::PAGE, returnTotalSize: true);
         $refusal = $answer instanceof Refusal ? $this->refusals->forPerson($answer, 'listSearchResults') : null;
         $at = fn (?string $pageCursor, array $pagesBefore, bool $absolute = true): string => $this->urls->route($area->groupRoute(), array_filter([
             'searchGroupKey' => SearchGroupAddress::of($group),
@@ -103,6 +105,7 @@ final readonly class ShowSearchGroup
             'group' => $group,
             'words' => $words,
             'lines' => $answer instanceof Refusal ? [] : $answer->items,
+            'total' => $answer instanceof Refusal ? null : ListTotal::words(count($answer->items), $answer->totalSize, $answer->totalSizeIsMore),
             'refusal' => $refusal,
             'unavailable' => $refusal?->knownCode() === RefusalCode::Unavailable,
             'previous' => $previous,

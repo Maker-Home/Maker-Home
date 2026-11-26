@@ -117,6 +117,7 @@ final readonly class PeopleList implements NeighborsRead
             hasComingRegistration: $query->bool('hasComingRegistration'),
             sort: PersonSort::tryFrom($query->get(ListDeclaration::SORT) ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 

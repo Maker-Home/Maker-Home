@@ -87,6 +87,7 @@ final readonly class CourseList
             instructorId: $query->get('instructorId'),
             sort: CourseSort::tryFrom($query->get(ListDeclaration::SORT) ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 }

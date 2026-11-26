@@ -40,7 +40,7 @@ final class StorageSwitchScreenTest extends AdminScreenTestCase
         $page = $this->get(self::PAGE);
 
         self::assertAdminPage($page);
-        $this->assertSame(['billedBy' => 'importSource'], $this->api->callsTo('GET', self::LIST)[0]['query']);
+        $this->assertSame(['billedBy' => 'importSource', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LIST)[0]['query']);
         $page->assertSeeInOrder(['Holder', 'Item', 'Unit', 'Paid through', 'Sample Holder', 'Storage bin', '14, Rack B', '31 Jan 2030']);
         $page->assertSee('href="http://localhost/admin/billingSwitch" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab', false);
         $this->assertMatchesRegularExpression('#id="tab-admin-billingSwitch-storage"\s+aria-current="page"\s*>Storage billed at the store</a>#', (string) $page->getContent());

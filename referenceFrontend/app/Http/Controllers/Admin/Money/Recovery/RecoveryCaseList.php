@@ -118,6 +118,7 @@ final readonly class RecoveryCaseList
             contacted: $query->bool('contacted'),
             held: $query->bool('held'),
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 

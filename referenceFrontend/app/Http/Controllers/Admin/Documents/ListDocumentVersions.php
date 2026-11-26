@@ -50,7 +50,7 @@ final readonly class ListDocumentVersions
             return $document;
         }
         $cursor = FormInput::query($request, 'cursor');
-        $versions = $this->api->listDocumentVersions($documentId, $cursor);
+        $versions = $this->api->listDocumentVersions($documentId, $cursor, returnTotalSize: true);
         if ($versions instanceof Refusal) {
             return $this->pages->refusedPage($versions, 'listDocumentVersions', 'Versions');
         }

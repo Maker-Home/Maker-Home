@@ -40,7 +40,7 @@ final class ItemRecurringListBarTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/store/'.$id.'?search=ann+lee&state=active', InPlace::read(ListBar::TARGET))->assertOk()->getContent();
 
-        $this->assertSame([['search' => 'ann lee', 'itemId' => $id, 'state' => 'active']], array_column($this->api->callsTo('GET', '/api/v1/recurringItems'), 'query'));
+        $this->assertSame([['search' => 'ann lee', 'itemId' => $id, 'state' => 'active', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/recurringItems'), 'query'));
         $parts = InPlace::parts($html, ListBar::TARGET);
         $this->assertStringContainsString('value="ann lee"', $parts[ListBar::PART], 'The address carries the search back into the bar.');
     }
@@ -52,7 +52,7 @@ final class ItemRecurringListBarTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/store/'.$id)->assertOk()->getContent();
 
         $this->assertStringContainsString('data-testid="listSearchDisabled"', $html);
-        $this->assertSame([[]], array_map(static fn (array $call): array => array_diff_key($call['query'], ['itemId' => true]), $this->api->callsTo('GET', '/api/v1/recurringItems')));
+        $this->assertSame([['returnTotalSize' => 'true']], array_map(static fn (array $call): array => array_diff_key($call['query'], ['itemId' => true]), $this->api->callsTo('GET', '/api/v1/recurringItems')));
     }
 
     /**

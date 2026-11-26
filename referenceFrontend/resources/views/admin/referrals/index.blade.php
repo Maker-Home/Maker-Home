@@ -62,7 +62,7 @@
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager :cursor="$referrals->nextCursor" :filters="[ListReferrals::STATUS, ListReferrals::REFERRER]" :target="ListReferrals::LIST" label="Pages of the referrals" footer />
+            <x-admin.pager :list="$referrals" :cursor="$referrals->nextCursor" :filters="[ListReferrals::STATUS, ListReferrals::REFERRER]" :target="ListReferrals::LIST" label="Pages of the referrals" footer />
         </section>
     </div>
 </x-layouts.admin>

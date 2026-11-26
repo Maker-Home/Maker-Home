@@ -30,7 +30,7 @@ final class ListBarPersonFilterTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/courses?instructorId='.$alex)->assertOk()->getContent();
 
-        $this->assertSame([['instructorId' => $alex]], array_column($this->api->callsTo('GET', '/api/v1/courses'), 'query'));
+        $this->assertSame([['instructorId' => $alex, 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/courses'), 'query'));
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/people/'.$alex), 'The name is read once.');
         $pill = self::between($html, 'data-testid="pill-instructorId"', '</details>');
         $this->assertStringContainsString('>Instructor: Alex Rivera<', $pill);
@@ -91,7 +91,7 @@ final class ListBarPersonFilterTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/listViews/people?'.http_build_query([ListAddress::FIELD => $from, 'field' => 'instructorId', 'find' => 'a']))->assertOk()->getContent();
 
-        $this->assertSame([['search' => 'a', 'limit' => '10']], array_column($this->api->callsTo('GET', '/api/v1/people'), 'query'));
+        $this->assertSame([['search' => 'a', 'limit' => '10', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/people'), 'query'));
         $set = 'http://localhost/admin/courses?scheduled=yes&amp;instructorId=';
         $this->assertStringContainsString('href="'.$set.A::id('alex').'&amp;view='.$view.'" data-mh-person-pick data-field="instructorId" data-id="'.A::id('alex').'" data-name="Alex Rivera" data-testid="pickPerson">Alex Rivera</a>', $html);
         $this->assertStringContainsString('href="'.$set.$this->personId.'&amp;view='.$view.'"', $html, 'The person themselves is among the people found.');

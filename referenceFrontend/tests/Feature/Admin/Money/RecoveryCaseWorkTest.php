@@ -94,7 +94,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertDontSee('<span class="nav-link-title">Payments board</span>', false);
-        $this->assertSame(['standing' => self::OPEN], $this->api->callsTo('GET', '/api/v1/recoveryCases')[0]['query']);
+        $this->assertSame(['standing' => self::OPEN, 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/recoveryCases')[0]['query']);
         $page->assertSee('<summary class="btn btn-outline-secondary">View: Open<', false)->assertSee('>Status: Open<', false);
         $page->assertSeeInOrder(['Payer', 'For', 'Owed', 'Days overdue', 'Status', 'Last message', 'Link opened', 'Last contact', 'Next step']);
         $page->assertSeeInOrder(['Sample Payer', 'Sample Plan dues', '$50.00', '12', 'With admins', 'Contact the payer, 22 Jan 2030', 'Log a contact', 'Send a reminder']);
@@ -152,7 +152,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/recoveryCases')->assertOk()->getContent();
 
-        $this->assertSame([[]], array_column($this->api->callsTo('GET', '/api/v1/recoveryCases'), 'query'), 'Nothing narrows the list that its address does not say.');
+        $this->assertSame([['returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/recoveryCases'), 'query'), 'Nothing narrows the list that its address does not say.');
         $form = self::between($html, '<form method="get" action="'.self::BOARD.'"', '</form>');
         $at = 0;
         foreach (['standing' => 'Status', 'type' => 'Type', 'from' => 'First due', 'contacted' => 'Contact logged', 'held' => 'On hold'] as $field => $label) {
@@ -176,7 +176,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/recoveryCases?standing=recovered&type=itemTerm&until=2030-02-07&contacted=no&held=yes')->assertOk()->getContent();
 
-        $this->assertSame(['standing' => 'recovered', 'type' => 'itemTerm', 'until' => '2030-02-07', 'contacted' => 'false', 'held' => 'true'], $this->api->callsTo('GET', '/api/v1/recoveryCases')[0]['query']);
+        $this->assertSame(['standing' => 'recovered', 'type' => 'itemTerm', 'until' => '2030-02-07', 'contacted' => 'false', 'held' => 'true', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/recoveryCases')[0]['query']);
         foreach (['Status: Recovered', 'Type: Recurring item', 'First due: until Feb 7', 'Contact logged: No', 'On hold: Yes'] as $pill) {
             $this->assertStringContainsString('>'.$pill.'<', $html);
         }
@@ -221,7 +221,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
             $this->assertMatchesRegularExpression('#disabled title="'.NoPermission::WORDS.'" data-testid="(pill|more)-'.$field.'"#', $html, 'Each field the person is not shown is drawn disabled: '.$field);
         }
         $this->assertStringContainsString('data-testid="builtInViewDisabled"', $html);
-        $this->assertSame([[]], array_column($this->api->callsTo('GET', '/api/v1/recoveryCases'), 'query'));
+        $this->assertSame([['returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/recoveryCases'), 'query'));
     }
 
     public function test_an_address_the_reader_mends_is_answered_with_a_redirect_before_anything_is_read(): void
@@ -313,7 +313,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $this->api->answer('GET', $notesPath, 200, A::list([self::note('oldest', ['words' => 'The first note.'])]));
 
         $this->get('/admin/recoveryCases/'.A::id('case').'?notesCursor=older')->assertSee('The first note.')->assertDontSee('Left a message on their phone.');
-        $this->assertSame(['cursor' => 'older'], $this->api->callsTo('GET', $notesPath)[0]['query']);
+        $this->assertSame(['cursor' => 'older', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', $notesPath)[0]['query']);
     }
 
     public function test_a_caller_given_no_includes_sees_no_messages_or_notes_and_each_act_disabled(): void

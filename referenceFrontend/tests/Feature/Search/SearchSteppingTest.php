@@ -50,7 +50,7 @@ final class SearchSteppingTest extends AdminTestCase
 
         $html = (string) $this->get($from)->assertOk()->getContent();
 
-        $this->assertSame(['search' => 'ada', 'cursor' => 'pageTwo', 'limit' => '50'], $this->api->callsTo('GET', '/api/v1/searchGroups/people/results')[0]['query'], 'The page asks for its fifty lines by name.');
+        $this->assertSame(['search' => 'ada', 'cursor' => 'pageTwo', 'limit' => '50', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/searchGroups/people/results')[0]['query'], 'The page asks for its fifty lines by name.');
         $this->assertStringContainsString('href="http://localhost/admin/people/'.A::id('ada').'?from='.rawurlencode($from).'&amp;at=51"', $html);
         $this->assertStringContainsString('href="http://localhost/admin/people/'.A::id('adam').'?from='.rawurlencode($from).'&amp;at=52"', $html);
     }
@@ -162,7 +162,7 @@ final class SearchSteppingTest extends AdminTestCase
      */
     private static function neighbors(?array $previous, ?array $next, bool $inList = true): array
     {
-        return ['etag' => '"r1c14bd9724288648b5d8c1ff5cc0cd45"', 'previous' => $previous, 'next' => $next, 'place' => null, 'total' => null, 'totalIsMore' => false, 'inList' => $inList];
+        return ['etag' => '"r1c14bd9724288648b5d8c1ff5cc0cd45"', 'previous' => $previous, 'next' => $next, 'place' => null, 'totalSize' => null, 'totalSizeIsMore' => false, 'inList' => $inList];
     }
 
     /**

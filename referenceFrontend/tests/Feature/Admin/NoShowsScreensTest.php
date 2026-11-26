@@ -203,7 +203,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
 
         $page = $this->get('/admin/noShows?status=pending')->assertOk();
 
-        $this->assertSame(['status' => 'pending'], $this->api->callsTo('GET', '/api/v1/registrationBlocks')[0]['query']);
+        $this->assertSame(['status' => 'pending', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/registrationBlocks')[0]['query']);
         $page->assertSee('href="http://localhost/admin/noShows?status=pending&amp;view=built-in-waiting"', false)->assertSee('href="http://localhost/admin/noShows?status=active&amp;view=built-in-active"', false);
         $page->assertSeeInOrder(['Waiting', 'Active'])->assertSee('name="status"', false);
     }
@@ -395,7 +395,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->assertSame(1, substr_count($html, 'data-testid="noShowBlock"'), 'The block\'s own row names its status without a link.');
         $this->assertSame(4, substr_count($html, '<details class="mh-confirm-action" id="excuse-block-'));
         $this->assertSame(1, substr_count($html, '<details class="mh-confirm-action" id="clearExcuse-block-'.self::OLDER_NO_SHOW.'"'));
-        $this->assertSame([], $this->api->callsTo('GET', self::API_NO_SHOWS)[0]['query']);
+        $this->assertSame(['returnTotalSize' => 'true'], $this->api->callsTo('GET', self::API_NO_SHOWS)[0]['query']);
     }
 
     public function test_the_no_shows_are_paged_with_the_kits_pager(): void
@@ -410,7 +410,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
 
         $this->scriptBlock(self::block());
         $this->get(self::PAGE.'?noShowsCursor=NextNoShows')->assertOk()->assertSee('href="http://localhost'.self::PAGE.'" data-mh-target="noShowHistory">First page</a>', false);
-        $this->assertSame(['cursor' => 'NextNoShows'], $this->api->callsTo('GET', self::API_NO_SHOWS)[1]['query']);
+        $this->assertSame(['cursor' => 'NextNoShows', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::API_NO_SHOWS)[1]['query']);
     }
 
     public function test_a_refused_read_of_the_no_shows_is_shown_in_the_tables_place(): void

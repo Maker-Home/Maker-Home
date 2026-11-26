@@ -92,9 +92,9 @@ final readonly class ShowPersonAccess
             'certifications' => $this->access->mayCallAs('listPersonCertificationHoldings', $relationships)
                 ? $this->part($this->api->listPersonCertificationHoldings($personId), 'listPersonCertificationHoldings') : null,
             'accessCards' => $this->access->mayCallAs('listAccessCards', $relationships)
-                ? $this->part($this->api->listAccessCards($personId, $cardsCursor, self::PAGE), 'listAccessCards') : null,
+                ? $this->part($this->api->listAccessCards($personId, $cardsCursor, self::PAGE, returnTotalSize: true), 'listAccessCards') : null,
             'phones' => $this->access->mayCallAs('listBadgeEnrollments', $relationships)
-                ? $this->part($this->api->listBadgeEnrollments($personId, $phonesCursor, self::PAGE), 'listBadgeEnrollments') : null,
+                ? $this->part($this->api->listBadgeEnrollments($personId, $phonesCursor, self::PAGE, returnTotalSize: true), 'listBadgeEnrollments') : null,
             'zone' => $this->time->zone(),
         ])->render());
     }

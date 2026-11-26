@@ -122,7 +122,7 @@ final readonly class ShowPayerBilling
         $recurring = $this->api->listPersonRecurringItems($personId, null, PortalRecurring::LIST_LIMIT);
         $invoices = $this->api->listPersonInvoices($personId, null, ShowPayments::LIST_LIMIT);
         $payments = $this->api->listPersonPayments($personId, null, ShowPayments::LIST_LIMIT);
-        $cases = $this->api->listPersonRecoveryCases($personId, null, ShowPayments::LIST_LIMIT, PaymentProblems::standings());
+        $cases = $this->api->listPersonRecoveryCases($personId, limit: ShowPayments::LIST_LIMIT, standing: PaymentProblems::standings());
 
         return new Response($this->views->make('admin.money.billing.payer', [
             'person' => $person,

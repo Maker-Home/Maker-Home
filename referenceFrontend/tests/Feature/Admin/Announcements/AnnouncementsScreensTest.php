@@ -78,7 +78,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/announcements')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#<button[^>]*disabled[^>]*title="'.preg_quote(NoPermission::WORDS, '#').'"[^>]*data-testid="pill-status"#', $html, 'The filter is drawn disabled with the kit\'s words.');
-        $this->assertSame(['limit' => '50'], $this->api->callsTo('GET', '/api/v1/announcements')[0]['query']);
+        $this->assertSame(['limit' => '50', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/announcements')[0]['query']);
     }
 
     public function test_the_list_names_each_announcement_with_its_start_end_and_status_and_is_filtered_by_status(): void
@@ -103,7 +103,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $page->assertSee('data-testid="newAnnouncement">New announcement</a>', false);
         $page->assertSeeInOrder(['Scheduled', 'Current', 'Ended']);
         $filtered->assertSee('No announcements');
-        $this->assertSame(['status' => 'ended', 'limit' => '50'], $this->api->callsTo('GET', '/api/v1/announcements')[1]['query']);
+        $this->assertSame(['status' => 'ended', 'limit' => '50', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/announcements')[1]['query']);
     }
 
     public function test_new_announcement_is_drawn_disabled_for_a_person_who_may_not_post_them(): void

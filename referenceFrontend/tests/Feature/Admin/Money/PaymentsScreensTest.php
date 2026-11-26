@@ -72,7 +72,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/payments?personId='.A::id('payer'))->assertOk()->getContent();
 
-        $this->assertSame(['personId' => A::id('payer')], $this->api->callsTo('GET', '/api/v1/payments')[0]['query']);
+        $this->assertSame(['personId' => A::id('payer'), 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/payments')[0]['query']);
         $this->assertMatchesRegularExpression('#data-testid="payerFilter">\s*Showing the payments of Sample Payer\.\s*<a href="http://localhost/admin/payments" data-mh-target="listElsewhere listBar listResults">Show every payment</a>#', $html);
         $this->assertStringNotContainsString('data-testid="pill-', $html, 'The payer has no pill.');
         $this->assertStringContainsString('href="http://localhost/admin/payments?personId='.A::id('payer').'&amp;cursor=nextPayments"', $html);
@@ -534,10 +534,10 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         PageCells::assertNoneHolds($page, '1800');
         $page->assertSee('href="http://localhost/admin/charges/'.A::id('first').'" data-testid="chargeLink"', false);
         $page->assertSee('href="http://localhost/admin/charges/stuck?cursor=nextCharges"', false);
-        $this->assertSame(['stuck' => 'true'], $this->api->callsTo('GET', '/api/v1/charges')[0]['query']);
+        $this->assertSame(['stuck' => 'true', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/charges')[0]['query']);
 
         $this->get('/admin/charges/stuck?cursor=nextCharges')->assertSee('No charge is stuck.');
-        $this->assertSame(['stuck' => 'true', 'cursor' => 'nextCharges'], $this->api->callsTo('GET', '/api/v1/charges')[1]['query']);
+        $this->assertSame(['stuck' => 'true', 'cursor' => 'nextCharges', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/charges')[1]['query']);
     }
 
     public function test_the_stuck_refunds_are_listed_newest_first_each_leading_to_its_page(): void
@@ -555,7 +555,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->assertSame(['$50.00'], PageCells::of($page, 'refundOrderAmount'));
         $page->assertSee('href="http://localhost/admin/refundOrders/'.A::id('order').'" data-testid="refundOrderLink"', false);
         $page->assertSee('href="http://localhost/admin/refundOrders/stuck?cursor=nextOrders"', false);
-        $this->assertSame(['stuck' => 'true'], $this->api->callsTo('GET', '/api/v1/refundOrders')[0]['query']);
+        $this->assertSame(['stuck' => 'true', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/refundOrders')[0]['query']);
 
         $this->get('/admin/refundOrders/stuck')->assertSee('No refund is stuck.');
     }

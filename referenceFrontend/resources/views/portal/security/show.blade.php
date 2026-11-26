@@ -79,7 +79,7 @@
                 </tr>
             @endforeach
         </x-table>
-        <x-admin.pager :target="\App\Http\Controllers\Portal\Security\ShowSecurity::SESSIONS" :cursor="$sessions->nextCursor" label="More places you are signed in" footer />
+        <x-admin.pager :target="\App\Http\Controllers\Portal\Security\ShowSecurity::SESSIONS" :list="$sessions" :cursor="$sessions->nextCursor" label="More places you are signed in" footer />
     </section>
 
     <section id="{{ \App\Http\Controllers\Portal\Security\ShowSecurity::PHONES }}" data-mh-part class="card mb-3" aria-labelledby="badgePhonesTitle" data-testid="badgePhones">
@@ -115,7 +115,7 @@
                     </tr>
                 @endforeach
             </x-table>
-            <x-admin.pager :target="\App\Http\Controllers\Portal\Security\ShowSecurity::PHONES" :cursor="$phones->nextCursor" name="phonesCursor" label="More phones with your badge" footer />
+            <x-admin.pager :target="\App\Http\Controllers\Portal\Security\ShowSecurity::PHONES" :list="$phones" :cursor="$phones->nextCursor" name="phonesCursor" label="More phones with your badge" footer />
         @endif
     </section>
 
@@ -151,7 +151,7 @@
                         </tr>
                     @endforeach
                 </x-table>
-                <x-admin.pager :target="\App\Http\Controllers\Portal\Security\ShowSecurity::TOKENS" :cursor="$tokens->nextCursor" name="tokensCursor" label="More personal access tokens" footer />
+                <x-admin.pager :target="\App\Http\Controllers\Portal\Security\ShowSecurity::TOKENS" :list="$tokens" :cursor="$tokens->nextCursor" name="tokensCursor" label="More personal access tokens" footer />
             @endif
         </div>
         <div class="card-body border-top">

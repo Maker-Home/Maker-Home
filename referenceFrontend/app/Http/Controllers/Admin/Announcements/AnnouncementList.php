@@ -66,6 +66,7 @@ final readonly class AnnouncementList
             status: $status === null ? null : AnnouncementStatus::tryFrom($status),
             cursor: $query->get(ListDeclaration::CURSOR),
             limit: self::PAGE_SIZE,
+            returnTotalSize: true,
         );
     }
 }

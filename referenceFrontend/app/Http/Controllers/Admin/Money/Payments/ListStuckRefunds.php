@@ -39,7 +39,7 @@ final readonly class ListStuckRefunds
     public function __invoke(Request $request): Response
     {
         $cursor = FormInput::query($request, 'cursor');
-        $orders = $this->api->listRefundOrders(null, true, $cursor);
+        $orders = $this->api->listRefundOrders(null, true, $cursor, returnTotalSize: true);
         if ($orders instanceof Refusal) {
             return $this->pages->refusedPage($orders, 'listRefundOrders', 'Stuck refunds');
         }

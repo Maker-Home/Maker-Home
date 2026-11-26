@@ -100,6 +100,7 @@ final readonly class InvoiceList implements NeighborsRead
             raisedPreset: $query->preset('raisedPreset')?->value,
             overdue: $query->bool('overdue'),
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 

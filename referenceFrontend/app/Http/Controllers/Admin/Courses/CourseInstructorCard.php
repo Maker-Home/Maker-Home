@@ -68,7 +68,7 @@ final readonly class CourseInstructorCard
      */
     public function of(string $courseId, ?string $cursor): array
     {
-        $listed = $this->api->listCourseInstructors($courseId, $cursor, self::PAGE);
+        $listed = $this->api->listCourseInstructors($courseId, $cursor, self::PAGE, returnTotalSize: true);
         $links = [];
         foreach ($listed instanceof Refusal ? [] : $listed->items as $row) {
             if ($this->access->mayOpenPerson($row->person->id)) {

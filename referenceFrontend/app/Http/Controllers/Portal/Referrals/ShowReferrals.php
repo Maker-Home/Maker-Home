@@ -92,7 +92,7 @@ final readonly class ShowReferrals
         }
         $refers = $this->caller->mayCallOnOwn('listPersonReferrals');
         $cursor = FormInput::query($request, 'cursor');
-        $referrals = $refers ? $this->api->listPersonReferrals($record->id, null, $cursor) : null;
+        $referrals = $refers ? $this->api->listPersonReferrals($record->id, null, $cursor, returnTotalSize: true) : null;
         $link = $record->referralCode !== null && $this->caller->mayCallOnOwn('setReferralCode') ? $this->api->setReferralCode($record->id) : null;
 
         return new Response($this->views->make('portal.referrals.show', [

@@ -54,7 +54,7 @@ final readonly class ListDirectorySyncs
      */
     public function __invoke(Request $request): Response
     {
-        $syncs = $this->api->listDirectorySyncs(cursor: FormInput::query($request, 'cursor'));
+        $syncs = $this->api->listDirectorySyncs(cursor: FormInput::query($request, 'cursor'), returnTotalSize: true);
         $sets = $this->choices->sets();
 
         return new Response($this->views->make('admin.directorySyncs.index', [

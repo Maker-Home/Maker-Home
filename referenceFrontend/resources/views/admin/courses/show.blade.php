@@ -222,7 +222,7 @@
                             </tr>
                         @endforeach
                     </x-table>
-                    <x-admin.pager target="instructorsList" :cursor="$instructors['list']->nextCursor" :name="CourseInstructorCard::CURSOR" :filters="[]" label="Pages of the instructors" :footer="true" />
+                    <x-admin.pager target="instructorsList" :list="$instructors['list']" :cursor="$instructors['list']->nextCursor" :name="CourseInstructorCard::CURSOR" :filters="[]" label="Pages of the instructors" :footer="true" />
                 @endif
             </section>
             <section id="courseDocuments" data-mh-part class="card mt-3" aria-labelledby="courseDocumentsTitle" data-testid="courseDocuments">

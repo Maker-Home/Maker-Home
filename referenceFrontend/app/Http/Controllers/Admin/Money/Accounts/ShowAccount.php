@@ -70,13 +70,13 @@ final readonly class ShowAccount
         $cursor = FormInput::query($request, 'cursor');
         $orders = null;
         if ($this->access->mayCallAs('listPersonCreditPayoutOrders', $relationships)) {
-            $read = $this->api->listPersonCreditPayoutOrders($personId, $cursor);
+            $read = $this->api->listPersonCreditPayoutOrders($personId, $cursor, returnTotalSize: true);
             $orders = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listPersonCreditPayoutOrders') : $read;
         }
         $casesCursor = FormInput::query($request, 'casesCursor');
         $cases = null;
         if ($this->access->mayCallAs('listPersonRecoveryCases', $relationships)) {
-            $read = $this->api->listPersonRecoveryCases($personId, $casesCursor);
+            $read = $this->api->listPersonRecoveryCases($personId, $casesCursor, returnTotalSize: true);
             $cases = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listPersonRecoveryCases') : $read;
         }
 

@@ -61,7 +61,7 @@ final readonly class FindPersonToLink
             return $this->answers->unreadable($run, 'readImportRun', 'Link a record');
         }
         $search = FormInput::query($request, 'search');
-        $people = $search === null ? null : $this->api->listPeople(search: $search, cursor: FormInput::query($request, 'cursor'));
+        $people = $search === null ? null : $this->api->listPeople(search: $search, cursor: FormInput::query($request, 'cursor'), returnTotalSize: true);
         $refusal = $people instanceof Refusal ? $this->refusals->forPerson($people, 'listPeople') : null;
 
         return new Response($this->views->make('admin.imports.findPerson', [

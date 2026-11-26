@@ -103,6 +103,7 @@ final readonly class AccessRecordList
             checkedAtBefore: $query->moment('checkedAtBefore', $zone),
             checkedAtPreset: $query->preset('checkedAtPreset')?->value,
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 }

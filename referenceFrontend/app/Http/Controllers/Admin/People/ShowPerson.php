@@ -200,7 +200,7 @@ final readonly class ShowPerson
             'looksLike' => self::looksLike($request),
             'allMemberships' => $allMemberships,
             'memberships' => $allMemberships && $this->access->mayCallAs('listPersonMemberships', $relationships)
-                ? $this->part($this->api->listPersonMemberships($personId, $cursors['memberships']), 'listPersonMemberships') : null,
+                ? $this->part($this->api->listPersonMemberships($personId, $cursors['memberships'], returnTotalSize: true), 'listPersonMemberships') : null,
             'recurringItems' => $this->access->mayCallAs('listPersonRecurringItems', $relationships)
                 ? $this->part($this->api->listPersonRecurringItems($personId), 'listPersonRecurringItems') : null,
             'agreements' => $agreements,

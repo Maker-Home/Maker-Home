@@ -98,6 +98,7 @@ final readonly class StorageAtTheStoreList
             included: $query->bool('included'),
             billedBy: MembershipBiller::tryFrom($query->get(self::BILLED_BY) ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 }

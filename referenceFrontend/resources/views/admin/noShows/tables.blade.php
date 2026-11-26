@@ -113,7 +113,7 @@
                 </tr>
             @endforeach
         </x-table>
-        <x-admin.pager :target="$pagedParts ?? \App\Http\Controllers\Admin\NoShows\NoShowHistory::PART" :cursor="$noShows->nextCursor" :name="NoShowHistory::CURSOR" :filters="$pagerFilters ?? []" label="Pages of the no-shows" />
+        <x-admin.pager :target="$pagedParts ?? \App\Http\Controllers\Admin\NoShows\NoShowHistory::PART" :list="$noShows" :cursor="$noShows->nextCursor" :name="NoShowHistory::CURSOR" :filters="$pagerFilters ?? []" label="Pages of the no-shows" />
     @endif
 
     <h3 class="h4 mt-3 mb-2">Blocks</h3>

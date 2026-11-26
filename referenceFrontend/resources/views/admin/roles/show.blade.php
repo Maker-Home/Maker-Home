@@ -47,7 +47,7 @@
                         @endforeach
                     </x-table>
                 @endif
-                <x-admin.pager target="holdersList" :cursor="$holders->nextCursor" label="Pages of who has the role" :footer="true" />
+                <x-admin.pager target="holdersList" :list="$holders" :cursor="$holders->nextCursor" label="Pages of who has the role" :footer="true" />
             </x-card>
         </div>
     </div>

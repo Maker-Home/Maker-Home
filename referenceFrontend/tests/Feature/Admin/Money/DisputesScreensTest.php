@@ -31,8 +31,8 @@ final class DisputesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($open);
         self::assertMenuOffers($open, 'Disputes');
-        $this->assertSame(['open' => 'true'], $this->api->callsTo('GET', '/api/v1/disputes')[0]['query']);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/disputes')[1]['query']);
+        $this->assertSame(['open' => 'true', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/disputes')[0]['query']);
+        $this->assertSame(['returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/disputes')[1]['query']);
         $open->assertSeeInOrder(['Payer', 'Status', 'Recorded', 'Amount', 'Sample Payer', 'Open', '$50.00']);
         $open->assertSee('href="http://localhost/admin/disputes/'.A::id('dispute').'"', false)->assertSee('href="http://localhost/admin/disputes?cursor=nextDisputes"', false);
         $all->assertSeeInOrder(['Sample Payer', 'Lost', 'Not named']);

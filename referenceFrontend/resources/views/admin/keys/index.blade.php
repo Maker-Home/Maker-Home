@@ -77,7 +77,7 @@
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage"
+            <x-admin.pager :list="$keys" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage"
                            :next="$keys->nextCursor !== null ? route('admin.keys.index', [...$kept, 'cursor' => $keys->nextCursor]) : null" label="Pages of the keys" />
         </x-card>
     </x-list-bar.results>
@@ -107,7 +107,7 @@
                     </tr>
                 @endforeach
             </x-table>
-            <x-admin.pager target="personalTokensList" :cursor="$tokens->nextCursor" name="tokensCursor" label="Pages of the personal tokens" footer />
+            <x-admin.pager target="personalTokensList" :list="$tokens" :cursor="$tokens->nextCursor" name="tokensCursor" label="Pages of the personal tokens" footer />
         @endif
     </x-card>
 </x-layouts.admin>

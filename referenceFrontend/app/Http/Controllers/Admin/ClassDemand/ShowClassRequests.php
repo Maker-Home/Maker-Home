@@ -72,7 +72,7 @@ final readonly class ShowClassRequests
             return $unopened;
         }
         $cursor = FormInput::query($request, 'cursor');
-        $listed = $this->api->listClassRequests(courseId: $courseId, status: ClassRequestStatus::Open, suggestion: $suggestions, cursor: $cursor);
+        $listed = $this->api->listClassRequests(courseId: $courseId, status: ClassRequestStatus::Open, suggestion: $suggestions, cursor: $cursor, returnTotalSize: true);
         if ($listed instanceof Refusal) {
             return $this->pages->refusedPage($listed, 'listClassRequests', ClassDemandTabs::TITLE);
         }

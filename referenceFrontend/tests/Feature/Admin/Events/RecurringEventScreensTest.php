@@ -352,7 +352,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/neighbors', 200, [
             'etag' => '"rf3bc321ade091197facebffa883f5a44"',
             'previous' => ['id' => self::FIRST, 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'The first night'], 'next' => null,
-            'place' => 2, 'total' => 2, 'totalIsMore' => false, 'inList' => true,
+            'place' => 2, 'totalSize' => 2, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
         $from = '/admin/events?firstOfRunId='.self::FIRST;
 

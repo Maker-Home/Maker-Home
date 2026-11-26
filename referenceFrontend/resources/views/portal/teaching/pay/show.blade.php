@@ -82,7 +82,7 @@
                     </tr>
                 @endforeach
             </x-table>
-            <x-admin.pager target="payEarnings" :cursor="$earnings->nextCursor" :name="ShowPay::CURSOR" label="Pages of your earnings" footer />
+            <x-admin.pager target="payEarnings" :list="$earnings" :cursor="$earnings->nextCursor" :name="ShowPay::CURSOR" label="Pages of your earnings" footer />
         @endif
     </x-card>
 
@@ -118,7 +118,7 @@
                     </dl>
                 </section>
             @endforeach
-            <x-admin.pager target="payTaught" :cursor="$taught->nextCursor" :name="ShowPay::TAUGHT_CURSOR" label="Pages of the classes taught" footer />
+            <x-admin.pager target="payTaught" :list="$taught" :cursor="$taught->nextCursor" :name="ShowPay::TAUGHT_CURSOR" label="Pages of the classes taught" footer />
         @endif
     </x-card>
 
@@ -138,7 +138,7 @@
                     </tr>
                 @endforeach
             </x-table>
-            <x-admin.pager target="payPayments" :cursor="$payments->nextCursor" :name="ShowPay::PAYMENTS_CURSOR" label="Pages of the payments" footer />
+            <x-admin.pager target="payPayments" :list="$payments" :cursor="$payments->nextCursor" :name="ShowPay::PAYMENTS_CURSOR" label="Pages of the payments" footer />
         @endif
     </x-card>
 </x-layouts.portal>

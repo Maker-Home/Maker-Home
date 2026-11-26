@@ -58,7 +58,7 @@ final readonly class EventRegistrants
         if (! $this->person->mayCallAs('listEventRegistrations', $relationships)) {
             return ['shown' => false, 'paymentOf' => [], 'list' => null, 'refused' => null];
         }
-        $list = $this->api->listEventRegistrations($eventId, $cursor, self::PAGE);
+        $list = $this->api->listEventRegistrations($eventId, $cursor, self::PAGE, returnTotalSize: true);
         $paymentOf = [];
         if (! $list instanceof Refusal && $this->person->mayCall('readPayment')) {
             foreach ($list->items as $registrant) {

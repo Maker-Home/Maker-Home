@@ -39,7 +39,7 @@ final readonly class ListDisputes
     {
         $all = FormInput::query($request, 'show') === 'all';
         $cursor = FormInput::query($request, 'cursor');
-        $disputes = $this->api->listDisputes($all ? null : true, $cursor);
+        $disputes = $this->api->listDisputes($all ? null : true, $cursor, returnTotalSize: true);
         if ($disputes instanceof Refusal) {
             return $this->pages->refusedPage($disputes, 'listDisputes', 'Disputes');
         }

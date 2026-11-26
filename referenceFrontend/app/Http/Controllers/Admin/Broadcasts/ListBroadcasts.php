@@ -51,7 +51,7 @@ final readonly class ListBroadcasts
     {
         $status = BroadcastStatus::tryFrom(FormInput::query($request, 'status') ?? '');
         $cursor = FormInput::query($request, 'cursor');
-        $broadcasts = $this->api->listBroadcasts($status, $cursor, self::PAGE_SIZE);
+        $broadcasts = $this->api->listBroadcasts($status, $cursor, self::PAGE_SIZE, returnTotalSize: true);
         if ($broadcasts instanceof Refusal) {
             return $this->pages->refusedPage($broadcasts, 'listBroadcasts', self::TITLE);
         }

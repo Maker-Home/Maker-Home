@@ -76,6 +76,7 @@ final readonly class BillerSwitchList
             sourceRenewal: SourceRenewal::tryFrom($query->get('sourceRenewal') ?? ''),
             sort: BillerSwitchSort::tryFrom($query->get(ListDeclaration::SORT) ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 }

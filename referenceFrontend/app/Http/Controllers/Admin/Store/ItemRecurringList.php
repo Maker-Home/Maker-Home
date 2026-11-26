@@ -87,6 +87,7 @@ final readonly class ItemRecurringList
             included: $query->bool('included'),
             billedBy: MembershipBiller::tryFrom($query->get('billedBy') ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 }

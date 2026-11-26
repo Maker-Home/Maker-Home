@@ -84,6 +84,7 @@ final readonly class MigrationList
             state: MigrationState::tryFrom($query->get(self::STATE) ?? ''),
             stepsState: MigrationStepsState::tryFrom($query->get(self::STEPS_STATE) ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 }

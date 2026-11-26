@@ -58,7 +58,7 @@ final class PaymentProblems implements PooledReader
     {
         $personId = $this->current->id();
         if ($personId !== null) {
-            $this->cases ??= $this->pool->listPersonRecoveryCases($personId, null, self::SHOWN, self::standings());
+            $this->cases ??= $this->pool->listPersonRecoveryCases($personId, limit: self::SHOWN, standing: self::standings());
         }
     }
 

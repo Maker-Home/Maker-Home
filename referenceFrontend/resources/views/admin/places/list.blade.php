@@ -94,6 +94,6 @@
         </x-table>
     @endif
     @if ($tools)
-        <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route($routes.'index', $kept) : null" :next="$nextCursor !== null ? route($routes.'index', [...$kept, 'cursor' => $nextCursor]) : null" :label="'Pages of the '.strtolower($plural)" />
+        <x-admin.pager :list="$toolPage" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route($routes.'index', $kept) : null" :next="$nextCursor !== null ? route($routes.'index', [...$kept, 'cursor' => $nextCursor]) : null" :label="'Pages of the '.strtolower($plural)" />
     @endif
 </x-card>

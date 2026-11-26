@@ -56,7 +56,7 @@ final readonly class ShowOffers
         }
         $courseId = FormInput::query($request, 'courseId');
         $cursor = FormInput::query($request, 'cursor');
-        $listed = $this->api->listTeachingOffers(courseId: $courseId, status: TeachingOfferStatus::Open, cursor: $cursor);
+        $listed = $this->api->listTeachingOffers(courseId: $courseId, status: TeachingOfferStatus::Open, cursor: $cursor, returnTotalSize: true);
         if ($listed instanceof Refusal) {
             return $this->pages->refusedPage($listed, 'listTeachingOffers', ClassDemandTabs::TITLE);
         }

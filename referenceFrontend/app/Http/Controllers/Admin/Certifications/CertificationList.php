@@ -64,6 +64,7 @@ final readonly class CertificationList
             requiredToEnter: $query->bool('requiredToEnter'),
             carriesPermissions: $query->bool('carriesPermissions'),
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 }

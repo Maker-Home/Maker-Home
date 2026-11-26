@@ -83,8 +83,8 @@ final class PersonAccessTabTest extends AdminTestCase
 
         $this->assertSame([self::PERSON, '/api/v1/tokens/current', self::PERSON.'/certificationHoldings', self::PERSON.'/accessCards', self::PERSON.'/badgeEnrollments', '/api/v1/organization'],
             array_column($this->api->calls, 'path'), 'No entry of the access record is read.');
-        $this->assertSame(['limit' => '10'], $this->api->callsTo('GET', self::PERSON.'/accessCards')[0]['query']);
-        $this->assertSame(['limit' => '10'], $this->api->callsTo('GET', self::PERSON.'/badgeEnrollments')[0]['query']);
+        $this->assertSame(['limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PERSON.'/accessCards')[0]['query']);
+        $this->assertSame(['limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PERSON.'/badgeEnrollments')[0]['query']);
         $page->assertSeeInOrder(['data-testid="certifications"', 'Laser cutter', 'data-testid="accessCards"', 'Access cards', 'Name', 'Assigned', 'Assigned by', 'Status',
             'Blue fob', 'Door Admin', 'Current', 'Unassign', 'Old card', 'Unassigned', 'data-testid="badge"', 'Badge', 'Phone', 'Enrolled', 'Last used', 'Status',
             'Pixel', 'Working', 'Revoke', 'Old phone', 'Never', 'Revoked', 'data-testid="scans"', 'Scans at doors and machines'], false);
@@ -253,8 +253,8 @@ final class PersonAccessTabTest extends AdminTestCase
 
         $page = $this->get(self::ACCESS.'?accessCardsCursor=cardsTwo&phonesCursor=phonesTwo')->assertOk();
 
-        $this->assertSame(['cursor' => 'cardsTwo', 'limit' => '10'], $this->api->callsTo('GET', self::PERSON.'/accessCards')[0]['query']);
-        $this->assertSame(['cursor' => 'phonesTwo', 'limit' => '10'], $this->api->callsTo('GET', self::PERSON.'/badgeEnrollments')[0]['query']);
+        $this->assertSame(['cursor' => 'cardsTwo', 'limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PERSON.'/accessCards')[0]['query']);
+        $this->assertSame(['cursor' => 'phonesTwo', 'limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PERSON.'/badgeEnrollments')[0]['query']);
         $page->assertSee('href="http://localhost'.self::ACCESS.'?phonesCursor=phonesTwo&amp;accessCardsCursor=cardsThree" rel="next" data-testid="nextPage" data-mh-target="'.ShowPersonAccess::PAGED.'"', false);
     }
 

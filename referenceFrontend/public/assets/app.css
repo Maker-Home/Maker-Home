@@ -144,6 +144,11 @@ p a:not(.btn),
     --tblr-pagination-disabled-color: #5b6270;
 }
 
+/* A list's total beside its pager's links is never broken across lines: on a phone the links wrap under it. */
+.mh-pager__total {
+    white-space: nowrap;
+}
+
 /*
  * The dialog that confirms it is you. The server draws it open, so without script it is a box at the
  * top of the page, above what it covers; the dialog's script opens it as a modal, over a dimmed page.

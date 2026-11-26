@@ -123,7 +123,7 @@ final class PeopleListViewsTest extends AdminTestCase
         $page = (string) $this->get('/admin/people?standing=good&view='.self::MINE)->assertOk()->getContent();
 
         $this->assertStringContainsString('<input type="hidden" name="view" value="'.self::MINE.'">', self::between($page, '<form method="get"', '</form>'));
-        $this->assertSame(['standing' => 'good'], $this->api->callsTo('GET', self::PEOPLE)[0]['query'], 'The view\'s id filters nothing.');
+        $this->assertSame(['standing' => 'good', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[0]['query'], 'The view\'s id filters nothing.');
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Mine<', self::views($page));
         $this->get('/admin/people?standing=good&view='.self::THEIRS)->assertStatus(303)->assertRedirect(self::LIST.'?standing=good');
         $this->assertStringNotContainsString('name="view"', self::between((string) $this->get('/admin/people?standing=good')->getContent(), '<form method="get"', '</form>'));

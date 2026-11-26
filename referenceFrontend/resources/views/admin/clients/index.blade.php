@@ -44,6 +44,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager target="clientsList" :cursor="$clients->nextCursor" label="Pages of the apps" footer />
+        <x-admin.pager target="clientsList" :list="$clients" :cursor="$clients->nextCursor" label="Pages of the apps" footer />
     </x-card>
 </x-layouts.admin>

@@ -48,7 +48,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $this->assertSame([
             'personId' => A::id('payer'), 'type' => 'byHand', 'state' => 'partPaid', 'raisedFrom' => '2030-01-01T05:00:00Z',
-            'raisedBefore' => '2030-02-01T05:00:00Z', 'overdue' => 'true',
+            'raisedBefore' => '2030-02-01T05:00:00Z', 'overdue' => 'true', 'returnTotalSize' => 'true',
         ], $this->api->callsTo('GET', '/api/v1/invoices')[0]['query'], 'A day is the moment it begins in the organization\'s time zone.');
         $page->assertSeeInOrder(['Invoice', 'Payer', 'Type', 'Due', 'Total', 'Owed', 'Status']);
         $page->assertSeeInOrder(['I-INVOIC', 'Sample Payer', 'Manual', '15 Jan 2030', '$15.00', '$5.00', 'Partially paid', 'Overdue']);
@@ -68,7 +68,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/invoices')->assertOk()->getContent();
 
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/invoices')[0]['query'], 'Nothing narrows the list that its address does not say.');
+        $this->assertSame(['returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/invoices')[0]['query'], 'Nothing narrows the list that its address does not say.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/invoices'));
         $this->assertSame([['reportKey' => 'invoiceList', 'mine' => 'false', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/savedViews'), 'query'), 'The page reads the invoices and the saved views of their report.');
         $form = self::between($html, '<form method="get" action="http://localhost/admin/invoices"', '</form>');
@@ -149,7 +149,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->assertDoesNotMatchRegularExpression('#<details class="mh-bar__menu" data-testid="pill-#', $html, 'Every filter asks to see accounts, so is drawn disabled.');
         $this->assertStringContainsString('class="mh-pill mh-pill--disabled" disabled', $html);
         $this->assertStringContainsString('data-testid="builtInViewDisabled">Unpaid<', $html, 'So is every built-in view.');
-        $this->assertSame([[]], array_column($this->api->callsTo('GET', '/api/v1/invoices'), 'query'));
+        $this->assertSame([['returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/invoices'), 'query'));
     }
 
     public function test_a_saved_views_moments_come_back_as_its_days_and_save_as_new_view_saves_them_as_moments(): void
@@ -320,7 +320,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors', 200, [
             'etag' => '"r5e60bd7bdb58f0dcdacfb596dd0b09fe"',
             'previous' => ['id' => A::id('before'), 'etag' => '"rda7bc929732e02dc8155fc071769aad8"', 'name' => 'I-BEFORE'], 'next' => null,
-            'place' => 3, 'total' => 12, 'totalIsMore' => false, 'inList' => true,
+            'place' => 3, 'totalSize' => 12, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
         $from = '/admin/invoices?state=open&overdue=no&raisedFrom=2030-01-01&personId='.A::id('payer').'&cursor=pageTwo';
 
@@ -342,7 +342,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['state' => 'paid', 'owed' => M::money(0)]));
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors', 200, ['etag' => '"r1e506f3e688e160b702937aaab4cc2ed"', 'previous' => null, 'next' => null, 'place' => null, 'total' => 4, 'totalIsMore' => false, 'inList' => false]);
+        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors', 200, ['etag' => '"r1e506f3e688e160b702937aaab4cc2ed"', 'previous' => null, 'next' => null, 'place' => null, 'totalSize' => 4, 'totalSizeIsMore' => false, 'inList' => false]);
 
         $this->get('/admin/invoices/'.A::id('invoice').'?from='.urlencode('/admin/invoices?state=open'))->assertSee('<span class="mh-steps__place" data-testid="place">No longer in this list.</span>', false);
     }

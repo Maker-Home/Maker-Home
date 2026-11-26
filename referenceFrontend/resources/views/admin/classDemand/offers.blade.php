@@ -90,7 +90,7 @@
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager target="offersList" :cursor="$listed->nextCursor" :filters="['courseId']" label="Pages of the offers" footer />
+            <x-admin.pager target="offersList" :list="$listed" :cursor="$listed->nextCursor" :filters="['courseId']" label="Pages of the offers" footer />
         </x-card>
     </x-tab-panel>
 </x-layouts.admin>

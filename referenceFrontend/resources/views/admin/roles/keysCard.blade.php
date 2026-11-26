@@ -24,6 +24,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager :target="$pagedParts ?? $cardId.'List'" :cursor="$keys->nextCursor" :name="$cursorName" :label="'Pages of '.lcfirst($title)" :footer="true" />
+        <x-admin.pager :target="$pagedParts ?? $cardId.'List'" :list="$keys" :cursor="$keys->nextCursor" :name="$cursorName" :label="'Pages of '.lcfirst($title)" :footer="true" />
     @endif
 </x-card>

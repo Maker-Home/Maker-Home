@@ -52,7 +52,7 @@
                 </tr>
             @endforeach
         </x-table>
-        <x-admin.pager target="sessionsList tokensList" :cursor="$sessions->nextCursor" label="Pages of your sign-ins" footer />
+        <x-admin.pager target="sessionsList tokensList" :list="$sessions" :cursor="$sessions->nextCursor" label="Pages of your sign-ins" footer />
     </section>
     @if (app(\App\Services\Admin\CurrentPerson::class)->holdsRolePermission())
         <p class="mb-3" data-testid="tokenRoleLine">You hold an admin role. A token of yours can do your admin work.</p>
@@ -79,7 +79,7 @@
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager target="sessionsList tokensList" :cursor="$tokens->nextCursor" name="tokensCursor" label="Pages of the personal access tokens" footer />
+            <x-admin.pager target="sessionsList tokensList" :list="$tokens" :cursor="$tokens->nextCursor" name="tokensCursor" label="Pages of the personal access tokens" footer />
         </x-card>
         <x-card title="Create a personal access token" id="makeTokenTitle">
             <form method="post" action="{{ route('admin.sessions.makeToken') }}" novalidate data-mh-shown-once data-testid="makeTokenForm">

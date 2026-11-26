@@ -89,10 +89,10 @@ final readonly class ShowPlugin
         }
         $page = $this->urls->route('admin.plugins.show', ['pluginId' => $pluginId]);
         $settings = PluginPage::settings($plugin);
-        $faults = $settings === null ? null : $this->api->listPluginFaults($pluginId, FormInput::query($request, 'cursor'));
+        $faults = $settings === null ? null : $this->api->listPluginFaults($pluginId, FormInput::query($request, 'cursor'), returnTotalSize: true);
         $importRuns = PluginPage::importRuns($plugin);
         $runState = ImportRunState::tryFrom(FormInput::query($request, 'runState') ?? '');
-        $runs = $importRuns === null ? null : $this->api->listImportRuns($pluginId, $runState, FormInput::query($request, 'runsCursor'));
+        $runs = $importRuns === null ? null : $this->api->listImportRuns($pluginId, $runState, FormInput::query($request, 'runsCursor'), returnTotalSize: true);
         $runFilter = array_filter(['pluginId' => $pluginId, 'runState' => $runState?->value]);
 
         return $this->views->make('admin.plugins.show', [
@@ -105,10 +105,12 @@ final readonly class ShowPlugin
             'runs' => $runs instanceof ImportRunList ? $runs->items : [],
             'runsRefusal' => $runs instanceof Refusal ? $this->refusals->forPerson($runs, 'listImportRuns') : null,
             'runState' => $runState,
+            'runsPage' => $runs instanceof ImportRunList ? $runs : null,
             'firstRuns' => $this->urls->route('admin.plugins.show', $runFilter),
             'nextRuns' => $runs instanceof ImportRunList && $runs->nextCursor !== null ? $this->urls->route('admin.plugins.show', [...$runFilter, 'runsCursor' => $runs->nextCursor]) : null,
             'faults' => $faults instanceof PluginFaultList ? $faults->items : [],
             'faultsRefusal' => $faults instanceof Refusal ? $this->refusals->forPerson($faults, 'listPluginFaults') : null,
+            'faultsPage' => $faults instanceof PluginFaultList ? $faults : null,
             'firstFaults' => $page,
             'nextFaults' => $faults instanceof PluginFaultList && $faults->nextCursor !== null ? $page.'?'.http_build_query(['cursor' => $faults->nextCursor]) : null,
             'mayChangeSettings' => $this->permissions->mayCall('changePluginSettings'),

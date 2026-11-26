@@ -39,7 +39,7 @@ final readonly class ListProfileFields
     public function __invoke(Request $request): Response
     {
         $cursor = FormInput::query($request, 'cursor');
-        $fields = $this->api->listProfileFields($cursor);
+        $fields = $this->api->listProfileFields($cursor, returnTotalSize: true);
         if ($fields instanceof Refusal) {
             return $this->pages->refusedPage($fields, 'listProfileFields', 'Profile fields');
         }

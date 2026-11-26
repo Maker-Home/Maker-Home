@@ -41,7 +41,7 @@ final readonly class ListPlans
     {
         $cursor = $request->query('cursor');
         $cursor = is_string($cursor) && $cursor !== '' ? $cursor : null;
-        $plans = $this->api->listPlans($cursor);
+        $plans = $this->api->listPlans($cursor, returnTotalSize: true);
         if ($plans instanceof Refusal) {
             return $this->pages->refusedPage($plans, 'listPlans', 'Plans');
         }

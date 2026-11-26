@@ -68,7 +68,7 @@ final readonly class ShowMailingList
         $sets = $list->type === MailingListType::Computed ? $this->choices->sets() : [];
         $members = null;
         if ($this->access->mayCall('listMailingListMembers')) {
-            $read = $this->api->listMailingListMembers($mailingListId, FormInput::query($request, 'cursor'));
+            $read = $this->api->listMailingListMembers($mailingListId, FormInput::query($request, 'cursor'), returnTotalSize: true);
             $members = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listMailingListMembers') : $read;
         }
 

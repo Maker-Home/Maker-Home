@@ -44,6 +44,21 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $response->assertSee('href="http://localhost/admin/notifications?cursor=nextNotifications"', false);
     }
 
+    public function test_the_catalogue_asks_its_total_on_every_page_and_says_it_beside_the_links(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationView);
+        $this->api->answer('GET', '/api/v1/notifications', 200, ['items' => [self::notification()], 'nextCursor' => 'nextNotifications', 'totalSize' => 1204, 'totalSizeIsMore' => false]);
+        $this->api->answer('GET', '/api/v1/notifications', 200, ['items' => [self::notification()], 'nextCursor' => null, 'totalSize' => 1204, 'totalSizeIsMore' => false]);
+
+        $first = $this->get('/admin/notifications')->assertOk();
+        $last = $this->get('/admin/notifications?cursor=nextNotifications')->assertOk();
+
+        $first->assertSeeInOrder(['data-testid="listTotal">1,204 total</span>', 'data-testid="cursorPages"'], false);
+        $last->assertSee('data-testid="listTotal">1,204 total</span>', false);
+        $this->assertSame(['true', 'true'], array_column(array_column($this->api->callsTo('GET', '/api/v1/notifications'), 'query'), 'returnTotalSize'), 'Every page asks for the total, so the number shown is one the server just counted.');
+        $this->assertStringNotContainsString('1204', (string) $first->getContent(), 'No total travels in an address.');
+    }
+
     public function test_a_notification_and_its_trigger_are_named_in_words_and_never_by_their_keys(): void
     {
         $this->holding(PermissionKey::MessagesNotificationView);

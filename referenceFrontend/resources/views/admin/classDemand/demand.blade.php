@@ -105,7 +105,7 @@
                         @endforeach
                     </x-table>
                 @endif
-                <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.classDemand.index', $kept) : null"
+                <x-admin.pager :list="$courses" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.classDemand.index', $kept) : null"
                                :next="$courses !== null && $courses->nextCursor !== null ? route('admin.classDemand.index', [...$kept, 'cursor' => $courses->nextCursor]) : null" label="Pages of the courses" />
             </x-card>
         </x-list-bar.results>

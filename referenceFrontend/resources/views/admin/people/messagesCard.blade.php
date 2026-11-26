@@ -56,7 +56,7 @@
             </x-table>
         @endif
         @if (! $messages instanceof ShownRefusal && ! $messages instanceof IncludeStatus)
-            <x-admin.pager target="messagesList" footer
+            <x-admin.pager :list="$messages" target="messagesList" footer
                            :first="$cursor !== null ? route('admin.people.messages', ['personId' => $person->id]) : null"
                            :next="$messages->nextCursor !== null ? route('admin.people.messages', ['personId' => $person->id, ShowPersonMessages::CURSOR => $messages->nextCursor]) : null"
                            label="Pages of the messages" />

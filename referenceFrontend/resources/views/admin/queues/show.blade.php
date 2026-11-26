@@ -208,7 +208,7 @@
         @endif
         @if ($items->items !== [] || $cursor !== null)
             <div class="card mt-3">
-                <x-admin.pager :target="\App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS" footer :first="$cursor !== null ? route('admin.queues.show', ['queueKey' => $queue->value, ...$filterQuery]) : null" :next="$items->nextCursor !== null ? route('admin.queues.show', ['queueKey' => $queue->value, ...$filterQuery, 'cursor' => $items->nextCursor]) : null" label="Pages of the list" />
+                <x-admin.pager :list="$items" :target="\App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS" footer :first="$cursor !== null ? route('admin.queues.show', ['queueKey' => $queue->value, ...$filterQuery]) : null" :next="$items->nextCursor !== null ? route('admin.queues.show', ['queueKey' => $queue->value, ...$filterQuery, 'cursor' => $items->nextCursor]) : null" label="Pages of the list" />
             </div>
         @endif
     </div>

@@ -98,7 +98,7 @@ final class QueuesTest extends AdminTestCase
 
         $this->get('/admin/queues/guardianMissing?taken=no')->assertOk()->assertSee('data-testid="emptyQueue"', false);
 
-        $this->assertSame(['taken' => 'false'], $this->api->callsTo('GET', self::ITEMS)[0]['query']);
+        $this->assertSame(['taken' => 'false', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::ITEMS)[0]['query']);
     }
 
     public function test_an_item_nobody_took_can_be_taken_and_one_the_person_took_let_go(): void
@@ -192,7 +192,7 @@ final class QueuesTest extends AdminTestCase
             ->assertRedirect('http://localhost/admin/queues/guardianMissing?taken=no&cursor=pageTwo');
         $page = $this->get('/admin/queues/guardianMissing?taken=no&cursor=pageTwo')->assertOk();
 
-        $this->assertSame(['taken' => 'false', 'cursor' => 'pageTwo'], $this->api->callsTo('GET', self::ITEMS)[0]['query']);
+        $this->assertSame(['taken' => 'false', 'cursor' => 'pageTwo', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::ITEMS)[0]['query']);
         $page->assertSee('data-testid="itemGone"', false)->assertSee('Someone else took this item first.');
         $page->assertSee('<input type="hidden" name="cursor" value="pageTwo">', false);
     }

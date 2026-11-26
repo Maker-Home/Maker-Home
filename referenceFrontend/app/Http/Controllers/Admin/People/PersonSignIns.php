@@ -71,11 +71,11 @@ final readonly class PersonSignIns
      */
     public function of(string $personId, ?string $readerId, ?string $sessionsCursor, ?string $tokensCursor): ?array
     {
-        $sessions = $this->api->listSignInSessions($personId, $sessionsCursor);
+        $sessions = $this->api->listSignInSessions($personId, $sessionsCursor, returnTotalSize: true);
         if (self::notShown($sessions)) {
             return null;
         }
-        $tokens = $this->api->listPersonalTokens($personId, $tokensCursor);
+        $tokens = $this->api->listPersonalTokens($personId, $tokensCursor, returnTotalSize: true);
         if (self::notShown($tokens)) {
             return null;
         }

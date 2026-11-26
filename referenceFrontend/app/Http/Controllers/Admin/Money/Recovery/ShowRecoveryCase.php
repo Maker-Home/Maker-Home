@@ -95,12 +95,12 @@ final readonly class ShowRecoveryCase
         }
         $messages = $case->included?->messages;
         if ($messages !== null && $cursors['messages'] !== null) {
-            $page = $this->api->listRecoveryCaseMessages($recoveryCaseId, $cursors['messages']);
+            $page = $this->api->listRecoveryCaseMessages($recoveryCaseId, $cursors['messages'], returnTotalSize: true);
             $messages = $page instanceof Refusal ? ShownRefusal::of($page) : $page;
         }
         $notes = $case->included?->notes;
         if ($notes !== null && $cursors['notes'] !== null) {
-            $page = $this->api->listRecoveryCaseNotes($recoveryCaseId, $cursors['notes']);
+            $page = $this->api->listRecoveryCaseNotes($recoveryCaseId, $cursors['notes'], returnTotalSize: true);
             $notes = $page instanceof Refusal ? ShownRefusal::of($page) : $page;
         }
         $open = BillingWords::caseIsOpen($case->standing);

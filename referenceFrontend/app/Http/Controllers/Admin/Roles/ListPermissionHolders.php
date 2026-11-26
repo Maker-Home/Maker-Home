@@ -46,7 +46,7 @@ final readonly class ListPermissionHolders
     public function __invoke(Request $request, string $permissionKey): Response
     {
         try {
-            $holders = $this->api->listPermissionHolders($permissionKey, FormInput::query($request, 'cursor'));
+            $holders = $this->api->listPermissionHolders($permissionKey, FormInput::query($request, 'cursor'), returnTotalSize: true);
         } catch (UnexpectedAnswer $failure) {
             $holders = UnreadableAnswer::of($failure);
         }

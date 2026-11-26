@@ -112,7 +112,7 @@
             </x-table>
         @endif
         @if ($earlierRefused === null)
-            <x-admin.pager target="earlierList" :cursor="$nextCursor" label="More of your registrations" footer />
+            <x-admin.pager :list="$listPage" target="earlierList" :cursor="$nextCursor" label="More of your registrations" footer />
         @endif
     </x-card>
 

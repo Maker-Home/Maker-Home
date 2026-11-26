@@ -80,7 +80,7 @@ final readonly class ShowPersonRegistrations
         $relationships = Relationships::toPerson($person, $this->access);
         $registrations = null;
         if ($this->access->mayCallAs('listPersonEventRegistrations', $relationships)) {
-            $read = $this->api->listPersonEventRegistrations($personId, sort: RegistrationSort::MinusCreatedAt, cursor: FormInput::query($request, self::CURSOR), limit: self::PAGE);
+            $read = $this->api->listPersonEventRegistrations($personId, sort: RegistrationSort::MinusCreatedAt, cursor: FormInput::query($request, self::CURSOR), limit: self::PAGE, returnTotalSize: true);
             $registrations = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listPersonEventRegistrations') : $read;
         }
 

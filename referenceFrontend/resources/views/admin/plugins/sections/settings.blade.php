@@ -126,7 +126,7 @@
                     </tr>
                 @endforeach
             </x-table>
-            <x-admin.pager target="faultsList runsList" :first="$firstFaults" :next="$nextFaults" label="Pages of the problems" footer />
+            <x-admin.pager :list="$faultsPage" target="faultsList runsList" :first="$firstFaults" :next="$nextFaults" label="Pages of the problems" footer />
         @endif
     </x-card>
 </x-split>

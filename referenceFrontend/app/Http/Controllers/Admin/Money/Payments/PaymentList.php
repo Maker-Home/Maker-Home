@@ -61,6 +61,7 @@ final readonly class PaymentList
         return $this->api->listPayments(
             personId: $query->get(self::PAYER),
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 }

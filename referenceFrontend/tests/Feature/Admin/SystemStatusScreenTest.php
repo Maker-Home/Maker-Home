@@ -254,7 +254,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
         $html = (string) $this->get('/admin/system?state=applied&stepsState=failed')->assertOk()->getContent();
         $this->get('/admin/system?state=applied&stepsState=failed&cursor=nextMigrations')->assertOk();
 
-        $this->assertSame([['state' => 'applied', 'stepsState' => 'failed'], ['state' => 'applied', 'stepsState' => 'failed', 'cursor' => 'nextMigrations']], array_map(self::queryOf(...), $this->sent('GET', '/api/v1/migrations')));
+        $this->assertSame([['state' => 'applied', 'stepsState' => 'failed', 'returnTotalSize' => 'true'], ['state' => 'applied', 'stepsState' => 'failed', 'cursor' => 'nextMigrations', 'returnTotalSize' => 'true']], array_map(self::queryOf(...), $this->sent('GET', '/api/v1/migrations')));
         $this->assertStringContainsString('>Status: Applied<', $html);
         $this->assertStringContainsString('>Deferred steps: Failed<', $html);
         $this->assertStringContainsString('href="http://localhost/admin/system?state=applied&amp;stepsState=failed&amp;cursor=nextMigrations"', $html, 'The next page keeps the filters.');

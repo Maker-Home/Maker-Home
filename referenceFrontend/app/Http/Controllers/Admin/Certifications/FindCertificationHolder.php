@@ -65,7 +65,7 @@ final readonly class FindCertificationHolder
             return $this->pages->refusedPage($certification, 'readCertification', self::TITLE);
         }
         $find = $this->access->mayCall('listPeople') ? FormInput::query($request, self::FIND) : null;
-        $found = $find === null ? null : $this->api->listPeople($find, cursor: FormInput::query($request, self::CURSOR), limit: self::FEW);
+        $found = $find === null ? null : $this->api->listPeople($find, cursor: FormInput::query($request, self::CURSOR), limit: self::FEW, returnTotalSize: true);
         $refusal = $found instanceof Refusal ? $this->refusals->forPerson($found, 'listPeople') : null;
 
         return new Response($this->views->make('admin.certifications.find', [

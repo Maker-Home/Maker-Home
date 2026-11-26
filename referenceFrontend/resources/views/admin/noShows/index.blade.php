@@ -36,7 +36,7 @@
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.noShows.index', $kept) : null"
+            <x-admin.pager :list="$blocks" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.noShows.index', $kept) : null"
                            :next="$blocks->nextCursor !== null ? route('admin.noShows.index', [...$kept, 'cursor' => $blocks->nextCursor]) : null" label="Pages of the blocks" />
         </x-card>
     </x-list-bar.results>

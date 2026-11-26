@@ -37,7 +37,7 @@
                     <div class="list-group-item"><x-empty>No results.</x-empty></div>
                 @endforelse
             </div>
-            <x-admin.pager target="foundList" :cursor="$people->nextCursor" label="Pages of the people found" footer />
+            <x-admin.pager target="foundList" :list="$people" :cursor="$people->nextCursor" label="Pages of the people found" footer />
         </x-card>
     @endif
 </x-layouts.admin>

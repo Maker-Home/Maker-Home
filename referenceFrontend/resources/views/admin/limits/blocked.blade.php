@@ -40,6 +40,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager target="blockedList" :cursor="$blocked->nextCursor" label="Pages of the blocked IP addresses" footer />
+        <x-admin.pager target="blockedList" :list="$blocked" :cursor="$blocked->nextCursor" label="Pages of the blocked IP addresses" footer />
     </section>
 </x-layouts.admin>

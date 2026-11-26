@@ -52,7 +52,7 @@ final readonly class ShowPlugins
     {
         $capability = Capability::tryFrom(FormInput::query($request, 'capability') ?? '');
         $state = PluginState::tryFrom(FormInput::query($request, 'state') ?? '');
-        $answer = $this->api->listPlugins($capability, $state, FormInput::query($request, 'cursor'));
+        $answer = $this->api->listPlugins($capability, $state, FormInput::query($request, 'cursor'), returnTotalSize: true);
         if (! $answer instanceof PluginList) {
             return $this->answers->unreadable($answer, 'listPlugins', 'Plugins');
         }
@@ -63,6 +63,7 @@ final readonly class ShowPlugins
             'capability' => $capability,
             'state' => $state,
             'states' => $this->permissions->mayCall('listPlugins') ? PluginState::cases() : [],
+            'listPage' => $answer,
             'firstPage' => $this->urls->route('admin.plugins', $filters),
             'nextPage' => $answer->nextCursor === null ? null : $this->urls->route('admin.plugins', [...$filters, 'cursor' => $answer->nextCursor]),
         ]);

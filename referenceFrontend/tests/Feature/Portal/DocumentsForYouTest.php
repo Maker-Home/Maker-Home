@@ -30,8 +30,8 @@ final class DocumentsForYouTest extends PortalTestCase
         $this->assertStringNotContainsString('data-testid="courseCard"', $html);
         $this->assertStringNotContainsString('data-testid="eventLinks"', $html);
         $this->assertStringNotContainsString('Show older classes', $html);
-        $this->assertSame([['inMenu' => 'true', 'limit' => '50']], array_column($this->api->callsTo('GET', '/api/v1/documents'), 'query'));
-        $this->assertSame([['sort' => '-createdAt', 'limit' => '200']], array_column($this->api->callsTo('GET', $this->registrations()), 'query'));
+        $this->assertSame([['inMenu' => 'true', 'limit' => '50', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/documents'), 'query'));
+        $this->assertSame([['sort' => '-createdAt', 'limit' => '200', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', $this->registrations()), 'query'));
     }
 
     public function test_a_person_who_took_many_classes_sees_a_card_for_each_course_newest_first_five_open_each_document_once(): void

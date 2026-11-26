@@ -37,7 +37,7 @@ final readonly class ListBlockedAddresses
      */
     public function __invoke(Request $request): Response
     {
-        $blocked = $this->api->listBlockedAddresses(FormInput::query($request, 'cursor'));
+        $blocked = $this->api->listBlockedAddresses(FormInput::query($request, 'cursor'), returnTotalSize: true);
         if ($blocked instanceof Refusal) {
             return $this->answers->refusedPage($blocked, 'listBlockedAddresses', 'Blocked IP addresses');
         }

@@ -61,7 +61,7 @@ final readonly class ListScheduledJobs
     public function __invoke(Request $request): Response
     {
         $cursor = QueryText::of($request, self::CURSOR);
-        $list = $this->api->listScheduledJobs($cursor);
+        $list = $this->api->listScheduledJobs($cursor, returnTotalSize: true);
         $refused = $list instanceof Refusal ? $this->refusals->forPerson($list, 'listScheduledJobs') : null;
         $refusal = $this->feedback->refusal();
         $refusedFor = $request->old(self::JOB);
@@ -70,6 +70,7 @@ final readonly class ListScheduledJobs
 
         return new Response($this->views->make('admin.jobs.index', [
             'jobs' => $list instanceof Refusal ? [] : $list->items,
+            'listPage' => $list instanceof Refusal ? null : $list,
             'listRefusal' => $refused,
             'next' => $list instanceof Refusal || $list->nextCursor === null ? null : $this->urls->route('admin.jobs', [self::CURSOR => $list->nextCursor]),
             'first' => $cursor === null ? null : $this->urls->route('admin.jobs'),

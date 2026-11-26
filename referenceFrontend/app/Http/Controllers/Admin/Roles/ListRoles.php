@@ -41,7 +41,7 @@ final readonly class ListRoles
      */
     public function __invoke(Request $request): Response
     {
-        $roles = $this->api->listRoles(FormInput::query($request, 'cursor'));
+        $roles = $this->api->listRoles(FormInput::query($request, 'cursor'), returnTotalSize: true);
         if ($roles instanceof Refusal) {
             return $this->answers->refusedPage($roles, 'listRoles', 'Roles');
         }

@@ -59,7 +59,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $response->assertSeeInOrder(['Would add 3, change 1, leave 120 unchanged and skip 0', 'Failed', 'The source did not answer.', 'Added 0, changed 0, left 0 unchanged, skipped 0']);
         $response->assertSee('href="http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'"', false);
         $response->assertSee('href="http://localhost/admin/plugins/'.self::SOURCE_ID.'?runState=finished&amp;runsCursor=nextRuns"', false);
-        $this->assertSame(['pluginId' => self::SOURCE_ID, 'state' => 'finished'], $this->onlyCallTo('GET', '/api/v1/importRuns')['query']);
+        $this->assertSame(['pluginId' => self::SOURCE_ID, 'state' => 'finished', 'returnTotalSize' => 'true'], $this->onlyCallTo('GET', '/api/v1/importRuns')['query']);
     }
 
     public function test_a_person_who_may_see_only_the_runs_is_shown_the_runs_no_setting_or_status_and_a_dry_run_drawn_disabled(): void
@@ -306,7 +306,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $response->assertSee('href="http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/links/'.self::LINKED_ID.'?sourceReference=source-4711"', false);
         $response->assertSee('href="http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/links/OtherPersonId000000001?sourceReference=source-4711"', false);
         $response->assertDontSee('data-testid="linkRecordForm"', false);
-        $this->assertSame(['search' => 'Sample'], $this->onlyCallTo('GET', '/api/v1/people')['query']);
+        $this->assertSame(['search' => 'Sample', 'returnTotalSize' => 'true'], $this->onlyCallTo('GET', '/api/v1/people')['query']);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.self::LINKED_ID.'/importLinks'));
     }
 

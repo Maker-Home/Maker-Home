@@ -49,7 +49,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $response->assertDontSee('Built for version')->assertDontSee('inUse</', false);
         $response->assertSee('href="http://localhost/admin/plugins/'.self::PLUGIN_ID.'"', false);
         $response->assertSee('href="http://localhost/admin/plugins?capability=messageTransportInterface&amp;state=inUse&amp;cursor=nextPageCursor"', false);
-        $this->assertSame(['capability' => 'messageTransportInterface', 'state' => 'inUse'], $this->onlyCallTo('GET', '/api/v1/plugins')['query']);
+        $this->assertSame(['capability' => 'messageTransportInterface', 'state' => 'inUse', 'returnTotalSize' => 'true'], $this->onlyCallTo('GET', '/api/v1/plugins')['query']);
     }
 
     public function test_a_person_who_may_see_only_an_imports_runs_is_offered_plugins_and_listed_the_one_plugin_without_its_status(): void
@@ -122,7 +122,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $response = $this->get('/admin/plugins?cursor=nextPageCursor');
 
         $response->assertOk()->assertSee('<span class="page-link">Next page</span>', false);
-        $this->assertSame(['cursor' => 'nextPageCursor'], $this->onlyCallTo('GET', '/api/v1/plugins')['query']);
+        $this->assertSame(['cursor' => 'nextPageCursor', 'returnTotalSize' => 'true'], $this->onlyCallTo('GET', '/api/v1/plugins')['query']);
     }
 
     public function test_a_person_without_the_permission_is_not_offered_the_screen_and_is_shown_the_apis_refusal(): void

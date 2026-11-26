@@ -151,7 +151,7 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('Roles stopped by training', $card);
         $this->assertMatchesRegularExpression('#Kim Sample.*Shop steward.*Training out of date: Laser cutter ran out on '.preg_quote(MembershipWords::day($ran), '#').'\.#s', $card);
         $this->assertStringContainsString('Training out of date: they do not hold Wood shop.', $card, 'A need never held has no day.');
-        $this->assertSame(['status' => 'stopped', 'limit' => '10'], $this->api->callsTo('GET', '/api/v1/givenRoles')[1]['query']);
+        $this->assertSame(['status' => 'stopped', 'limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/givenRoles')[1]['query']);
         $this->assertStringContainsString(ListGivenRoles::STOPPED_CURSOR.'=nextStopped', $card, 'Its pager reads the next ten.');
 
         $main = InPlace::part((string) $page->getContent(), 'holdingsList');

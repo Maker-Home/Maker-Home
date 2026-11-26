@@ -73,6 +73,7 @@ final readonly class IncomingWebhookList
             pluginId: $query->get('pluginId'),
             state: IncomingWebhookState::tryFrom($query->get('state') ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 }

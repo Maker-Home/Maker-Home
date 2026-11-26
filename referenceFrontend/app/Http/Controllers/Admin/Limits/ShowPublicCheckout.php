@@ -50,7 +50,7 @@ final readonly class ShowPublicCheckout
         if ($state instanceof Refusal) {
             return $this->answers->refusedPage($state, 'readCheckoutState', self::TITLE);
         }
-        $alerts = $this->api->listCheckoutAlerts(FormInput::query($request, 'cursor'));
+        $alerts = $this->api->listCheckoutAlerts(FormInput::query($request, 'cursor'), returnTotalSize: true);
         if ($alerts instanceof Refusal) {
             return $this->answers->refusedPage($alerts, 'listCheckoutAlerts', self::TITLE);
         }

@@ -46,7 +46,7 @@ final class ListBarPresetsTest extends AdminScreenTestCase
 
         $html = (string) $this->get(self::INVOICES.'?raisedPreset=last30Days')->assertOk()->getContent();
 
-        $this->assertSame(['raisedPreset' => 'last30Days'], $this->api->callsTo('GET', self::LIST)[0]['query'], 'The preset alone is asked.');
+        $this->assertSame(['raisedPreset' => 'last30Days', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LIST)[0]['query'], 'The preset alone is asked.');
         $pill = self::between($html, 'data-testid="pill-raisedFrom"', '</details>');
         $this->assertStringContainsString('>Created: Last 30 days<', $pill);
         preg_match_all('#name="raisedPreset" value="([A-Za-z0-9]*)"[^>]*>\s*<span>([^<]+)</span>#', $pill, $modes);
@@ -97,7 +97,7 @@ final class ListBarPresetsTest extends AdminScreenTestCase
 
         $html = (string) $this->get(self::INVOICES.'?raisedFrom=2030-01-01&raisedBefore=2030-02-01')->assertOk()->getContent();
 
-        $this->assertSame(['raisedFrom' => '2030-01-01T00:00:00Z', 'raisedBefore' => '2030-02-01T00:00:00Z'], $this->api->callsTo('GET', self::LIST)[0]['query'], 'A custom range sends its days alone.');
+        $this->assertSame(['raisedFrom' => '2030-01-01T00:00:00Z', 'raisedBefore' => '2030-02-01T00:00:00Z', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LIST)[0]['query'], 'A custom range sends its days alone.');
         $pill = self::between($html, 'data-testid="pill-raisedFrom"', '</details>');
         $this->assertStringContainsString('>Created: Jan 1 – Jan 31<', $pill, 'A range that ends before a day says the day before it.');
         $this->assertMatchesRegularExpression('#value="" data-mh-range-custom\s+checked#', $pill);
@@ -111,7 +111,7 @@ final class ListBarPresetsTest extends AdminScreenTestCase
 
         $html = (string) $this->get(self::INVOICES.'?raisedPreset=last2Weeks')->assertOk()->getContent();
 
-        $this->assertSame(['raisedPreset' => 'last2Weeks'], $this->api->callsTo('GET', self::LIST)[0]['query']);
+        $this->assertSame(['raisedPreset' => 'last2Weeks', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LIST)[0]['query']);
         $pill = self::between($html, 'data-testid="pill-raisedFrom"', '</details>');
         $this->assertStringContainsString('>Created: Last 2 weeks<', $pill);
         $this->assertStringContainsString('name="raisedPresetCount" value="2"', $pill);
@@ -139,7 +139,7 @@ final class ListBarPresetsTest extends AdminScreenTestCase
 
         $html = (string) $this->get(self::INVOICES.'?raisedFrom=2029-07-01&raisedBefore=2029-10-01')->assertOk()->getContent();
 
-        $this->assertSame(['raisedFrom' => '2029-07-01T00:00:00Z', 'raisedBefore' => '2029-10-01T00:00:00Z'], $this->api->callsTo('GET', self::LIST)[0]['query']);
+        $this->assertSame(['raisedFrom' => '2029-07-01T00:00:00Z', 'raisedBefore' => '2029-10-01T00:00:00Z', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LIST)[0]['query']);
         $pill = self::between($html, 'data-testid="pill-raisedFrom"', '</details>');
         $this->assertStringContainsString('>Created: Q3 2029<', $pill);
         $this->assertMatchesRegularExpression('#value="quarter" data-mh-range-quarter data-mh-range-helper\s+checked#', $pill, 'Quarter is chosen, with its quarter.');
@@ -181,8 +181,8 @@ final class ListBarPresetsTest extends AdminScreenTestCase
         $access = (string) $this->get('/admin/accessRecords?checkedAtPreset=yesterday')->assertOk()->getContent();
         $audit = (string) $this->get('/admin/audit?datePreset=thisMonth')->assertOk()->getContent();
 
-        $this->assertSame(['checkedAtPreset' => 'yesterday'], $this->api->callsTo('GET', '/api/v1/accessRecords')[0]['query']);
-        $this->assertSame(['datePreset' => 'thisMonth'], $this->api->callsTo('GET', '/api/v1/auditEntries')[0]['query']);
+        $this->assertSame(['checkedAtPreset' => 'yesterday', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/accessRecords')[0]['query']);
+        $this->assertSame(['datePreset' => 'thisMonth', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/auditEntries')[0]['query']);
         $this->assertStringContainsString('>When: Yesterday<', $access);
         $this->assertStringContainsString('>When: This month<', $audit);
     }
@@ -210,7 +210,7 @@ final class ListBarPresetsTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
         $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors', 200, [
             'etag' => '"r5e3a163a961535d1bce369dbf44b351d"',
-            'previous' => null, 'next' => ['id' => A::id('after'), 'etag' => '"r03f4a0144b079cfb7598764456e29694"', 'name' => 'I-AFTER'], 'place' => 1, 'total' => 2, 'totalIsMore' => false, 'inList' => true,
+            'previous' => null, 'next' => ['id' => A::id('after'), 'etag' => '"r03f4a0144b079cfb7598764456e29694"', 'name' => 'I-AFTER'], 'place' => 1, 'totalSize' => 2, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
         $from = self::INVOICES.'?raisedPreset=thisMonth';
 

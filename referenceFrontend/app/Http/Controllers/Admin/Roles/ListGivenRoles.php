@@ -117,7 +117,7 @@ final readonly class ListGivenRoles
     public function __invoke(Request $request): Response
     {
         try {
-            $holdings = $this->api->listGivenRoles(cursor: FormInput::query($request, 'cursor'));
+            $holdings = $this->api->listGivenRoles(cursor: FormInput::query($request, 'cursor'), returnTotalSize: true);
         } catch (UnexpectedAnswer $failure) {
             $holdings = UnreadableAnswer::of($failure);
         }
@@ -153,7 +153,7 @@ final readonly class ListGivenRoles
     private function stopped(?string $cursor): GivenRoleList|ShownRefusal
     {
         try {
-            $stopped = $this->api->listGivenRoles(status: GivenRoleStatus::Stopped, cursor: $cursor, limit: self::STOPPED_PAGE);
+            $stopped = $this->api->listGivenRoles(status: GivenRoleStatus::Stopped, cursor: $cursor, limit: self::STOPPED_PAGE, returnTotalSize: true);
         } catch (UnexpectedAnswer $failure) {
             $stopped = UnreadableAnswer::of($failure);
         }
@@ -245,7 +245,7 @@ final readonly class ListGivenRoles
     private function keys(?bool $readsPersonalData, ?bool $outlivesMaker, ?string $cursor): IntegrationKeyList|ShownRefusal
     {
         try {
-            $keys = $this->api->listIntegrationKeys(revoked: false, readsPersonalData: $readsPersonalData, outlivesMaker: $outlivesMaker, cursor: $cursor);
+            $keys = $this->api->listIntegrationKeys(revoked: false, readsPersonalData: $readsPersonalData, outlivesMaker: $outlivesMaker, cursor: $cursor, returnTotalSize: true);
         } catch (UnexpectedAnswer $failure) {
             $keys = UnreadableAnswer::of($failure);
         }
@@ -261,7 +261,7 @@ final readonly class ListGivenRoles
     private function subscriptions(?string $cursor): WebhookSubscriptionList|ShownRefusal
     {
         try {
-            $subscriptions = $this->api->listWebhookSubscriptions(carriesPersonalData: true, cursor: $cursor);
+            $subscriptions = $this->api->listWebhookSubscriptions(carriesPersonalData: true, cursor: $cursor, returnTotalSize: true);
         } catch (UnexpectedAnswer $failure) {
             $subscriptions = UnreadableAnswer::of($failure);
         }
@@ -277,7 +277,7 @@ final readonly class ListGivenRoles
     private function certificationHoldings(?string $cursor): CertificationHoldingList|ShownRefusal
     {
         try {
-            $holdings = $this->api->listCertificationHoldings(carriesPermissions: true, cursor: $cursor, limit: self::CERTIFICATION_HOLDINGS_PAGE);
+            $holdings = $this->api->listCertificationHoldings(carriesPermissions: true, cursor: $cursor, limit: self::CERTIFICATION_HOLDINGS_PAGE, returnTotalSize: true);
         } catch (UnexpectedAnswer $failure) {
             $holdings = UnreadableAnswer::of($failure);
         }

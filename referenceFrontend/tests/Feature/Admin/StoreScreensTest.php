@@ -536,7 +536,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertCount(3, $calls, 'The holders of the units are read to the end of their pages, then the list\'s first page.');
         $this->assertSame(['itemId' => $toteId, 'limit' => '200'], $calls[0]['query']);
         $this->assertSame('next', $calls[1]['query']['cursor'] ?? null);
-        $this->assertSame(['itemId' => $toteId], $calls[2]['query'], 'The list is read under its filters, a page at a time.');
+        $this->assertSame(['itemId' => $toteId, 'returnTotalSize' => 'true'], $calls[2]['query'], 'The list is read under its filters, a page at a time.');
     }
 
     public function test_an_items_page_draws_only_the_cards_the_person_may_see(): void

@@ -37,7 +37,7 @@ final readonly class ListClients
      */
     public function __invoke(Request $request): Response
     {
-        $clients = $this->api->listClients(FormInput::query($request, 'cursor'));
+        $clients = $this->api->listClients(FormInput::query($request, 'cursor'), returnTotalSize: true);
         if ($clients instanceof Refusal) {
             return $this->answers->refusedPage($clients, 'listClients', 'Apps');
         }

@@ -47,7 +47,7 @@ final readonly class NoShowHistory
      */
     public function of(string $personId, ?string $cursor): array
     {
-        $noShows = $this->api->listPersonNoShows($personId, $cursor);
+        $noShows = $this->api->listPersonNoShows($personId, $cursor, returnTotalSize: true);
         $blocks = $this->api->listRegistrationBlocks(personId: $personId);
 
         return [

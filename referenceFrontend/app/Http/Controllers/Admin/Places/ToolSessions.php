@@ -73,7 +73,7 @@ final readonly class ToolSessions
         if (! $this->person->mayCall('listToolSessions')) {
             return ['shown' => false, 'list' => null, 'refused' => null, 'confirmFirst' => false];
         }
-        $list = $this->api->listToolSessions(toolId: $toolId, cursor: FormInput::query($request, self::CURSOR), limit: self::PAGE);
+        $list = $this->api->listToolSessions(toolId: $toolId, cursor: FormInput::query($request, self::CURSOR), limit: self::PAGE, returnTotalSize: true);
         if (! $list instanceof Refusal) {
             return ['shown' => true, 'list' => $list, 'refused' => null, 'confirmFirst' => false];
         }

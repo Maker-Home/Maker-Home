@@ -36,7 +36,7 @@ final class PeopleTest extends AdminTestCase
 
         $response = $this->get('/admin/people?search=ada&standing=grace&planId=PlanPlanPlanPlanPlan01&suspended=yes&hasSignIn=no&sort=-displayName')->assertOk();
 
-        $this->assertSame(['search' => 'ada', 'standing' => 'grace', 'planId' => 'PlanPlanPlanPlanPlan01', 'suspended' => 'true', 'hasSignIn' => 'false', 'sort' => '-displayName'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
+        $this->assertSame(['search' => 'ada', 'standing' => 'grace', 'planId' => 'PlanPlanPlanPlanPlan01', 'suspended' => 'true', 'hasSignIn' => 'false', 'sort' => '-displayName', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
         $response->assertSee('Ada Sample')->assertSee('Suspended')->assertSee('Sample plan')->assertSee('New person');
         $response->assertSee('cursor=peopleNext', false)->assertSee('search=ada', false);
         self::assertNothingInline($response);
@@ -178,7 +178,7 @@ final class PeopleTest extends AdminTestCase
 
         $this->get('/admin/people?cursor=pageTwo&hasSignIn=yes')->assertOk();
 
-        $this->assertSame(['hasSignIn' => 'true', 'cursor' => 'pageTwo'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
+        $this->assertSame(['hasSignIn' => 'true', 'cursor' => 'pageTwo', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
     }
 
     public function test_a_search_the_api_refuses_is_shown_above_the_list_in_its_words(): void
@@ -486,8 +486,8 @@ final class PeopleTest extends AdminTestCase
         $card->assertSee('grown@example.org')->assertSee('+15555550142')->assertSee('Remove Grown Up as a guardian?');
         $card->assertSee('id="removeGuardian-'.self::THIRD.'"', false)->assertSee('action="http://localhost/admin/people/'.self::OTHER.'/guardians/'.self::THIRD.'/removal"', false);
         $this->assertCount(2, $this->api->callsTo('GET', self::PEOPLE), 'The roll is searched only once something is typed.');
-        $this->assertSame(['search' => 'found', 'limit' => '10'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
-        $this->assertSame(['search' => 'found', 'cursor' => 'moreFound', 'limit' => '10'], $this->api->callsTo('GET', self::PEOPLE)[1]['query']);
+        $this->assertSame(['search' => 'found', 'limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
+        $this->assertSame(['search' => 'found', 'cursor' => 'moreFound', 'limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[1]['query']);
         $empty->assertSee('data-mh-modal-body data-mh-modal-stays', false)->assertSee('<h1 class="mh-modal__title" id="personSearchTitle">Add guardian</h1>', false)->assertSee('Name or email')->assertSee('>Search</button>', false)->assertDontSee('data-testid="found"', false);
         $found->assertSee('Found Adult')->assertSee('found@example.org')->assertSee('name="guardianPersonId" value="'.self::ME.'"', false)->assertSee('>Add</button>', false);
         $found->assertDontSee('name="guardianPersonId" value="'.self::OTHER.'"', false);
@@ -529,7 +529,7 @@ final class PeopleTest extends AdminTestCase
         $page->assertSee('<h1 class="mh-modal__title" id="personSearchTitle">Merge records</h1>', false)->assertSee('Merged One');
         $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/merges/'.self::THIRD.'">Review</a>', false);
         $page->assertDontSee('/merges/'.self::OTHER.'"', false);
-        $this->assertSame(['search' => 'one', 'limit' => '10'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
+        $this->assertSame(['search' => 'one', 'limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
     }
 
     public function test_a_search_the_api_refuses_is_shown_under_its_box_with_its_status(): void

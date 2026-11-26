@@ -65,7 +65,7 @@ final readonly class ListReferrals
             $referrerId = null;
         }
         $cursor = FormInput::query($request, 'cursor');
-        $referrals = $this->api->listReferrals($referrerId, null, $status?->value, $cursor);
+        $referrals = $this->api->listReferrals($referrerId, null, $status?->value, $cursor, returnTotalSize: true);
         if ($referrals instanceof Refusal) {
             return $this->pages->refusedPage($referrals, 'listReferrals', self::TITLE);
         }

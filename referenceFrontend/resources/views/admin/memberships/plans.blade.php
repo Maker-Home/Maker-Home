@@ -40,6 +40,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager target="plansList" footer :first="$cursor !== null ? route('admin.plans.index') : null" :next="$plans->nextCursor !== null ? route('admin.plans.index', ['cursor' => $plans->nextCursor]) : null" label="Pages of the plans" />
+        <x-admin.pager :list="$plans" target="plansList" footer :first="$cursor !== null ? route('admin.plans.index') : null" :next="$plans->nextCursor !== null ? route('admin.plans.index', ['cursor' => $plans->nextCursor]) : null" label="Pages of the plans" />
     </div>
 </x-layouts.admin>

@@ -59,7 +59,7 @@
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager target="paidList" :cursor="$listed->nextCursor" :filters="[ShowInstructorPayments::INSTRUCTOR]" label="Pages of the payments" footer />
+            <x-admin.pager target="paidList" :list="$listed" :cursor="$listed->nextCursor" :filters="[ShowInstructorPayments::INSTRUCTOR]" label="Pages of the payments" footer />
         </x-card>
     </x-tab-panel>
 </x-layouts.admin>

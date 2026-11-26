@@ -71,7 +71,7 @@ final readonly class ShowRole
             return $this->answers->refusedPage($roles, 'listRoles', $role->name);
         }
         try {
-            $holders = $this->api->listGivenRoles($roleId, cursor: FormInput::query($request, 'cursor'));
+            $holders = $this->api->listGivenRoles($roleId, cursor: FormInput::query($request, 'cursor'), returnTotalSize: true);
         } catch (UnexpectedAnswer $failure) {
             $holders = UnreadableAnswer::of($failure);
         }

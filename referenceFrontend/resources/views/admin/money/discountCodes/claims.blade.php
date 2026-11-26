@@ -33,7 +33,7 @@
                         @include('admin.money.discountCodes.claimRows', ['claims' => $claims->items, 'everyClaim' => true])
                     </x-table>
                 @endif
-                <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.discountCodes.claims', $kept) : null"
+                <x-admin.pager :list="$claims" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.discountCodes.claims', $kept) : null"
                                :next="$claims !== null && $claims->nextCursor !== null ? route('admin.discountCodes.claims', [...$kept, 'cursor' => $claims->nextCursor]) : null" label="Pages of the claims" />
             </x-card>
         </x-list-bar.results>

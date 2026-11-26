@@ -75,6 +75,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager target="checkoutAlertsList" :cursor="$alerts->nextCursor" label="Pages of the checkout alerts" footer />
+        <x-admin.pager target="checkoutAlertsList" :list="$alerts" :cursor="$alerts->nextCursor" label="Pages of the checkout alerts" footer />
     </section>
 </x-layouts.admin>

@@ -266,7 +266,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
         $html = (string) $this->get('/admin/classDemand')->assertOk()->getContent();
 
-        $this->assertSame([[]], array_column($this->api->callsTo('GET', '/api/v1/courses'), 'query'), 'Nothing narrows the list that its address does not say.');
+        $this->assertSame([['returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/courses'), 'query'), 'Nothing narrows the list that its address does not say.');
         foreach (['needsTeacher' => 'Needs a teacher', 'notMeetingDemand' => 'Not meeting demand'] as $field => $label) {
             $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $html, $label.' is shown, not set.');
         }
@@ -285,7 +285,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $demand = (string) $this->get('/admin/classDemand?notMeetingDemand=yes')->assertOk()->getContent();
         $this->get('/admin/classDemand?notMeetingDemand=no')->assertOk();
 
-        $this->assertSame([['needsTeacher' => 'true', 'limit' => '50'], ['notMeetingDemand' => 'true', 'limit' => '50'], ['notMeetingDemand' => 'false', 'limit' => '50']], array_map(static fn (array $call): array => [...$call['query'], 'limit' => $call['query']['limit'] ?? '50'], $this->api->callsTo('GET', '/api/v1/courses')));
+        $this->assertSame([['needsTeacher' => 'true', 'returnTotalSize' => 'true', 'limit' => '50'], ['notMeetingDemand' => 'true', 'returnTotalSize' => 'true', 'limit' => '50'], ['notMeetingDemand' => 'false', 'returnTotalSize' => 'true', 'limit' => '50']], array_map(static fn (array $call): array => [...$call['query'], 'limit' => $call['query']['limit'] ?? '50'], $this->api->callsTo('GET', '/api/v1/courses')));
         $this->assertStringContainsString('>Needs a teacher: Yes<', $teacher);
         $this->assertStringContainsString('>Not meeting demand: Yes<', $demand);
         $this->assertStringContainsString('href="http://localhost/admin/classDemand?needsTeacher=yes&amp;cursor=nextCourses"', $teacher, 'The next page keeps the filter.');
@@ -331,7 +331,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
         self::assertAdminPage($page);
         $query = $this->api->callsTo('GET', '/api/v1/classRequests')[0]['query'];
-        $this->assertSame(['courseId' => self::COURSE, 'status' => 'open', 'suggestion' => 'false'], $query);
+        $this->assertSame(['courseId' => self::COURSE, 'status' => 'open', 'suggestion' => 'false', 'returnTotalSize' => 'true'], $query);
         $page->assertSeeTextInOrder(['People interested in Sample course', 'All courses', 'Days', 'Monday 2, Tuesday 0, Wednesday 0, Thursday 0, Friday 0, Saturday 1, Sunday 0',
             'Times', 'Morning 0, Afternoon 0, Evening 5', 'Schedule a class', 'Person', 'Days', 'Times', 'Since',
             'Sample Asker', 'Monday, Saturday', 'Evening', self::shown(self::at('-3 days')), 'Close', 'Any day', 'Any time']);
@@ -384,7 +384,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $page = $this->get('/admin/classDemand/offers');
 
         self::assertAdminPage($page);
-        $this->assertSame(['status' => 'open'], $this->api->callsTo('GET', '/api/v1/teachingOffers')[0]['query']);
+        $this->assertSame(['status' => 'open', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/teachingOffers')[0]['query']);
         $page->assertSee('id="offer-'.self::COURSE_OFFER.'"', false)->assertSee('id="offer-'.self::CLASS_OFFER.'"', false);
         $page->assertSeeTextInOrder(['Sample course', 'Sample Teacher', self::shown(self::at('+10 days')), self::shown(self::at('+17 days')), 'Evenings suit me.',
             'Safety class one', self::shown(self::at('+2 days')), 'Sample Teacher']);
@@ -410,7 +410,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $page = $this->get('/admin/classDemand/applications');
 
         self::assertAdminPage($page);
-        $this->assertSame(['status' => 'open'], $this->api->callsTo('GET', '/api/v1/instructorApplications')[0]['query']);
+        $this->assertSame(['status' => 'open', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/instructorApplications')[0]['query']);
         $page->assertSee('id="application-'.self::APPLICATION.'"', false);
         $page->assertSeeInOrder(['Course', 'Person', 'What they know', 'Applied', 'Actions',
             'href="http://localhost/admin/courses/'.self::COURSE.'">Sample course</a>', 'href="http://localhost/admin/people/'.A::id('applicant').'">Sample Applicant</a>',
@@ -446,7 +446,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
         $page = $this->get('/admin/classDemand/applications?courseId='.self::COURSE)->assertOk();
 
-        $this->assertSame(['courseId' => self::COURSE, 'status' => 'open'], $this->api->callsTo('GET', '/api/v1/instructorApplications')[0]['query']);
+        $this->assertSame(['courseId' => self::COURSE, 'status' => 'open', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/instructorApplications')[0]['query']);
         $page->assertSee('href="http://localhost/admin/classDemand/applications" data-mh-target="applicationsList" data-testid="everyCourse">Show every course</a>', false);
     }
 

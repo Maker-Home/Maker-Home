@@ -42,13 +42,14 @@ final readonly class ShowNotifications
      */
     public function __invoke(Request $request): View|Response|RedirectResponse
     {
-        $answer = $this->api->listNotifications(FormInput::query($request, 'cursor'));
+        $answer = $this->api->listNotifications(FormInput::query($request, 'cursor'), returnTotalSize: true);
         if (! $answer instanceof NotificationList) {
             return $this->answers->unreadable($answer, 'listNotifications', 'Notifications');
         }
 
         return $this->views->make('admin.notifications.index', [
             'notifications' => $answer->items,
+            'listPage' => $answer,
             'firstPage' => $this->urls->route('admin.notifications'),
             'nextPage' => $answer->nextCursor === null ? null : $this->urls->route('admin.notifications', ['cursor' => $answer->nextCursor]),
         ]);

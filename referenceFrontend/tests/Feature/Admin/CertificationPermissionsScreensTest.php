@@ -284,13 +284,13 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $card = InPlace::part((string) $page->getContent(), 'certificationHoldingsList');
         $this->assertStringContainsString('Certifications that carry permissions', $card);
         $this->assertMatchesRegularExpression('#Eli Sample.*Orientation instructor.*'.preg_quote(MembershipWords::day($until), '#').'.*Ray Sample.*Does not expire.*Not used yet#s', $card);
-        $this->assertSame(['carriesPermissions' => 'true', 'limit' => '10'], $this->api->callsTo('GET', '/api/v1/certificationHoldings')[0]['query']);
+        $this->assertSame(['carriesPermissions' => 'true', 'limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/certificationHoldings')[0]['query']);
         $this->assertStringContainsString(ListGivenRoles::CERTIFICATION_HOLDINGS_CURSOR.'=nextPage', $card, 'Its pager reads the next ten.');
 
         $next = $this->get('/admin/roles/holdings?'.ListGivenRoles::CERTIFICATION_HOLDINGS_CURSOR.'=nextPage', InPlace::read('certificationHoldingsList'))->assertOk();
 
         $this->assertStringContainsString('Zoe Sample', InPlace::part((string) $next->getContent(), 'certificationHoldingsList'));
-        $this->assertSame(['carriesPermissions' => 'true', 'cursor' => 'nextPage', 'limit' => '10'], $this->api->callsTo('GET', '/api/v1/certificationHoldings')[1]['query']);
+        $this->assertSame(['carriesPermissions' => 'true', 'cursor' => 'nextPage', 'limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/certificationHoldings')[1]['query']);
     }
 
     /**

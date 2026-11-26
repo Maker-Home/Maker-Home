@@ -67,6 +67,7 @@ final readonly class IntegrationKeyList
             readsPersonalData: $query->bool('readsPersonalData'),
             outlivesMaker: $query->bool('outlivesMaker'),
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 }

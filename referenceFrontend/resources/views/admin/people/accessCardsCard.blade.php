@@ -71,7 +71,7 @@
             </x-table>
         @endif
         @if (! $accessCards instanceof ShownRefusal)
-            <x-admin.pager :target="\App\Http\Controllers\Admin\People\ShowPersonAccess::PAGED" footer :cursor="$accessCards->nextCursor" :name="ShowPersonAccess::CARDS_CURSOR"
+            <x-admin.pager :target="\App\Http\Controllers\Admin\People\ShowPersonAccess::PAGED" footer :list="$accessCards" :cursor="$accessCards->nextCursor" :name="ShowPersonAccess::CARDS_CURSOR"
                            :filters="[ShowPersonAccess::CARDS_CURSOR, ShowPersonAccess::PHONES_CURSOR]" label="Pages of the access cards" />
         @endif
     </section>

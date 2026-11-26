@@ -341,7 +341,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $plain = (string) $this->get('/admin/webhookDeliveries')->assertOk()->getContent();
         $failed = (string) $this->get('/admin/webhookDeliveries?state=failed')->assertOk()->getContent();
 
-        $this->assertSame([[], ['state' => 'failed']], array_column($this->api->callsTo('GET', '/api/v1/webhookDeliveries'), 'query'), 'Nothing narrows the list that its address does not say.');
+        $this->assertSame([['returnTotalSize' => 'true'], ['state' => 'failed', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/webhookDeliveries'), 'query'), 'Nothing narrows the list that its address does not say.');
         $called = array_values(array_unique(array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls)));
         sort($called);
         $this->assertSame(['GET /api/v1/organization', 'GET /api/v1/tokens/current', 'GET /api/v1/webhookDeliveries'], $called, 'The page asks for the list and for its frame alone.');
@@ -378,7 +378,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         self::assertAnAdminPage($response);
         $response->assertSeeInOrder(['>Last attempt</th>', '>Last response</th>', '>Next attempt</th>'], false);
         $response->assertSeeInOrder(['person.created', 'Failed', '3', self::shown('-30 minutes'), '500']);
-        $this->assertSame(['state' => 'failed', 'hookName' => 'person.created'], $this->onlyCallTo('GET', '/api/v1/webhookDeliveries')['query']);
+        $this->assertSame(['state' => 'failed', 'hookName' => 'person.created', 'returnTotalSize' => 'true'], $this->onlyCallTo('GET', '/api/v1/webhookDeliveries')['query']);
         $response->assertSee('>Status: Failed<', false)->assertSee('>What happened: Person created<', false);
         $response->assertSee('href="http://localhost/admin/webhookDeliveries?state=failed&amp;hookName=person.created&amp;cursor=nextDeliveries"', false);
         $response->assertSee('href="http://localhost/admin/webhookDeliveries" data-testid="clearAll"', false);
@@ -391,7 +391,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
         $html = (string) $this->get('/admin/webhookDeliveries?state=failed&webhookSubscriptionId='.self::SUBSCRIPTION_ID)->assertOk()->getContent();
 
-        $this->assertSame(['webhookSubscriptionId' => self::SUBSCRIPTION_ID, 'state' => 'failed'], $this->onlyCallTo('GET', '/api/v1/webhookDeliveries')['query']);
+        $this->assertSame(['webhookSubscriptionId' => self::SUBSCRIPTION_ID, 'state' => 'failed', 'returnTotalSize' => 'true'], $this->onlyCallTo('GET', '/api/v1/webhookDeliveries')['query']);
         $this->assertStringContainsString('<p class="mb-3" data-testid="oneSubscription">Showing only the deliveries to <a href="http://localhost/admin/webhooks/'.self::SUBSCRIPTION_ID.'">one outgoing webhook</a>. <a href="http://localhost/admin/webhookDeliveries?state=failed" data-mh-target="listElsewhere listBar listResults">Show all deliveries</a>.</p>', $html, 'Show all deliveries clears that filter alone.');
         $form = self::between($html, '<form method="get" action="http://localhost/admin/webhookDeliveries"', '</form>');
         $this->assertStringContainsString('<input type="hidden" name="webhookSubscriptionId" value="'.self::SUBSCRIPTION_ID.'">', $form, 'Apply carries it.');
@@ -515,7 +515,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         self::assertAnAdminPage($response);
         $response->assertSeeInOrder([self::shown('-5 minutes'), 'A plugin you may not see', 'Rejected', '1', 'The signature did not match.']);
         $response->assertDontSee('data-testid="waitingForSender"', false);
-        $this->assertSame(['pluginId' => 'PluginId00000000000001', 'state' => 'refused'], $this->onlyCallTo('GET', '/api/v1/incomingWebhooks')['query']);
+        $this->assertSame(['pluginId' => 'PluginId00000000000001', 'state' => 'refused', 'returnTotalSize' => 'true'], $this->onlyCallTo('GET', '/api/v1/incomingWebhooks')['query']);
     }
 
     public function test_the_incoming_log_draws_status_and_plugin_from_the_start_its_built_in_views_and_the_plugins_read_once(): void
@@ -526,7 +526,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
         $html = (string) $this->get('/admin/incomingWebhooks?state=refused')->assertOk()->getContent();
 
-        $this->assertSame(['state' => 'refused'], $this->onlyCallTo('GET', '/api/v1/incomingWebhooks')['query']);
+        $this->assertSame(['state' => 'refused', 'returnTotalSize' => 'true'], $this->onlyCallTo('GET', '/api/v1/incomingWebhooks')['query']);
         $this->assertSame(['limit' => '200'], $this->onlyCallTo('GET', '/api/v1/plugins')['query'], 'The plugins are read once for the page.');
         $form = self::between($html, '<form method="get" action="http://localhost/admin/incomingWebhooks"', '</form>');
         $this->assertMatchesRegularExpression('#data-testid="pill-state".*?<summary class="mh-pill mh-pill--set"\s+aria-current="true"\s*>Status: Rejected<#s', $form);

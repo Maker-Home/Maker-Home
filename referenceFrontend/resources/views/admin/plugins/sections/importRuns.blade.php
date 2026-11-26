@@ -60,5 +60,5 @@
             @endforeach
         </x-table>
     @endif
-    <x-admin.pager target="faultsList runsList" :first="$firstRuns" :next="$nextRuns" label="Pages of the runs" footer />
+    <x-admin.pager :list="$runsPage" target="faultsList runsList" :first="$firstRuns" :next="$nextRuns" label="Pages of the runs" footer />
 </section>

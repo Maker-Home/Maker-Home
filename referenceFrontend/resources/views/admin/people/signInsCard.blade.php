@@ -69,7 +69,7 @@
                         </tr>
                     @endforeach
                 </x-table>
-                <x-admin.pager :target="\App\Http\Controllers\Admin\People\ShowPerson::PAGED" footer :cursor="$signIns['sessions']->nextCursor" :name="PersonSignIns::SESSIONS_CURSOR" label="Pages of where they are signed in" />
+                <x-admin.pager :target="\App\Http\Controllers\Admin\People\ShowPerson::PAGED" footer :list="$signIns['sessions']" :cursor="$signIns['sessions']->nextCursor" :name="PersonSignIns::SESSIONS_CURSOR" label="Pages of where they are signed in" />
             @endif
             <div class="card-body pb-0">
                 <h3 class="h4" id="personalTokensTitle">Personal access tokens</h3>
@@ -94,7 +94,7 @@
                         </tr>
                     @endforeach
                 </x-table>
-                <x-admin.pager :target="\App\Http\Controllers\Admin\People\ShowPerson::PAGED" footer :cursor="$signIns['tokens']->nextCursor" :name="PersonSignIns::TOKENS_CURSOR" label="Pages of their personal access tokens" />
+                <x-admin.pager :target="\App\Http\Controllers\Admin\People\ShowPerson::PAGED" footer :list="$signIns['tokens']" :cursor="$signIns['tokens']->nextCursor" :name="PersonSignIns::TOKENS_CURSOR" label="Pages of their personal access tokens" />
             @endif
         @endif
     </section>

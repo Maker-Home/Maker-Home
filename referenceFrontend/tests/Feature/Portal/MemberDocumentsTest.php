@@ -50,7 +50,7 @@ final class MemberDocumentsTest extends PortalTestCase
         $this->assertStringContainsString('<span class="nav-link-title">Documents</span>', self::barOf($page), 'The menu offers the documents.');
         $page->assertSeeInOrder(['Documents', 'Documents for you', 'Document', 'Last updated']);
         $page->assertSeeText('Sample shop rules')->assertSee('href="'.url('/portal/documents/'.A::id('page')).'"', false);
-        $this->assertSame([['inMenu' => 'true', 'limit' => '50']], array_column($this->api->callsTo('GET', '/api/v1/documents'), 'query'), 'Only the documents in the menu are listed.');
+        $this->assertSame([['inMenu' => 'true', 'limit' => '50', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/documents'), 'query'), 'Only the documents in the menu are listed.');
     }
 
     public function test_with_no_document_for_them_the_list_says_so(): void

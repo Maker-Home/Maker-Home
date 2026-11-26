@@ -87,7 +87,7 @@ final class ListBarRouteParametersTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/recurringItems'), 'The address is mended before the list is read.');
         $html = (string) $this->get('/admin/store/'.$id.'?state=active')->assertOk()->getContent();
 
-        $this->assertSame([['itemId' => $id, 'state' => 'active']], array_column($this->api->callsTo('GET', '/api/v1/recurringItems'), 'query'));
+        $this->assertSame([['itemId' => $id, 'state' => 'active', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/recurringItems'), 'query'));
         $this->assertStringNotContainsString('name="itemId"', $html, 'The bar draws nothing for the record.');
         $this->assertStringContainsString('data-testid="noRecurringMatch"', $html);
     }

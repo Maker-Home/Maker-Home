@@ -47,7 +47,7 @@ final readonly class ListMailingLists
             return $unopened;
         }
         $cursor = FormInput::query($request, 'cursor');
-        $lists = $this->api->listMailingLists(cursor: $cursor);
+        $lists = $this->api->listMailingLists(cursor: $cursor, returnTotalSize: true);
         if ($lists instanceof Refusal) {
             return $this->pages->refusedPage($lists, 'listMailingLists', 'Mailing lists');
         }

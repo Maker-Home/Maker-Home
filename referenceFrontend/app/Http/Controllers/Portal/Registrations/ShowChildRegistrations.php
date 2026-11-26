@@ -125,6 +125,7 @@ final readonly class ShowChildRegistrations
             'coming' => array_map(fn (Registration $registration): array => $this->comingLine($registration, $personId, $zone), $coming),
             'earlier' => array_values(array_filter($items, static fn (Registration $registration): bool => ! self::isComing($registration, $now))),
             'nextCursor' => $list instanceof RegistrationList ? $list->nextCursor : null,
+            'listPage' => $list instanceof RegistrationList ? $list : null,
             'refused' => $list instanceof Refusal ? $this->refusals->forPerson($list, 'listPersonEventRegistrations') : null,
             'faults' => FormFaults::fromSession($this->session),
             'appeals' => $appeals,

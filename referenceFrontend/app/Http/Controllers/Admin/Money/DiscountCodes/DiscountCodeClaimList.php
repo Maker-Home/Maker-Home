@@ -57,6 +57,6 @@ final readonly class DiscountCodeClaimList
      */
     public function page(string $discountCodeId, ListQuery $query): DiscountCodeClaims|Refusal
     {
-        return $this->api->listDiscountCodeClaims($discountCodeId, $query->get('orderReference'), $query->get(ListDeclaration::CURSOR));
+        return $this->api->listDiscountCodeClaims($discountCodeId, $query->get('orderReference'), $query->get(ListDeclaration::CURSOR), returnTotalSize: true);
     }
 }

@@ -37,7 +37,7 @@ final readonly class ListRateLimitHits
     public function __invoke(Request $request): Response
     {
         $class = FormInput::query($request, 'rateLimitClass');
-        $hits = $this->api->listRateLimitHits($class, FormInput::query($request, 'cursor'));
+        $hits = $this->api->listRateLimitHits($class, FormInput::query($request, 'cursor'), returnTotalSize: true);
         if ($hits instanceof Refusal) {
             return $this->answers->refusedPage($hits, 'listRateLimitHits', 'Limits');
         }

@@ -83,6 +83,7 @@ final readonly class WebhookDeliveryList
             state: WebhookDeliveryState::tryFrom($query->get('state') ?? ''),
             hookName: HookName::tryFrom($query->get('hookName') ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 }

@@ -55,7 +55,7 @@ final readonly class ShowApplications
         }
         $courseId = FormInput::query($request, 'courseId');
         $cursor = FormInput::query($request, 'cursor');
-        $listed = $this->api->listInstructorApplications(courseId: $courseId, status: InstructorApplicationStatus::Open, cursor: $cursor);
+        $listed = $this->api->listInstructorApplications(courseId: $courseId, status: InstructorApplicationStatus::Open, cursor: $cursor, returnTotalSize: true);
         if ($listed instanceof Refusal) {
             return $this->pages->refusedPage($listed, 'listInstructorApplications', ClassDemandTabs::TITLE);
         }

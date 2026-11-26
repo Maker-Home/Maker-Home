@@ -388,7 +388,7 @@ final class PersonPageTest extends AdminTestCase
 
         $this->get(self::MESSAGES.'?messagesCursor=pageTwo')->assertOk()->assertSee('Membership lapsed')->assertSee('href="http://localhost'.self::MESSAGES.'"', false);
 
-        $this->assertSame([['cursor' => 'pageTwo', 'limit' => '10']], array_column($this->api->callsTo('GET', self::PERSON.'/messages'), 'query'));
+        $this->assertSame([['cursor' => 'pageTwo', 'limit' => '10', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', self::PERSON.'/messages'), 'query'));
     }
 
     public function test_a_message_of_a_broadcast_names_the_broadcast_as_a_link_to_its_page(): void
@@ -616,7 +616,7 @@ final class PersonPageTest extends AdminTestCase
 
         $now->assertSee('href="http://localhost/admin/people/'.self::OTHER.'?memberships=all" data-mh-target="'.ShowPerson::PAGED.'" data-testid="endedMemberships">Show ended memberships</a>', false);
         $all->assertDontSee('data-testid="endedMemberships"', false)->assertSee('membershipsCursor=moreMemberships', false)->assertSee('memberships=all', false);
-        $this->assertSame([[], ['cursor' => 'moreMemberships']], array_column($this->api->callsTo('GET', self::PERSON.'/memberships'), 'query'));
+        $this->assertSame([['returnTotalSize' => 'true'], ['cursor' => 'moreMemberships', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', self::PERSON.'/memberships'), 'query'));
     }
 
     public function test_a_membership_another_person_pays_says_who_and_no_current_membership_says_so(): void

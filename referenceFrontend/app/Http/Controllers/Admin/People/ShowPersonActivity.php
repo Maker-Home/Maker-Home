@@ -70,7 +70,7 @@ final readonly class ShowPersonActivity
         $types = FormInput::query($request, self::TYPES);
         $activity = null;
         if ($this->access->mayCall('listPersonActivity')) {
-            $read = $this->api->listPersonActivity($personId, $types, FormInput::query($request, self::CURSOR), self::PAGE);
+            $read = $this->api->listPersonActivity($personId, $types, FormInput::query($request, self::CURSOR), self::PAGE, returnTotalSize: true);
             $activity = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listPersonActivity') : $read;
         }
 

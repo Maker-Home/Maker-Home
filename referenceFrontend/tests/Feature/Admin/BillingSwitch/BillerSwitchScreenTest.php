@@ -69,7 +69,7 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $page->assertSee('href="http://localhost/admin/invoices/'.A::id('kaiInvoice').'" data-testid="firstChargeInvoice"', false);
         $page->assertSee('href="http://localhost/admin/payments/'.A::id('kaiPayment').'" data-testid="sourcePayment"', false);
         $page->assertSee('href="http://localhost/admin/billingSwitch?cursor=nextRows"', false);
-        $this->assertSame([], $this->api->callsTo('GET', self::LIST)[0]['query'], 'It opens on every membership.');
+        $this->assertSame(['returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LIST)[0]['query'], 'It opens on every membership.');
         $page->assertDontSee('Wild Apricot');
     }
 
@@ -119,7 +119,7 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
 
         $html = (string) $this->get(self::PAGE.'?billedBy=importSource&ready=no&sourceRenewal=unknown&sort=paidThrough')->assertOk()->getContent();
 
-        $this->assertSame(['billedBy' => 'importSource', 'ready' => 'false', 'sourceRenewal' => 'unknown', 'sort' => 'paidThrough'], $this->api->callsTo('GET', self::LIST)[0]['query']);
+        $this->assertSame(['billedBy' => 'importSource', 'ready' => 'false', 'sourceRenewal' => 'unknown', 'sort' => 'paidThrough', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LIST)[0]['query']);
         $this->assertStringContainsString('>Biller: At the source<', $html);
         $this->assertStringContainsString('>Ready: Not ready<', $html);
         $this->assertStringContainsString('>Renews at the source: Not said<', $html);

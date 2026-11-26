@@ -173,10 +173,10 @@ final readonly class Stepping
      */
     private static function place(ListNeighbors $neighbors): ?string
     {
-        if ($neighbors->place === null || $neighbors->total === null) {
+        if ($neighbors->place === null || $neighbors->totalSize === null) {
             return null;
         }
 
-        return number_format($neighbors->place).' of '.($neighbors->totalIsMore ? 'more than ' : '').number_format($neighbors->total);
+        return number_format($neighbors->place).' of '.($neighbors->totalSizeIsMore ? 'more than ' : '').number_format($neighbors->totalSize);
     }
 }

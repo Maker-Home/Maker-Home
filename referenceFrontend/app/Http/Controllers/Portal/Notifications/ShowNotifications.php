@@ -77,7 +77,7 @@ final readonly class ShowNotifications
             return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
         $cursor = FormInput::query($request, self::CURSOR_FIELD);
-        $preferences = $this->api->listPersonNotificationPreferences($token->personId, $cursor !== null && $cursor !== '' ? $cursor : null, self::PAGE_SIZE);
+        $preferences = $this->api->listPersonNotificationPreferences($token->personId, $cursor !== null && $cursor !== '' ? $cursor : null, self::PAGE_SIZE, returnTotalSize: true);
         $consent = $this->api->readPersonTextConsent($token->personId);
 
         return new Response($this->views->make('portal.notifications.show', [

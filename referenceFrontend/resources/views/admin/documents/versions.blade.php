@@ -44,7 +44,7 @@
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager target="versionsList" footer :first="$cursor !== null ? route('admin.documents.versions', ['documentId' => $document->id]) : null" :next="$versions->nextCursor !== null ? route('admin.documents.versions', ['documentId' => $document->id, 'cursor' => $versions->nextCursor]) : null" label="Pages of the versions" />
+            <x-admin.pager :list="$versions" target="versionsList" footer :first="$cursor !== null ? route('admin.documents.versions', ['documentId' => $document->id]) : null" :next="$versions->nextCursor !== null ? route('admin.documents.versions', ['documentId' => $document->id, 'cursor' => $versions->nextCursor]) : null" label="Pages of the versions" />
         </x-card>
     </x-tab-panel>
 </x-layouts.admin>

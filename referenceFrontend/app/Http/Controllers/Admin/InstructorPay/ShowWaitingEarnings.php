@@ -54,7 +54,7 @@ final readonly class ShowWaitingEarnings
             return $unopened;
         }
         $cursor = FormInput::query($request, 'cursor');
-        $listed = $this->api->listInstructorEarnings(status: InstructorEarningStatus::Waiting, cursor: $cursor);
+        $listed = $this->api->listInstructorEarnings(status: InstructorEarningStatus::Waiting, cursor: $cursor, returnTotalSize: true);
         if ($listed instanceof Refusal) {
             return $this->pages->refusedPage($listed, 'listInstructorEarnings', InstructorPayTabs::TITLE);
         }

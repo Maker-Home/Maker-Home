@@ -82,7 +82,7 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/billingSwitch/storage?included=yes&billedBy=here')->assertOk()->getContent();
 
-        $this->assertSame([['included' => 'true', 'billedBy' => 'importSource']], array_column($this->api->callsTo('GET', '/api/v1/recurringItems'), 'query'), 'The page lists the storage the store bills alone.');
+        $this->assertSame([['included' => 'true', 'billedBy' => 'importSource', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/recurringItems'), 'query'), 'The page lists the storage the store bills alone.');
         $this->assertSame(1, preg_match('#href="http://localhost/admin/listViews/new\?'.ListAddress::FIELD.'=([^"]+)"[^>]*data-testid="saveAsNewView"#', $html, $save), 'Save as new view carries the list\'s address.');
         parse_str((string) parse_url(urldecode(html_entity_decode($save[1] ?? '')), PHP_URL_QUERY), $kept);
         $this->assertSame(['included' => 'yes', 'billedBy' => 'importSource'], $kept, 'A view saved here keeps who bills it.');

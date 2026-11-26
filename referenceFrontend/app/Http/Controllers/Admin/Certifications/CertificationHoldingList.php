@@ -74,6 +74,7 @@ final readonly class CertificationHoldingList
             certificationId: $query->get(self::PARAMETER),
             state: CertificationState::tryFrom($query->get('state') ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 }

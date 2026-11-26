@@ -63,6 +63,7 @@ final readonly class ToolList
             areaId: $query->get('areaId'),
             inService: $query->bool('inService'),
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 }

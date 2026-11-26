@@ -34,6 +34,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager :target="\App\Http\Controllers\Admin\MailingLists\ListMailingLists::PART" :cursor="$lists->nextCursor" :filters="[]" label="Pages of the mailing lists" :footer="true" />
+        <x-admin.pager :target="\App\Http\Controllers\Admin\MailingLists\ListMailingLists::PART" :list="$lists" :cursor="$lists->nextCursor" :filters="[]" label="Pages of the mailing lists" :footer="true" />
     </x-card>
 </x-layouts.admin>

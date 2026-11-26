@@ -53,7 +53,7 @@ final class EventListBarTest extends EventsScreenTestCase
 
         $html = (string) $this->get('/admin/events')->assertOk()->getContent();
 
-        $this->assertSame([['state' => 'draft,published,private,canceled']], array_column($this->api->callsTo('GET', '/api/v1/events'), 'query'), 'Nothing narrows the list that its address does not say: every state is asked, since the list without one is the calendar.');
+        $this->assertSame([['state' => 'draft,published,private,canceled', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/events'), 'query'), 'Nothing narrows the list that its address does not say: every state is asked, since the list without one is the calendar.');
         $this->assertStringContainsString('Safety class one', $html, 'A draft is listed.');
         $this->assertStringContainsString('A private booking', $html, 'A private event is listed.');
         $this->assertSame([['limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/eventCategories'), 'query'));
@@ -104,7 +104,7 @@ final class EventListBarTest extends EventsScreenTestCase
 
         $html = (string) $this->get('/admin/events?from=2030-01-03&until=2030-01-09')->assertOk()->getContent();
 
-        $this->assertSame(['from' => '2030-01-03', 'until' => '2030-01-09', 'state' => 'draft,published,private,canceled'], $this->api->callsTo('GET', '/api/v1/events')[0]['query'], 'Each a day, the last included.');
+        $this->assertSame(['from' => '2030-01-03', 'until' => '2030-01-09', 'state' => 'draft,published,private,canceled', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/events')[0]['query'], 'Each a day, the last included.');
         $meets = self::between($html, 'data-testid="pill-from"', '</details>');
         $this->assertStringContainsString('>Meets: Jan 3 – Jan 9<', $meets);
         $this->assertMatchesRegularExpression('#<label class="form-label" for="bar-until">To</label>#', $meets);
@@ -117,7 +117,7 @@ final class EventListBarTest extends EventsScreenTestCase
 
         $html = (string) $this->get('/admin/events?audience=members&courseId='.self::COURSE.'&areaId='.A::id('areaOne').'&needsTeacher=yes')->assertOk()->getContent();
 
-        $this->assertSame(['state' => 'draft,published,private,canceled', 'audience' => 'members', 'courseId' => self::COURSE, 'areaId' => A::id('areaOne'), 'needsTeacher' => 'true'], $this->api->callsTo('GET', '/api/v1/events')[0]['query']);
+        $this->assertSame(['state' => 'draft,published,private,canceled', 'audience' => 'members', 'courseId' => self::COURSE, 'areaId' => A::id('areaOne'), 'needsTeacher' => 'true', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/events')[0]['query']);
         $this->assertStringContainsString('>Course: Sample course', self::between($html, 'data-testid="pill-courseId"', '</details>'));
         $this->assertStringContainsString('>Area: Area one', self::between($html, 'data-testid="pill-areaId"', '</details>'));
         $this->assertStringContainsString('>Needs a teacher: Yes', self::between($html, 'data-testid="pill-needsTeacher"', '</details>'));
@@ -131,7 +131,7 @@ final class EventListBarTest extends EventsScreenTestCase
 
         $html = (string) $this->get('/admin/events?search=Laser+night&needsTeacher=yes')->assertOk()->getContent();
 
-        $this->assertSame(['state' => 'draft,published,private,canceled', 'needsTeacher' => 'true', 'search' => 'Laser night'], $this->api->callsTo('GET', '/api/v1/events')[0]['query']);
+        $this->assertSame(['state' => 'draft,published,private,canceled', 'needsTeacher' => 'true', 'search' => 'Laser night', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/events')[0]['query']);
         $this->assertMatchesRegularExpression('#<input type="search" class="form-control" id="bar-search" name="search" value="Laser night" placeholder="Name"#', self::between($html, 'data-testid="listSearch"', '</div>'));
     }
 
@@ -185,7 +185,7 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
         $html = (string) $this->get('/admin/events?from='.$today.'&until='.$today)->assertOk()->getContent();
 
-        $this->assertSame(['from' => $today, 'until' => $today, 'state' => 'draft,published,private,canceled'], $this->api->callsTo('GET', '/api/v1/events')[0]['query']);
+        $this->assertSame(['from' => $today, 'until' => $today, 'state' => 'draft,published,private,canceled', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/events')[0]['query']);
         $shown = (new \DateTimeImmutable($today))->format('M j');
         $this->assertStringContainsString('>Meets: '.$shown.'<', self::between($html, 'data-testid="pill-from"', '</details>'));
     }
@@ -197,7 +197,7 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/neighbors', 200, [
             'etag' => '"rf3bc321ade091197facebffa883f5a44"',
             'previous' => ['id' => A::id('before'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Open night'], 'next' => null,
-            'place' => 3, 'total' => 12, 'totalIsMore' => false, 'inList' => true,
+            'place' => 3, 'totalSize' => 12, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
         $from = '/admin/events?search=night&state=draft&from=2030-01-03&until=2030-01-09&needsTeacher=yes&view=built-in-drafts&cursor=pageTwo';
 
@@ -219,7 +219,7 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $path = '/api/v1/searchGroups/events/results/'.self::EVENT.'/neighbors';
-        $this->api->answer('GET', $path, 200, ['etag' => '"r51158db3fe130aac893762edc657f952"', 'previous' => null, 'next' => ['id' => A::id('after'), 'etag' => '"rdb6b7965eb9894b67576ffcac7cb0352"', 'name' => 'Late night'], 'place' => null, 'total' => null, 'totalIsMore' => false, 'inList' => true]);
+        $this->api->answer('GET', $path, 200, ['etag' => '"r51158db3fe130aac893762edc657f952"', 'previous' => null, 'next' => ['id' => A::id('after'), 'etag' => '"rdb6b7965eb9894b67576ffcac7cb0352"', 'name' => 'Late night'], 'place' => null, 'totalSize' => null, 'totalSizeIsMore' => false, 'inList' => true]);
         $from = '/admin/search/events?search=night';
 
         $html = (string) $this->get('/admin/events/'.self::EVENT.'?from='.rawurlencode($from).'&at=1')->assertOk()->getContent();
@@ -237,7 +237,7 @@ final class EventListBarTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published']));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/neighbors', 200, ['etag' => '"r51158db3fe130aac893762edc657f952"', 'previous' => null, 'next' => null, 'place' => null, 'total' => 4, 'totalIsMore' => false, 'inList' => false]);
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/neighbors', 200, ['etag' => '"r51158db3fe130aac893762edc657f952"', 'previous' => null, 'next' => null, 'place' => null, 'totalSize' => 4, 'totalSizeIsMore' => false, 'inList' => false]);
 
         $this->get('/admin/events/'.self::EVENT.'?from='.rawurlencode('/admin/events?state=draft'))->assertSee('<span class="mh-steps__place" data-testid="place">No longer in this list.</span>', false);
     }

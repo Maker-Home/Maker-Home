@@ -95,10 +95,10 @@ final readonly class BillingRunList
     {
         $preset = $this->preset($query);
         if ($preset !== null) {
-            return $this->api->listBillingRuns(datePreset: $preset->value, cursor: $query->get(ListDeclaration::CURSOR));
+            return $this->api->listBillingRuns(datePreset: $preset->value, cursor: $query->get(ListDeclaration::CURSOR), returnTotalSize: true);
         }
         [$from, $until] = $this->days($query);
 
-        return $this->api->listBillingRuns($from, $until, cursor: $query->get(ListDeclaration::CURSOR));
+        return $this->api->listBillingRuns($from, $until, cursor: $query->get(ListDeclaration::CURSOR), returnTotalSize: true);
     }
 }

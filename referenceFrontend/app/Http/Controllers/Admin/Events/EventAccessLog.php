@@ -69,7 +69,7 @@ final readonly class EventAccessLog
         if (! $this->person->mayCall(self::OPERATION)) {
             return ['shown' => false, 'list' => null, 'refused' => null, 'confirmFirst' => false];
         }
-        $list = $this->api->listEventAccessRecords($eventId, cursor: FormInput::query($request, self::CURSOR), limit: self::PAGE);
+        $list = $this->api->listEventAccessRecords($eventId, cursor: FormInput::query($request, self::CURSOR), limit: self::PAGE, returnTotalSize: true);
         if (! $list instanceof Refusal) {
             return ['shown' => true, 'list' => $list, 'refused' => null, 'confirmFirst' => false];
         }

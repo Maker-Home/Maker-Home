@@ -93,7 +93,7 @@ final class AuditScreenTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/audit')->assertOk()->getContent();
 
-        $this->assertSame([[]], array_column($this->api->callsTo('GET', '/api/v1/auditEntries'), 'query'), 'Nothing narrows the list that its address does not say.');
+        $this->assertSame([['returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/auditEntries'), 'query'), 'Nothing narrows the list that its address does not say.');
         $this->assertSame([['reportKey' => 'auditTrail', 'mine' => 'false', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/savedViews'), 'query'), 'The page reads the entries and the saved views of their report.');
         $form = self::between($html, '<form method="get" action="http://localhost/admin/audit"', '</form>');
         foreach (['type' => 'Entry type', 'from' => 'When'] as $field => $label) {
@@ -127,7 +127,7 @@ final class AuditScreenTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/audit?type=change&actorPersonId='.$actor)->assertOk()->getContent();
 
-        $this->assertSame([['actorPersonId' => $actor, 'type' => 'change']], array_column($this->api->callsTo('GET', '/api/v1/auditEntries'), 'query'));
+        $this->assertSame([['actorPersonId' => $actor, 'type' => 'change', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/auditEntries'), 'query'));
         $this->assertMatchesRegularExpression('#data-testid="pill-actorPersonId".*?<summary class="mh-pill mh-pill--set"\s+aria-current="true"\s*>Done by: '.$actor.'<#s', $html);
         $this->assertStringContainsString('<a class="btn btn-link btn-sm text-danger mh-bar__remove" href="http://localhost/admin/audit?type=change" data-mh-bar-remove>Remove filter</a>', $html);
         $this->assertStringNotContainsString('data-testid="more-actorPersonId"', $html, 'A filter set is a pill, no longer under Add filter.');
@@ -145,7 +145,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         $about = (string) $this->get('/admin/audit?aboutPersonId='.$person)->assertOk()->getContent();
         $request = (string) $this->get('/admin/audit?requestId='.A::id('request'))->assertOk()->getContent();
 
-        $this->assertSame([['settingKey' => 'backupStaleAfterHours'], ['aboutPersonId' => $person], ['requestId' => A::id('request')]], array_column($this->api->callsTo('GET', '/api/v1/auditEntries'), 'query'));
+        $this->assertSame([['settingKey' => 'backupStaleAfterHours', 'returnTotalSize' => 'true'], ['aboutPersonId' => $person, 'returnTotalSize' => 'true'], ['requestId' => A::id('request'), 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/auditEntries'), 'query'));
         $this->assertStringContainsString('>Setting: backupStaleAfterHours<', $setting);
         $this->assertStringContainsString('>About: '.$person.'<', $about);
         $this->assertStringContainsString('>Request id: '.A::id('request').'<', $request);
@@ -159,7 +159,7 @@ final class AuditScreenTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/audit?from=2030-01-01&to=2030-02-01')->assertOk()->getContent();
 
-        $this->assertSame([['from' => '2030-01-01T05:00:00Z', 'to' => '2030-02-01T05:00:00Z']], array_column($this->api->callsTo('GET', '/api/v1/auditEntries'), 'query'), 'A day is the moment it begins in the organization\'s time zone.');
+        $this->assertSame([['from' => '2030-01-01T05:00:00Z', 'to' => '2030-02-01T05:00:00Z', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/auditEntries'), 'query'), 'A day is the moment it begins in the organization\'s time zone.');
         $this->assertStringContainsString('>When: Jan 1 – Jan 31<', $html);
     }
 
@@ -288,7 +288,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         $this->get('/admin/audit')->assertOk()->assertSee('<a href="'.$address.'" data-mh-target="'.$target.'">Everything done in the same step</a>', false);
         $parts = InPlace::parts((string) $this->get($address, InPlace::read($target))->assertOk()->getContent(), $target);
 
-        $this->assertSame(['requestId' => A::id('request')], $this->api->callsTo('GET', '/api/v1/auditEntries')[1]['query']);
+        $this->assertSame(['requestId' => A::id('request'), 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/auditEntries')[1]['query']);
         $this->assertMatchesRegularExpression('#data-testid="pill-requestId".*?>Request id: '.A::id('request').'<#s', $parts['listBar']);
         $this->assertStringContainsString('Change person name', $parts['listResults']);
     }
@@ -329,7 +329,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([$entry]));
         $filtered = (string) $this->get('/admin/audit?personalTokenId='.A::id('token'))->assertOk()->getContent();
 
-        $this->assertSame(['personalTokenId' => A::id('token')], $this->api->callsTo('GET', '/api/v1/auditEntries')[1]['query']);
+        $this->assertSame(['personalTokenId' => A::id('token'), 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/auditEntries')[1]['query']);
         $this->assertMatchesRegularExpression('#data-testid="pill-personalTokenId".*?<summary class="mh-pill mh-pill--set"\s+aria-current="true"\s*>Done with the personal access token: '.A::id('token').'<#s', $filtered);
         $this->assertStringContainsString('<a class="btn btn-link btn-sm text-danger mh-bar__remove" href="http://localhost/admin/audit" data-mh-bar-remove>Remove filter</a>', $filtered);
     }

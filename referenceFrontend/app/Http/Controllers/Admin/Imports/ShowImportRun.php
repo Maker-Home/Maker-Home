@@ -96,7 +96,7 @@ final readonly class ShowImportRun
             throw new NotFoundHttpException;
         }
         $cursor = FormInput::query($request, self::CURSOR);
-        $unplaced = $this->api->listUnplacedRecords($importRunId, $cursor);
+        $unplaced = $this->api->listUnplacedRecords($importRunId, $cursor, returnTotalSize: true);
         $page = $this->urls->route('admin.plugins.runs.show', ['pluginId' => $pluginId, 'importRunId' => $importRunId]);
         $source = $this->api->readPlugin($pluginId);
         $refusal = $this->feedback->refusal();
@@ -110,6 +110,7 @@ final readonly class ShowImportRun
             'realRunReady' => $run->dryRun && $run->personId === null && $run->state === ImportRunState::Finished,
             'unplaced' => $unplaced instanceof UnplacedRecordList ? $unplaced->items : [],
             'unplacedRefusal' => $unplaced instanceof UnplacedRecordList ? null : $this->refusals->forPerson($unplaced, 'listUnplacedRecords'),
+            'unplacedPage' => $unplaced instanceof UnplacedRecordList ? $unplaced : null,
             'firstUnplaced' => $page,
             'nextUnplaced' => $unplaced instanceof UnplacedRecordList && $unplaced->nextCursor !== null ? $page.'?'.http_build_query([self::CURSOR => $unplaced->nextCursor]) : null,
             'cursor' => $cursor,

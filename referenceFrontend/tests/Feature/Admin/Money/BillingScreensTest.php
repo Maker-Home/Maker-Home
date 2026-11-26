@@ -40,7 +40,7 @@ final class BillingScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Billing');
-        $this->assertSame(['datePreset' => 'thisMonth'], $this->api->callsTo('GET', '/api/v1/billingRuns')[0]['query']);
+        $this->assertSame(['datePreset' => 'thisMonth', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/billingRuns')[0]['query']);
         $page->assertSeeInOrder(['Day', 'Payer', 'Result', 'Why', 'Invoice', 'Charge', 'The payer', 'Charged', 'Membership dues were invoiced and charged.', 'The invoice', 'Paid',
             'Not shown to you', 'Failed', 'The price could not be worked out.', 'None', 'None', 'Charged, and the card was declined.', 'Failed']);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('payer').'/billing"', false)
@@ -60,7 +60,7 @@ final class BillingScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/billing/runs?from=2030-01-01&until=2030-12-31');
 
         self::assertAdminPage($page, 400);
-        $this->assertSame(['from' => '2030-01-01', 'until' => '2030-12-31'], $this->api->callsTo('GET', '/api/v1/billingRuns')[0]['query']);
+        $this->assertSame(['from' => '2030-01-01', 'until' => '2030-12-31', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/billingRuns')[0]['query']);
         $html = (string) $page->getContent();
         $this->assertStringContainsString('>Ran: Jan 1 – Dec 31<', $html);
         $this->assertLessThan(strpos($html, 'The last day is at most 92 days after the first.'), strpos($html, 'data-testid="listBar"'), 'The bar stays above, to change the days.');

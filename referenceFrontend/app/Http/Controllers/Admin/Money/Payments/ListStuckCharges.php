@@ -39,7 +39,7 @@ final readonly class ListStuckCharges
     public function __invoke(Request $request): Response
     {
         $cursor = FormInput::query($request, 'cursor');
-        $charges = $this->api->listCharges(null, true, $cursor);
+        $charges = $this->api->listCharges(null, true, $cursor, returnTotalSize: true);
         if ($charges instanceof Refusal) {
             return $this->pages->refusedPage($charges, 'listCharges', 'Stuck charges');
         }

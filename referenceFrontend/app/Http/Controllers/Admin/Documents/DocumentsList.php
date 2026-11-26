@@ -65,6 +65,7 @@ final readonly class DocumentsList
         return $this->api->listDocuments(
             signing: $signing === null ? null : $signing === self::SIGNED,
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 }

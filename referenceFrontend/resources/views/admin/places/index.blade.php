@@ -1,7 +1,7 @@
 {{--
     The Tools page and the Areas page (App\Http\Controllers\Admin\Places\ListPlaces, ACC-29, ACC-12, D284,
     D285): $type says which. For tools, $places is a page of the API's list, by name, $cursor the page's
-    cursor and $nextCursor the next, and each row names its area and its status. Over the tools stands the
+    cursor, $nextCursor the next and $toolPage the API's answer, whose total the pager says, and each row names its area and its status. Over the tools stands the
     list's bar (<x-list-bar>, $bar), drawn from what the list declares
     (App\Http\Controllers\Admin\Places\ToolList): Views, with the saved views of the list's report; then
     one form with Area and In service, sent by its one Apply; then Clear all. $kept is the address's

@@ -30,7 +30,7 @@ final class CourseListBarTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/courses')->assertOk()->getContent();
 
-        $this->assertSame([[]], array_column($this->api->callsTo('GET', '/api/v1/courses'), 'query'));
+        $this->assertSame([['returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/courses'), 'query'));
         $form = self::between($html, '<form method="get" action="'.self::LIST.'"', '</form>');
         $this->assertStringContainsString('data-testid="listSearch"', $form);
         foreach (['scheduled' => 'Scheduled', 'needsTeacher' => 'Needs a teacher'] as $field => $label) {
@@ -54,7 +54,7 @@ final class CourseListBarTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/courses?search=laser&scheduled=yes&needsTeacher=no&notMeetingDemand=yes&needsMoreInstructors=yes&sort=-lastClass')->assertOk()->getContent();
 
         $this->assertSame(
-            ['search' => 'laser', 'scheduled' => 'true', 'needsTeacher' => 'false', 'notMeetingDemand' => 'true', 'needsMoreInstructors' => 'true', 'sort' => '-lastClass'],
+            ['search' => 'laser', 'scheduled' => 'true', 'needsTeacher' => 'false', 'notMeetingDemand' => 'true', 'needsMoreInstructors' => 'true', 'sort' => '-lastClass', 'returnTotalSize' => 'true'],
             $this->api->callsTo('GET', '/api/v1/courses')[0]['query'],
         );
         $this->assertStringContainsString('>Needs more instructors: Yes', self::between($html, 'data-testid="pill-needsMoreInstructors"', '</details>'));

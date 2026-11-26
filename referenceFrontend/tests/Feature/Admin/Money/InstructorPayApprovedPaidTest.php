@@ -307,7 +307,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
 
         $page->assertSee('Showing the payments to Sample Instructor.')->assertSee('Show every payment');
         $page->assertSee('href="http://localhost/admin/instructorPay/paid?personId='.A::id('instructor').'&amp;cursor=more"', false);
-        $this->assertSame(['personId' => A::id('instructor')], $this->api->callsTo('GET', self::PAYMENTS)[1]['query']);
+        $this->assertSame(['personId' => A::id('instructor'), 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PAYMENTS)[1]['query']);
     }
 
     public function test_void_sends_the_reason_and_the_payment_reads_as_voided_and_offers_nothing(): void

@@ -62,7 +62,7 @@
                         @endforeach
                     </x-table>
                 @endif
-                <x-admin.pager :target="ShowChildRegistrations::LIST" :cursor="$nextCursor" :label="'More of '.$child->name.'\'s registrations'" footer />
+                <x-admin.pager :list="$listPage" :target="ShowChildRegistrations::LIST" :cursor="$nextCursor" :label="'More of '.$child->name.'\'s registrations'" footer />
             </x-card>
         @endif
     </div>

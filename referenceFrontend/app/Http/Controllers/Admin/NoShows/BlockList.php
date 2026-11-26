@@ -64,6 +64,7 @@ final readonly class BlockList
         return $this->api->listRegistrationBlocks(
             status: $query->get(self::STATUS),
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 }

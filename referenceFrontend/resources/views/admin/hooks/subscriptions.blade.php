@@ -45,7 +45,7 @@
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager target="subscriptionsList" :first="$firstPage" :next="$nextPage" label="Pages of the outgoing webhooks" footer />
+            <x-admin.pager :list="$listPage" target="subscriptionsList" :first="$firstPage" :next="$nextPage" label="Pages of the outgoing webhooks" footer />
         </section>
     </x-tab-panel>
 </x-layouts.admin>

@@ -61,7 +61,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $page->assertSee('href="http://localhost/admin/broadcasts?cursor=nextBroadcasts"', false);
         $page->assertSee('data-mh-target="'.ListBroadcasts::LIST.'"', false);
         $filtered->assertSee('No broadcast is scheduled.');
-        $this->assertSame(['status' => 'scheduled', 'limit' => '50'], $this->api->callsTo('GET', '/api/v1/broadcasts')[1]['query']);
+        $this->assertSame(['status' => 'scheduled', 'limit' => '50', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/broadcasts')[1]['query']);
     }
 
     public function test_new_broadcast_is_drawn_disabled_for_a_person_who_may_only_read_broadcasts(): void

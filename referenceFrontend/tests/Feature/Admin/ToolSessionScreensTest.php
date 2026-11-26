@@ -103,7 +103,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ToolSessions::PART);
 
-        $this->assertSame(['toolId' => A::id('laser'), 'limit' => '20'], $this->api->callsTo('GET', self::SESSIONS)[0]['query']);
+        $this->assertSame(['toolId' => A::id('laser'), 'limit' => '20', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::SESSIONS)[0]['query']);
         $this->assertSame(7, substr_count($card, 'data-testid="placeSession"'));
         foreach (['Person', 'Started', 'Ended', 'Length', 'How it ended', 'Pat Member', 'In use', '2 min',
             '1 h 12 min', 'Done', '30 min', 'Scanned off', '1 h', 'Time up', 'Time up (not reported)', 'Under 1 min', 'Idle', '10 min', 'Stopped'] as $words) {
@@ -114,7 +114,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('href="'.$older.'" rel="next" data-mh-target="'.ToolSessions::PART.'" data-testid="placeSessionsOlder">Older</a>', $card);
 
         $next = InPlace::part((string) $this->get($older, InPlace::read(ToolSessions::PART))->assertOk()->getContent(), ToolSessions::PART);
-        $this->assertSame(['toolId' => A::id('laser'), 'cursor' => 'NextCursorNextCursor01', 'limit' => '20'], $this->api->callsTo('GET', self::SESSIONS)[1]['query']);
+        $this->assertSame(['toolId' => A::id('laser'), 'cursor' => 'NextCursorNextCursor01', 'limit' => '20', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::SESSIONS)[1]['query']);
         $this->assertStringContainsString('data-id="'.A::id('older').'"', $next);
         $this->assertStringNotContainsString('data-testid="placeSessionsOlder"', $next);
     }

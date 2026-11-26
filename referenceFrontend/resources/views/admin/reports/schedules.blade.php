@@ -89,6 +89,6 @@
                 <div class="card-body"><x-refusal :refusal="$unread" /></div>
             @endif
         @endforeach
-        <x-admin.pager target="schedulesList" footer :first="$first" :next="$next" label="Pages of the schedules" />
+        <x-admin.pager :list="$listPage" target="schedulesList" footer :first="$first" :next="$next" label="Pages of the schedules" />
     </section>
 </x-layouts.admin>

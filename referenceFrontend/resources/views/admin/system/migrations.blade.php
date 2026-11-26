@@ -102,7 +102,7 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.system', $kept) : null"
+        <x-admin.pager :list="$migrations" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.system', $kept) : null"
                        :next="$migrations !== null && $migrations->nextCursor !== null ? route('admin.system', [...$kept, 'cursor' => $migrations->nextCursor]) : null" label="Pages of the migrations" />
     </x-card>
 </x-list-bar.results>

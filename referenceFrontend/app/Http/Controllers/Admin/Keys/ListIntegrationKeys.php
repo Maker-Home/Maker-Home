@@ -128,7 +128,7 @@ final readonly class ListIntegrationKeys
         if (! $mayRevoke) {
             return ['tokens' => null, 'tokenWords' => new TokenChoiceWords([])];
         }
-        $tokens = $this->api->listAllPersonalTokens(null, $cursor);
+        $tokens = $this->api->listAllPersonalTokens(null, $cursor, returnTotalSize: true);
         if ($tokens instanceof Refusal) {
             return ['tokens' => $this->refusals->forPerson($tokens, 'listAllPersonalTokens'), 'tokenWords' => new TokenChoiceWords([])];
         }

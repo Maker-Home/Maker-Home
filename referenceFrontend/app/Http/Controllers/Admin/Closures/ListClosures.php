@@ -40,7 +40,7 @@ final readonly class ListClosures
      */
     public function __invoke(Request $request): Response
     {
-        $closures = $this->api->listClosures(cursor: FormInput::query($request, 'cursor'));
+        $closures = $this->api->listClosures(cursor: FormInput::query($request, 'cursor'), returnTotalSize: true);
         if ($closures instanceof Refusal) {
             return $this->answers->refusedPage($closures, 'listClosures', 'Closures');
         }

@@ -237,7 +237,7 @@ final class RegistrationsReader implements PooledReader
      */
     public function of(string $personId, ?string $cursor): RegistrationList|Refusal
     {
-        return $this->api->listPersonEventRegistrations($personId, cursor: $cursor, limit: self::PAGE);
+        return $this->api->listPersonEventRegistrations($personId, cursor: $cursor, limit: self::PAGE, returnTotalSize: true);
     }
 
     /**

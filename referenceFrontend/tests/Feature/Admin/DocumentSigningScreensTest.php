@@ -122,7 +122,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $this->assertSame(1, substr_count($html, 'data-testid="pageSigning" data-label="Signing"></td>'));
         $this->assertStringContainsString('Sample liability waiver', InPlace::part($signed, 'listResults'));
         $this->assertStringNotContainsString('Sample shop rules', InPlace::part($signed, 'listResults'));
-        $this->assertSame([[], ['signing' => 'true'], ['signing' => 'false']], array_column($this->api->callsTo('GET', '/api/v1/documents'), 'query'));
+        $this->assertSame([['returnTotalSize' => 'true'], ['signing' => 'true', 'returnTotalSize' => 'true'], ['signing' => 'false', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/documents'), 'query'));
     }
 
     public function test_a_document_that_need_not_be_signed_offers_require_signing_on_its_signing_card(): void

@@ -78,6 +78,7 @@ final readonly class ScheduledJobRunList
             scheduledJobId: $query->get(self::SCHEDULED_JOB),
             state: ScheduledJobRunState::tryFrom($query->get('state') ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 }

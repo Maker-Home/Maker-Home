@@ -71,6 +71,7 @@ final readonly class JobQueueList
             state: JobQueueItemState::tryFrom($query->get('state') ?? ''),
             type: $query->get('type'),
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 }

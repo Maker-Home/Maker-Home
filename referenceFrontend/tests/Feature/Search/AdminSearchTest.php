@@ -15,7 +15,7 @@ use Tests\Support\Admin\ContractAnswers as A;
  * Search in the admin's area (docs/design.md D212), with the client faked: the box in the header of
  * every admin page, the results page in each of its states, each line a link to its record's page where
  * the frontend has one, "Go to" from the admin menu as the person is offered it, and "See all", one
- * group a page at a time with no total.
+ * group a page at a time with its total.
  */
 final class AdminSearchTest extends AdminScreenTestCase
 {
@@ -423,12 +423,12 @@ final class AdminSearchTest extends AdminScreenTestCase
         $this->get('/admin/search/pages?search=rules')->assertStatus(301)->assertRedirect('http://localhost/admin/search/documents?search=rules');
     }
 
-    public function test_see_all_lists_one_group_a_page_at_a_time_with_next_and_previous_and_no_total(): void
+    public function test_see_all_lists_one_group_a_page_at_a_time_with_next_and_previous_and_its_total(): void
     {
         $this->signInHolding(['events.event.view', 'events.eventPublisher.view']);
         $path = self::GROUPS.'/events/results';
-        $this->api->answer('GET', $path, 200, A::list([self::line('first', 'Open night')], 'pageTwo'));
-        $this->api->answer('GET', $path, 200, A::list([self::line('second', 'Late night')], 'pageThree'));
+        $this->api->answer('GET', $path, 200, [...A::list([self::line('first', 'Open night')], 'pageTwo'), 'totalSize' => 248, 'totalSizeIsMore' => true]);
+        $this->api->answer('GET', $path, 200, [...A::list([self::line('second', 'Late night')], 'pageThree'), 'totalSize' => 248, 'totalSizeIsMore' => true]);
         $this->api->answer('GET', $path, 200, A::list([self::line('third', 'Last night')]));
 
         $first = $this->get('/admin/search/events?search=night');
@@ -439,12 +439,12 @@ final class AdminSearchTest extends AdminScreenTestCase
         $first->assertSee('<li class="page-item disabled"><span class="page-link">Previous</span></li>', false);
         $first->assertSee('href="http://localhost/admin/search/events?search=night&amp;cursor=pageTwo&amp;before%5B0%5D=" rel="next"', false);
         $first->assertSee('href="http://localhost/admin/search?search=night"', false);
-        $this->assertSame(['search' => 'night', 'limit' => '50'], $this->api->callsTo('GET', $path)[0]['query']);
+        $this->assertSame(['search' => 'night', 'limit' => '50', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', $path)[0]['query']);
 
         $second = $this->get('/admin/search/events?search=night&cursor=pageTwo&before[0]=');
 
         self::assertAdminPage($second);
-        $this->assertSame(['search' => 'night', 'cursor' => 'pageTwo', 'limit' => '50'], $this->api->callsTo('GET', $path)[1]['query']);
+        $this->assertSame(['search' => 'night', 'cursor' => 'pageTwo', 'limit' => '50', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', $path)[1]['query']);
         $second->assertSee('href="http://localhost/admin/search/events?search=night" rel="prev"', false);
         $second->assertSee('href="http://localhost/admin/search/events?search=night&amp;cursor=pageThree&amp;before%5B0%5D=&amp;before%5B1%5D=pageTwo" rel="next"', false);
 
@@ -452,9 +452,9 @@ final class AdminSearchTest extends AdminScreenTestCase
 
         $third->assertSee('href="http://localhost/admin/search/events?search=night&amp;cursor=pageTwo&amp;before%5B0%5D=" rel="prev"', false);
         $third->assertSee('<li class="page-item disabled"><span class="page-link">Next</span></li>', false);
-        foreach ([$first, $second, $third] as $page) {
-            $this->assertDoesNotMatchRegularExpression('/\b\d+ (lines|results|found)\b|\bof \d+\b/', strip_tags((string) $page->getContent()), 'No total is shown.');
-        }
+        $first->assertSeeInOrder(['data-testid="listTotal">248+ total</span>', 'data-testid="searchPages"'], false);
+        $second->assertSee('data-testid="listTotal">248+ total</span>', false);
+        $third->assertDontSee('listTotal', false);
     }
 
     public function test_see_all_says_when_search_cannot_answer(): void

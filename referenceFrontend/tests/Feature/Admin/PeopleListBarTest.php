@@ -61,7 +61,7 @@ final class PeopleListBarTest extends AdminTestCase
 
         $page = (string) $this->get('/admin/people')->assertOk()->getContent();
 
-        $this->assertSame([], $this->api->callsTo('GET', self::PEOPLE)[0]['query'], 'Nothing narrows the list that its address does not say.');
+        $this->assertSame(['returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[0]['query'], 'Nothing narrows the list that its address does not say.');
         $bar = self::part($page, 'bar');
         $this->assertSame(1, substr_count($bar, '<form method="get"'), 'The filters, the search and the sort are one form.');
         $this->assertSame(1, substr_count($bar, '<button type="submit" class="btn btn-primary" data-testid="apply" data-mh-tour-target="barApply">Apply</button>'));
@@ -122,7 +122,7 @@ final class PeopleListBarTest extends AdminTestCase
             $this->assertMatchesRegularExpression('#name="'.$field.'" value=""\s*checked>#', $group, 'With script off the filter is set here and sent by Apply.');
             $this->assertStringContainsString('data-mh-bar-remove hidden>Remove filter</button>', $group);
         }
-        $this->assertSame(['search' => 'ada', 'suspended' => 'false', 'sort' => 'displayName', 'hasComingRegistration' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[1]['query']);
+        $this->assertSame(['search' => 'ada', 'suspended' => 'false', 'sort' => 'displayName', 'hasComingRegistration' => 'true', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[1]['query']);
         $coming = self::menu($set, 'pill-hasComingRegistration');
         $this->assertStringContainsString('<summary class="mh-pill mh-pill--set"  aria-current="true" >Registered for a coming class: Yes', $coming);
         $this->assertStringContainsString('<a class="btn btn-link btn-sm text-danger mh-bar__remove" href="'.self::LIST.'?search=ada&amp;suspended=no&amp;sort=displayName" data-mh-bar-remove>Remove filter</a>', $coming, 'Without script, Remove filter is the address without it.');
@@ -143,7 +143,7 @@ final class PeopleListBarTest extends AdminTestCase
         preg_match_all('#name="savedMethod" value="([^"]*)"\s*>\s*<span>([^<]*)</span>#', $group, $choices);
         $this->assertSame(['none', 'chargeable', 'notOfferedAtCheckout'], $choices[1]);
         $this->assertSame(['None that can be charged', 'Can be charged', 'At a company not offered at checkout'], $choices[2]);
-        $this->assertSame(['savedMethod' => 'notOfferedAtCheckout'], $this->api->callsTo('GET', self::PEOPLE)[1]['query']);
+        $this->assertSame(['savedMethod' => 'notOfferedAtCheckout', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[1]['query']);
     }
 
     public function test_clear_all_clears_every_filter_the_search_and_the_view_and_keeps_the_order(): void
@@ -173,7 +173,7 @@ final class PeopleListBarTest extends AdminTestCase
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Lapsed<', self::views($page));
         $this->assertSame(1, substr_count(self::views($page), 'aria-current="true"'));
         $this->assertStringContainsString('<input type="hidden" name="view" value="built-in-lapsed">', self::between($page, '<form method="get"', '</form>'), 'The form carries the built-in view on.');
-        $this->assertSame(['standing' => 'lapsed', 'sort' => 'displayName'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
+        $this->assertSame(['standing' => 'lapsed', 'sort' => 'displayName', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
         $this->get('/admin/people?standing=lapsed&view=built-in-nothing')->assertStatus(303)->assertRedirect(self::LIST.'?standing=lapsed');
     }
 
@@ -196,7 +196,7 @@ final class PeopleListBarTest extends AdminTestCase
         $this->assertSame(5, substr_count(self::views($page), 'aria-disabled="true" title="'.$words.'" data-testid="builtInViewDisabled"'), 'Each built-in view is drawn disabled.');
         $this->assertDoesNotMatchRegularExpression('#name="(search|standing|planId|suspended|hasSignIn|savedMethod|hasComingRegistration)"|name="sort" value="[^"]#', self::between($page, 'data-testid="listForm"', '</form>'), 'A disabled control belongs to no field of the form.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plans'), 'The choices of a disabled filter are not read.');
-        $this->assertSame([[]], array_column($this->api->callsTo('GET', self::PEOPLE), 'query'));
+        $this->assertSame([['returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', self::PEOPLE), 'query'));
     }
 
     public function test_an_address_that_carries_a_filter_the_caller_may_not_use_is_redirected_without_it(): void
@@ -227,7 +227,7 @@ final class PeopleListBarTest extends AdminTestCase
         $this->assertSame([['limit' => '200']], array_column(array_slice($this->api->callsTo('GET', '/api/v1/courses'), 0, 1), 'query'));
         $this->assertStringContainsString('data-mh-add-pick hidden>Registered for a coming class</button>', self::between($more, 'data-testid="more-hasComingRegistration"', '</div>'."\n".'                                            </div>'));
         $this->assertStringContainsString('>Completed course: Course two', self::menu($chosen, 'pill-completedCourseId'), 'Completed course stands alone.');
-        $this->assertSame([[], ['completedCourseId' => self::COURSE_TWO], ['registeredForCourseId' => self::COURSE, 'completedCourseId' => self::COURSE_TWO, 'notCompletedCourseId' => self::COURSE, 'hasComingRegistration' => 'true']], array_column($this->api->callsTo('GET', self::PEOPLE), 'query'));
+        $this->assertSame([['returnTotalSize' => 'true'], ['completedCourseId' => self::COURSE_TWO, 'returnTotalSize' => 'true'], ['registeredForCourseId' => self::COURSE, 'completedCourseId' => self::COURSE_TWO, 'notCompletedCourseId' => self::COURSE, 'hasComingRegistration' => 'true', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', self::PEOPLE), 'query'));
     }
 
     public function test_without_the_permissions_completed_course_did_not_complete_course_and_registered_for_a_coming_class_are_drawn_disabled_and_registered_for_course_is_still_offered(): void
@@ -245,7 +245,7 @@ final class PeopleListBarTest extends AdminTestCase
         $this->assertStringContainsString('disabled title="'.$words.'" data-testid="more-notCompletedCourseId">Did not complete course<span class="visually-hidden">, '.$words.'</span></button>', $plain);
         $this->assertMatchesRegularExpression('#name="registeredForCourseId" value=""\s*checked>\s*<span>Any</span>#', self::between($plain, 'data-testid="more-registeredForCourseId"', '</div>'."\n".'                                            </div>'), 'A person who may not see courses is offered Any alone.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/courses'));
-        $this->assertSame([[], ['registeredForCourseId' => self::COURSE]], array_column($this->api->callsTo('GET', self::PEOPLE), 'query'));
+        $this->assertSame([['returnTotalSize' => 'true'], ['registeredForCourseId' => self::COURSE, 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', self::PEOPLE), 'query'));
     }
 
     public function test_the_servers_refusal_of_a_course_is_drawn_in_place_of_the_list(): void
@@ -259,7 +259,7 @@ final class PeopleListBarTest extends AdminTestCase
         $this->assertNotFalse($words);
         $this->assertGreaterThan(strpos($page, 'data-testid="listBar"'), $words, 'The refusal is drawn in the list\'s place, under the bar, as every list\'s is.');
         $this->assertStringContainsString('>Registered for course<', self::menu($page, 'pill-registeredForCourseId'), 'The bar still holds the course.');
-        $this->assertSame([['registeredForCourseId' => self::COURSE]], array_column($this->api->callsTo('GET', self::PEOPLE), 'query'));
+        $this->assertSame([['registeredForCourseId' => self::COURSE, 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', self::PEOPLE), 'query'));
     }
 
     public function test_an_address_the_reader_mends_is_answered_with_a_redirect_to_the_address_as_mended_before_anything_is_read(): void
@@ -530,7 +530,7 @@ final class PeopleListBarTest extends AdminTestCase
      */
     private static function neighbors(?array $previous, ?array $next, int $place, int $total, bool $more = false, bool $inList = true): array
     {
-        return ['etag' => '"rfbbbf2ea2a259c9ad27270c6c3d15d56"', 'previous' => $previous, 'next' => $next, 'place' => $place, 'total' => $total, 'totalIsMore' => $more, 'inList' => $inList];
+        return ['etag' => '"rfbbbf2ea2a259c9ad27270c6c3d15d56"', 'previous' => $previous, 'next' => $next, 'place' => $place, 'totalSize' => $total, 'totalSizeIsMore' => $more, 'inList' => $inList];
     }
 
     /**

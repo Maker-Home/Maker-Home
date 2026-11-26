@@ -134,6 +134,7 @@ final readonly class ShowRegistrations
             'comingRefused' => is_array($coming) ? null : $coming,
             'earlier' => $all instanceof RegistrationList ? array_values(array_filter($all->items, static fn (Registration $registration): bool => ! in_array($registration->id, $comingIds, true))) : [],
             'nextCursor' => $all instanceof RegistrationList ? $all->nextCursor : null,
+            'listPage' => $all instanceof RegistrationList ? $all : null,
             'earlierRefused' => $all instanceof RegistrationList ? null : $all,
             'faults' => FormFaults::fromSession($this->session),
             'cancelKeys' => array_combine($comingIds, array_map(fn (string $id): string => $this->keys->forForm($request, CancelRegistration::form($id)), $comingIds)),

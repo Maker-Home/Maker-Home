@@ -67,7 +67,7 @@ final readonly class ShowPersonMessages
         }
         $messages = ShowPerson::included($person, PersonInclude::Messages, $person->included?->messages);
         if ($cursor !== null && $messages !== null) {
-            $later = $this->api->listPersonMessages($personId, $cursor, self::PAGE);
+            $later = $this->api->listPersonMessages($personId, $cursor, self::PAGE, returnTotalSize: true);
             $messages = $later instanceof Refusal ? $this->refusals->forPerson($later, 'listPersonMessages') : $later;
         }
 

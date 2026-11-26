@@ -65,7 +65,7 @@ final readonly class FindCourseInstructor
             return $this->pages->refusedPage($course, 'readCourse', self::TITLE);
         }
         $find = FormInput::query($request, self::FIND);
-        $found = $find === null ? null : $this->api->listPeople($find, cursor: FormInput::query($request, self::CURSOR), limit: self::FEW);
+        $found = $find === null ? null : $this->api->listPeople($find, cursor: FormInput::query($request, self::CURSOR), limit: self::FEW, returnTotalSize: true);
         $refusal = $found instanceof Refusal ? $this->refusals->forPerson($found, 'listPeople') : null;
 
         return new Response($this->views->make('admin.courses.findInstructor', [

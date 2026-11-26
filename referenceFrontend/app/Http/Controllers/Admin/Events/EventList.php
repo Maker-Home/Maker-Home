@@ -114,6 +114,7 @@ final readonly class EventList implements NeighborsRead
             needsTeacher: $query->bool('needsTeacher'),
             search: $query->get('search'),
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 

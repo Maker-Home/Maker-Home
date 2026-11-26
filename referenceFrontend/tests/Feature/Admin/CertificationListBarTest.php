@@ -26,7 +26,7 @@ final class CertificationListBarTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/certifications')->assertOk()->getContent();
 
-        $this->assertSame([[]], array_column($this->api->callsTo('GET', '/api/v1/certifications'), 'query'));
+        $this->assertSame([['returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/certifications'), 'query'));
         $form = self::between($html, '<form method="get" action="'.self::LIST.'"', '</form>');
         $this->assertStringContainsString('data-testid="listSearch"', $form);
         foreach (['requiredToEnter' => 'Required to enter', 'carriesPermissions' => 'Carries permissions'] as $field => $label) {
@@ -48,7 +48,7 @@ final class CertificationListBarTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/certifications?search=laser&requiredToEnter=yes&carriesPermissions=no')->assertOk()->getContent();
 
         $this->assertSame(
-            ['search' => 'laser', 'requiredToEnter' => 'true', 'carriesPermissions' => 'false'],
+            ['search' => 'laser', 'requiredToEnter' => 'true', 'carriesPermissions' => 'false', 'returnTotalSize' => 'true'],
             $this->api->callsTo('GET', '/api/v1/certifications')[0]['query'],
         );
         $this->assertStringContainsString('>Carries permissions: No', self::between($html, 'data-testid="pill-carriesPermissions"', '</details>'));

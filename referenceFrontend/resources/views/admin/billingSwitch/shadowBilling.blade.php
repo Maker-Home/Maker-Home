@@ -77,7 +77,7 @@
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.billingSwitch.shadowBilling', $kept) : null"
+            <x-admin.pager :list="$rows" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.billingSwitch.shadowBilling', $kept) : null"
                            :next="$rows !== null && $rows->nextCursor !== null ? route('admin.billingSwitch.shadowBilling', [...$kept, 'cursor' => $rows->nextCursor]) : null" label="Pages of the shadow billing" />
         </x-card>
     </x-list-bar.results>

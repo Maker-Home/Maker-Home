@@ -20,6 +20,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager target="holdersList" :cursor="$holders->nextCursor" label="Pages of the people" :footer="true" />
+        <x-admin.pager target="holdersList" :list="$holders" :cursor="$holders->nextCursor" label="Pages of the people" :footer="true" />
     </x-card>
 </x-layouts.admin>

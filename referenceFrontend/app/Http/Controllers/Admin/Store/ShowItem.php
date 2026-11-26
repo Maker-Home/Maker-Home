@@ -113,7 +113,7 @@ final readonly class ShowItem
         $cursor = FormInput::query($request, self::UNITS_CURSOR);
         $units = null;
         if ($item->numbered && $this->access->mayCall('listItemUnits')) {
-            $read = $this->api->listItemUnits($itemId, $cursor);
+            $read = $this->api->listItemUnits($itemId, $cursor, returnTotalSize: true);
             $units = $read instanceof ItemUnitList ? $read : $this->refusals->forPerson($read, 'listItemUnits');
         }
         $every = $lists && $units !== null ? $this->recurring($itemId) : null;

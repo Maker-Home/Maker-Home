@@ -62,7 +62,7 @@ final class ReferralsScreensTest extends AdminScreenTestCase
             ...array_values($details)]);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('referrer').'"', false)->assertSee('href="http://localhost/admin/people/'.A::id('pendingP').'"', false);
         $page->assertSee('<a href="http://localhost/admin/memberships/'.A::id('membership').'">2 free months</a>', false)->assertDontSee('>$25.00 credit</a>', false);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/referrals')[0]['query']);
+        $this->assertSame(['returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/referrals')[0]['query']);
     }
 
     public function test_a_status_chip_and_the_member_filter_are_sent_and_redraw_the_list_in_place_with_its_pages(): void
@@ -72,7 +72,7 @@ final class ReferralsScreensTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/referrals?status=pending&referrerId='.A::id('referrer'), InPlace::read(ListReferrals::LIST))->assertOk()->getContent();
 
-        $this->assertSame(['referrerId' => A::id('referrer'), 'status' => 'pending'], $this->api->callsTo('GET', '/api/v1/referrals')[0]['query']);
+        $this->assertSame(['referrerId' => A::id('referrer'), 'status' => 'pending', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/referrals')[0]['query']);
         $list = InPlace::part($html, ListReferrals::LIST);
         $this->assertMatchesRegularExpression('#href="http://localhost/admin/referrals\?referrerId='.A::id('referrer').'&amp;status=pending" data-mh-target="'.ListReferrals::LIST.'"\s+aria-current="true">Pending</a>#', $list);
         $this->assertStringContainsString('href="http://localhost/admin/referrals?referrerId='.A::id('referrer').'&amp;status=rewarded"', $list);

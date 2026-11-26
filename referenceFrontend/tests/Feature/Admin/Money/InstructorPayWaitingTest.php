@@ -86,7 +86,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         self::assertMenuOffers($page, 'Instructor pay');
         self::assertMenuEntryIn($page, 'Instructor pay', 'Financials');
         $page->assertSeeInOrder(['>Disputes<', '>Instructor pay<'], false);
-        $this->assertSame(['status' => 'waiting'], $this->api->callsTo('GET', self::LIST)[0]['query']);
+        $this->assertSame(['status' => 'waiting', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LIST)[0]['query']);
     }
 
     public function test_the_menu_draws_instructor_pay_disabled_without_the_permission(): void

@@ -42,12 +42,13 @@ final readonly class ListSchedulableJobs
     public function __invoke(Request $request): Response
     {
         $cursor = QueryText::of($request, 'cursor');
-        $list = $this->api->listSchedulableJobs($cursor);
+        $list = $this->api->listSchedulableJobs($cursor, returnTotalSize: true);
         $refused = $list instanceof Refusal ? $this->refusals->forPerson($list, 'listSchedulableJobs') : null;
 
         return new Response($this->views->make('admin.jobs.schedulable', [
             'jobs' => $list instanceof Refusal ? [] : $list->items,
             'listRefusal' => $refused,
+            'listPage' => $list instanceof Refusal ? null : $list,
             'next' => $list instanceof Refusal || $list->nextCursor === null ? null : $this->urls->route('admin.jobs.schedulable', ['cursor' => $list->nextCursor]),
             'first' => $cursor === null ? null : $this->urls->route('admin.jobs.schedulable'),
         ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));

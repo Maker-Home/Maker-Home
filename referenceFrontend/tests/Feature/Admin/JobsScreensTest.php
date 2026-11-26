@@ -317,7 +317,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $plain = (string) $this->get('/admin/jobs/queue')->assertOk()->getContent();
         $failed = (string) $this->get('/admin/jobs/queue?state=failed')->assertOk()->getContent();
 
-        $this->assertSame([[], ['state' => 'failed']], array_map(self::queryOf(...), $this->sent('GET', '/api/v1/jobQueueItems')), 'Nothing narrows the list that its address does not say.');
+        $this->assertSame([['returnTotalSize' => 'true'], ['state' => 'failed', 'returnTotalSize' => 'true']], array_map(self::queryOf(...), $this->sent('GET', '/api/v1/jobQueueItems')), 'Nothing narrows the list that its address does not say.');
         $form = self::between($plain, '<form method="get" action="http://localhost/admin/jobs/queue"', '</form>');
         foreach (['state' => 'Status', 'type' => 'Task type'] as $field => $label) {
             $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown, not set.');
@@ -347,7 +347,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
         $html = (string) $this->get('/admin/jobs/queue?state=failed&type=hook.deliver&view=built-in-failed')->assertOk()->getContent();
 
-        $this->assertSame(['state' => 'failed', 'type' => 'hook.deliver'], self::queryOf($this->sent('GET', '/api/v1/jobQueueItems')[0]));
+        $this->assertSame(['state' => 'failed', 'type' => 'hook.deliver', 'returnTotalSize' => 'true'], self::queryOf($this->sent('GET', '/api/v1/jobQueueItems')[0]));
         $this->assertStringContainsString('>Task type: hook.deliver<', $html);
         $this->assertStringContainsString('>Status: Failed<', $html);
         $this->assertStringContainsString('href="http://localhost/admin/jobs/queue?state=failed&amp;type=hook.deliver&amp;cursor=nextItems"', $html, 'The next page keeps the filters.');
@@ -362,7 +362,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
         $response = $this->get('/admin/jobs/runs?state=failed&job=scheduling.purgeRuns')->assertOk();
 
-        $this->assertSame(['job' => 'scheduling.purgeRuns', 'state' => 'failed'], self::queryOf($this->sent('GET', '/api/v1/scheduledJobRuns')[0]));
+        $this->assertSame(['job' => 'scheduling.purgeRuns', 'state' => 'failed', 'returnTotalSize' => 'true'], self::queryOf($this->sent('GET', '/api/v1/scheduledJobRuns')[0]));
         PageCells::assertNoneHolds($response, '4242');
         $response->assertDontSee('worker-one')->assertSee('bg-danger-lt', false)->assertSee('>Failed</span>', false);
         $html = (string) $response->getContent();
@@ -391,7 +391,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
         $html = (string) $this->get('/admin/jobs/runs?state=failed&scheduledJobId='.self::SCHEDULED_ID)->assertOk()->getContent();
 
-        $this->assertSame(['scheduledJobId' => self::SCHEDULED_ID, 'state' => 'failed'], self::queryOf($this->sent('GET', '/api/v1/scheduledJobRuns')[0]));
+        $this->assertSame(['scheduledJobId' => self::SCHEDULED_ID, 'state' => 'failed', 'returnTotalSize' => 'true'], self::queryOf($this->sent('GET', '/api/v1/scheduledJobRuns')[0]));
         $this->assertStringContainsString('<p class="mb-3" data-testid="oneScheduledJob">The runs of one scheduled task. <a href="http://localhost/admin/jobs/runs?state=failed" data-mh-target="listElsewhere listBar listResults">Show all runs</a></p>', $html, 'Show all runs clears that filter alone.');
         $form = self::between($html, '<form method="get" action="http://localhost/admin/jobs/runs"', '</form>');
         $this->assertStringContainsString('<input type="hidden" name="scheduledJobId" value="'.self::SCHEDULED_ID.'">', $form, 'Apply carries it.');
@@ -472,7 +472,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->assertStringNotContainsString('data-id="'.self::ITEM_ID.'"', $results, 'The task tried again has left the failed tasks.');
         $this->assertStringContainsString('name="state" value="failed"', $results, 'Each Try again carries the filters it was drawn with.');
         $this->assertStringContainsString('data-mh-notice data-testid="done">The task is waiting to run again.</div>', $html);
-        $this->assertSame(['state' => 'failed', 'type' => 'hook.deliver'], self::queryOf($this->sent('GET', '/api/v1/jobQueueItems')[0]));
+        $this->assertSame(['state' => 'failed', 'type' => 'hook.deliver', 'returnTotalSize' => 'true'], self::queryOf($this->sent('GET', '/api/v1/jobQueueItems')[0]));
     }
 
     public function test_a_refused_try_again_is_drawn_beside_its_task(): void
@@ -543,7 +543,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
         $this->assertStringNotContainsString('data-job="integrationKeys.announceQuietKeys"', InPlace::part($html, ListScheduledJobs::LIST));
         $this->assertStringContainsString('data-mh-notice data-testid="done">The task was removed from the schedule.</div>', $html);
-        $this->assertSame(['cursor' => 'secondPage'], self::queryOf($this->sent('GET', '/api/v1/scheduledJobs')[0]));
+        $this->assertSame(['cursor' => 'secondPage', 'returnTotalSize' => 'true'], self::queryOf($this->sent('GET', '/api/v1/scheduledJobs')[0]));
 
         $this->call('POST', '/admin/jobs/'.self::SCHEDULED_ID.'/remove', ['etag' => self::TAG], [], [], InPlace::pressed(ListScheduledJobs::LIST, 'http://localhost/admin/jobs'))->assertRedirect('http://localhost/admin/jobs');
         $list = InPlace::part((string) $this->get('/admin/jobs')->assertOk()->getContent(), ListScheduledJobs::LIST);

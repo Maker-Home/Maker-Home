@@ -115,9 +115,9 @@ final readonly class ShowPay
         $year = self::chosen($request, $years);
         $cursor = FormInput::query($request, self::CURSOR);
         $figures = $this->api->readPersonInstructorPay($personId, $year);
-        $earnings = $this->api->listPersonInstructorEarnings($personId, null, $cursor, self::PAGE);
-        $taught = $this->api->listPersonTaughtEvents($personId, $year, FormInput::query($request, self::TAUGHT_CURSOR), self::PAGE);
-        $payments = $this->api->listPersonInstructorPayments($personId, FormInput::query($request, self::PAYMENTS_CURSOR), self::PAGE);
+        $earnings = $this->api->listPersonInstructorEarnings($personId, null, $cursor, self::PAGE, returnTotalSize: true);
+        $taught = $this->api->listPersonTaughtEvents($personId, $year, FormInput::query($request, self::TAUGHT_CURSOR), self::PAGE, returnTotalSize: true);
+        $payments = $this->api->listPersonInstructorPayments($personId, FormInput::query($request, self::PAYMENTS_CURSOR), self::PAGE, returnTotalSize: true);
 
         return new Response($this->views->make('portal.teaching.pay.show', [
             'title' => self::TITLE,

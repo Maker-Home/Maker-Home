@@ -65,7 +65,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         $response->assertSee('href="http://localhost/admin/accessRecords?hardwareId='.self::HARDWARE.'"', false);
         $response->assertSee('href="http://localhost/admin/accessRecords?cursor=nextRecords"', false);
         $this->assertStringNotContainsString('membershipLapsed', $this->rowOf((string) $response->getContent(), 'RecordId00000000000001'), 'A reason is shown in words, never as its value.');
-        $this->assertSame([], $this->onlyCallTo('GET', self::PATH)['query'], 'One page of the list is read, with no filter.');
+        $this->assertSame(['returnTotalSize' => 'true'], $this->onlyCallTo('GET', self::PATH)['query'], 'One page of the list is read, with no filter.');
         $called = array_values(array_unique(array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls)));
         sort($called);
         $this->assertSame(['GET /api/v1/accessRecords', 'GET /api/v1/organization', 'GET /api/v1/savedViews', 'GET /api/v1/tokens/current'], $called, 'The page asks for the list, the saved views of its report and its frame alone.');
@@ -130,7 +130,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
 
         $html = (string) $this->get('/admin/accessRecords?allowed=no&reason=outOfService&personId='.self::PERSON)->assertOk()->getContent();
 
-        $this->assertSame(['personId' => self::PERSON, 'allowed' => 'false', 'reason' => 'outOfService'], $this->onlyCallTo('GET', self::PATH)['query']);
+        $this->assertSame(['personId' => self::PERSON, 'allowed' => 'false', 'reason' => 'outOfService', 'returnTotalSize' => 'true'], $this->onlyCallTo('GET', self::PATH)['query']);
         $this->assertMatchesRegularExpression('#data-testid="pill-personId".*?<summary class="mh-pill mh-pill--set"\s+aria-current="true"\s*>Person: '.self::PERSON.'<#s', $html);
         $this->assertStringContainsString('>Allowed: No<', $html);
         $this->assertStringContainsString('>Reason: Out of service<', $html);
@@ -149,7 +149,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
 
         $html = (string) $this->get('/admin/accessRecords?agreementsNotAsked=yes')->assertOk()->getContent();
 
-        $this->assertSame(['agreementsNotAsked' => 'true'], $this->onlyCallTo('GET', self::PATH)['query']);
+        $this->assertSame(['agreementsNotAsked' => 'true', 'returnTotalSize' => 'true'], $this->onlyCallTo('GET', self::PATH)['query']);
         $this->assertStringContainsString('>Agreements not asked: Yes<', $html);
         $this->assertMatchesRegularExpression('#data-testid="accessRecordAgreementsNotAsked"[^>]*>Yes</td>#', $this->rowOf($html, 'RecordId00000000000001'));
         $this->assertMatchesRegularExpression('#data-testid="accessRecordAgreementsNotAsked"[^>]*></td>#', $this->rowOf($html, 'RecordId00000000000002'));
@@ -163,7 +163,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
 
         $html = (string) $this->get('/admin/accessRecords?checkedAtFrom=2030-01-01&checkedAtBefore=2030-02-01')->assertOk()->getContent();
 
-        $this->assertSame(['checkedAtFrom' => '2030-01-01T05:00:00Z', 'checkedAtBefore' => '2030-02-01T05:00:00Z'], $this->onlyCallTo('GET', self::PATH)['query'], 'A day is the moment it begins in the organization\'s time zone.');
+        $this->assertSame(['checkedAtFrom' => '2030-01-01T05:00:00Z', 'checkedAtBefore' => '2030-02-01T05:00:00Z', 'returnTotalSize' => 'true'], $this->onlyCallTo('GET', self::PATH)['query'], 'A day is the moment it begins in the organization\'s time zone.');
         $this->assertStringContainsString('>When: Jan 1 – Jan 31<', $html);
     }
 
@@ -177,7 +177,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
             $this->get('/admin/accessRecords?'.$field.'='.$id)->assertOk()->assertSee('>'.$label.': '.$id.'<', false);
         }
 
-        $this->assertSame(array_map(static fn (array $link): array => [array_search($link, $links, true) => $link[1]], array_values($links)), array_column($this->api->callsTo('GET', self::PATH), 'query'));
+        $this->assertSame(array_map(static fn (array $link): array => [array_search($link, $links, true) => $link[1], 'returnTotalSize' => 'true'], array_values($links)), array_column($this->api->callsTo('GET', self::PATH), 'query'));
     }
 
     public function test_an_address_the_reader_mends_is_answered_with_a_redirect_before_anything_is_read(): void
@@ -259,7 +259,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
 
         $html = (string) $this->get('/admin/accessRecords?action=ask')->assertOk()->getContent();
 
-        $this->assertSame(['action' => 'ask'], $this->onlyCallTo('GET', self::PATH)['query']);
+        $this->assertSame(['action' => 'ask', 'returnTotalSize' => 'true'], $this->onlyCallTo('GET', self::PATH)['query']);
         $this->assertStringContainsString('>Action: Ask<', $html);
         $this->assertMatchesRegularExpression('#name="action" value="start"\s*>\s*<span>Start</span>#', $html);
         $this->assertStringContainsString('href="http://localhost/admin/accessRecords?action=ask&amp;cursor=nextRecords"', $html, 'The next page keeps the filter.');
@@ -293,7 +293,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
 
         $html = (string) $this->get('/admin/accessRecords?action=unlock')->assertOk()->getContent();
 
-        $this->assertSame(['action' => 'unlock'], $this->onlyCallTo('GET', self::PATH)['query']);
+        $this->assertSame(['action' => 'unlock', 'returnTotalSize' => 'true'], $this->onlyCallTo('GET', self::PATH)['query']);
         $this->assertStringContainsString('>Action: Unlocked<', $html);
         $this->assertMatchesRegularExpression('#<span>Start</span>.*<span>Ask</span>.*<span>Unlocked</span>#s', $html);
     }
@@ -312,7 +312,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
 
         $this->assertStringContainsString('href="http://localhost/admin/accessRecords?action=ask&amp;view=SavedViewId00000000001"', $html);
         $this->assertStringContainsString('View: Asks only<', $open);
-        $this->assertSame(['action' => 'ask'], $this->api->callsTo('GET', self::PATH)[1]['query']);
+        $this->assertSame(['action' => 'ask', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PATH)[1]['query']);
     }
 
     public function test_the_list_asks_for_a_recent_reauthentication_and_comes_back_to_the_page(): void

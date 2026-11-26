@@ -43,7 +43,7 @@ final readonly class ListDiscountCodes
     public function __invoke(Request $request): Response
     {
         $cursor = FormInput::query($request, 'cursor');
-        $codes = $this->api->listDiscountCodes($cursor);
+        $codes = $this->api->listDiscountCodes($cursor, returnTotalSize: true);
         if ($codes instanceof Refusal) {
             return $this->pages->refusedPage($codes, 'listDiscountCodes', 'Discount codes');
         }

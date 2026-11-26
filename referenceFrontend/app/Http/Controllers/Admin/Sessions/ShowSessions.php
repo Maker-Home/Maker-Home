@@ -52,11 +52,11 @@ final readonly class ShowSessions
         if (! $token instanceof CurrentToken) {
             return $this->answers->refusedPage($token ?? SessionRefusals::unreadable(), 'readCurrentToken', 'Your sign-ins');
         }
-        $sessions = $this->api->listSignInSessions($token->personId, FormInput::query($request, 'cursor'));
+        $sessions = $this->api->listSignInSessions($token->personId, FormInput::query($request, 'cursor'), returnTotalSize: true);
         if ($sessions instanceof Refusal) {
             return $this->answers->refusedPage($sessions, 'listSignInSessions', 'Your sign-ins');
         }
-        $tokens = $this->api->listPersonalTokens($token->personId, FormInput::query($request, 'tokensCursor'));
+        $tokens = $this->api->listPersonalTokens($token->personId, FormInput::query($request, 'tokensCursor'), returnTotalSize: true);
         if ($tokens instanceof Refusal) {
             return $this->answers->refusedPage($tokens, 'listPersonalTokens', 'Your sign-ins');
         }

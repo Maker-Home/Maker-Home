@@ -62,7 +62,7 @@
                     </section>
                 @endforeach
             @endif
-            <x-admin.pager target="waitingList" :cursor="$listed->nextCursor" :filters="[]" label="Pages of the pay waiting" footer />
+            <x-admin.pager target="waitingList" :list="$listed" :cursor="$listed->nextCursor" :filters="[]" label="Pages of the pay waiting" footer />
         </x-card>
     </x-tab-panel>
 </x-layouts.admin>

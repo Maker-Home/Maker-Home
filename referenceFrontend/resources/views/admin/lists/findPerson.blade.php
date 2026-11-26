@@ -49,7 +49,7 @@
                         @endforeach
                     </ul>
                 @endif
-                <x-admin.pager target="foundList" :cursor="$found->nextCursor" :name="FindListPerson::CURSOR" :filters="[ListAddress::FIELD, FindListPerson::FIELD, FindListPerson::FIND]" label="Pages of the people found" :footer="true" />
+                <x-admin.pager target="foundList" :list="$found" :cursor="$found->nextCursor" :name="FindListPerson::CURSOR" :filters="[ListAddress::FIELD, FindListPerson::FIELD, FindListPerson::FIND]" label="Pages of the people found" :footer="true" />
             </x-card>
         @endif
         <footer class="mh-modal__actions">

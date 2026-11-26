@@ -60,7 +60,7 @@ final readonly class FindEventInstructor
     public function __invoke(Request $request, string $eventId): Response
     {
         $find = FormInput::query($request, self::FIND);
-        $found = $find === null ? null : $this->api->listPeople($find, cursor: FormInput::query($request, self::CURSOR), limit: self::FEW);
+        $found = $find === null ? null : $this->api->listPeople($find, cursor: FormInput::query($request, self::CURSOR), limit: self::FEW, returnTotalSize: true);
         $refusal = $found instanceof Refusal ? $this->refusals->forPerson($found, 'listPeople') : null;
         $event = $found instanceof PersonList && $found->items !== [] ? $this->api->readEvent($eventId) : null;
 

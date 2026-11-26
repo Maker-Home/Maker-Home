@@ -41,7 +41,7 @@
                         @endforeach
                     </div>
                 @endif
-                <x-admin.pager target="foundList" :cursor="$people->nextCursor" label="Pages of the people found" :footer="true" />
+                <x-admin.pager target="foundList" :list="$people" :cursor="$people->nextCursor" label="Pages of the people found" :footer="true" />
             </x-card>
         @endif
         <footer class="mh-modal__actions">

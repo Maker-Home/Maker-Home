@@ -41,7 +41,7 @@ final readonly class FindRegistrant
     public function __invoke(Request $request, string $eventId): Response
     {
         $search = FormInput::query($request, 'search');
-        $people = $search === null ? null : $this->api->listPeople(search: $search, cursor: FormInput::query($request, 'cursor'));
+        $people = $search === null ? null : $this->api->listPeople(search: $search, cursor: FormInput::query($request, 'cursor'), returnTotalSize: true);
         $refusal = $people instanceof Refusal ? $this->refusals->forPerson($people, 'listPeople') : null;
 
         return new Response($this->views->make('admin.events.findRegistrant', [

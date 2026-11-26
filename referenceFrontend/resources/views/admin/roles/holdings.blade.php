@@ -45,7 +45,7 @@
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager :target="$pagedParts" :cursor="$holdings->nextCursor" label="Pages of the people and their roles" :footer="true" />
+            <x-admin.pager :target="$pagedParts" :list="$holdings" :cursor="$holdings->nextCursor" label="Pages of the people and their roles" :footer="true" />
         </x-card>
         <x-card title="Roles stopped by training" id="stoppedTitle" part="stoppedList" testid="rolesStopped" class="mb-3" flush>
             @if ($stopped instanceof \App\Support\Api\ShownRefusal)
@@ -67,7 +67,7 @@
                 </x-table>
             @endif
             @unless ($stopped instanceof \App\Support\Api\ShownRefusal)
-                <x-admin.pager :target="$pagedParts" :cursor="$stopped->nextCursor" :name="\App\Http\Controllers\Admin\Roles\ListGivenRoles::STOPPED_CURSOR" label="Pages of the roles stopped by training" :footer="true" />
+                <x-admin.pager :target="$pagedParts" :list="$stopped" :cursor="$stopped->nextCursor" :name="\App\Http\Controllers\Admin\Roles\ListGivenRoles::STOPPED_CURSOR" label="Pages of the roles stopped by training" :footer="true" />
             @endunless
         </x-card>
         @if ($certificationHoldings !== null)
@@ -89,7 +89,7 @@
                     </x-table>
                 @endif
                 @unless ($certificationHoldings instanceof \App\Support\Api\ShownRefusal)
-                    <x-admin.pager :target="$pagedParts" :cursor="$certificationHoldings->nextCursor" :name="\App\Http\Controllers\Admin\Roles\ListGivenRoles::CERTIFICATION_HOLDINGS_CURSOR" label="Pages of the certifications that carry permissions" :footer="true" />
+                    <x-admin.pager :target="$pagedParts" :list="$certificationHoldings" :cursor="$certificationHoldings->nextCursor" :name="\App\Http\Controllers\Admin\Roles\ListGivenRoles::CERTIFICATION_HOLDINGS_CURSOR" label="Pages of the certifications that carry permissions" :footer="true" />
                 @endunless
             </x-card>
         @endif
@@ -117,7 +117,7 @@
                     </x-table>
                 @endif
                 @unless ($carryingSubscriptions instanceof \App\Support\Api\ShownRefusal)
-                    <x-admin.pager :target="$pagedParts" :cursor="$carryingSubscriptions->nextCursor" :name="\App\Http\Controllers\Admin\Roles\ListGivenRoles::CARRYING_SUBSCRIPTIONS_CURSOR" label="Pages of the outgoing webhooks that send personal data" :footer="true" />
+                    <x-admin.pager :target="$pagedParts" :list="$carryingSubscriptions" :cursor="$carryingSubscriptions->nextCursor" :name="\App\Http\Controllers\Admin\Roles\ListGivenRoles::CARRYING_SUBSCRIPTIONS_CURSOR" label="Pages of the outgoing webhooks that send personal data" :footer="true" />
                 @endunless
             </x-card>
         @endif

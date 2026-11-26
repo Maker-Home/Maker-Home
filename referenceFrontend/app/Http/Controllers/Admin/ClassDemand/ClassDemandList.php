@@ -57,6 +57,7 @@ final readonly class ClassDemandList
             needsTeacher: $query->bool('needsTeacher'),
             notMeetingDemand: $query->bool('notMeetingDemand'),
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 }

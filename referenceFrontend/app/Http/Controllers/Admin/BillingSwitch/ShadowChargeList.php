@@ -69,6 +69,7 @@ final readonly class ShadowChargeList
             datePreset: ($query->preset('datePreset') ?? ($unset ? DatePreset::of('thisMonth') : null))?->value,
             differences: $query->get('differences'),
             cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
         );
     }
 }
