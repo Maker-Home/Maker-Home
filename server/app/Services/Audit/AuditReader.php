@@ -343,7 +343,7 @@ final readonly class AuditReader
         [$values, $shownFor] = $this->keptApartValues($rows, $allowance);
         $entries = array_map(fn (object $row): AuditEntryView => $this->view($row, $values), $rows);
 
-        return new AuditPage($entries, $paged->nextCursor, $shownFor, $notFollowed, $paged->totalSize, $paged->totalSizeIsMore);
+        return new AuditPage($entries, $paged->nextCursor, $paged->previousCursor, $shownFor, $notFollowed, $paged->totalSize, $paged->totalSizeIsMore);
     }
 
     /**

@@ -54,6 +54,6 @@ final readonly class ListEventChangeRequests
             return $page;
         }
 
-        return new EventChangeRequestList($this->answers->of($page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new EventChangeRequestList($this->answers->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

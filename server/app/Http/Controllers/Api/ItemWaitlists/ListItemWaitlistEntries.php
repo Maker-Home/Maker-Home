@@ -72,6 +72,6 @@ final readonly class ListItemWaitlistEntries
             return $page;
         }
 
-        return new ItemWaitlistEntryList($this->answers->of($page->items, $caller), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new ItemWaitlistEntryList($this->answers->of($page->items, $caller), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

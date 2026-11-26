@@ -109,7 +109,7 @@ final class MessageTransportListsTest extends BroadcastsTestCase
 
         $this->callOperation('GET', '/api/v1/messageTransports/'.$this->transport->id->value.'/sharedPlaces', headers: $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
         $this->callOperation('GET', '/api/v1/messageTransports/'.$off->id->value.'/sharedPlaces', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('GET', '/api/v1/messageTransports/'.$emailOnly->id->value.'/sharedPlaces', headers: $as)->assertStatus(200)->assertExactJson(['items' => [], 'nextCursor' => null]);
+        $this->callOperation('GET', '/api/v1/messageTransports/'.$emailOnly->id->value.'/sharedPlaces', headers: $as)->assertStatus(200)->assertExactJson(['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
         $this->assertSame(1, $this->outbox->postPlacesAsked, 'A transport that does not post to shared places is asked nothing.');
     }
 

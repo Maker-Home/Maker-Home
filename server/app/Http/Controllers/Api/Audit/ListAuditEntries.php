@@ -104,7 +104,7 @@ final readonly class ListAuditEntries
 
         $items = array_map(static fn (AuditEntryView $entry): AuditEntry => AuditEntry::of($entry, $keptFor, $tokenNames), $read->entries);
 
-        return new AuditEntryList($items, $read->nextCursor, $read->totalSize, $read->totalSizeIsMore, $read->recordsNotFollowed);
+        return new AuditEntryList($items, $read->nextCursor, $read->previousCursor, $read->totalSize, $read->totalSizeIsMore, $read->recordsNotFollowed);
     }
 
     /**

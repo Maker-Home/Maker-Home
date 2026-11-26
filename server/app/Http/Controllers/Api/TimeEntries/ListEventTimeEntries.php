@@ -47,20 +47,20 @@ final readonly class ListEventTimeEntries
         if (! $this->timed->isTimed($eventId)) {
             $none = Page::empty($request->page());
 
-            return new TimeEntryList([], null, $none->totalSize, $none->totalSizeIsMore);
+            return new TimeEntryList([], null, null, $none->totalSize, $none->totalSizeIsMore);
         }
         $meetingId = $request->meetingId();
         $meeting = $meetingId === null ? null : $this->answers->meetingOf($eventId, $meetingId);
         if ($meetingId !== null && $meeting === null) {
             $none = Page::empty($request->page());
 
-            return new TimeEntryList([], null, $none->totalSize, $none->totalSizeIsMore);
+            return new TimeEntryList([], null, null, $none->totalSize, $none->totalSizeIsMore);
         }
         $page = $this->answers->page($eventId, $meeting, $request->page(), $this->answers->onlyPersonOf(Caller::of($request), $eventId));
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        return new TimeEntryList($page->items, $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new TimeEntryList($page->items, $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

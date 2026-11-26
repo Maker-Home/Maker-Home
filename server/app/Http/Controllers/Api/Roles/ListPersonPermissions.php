@@ -86,7 +86,7 @@ final readonly class ListPersonPermissions
             $answers[] = new PersonPermission($permission, $roles, $certifications[$index] ?? [], $limits, $standing, $personId->publicId());
         }
 
-        return new PersonPermissionList($answers, $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new PersonPermissionList($answers, $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 
     /**

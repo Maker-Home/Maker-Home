@@ -15,9 +15,15 @@ use Illuminate\Pagination\Cursor;
  * (docs/design.md API-5, SEC-48): the built-in jobs then the rows a person scheduled; the failed items
  * then those in the queue.
  *
- * The cursor names the section and the place in it: a query's own cursor, or an offset into a list, and
- * is sealed by {@see CursorPager} as every cursor is, so it never carries a row key in the clear. Each
- * query must be ordered by columns that make the order total, the last of them unique.
+ * A cursor names a section, a place in it and its direction, and is sealed by {@see CursorPager} as every
+ * cursor is, so it never carries a row key in the clear. Pointing forward, the page starts at the place:
+ * an offset into a list, a query's own cursor, or the section's start. Pointing back, the page ends
+ * before the place: an offset into a list, a query's backward cursor, or the section's start, and is
+ * filled toward the first section, each earlier section entered from its end. Where fewer items are
+ * before it than a page holds, the first page is answered whole in its place. Each query must be ordered
+ * by columns that make the order total, the last of them unique.
+ *
+ * A page's cursor back is null exactly where no section holds an item before the page's first.
  *
  * Its total, where the caller asks for it, is the sum of its sections: a query counted as
  * {@see CursorPager::countUpTo()} counts it, a list in memory by its length.
@@ -38,21 +44,30 @@ final readonly class SectionPager
      */
     public function page(array $sections, PageRequest $page): Page|Refusal
     {
-        $section = 0;
-        $place = null;
+        $opened = null;
         if ($page->cursor !== null) {
             $opened = $this->open($page->cursor, count($sections));
             if ($opened === null) {
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
             }
-            [$section, $place] = $opened;
         }
         // Counted before a page is read: Laravel's paging adds the cursor's condition to a query itself.
         $total = $page->returnTotalSize ? $this->total($sections) : null;
-        $items = [];
+        if ($opened !== null && ! $opened[2]) {
+            $before = $this->before($sections, $opened[0], $opened[1], $page->limit);
+            if ($before !== null) {
+                $last = $before[count($before) - 1];
+
+                return Page::counted(array_column($before, 'item'), $this->seal($this->after($sections, $last), true), $this->previous($sections, $before[0]), $page, $total);
+            }
+            // Fewer items are before the cursor than a page holds: the first page is answered whole.
+            $opened = null;
+        }
+        [$section, $place] = $opened === null ? [0, null] : [$opened[0], $opened[1]];
+        $entries = [];
         $next = null;
         for (; $section < count($sections); $section++, $place = null) {
-            $remaining = $page->limit - count($items);
+            $remaining = $page->limit - count($entries);
             if ($remaining === 0) {
                 $next = [$section, null];
 
@@ -61,10 +76,12 @@ final readonly class SectionPager
             $source = $sections[$section];
             if (is_array($source)) {
                 $offset = is_int($place) ? $place : 0;
-                $taken = array_slice($source, $offset, $remaining);
-                $items = [...$items, ...$taken];
-                if ($offset + count($taken) < count($source)) {
-                    $next = [$section, $offset + count($taken)];
+                foreach (array_slice($source, $offset, $remaining) as $index => $item) {
+                    $entries[] = ['item' => $item, 'section' => $section, 'offset' => $offset + $index, 'first' => $offset + $index === 0];
+                }
+                $reached = min($offset + $remaining, count($source));
+                if ($reached < count($source)) {
+                    $next = [$section, $reached];
 
                     break;
                 }
@@ -72,16 +89,135 @@ final readonly class SectionPager
                 continue;
             }
             $paginator = $source->cursorPaginate($remaining, ['*'], 'cursor', is_string($place) ? Cursor::fromEncoded($place) : null);
-            $items = [...$items, ...array_values($paginator->items())];
-            $nextCursor = $paginator->nextCursor();
-            if ($nextCursor !== null) {
-                $next = [$section, $nextCursor->encode()];
+            $rows = array_values($paginator->items());
+            foreach ($rows as $index => $row) {
+                $entries[] = ['item' => $row, 'section' => $section, 'offset' => null, 'first' => $place === null && $index === 0];
+            }
+            if ($paginator->nextCursor() !== null && $rows !== []) {
+                $next = [$section, $this->pager->cursorFor($source, $rows[count($rows) - 1], true)->encode()];
 
                 break;
             }
         }
+        $previous = $opened === null || $entries === [] ? null : $this->previous($sections, $entries[0]);
 
-        return Page::counted($items, $next === null ? null : $this->pager->seal(new Cursor(['_section' => $next[0], '_place' => $next[1]])), $page, $total);
+        return Page::counted(array_column($entries, 'item'), $next === null ? null : $this->seal($next, true), $previous, $page, $total);
+    }
+
+    /**
+     * The items just before a place, as many as a page holds, read toward the first section: the place's
+     * own section up to the place, then each earlier section from its end. Every query is read on a copy,
+     * so the sections are left as given.
+     *
+     * @param  list<EloquentBuilder<covariant Model>|QueryBuilder|list<mixed>>  $sections  The sections.
+     * @param  int  $section  The section the place is in.
+     * @param  int|string|null  $place  An offset into a list, a query's backward cursor, or null for the section's start.
+     * @param  int  $limit  How many items a page holds.
+     * @return ?list<array{item: mixed, section: int, offset: ?int, first: bool}> In the list's order; null
+     *                                                                            where fewer are before the place.
+     */
+    private function before(array $sections, int $section, int|string|null $place, int $limit): ?array
+    {
+        $entries = [];
+        for ($at = $section; $at >= 0 && count($entries) < $limit; $at--) {
+            $remaining = $limit - count($entries);
+            $source = $sections[$at];
+            $chunk = [];
+            if (is_array($source)) {
+                $end = $at === $section ? (is_int($place) ? min($place, count($source)) : 0) : count($source);
+                $from = max(0, $end - $remaining);
+                foreach (array_slice($source, $from, $end - $from) as $index => $item) {
+                    $chunk[] = ['item' => $item, 'section' => $at, 'offset' => $from + $index, 'first' => $from + $index === 0];
+                }
+            } elseif ($at === $section && is_string($place)) {
+                $paginator = (clone $source)->cursorPaginate($remaining, ['*'], 'cursor', Cursor::fromEncoded($place));
+                $rows = array_values($paginator->items());
+                $startsSection = $paginator->previousCursor() === null;
+                foreach ($rows as $index => $row) {
+                    $chunk[] = ['item' => $row, 'section' => $at, 'offset' => null, 'first' => $startsSection && $index === 0];
+                }
+            } elseif ($at !== $section) {
+                // Entered from its end: read in the opposite order, one more than wanted, to know whether the section starts here.
+                $rows = array_reverse($this->pager->reversed(clone $source)->limit($remaining + 1)->get()->all());
+                $startsSection = count($rows) <= $remaining;
+                $rows = array_slice($rows, -$remaining);
+                foreach ($rows as $index => $row) {
+                    $chunk[] = ['item' => $row, 'section' => $at, 'offset' => null, 'first' => $startsSection && $index === 0];
+                }
+            }
+            $entries = [...$chunk, ...$entries];
+        }
+
+        return count($entries) < $limit ? null : $entries;
+    }
+
+    /**
+     * The place just after an item, for the cursor of the page after it.
+     *
+     * @param  list<EloquentBuilder<covariant Model>|QueryBuilder|list<mixed>>  $sections  The sections.
+     * @param  array{item: mixed, section: int, offset: ?int, first: bool}  $entry  The item.
+     * @return array{0: int, 1: int|string|null}
+     */
+    private function after(array $sections, array $entry): array
+    {
+        $source = $sections[$entry['section']];
+        if (is_array($source)) {
+            return [$entry['section'], (int) $entry['offset'] + 1];
+        }
+        $row = $entry['item'];
+
+        return [$entry['section'], $row instanceof Model || $row instanceof \stdClass ? $this->pager->cursorFor($source, $row, true)->encode() : null];
+    }
+
+    /**
+     * The cursor of the page before a page, from the page's first item: null where no section holds an
+     * item before it.
+     *
+     * @param  list<EloquentBuilder<covariant Model>|QueryBuilder|list<mixed>>  $sections  The sections.
+     * @param  array{item: mixed, section: int, offset: ?int, first: bool}  $entry  The page's first item.
+     */
+    private function previous(array $sections, array $entry): ?string
+    {
+        $section = $entry['section'];
+        if ($entry['first']) {
+            return $this->holdsBefore($sections, $section) ? $this->seal([$section, null], false) : null;
+        }
+        $source = $sections[$section];
+        if (is_array($source)) {
+            return $this->seal([$section, $entry['offset']], false);
+        }
+        $row = $entry['item'];
+
+        return $row instanceof Model || $row instanceof \stdClass ? $this->seal([$section, $this->pager->cursorFor($source, $row, false)->encode()], false) : null;
+    }
+
+    /**
+     * Whether any section before one holds an item.
+     *
+     * @param  list<EloquentBuilder<covariant Model>|QueryBuilder|list<mixed>>  $sections  The sections.
+     * @param  int  $section  The section.
+     */
+    private function holdsBefore(array $sections, int $section): bool
+    {
+        for ($at = 0; $at < $section; $at++) {
+            $source = $sections[$at];
+            if (is_array($source) ? $source !== [] : (clone $source)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * A cursor as the caller is given it.
+     *
+     * @param  array{0: int, 1: int|string|null}  $place  The section and the place in it.
+     * @param  bool  $pointsToNext  True for the page after the place, false for the page before it.
+     */
+    private function seal(array $place, bool $pointsToNext): string
+    {
+        return $this->pager->seal(new Cursor(['_section' => $place[0], '_place' => $place[1]], $pointsToNext));
     }
 
     /**
@@ -105,11 +241,11 @@ final readonly class SectionPager
     }
 
     /**
-     * The section and the place a cursor names.
+     * The section, the place and the direction a cursor names.
      *
      * @param  string  $sealed  The cursor as sent.
      * @param  int  $sections  How many sections the list has.
-     * @return ?array{0: int, 1: int|string|null}
+     * @return ?array{0: int, 1: int|string|null, 2: bool} The section, the place, and true where it points forward.
      */
     private function open(string $sealed, int $sections): ?array
     {
@@ -123,10 +259,16 @@ final readonly class SectionPager
         if (! is_int($section) || $section < 0 || $section >= $sections || ! (is_int($place) || is_string($place) || $place === null)) {
             return null;
         }
-        if (is_string($place) && Cursor::fromEncoded($place) === null) {
+        if (is_int($place) && $place < 0) {
             return null;
         }
+        if (is_string($place)) {
+            $inner = Cursor::fromEncoded($place);
+            if ($inner === null || $inner->pointsToNextItems() !== $cursor->pointsToNextItems()) {
+                return null;
+            }
+        }
 
-        return [$section, $place];
+        return [$section, $place, $cursor->pointsToNextItems()];
     }
 }

@@ -40,6 +40,6 @@ final readonly class ListEventSignatureRequests
             return $page;
         }
 
-        return new SignatureRequestList($this->answers->of($page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new SignatureRequestList($this->answers->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

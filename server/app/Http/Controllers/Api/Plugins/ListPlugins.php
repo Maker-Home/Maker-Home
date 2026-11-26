@@ -68,7 +68,7 @@ final readonly class ListPlugins
             return $sliced;
         }
 
-        return new PluginList($sliced->items, $sliced->nextCursor, $sliced->totalSize, $sliced->totalSizeIsMore);
+        return new PluginList($sliced->items, $sliced->nextCursor, $sliced->previousCursor, $sliced->totalSize, $sliced->totalSizeIsMore);
     }
 
     /**

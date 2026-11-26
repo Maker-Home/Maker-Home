@@ -49,7 +49,7 @@ final readonly class ListEventCheckIns
         if ($meetingId !== null && $meeting === null) {
             $none = Page::empty($request->page());
 
-            return new EventCheckInList([], null, $none->totalSize, $none->totalSizeIsMore);
+            return new EventCheckInList([], null, null, $none->totalSize, $none->totalSizeIsMore);
         }
         $caller = Caller::of($request);
         $page = $this->checkIns->page($eventId, $meeting, $request->page(), fn (array $registrations): array => $this->reach->shown($caller, $eventId, $registrations));
@@ -57,6 +57,6 @@ final readonly class ListEventCheckIns
             return $page;
         }
 
-        return new EventCheckInList($this->answers->checkIns($eventId, $page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new EventCheckInList($this->answers->checkIns($eventId, $page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

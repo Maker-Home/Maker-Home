@@ -56,13 +56,13 @@ final readonly class ListHardware
         if (($request->areaId() !== null && $area === null) || ($locationId !== null && $location === null)) {
             $none = Page::empty($request->page());
 
-            return new HardwareList([], null, $none->totalSize, $none->totalSizeIsMore);
+            return new HardwareList([], null, null, $none->totalSize, $none->totalSizeIsMore);
         }
         $page = $this->hardware->page($request->page(), $request->type(), $request->states(), $within === null ? null : $this->areas->keysWithin($within), $area === null ? null : $this->areas->keysWithin([$area->public_id]), $location);
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        return new HardwareList($this->answers->of($page->items, $caller), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new HardwareList($this->answers->of($page->items, $caller), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

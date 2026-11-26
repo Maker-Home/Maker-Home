@@ -868,6 +868,40 @@ final class StandardsCheckerTest extends TestCase
         $this->assertSame([], $this->rules('server/tests/Feature/Sample.php', $code));
     }
 
+    public function test_a_list_answer_whose_two_cursors_are_not_read_from_one_page_is_found(): void
+    {
+        $code = <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace App\Http\Controllers\Api\Events;
+            use App\Http\Resources\Events\SampleList;
+            use App\Support\Api\Page;
+            final readonly class ListSamples
+            {
+                /**
+                 * The answers.
+                 *
+                 * @param  Page<mixed>  $page  The page.
+                 * @param  Page<mixed>  $other  Another page.
+                 * @return list<SampleList>
+                 */
+                public function __invoke(Page $page, Page $other): array
+                {
+                    return [
+                        new SampleList($page->items, $page->nextCursor, $page->previousCursor, null, null),
+                        new SampleList($page->items, $page->nextCursor, null, null, null),
+                        new SampleList($page->items, $page->nextCursor, $other->previousCursor, null, null),
+                        new SampleList($page->items, null, $page->previousCursor, null, null),
+                    ];
+                }
+            }
+            PHP;
+
+        $this->assertSame(['listCursors', 'listCursors', 'listCursors', 'listCursors'], $this->rules('server/app/Http/Controllers/Api/Events/ListSamples.php', $code));
+        $this->assertSame([], $this->rules('server/app/Support/Api/SamplePager.php', $code));
+        $this->assertSame([], $this->rules('server/tests/Feature/Sample.php', $code));
+    }
+
     public function test_a_test_that_travels_back_from_a_clock_its_base_stopped_after_its_own_set_up_is_found(): void
     {
         $base = <<<'PHP'

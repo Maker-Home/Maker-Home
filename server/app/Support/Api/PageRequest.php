@@ -17,7 +17,7 @@ final readonly class PageRequest
     public const int MAXIMUM_LIMIT = 200;
 
     /**
-     * @param  ?string  $cursor  The `nextCursor` of the page before; null for the first page.
+     * @param  ?string  $cursor  The `nextCursor` or `previousCursor` of a page of the list; null for the first page.
      * @param  int  $limit  The most items, from 1 to {@see MAXIMUM_LIMIT}.
      * @param  bool  $returnTotalSize  Whether the page carries the list's total; nothing is counted when it is not asked.
      *

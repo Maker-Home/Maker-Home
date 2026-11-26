@@ -69,7 +69,7 @@ final class ListAuditEntriesPersonalTokenTest extends SystemTestCase
 
         $this->assertSame([$second->public_id, $first->public_id], array_column(array_column($listed, 'record'), 'id'));
         $this->callOperation('GET', '/api/v1/auditEntries?personalTokenId='.$this->ids->next()->value, headers: $as)
-            ->assertStatus(200)->assertExactJson(['items' => [], 'nextCursor' => null, 'recordsNotFollowed' => 0]);
+            ->assertStatus(200)->assertExactJson(['items' => [], 'nextCursor' => null, 'previousCursor' => null, 'recordsNotFollowed' => 0]);
     }
 
     public function test_a_revoked_token_is_still_named_and_still_found(): void

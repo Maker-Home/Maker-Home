@@ -63,7 +63,7 @@ final class ApiPool
      * @param  string|null  $completedCourseId  Only the people who have completed this course, by its id: who hold, counting now, every certification it grants, so nobody has completed a course that grants none. It reaches everyone the list holds. A course not on record is refused with unknownReference. It asks the permission certifications.certificationHolding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.
      * @param  string|null  $notCompletedCourseId  Only the people who have not completed this course, by its id, as completedCourseId says what completing is: with standing good, the members who still need it. It reaches everyone the list holds. A course not on record is refused with unknownReference. It asks the permission certifications.certificationHolding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.
      * @param  bool|null  $hasComingRegistration  Only people who have, or have not, a coming registration: one not canceled, for an event not canceled that has a meeting not yet ended. It asks events.eventRegistration.view for every person, or it is refused with permissionMissing naming it.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PersonList>
@@ -244,7 +244,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/possibleDuplicates`, permission members.personList.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PersonSummaryList>
@@ -309,7 +309,7 @@ final class ApiPool
      *
      * `GET /api/v1/profileFields`, public.
      *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ProfileFieldList>
@@ -337,7 +337,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/identityChecks`, permission members.identityCheck.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<IdentityCheckList>
@@ -396,7 +396,7 @@ final class ApiPool
      * @param  Standing|null  $standing  Only memberships of this standing.
      * @param  string|null  $householdId  Only memberships of this household.
      * @param  MembershipSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MembershipList>
@@ -450,7 +450,7 @@ final class ApiPool
      * `GET /api/v1/memberships/{membershipId}/freeMonthGrants`, permission members.freeMonthGrant.view.
      *
      * @param  string  $membershipId  The membership's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<FreeMonthGrantList>
@@ -510,7 +510,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/memberships`, permission members.membership.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MembershipList>
@@ -537,7 +537,7 @@ final class ApiPool
      *
      * `GET /api/v1/plans`, public.
      *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PlanList>
@@ -593,7 +593,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/agreements`, permission members.agreementSignature.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PersonAgreementList>
@@ -621,7 +621,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/signatureRequests`, permission members.signatureRequest.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<SignatureRequestList>
@@ -663,7 +663,7 @@ final class ApiPool
      * `GET /api/v1/items`, public.
      *
      * @param  bool|null  $donation  `true` for only the donations, `false` for only the items that are no donation. Left out for both.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ItemList>
@@ -723,7 +723,7 @@ final class ApiPool
      * `GET /api/v1/items/{itemId}/units`, permission members.itemUnit.view.
      *
      * @param  string  $itemId  The item's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ItemUnitList>
@@ -751,7 +751,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/recurringItems`, permission members.recurringItem.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<RecurringItemList>
@@ -784,7 +784,7 @@ final class ApiPool
      * @param  string|null  $expiringBefore  Only holdings active or in grace today whose last paid day is before this day, in the organization's days.
      * @param  bool|null  $included  `true` for only the holdings whose latest term was given under an item's included units, `false` for only those whose latest term was not. Left out for both.
      * @param  MembershipBiller|null  $billedBy  Only holdings this system bills (`here`), or only those the store they came from still bills (`importSource`).
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<RecurringItemList>
@@ -859,7 +859,7 @@ final class ApiPool
      *
      * @param  string  $itemId  The item's id.
      * @param  ItemWaitlistEntryState|null  $state  Only entries in this state.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ItemWaitlistEntryList>
@@ -890,7 +890,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/itemWaitlistEntries`, permission members.itemWaitlistEntry.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ItemWaitlistEntryList>
@@ -919,7 +919,7 @@ final class ApiPool
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $status  Only referrals that stand one of these ways now, by their values with a comma between, as `pending,rewarded`. Left out for every referral. A page kept to some may hold fewer than asked, and its cursor reads on.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ReferralList>
@@ -952,7 +952,7 @@ final class ApiPool
      * @param  string|null  $referrerId  Only the referrals this member made. An id that names nobody lists nothing.
      * @param  string|null  $referredId  Only the referral of this person. An id that names nobody lists nothing.
      * @param  string|null  $status  Only referrals that stand one of these ways now, by their values with a comma between, as `pending,rewarded`. Left out for every referral. A page kept to some may hold fewer than asked, and its cursor reads on.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ReferralList>
@@ -1004,7 +1004,7 @@ final class ApiPool
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $types  Only lines of these types, by their values with a comma between, as `scan,payment`. Left out for every type offered. A type the caller is not offered gives no line.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  How many lines at most, from 1 to 50.
      * @param  bool|null  $returnTotalSize  `true` for how many lines every page gives together, as `totalSize` and `totalSizeIsMore`; left out, nothing is counted.
      * @return PendingCall<PersonActivity>
@@ -1050,7 +1050,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/personalTokenScopes`, built in for own.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PersonalTokenScopeList>
@@ -1078,7 +1078,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/personalTokens`, permission members.personalToken.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PersonalTokenList>
@@ -1106,7 +1106,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/signInSessions`, permission members.signInSession.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<SignInSessionList>
@@ -1134,7 +1134,7 @@ final class ApiPool
      * `GET /api/v1/personalTokens`, permission members.personalToken.view.
      *
      * @param  string|null  $personId  Only the personal tokens of this person. It is never refused: the tokens of a person whose sign-in the caller is not shown are left out before the list is paged, so such a person answers an empty page, as an id that names nobody does, whether or not the caller may see people.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PersonalTokenList>
@@ -1184,7 +1184,7 @@ final class ApiPool
      * @param  \DateTimeImmutable|null  $raisedBefore  Only invoices raised before this time.
      * @param  string|null  $raisedPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  bool|null  $overdue  True for only invoices with something owed past their due day; false for only those without.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<LedgerInvoiceList>
@@ -1291,7 +1291,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/invoices`, permission money.invoice.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<LedgerInvoiceList>
@@ -1319,7 +1319,7 @@ final class ApiPool
      * `GET /api/v1/payments`, permission money.payment.view.
      *
      * @param  string|null  $personId  Only payments this person made.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<LedgerPaymentList>
@@ -1364,7 +1364,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/payments`, permission money.payment.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<LedgerPaymentList>
@@ -1406,7 +1406,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/creditPayoutOrders`, permission money.creditPayoutOrder.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<LedgerPayoutOrderList>
@@ -1433,7 +1433,7 @@ final class ApiPool
      *
      * `GET /api/v1/discountCodes`, permission money.discountCode.view.
      *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<DiscountCodeList>
@@ -1476,7 +1476,7 @@ final class ApiPool
      *
      * @param  string  $discountCodeId  The discount code's id.
      * @param  string|null  $orderReference  Only the claims of the order with this reference, of any type, as each claim gives it in orderReference; left out, every claim of the code.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<DiscountCodeClaimList>
@@ -1521,7 +1521,7 @@ final class ApiPool
      *
      * @param  string|null  $state  Only charges that stand in one of these states now, by their values with a comma between, as `sending,pending`. Left out for every state.
      * @param  bool|null  $stuck  Only charges stuck at their payment company, sent or pending past the setting's age since they were first sent, with `true`; only those not stuck with `false`. Left out for both.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PaymentsChargeList>
@@ -1569,7 +1569,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/paymentMethods`, permission money.paymentMethod.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PaymentsSavedMethodList>
@@ -1666,7 +1666,7 @@ final class ApiPool
      * @param  string|null  $from  The first day whose runs are listed, `Y-m-d` in the organization's time zone. Needed unless datePreset is sent.
      * @param  string|null  $until  The last day whose runs are listed, `Y-m-d`: on or after the first, and at most 92 days on from it. Needed unless datePreset is sent.
      * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<BillingRunEntryList>
@@ -1744,7 +1744,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/recoveryCases`, permission money.recoveryCase.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @param  string|null  $standing  Only cases that stand in one of these ways now, by their values with a comma between, as `withAdmins,waitingOnMember`. Left out for every case.
@@ -1782,7 +1782,7 @@ final class ApiPool
      * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  bool|null  $contacted  Only cases on which a personal contact with the payer was logged, or, with false, on which none was.
      * @param  bool|null  $held  Only cases an admin's hold is in force on today, or, with false, on which none is.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<RecoveryCaseDetailList>
@@ -1851,7 +1851,7 @@ final class ApiPool
      * `GET /api/v1/recoveryCases/{recoveryCaseId}/messages`, permission money.recoveryCase.view.
      *
      * @param  string  $recoveryCaseId  The recovery case's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MessageRecordList>
@@ -1879,7 +1879,7 @@ final class ApiPool
      * `GET /api/v1/recoveryCases/{recoveryCaseId}/notes`, permission money.recoveryCase.view.
      *
      * @param  string  $recoveryCaseId  The recovery case's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<RecoveryCaseNoteList>
@@ -1908,7 +1908,7 @@ final class ApiPool
      *
      * @param  string|null  $state  Only orders that stand in one of these states now, by their values with a comma between, as `awaitingConfirmation,lapsed`. Left out for every state.
      * @param  bool|null  $stuck  Only refunds stuck at their payment company, sent or pending past the setting's age since they were first sent, with `true`; only those not stuck with `false`. Left out for both.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PaymentReportsRefundOrderList>
@@ -1956,7 +1956,7 @@ final class ApiPool
      * `GET /api/v1/disputes`, permission money.dispute.view.
      *
      * @param  bool|null  $open  Whether to list only the disputes opened and not decided. Left out, every dispute is listed.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PaymentReportsDisputeList>
@@ -2031,7 +2031,7 @@ final class ApiPool
      * @param  LegacySubscriptionStatus|null  $status  Only the subscriptions that stand so now. Left out for every one.
      * @param  LegacySubscriptionLinkedBy|null  $linkedBy  Only the subscriptions linked to their membership so. Left out for every one.
      * @param  bool|null  $paymentLate  Only the subscriptions whose payment is late past the setting's days with no word from the payment company, or, with false, those whose payment is not.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<LegacySubscriptionList>
@@ -2085,7 +2085,7 @@ final class ApiPool
      * `GET /api/v1/legacySubscriptions/{legacySubscriptionId}/reports`, permission money.legacySubscription.view.
      *
      * @param  string  $legacySubscriptionId  The legacy subscription's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<LegacySubscriptionReportList>
@@ -2116,7 +2116,7 @@ final class ApiPool
      * @param  bool|null  $ready  Only the memberships that can be switched to this system now (`true`), or only those that cannot (`false`). A membership billed here is never ready.
      * @param  SourceRenewal|null  $sourceRenewal  Only the memberships the source says renew this way.
      * @param  BillerSwitchSort|null  $sort  The order: by the last day paid for (`paidThrough`), one with none last. Left out, by the member's name.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<BillerSwitchList>
@@ -2160,7 +2160,7 @@ final class ApiPool
      * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $differences  Only the rows that show one of these differences, by their values with a comma between, as `amount,tax`. Left out for every row.
      * @param  string|null  $personId  Only the rows of this payer.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ShadowChargeList>
@@ -2205,7 +2205,7 @@ final class ApiPool
      * @param  string|null  $personId  Only the lines of this instructor. An id that names nobody lists nothing.
      * @param  string|null  $eventId  Only the lines of this class. An id that names no class lists nothing.
      * @param  InstructorEarningStatus|null  $status  Only the lines waiting for approval, only those approved and not paid yet, or only those paid.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<InstructorEarningList>
@@ -2244,7 +2244,7 @@ final class ApiPool
      * @param  string|null  $personId  Only the payments to this instructor. An id that names nobody lists nothing.
      * @param  string|null  $paidFrom  Only the payments made on this day or later, in the organization's time zone.
      * @param  string|null  $paidUntil  Only the payments made on this day or earlier, in the organization's time zone.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<InstructorPaymentList>
@@ -2309,7 +2309,7 @@ final class ApiPool
      *
      * @param  string  $personId  The person's id.
      * @param  InstructorEarningStatus|null  $status  Only the lines waiting for approval, only those approved and not paid yet, or only those paid.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<InstructorEarningList>
@@ -2360,7 +2360,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/instructorPayments`, permission money.instructorPayment.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<InstructorPaymentList>
@@ -2389,7 +2389,7 @@ final class ApiPool
      *
      * @param  string  $personId  The person's id.
      * @param  int|null  $year  Only the classes whose attendance was submitted in this calendar year, in the organization's time zone; this year when left out.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<TaughtEventList>
@@ -2419,7 +2419,7 @@ final class ApiPool
      *
      * `GET /api/v1/eventCategories`, public.
      *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<EventCategoryHeadingList>
@@ -2453,7 +2453,7 @@ final class ApiPool
      * @param  bool|null  $needsMoreInstructors  `true` for only the courses that need more instructors, `false` for only those that do not. Left out for both.
      * @param  string|null  $instructorId  Only the courses this person is on the list of instructors of. The caller's own person is taken from anyone; another person only from a caller who sees the instructors of every course.
      * @param  CourseSort|null  $sort  The field to sort on: `name`, or `lastClass`, when its last class started. A leading minus sorts from last to first. A course never offered stands as the oldest. By name where left out.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<CourseList>
@@ -2516,7 +2516,7 @@ final class ApiPool
      * `GET /api/v1/courses/{courseId}/instructors`, permission events.courseInstructor.view.
      *
      * @param  string  $courseId  The course's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<CourseInstructorList>
@@ -2571,7 +2571,7 @@ final class ApiPool
      *
      * `GET /api/v1/eventAreas`, permission events.eventArea.view.
      *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<AreaSummaryList>
@@ -2615,7 +2615,7 @@ final class ApiPool
      * @param  bool|null  $mine  True for only the events the signed-in caller is registered for, a registration that is not canceled; a caller nobody signed in has none.
      * @param  bool|null  $needsTeacher  `true` for only the classes that need a teacher: coming, of a course, and with no instructor; `false` for only the events that do not. Left out for both.
      * @param  string|null  $search  Words to find in the event's name, case ignored. An event is listed where every word is found.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<CalendarEventList>
@@ -2820,7 +2820,7 @@ final class ApiPool
      *
      * `GET /api/v1/eventPublishers`, permission events.eventPublisher.view.
      *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<EventPublisherList>
@@ -2849,7 +2849,7 @@ final class ApiPool
      *
      * @param  string  $from  The span's first day, where the organization is.
      * @param  string  $until  Its last day, where the organization is: not before from, and at most 92 days after it.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<AreaBusyTimeList>
@@ -3007,7 +3007,7 @@ final class ApiPool
      *
      * @param  string  $eventId  The event's id.
      * @param  bool|null  $allowed  Only the checks that allowed, or only those that refused. It asks the permission to view people for everyone, since a check of a person whose name the caller may not see is left out.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<AccessRecordList>
@@ -3053,7 +3053,7 @@ final class ApiPool
      *
      * @param  string  $eventId  The event's id.
      * @param  string|null  $meetingId  Only the check-ins at this meeting of the class.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<EventCheckInList>
@@ -3085,7 +3085,7 @@ final class ApiPool
      *
      * @param  string  $eventId  The event's id.
      * @param  PurchaseState|null  $state  Only purchases in this state; the open ones, which hold seats now, where left out.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PurchaseList>
@@ -3134,7 +3134,7 @@ final class ApiPool
      * `GET /api/v1/events/{eventId}/registrations`, permission events.eventRoster.view.
      *
      * @param  string  $eventId  The event's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<RegistrantList>
@@ -3162,7 +3162,7 @@ final class ApiPool
      * `GET /api/v1/events/{eventId}/signatureRequests`, permission events.eventRoster.view.
      *
      * @param  string  $eventId  The event's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<SignatureRequestList>
@@ -3191,7 +3191,7 @@ final class ApiPool
      *
      * @param  string  $eventId  The event's id.
      * @param  WaitlistEntryState|null  $state  Only places in this state.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<WaitlistEntryList>
@@ -3222,7 +3222,7 @@ final class ApiPool
      * `GET /api/v1/events/{eventId}/walkInCodes`, permission events.eventRoster.view.
      *
      * @param  string  $eventId  The event's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<EventWalkInCodeList>
@@ -3252,7 +3252,7 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  Attendance|null  $attendance  Only registrations with this attendance: noShow keeps the person's no-shows, excused ones among them; attended keeps those checked in at a meeting. Every registration where left out.
      * @param  RegistrationSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<RegistrationList>
@@ -3287,7 +3287,7 @@ final class ApiPool
      *
      * @param  string  $personId  The person's id.
      * @param  WaitlistEntryState|null  $state  Only places in this state.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<WaitlistEntryList>
@@ -3340,7 +3340,7 @@ final class ApiPool
      * @param  string|null  $courseId  Only the requests for this course, by its id, a suggestion put under it among them.
      * @param  ClassRequestStatus|null  $status  Only the requests of this status.
      * @param  bool|null  $suggestion  `true` for only suggestions, `false` for only asks for a course. Left out for both.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ClassRequestList>
@@ -3380,7 +3380,7 @@ final class ApiPool
      * @param  string|null  $courseId  Only the requests for this course, by its id, a suggestion put under it among them.
      * @param  ClassRequestStatus|null  $status  Only the requests of this status.
      * @param  bool|null  $suggestion  `true` for only suggestions, `false` for only asks for a course. Left out for both.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ClassRequestList>
@@ -3420,7 +3420,7 @@ final class ApiPool
      * @param  string|null  $courseId  Only the offers for this course or a class of it, by its id.
      * @param  string|null  $eventId  Only the offers naming this class, by its id: those for it, and the one whose acceptance made it.
      * @param  TeachingOfferStatus|null  $status  Only the offers of this status.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<TeachingOfferList>
@@ -3459,7 +3459,7 @@ final class ApiPool
      * @param  string|null  $courseId  Only the offers for this course or a class of it, by its id.
      * @param  string|null  $eventId  Only the offers naming this class, by its id: those for it, and the one whose acceptance made it.
      * @param  TeachingOfferStatus|null  $status  Only the offers of this status.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<TeachingOfferList>
@@ -3497,7 +3497,7 @@ final class ApiPool
      *
      * @param  string|null  $courseId  Only the applications for this course, by its id.
      * @param  InstructorApplicationStatus|null  $status  Only the applications of this status.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<InstructorApplicationList>
@@ -3533,7 +3533,7 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $courseId  Only the applications for this course, by its id.
      * @param  InstructorApplicationStatus|null  $status  Only the applications of this status.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<InstructorApplicationList>
@@ -3567,7 +3567,7 @@ final class ApiPool
      * `GET /api/v1/eventChangeRequests`, permission events.eventChangeRequestList.view.
      *
      * @param  EventChangeRequestState|null  $state  Only the requests in this state.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<EventChangeRequestList>
@@ -3612,7 +3612,7 @@ final class ApiPool
      * `GET /api/v1/events/{eventId}/changeRequests`, permission events.eventChangeRequest.view.
      *
      * @param  string  $eventId  The event's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<EventChangeRequestList>
@@ -3654,7 +3654,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/noShows`, permission events.registrationBlock.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PersonNoShowList>
@@ -3683,7 +3683,7 @@ final class ApiPool
      *
      * @param  string|null  $status  Only blocks that stand in one of these ways now, by their values with a comma between, as `pending,active`. Left out for every block.
      * @param  string|null  $personId  Only the blocks of this person.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<RegistrationBlockList>
@@ -3730,7 +3730,7 @@ final class ApiPool
      *
      * `GET /api/v1/closures`, permission events.closure.view.
      *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ClosureList>
@@ -3773,7 +3773,7 @@ final class ApiPool
      *
      * @param  string  $eventId  The event's id.
      * @param  string|null  $meetingId  Only the entries at this meeting of the class.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<TimeEntryList>
@@ -3806,7 +3806,7 @@ final class ApiPool
      * @param  string|null  $certificationId  Only the holdings of this certification, by its id.
      * @param  CertificationState|null  $state  Only the holdings that stand so today, in the organization's time zone.
      * @param  bool|null  $carriesPermissions  `true` for only the holdings of the certifications that carry any permission, `false` for only those of the certifications that carry none. Left out for both. Taken only from a caller who sees the roles of every person.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<CertificationHoldingList>
@@ -3857,7 +3857,7 @@ final class ApiPool
      * `GET /api/v1/certificationHoldings/{certificationHoldingId}/grants`, permission certifications.certificationHolding.view.
      *
      * @param  string  $certificationHoldingId  The certification holding's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<CertificationGrantList>
@@ -3887,7 +3887,7 @@ final class ApiPool
      * @param  string|null  $search  Words to find in the name, case ignored. A certification is listed where every word is found.
      * @param  bool|null  $requiredToEnter  Only certifications that are, or are not, required to enter: marked as required by an area with no area above it.
      * @param  bool|null  $carriesPermissions  `true` for only the certifications that carry any permission, `false` for only those that carry none. Left out for both.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<CertificationList>
@@ -3938,7 +3938,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/certificationHoldings`, permission certifications.certificationHolding.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<CertificationHoldingList>
@@ -3976,7 +3976,7 @@ final class ApiPool
      * @param  \DateTimeImmutable|null  $checkedAtFrom  Only the checks answered at or after this moment.
      * @param  \DateTimeImmutable|null  $checkedAtBefore  Only the checks answered before this moment.
      * @param  string|null  $checkedAtPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<AccessRecordList>
@@ -4037,7 +4037,7 @@ final class ApiPool
      * `GET /api/v1/presences`, permission access.presence.view.
      *
      * @param  string|null  $areaId  Only the people in this area at the top, by its id. An area inside another is refused.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PresenceList>
@@ -4073,7 +4073,7 @@ final class ApiPool
      * @param  \DateTimeImmutable|null  $startedAtFrom  Only the sessions started at or after this moment.
      * @param  \DateTimeImmutable|null  $startedAtBefore  Only the sessions started before this moment.
      * @param  string|null  $startedAtPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ToolSessionList>
@@ -4119,7 +4119,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/accessCards`, permission access.accessCard.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<AccessCardList>
@@ -4147,7 +4147,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/badgeEnrollments`, permission access.badgeEnrollment.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<BadgeEnrollmentList>
@@ -4178,7 +4178,7 @@ final class ApiPool
      * @param  string|null  $state  Only hardware that stands in one of these states now, by their values with a comma between, as `online,offline`. Left out for every state.
      * @param  string|null  $areaId  Only hardware that belongs to this area or to an area inside it, by its id: the area it is located at, or its tool's area.
      * @param  string|null  $locationId  Only hardware located at this tool or area, by its id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<HardwareList>
@@ -4260,7 +4260,7 @@ final class ApiPool
      * `GET /api/v1/hardwareReleases`, permission access.hardwareRelease.view.
      *
      * @param  HardwareType|null  $type  Only releases for this type of hardware.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<HardwareReleaseList>
@@ -4292,7 +4292,7 @@ final class ApiPool
      *
      * @param  string|null  $areaId  Only the tools in this area and in every area inside it, by its id.
      * @param  bool|null  $inService  `true` for only the tools in service, `false` for only those out of service, by their own mark or a mark of their area or an area above it. Left out for both.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ToolList>
@@ -4342,7 +4342,7 @@ final class ApiPool
      * @param  string|null  $parentId  Only the areas directly inside this one, by its id.
      * @param  bool|null  $inService  `true` for only the areas in service, `false` for only those out of service, by their own mark or a mark of an area above them. Left out for both.
      * @param  bool|null  $manageable  `true` for only the areas the caller may manage, where they may move tools, hardware and other areas to. Left out for every area the caller may see.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<AccessAreaList>
@@ -4406,7 +4406,7 @@ final class ApiPool
      *
      * `GET /api/v1/chatTransports`, permission messages.chatTransport.view.
      *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ChatTransportList>
@@ -4433,7 +4433,7 @@ final class ApiPool
      *
      * `GET /api/v1/messageTransports`, permission messages.messageTransport.view.
      *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MessageTransportList>
@@ -4461,7 +4461,7 @@ final class ApiPool
      * `GET /api/v1/messageTransports/{pluginId}/sharedPlaces`, permission messages.messageTransport.view.
      *
      * @param  string  $pluginId  The plugin's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MessagePlaceList>
@@ -4488,7 +4488,7 @@ final class ApiPool
      *
      * `GET /api/v1/notifications`, permission messages.notification.view.
      *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<NotificationList>
@@ -4530,7 +4530,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/messages`, permission messages.message.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MessageRecordList>
@@ -4558,7 +4558,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/notificationPreferences`, permission messages.notificationPreference.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<NotificationPreferenceList>
@@ -4613,7 +4613,7 @@ final class ApiPool
      * `GET /api/v1/mailingLists`, public.
      *
      * @param  bool|null  $takesSignUps  `true` for only the lists that take a sign-up from the public, `false` for only those that do not, which only a caller who reads every list is given. Left out for every list the caller may read.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MailingListViewList>
@@ -4658,7 +4658,7 @@ final class ApiPool
      * `GET /api/v1/mailingLists/{mailingListId}/members`, permission messages.mailingListMember.view.
      *
      * @param  string  $mailingListId  The mailing list's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MailingListMemberList>
@@ -4699,7 +4699,7 @@ final class ApiPool
      *
      * `GET /api/v1/peopleSets`, permission messages.mailingList.view.
      *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MailingListPeopleSetList>
@@ -4730,7 +4730,7 @@ final class ApiPool
      * @param  bool|null  $signing  `true` for only the documents that must be signed, the agreements, `false` for only those that need not be. Left out for both.
      * @param  string|null  $courseId  The id of a course: only the documents it carries, in the order the course shows them. An id that names no course lists none.
      * @param  string|null  $certificationId  The id of a certification: only the documents it carries, in the order the certification shows them. An id that names no certification lists none.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<DocumentList>
@@ -4799,7 +4799,7 @@ final class ApiPool
      * `GET /api/v1/documents/{documentId}/versions`, public.
      *
      * @param  string  $documentId  The document's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<DocumentVersionList>
@@ -4857,7 +4857,7 @@ final class ApiPool
      * `GET /api/v1/broadcasts`, permission messages.broadcast.view.
      *
      * @param  BroadcastStatus|null  $status  Only broadcasts that stand so.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<BroadcastList>
@@ -4902,7 +4902,7 @@ final class ApiPool
      * `GET /api/v1/announcements`, public.
      *
      * @param  AnnouncementStatus|null  $status  Only announcements that stand so now: `scheduled` before its start, `current` from its start until its end, `ended` at its end or once retired. `current` is taken from anyone; `scheduled` and `ended` only from a caller who reads every broadcast, and from anyone else are refused with permissionMissing. Left out, every announcement to a caller who reads every broadcast; the current ones to anyone else, and to a visitor only those shown to everyone on the website. Each list is ordered by its start, the newest first.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<AnnouncementList>
@@ -4976,7 +4976,7 @@ final class ApiPool
      *
      * `GET /api/v1/directorySyncTransports`, permission messages.directorySync.view.
      *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<DirectorySyncTransportList>
@@ -5005,7 +5005,7 @@ final class ApiPool
      *
      * @param  PeopleSetKey|null  $set  Only the channels that follow this set of people.
      * @param  string|null  $recordId  Only the channels whose set names this record, by its id: a course's page lists the channels of its set this way.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<DirectorySyncList>
@@ -5066,7 +5066,7 @@ final class ApiPool
      *
      * `GET /api/v1/reportSchedules`, permission reports.reportSchedule.view.
      *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ReportScheduleList>
@@ -5122,7 +5122,7 @@ final class ApiPool
      *
      * @param  string|null  $reportKey  Only the views of the report of this key. A key of no report answers an empty page.
      * @param  bool|null  $mine  Only the caller's own views, with true; with false or left out, the views other people share as well.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<SavedViewList>
@@ -5156,7 +5156,7 @@ final class ApiPool
      * `GET /api/v1/metrics`, permission reports.metric.view.
      *
      * @param  string|null  $key  Only the metrics of these keys, with a comma between, as `membersInGoodStanding,membersInGrace`, each once: a key named twice is refused. A key that names no metric, or one the caller may not be given, matches nothing. Left out for every metric the caller may be given.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MetricList>
@@ -5188,7 +5188,7 @@ final class ApiPool
      *
      * @param  string|null  $roleId  Only holdings of this role.
      * @param  GivenRoleStatus|null  $status  Only holdings in date that count now, `counting`, the default, or those a certification their role needs stops, `stopped`. A role that carries the global admin permission always counts.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<GivenRoleList>
@@ -5222,7 +5222,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/permissions`, permission system.role.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PersonPermissionList>
@@ -5249,7 +5249,7 @@ final class ApiPool
      *
      * `GET /api/v1/permissions`, permission system.role.view.
      *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PermissionList>
@@ -5277,7 +5277,7 @@ final class ApiPool
      * `GET /api/v1/permissions/{permissionKey}/holders`, permission system.role.view.
      *
      * @param  string  $permissionKey  A permission key from the catalogue.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PermissionHolderList>
@@ -5304,7 +5304,7 @@ final class ApiPool
      *
      * `GET /api/v1/roles`, permission system.role.view.
      *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<RoleList>
@@ -5345,7 +5345,7 @@ final class ApiPool
      *
      * `GET /api/v1/queues`, built in for queueRole.
      *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<QueueList>
@@ -5388,7 +5388,7 @@ final class ApiPool
      *
      * @param  QueueKey  $queueKey  The queue's key.
      * @param  bool|null  $taken  Only items that are, or are not, taken.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<QueueItemList>
@@ -5418,7 +5418,7 @@ final class ApiPool
      *
      * `GET /api/v1/clients`, permission system.client.view.
      *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ClientList>
@@ -5463,7 +5463,7 @@ final class ApiPool
      * @param  bool|null  $revoked  Only keys that are, or are not, revoked.
      * @param  bool|null  $readsPersonalData  Only keys that do, or do not, read personal data.
      * @param  bool|null  $outlivesMaker  Only keys that have, or have not, outlived their maker. A key that is revoked or past its end has outlived nobody.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<IntegrationKeyList>
@@ -5531,7 +5531,7 @@ final class ApiPool
      *
      * @param  Capability|null  $capability  Only plugins of this capability.
      * @param  PluginState|null  $state  Only plugins in this state.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PluginList>
@@ -5579,7 +5579,7 @@ final class ApiPool
      * `GET /api/v1/plugins/{pluginId}/faults`, permission system.pluginFault.view.
      *
      * @param  string  $pluginId  The plugin's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PluginFaultList>
@@ -5608,7 +5608,7 @@ final class ApiPool
      *
      * @param  string|null  $pluginId  Only calls to this plugin.
      * @param  IncomingWebhookState|null  $state  Only calls in this state.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<IncomingWebhookList>
@@ -5658,7 +5658,7 @@ final class ApiPool
      * @param  string|null  $webhookSubscriptionId  Only deliveries on this subscription.
      * @param  WebhookDeliveryState|null  $state  Only deliveries in this state.
      * @param  HookName|null  $hookName  Only deliveries of this hook.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<WebhookDeliveryList>
@@ -5709,7 +5709,7 @@ final class ApiPool
      * `GET /api/v1/webhookSubscriptions`, permission system.webhookSubscription.view.
      *
      * @param  bool|null  $carriesPersonalData  Only subscriptions that do, or do not, carry personal data.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<WebhookSubscriptionList>
@@ -5753,7 +5753,7 @@ final class ApiPool
      *
      * `GET /api/v1/schedulableJobs`, permission system.scheduledJob.view.
      *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<SchedulableJobList>
@@ -5783,7 +5783,7 @@ final class ApiPool
      * @param  string|null  $job  Only runs of the job with this key.
      * @param  string|null  $scheduledJobId  Only runs of this job a person scheduled.
      * @param  ScheduledJobRunState|null  $state  Only runs with this state.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ScheduledJobRunList>
@@ -5819,7 +5819,7 @@ final class ApiPool
      *
      * `GET /api/v1/scheduledJobs`, permission system.scheduledJob.view.
      *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ScheduledJobList>
@@ -5859,7 +5859,7 @@ final class ApiPool
      * @param  string|null  $requestId  Only entries this request led to (LOG-2).
      * @param  string|null  $aboutPersonId  Only entries about this person: what was done to their record, what they did and what was done for them, under their id and the ids of the records merged into theirs.
      * @param  string|null  $settingKey  Only entries about the system setting of this key: every value it was given, changed or put back to its default, across the rows that held it.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<AuditEntryList>
@@ -5932,7 +5932,7 @@ final class ApiPool
      * @param  string|null  $personId  Only lines about what this person did.
      * @param  string|null  $id  Only the line of this id.
      * @param  LogLevel|null  $level  Only lines at this level or above.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<LogEntryList>
@@ -5980,7 +5980,7 @@ final class ApiPool
      *
      * `GET /api/v1/blockedAddresses`, permission system.blockedAddress.view.
      *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<BlockedAddressList>
@@ -6008,7 +6008,7 @@ final class ApiPool
      * `GET /api/v1/rateLimitHits`, permission system.securityEvent.view.
      *
      * @param  string|null  $rateLimitClass  Only hits of this rate limit class.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<RateLimitHitList>
@@ -6065,7 +6065,7 @@ final class ApiPool
      *
      * `GET /api/v1/settings`, permission system.setting.view.
      *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<SettingList>
@@ -6108,7 +6108,7 @@ final class ApiPool
      *
      * @param  string|null  $pluginId  Only runs from this import source.
      * @param  ImportRunState|null  $state  Only runs in this state.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ImportRunList>
@@ -6156,7 +6156,7 @@ final class ApiPool
      * `GET /api/v1/importRuns/{importRunId}/unplacedRecords`, permission system.importRun.view.
      *
      * @param  string  $importRunId  The import run's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<UnplacedRecordList>
@@ -6211,7 +6211,7 @@ final class ApiPool
      *
      * @param  JobQueueItemState|null  $state  Only items in this state.
      * @param  string|null  $type  Only items of this type of work.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<JobQueueItemList>
@@ -6246,7 +6246,7 @@ final class ApiPool
      *
      * @param  MigrationState|null  $state  Only migrations in this state.
      * @param  MigrationStepsState|null  $stepsState  Only migrations whose deferred steps stand so.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MigrationList>
@@ -6332,7 +6332,7 @@ final class ApiPool
      *
      * `GET /api/v1/checkoutAlerts`, permission system.checkoutAlert.view.
      *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<CheckoutAlertList>

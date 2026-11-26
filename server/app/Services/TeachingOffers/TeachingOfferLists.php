@@ -53,6 +53,6 @@ final readonly class TeachingOfferLists
             return $page;
         }
 
-        return new TeachingOfferList($this->answers->of($page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new TeachingOfferList($this->answers->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

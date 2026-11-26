@@ -11,6 +11,7 @@ use App\Services\Courses\CourseInstructors;
 use App\Services\Events\EventBook;
 use App\Support\EventGround\CourseFacts;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 
 /**
  * The list of courses as its admins read it (docs/design.md ADM-1, EVT-17, EVT-20, CERT-11): each course's
@@ -138,7 +139,9 @@ final class CourseListColumnsTest extends ClassRequestsTestCase
     }
 
     /**
-     * The ids the list gives a caller for a search, in an order, two to a page, every page read.
+     * The ids the list gives a caller for a search, in an order, two to a page, every page read; and every
+     * page read again going back from the last by each page's `previousCursor`, which must be the pages
+     * that went forward, the first of them with no `previousCursor`.
      *
      * @param  array<string, string>  $as  Who calls.
      * @param  string  $word  The search.
@@ -147,18 +150,29 @@ final class CourseListColumnsTest extends ClassRequestsTestCase
      */
     private function idsInOrder(array $as, string $word, ?string $sort): array
     {
-        $ids = [];
+        $read = function (?string $cursor) use ($as, $word, $sort): TestResponse {
+            return $this->callOperation('GET', '/api/v1/courses?limit=2&search='.$word.($sort === null ? '' : '&sort='.$sort).($cursor === null ? '' : '&cursor='.$cursor), headers: $as)->assertStatus(200);
+        };
+        $ids = static fn (TestResponse $response): array => array_map(static fn (mixed $item): string => is_array($item) ? (string) ($item['id'] ?? '') : '', (array) $response->json('items'));
+        $pages = [];
         $cursor = null;
+        $previous = null;
         do {
-            $response = $this->callOperation('GET', '/api/v1/courses?limit=2&search='.$word.($sort === null ? '' : '&sort='.$sort).($cursor === null ? '' : '&cursor='.$cursor), headers: $as)->assertStatus(200);
-            foreach ((array) $response->json('items') as $item) {
-                $ids[] = is_array($item) ? (string) ($item['id'] ?? '') : '';
-            }
+            $response = $read($cursor);
+            $pages[] = $ids($response);
+            $previous = $response->json('previousCursor');
             $next = $response->json('nextCursor');
             $cursor = is_string($next) ? $next : null;
         } while ($cursor !== null);
+        $back = [];
+        while (is_string($previous)) {
+            $response = $read($previous);
+            $back[] = $ids($response);
+            $previous = $response->json('previousCursor');
+        }
+        $this->assertSame(array_reverse(array_slice($pages, 0, -1)), $back, 'Ordered by '.($sort ?? 'default').', the pages going back are the pages that went forward.');
 
-        return $ids;
+        return array_values(array_merge(...$pages));
     }
 
     /**

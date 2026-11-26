@@ -58,7 +58,7 @@ final readonly class ListPersonEventRegistrations
             return $page;
         }
 
-        return new RegistrationList($this->answers->registrations($page->items, presentedTo: Caller::of($request)), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new RegistrationList($this->answers->registrations($page->items, presentedTo: Caller::of($request)), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 
     /**

@@ -56,6 +56,6 @@ final readonly class ListPermissionHolders
         $items = $page->items;
         $certifications = $this->certifications->of(array_map(static fn (PermissionHolding $holding): array => $holding->certifications, $items), Caller::of($request));
 
-        return new PermissionHolderList(array_map(static fn (PermissionHolding $holding, int $row): PermissionHolder => PermissionHolder::of($holding, $certifications[$row] ?? []), $items, array_keys($items)), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new PermissionHolderList(array_map(static fn (PermissionHolding $holding, int $row): PermissionHolder => PermissionHolder::of($holding, $certifications[$row] ?? []), $items, array_keys($items)), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

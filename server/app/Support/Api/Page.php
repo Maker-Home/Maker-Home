@@ -7,8 +7,8 @@ namespace App\Support\Api;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of a list: its items, the cursor of the next page, null on the last, and the list's total
- * where the caller asked for it (API-5).
+ * One page of a list: its items, the cursor of the next page, null on the last, the cursor of the page
+ * before, null on the first, and the list's total where the caller asked for it (API-5).
  *
  * The total is exactly how many items this caller would be given over every page under the filters sent,
  * counted to {@see CursorPager::COUNT_LIMIT}: past it, `totalSize` is that limit and `totalSizeIsMore` is
@@ -22,6 +22,7 @@ final readonly class Page
     /**
      * @param  list<TItem>  $items  The items, in the list's order.
      * @param  ?string  $nextCursor  The sealed cursor of the next page; null on the last page.
+     * @param  ?string  $previousCursor  The sealed cursor of the page before; null on the first page.
      * @param  ?int  $totalSize  How many items the list holds for this caller, at most the count's limit; null when not asked or not counted.
      * @param  ?bool  $totalSizeIsMore  Whether the list holds more than the count's limit; null with the total.
      *
@@ -30,6 +31,7 @@ final readonly class Page
     public function __construct(
         public array $items,
         public ?string $nextCursor,
+        public ?string $previousCursor,
         #[MayBeLeftOut] public ?int $totalSize,
         #[MayBeLeftOut] public ?bool $totalSizeIsMore,
     ) {
@@ -46,7 +48,7 @@ final readonly class Page
      */
     public static function empty(PageRequest $page): self
     {
-        return self::counted([], null, $page, 0);
+        return self::counted([], null, null, $page, 0);
     }
 
     /**
@@ -57,22 +59,24 @@ final readonly class Page
      *
      * @param  list<TOne>  $items  The items, in the list's order.
      * @param  ?string  $nextCursor  The sealed cursor of the next page; null on the last page.
+     * @param  ?string  $previousCursor  The sealed cursor of the page before; null on the first page.
      * @param  PageRequest  $page  The page asked for.
      * @param  ?int  $count  How many items the whole list holds for this caller, after every filter and every
      *                       cut and before the cursor; null where it was not counted.
+     * @param  bool  $more  Whether the source holds more than was counted: the total then says it is more.
      * @return self<TOne>
      */
-    public static function counted(array $items, ?string $nextCursor, PageRequest $page, ?int $count): self
+    public static function counted(array $items, ?string $nextCursor, ?string $previousCursor, PageRequest $page, ?int $count, bool $more = false): self
     {
         if (! $page->returnTotalSize || $count === null) {
-            return new self($items, $nextCursor, null, null);
+            return new self($items, $nextCursor, $previousCursor, null, null);
         }
 
-        return new self($items, $nextCursor, min($count, CursorPager::COUNT_LIMIT), $count > CursorPager::COUNT_LIMIT);
+        return new self($items, $nextCursor, $previousCursor, min($count, CursorPager::COUNT_LIMIT), $more || $count > CursorPager::COUNT_LIMIT);
     }
 
     /**
-     * The same page, its cursor and its total kept, with each item turned into what the answer gives.
+     * The same page, its cursors and its total kept, with each item turned into what the answer gives.
      *
      * @template TOther
      *
@@ -88,6 +92,6 @@ final readonly class Page
             throw new \LogicException('A page given new items keeps one for each of its own: '.count($this->items).' were read and '.count($items).' given.');
         }
 
-        return new self($items, $this->nextCursor, $this->totalSize, $this->totalSizeIsMore);
+        return new self($items, $this->nextCursor, $this->previousCursor, $this->totalSize, $this->totalSizeIsMore);
     }
 }

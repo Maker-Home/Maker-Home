@@ -16,12 +16,14 @@ final readonly class EventCategoryHeadingList
      *
      * @param  list<EventCategoryHeading>  $items  The categories, by name.
      * @param  string|null  $nextCursor  The cursor of the next page; null on the last page.
+     * @param  string|null  $previousCursor  The cursor of the page before; null on the first page.
      * @param  int|null  $totalSize  How many records the list holds for this caller under the filters sent, counted to 10,000; left out unless `returnTotalSize` is sent, and where the count was stopped for its time.
      * @param  bool|null  $totalSizeIsMore  Whether the count stopped at 10,000 and the list holds more; given with `totalSize`.
      */
     public function __construct(
         public array $items,
         public ?string $nextCursor,
+        public ?string $previousCursor,
         public ?int $totalSize,
         public ?bool $totalSizeIsMore,
     ) {}
@@ -38,6 +40,7 @@ final readonly class EventCategoryHeadingList
         return new self(
             items: array_map(static fn (mixed $item): EventCategoryHeading => EventCategoryHeading::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'items'))),
             nextCursor: (Decode::field($data, 'nextCursor')) === null ? null : Decode::asString(Decode::field($data, 'nextCursor')),
+            previousCursor: (Decode::field($data, 'previousCursor')) === null ? null : Decode::asString(Decode::field($data, 'previousCursor')),
             totalSize: ($data['totalSize'] ?? null) === null ? null : Decode::asInt($data['totalSize'] ?? null),
             totalSizeIsMore: ($data['totalSizeIsMore'] ?? null) === null ? null : Decode::asBool($data['totalSizeIsMore'] ?? null),
         );
@@ -53,6 +56,7 @@ final readonly class EventCategoryHeadingList
         $fields = [];
         $fields['items'] = array_map(static fn (EventCategoryHeading $item): array => $item->toArray(), $this->items);
         $fields['nextCursor'] = $this->nextCursor;
+        $fields['previousCursor'] = $this->previousCursor;
         $fields['totalSize'] = $this->totalSize;
         $fields['totalSizeIsMore'] = $this->totalSizeIsMore;
 

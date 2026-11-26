@@ -50,6 +50,6 @@ final readonly class ListSignInSessions
             $used[$session->id] ?? $session->created_at,
             $session->public_id === $current,
             $personId->publicId(),
-        ), $page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        ), $page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

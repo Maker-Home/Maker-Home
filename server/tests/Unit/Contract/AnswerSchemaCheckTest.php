@@ -31,7 +31,7 @@ final class AnswerSchemaCheckTest extends TestCase
     public function test_an_answer_as_declared_passes(): void
     {
         $this->assertSame([], $this->check('GET api/v1/sketches/{sketchId}', 200, $this->sketch()));
-        $this->assertSame([], $this->check('GET api/v1/sketches', 200, ['items' => [$this->sketch()], 'nextCursor' => null]));
+        $this->assertSame([], $this->check('GET api/v1/sketches', 200, ['items' => [$this->sketch()], 'nextCursor' => null, 'previousCursor' => null]));
         $this->assertSame([], $this->check('DELETE api/v1/sketches/{sketchId}', 204, null));
         $this->assertSame([], $this->check('DELETE api/v1/sketches/{sketchId}', 409, $this->refusal('takenByAnother')), 'null|Refusal: no body, or a declared refusal.');
         $this->assertSame([], $this->check('GET api/v1/sketches/{sketchId}', 200, [...$this->sketch(), 'source' => 'paper']), 'A field that may be left out may also be there.');

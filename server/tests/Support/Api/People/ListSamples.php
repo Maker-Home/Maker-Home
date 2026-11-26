@@ -19,6 +19,6 @@ final readonly class ListSamples
      */
     public function __invoke(ListSamplesRequest $request): Page
     {
-        return new Page([], null, null, null);
+        return new Page([], null, null, null, null);
     }
 }

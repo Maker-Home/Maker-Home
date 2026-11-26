@@ -41,6 +41,6 @@ final readonly class ListSchedulableJobs
         /** @var list<SchedulableJob> $items */
         $items = $page->items;
 
-        return new SchedulableJobList($items, $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new SchedulableJobList($items, $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

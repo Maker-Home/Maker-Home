@@ -84,7 +84,7 @@ final readonly class ListMetrics
             $items[] = Metric::of($given[$key]['definition'], $values[$key] ?? throw new \LogicException("The source of the metric {$key} gave no value for it."));
         }
 
-        return new MetricList($items, $sliced->nextCursor, $sliced->totalSize, $sliced->totalSizeIsMore);
+        return new MetricList($items, $sliced->nextCursor, $sliced->previousCursor, $sliced->totalSize, $sliced->totalSizeIsMore);
     }
 
     /**

@@ -55,7 +55,7 @@ final readonly class ListPermissions
         /** @var list<Permission> $items */
         $items = $page->items;
 
-        return new PermissionList($items, $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new PermissionList($items, $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 
     /**

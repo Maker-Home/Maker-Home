@@ -369,10 +369,11 @@ final readonly class TypeSchemas
         return $registry->reference($itemName.'List', Page::class.'<'.$item->name.'>', static fn (): array => [
             'type' => 'object',
             'additionalProperties' => false,
-            'required' => ['items', 'nextCursor'],
+            'required' => ['items', 'nextCursor', 'previousCursor'],
             'properties' => [
                 'items' => ['type' => 'array', 'items' => $itemReference],
                 'nextCursor' => ['type' => ['string', 'null'], 'description' => 'The cursor for the next page. Null on the last page.'],
+                'previousCursor' => ['type' => ['string', 'null'], 'description' => 'The cursor for the page before. Null on the first page.'],
                 'totalSize' => ['type' => 'integer', 'minimum' => 0, 'description' => 'How many records the list holds for this caller under the filters sent, at most 10,000. Given only where returnTotalSize is sent, and left out where the count was stopped for its time.'],
                 'totalSizeIsMore' => ['type' => 'boolean', 'description' => 'Whether the count stopped at 10,000 and the list holds more. Given with totalSize.'],
             ],

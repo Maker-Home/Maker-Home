@@ -42,6 +42,6 @@ final readonly class ListPersonInstructorPayments
             return $page;
         }
 
-        return new InstructorPaymentList($this->answers->of($page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new InstructorPaymentList($this->answers->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

@@ -16,12 +16,14 @@ final readonly class SearchResultPage
     /**
      * @param  list<SearchResult>  $lines  The lines, best first.
      * @param  ?string  $nextCursor  The cursor of the next page; null at the end and at the deepest line a search reaches.
+     * @param  ?string  $previousCursor  The cursor of the page before; null on the first page.
      * @param  ?int  $totalSize  How many records the list holds for this caller under the filters sent, counted to 10,000; left out unless `returnTotalSize` is sent, and where the count was stopped for its time.
      * @param  ?bool  $totalSizeIsMore  Whether the count stopped at 10,000 and the list holds more; given with `totalSize`.
      */
     public function __construct(
         public array $lines,
         public ?string $nextCursor,
+        public ?string $previousCursor,
         #[MayBeLeftOut] public ?int $totalSize,
         #[MayBeLeftOut] public ?bool $totalSizeIsMore,
     ) {}

@@ -98,7 +98,7 @@ final readonly class ListAccessRecords
             || ($request->hardwareId() !== null && $piece === null)) {
             $none = Page::empty($request->page());
 
-            return new AccessRecordList([], null, $none->totalSize, $none->totalSizeIsMore);
+            return new AccessRecordList([], null, null, $none->totalSize, $none->totalSizeIsMore);
         }
         $page = $this->records->page($request->page(), new AccessRecordFilters(
             $this->records->reach($caller, Permission::AccessAccessRecordView),
@@ -117,7 +117,7 @@ final readonly class ListAccessRecords
             return $page;
         }
 
-        return new AccessRecordList($this->records->answers($page->items, $caller, $person), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new AccessRecordList($this->records->answers($page->items, $caller, $person), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 
     /**

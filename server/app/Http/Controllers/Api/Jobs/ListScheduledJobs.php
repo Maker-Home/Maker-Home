@@ -49,6 +49,6 @@ final readonly class ListScheduledJobs
             return $page;
         }
 
-        return new ScheduledJobList($this->answers->rows($page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new ScheduledJobList($this->answers->rows($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

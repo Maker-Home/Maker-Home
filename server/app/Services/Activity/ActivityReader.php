@@ -141,7 +141,7 @@ final readonly class ActivityReader
         }
         $this->recordLookUp($caller, $person, $asked);
 
-        return new ActivityPage($page->items, $page->nextCursor, $page->totalSize, $page->totalSizeIsMore, $offered, $waiting);
+        return new ActivityPage($page->items, $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore, $offered, $waiting);
     }
 
     /**

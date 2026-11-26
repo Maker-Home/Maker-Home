@@ -46,6 +46,6 @@ final readonly class ListRoles
         $apart = $this->holdings->heldOf($roles);
         $needs = $this->needs->of($roles);
 
-        return new RoleList(array_map(static fn (RoleRecord $role): Role => Role::of($role, $apart[$role->id] ?? [], $needs[$role->id] ?? []), $roles), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new RoleList(array_map(static fn (RoleRecord $role): Role => Role::of($role, $apart[$role->id] ?? [], $needs[$role->id] ?? []), $roles), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

@@ -46,6 +46,6 @@ final readonly class ListWebhookSubscriptions
             $items[] = WebhookSubscription::of($subscription, $last[$subscription->id] ?? null);
         }
 
-        return new WebhookSubscriptionList($items, $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new WebhookSubscriptionList($items, $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

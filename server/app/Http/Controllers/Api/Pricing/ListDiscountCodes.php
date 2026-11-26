@@ -39,6 +39,6 @@ final readonly class ListDiscountCodes
             $items[] = DiscountCode::of($code, $uses[$code->id], $this->codes->forPersonPublicId($code));
         }
 
-        return new DiscountCodeList($items, $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new DiscountCodeList($items, $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

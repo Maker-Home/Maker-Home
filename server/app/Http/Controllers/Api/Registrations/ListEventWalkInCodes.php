@@ -42,6 +42,6 @@ final readonly class ListEventWalkInCodes
             return $page;
         }
 
-        return new EventWalkInCodeList($this->answers->listed($page->items, Caller::of($request), $eventId), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new EventWalkInCodeList($this->answers->listed($page->items, Caller::of($request), $eventId), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

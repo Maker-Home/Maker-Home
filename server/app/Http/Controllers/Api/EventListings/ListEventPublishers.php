@@ -48,6 +48,6 @@ final readonly class ListEventPublishers
         }
         $items = array_map(fn (EventListingPlace $place): EventPublisher => EventPublisher::of($place, $this->defaults->ofPlace($place)), $sliced->items);
 
-        return new EventPublisherList($items, $sliced->nextCursor, $sliced->totalSize, $sliced->totalSizeIsMore);
+        return new EventPublisherList($items, $sliced->nextCursor, $sliced->previousCursor, $sliced->totalSize, $sliced->totalSizeIsMore);
     }
 }

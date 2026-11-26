@@ -395,7 +395,7 @@ use Illuminate\\Http\\Client\\Response;
 \$block = ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'etag' => '"r0123456789abcdef0123456789abcdef"', 'range' => '203.0.113.0/24', 'reason' => 'Too many tries.', 'blockedByPersonId' => 'Kq7mZx2NvR9tLb4WpY8sHe', 'createdAt' => {$moment}, 'endsAt' => null];
 \$client = new ApiClient(\$transport);
 
-\$transport->answers[] = \$answer(200, ['items' => [\$block], 'nextCursor' => 'next']);
+\$transport->answers[] = \$answer(200, ['items' => [\$block], 'nextCursor' => 'next', 'previousCursor' => null]);
 \$list = \$client->listBlockedAddresses(limit: 5);
 \$transport->answers[] = \$answer(201, \$block);
 \$made = \$client->blockAddress(new BlockAddressRequest('203.0.113.0/24', 'Too many tries.'));
@@ -407,7 +407,7 @@ use Illuminate\\Http\\Client\\Response;
 \$known = App\\ApiClient\\MessageRecord::fromArray(\$message('email', 'sent'));
 \$unknown = App\\ApiClient\\MessageRecord::fromArray(\$message('carrierPigeon', 'lost'));
 \$pool = new App\\ApiClient\\ApiPool(\$transport);
-\$transport->answers[] = \$answer(200, ['items' => [\$block], 'nextCursor' => 'next']);
+\$transport->answers[] = \$answer(200, ['items' => [\$block], 'nextCursor' => 'next', 'previousCursor' => null]);
 \$pending = \$pool->listBlockedAddresses(limit: 5);
 \$pool->send();
 \$pooled = \$pending->answer();

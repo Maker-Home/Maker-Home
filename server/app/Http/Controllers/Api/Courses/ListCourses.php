@@ -95,14 +95,14 @@ final readonly class ListCourses
         if ($instructorId !== null && $instructor === null) {
             $none = Page::empty($request->page());
 
-            return new CourseList([], null, $none->totalSize, $none->totalSizeIsMore);
+            return new CourseList([], null, null, $none->totalSize, $none->totalSizeIsMore);
         }
         $page = $this->courses->page($request->page(), $this->audiencesOf($caller), $request->scheduled(), $needsTeacher, $notMeetingDemand, $request->needsMoreInstructors(), $instructor?->id, $request->words(), $request->sort());
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        return new CourseList($this->answers->courses($page->items, $caller), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new CourseList($this->answers->courses($page->items, $caller), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 
     /**

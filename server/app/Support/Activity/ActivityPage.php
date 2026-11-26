@@ -17,6 +17,7 @@ final readonly class ActivityPage
     /**
      * @param  list<ActivityEntry>  $entries  The lines, in the list's order.
      * @param  ?string  $nextCursor  The sealed point of the last line given; null on the last page.
+     * @param  ?string  $previousCursor  The cursor of the page before; null on the first page.
      * @param  ?int  $totalSize  How many records the list holds for this caller under the filters sent, counted to 10,000; left out unless `returnTotalSize` is sent, and where the count was stopped for its time.
      * @param  ?bool  $totalSizeIsMore  Whether the count stopped at 10,000 and the list holds more; given with `totalSize`.
      * @param  list<ActivityType>  $offered  Every type whose permission the caller holds for the person
@@ -27,6 +28,7 @@ final readonly class ActivityPage
     public function __construct(
         public array $entries,
         public ?string $nextCursor,
+        public ?string $previousCursor,
         #[MayBeLeftOut] public ?int $totalSize,
         #[MayBeLeftOut] public ?bool $totalSizeIsMore,
         public array $offered,

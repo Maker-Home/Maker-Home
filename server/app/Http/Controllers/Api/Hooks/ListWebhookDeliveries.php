@@ -35,6 +35,6 @@ final readonly class ListWebhookDeliveries
             return $page;
         }
 
-        return new WebhookDeliveryList(array_map(WebhookDelivery::inList(...), $page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new WebhookDeliveryList(array_map(WebhookDelivery::inList(...), $page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

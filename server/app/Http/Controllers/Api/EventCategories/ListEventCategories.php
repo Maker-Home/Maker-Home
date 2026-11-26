@@ -36,6 +36,6 @@ final readonly class ListEventCategories
             return $page;
         }
 
-        return new EventCategoryHeadingList(array_map(EventCategoryHeading::of(...), $page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new EventCategoryHeadingList(array_map(EventCategoryHeading::of(...), $page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

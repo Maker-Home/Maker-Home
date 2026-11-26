@@ -43,6 +43,7 @@ final readonly class ListDiscountCodeClaims
         return new DiscountCodeClaimList(
             array_map(static fn (array $each): DiscountCodeClaim => DiscountCodeClaim::of($each['claim'], $ids[$each['claim']->id], $each['counts']), $page->items),
             $page->nextCursor,
+            $page->previousCursor,
             $page->totalSize,
             $page->totalSizeIsMore,
         );

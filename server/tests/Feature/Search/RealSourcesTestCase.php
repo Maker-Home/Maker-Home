@@ -172,7 +172,7 @@ abstract class RealSourcesTestCase extends SearchTestCase
     protected function assertFindsNothing(string $words, array $caller, SearchGroup $group): void
     {
         $this->assertSame([], $this->foundIn($words, $caller, $group), "Nothing of {$group->value} is found by {$words}.");
-        $this->assertSame(['items' => [], 'nextCursor' => null], ApiTestCase::withoutTags($this->lines($group, $words, $caller)->assertStatus(200)->json()));
+        $this->assertSame(['items' => [], 'nextCursor' => null, 'previousCursor' => null], ApiTestCase::withoutTags($this->lines($group, $words, $caller)->assertStatus(200)->json()));
     }
 
     /**

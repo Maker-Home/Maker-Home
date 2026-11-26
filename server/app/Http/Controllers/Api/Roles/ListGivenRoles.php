@@ -51,7 +51,7 @@ final readonly class ListGivenRoles
         if ($roleId !== null && $role === null) {
             $none = Page::empty($request->page());
 
-            return new GivenRoleList([], null, $none->totalSize, $none->totalSizeIsMore);
+            return new GivenRoleList([], null, null, $none->totalSize, $none->totalSizeIsMore);
         }
         $nameable = $this->names->shownTo(Caller::of($request));
         $page = $this->grants->page($request->page(), $role, null, $nameable, $request->status());
@@ -59,6 +59,6 @@ final readonly class ListGivenRoles
             return $page;
         }
 
-        return new GivenRoleList(array_map(static fn (GivenRoleView $view): GivenRole => GivenRole::of($view, $nameable), $page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new GivenRoleList(array_map(static fn (GivenRoleView $view): GivenRole => GivenRole::of($view, $nameable), $page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

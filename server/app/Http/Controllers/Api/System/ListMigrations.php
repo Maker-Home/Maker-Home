@@ -52,6 +52,6 @@ final readonly class ListMigrations
         // Under the filter on how the steps stand, each was read with its steps to be kept to it.
         $items = $stepsState === null ? $this->migrations->pageWithSteps($sliced->items) : $sliced->items;
 
-        return new MigrationList(array_map(static fn (MigrationEntry $entry): Migration => Migration::of($entry), $items), $sliced->nextCursor, $sliced->totalSize, $sliced->totalSizeIsMore);
+        return new MigrationList(array_map(static fn (MigrationEntry $entry): Migration => Migration::of($entry), $items), $sliced->nextCursor, $sliced->previousCursor, $sliced->totalSize, $sliced->totalSizeIsMore);
     }
 }

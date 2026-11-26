@@ -237,7 +237,7 @@ abstract class SearchedRecordsTestCase extends SearchTestCase
     protected function assertFindsNothing(SearchGroup $group, string $words, array $caller, string $why): void
     {
         $this->assertSame([], $this->linesOf($group, $words, $caller), $why);
-        $this->assertSame(['items' => [], 'nextCursor' => null], ApiTestCase::withoutTags($this->lines($group, $words, $caller)->assertStatus(200)->json()), $why);
+        $this->assertSame(['items' => [], 'nextCursor' => null, 'previousCursor' => null], ApiTestCase::withoutTags($this->lines($group, $words, $caller)->assertStatus(200)->json()), $why);
     }
 
     /**

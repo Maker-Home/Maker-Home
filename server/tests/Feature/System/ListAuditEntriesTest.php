@@ -312,7 +312,7 @@ final class ListAuditEntriesTest extends SystemTestCase
         [, $as] = $this->person([Permission::SystemAuditEntryView]);
 
         $this->callOperation('GET', '/api/v1/auditEntries?actorPersonId='.$this->ids->next()->value, headers: $as)
-            ->assertStatus(200)->assertExactJson(['items' => [], 'nextCursor' => null, 'recordsNotFollowed' => 0]);
+            ->assertStatus(200)->assertExactJson(['items' => [], 'nextCursor' => null, 'previousCursor' => null, 'recordsNotFollowed' => 0]);
     }
 
     public function test_the_operation_refuses_what_its_declarations_refuse(): void

@@ -118,7 +118,7 @@ final class ListLogEntriesTest extends SystemTestCase
         [, $as] = $this->person([Permission::SystemLogEntryView]);
 
         $this->callOperation('GET', '/api/v1/logEntries?personId='.$this->ids->next()->value, headers: $as)
-            ->assertStatus(200)->assertExactJson(['items' => [], 'nextCursor' => null]);
+            ->assertStatus(200)->assertExactJson(['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
     }
 
     public function test_the_operation_refuses_what_its_declarations_refuse(): void

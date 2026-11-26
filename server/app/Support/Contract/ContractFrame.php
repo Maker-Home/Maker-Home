@@ -112,8 +112,10 @@ count of minor units with an ISO 4217 currency code. Durations are seconds (API-
 **Ids.** Every id is a long random string. It is never a counter and never a database key
 (SEC-10). A person's id is their one stable id (SSO-12).
 
-**Lists** are paged by cursor: an answer carries `items` and `nextCursor`, and `nextCursor`
-is null on the last page. Sent `returnTotalSize=true`, it carries `totalSize` too, exactly
+**Lists** are paged by cursor: an answer carries `items`, `nextCursor`, null on the last page,
+and `previousCursor`, null on the first. Either is sent back as `cursor`, which carries its own
+direction. The page before holds the items just before this page's first, as many as `limit`;
+where the list starts sooner, the first page is answered whole. Sent `returnTotalSize=true`, it carries `totalSize` too, exactly
 how many records the caller would be given over every page under the filters sent, and
 `totalSizeIsMore`, true where the count stopped at 10,000 and the list holds more. A count
 stopped for its time is left out. A list is filtered and sorted only on the fields it declares,
@@ -394,7 +396,7 @@ TEXT;
             'name' => 'cursor',
             'in' => 'query',
             'required' => false,
-            'description' => 'The nextCursor of the page before. Left out for the first page (API-5).',
+            'description' => 'The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).',
             'schema' => [
                 'type' => 'string',
                 'minLength' => 1,

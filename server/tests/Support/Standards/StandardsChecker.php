@@ -11,6 +11,7 @@ use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\ParserFactory;
+use PhpParser\PrettyPrinter\Standard;
 
 /**
  * The parse check of the coding standards (docs/codingStandards.md, Enforcement and review).
@@ -113,6 +114,10 @@ use PhpParser\ParserFactory;
  *   `app/Support/Api` ({@see SHARED_PAGERS}) names `Illuminate\Pagination\Cursor` or, where it names
  *   `CursorPager`, calls a method named `seal()` or `open()` on anything but itself (docs/design.md API-5):
  *   every list pages by a shared pager, which alone builds, opens and reads a cursor. The tests are exempt.
+ * - `listCursors`: where a file under the server's `app/` or `plugins/` but the shared pagers builds an
+ *   object from a page's `nextCursor`, the argument after it is the same page's `previousCursor`, and a
+ *   `previousCursor` is passed only there (docs/design.md API-5): a list answer's two cursors are read from
+ *   one page, so no list answers another's cursor back, or none. The tests, a plugin's own included, are exempt.
  * - `verbName`: every case of the catalogue of verbs, `App\Enums\Catalogue\Verb`, keeps the rule of a verb's
  *   name ({@see VerbNames}): lowerCamelCase, none of the prepositions as a word of its own but in the three it
  *   names, and no standard method's word first.
@@ -296,6 +301,9 @@ final class StandardsChecker
             }
             if ((str_starts_with($relative, 'server/app/') || str_starts_with($relative, 'server/plugins/')) && ! str_starts_with($relative, self::SHARED_PAGERS)) {
                 array_push($findings, ...self::cursors($statements, $relative));
+                if (! str_contains($relative, '/Tests/')) {
+                    array_push($findings, ...self::listCursors($statements, $relative));
+                }
             }
             if (str_starts_with($relative, 'server/tests/')) {
                 $clocks = [...$clocks, ...self::clockFacts($statements, $relative)];
@@ -729,6 +737,64 @@ final class StandardsChecker
         }
 
         return $findings;
+    }
+
+    /**
+     * Each object built from a page's cursors whose two are not read from one page, in order: a
+     * `nextCursor` not followed by the same page's `previousCursor`, and a `previousCursor` not right after
+     * its page's `nextCursor`: the rule `listCursors`.
+     *
+     * @param  array<Node\Stmt>  $statements  The parsed file.
+     * @param  string  $relative  Its path from the repository's root.
+     * @return list<Finding>
+     */
+    private static function listCursors(array $statements, string $relative): array
+    {
+        $findings = [];
+        $printer = new Standard;
+        $made = (new NodeFinder)->find($statements, static fn (Node $node): bool => $node instanceof Node\Expr\New_);
+        foreach ($made as $new) {
+            /** @var Node\Expr\New_ $new */
+            $arguments = array_values(array_filter($new->args, static fn (Node $argument): bool => $argument instanceof Node\Arg));
+            foreach ($arguments as $index => $argument) {
+                $cursor = self::pageCursor($argument->value);
+                if ($cursor === null) {
+                    continue;
+                }
+                [$name, $page] = $cursor;
+                $pageOf = $printer->prettyPrintExpr($page);
+                if ($name === 'nextCursor') {
+                    $after = isset($arguments[$index + 1]) ? self::pageCursor($arguments[$index + 1]->value) : null;
+                    if ($after === null || $after[0] !== 'previousCursor' || $printer->prettyPrintExpr($after[1]) !== $pageOf) {
+                        $findings[] = new Finding($relative, 'line '.$argument->getStartLine(), 'listCursors', "passes {$pageOf}->nextCursor without {$pageOf}->previousCursor after it; a list answer's two cursors are read from one page");
+                    }
+
+                    continue;
+                }
+                $before = $index > 0 ? self::pageCursor($arguments[$index - 1]->value) : null;
+                if ($before === null || $before[0] !== 'nextCursor' || $printer->prettyPrintExpr($before[1]) !== $pageOf) {
+                    $findings[] = new Finding($relative, 'line '.$argument->getStartLine(), 'listCursors', "passes {$pageOf}->previousCursor without {$pageOf}->nextCursor before it; a list answer's two cursors are read from one page");
+                }
+            }
+        }
+
+        return $findings;
+    }
+
+    /**
+     * Which of a page's two cursors an expression reads, and from what.
+     *
+     * @param  Node\Expr  $expression  The expression.
+     * @return ?array{0: 'nextCursor'|'previousCursor', 1: Node\Expr} Null where it reads neither.
+     */
+    private static function pageCursor(Node\Expr $expression): ?array
+    {
+        if (! ($expression instanceof Node\Expr\PropertyFetch || $expression instanceof Node\Expr\NullsafePropertyFetch) || ! $expression->name instanceof Node\Identifier) {
+            return null;
+        }
+        $name = $expression->name->toString();
+
+        return $name === 'nextCursor' || $name === 'previousCursor' ? [$name, $expression->var] : null;
     }
 
     /**

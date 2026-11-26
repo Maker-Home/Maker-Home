@@ -37,6 +37,6 @@ final readonly class ListClosures
             return $page;
         }
 
-        return new ClosureList($this->answers->of($page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new ClosureList($this->answers->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

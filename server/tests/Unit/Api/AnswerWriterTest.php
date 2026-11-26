@@ -142,7 +142,7 @@ final class AnswerWriterTest extends TestCase
         $writer = new AnswerWriter($this->permissions);
 
         $this->assertSame(['name' => 'kept', 'held' => ['one', 'two']], ApiTestCase::withoutTags($writer->fields($record, $this->caller)));
-        $this->assertEquals(['items' => [(object) ['name' => 'kept']], 'nextCursor' => null], ApiTestCase::withoutTags($writer->fields(new Page([$record], null, null, null), $this->caller)));
+        $this->assertEquals(['items' => [(object) ['name' => 'kept']], 'nextCursor' => null, 'previousCursor' => null], ApiTestCase::withoutTags($writer->fields(new Page([$record], null, null, null, null), $this->caller)));
     }
 
     public function test_a_field_read_alone_left_null_is_left_out_of_a_row_and_is_a_mistake_anywhere_else(): void
@@ -161,7 +161,7 @@ final class AnswerWriterTest extends TestCase
         };
         $writer = new AnswerWriter($this->permissions);
 
-        $this->assertEquals(['items' => [(object) ['name' => 'kept']], 'nextCursor' => null], ApiTestCase::withoutTags($writer->fields(new Page([$row], null, null, null), $this->caller)));
+        $this->assertEquals(['items' => [(object) ['name' => 'kept']], 'nextCursor' => null, 'previousCursor' => null], ApiTestCase::withoutTags($writer->fields(new Page([$row], null, null, null, null), $this->caller)));
         $this->expectException(\LogicException::class);
         $writer->fields($row, $this->caller);
     }

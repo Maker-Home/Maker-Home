@@ -56,6 +56,6 @@ final readonly class ListPersonalTokenScopes
         /** @var list<PersonalTokenScope> $items */
         $items = $page->items;
 
-        return new PersonalTokenScopeList($items, $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new PersonalTokenScopeList($items, $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

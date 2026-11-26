@@ -83,7 +83,7 @@ final readonly class ListToolSessions
             || ($request->toolId() !== null && $tool === null)) {
             $none = Page::empty($request->page());
 
-            return new ToolSessionList([], null, $none->totalSize, $none->totalSizeIsMore);
+            return new ToolSessionList([], null, null, $none->totalSize, $none->totalSizeIsMore);
         }
         $page = $this->sessions->page($request->page(), new ToolSessionFilters(
             $this->records->reach($caller, Permission::AccessToolSessionView),
@@ -97,7 +97,7 @@ final readonly class ListToolSessions
             return $page;
         }
 
-        return new ToolSessionList($this->answers->of($page->items, $caller, $person), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new ToolSessionList($this->answers->of($page->items, $caller, $person), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 
     /**

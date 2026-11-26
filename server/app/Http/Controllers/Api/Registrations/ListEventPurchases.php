@@ -37,6 +37,6 @@ final readonly class ListEventPurchases
             return $page;
         }
 
-        return new PurchaseList(array_map(Purchase::of(...), $page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new PurchaseList(array_map(Purchase::of(...), $page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

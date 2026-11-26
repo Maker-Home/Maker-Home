@@ -35,6 +35,6 @@ final readonly class ListPersonSignatureRequests
     {
         $page = $this->requests->page($personId, $request->page());
 
-        return $page instanceof Refusal ? $page : new SignatureRequestList($page->items, $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return $page instanceof Refusal ? $page : new SignatureRequestList($page->items, $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

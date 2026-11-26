@@ -34,6 +34,6 @@ final readonly class ListSettings
             return $page;
         }
 
-        return new SettingList(array_map(Setting::of(...), $page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new SettingList(array_map(Setting::of(...), $page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

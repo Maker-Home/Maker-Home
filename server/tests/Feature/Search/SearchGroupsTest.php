@@ -98,7 +98,7 @@ final class SearchGroupsTest extends SearchTestCase
             $words = (string) $person->display_name;
             $this->assertSame([$person->public_id], array_column((array) $this->search($words, $admin)->json('items.0.results.items'), 'id'), 'The copy holds the very words.');
             $this->assertSame(['items' => []], ApiTestCase::withoutTags($this->search($words, $member)->assertStatus(200)->json()), "A member finds nobody by {$words}.");
-            $this->assertSame(['items' => [], 'nextCursor' => null], ApiTestCase::withoutTags($this->lines(SearchGroup::People, $words, $member)->assertStatus(200)->json()));
+            $this->assertSame(['items' => [], 'nextCursor' => null, 'previousCursor' => null], ApiTestCase::withoutTags($this->lines(SearchGroup::People, $words, $member)->assertStatus(200)->json()));
         }
     }
 
@@ -165,7 +165,7 @@ final class SearchGroupsTest extends SearchTestCase
         $this->assertSame([true], array_values(array_unique(array_column(array_filter((array) $all->json('items.0.results.items'), static fn (array $line): bool => $line['id'] === 'evtOver1'), 'past'))), 'One that is over is past.');
     }
 
-    public function test_a_cursor_is_given_only_where_a_further_line_passed_the_final_check_and_goes_on_in_the_group_s_list(): void
+    public function test_a_cursor_is_given_only_where_a_further_line_passed_the_final_check_and_goes_on_or_back_in_the_group_s_list_alone(): void
     {
         [, $member] = $this->signedIn();
         foreach (range(1, 3) as $n) {
@@ -188,6 +188,12 @@ final class SearchGroupsTest extends SearchTestCase
         $this->assertNull($rest->json('nextCursor'));
         $this->lines(SearchGroup::Events, 'other words', $member, ['cursor' => $cursor])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->lines(SearchGroup::People, 'saw', $member, ['cursor' => $cursor])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $back = $rest->json('previousCursor');
+        $this->assertIsString($back);
+        $first = $this->lines(SearchGroup::Events, 'saw', $member, ['cursor' => $back])->assertStatus(200);
+        $this->assertSame([3, null], [count((array) $first->json('items')), $first->json('previousCursor')], 'Fewer lines are before it than a page holds, so the first page is answered whole.');
+        $this->lines(SearchGroup::Events, 'other words', $member, ['cursor' => $back])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->lines(SearchGroup::People, 'saw', $member, ['cursor' => $back])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
     }
 
     public function test_a_page_the_check_has_emptied_reads_on_before_it_answers_that_there_is_no_more(): void

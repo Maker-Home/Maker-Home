@@ -56,6 +56,6 @@ final readonly class ListPresences
             return $page;
         }
 
-        return new PresenceList(array_map(static fn (RosterEntry $entry): Presence => Presence::of($entry), $page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new PresenceList(array_map(static fn (RosterEntry $entry): Presence => Presence::of($entry), $page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

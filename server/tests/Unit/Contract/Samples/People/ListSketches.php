@@ -27,6 +27,6 @@ final readonly class ListSketches
             return new Refusal(RefusalCode::Malformed, 'No.', 'Refused on purpose.');
         }
 
-        return new Page([], null, null, null);
+        return new Page([], null, null, null, null);
     }
 }

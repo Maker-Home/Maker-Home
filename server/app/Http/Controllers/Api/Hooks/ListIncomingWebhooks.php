@@ -66,6 +66,6 @@ final readonly class ListIncomingWebhooks
 
         [$waiting, $since] = $this->rows->waitForTheirSender($pluginRecordId, IncomingWebhookWorker::ASK_BACK_TRIES);
 
-        return new IncomingWebhookList($items, $page->nextCursor, $page->totalSize, $page->totalSizeIsMore, $waiting, $since);
+        return new IncomingWebhookList($items, $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore, $waiting, $since);
     }
 }

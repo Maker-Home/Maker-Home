@@ -105,6 +105,6 @@ final readonly class ListEvents
             $this->audiences->stampWhereHidden($caller, $page->items);
         }
 
-        return new CalendarEventList($this->answers->calendar($page->items, $viewer, $person, asking: $caller, everyEvent: $everyEvent), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new CalendarEventList($this->answers->calendar($page->items, $viewer, $person, asking: $caller, everyEvent: $everyEvent), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

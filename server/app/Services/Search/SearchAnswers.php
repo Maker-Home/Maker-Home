@@ -146,7 +146,7 @@ final readonly class SearchAnswers
         $source = $this->sources->source($group);
         // A personal token its person narrowed is asked only the groups of the areas it was given (API-18).
         if ($source === null || ! TokenChoice::givesAreaOf($caller, ...$source->permissions())) {
-            return new SearchResultPage([], null, $counted ? 0 : null, $counted ? false : null);
+            return new SearchResultPage([], null, null, $counted ? 0 : null, $counted ? false : null);
         }
         $read = $this->whole($caller, $source, $words);
         if ($read instanceof Refusal) {
@@ -164,7 +164,7 @@ final readonly class SearchAnswers
             return $sliced;
         }
 
-        return new SearchResultPage($sliced->items, $sliced->nextCursor, $sliced->totalSize, $sliced->totalSizeIsMore);
+        return new SearchResultPage($sliced->items, $sliced->nextCursor, $sliced->previousCursor, $sliced->totalSize, $sliced->totalSizeIsMore);
     }
 
     /**
@@ -295,14 +295,14 @@ final readonly class SearchAnswers
         }
         $lines = array_values($given);
         if (count($lines) <= $limit) {
-            return new SearchResultPage(array_map(static fn (array $one): SearchResult => $one[0], $lines), null, null, null);
+            return new SearchResultPage(array_map(static fn (array $one): SearchResult => $one[0], $lines), null, null, null, null);
         }
         $lines = array_slice($lines, 0, $limit);
         $last = $lines[$limit - 1];
         // The group's own page goes on from here: the lines given are the first of the group read whole.
         $next = $last[1] + 1 < self::DEEPEST ? $this->pager->sliceCursorAfter($last[0]->id, $limit - 1, self::boundTo($source->group(), $words)) : null;
 
-        return new SearchResultPage(array_map(static fn (array $one): SearchResult => $one[0], $lines), $next, null, null);
+        return new SearchResultPage(array_map(static fn (array $one): SearchResult => $one[0], $lines), $next, null, null, null);
     }
 
     /**

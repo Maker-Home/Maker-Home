@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Pagination\Cursor;
+use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Str;
@@ -25,7 +26,9 @@ use Psr\Log\LoggerInterface;
  * encrypted and authenticated under its own derived key, then written in URL-safe base64. A cursor that
  * was changed, or made under a retired key, is refused as malformed, never read, and so is one sealed
  * here for another list, which lacks a column this list is ordered by. The query must be
- * ordered by columns that make the order total, the last of them unique.
+ * ordered by columns that make the order total, the last of them unique. A page's cursor forward is made
+ * from its last row, and its cursor back from its first; each carries its direction inside the seal, so
+ * both are sent back in the one `cursor` field ({@see page()}).
  *
  * It also answers where one row stands in a list, for stepping from a record to the next and the previous
  * of the list a person came from ({@see neighbors()}): nothing is kept, and the list is worked out afresh
@@ -93,14 +96,20 @@ final readonly class CursorPager
      * One page of a query, with the query's count as the list's total where the caller asked for it:
      * counted as given, before the cursor, without its order.
      *
+     * A cursor that points forward gives the page after the row it was made from. One that points back
+     * gives the page before (the rule of a page before, API-5): the `limit` rows just before the row it
+     * was made from, read on a copy of the query, since a backward read turns the query's own orders round.
+     * Where fewer rows are before it, the first page is answered whole in its place, as if no cursor was
+     * sent, so a page with a next page is always full.
+     *
      * A query may be a union whose branches are each ordered and cut as the whole is, each through its
      * own index: the union is then ordered by the names its branches select, the cursor's condition is
      * added to every branch, and the total is the count of the second query given beside it, since a
-     * union whose branches are cut cannot count itself.
+     * union whose branches are cut cannot count itself. Read back, each branch's own order is turned too.
      *
-     * @param  EloquentBuilder<Model>|QueryBuilder  $query  The list's query, filtered and ordered.
+     * @param  EloquentBuilder<covariant Model>|QueryBuilder  $query  The list's query, filtered and ordered.
      * @param  PageRequest  $page  The page asked for.
-     * @param  EloquentBuilder<Model>|QueryBuilder|null  $counted  The query whose count is the total, where it is not the list's own query.
+     * @param  EloquentBuilder<covariant Model>|QueryBuilder|null  $counted  The query whose count is the total, where it is not the list's own query.
      * @return Page<mixed>|Refusal A refusal with code `malformed` when the cursor is not one this server
      *                             sealed for a list ordered as this one is.
      */
@@ -116,28 +125,128 @@ final readonly class CursorPager
         // Counted before the page is read: Laravel's paging adds the cursor's condition to the query itself.
         $total = $page->returnTotalSize ? $this->countUpTo($counted ?? $query) : null;
         try {
-            $paginator = $query->cursorPaginate($page->limit, ['*'], 'cursor', $cursor);
+            if ($cursor !== null && $cursor->pointsToPreviousItems()) {
+                $paginator = $this->backward($query)->cursorPaginate($page->limit, ['*'], 'cursor', $cursor);
+                if (count($paginator->items()) < $page->limit) {
+                    // Fewer rows are before the cursor than a page holds: the first page is answered whole.
+                    $paginator = $query->cursorPaginate($page->limit, ['*'], 'cursor', null);
+                }
+            } else {
+                $paginator = $query->cursorPaginate($page->limit, ['*'], 'cursor', $cursor);
+            }
         } catch (\UnexpectedValueException) {
             // Laravel's answer to a cursor that lacks a column the list is ordered by: one another list sealed.
             return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
         }
         $items = array_values($paginator->items());
         $next = $paginator->nextCursor();
-        if ($next !== null && $items !== []) {
-            $next = $this->withWholeMoments($next, $items[count($items) - 1]);
+        $previous = $paginator->previousCursor();
+        if ($items !== []) {
+            $next = $next === null ? null : $this->withWholeMoments($next, $items[count($items) - 1]);
+            $previous = $previous === null ? null : $this->withWholeMoments($previous, $items[0]);
         }
 
-        return Page::counted($items, $next === null ? null : $this->seal($next), $page, $total);
+        return Page::counted($items, $next === null ? null : $this->seal($next), $previous === null ? null : $this->seal($previous), $page, $total);
+    }
+
+    /**
+     * A copy of a query to read back on: the framework turns the copy's own orders round, and this turns
+     * the order of each branch of a union, which the framework leaves, and keeps the branches apart from
+     * the query's own, which the framework's paging adds its condition to.
+     *
+     * @param  EloquentBuilder<covariant Model>|QueryBuilder  $query  The list's query; it is not changed.
+     * @return EloquentBuilder<covariant Model>|QueryBuilder
+     */
+    private function backward(EloquentBuilder|QueryBuilder $query): EloquentBuilder|QueryBuilder
+    {
+        $copy = clone $query;
+        $base = $copy instanceof EloquentBuilder ? $copy->getQuery() : $copy;
+        foreach ($base->unions ?? [] as $index => $union) {
+            $branch = clone $union['query'];
+            $branchBase = $branch instanceof EloquentBuilder ? $branch->getQuery() : $branch;
+            if ($branchBase instanceof QueryBuilder) {
+                self::turned($branchBase);
+            }
+            $base->unions[$index]['query'] = $branch;
+        }
+
+        return $copy;
+    }
+
+    /**
+     * The query in the opposite order, so its first row is its last: for a list entered from its end.
+     *
+     * @template TQuery of EloquentBuilder<covariant Model>|QueryBuilder
+     *
+     * @param  TQuery  $query  The query; changed in place.
+     * @return TQuery The same query.
+     *
+     * @throws \LogicException When it is ordered by a raw expression, which has no direction to turn.
+     */
+    public function reversed(EloquentBuilder|QueryBuilder $query): EloquentBuilder|QueryBuilder
+    {
+        self::turned($query instanceof EloquentBuilder ? $query->getQuery() : $query);
+
+        return $query;
+    }
+
+    /**
+     * Turn each of a query's orders the other way, in place.
+     *
+     * @param  QueryBuilder  $base  The query.
+     *
+     * @throws \LogicException When it is ordered by a raw expression, which has no direction to turn.
+     */
+    private static function turned(QueryBuilder $base): void
+    {
+        foreach (['orders', 'unionOrders'] as $which) {
+            $orders = $base->{$which};
+            if (! is_array($orders)) {
+                continue;
+            }
+            foreach ($orders as $index => $order) {
+                if (! is_array($order) || ! isset($order['direction'])) {
+                    throw new \LogicException('A list read back is ordered by named columns and expressions, each with its direction.');
+                }
+                $orders[$index]['direction'] = $order['direction'] === 'asc' ? 'desc' : 'asc';
+            }
+            $base->{$which} = $orders;
+        }
+    }
+
+    /**
+     * The cursor of a query's row: the page after it, or the page before it, as a page of that query
+     * would give it, each moment to the microsecond. For a pager that read the row on its own.
+     *
+     * @param  EloquentBuilder<covariant Model>|QueryBuilder  $query  The query the row was read from, in the list's order.
+     * @param  Model|\stdClass  $row  The row: a model, or a row of a plain query.
+     * @param  bool  $pointsToNext  True for the page after the row, false for the page before it.
+     */
+    public function cursorFor(EloquentBuilder|QueryBuilder $query, Model|\stdClass $row, bool $pointsToNext): Cursor
+    {
+        $base = $query instanceof EloquentBuilder ? $query->getQuery() : $query;
+        $orders = is_array($base->unionOrders) && $base->unionOrders !== [] ? $base->unionOrders : ($base->orders ?? []);
+        $columns = [];
+        foreach ($orders as $order) {
+            if (is_array($order) && isset($order['direction'], $order['column']) && is_string($order['column'])) {
+                $columns[] = $order['column'];
+            }
+        }
+        $cursor = (new CursorPaginator([], 1, null, ['parameters' => $columns]))->getCursorForItem($row, $pointsToNext);
+
+        return $this->withWholeMoments($cursor, $row);
     }
 
     /**
      * One page of a list held whole: worked out in memory, after every filter and every cut, in its order.
      *
-     * The cursor holds the key of the page's last item, its place in the list, what the list is bound to
-     * and its direction, sealed as every cursor is. The next page starts after the item with that key;
-     * where no item has the key now, at the place the item stood, so a list that lost the item goes on
-     * from the one that followed it. A cursor bound to another value (another list, another group, other
-     * words) is malformed. The total is the list's length.
+     * A cursor holds the key of an item, its place in the list, what the list is bound to and its
+     * direction, sealed as every cursor is. The next page's is made from the page's last item and starts
+     * after the item with that key; the page before's is made from the page's first item and ends before
+     * it, holding the `limit` items just before it, or, where fewer are before it, the first page whole.
+     * Where no item has the key now, the place the item stood is used, so a list that lost the item goes
+     * on from the one that followed it. A cursor bound to another value (another list, another group,
+     * other words) is malformed. The total is the list's length.
      *
      * @template TItem
      *
@@ -152,7 +261,7 @@ final readonly class CursorPager
     {
         $start = 0;
         if ($page->cursor !== null) {
-            $start = $this->startOf($page->cursor, $whole, $keyOf, $boundTo);
+            $start = $this->startOf($page->cursor, $whole, $keyOf, $boundTo, $page->limit);
             if ($start === null) {
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
             }
@@ -162,11 +271,11 @@ final readonly class CursorPager
         $next = $items !== [] && $lastPlace < count($whole) - 1
             ? $this->sliceCursorAfter($keyOf($items[count($items) - 1]), $lastPlace, $boundTo)
             : null;
-        if (! $page->returnTotalSize) {
-            return new Page($items, $next, null, null);
-        }
+        $previous = $items !== [] && $start > 0
+            ? $this->sliceCursor($keyOf($items[0]), $start, $boundTo, false)
+            : null;
 
-        return new Page($items, $next, min(count($whole), self::COUNT_LIMIT), $more || count($whole) > self::COUNT_LIMIT);
+        return Page::counted($items, $next, $previous, $page, count($whole), $more);
     }
 
     /**
@@ -179,7 +288,20 @@ final readonly class CursorPager
      */
     public function sliceCursorAfter(string $key, int $place, string $boundTo = ''): string
     {
-        return $this->seal(new Cursor([self::SLICE_KEY => $key, self::SLICE_PLACE => $place, self::SLICE_BOUND => $boundTo]));
+        return $this->sliceCursor($key, $place, $boundTo, true);
+    }
+
+    /**
+     * A cursor of a list held whole, sealed.
+     *
+     * @param  string  $key  The item's key.
+     * @param  int  $place  The item's place in the list, from nought.
+     * @param  string  $boundTo  What the cursor is bound to.
+     * @param  bool  $pointsToNext  True for the page after the item, false for the page before it.
+     */
+    private function sliceCursor(string $key, int $place, string $boundTo, bool $pointsToNext): string
+    {
+        return $this->seal(new Cursor([self::SLICE_KEY => $key, self::SLICE_PLACE => $place, self::SLICE_BOUND => $boundTo], $pointsToNext));
     }
 
     /**
@@ -191,12 +313,13 @@ final readonly class CursorPager
      * @param  list<TItem>  $whole  The whole list.
      * @param  \Closure(TItem): string  $keyOf  An item's key.
      * @param  string  $boundTo  What this list's cursors are bound to.
+     * @param  int  $limit  How many items a page holds.
      * @return ?int The place of the page's first item; null for a cursor this list did not give.
      */
-    private function startOf(string $sealed, array $whole, \Closure $keyOf, string $boundTo): ?int
+    private function startOf(string $sealed, array $whole, \Closure $keyOf, string $boundTo, int $limit): ?int
     {
         $cursor = $this->open($sealed);
-        if ($cursor === null || ! $cursor->pointsToNextItems()) {
+        if ($cursor === null) {
             return null;
         }
         $parameters = $cursor->toArray();
@@ -209,13 +332,21 @@ final readonly class CursorPager
         if (! is_string($key) || ! is_int($place) || $place < 0 || $parameters[self::SLICE_BOUND] !== $boundTo) {
             return null;
         }
+        $found = null;
         foreach ($whole as $index => $item) {
             if ($keyOf($item) === $key) {
-                return $index + 1;
+                $found = $index;
+
+                break;
             }
         }
+        if ($cursor->pointsToNextItems()) {
+            return $found === null ? min($place, count($whole)) : $found + 1;
+        }
+        // The page before ends where the item stands, or stood; where fewer are before it, the first page.
+        $end = $found ?? min($place, count($whole));
 
-        return min($place, count($whole));
+        return max(0, $end - $limit);
     }
 
     /**
@@ -239,7 +370,7 @@ final readonly class CursorPager
     {
         $orders = $this->orders($query);
         $values = $this->valuesOf($orders, $row);
-        $previous = $this->reversed($this->beyond($query, $orders, $values, true, false), $orders)->limit(1)->get()->first();
+        $previous = $this->reversed($this->beyond($query, $orders, $values, true, false))->limit(1)->get()->first();
         $from = $this->beyond($query, $orders, $values, false, true)->limit(2)->get()->all();
         $inList = $from !== [] && $this->isRow($from[0], $orders, $values);
         $next = $inList ? ($from[1] ?? null) : ($from[0] ?? null);
@@ -329,24 +460,6 @@ final readonly class CursorPager
         });
 
         return $kept;
-    }
-
-    /**
-     * The query in the opposite order, so its first row is the nearest of those ahead.
-     *
-     * @param  EloquentBuilder<Model>|QueryBuilder  $query  The query; changed in place.
-     * @param  non-empty-list<array{column: string, descending: bool}>  $orders  The list's order.
-     * @return EloquentBuilder<Model>|QueryBuilder
-     */
-    private function reversed(EloquentBuilder|QueryBuilder $query, array $orders): EloquentBuilder|QueryBuilder
-    {
-        $base = $query instanceof EloquentBuilder ? $query->getQuery() : $query;
-        $base->orders = null;
-        foreach ($orders as $order) {
-            $base->orderBy($order['column'], $order['descending'] ? 'asc' : 'desc');
-        }
-
-        return $query;
     }
 
     /**

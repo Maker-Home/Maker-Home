@@ -49,7 +49,7 @@ final readonly class ListPersonNotificationPreferences
 
         return new NotificationPreferenceList(
             array_map(static fn (NotificationEntry $entry): NotificationPreference => NotificationPreference::of($owner, $entry, $choices[$entry->key] ?? null), $page->items),
-            $page->nextCursor, $page->totalSize, $page->totalSizeIsMore,
+            $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore,
         );
     }
 }

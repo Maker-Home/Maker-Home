@@ -65,7 +65,7 @@ final readonly class PersonAgreementsInclude implements RecordInclude
             $items[] = new PersonAgreement($person->publicId(), $state->agreement->publicId(), $state->currentVersion->title, $state->currentVersion->number, $state->current, $state->stillToSign, $state->signers, $state->signAgainBy, $rows[$index]);
         }
 
-        return new PersonAgreementList($items, $agreements->nextCursor, $agreements->totalSize, $agreements->totalSizeIsMore);
+        return new PersonAgreementList($items, $agreements->nextCursor, $agreements->previousCursor, $agreements->totalSize, $agreements->totalSizeIsMore);
     }
 
     /**

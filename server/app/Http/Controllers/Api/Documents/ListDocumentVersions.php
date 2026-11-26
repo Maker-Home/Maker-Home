@@ -45,6 +45,6 @@ final readonly class ListDocumentVersions
         }
         $versions = $this->book->versions($document, $request->page());
 
-        return $versions instanceof Refusal ? $versions : new DocumentVersionList($this->answers->versions($document, $versions->items), $versions->nextCursor, $versions->totalSize, $versions->totalSizeIsMore);
+        return $versions instanceof Refusal ? $versions : new DocumentVersionList($this->answers->versions($document, $versions->items), $versions->nextCursor, $versions->previousCursor, $versions->totalSize, $versions->totalSizeIsMore);
     }
 }

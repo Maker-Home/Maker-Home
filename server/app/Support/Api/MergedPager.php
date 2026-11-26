@@ -14,10 +14,13 @@ use Illuminate\Pagination\Cursor;
  * the caller keeps what decides which sources are asked and how many items they hold.
  *
  * The order is the moment, newest first, then the source, in the order the sources are given, then each
- * source's own order ({@see MergedBound}). The cursor is the point of the last item given: its moment to
- * the microsecond, its source and its key, sealed as every cursor is. Each source is asked for one item
- * more than the limit, from where the point stands in that source's terms, and the items are merged and
- * cut: one small read for each source, and two pages neither repeat nor skip an item.
+ * source's own order ({@see MergedBound}). A cursor is the point of an item: its moment to the
+ * microsecond, its source, its key and its direction, sealed as every cursor is. The next page's is the
+ * page's last item, and the page before's its first. Each source is asked for one item more than the
+ * limit, from where the point stands in that source's terms, toward the older items or, for the page
+ * before, toward the newer under a mirror of the bound, and the items are merged and cut: one small read
+ * for each source, and two pages neither repeat nor skip an item. Where fewer items are before the point
+ * than a page holds, the first page is answered whole in its place.
  *
  * The cursor's parts begin with an underscore, as the framework's own does, so none is a column's name
  * and no other list's cursor is read as this one's.
@@ -67,40 +70,89 @@ final readonly class MergedPager
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
             }
         }
+        if ($point !== null && ! $point['forward']) {
+            $before = $this->read($sources, $ranks, $point, $page->limit, $momentOf);
+            if (count($before) >= $page->limit) {
+                $more = count($before) > $page->limit;
+                $merged = array_reverse(array_slice($before, 0, $page->limit));
 
-        $merged = [];
-        foreach ($sources as $name => $read) {
-            $rank = $ranks[(string) $name];
-            $bound = self::boundFor($rank, $point);
-            $given = array_values(array_filter($read($bound, $page->limit + 1), static fn (mixed $item): bool => $bound->admitsMoment($momentOf($item))));
-            foreach (array_slice($given, 0, $page->limit + 1) as $item) {
-                $merged[] = ['at' => $momentOf($item), 'rank' => $rank, 'source' => (string) $name, 'item' => $item];
+                return Page::counted(
+                    array_column($merged, 'item'),
+                    $this->sealAt($merged[count($merged) - 1], $keyOf, true),
+                    $more ? $this->sealAt($merged[0], $keyOf, false) : null,
+                    $page,
+                    $count,
+                );
             }
+            // Fewer items are before the point than a page holds: the first page is answered whole.
+            $point = null;
         }
-        // Stable, so the items of one source at one moment keep that source's own order.
-        usort($merged, static fn (array $one, array $other): int => [$other['at'], $one['rank']] <=> [$one['at'], $other['rank']]);
+        $merged = $this->read($sources, $ranks, $point, $page->limit, $momentOf);
         $more = count($merged) > $page->limit;
         $merged = array_slice($merged, 0, $page->limit);
-        $last = $merged === [] ? null : $merged[count($merged) - 1];
 
         return Page::counted(
             array_column($merged, 'item'),
-            $more && $last !== null ? $this->seal($last['at'], $last['source'], $keyOf($last['item'])) : null,
+            $more && $merged !== [] ? $this->sealAt($merged[count($merged) - 1], $keyOf, true) : null,
+            $point !== null && $merged !== [] ? $this->sealAt($merged[0], $keyOf, false) : null,
             $page,
             $count,
         );
     }
 
     /**
-     * Where a source's items begin, from the point of the last item given.
+     * Every source's items beyond a point, merged in the point's direction: toward the older items, newest
+     * first, from a point that goes forward or from the newest; toward the newer, oldest first, from a
+     * point that goes back. At most one more than the limit from each source.
+     *
+     * @template TItem
+     *
+     * @param  array<string, \Closure(MergedBound, int): list<TItem>>  $sources  The sources.
+     * @param  array<string, int>  $ranks  Each source's place, by its name.
+     * @param  ?array{at: \DateTimeImmutable, rank: int, key: string, forward: bool}  $point  The point; null for the first page.
+     * @param  int  $limit  How many items a page holds.
+     * @param  \Closure(TItem): \DateTimeImmutable  $momentOf  An item's moment.
+     * @return list<array{at: \DateTimeImmutable, rank: int, source: string, item: TItem}>
+     */
+    private function read(array $sources, array $ranks, ?array $point, int $limit, \Closure $momentOf): array
+    {
+        $merged = [];
+        foreach ($sources as $name => $read) {
+            $rank = $ranks[(string) $name];
+            $bound = self::boundFor($rank, $point);
+            $given = array_values(array_filter($read($bound, $limit + 1), static fn (mixed $item): bool => $bound->admitsMoment($momentOf($item))));
+            foreach (array_slice($given, 0, $limit + 1) as $item) {
+                $merged[] = ['at' => $momentOf($item), 'rank' => $rank, 'source' => (string) $name, 'item' => $item];
+            }
+        }
+        // Stable, so the items of one source at one moment keep that source's own order in the bound's direction.
+        if ($point === null || $point['forward']) {
+            usort($merged, static fn (array $one, array $other): int => [$other['at'], $one['rank']] <=> [$one['at'], $other['rank']]);
+        } else {
+            usort($merged, static fn (array $one, array $other): int => [$one['at'], $other['rank']] <=> [$other['at'], $one['rank']]);
+        }
+
+        return $merged;
+    }
+
+    /**
+     * Where a source's items begin, from the point of an item given: toward the older items from a point
+     * that goes forward, toward the newer under the bound's mirror from one that goes back.
      *
      * @param  int  $rank  The source's place among the sources.
-     * @param  ?array{at: \DateTimeImmutable, rank: int, key: string}  $point  The last item given; null for the first page.
+     * @param  ?array{at: \DateTimeImmutable, rank: int, key: string, forward: bool}  $point  The point; null for the first page.
      */
     private static function boundFor(int $rank, ?array $point): MergedBound
     {
         if ($point === null) {
             return MergedBound::newest();
+        }
+        if (! $point['forward']) {
+            return match ($rank <=> $point['rank']) {
+                -1 => MergedBound::atOrAfter($point['at']),
+                0 => MergedBound::beforeLine($point['at'], $point['key']),
+                1 => MergedBound::after($point['at']),
+            };
         }
 
         return match ($rank <=> $point['rank']) {
@@ -111,15 +163,30 @@ final readonly class MergedPager
     }
 
     /**
-     * The cursor that goes on after an item.
+     * The cursor of a merged item.
+     *
+     * @template TItem
+     *
+     * @param  array{at: \DateTimeImmutable, rank: int, source: string, item: TItem}  $merged  The item.
+     * @param  \Closure(TItem): string  $keyOf  An item's key within its source.
+     * @param  bool  $pointsToNext  True for the page after the item, false for the page before it.
+     */
+    private function sealAt(array $merged, \Closure $keyOf, bool $pointsToNext): string
+    {
+        return $this->seal($merged['at'], $merged['source'], $keyOf($merged['item']), $pointsToNext);
+    }
+
+    /**
+     * The cursor of an item: the page after it, or the page before it.
      *
      * @param  \DateTimeImmutable  $at  The item's moment.
      * @param  string  $source  The name of its source.
      * @param  string  $key  Its key.
+     * @param  bool  $pointsToNext  True for the page after the item, false for the page before it.
      */
-    private function seal(\DateTimeImmutable $at, string $source, string $key): string
+    private function seal(\DateTimeImmutable $at, string $source, string $key, bool $pointsToNext): string
     {
-        return $this->cursors->seal(new Cursor(['_at' => $at->format(self::MOMENT_FORMAT), '_source' => $source, '_key' => $key]));
+        return $this->cursors->seal(new Cursor(['_at' => $at->format(self::MOMENT_FORMAT), '_source' => $source, '_key' => $key], $pointsToNext));
     }
 
     /**
@@ -127,14 +194,14 @@ final readonly class MergedPager
      *
      * @param  string  $sealed  The cursor as sent.
      * @param  array<string, int>  $ranks  Each source's place, by its name.
-     * @return ?array{at: \DateTimeImmutable, rank: int, key: string} Null for a cursor not sealed here,
-     *                                                                changed, sealed for another list, or
-     *                                                                naming a source this list does not have.
+     * @return ?array{at: \DateTimeImmutable, rank: int, key: string, forward: bool} Null for a cursor not sealed here,
+     *                                                                               changed, sealed for another list, or
+     *                                                                               naming a source this list does not have.
      */
     private function open(string $sealed, array $ranks): ?array
     {
         $cursor = $this->cursors->open($sealed);
-        if ($cursor === null || ! $cursor->pointsToNextItems()) {
+        if ($cursor === null) {
             return null;
         }
         $parameters = $cursor->toArray();
@@ -147,6 +214,6 @@ final readonly class MergedPager
             return null;
         }
 
-        return ['at' => CarbonImmutable::instance($at)->utc()->toDateTimeImmutable(), 'rank' => $ranks[$parameters['_source']], 'key' => $parameters['_key']];
+        return ['at' => CarbonImmutable::instance($at)->utc()->toDateTimeImmutable(), 'rank' => $ranks[$parameters['_source']], 'key' => $parameters['_key'], 'forward' => $cursor->pointsToNextItems()];
     }
 }

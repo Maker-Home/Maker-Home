@@ -95,4 +95,36 @@ final class CursorPagerTest extends TestCase
         $this->assertInstanceOf(Refusal::class, $pager->slice(['a', 'b', 'c'], new PageRequest($pager->seal(new Cursor(['id' => 1])), 1), $key, boundTo: 'one'));
         $this->assertInstanceOf(Page::class, $pager->slice(['a', 'b', 'c'], new PageRequest($pager->sliceCursorAfter('a', 0, 'one'), 1), $key, boundTo: 'one'));
     }
+
+    public function test_a_list_held_whole_goes_back_and_an_item_added_ahead_of_the_first_page_then_back_from_the_second_answers_the_first_page_full(): void
+    {
+        $pager = $this->app->make(CursorPager::class);
+        $key = static fn (string $item): string => $item;
+        $letters = ['a', 'b', 'c', 'd', 'e'];
+        $first = $pager->slice($letters, new PageRequest(null, 2, true), $key, boundTo: 'letters');
+        $this->assertInstanceOf(Page::class, $first);
+        $this->assertNull($first->previousCursor);
+        $second = $pager->slice($letters, new PageRequest($first->nextCursor, 2, true), $key, boundTo: 'letters');
+        $this->assertInstanceOf(Page::class, $second);
+        $third = $pager->slice($letters, new PageRequest($second->nextCursor, 2, true), $key, boundTo: 'letters');
+        $this->assertInstanceOf(Page::class, $third);
+        $this->assertSame([['e'], null], [$third->items, $third->nextCursor]);
+
+        $backToSecond = $pager->slice($letters, new PageRequest($third->previousCursor, 2, true), $key, boundTo: 'letters');
+        $this->assertInstanceOf(Page::class, $backToSecond);
+        $this->assertSame([['c', 'd'], 5], [$backToSecond->items, $backToSecond->totalSize], 'Where nothing changed, the page back is the page that went forward, with the same total.');
+        $backToFirst = $pager->slice($letters, new PageRequest($backToSecond->previousCursor, 2, true), $key, boundTo: 'letters');
+        $this->assertInstanceOf(Page::class, $backToFirst);
+        $this->assertSame([['a', 'b'], null, 5], [$backToFirst->items, $backToFirst->previousCursor, $backToFirst->totalSize]);
+
+        $added = $pager->slice(['x', ...$letters], new PageRequest($second->previousCursor, 2), $key, boundTo: 'letters');
+        $this->assertInstanceOf(Page::class, $added);
+        $this->assertSame(['a', 'b'], $added->items, 'The page before is the two just before the page it came from.');
+        $this->assertIsString($added->previousCursor);
+        $firstAgain = $pager->slice(['x', ...$letters], new PageRequest($added->previousCursor, 2), $key, boundTo: 'letters');
+        $this->assertInstanceOf(Page::class, $firstAgain);
+        $this->assertSame([['x', 'a'], null], [$firstAgain->items, $firstAgain->previousCursor], 'One item is before it, so the first page is answered whole.');
+
+        $this->assertInstanceOf(Refusal::class, $pager->slice($letters, new PageRequest($second->previousCursor, 2), $key, boundTo: 'other letters'), 'A cursor back is bound as a cursor forward is.');
+    }
 }

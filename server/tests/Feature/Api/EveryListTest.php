@@ -37,9 +37,11 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\Database\ClassDatabaseOfItsOwn;
@@ -52,10 +54,15 @@ use Tests\Support\Search\FakeSearchEngineState;
  * sample set and, as the sample admin, calls every paged list of the contract with `limit` 2, walking each
  * to its end by its `nextCursor`: every page but the last holds exactly two items, no item is given twice,
  * and the walk ends. Each page asks the list's total too, and every page says it, and the walk is given
- * exactly that many items (API-5). The walk's own reads add to two lists as it goes, the audit trail's
- * recorded readings and the system log ({@see GROWING}): their total may grow from page to page and never
- * fall, and the items walked are at least the first page's total and at most the last's. Every other
- * list's total is the same on every page, and the walk is given exactly that many.
+ * exactly that many items (API-5). The first page answers no `previousCursor` and every later page one.
+ * From the last page the walk goes back by each page's `previousCursor` to the first: each page reached
+ * going back holds the items of the page before it going forward, in order, and says the total, and the
+ * first page reached going back answers no `previousCursor`. The walk's own reads add to two lists as it
+ * goes, the audit trail's recorded readings and the system log ({@see GROWING}): their total may grow from
+ * page to page and never fall, the items walked are at least the first page's total and at most the
+ * last's, and the first page reached going back still holds the items it held and may answer a
+ * `previousCursor` to the lines added since. Every other list's total is the same on every page, and the
+ * walk is given exactly that many.
  *
  * A list whose path names a record is tried for the first 25 records of the list at the path before it, in
  * that list's order, until one holds three records or more, and walked for that one, so
@@ -71,9 +78,6 @@ use Tests\Support\Search\FakeSearchEngineState;
  *
  * It loads the small sample set, which a test run's load gives: the whole set a development site loads
  * takes about 40 seconds more and fills no more lists.
- *
- * The rule's one exception, the chat channels where the chat service holds more than a request may read of
- * it, is not reached here: the samples set up no chat service that large.
  *
  * A list the samples leave with fewer than three records, or that the sample admin is not answered, proves
  * nothing of its pages. Each is named by the last test, which is skipped with their names, so the run's
@@ -300,7 +304,8 @@ final class EveryListTest extends ApiTestCase
     }
 
     /**
-     * Walk a list from its first page to its last, `limit` 2, each page asked for the list's total.
+     * Walk a list from its first page to its last, `limit` 2, each page asked for the list's total, and then
+     * back from its last page to its first by each page's `previousCursor`.
      *
      * @param  string  $url  The list's address.
      * @param  array<string, string>  $headers  The caller's headers.
@@ -314,10 +319,10 @@ final class EveryListTest extends ApiTestCase
         $cursor = null;
         $first = null;
         $total = null;
+        $pages = [];
         $filters = $this->requiredQuery($url);
         for ($page = 1; $page <= self::MOST_PAGES; $page++) {
-            $query = ['limit' => self::LIMIT, 'returnTotalSize' => 'true', ...$filters, ...($cursor === null ? [] : ['cursor' => $cursor])];
-            $response = $this->callOperation('GET', $url.'?'.http_build_query($query), headers: $headers);
+            $response = $this->pageAt($url, $filters, $cursor, $headers);
             $status = $response->getStatusCode();
             if ($page === 1 && $status === 400 && ! isset($filters['from']) && $response->json('error.fields.from') !== null) {
                 // A list that asks a span of days or a preset in its place is given the span.
@@ -333,6 +338,7 @@ final class EveryListTest extends ApiTestCase
             $items = $response->json('items');
             $this->assertIsArray($items, "{$url} answers a list.");
             $next = $response->json('nextCursor');
+            $previous = $response->json('previousCursor');
             $said = [$response->json('totalSize'), $response->json('totalSizeIsMore')];
             if (! is_int($said[0]) || $said[1] !== false) {
                 return [count($seen), "page {$page} did not say the list's total", $status, ''];
@@ -340,20 +346,28 @@ final class EveryListTest extends ApiTestCase
             if ($total !== null && ($said[0] < $total || (! $grows && $said[0] !== $total))) {
                 return [count($seen), "page {$page} said a total of {$said[0]} after {$total}", $status, ''];
             }
+            if ($page === 1 ? $previous !== null : ! is_string($previous)) {
+                return [count($seen), $page === 1 ? 'the first page answered a previous cursor' : "page {$page} answered no previous cursor", $status, ''];
+            }
             $first ??= $said[0];
             $total = $said[0];
             if (is_string($next) && count($items) !== self::LIMIT) {
                 return [count($seen), "page {$page} held ".count($items).' items and a next cursor', $status, ''];
             }
-            foreach ($items as $item) {
-                $name = self::named($item);
+            $names = array_values(array_map(self::named(...), $items));
+            foreach ($names as $name) {
                 if (isset($seen[$name])) {
                     return [count($seen), "page {$page} gave {$name} again", $status, ''];
                 }
                 $seen[$name] = true;
             }
+            $pages[] = ['names' => $names, 'previous' => $previous];
             if (! is_string($next)) {
-                return [count($seen), count($seen) >= $first && count($seen) <= $total ? null : "the total said {$first}, then {$total}, and the walk was given ".count($seen), 200, ''];
+                if (count($seen) < $first || count($seen) > $total) {
+                    return [count($seen), "the total said {$first}, then {$total}, and the walk was given ".count($seen), 200, ''];
+                }
+
+                return [count($seen), $this->walkBack($url, $filters, $headers, $pages, $total, $grows), 200, ''];
             }
             if (isset($cursors[$next])) {
                 return [count($seen), "page {$page} gave a cursor it gave before", $status, ''];
@@ -363,6 +377,64 @@ final class EveryListTest extends ApiTestCase
         }
 
         return [count($seen), 'the walk did not end in '.self::MOST_PAGES.' pages', 200, ''];
+    }
+
+    /**
+     * Walk a list back from its last page to its first by each page's `previousCursor`: each page reached
+     * holds the items of the page before it going forward, in order, and says the total; the first page
+     * reached answers no `previousCursor`, but in a list the walk's own reads add to.
+     *
+     * @param  string  $url  The list's address.
+     * @param  array<string, string>  $filters  The query the forward walk was given.
+     * @param  array<string, string>  $headers  The caller's headers.
+     * @param  list<array{names: list<string>, previous: mixed}>  $pages  The pages walked forward: what names each item, and the page's previous cursor.
+     * @param  int  $total  The total the last page said.
+     * @param  bool  $grows  Whether the walk's own reads add to the list.
+     * @return ?string What broke the rule, or null.
+     */
+    private function walkBack(string $url, array $filters, array $headers, array $pages, int $total, bool $grows): ?string
+    {
+        $back = $pages[count($pages) - 1]['previous'];
+        for ($page = count($pages) - 1; $page >= 1; $page--) {
+            if (! is_string($back)) {
+                return 'going back, page '.($page + 1).' answered no previous cursor';
+            }
+            $response = $this->pageAt($url, $filters, $back, $headers);
+            if ($response->getStatusCode() !== 200) {
+                return "going back, page {$page} answered ".$response->getStatusCode();
+            }
+            $items = $response->json('items');
+            $names = is_array($items) ? array_values(array_map(self::named(...), $items)) : [];
+            if ($names !== $pages[$page - 1]['names']) {
+                return "going back, page {$page} held ".implode(', ', $names).' where going forward it held '.implode(', ', $pages[$page - 1]['names']);
+            }
+            $said = $response->json('totalSize');
+            if (! is_int($said) || ($grows ? $said < $total : $said !== $total)) {
+                return "going back, page {$page} said a total of ".json_encode($said)." after {$total}";
+            }
+            $back = $response->json('previousCursor');
+        }
+        if (! $grows && $back !== null) {
+            return 'going back, the first page answered a previous cursor';
+        }
+
+        return null;
+    }
+
+    /**
+     * One page of a list, `limit` 2, asked for the list's total.
+     *
+     * @param  string  $url  The list's address.
+     * @param  array<string, string>  $filters  The query the list requires.
+     * @param  ?string  $cursor  The cursor sent; null for the first page.
+     * @param  array<string, string>  $headers  The caller's headers.
+     * @return TestResponse<Response>
+     */
+    private function pageAt(string $url, array $filters, ?string $cursor, array $headers): TestResponse
+    {
+        $query = ['limit' => self::LIMIT, 'returnTotalSize' => 'true', ...$filters, ...($cursor === null ? [] : ['cursor' => $cursor])];
+
+        return $this->callOperation('GET', $url.'?'.http_build_query($query), headers: $headers);
     }
 
     /**

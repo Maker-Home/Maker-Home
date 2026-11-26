@@ -64,6 +64,7 @@ final readonly class ListQueues
         return new QueueList(
             array_map(fn (QueueInPath $queue): QueueSummary => QueueSummary::of($queue, $this->items->summary($queue, $this->shown->itemsGiven($caller, $queue->declaration->key))), $sliced->items),
             $sliced->nextCursor,
+            $sliced->previousCursor,
             $sliced->totalSize,
             $sliced->totalSizeIsMore,
         );

@@ -43,6 +43,6 @@ final readonly class ListPersonInstructorEarnings
             return $page;
         }
 
-        return new InstructorEarningList($this->answers->of($page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new InstructorEarningList($this->answers->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

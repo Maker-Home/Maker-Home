@@ -54,7 +54,7 @@ final readonly class ListSavedViews
         if ($person === null) {
             $none = Page::empty($request->page());
 
-            return new SavedViewList([], null, $none->totalSize, $none->totalSizeIsMore);
+            return new SavedViewList([], null, null, $none->totalSize, $none->totalSizeIsMore);
         }
         $sharedOf = [];
         if (! $request->mine()) {
@@ -69,6 +69,6 @@ final readonly class ListSavedViews
             return $page;
         }
 
-        return new SavedViewList($this->answers->of($page->items, $caller), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new SavedViewList($this->answers->of($page->items, $caller), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

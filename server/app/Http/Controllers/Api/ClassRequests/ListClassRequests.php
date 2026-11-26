@@ -42,6 +42,6 @@ final readonly class ListClassRequests
             return $page;
         }
 
-        return new ClassRequestList($this->answers->of($page->items), $page->nextCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new ClassRequestList($this->answers->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }
