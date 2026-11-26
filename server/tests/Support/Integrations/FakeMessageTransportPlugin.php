@@ -63,6 +63,12 @@ final class FakeMessageTransportPlugin implements MessageTransportInterface, Per
     /** Whether every call about places is answered as unavailable. */
     public bool $down = false;
 
+    /** Whether the first ask of its list of places, the third, the fifth and so on, are answered as unavailable, and the others as ever. */
+    public bool $everyOtherPlaceListDown = false;
+
+    /** How many times its list of places was asked for, answered or not. */
+    private int $placeListsAsked = 0;
+
     /** How many places a page of its list of places holds; null for every place on one page. */
     public ?int $placesPerPage = null;
 
@@ -152,7 +158,8 @@ final class FakeMessageTransportPlugin implements MessageTransportInterface, Per
     #[\Override]
     public function listPlaces(?string $cursor): MessagePlacePage|Refusal
     {
-        if ($this->down) {
+        $this->placeListsAsked++;
+        if ($this->down || ($this->everyOtherPlaceListDown && $this->placeListsAsked % 2 === 1)) {
             return self::unavailable();
         }
         $this->placePagesRead++;

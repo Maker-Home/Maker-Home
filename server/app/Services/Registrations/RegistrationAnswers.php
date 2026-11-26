@@ -8,7 +8,9 @@ use App\Contracts\Certifications\ClassCertifications;
 use App\Contracts\Courses\CourseStudents;
 use App\Contracts\People\PersonPhotoFiles;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\RecordReach;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\EventGround\RegistrationState;
 use App\Http\Resources\Calendar\CalendarToSign;
@@ -82,6 +84,7 @@ final readonly class RegistrationAnswers
      * @param  RegistrationReader  $reader  The lines of each registration canceled, for what is held of them as credit.
      * @param  AttachedDocumentAnswers  $documents  The documents each class's course carries.
      * @param  EventLinks  $links  The links each event lists of its own, and who is given them.
+     * @param  RecordReach  $reach  Whether the caller reads a registration only as the person who registered it.
      */
     public function __construct(
         private RegistrationChecks $checks,
@@ -106,18 +109,26 @@ final readonly class RegistrationAnswers
         private RegistrationReader $reader,
         private AttachedDocumentAnswers $documents,
         private EventLinks $links,
+        private RecordReach $reach,
     ) {}
 
     /**
-     * A registration as its read gives it to the caller (docs/design.md EVT-3, SEC-32): the link that manages
-     * one registration, or appeals its no-show, is given who registered it as none, as the link is given it.
+     * A registration as its read gives it to the caller (docs/design.md EVT-3, SEC-32, CERT-5): the link that
+     * manages one registration, or appeals its no-show, is given who registered it as none, as the link is
+     * given it; a caller who reaches it only as the person who registered it is given that registration alone,
+     * and none of the person's own later registrations that rest on it.
      *
      * @param  Registration  $registration  The registration.
      * @param  Caller  $caller  Who reads it.
      */
     public function read(Registration $registration, Caller $caller): RegistrationAnswer
     {
-        return $this->reads([$registration], $caller)[0];
+        $byLink = in_array(TokenScope::ManageRegistrationLink, $caller->scopes, true) || in_array(TokenScope::NoShowAppealLink, $caller->scopes, true);
+        $registrarAlone = ! $byLink
+            && $this->reach->reachedThrough($caller, [Permission::EventsEventRegistrationView, Permission::EventsEventRegistrationMineView], $registration) === [Relationship::Registrar]
+            && $this->reach->forRecordUnstamped($caller, Permission::EventsEventRegistrationView, $registration) !== true;
+
+        return $this->registrations([$registration], $byLink, heldUpGiven: ! $registrarAlone)[0];
     }
 
     /**
@@ -145,9 +156,11 @@ final readonly class RegistrationAnswers
      * @param  ?Caller  $presentedTo  The caller presented the documents of each class's course they may read, and
      *                                the links of each event they are given, as the list of a person's
      *                                registrations presents them; null for none.
+     * @param  bool  $heldUpGiven  Whether each is given the later registrations of its person that rest on it;
+     *                             false for a caller who reaches it only as the person who registered it.
      * @return list<RegistrationAnswer>
      */
-    public function registrations(array $registrations, bool $byLink = false, ?Caller $presentedTo = null): array
+    public function registrations(array $registrations, bool $byLink = false, ?Caller $presentedTo = null, bool $heldUpGiven = true): array
     {
         if ($registrations === []) {
             return [];
@@ -176,7 +189,7 @@ final readonly class RegistrationAnswers
         $links = $this->links->of($linked);
         $toSign = $presentedTo === null ? [] : $this->toSignOf($registrations, $events->all(), $people, $meetings, $presentedTo);
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links, $courses): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links, $courses, $heldUpGiven): RegistrationAnswer {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
@@ -214,7 +227,7 @@ final readonly class RegistrationAnswers
                 $attended[$registration->id]->attendance,
                 $attended[$registration->id]->submitted ? $registration->completed_at : null,
                 $onItsWay[$registration->id]['restsOn'],
-                $onItsWay[$registration->id]['heldUp'],
+                $heldUpGiven ? $onItsWay[$registration->id]['heldUp'] : [],
                 $noShows[$registration->id] ?? null,
                 NoShowExcuse::of($registration, $people, $keys),
                 ($owed[$registration->id] ?? null) === null ? null : Money::of($owed[$registration->id]),

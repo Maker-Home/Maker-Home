@@ -78,29 +78,58 @@ final readonly class CertificationsOnTheWay
      */
     public function missingForEach(array $events, Person $person, bool $lock = false): array
     {
-        $missing = array_fill_keys(array_map(static fn (Event $event): int => $event->id, $events), []);
-        $lackedOf = $this->certifications->missingOfEach(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events)))), $person);
+        return $this->missingForEachOf($events, [$person], $lock)[$person->id];
+    }
+
+    /**
+     * What each of some classes' courses requires that each of some people neither holds nor has on its
+     * way, as {@see missingForEach()} answers it for one person, read for them all at once in statements
+     * that grow with neither: each person is judged by their own holdings and their own seats alone.
+     *
+     * @param  list<Event>  $events  The later classes; a general event requires nothing.
+     * @param  list<Person>  $people  The people.
+     * @param  bool  $lock  Whether to take the earlier registrations that give it for share.
+     * @return array<int, array<int, list<Certification>>> By the person's row key, then by the event's,
+     *                                                     every person and every event given among them.
+     */
+    public function missingForEachOf(array $events, array $people, bool $lock = false): array
+    {
+        $none = array_fill_keys(array_map(static fn (Event $event): int => $event->id, $events), []);
+        $lackedBy = $this->certifications->missingOfEachFor(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events)))), $people);
+        $missing = [];
         $lacking = [];
-        foreach ($events as $event) {
-            if ($event->course_id !== null && isset($lackedOf[$event->course_id])) {
-                $lacking[$event->id] = $event;
-                $missing[$event->id] = $lackedOf[$event->course_id];
+        $givers = [];
+        foreach ($people as $person) {
+            $missing[$person->id] = $none;
+            foreach ($events as $event) {
+                if ($event->course_id !== null && isset($lackedBy[$person->id][$event->course_id])) {
+                    $lacking[$person->id][$event->id] = $event;
+                    $missing[$person->id][$event->id] = $lackedBy[$person->id][$event->course_id];
+                    foreach ($missing[$person->id][$event->id] as $certification) {
+                        if ($certification->course_id !== null) {
+                            $givers[$certification->course_id] = true;
+                        }
+                    }
+                }
             }
         }
-        $givers = array_values(array_unique(array_filter(array_map(static fn (Certification $certification): ?int => $certification->course_id, array_merge([], ...array_values(array_intersect_key($missing, $lacking)))))));
         if ($givers === []) {
             return $missing;
         }
-        $query = $this->registrationsOf([$person->id])->whereNotNull('confirmed_at')->whereNull('canceled_at')
-            ->whereIn('event_id', Event::query()->select('id')->whereIn('course_id', $givers)->whereNull('canceled_at'));
+        $query = $this->registrationsOf(array_keys($lacking))->whereNotNull('confirmed_at')->whereNull('canceled_at')
+            ->whereIn('event_id', Event::query()->select('id')->whereIn('course_id', array_keys($givers))->whereNull('canceled_at'));
         if ($lock) {
             $query->sharedLock();
         }
         $seats = $this->seatsOf(array_values($query->get()->all()));
-        $firsts = $this->firstStartsOf(array_keys($lacking));
-        foreach ($lacking as $eventKey => $event) {
-            $later = new ClassSeat(new Registration, $event, $firsts[$eventKey] ?? null, null, [], false);
-            $missing[$eventKey] = array_values(array_filter($missing[$eventKey], fn (Certification $certification): bool => $this->giversOf($certification, $later, $seats) === []));
+        $firsts = $this->firstStartsOf(array_values(array_unique(array_merge([], ...array_map(array_keys(...), array_values($lacking))))));
+        foreach ($lacking as $personKey => $lacks) {
+            // A person is judged by their own seats alone.
+            $own = array_filter($seats, static fn (ClassSeat $seat): bool => $seat->registration->person_id === $personKey);
+            foreach ($lacks as $eventKey => $event) {
+                $later = new ClassSeat(new Registration, $event, $firsts[$eventKey] ?? null, null, [], false);
+                $missing[$personKey][$eventKey] = array_values(array_filter($missing[$personKey][$eventKey], fn (Certification $certification): bool => $this->giversOf($certification, $later, $own) === []));
+            }
         }
 
         return $missing;

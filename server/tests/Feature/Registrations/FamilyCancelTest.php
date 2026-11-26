@@ -80,6 +80,19 @@ final class FamilyCancelTest extends OnItsWayTestCase
         $this->assertNotNull($registration->refresh()->canceled_at);
     }
 
+    public function test_whoever_reads_a_seat_only_as_its_registrar_is_not_given_the_persons_own_later_registrations(): void
+    {
+        ['household' => $household, 'payer' => $payer, 'adult' => $adult] = $this->family();
+        [$first, $later] = $this->chain($payer, $adult);
+        $heldUp = fn (Person $by): array => array_column((array) $this->callOperation('GET', '/api/v1/eventRegistrations/'.$first->public_id, headers: $this->signedIn(person: $by)[1])->assertStatus(200)->json('heldUp'), 'id');
+
+        $this->assertSame([$later->public_id], $heldUp($payer), 'An adult of the household reads the chain.');
+        $this->assertTrue($this->app->make(Households::class)->remove($household, $adult));
+
+        $this->assertSame([], $heldUp($payer), 'Whoever only registered it reads that registration alone.');
+        $this->assertSame([$later->public_id], $heldUp($adult), 'The person reads their own chain.');
+    }
+
     /**
      * A chain of two seats: the payer registers and pays the adult's seat at a class that gives a
      * certification, and the adult registers and pays their own at a later class that requires it.

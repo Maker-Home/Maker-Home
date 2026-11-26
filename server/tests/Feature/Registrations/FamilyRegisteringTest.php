@@ -8,6 +8,7 @@ use App\Contracts\People\Households;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\Suspensions;
 use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\EventAudience;
 use App\Enums\NoShows\RegistrationBlockState;
 use App\Models\Events\Event;
 use App\Models\Ledger\Invoice;
@@ -388,16 +389,20 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
     public function test_the_others_are_read_in_the_same_statements_however_many_are_listed(): void
     {
         ['household' => $household, 'payer' => $payer] = $this->family();
-        $event = $this->openClass(seats: 9, lines: [['fromAge' => 0, 'line' => AgeLine::WithGuardian], ['fromAge' => 18, 'line' => AgeLine::Alone]]);
+        $events = [
+            'a class for anyone' => $this->openClass(seats: 9, lines: [['fromAge' => 0, 'line' => AgeLine::WithGuardian], ['fromAge' => 18, 'line' => AgeLine::Alone]]),
+            'an event for members' => $this->openClass(seats: 9, lines: [['fromAge' => 0, 'line' => AgeLine::Alone]], audience: EventAudience::Members),
+            'a class that requires a certification' => $this->requiringClass(),
+        ];
         $as = $this->signedIn(person: $payer)[1];
 
-        $few = $this->othersStatements($event, $as, 2);
+        $few = array_map(fn (Event $event): int => $this->othersStatements($event, $as, 2), $events);
         foreach ([$this->people->person(41), $this->people->person(37), $this->people->person(12)] as $more) {
             $this->assertTrue($this->app->make(Households::class)->add($household, $more));
         }
-        $many = $this->othersStatements($event, $as, 5);
+        $many = array_map(fn (Event $event): int => $this->othersStatements($event, $as, 5), $events);
 
-        $this->assertSame($few, $many, 'Two others and five cost the same statements.');
+        $this->assertSame($few, $many, 'Two others and five cost the same statements, at each.');
     }
 
     /**

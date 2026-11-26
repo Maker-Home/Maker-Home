@@ -23,7 +23,7 @@ final class FakeSearchEngineState
     /** Whether every call throws. */
     private bool $down = false;
 
-    /** @var array<string, true> The collections whose asks fail, by name. */
+    /** @var array<string, int> The collections whose asks fail, by name, each with the offset from which its asks fail. */
     private array $failingAsks = [];
 
     /** How many calls were made of it, its own test included. */
@@ -46,13 +46,15 @@ final class FakeSearchEngineState
     }
 
     /**
-     * Make every ask of one collection fail, alone.
+     * Make the asks of one collection fail, alone: every one, or those from an offset on, as an engine that
+     * answers a first window and then goes down.
      *
      * @param  string  $collection  The collection's name.
+     * @param  int  $from  The offset from which its asks fail; nought for every one.
      */
-    public function failAsksOf(string $collection): void
+    public function failAsksOf(string $collection, int $from = 0): void
     {
-        $this->failingAsks[$collection] = true;
+        $this->failingAsks[$collection] = $from;
     }
 
     /**
@@ -106,13 +108,14 @@ final class FakeSearchEngineState
     }
 
     /**
-     * Whether the asks of a collection fail.
+     * Whether an ask of a collection fails.
      *
      * @param  string  $collection  The collection's name.
+     * @param  int  $offset  The ask's offset.
      */
-    public function asksFail(string $collection): bool
+    public function asksFail(string $collection, int $offset = 0): bool
     {
-        return isset($this->failingAsks[$collection]);
+        return isset($this->failingAsks[$collection]) && $offset >= $this->failingAsks[$collection];
     }
 
     /**

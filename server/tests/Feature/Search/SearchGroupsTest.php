@@ -14,6 +14,7 @@ use App\Services\People\PersonListSight;
 use App\Services\Search\SearchAnswers;
 use App\Services\Search\SearchCopy;
 use App\Support\PublicId;
+use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchDocument;
 use Tests\ApiTestCase;
 use Tests\Support\Search\ContactDetailsHidden;
@@ -242,6 +243,20 @@ final class SearchGroupsTest extends SearchTestCase
 
         $this->assertSame(5, $pages);
         $this->assertCount(SearchAnswers::DEEPEST, array_unique($seen));
+    }
+
+    public function test_a_group_whose_second_ask_fails_is_refused_as_unavailable_and_gives_no_part_of_its_lines(): void
+    {
+        [, $member] = $this->signedIn();
+        foreach (range(1, SearchAsk::MOST_LIMIT + 10) as $n) {
+            $this->eventsSource->write(sprintf('evtPlane%03d', $n), "Plane night {$n}");
+        }
+        $this->rebuilt();
+        $this->engine->failAsksOf($this->eventsSource->collection()->name, SearchAsk::MOST_LIMIT);
+
+        $refused = $this->lines(SearchGroup::Events, 'plane', $member)->assertStatus(503);
+
+        $this->assertSame(['unavailable', SearchAnswers::NOT_WORKING], [$refused->json('error.code'), $refused->json('error.message')]);
     }
 
     public function test_with_the_engine_down_or_search_not_set_up_both_refuse_as_unavailable_in_a_plain_sentence(): void

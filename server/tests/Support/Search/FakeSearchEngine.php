@@ -203,7 +203,7 @@ final readonly class FakeSearchEngine implements SearchEngine
      */
     private function findOne(SearchAsk $ask): SearchFound|Refusal
     {
-        if (! $this->engine->fitted($ask->collection) || $this->engine->asksFail($ask->collection->name)) {
+        if (! $this->engine->fitted($ask->collection) || $this->engine->asksFail($ask->collection->name, $ask->offset)) {
             return new Refusal(RefusalCode::Unavailable, 'That search could not be answered.', 'The fake engine answers no ask of a collection not fitted, or of one a test made fail.');
         }
         $typed = self::wordsOf($ask->words);

@@ -32,9 +32,11 @@ use Psr\Log\LoggerInterface;
  * through the reader its own operation uses, as this caller, and a record that reader would not give
  * makes no line. So a document that is stale or wrong shows nothing.
  *
- * It answers no count. One group's page reads the group whole, to its {@see DEEPEST}th document, in at
- * most three asks of the engine, checks every document found, and only then cuts the page from the
- * lines that passed (API-5): so every page but the last is full, and a cursor always leads to a line. The
+ * One group's page reads the group whole, to its {@see DEEPEST}th document, in at most three asks of the
+ * engine, checks every document found, and only then cuts the page from the lines that passed (API-5): so
+ * every page but the last is full, and a cursor always leads to a line. Its total, where asked for, is the
+ * count of those lines, and that it is more is the engine's fact, before the check, that it holds hits past
+ * the {@see DEEPEST}th place. The
  * search across groups asks the engine once for every group's first page and {@see LOOKAHEAD} more, and
  * gives a cursor only where one of those further documents passed the same check; where the check leaves
  * that page short and the engine holds more, it reads on before it says there is no more. No search

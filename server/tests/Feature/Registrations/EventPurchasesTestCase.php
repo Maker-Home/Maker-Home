@@ -82,7 +82,7 @@ abstract class EventPurchasesTestCase extends RegistrationsTestCase
     }
 
     /**
-     * An event for everyone made through the part, published, starting ten days from now.
+     * An event made through the part, for everyone unless an audience is given, published, starting ten days from now.
      *
      * @param  int  $seats  Its seats.
      * @param  int  $nonmember  The nonmember's price, in minor units.
@@ -90,15 +90,16 @@ abstract class EventPurchasesTestCase extends RegistrationsTestCase
      * @param  ?int  $materials  The materials fee; null for none.
      * @param  bool  $agreementsAsked  Whether it asks the agreements of its place.
      * @param  list<array{fromAge: int, line: AgeLine}>  $lines  Its age lines.
+     * @param  EventAudience  $audience  Who can come.
      */
-    protected function openClass(int $seats = 3, int $nonmember = 4000, int $member = 2500, ?int $materials = null, bool $agreementsAsked = false, array $lines = []): Event
+    protected function openClass(int $seats = 3, int $nonmember = 4000, int $member = 2500, ?int $materials = null, bool $agreementsAsked = false, array $lines = [], EventAudience $audience = EventAudience::Everyone): Event
     {
         $start = $this->at(10);
         $input = new EventInput(
             sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee', 'agreementsAsked'],
             title: 'Sample class for anyone',
             categoryIds: [$this->category->id],
-            audience: EventAudience::Everyone,
+            audience: $audience,
             seats: $seats,
             memberPrice: $this->money($member),
             nonmemberPrice: $this->money($nonmember),

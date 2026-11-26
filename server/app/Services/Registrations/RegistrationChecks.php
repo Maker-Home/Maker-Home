@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
+use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\NoShows\RegistrationBlocks;
 use App\Contracts\People\AddressOnFile;
 use App\Contracts\People\Guardianships;
@@ -107,6 +108,7 @@ final readonly class RegistrationChecks
      * @param  EventAgreements  $asked  What an event asks to be signed.
      * @param  AgreementSignatures  $signatures  Whether a person is current in each of some agreements, asked once.
      * @param  Suspensions  $suspensions  Who of the people asked of is suspended now, and until when.
+     * @param  MembershipStandings  $standings  Where each of the people asked of stands now, read for them all at once.
      */
     public function __construct(
         private EventBook $events,
@@ -127,6 +129,7 @@ final readonly class RegistrationChecks
         private EventAgreements $asked,
         private AgreementSignatures $signatures,
         private Suspensions $suspensions,
+        private MembershipStandings $standings,
     ) {}
 
     /**
@@ -576,8 +579,10 @@ final readonly class RegistrationChecks
     /**
      * Read ahead, for some people at once, what the checks would otherwise read person by person when
      * each is asked alone with the same reads (EVT-12, `yours.others`): the block that holds for each, the
-     * events each holds a registration for, and each one's guardians on record; so asking the checks of
-     * each costs the same statements however many people there are.
+     * events each holds a registration for, and each one's guardians on record; at an event for members,
+     * whether each is a member now, by the standing the set of members reads; and at a class, what its
+     * course requires that each neither holds nor has on its way, and what each holds that it refreshes; so
+     * asking the checks of each costs the same statements however many people there are.
      *
      * @param  list<Person>  $people  The people.
      * @param  RegistrationCheckReads  $reads  The reads the checks are then asked with.
@@ -596,6 +601,27 @@ final readonly class RegistrationChecks
             $reads->blocks[$key] = $holding[$key] ?? null;
             $reads->live[$key] = array_fill_keys($held[$key] ?? [], true);
             $reads->guardians[$key] = $guardians[$key] ?? [];
+        }
+        if (array_filter($reads->events, fn (Event $event): bool => $this->rulesIn($reads, $event)->whoCanCome->audience === EventAudience::Members) !== []) {
+            // The set of members holds whoever stands as a member, so each one's standing is read at once.
+            $standings = $this->standings->peopleAt($people, $this->days->now());
+            foreach ($keys as $key) {
+                $reads->members[$key] = $standings[$key]?->isMember() ?? false;
+            }
+        }
+        $classes = array_values(array_filter($reads->events, static fn (Event $event): bool => $event->course_id !== null));
+        if ($classes === []) {
+            return;
+        }
+        $reads->missing += $this->onItsWay->missingForEachOf($reads->events, $people);
+        $reads->refreshed ??= self::refreshedBy(array_values(array_unique(array_map(static fn (Event $event): int => (int) $event->course_id, $classes))));
+        $refreshed = array_map(static fn (Certification $certification): int => $certification->id, array_merge([], ...array_values($reads->refreshed)));
+        if ($refreshed !== []) {
+            $records = $this->holdings->recordsOf($keys, $refreshed);
+            $now = $this->days->now();
+            foreach ($keys as $key) {
+                $reads->renewable[$key] = $this->holdings->renewableAt($records[$key] ?? [], $now);
+            }
         }
     }
 

@@ -17,6 +17,7 @@ use App\Jobs\Ledger\SendLedgerNotice;
 use App\Jobs\SignInPages\SendSetUpLink;
 use App\Models\Items\RecurringItem;
 use App\Models\Payments\Charge;
+use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Services\Billing\BillingSchedule;
@@ -25,6 +26,7 @@ use App\Services\Items\RecurringItemNotices;
 use App\Services\Items\RecurringItemReader;
 use App\Services\Items\RecurringItemStopSentences;
 use App\Services\Ledger\LedgerNotices;
+use App\Services\SignInPages\Passwords;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Refusal;
 use App\Support\SignInPages\SignInPagesNotices;
@@ -130,6 +132,27 @@ final class RecurringDonorSignInTest extends ItemPurchasesTestCase
         $receipts = $this->runReceipts();
         $this->assertCount(1, $receipts);
         $this->assertSame(DonationReceipts::STOP_WORDS['monthly'].' by signing in at '.self::FRONTEND.RecurringItemStopSentences::STORE_PATH.'.', $receipts[0]->parameters[DonationReceipts::STOP]);
+    }
+
+    public function test_a_person_with_a_password_whose_sign_in_address_is_not_confirmed_is_not_told_to_set_up_their_sign_in(): void
+    {
+        $donation = $this->items->donation(once: null, monthly: 400);
+        $person = $this->people->withSignIn();
+        $this->app->make(Passwords::class)->set($person, 'a password chosen long ago');
+        $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static function () use ($person): bool {
+            $point = (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('for_sign_in', true)->firstOrFail();
+            $point->confirmed_at = null;
+            $point->save();
+
+            return true;
+        }));
+        [, $as] = $this->signedIn(person: $person);
+        [$purchaseId, $secret] = $this->bought($donation, ['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Monthly)], $as);
+        $this->payFor($purchaseId, $secret);
+
+        $receipts = $this->runReceipts();
+        $this->assertCount(1, $receipts);
+        $this->assertSame(DonationReceipts::STOP_WORDS['monthly'].' by signing in at '.self::FRONTEND.RecurringItemStopSentences::STORE_PATH.'.', $receipts[0]->parameters[DonationReceipts::STOP], 'A person who signs in with a password is told only to sign in.');
     }
 
     public function test_a_visitor_who_gives_once_is_given_no_sign_in_and_sent_no_set_up_link(): void

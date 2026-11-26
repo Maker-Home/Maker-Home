@@ -26,7 +26,9 @@ use App\Support\Refusal;
  * The list is what one request may read of the chat services: their pages, in order, to {@see MOST_CALLS}
  * calls. It is read whole and paged by the shared pager (API-5), so every page but the last is full. Where
  * a chat service still gave a cursor at the last call, the list's total says it holds more; nothing pages
- * past it.
+ * past it. A chat service that cannot be asked does not stop the others: the channels of every one that
+ * answers are listed, and the page after the last of them answers `unavailable`, naming the one that did
+ * not, so a form that picks a channel lists all it can and then says which service is down.
  */
 final readonly class ChatChannelListing
 {
@@ -51,8 +53,9 @@ final readonly class ChatChannelListing
      * @param  ?string  $pluginId  Only this transport's; null for every one in use that keeps channels' members.
      * @return Page<ChatChannel>|Refusal A refusal with code `unknownReference` naming `pluginId` for one that
      *                                   is not a chat transport in use that keeps channels' members;
-     *                                   `malformed` for a cursor this list did not give; `unavailable` when a
-     *                                   chat service cannot be asked now.
+     *                                   `malformed` for a cursor this list did not give; `unavailable`,
+     *                                   naming the chat service, for the page after the channels of every
+     *                                   one that answered, where one cannot be asked now.
      */
     public function page(PageRequest $page, ?string $pluginId): Page|Refusal
     {
@@ -60,37 +63,51 @@ final readonly class ChatChannelListing
         if ($transports instanceof Refusal) {
             return $transports;
         }
-        $read = $this->whole($transports);
-        if ($read instanceof Refusal) {
-            return $read;
-        }
-        [$whole, $more] = $read;
-        $sliced = $this->pager->slice($whole, $page, static fn (array $one): string => $transports[$one[0]]->id->value.' '.$one[1]->place, $more, 'chatChannels');
+        [$whole, $more, $down] = $this->whole($transports);
+        // Each chat service that could not be asked stands after every channel read, as a mark the page that
+        // reaches it answers with its refusal.
+        $marked = [...$whole, ...array_map(static fn (int $index): array => [$index, null], array_keys($down))];
+        $keyOf = static fn (array $one): string => $transports[$one[0]]->id->value.' '.($one[1] === null ? '' : $one[1]->place);
+        $sliced = $this->pager->slice($marked, $page, $keyOf, $more || $down !== [], 'chatChannels');
         if ($sliced instanceof Refusal) {
             return $sliced;
         }
+        $read = array_values(array_filter($sliced->items, static fn (array $one): bool => $one[1] !== null));
+        if ($read === [] && $sliced->items !== []) {
+            return $down[$sliced->items[0][0]];
+        }
+        // A page that reaches a mark ends at the last channel read, and the next one starts at the mark; the
+        // total counts the channels alone.
+        $last = count($whole) - 1;
+        $next = count($read) === count($sliced->items) ? $sliced->nextCursor : $this->pager->sliceCursorAfter($keyOf($whole[$last]), $last, 'chatChannels');
 
-        return $sliced->withItems($this->items($transports, $sliced->items));
+        return Page::counted($this->items($transports, $read), $next, $sliced->previousCursor, $page, count($whole), $more || $down !== []);
     }
 
     /**
      * Every channel of the transports that one request may read, in order: each with the transport's
-     * place in the list, and whether a chat service still had more at the last call.
+     * place in the list; whether a chat service still had more at the last call; and the refusal of each
+     * chat service that could not be asked, whose channels after the call that failed are not read.
      *
      * @param  list<InstalledPlugin>  $transports  The transports listed.
-     * @return array{0: list<array{0: int, 1: MessagePlace}>, 1: bool}|Refusal A refusal with code `unavailable` when a chat service cannot be asked now.
+     * @return array{0: list<array{0: int, 1: MessagePlace}>, 1: bool, 2: array<int, Refusal>} The refusals
+     *                                                                                         by the transport's place in the list, each with code `unavailable`.
      */
-    private function whole(array $transports): array|Refusal
+    private function whole(array $transports): array
     {
         $whole = [];
+        $down = [];
         [$index, $at] = [0, null];
         for ($calls = 0; $index < count($transports); $calls++) {
             if ($calls >= self::MOST_CALLS) {
-                return [$whole, true];
+                return [$whole, true, $down];
             }
             $read = $this->read($transports[$index], $at);
             if ($read instanceof Refusal) {
-                return $read;
+                $down[$index] = $read;
+                [$index, $at] = [$index + 1, null];
+
+                continue;
             }
             foreach ($read->places as $one) {
                 $whole[] = [$index, $one];
@@ -98,7 +115,7 @@ final readonly class ChatChannelListing
             [$index, $at] = $read->nextCursor === null ? [$index + 1, null] : [$index, $read->nextCursor];
         }
 
-        return [$whole, false];
+        return [$whole, false, $down];
     }
 
     /**

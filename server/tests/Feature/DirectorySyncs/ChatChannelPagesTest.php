@@ -12,7 +12,8 @@ use App\Support\Integrations\InstalledPlugin;
  * The pages of the channels the chat plugins can keep (docs/design.md SLK-4, API-5): where every chat
  * service's list ends within the calls one request may make, the list is read whole and then cut, so
  * every page but the last is full and the transports come in order, each whole; past that, the list is the
- * pages those calls read, and its total says the chat service holds more.
+ * pages those calls read, and its total says the chat service holds more. A chat service that cannot be
+ * asked leaves the others listed, and the page after them says it is down.
  */
 final class ChatChannelPagesTest extends DirectorySyncsTestCase
 {
@@ -54,6 +55,26 @@ final class ChatChannelPagesTest extends DirectorySyncsTestCase
         $this->assertSame(ChatChannelListing::MOST_CALLS * 3, $this->fake->placePagesRead - $read, 'Each request reads the ten pages and no more.');
         $last = $this->callOperation('GET', '/api/v1/chatChannels?limit=20&returnTotalSize=true&pluginId='.$chat->id->value, headers: $as)->assertStatus(200);
         $this->assertSame([ChatChannelListing::MOST_CALLS, true], [$last->json('totalSize'), $last->json('totalSizeIsMore')], 'The chat service holds more than the ten pages read.');
+    }
+
+    public function test_a_chat_service_that_cannot_be_asked_leaves_the_others_listed_and_the_page_after_them_names_it(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesChatChannelView]);
+        $transports = [$this->keeper(), $this->keeper()];
+        usort($transports, static fn (InstalledPlugin $one, InstalledPlugin $other): int => strcmp($one->name(), $other->name()) ?: strcmp($one->id->value, $other->id->value));
+        $places = array_map(fn (int $n): string => $this->place(), range(1, 3));
+        // Each request asks the first transport by name first, and that ask is the one that fails.
+        $this->fake->everyOtherPlaceListDown = true;
+
+        $first = $this->callOperation('GET', '/api/v1/chatChannels?limit=2&returnTotalSize=true', headers: $as)->assertStatus(200);
+        $second = $this->callOperation('GET', '/api/v1/chatChannels?limit=2&cursor='.urlencode((string) $first->json('nextCursor')), headers: $as)->assertStatus(200);
+        $after = $this->callOperation('GET', '/api/v1/chatChannels?limit=2&cursor='.urlencode((string) $second->json('nextCursor')), headers: $as);
+
+        $seen = [...(array) $first->json('items'), ...(array) $second->json('items')];
+        $this->assertSame(array_map(static fn (string $place): array => [$transports[1]->id->value, $place], $places), array_map(static fn (array $item): array => [$item['pluginId'], $item['place']], $seen), 'The transport that answers is listed whole.');
+        $this->assertSame([3, true], [$first->json('totalSize'), $first->json('totalSizeIsMore')], 'The total counts the channels read, and says there are more.');
+        $after->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
+        $this->assertStringContainsString($transports[0]->name(), (string) $after->json('error.message'), 'The page after them names the one that is down.');
     }
 
     /**

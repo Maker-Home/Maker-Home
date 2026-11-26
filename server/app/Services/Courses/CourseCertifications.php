@@ -471,17 +471,34 @@ final readonly class CourseCertifications
      */
     public function missingOfEach(array $courseKeys, Person $person): array
     {
-        $required = $courseKeys === [] ? [] : $this->requiredOf($courseKeys);
+        return $this->missingOfEachFor($courseKeys, [$person])[$person->id] ?? [];
+    }
+
+    /**
+     * What each of some courses requires that each of some people does not hold, as {@see missingOfEach()}
+     * answers it for one person, in the same statements for them all.
+     *
+     * @param  list<int>  $courseKeys  The courses' row keys.
+     * @param  list<Person>  $people  The people, each judged by their own holdings alone.
+     * @return array<int, array<int, list<Certification>>> By the person's row key, then by the course's; a
+     *                                                     course a person lacks nothing of is left out.
+     */
+    public function missingOfEachFor(array $courseKeys, array $people): array
+    {
+        $required = $courseKeys === [] || $people === [] ? [] : $this->requiredOf($courseKeys);
         $wanted = array_values(array_unique(array_map(static fn (Certification $certification): int => $certification->id, array_merge([], ...array_values($required)))));
         if ($wanted === []) {
             return [];
         }
-        $held = $this->holdings->countingOf($person, $wanted);
+        $heldBy = $this->holdings->countingOfEach(array_map(static fn (Person $person): int => $person->id, $people), $wanted);
         $missing = [];
-        foreach ($required as $courseKey => $certifications) {
-            $lacks = array_values(array_filter($certifications, static fn (Certification $certification): bool => ! in_array($certification->id, $held, true)));
-            if ($lacks !== []) {
-                $missing[$courseKey] = $lacks;
+        foreach ($people as $person) {
+            $held = $heldBy[$person->id] ?? [];
+            foreach ($required as $courseKey => $certifications) {
+                $lacks = array_values(array_filter($certifications, static fn (Certification $certification): bool => ! in_array($certification->id, $held, true)));
+                if ($lacks !== []) {
+                    $missing[$person->id][$courseKey] = $lacks;
+                }
             }
         }
 
