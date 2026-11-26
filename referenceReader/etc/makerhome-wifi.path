@@ -1,0 +1,11 @@
+# Starts makerhome-wifi.service whenever the reader leaves a Wi-Fi network in its own folder, which a
+# key scanned with a Wi-Fi code does. The step removes the file, whatever happens, so it runs once for
+# each network. etc/install.sh puts it in place.
+[Unit]
+Description=MakerHome reader: watch for a Wi-Fi network to join
+
+[Path]
+PathExists=/var/lib/makerhome-reader/wifi
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,20 @@
+# The step that joins the Wi-Fi network a scanned key carried, started by makerhome-wifi.path. It runs
+# as root because the reader's user has no power over the network: it saves the network as the
+# reader's NetworkManager profile with nmcli, brings it up, and removes the file the reader left.
+# etc/install.sh puts it in place.
+[Unit]
+Description=MakerHome reader: join the Wi-Fi network a key carried
+After=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/makerhome-wifi
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/makerhome-reader
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+RestrictAddressFamilies=AF_UNIX

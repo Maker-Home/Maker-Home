@@ -20,13 +20,13 @@ go test ./...
 GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -ldflags "-X main.version=0.3.0" -o bin/ ./cmd/...
 ```
 
-Give each build a version of numbers with dots, higher than the last; it's what updates are ordered by. Copy `bin/reader`, `bin/update` and everything in `etc/` into one folder on the Pi, add your `settings.json`, the reader's `key` if it doesn't have one yet, and `release.pub` if it will be updated from the server, and run:
+Give each build a version of numbers with dots, higher than the last; it's what updates are ordered by. Copy `bin/reader`, `bin/update`, `bin/wifi` and everything in `etc/` into one folder on the Pi, add your `settings.json`, the reader's `key` if it doesn't have one yet, and `release.pub` if it will be updated from the server, and run:
 
 ```sh
 sudo sh install.sh
 ```
 
-Read it first; it's short. It makes a user for the reader with no login, installs the program, the step that swaps it on an update, the command that resets it, and their services, puts the settings where the reader's user can read them and the key where only that user can, turns SPI and I2C on, and starts the service. Run it again to update by hand: it never overwrites the settings or the key already on the Pi, and it forgets any update that was on trial. `journalctl -u makerhome-reader -f` shows what the reader is doing.
+Read it first; it's short. It makes a user for the reader with no login, installs the program, the step that swaps it on an update, the step that joins a Wi-Fi network a key carries, the command that resets it, and their services, puts the settings where the reader's user can read them and the key where only that user can, turns SPI and I2C on, and starts the service. Run it again to update by hand: it never overwrites the settings or the key already on the Pi, and it forgets any update that was on trial. `journalctl -u makerhome-reader -f` shows what the reader is doing.
 
 It also switches on the Pi's own hardware watchdog, so a Pi that hangs whole restarts within 15 seconds: `systemctl show --property RuntimeWatchdogUSec` says `15s`. The reader's service has a watchdog of its own: the reader tells it it's alive at least every 10 seconds, and a reader that says nothing for 30 seconds is killed and started again (`systemctl show makerhome-reader --property WatchdogUSec` says `30s`). After every stop, a kill included, the service switches the latch off once more with `makerhome-reader -latchOff`, so a door kept unlocked doesn't stay unlocked while the reader is down. The bench checklist says how to see both work.
 
@@ -83,6 +83,14 @@ The QR code carries the server's address after the key, like `mhk_AbCdEfGh1234_<
 
 For the first hour after the Pi starts, by its own uptime, a scanned key is taken whatever the reader holds: a working key, a server fixed in its settings, a server it learned. The waiting screen says "Ready, or set up by a key" and how many minutes are left. The key is checked at the server it names, or at the reader's own where it names none, and only once that server takes it are the key and the server replaced, both or neither. That server then stands over the one in the settings, which aren't rewritten. The reader locks the door while it changes over and reads its state afresh. So a reader is set up again, or moved to another server, by turning the Pi off and on and scanning. A restart of the reader's service alone, by its watchdog, an update or by hand, doesn't open the hour again, and nor does setting the clock.
 
+### Wi-Fi from the same scan
+
+A Pi with no keyboard can get on Wi-Fi from the key's QR code. On the page that shows the key, type the network's name and password; the code is drawn again with the standard Wi-Fi code after the address, like `mhk_… https://members.example.org WIFI:T:WPA;S:Shop Net;P:secret;;`. Leave them blank and the code is the key's alone, and the reader leaves its network as it is.
+
+The reader can't change the Pi's network itself, so it writes the network to `/var/lib/makerhome-reader/wifi`, readable by its own user only, and checks the key. `makerhome-wifi.path` sees the file and runs `makerhome-wifi` as root, which saves it with `nmcli` as the NetworkManager profile `makerhome-wifi`, brings it up and removes the file. NetworkManager keeps the profile with its other networks and joins it again after a restart whenever it's in range; a new network replaces it, and any network you set up by hand stays. That needs Raspberry Pi OS Bookworm or later, where NetworkManager runs the network, and the Wi-Fi country set (`sudo raspi-config`, Localisation options, WLAN Country), without which the Pi keeps Wi-Fi off. `journalctl -u makerhome-wifi` shows what it did; the password is never logged.
+
+A network is taken when its key would be checked: in the first hour, or at a reader that isn't set up. One scan does it. A Pi with no network yet can't reach the server at first, so it says "Joining Wi-Fi" and checks the key again by itself every 10 seconds once it has an address, for up to 2 minutes. It holds the key in memory only while it waits. If the network never comes up it says "Wi-Fi not joined"; scanning anything else stops the wait.
+
 After that hour a reader whose key works won't take another. It says "Set-up is closed, Turn the reader off and on, then scan the key within an hour" and changes nothing, so nobody can walk up to a working door with a key and move its reader to another record. Replacing or revoking its key on the server works too: its next heartbeat is refused, it says it isn't set up, and then it takes the new key. It never checks a key twice by itself: if something fails, scan it again.
 
 A key that isn't taken is never ignored. The screen says why as a refusal, for as long as any refusal shows, a buzzer set for refusals sounds, the journal gives the reason and never the key, and nothing of the reader's key or server changes:
@@ -106,6 +114,9 @@ A key that isn't taken is never ignored. The screen says why as a refusal, for a
 | Key not taken, The server's answer could not be read: tell an admin | An answer the reader can't read |
 | Key not saved, The reader needs a look: tell an admin | The key could not be written |
 | Key not taken, This reader cannot take a key | A reader built with no way to take a key |
+| Wi-Fi not read, Check the network's name and password, then scan again | A Wi-Fi code after the key that isn't whole, or a password of the wrong length for its security |
+| Wi-Fi not saved, The reader needs a look: tell an admin | The network could not be written for root |
+| Wi-Fi not joined, Check the network's name and password, then scan again | The network didn't come up within 2 minutes of the scan |
 
 A reset at the Pi moves a reader too, at any time:
 

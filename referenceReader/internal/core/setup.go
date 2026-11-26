@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"makerhome/referenceReader/internal/wifi"
 	"makerhome/referenceReader/plugins"
 )
 
@@ -28,6 +29,11 @@ import (
 // server uses nothing from a key that names another after the first hour, and is moved by a start of
 // the computer and a scan, or by a reset at the reader. A server taken in a first hour stands over the
 // one fixed in the settings from then on.
+//
+// A key may also carry a Wi-Fi network, for a device with no keyboard: the standard Wi-Fi code, after
+// one more space. Where the key would be checked, the network is handed to root to join first, so a
+// reader with no network yet gets one from the same scan. A key with no Wi-Fi code leaves the network as
+// it is.
 
 // KeyPrefix is how a key begins.
 const KeyPrefix = "mhk_"
@@ -46,25 +52,33 @@ const (
 	aBadKey
 )
 
-// readScan tells a key from a credential, by its form, and splits a key into the key and the server's
-// address, which is empty where the scan carries none. A key as scanned is the key alone, or the key,
-// one space and the server's address, as ServerAddress has it. Anything else that begins as a key is
-// not one.
-func readScan(scan string) (what scanType, key, server string) {
+// readScan tells a key from a credential, by its form, and splits a key into the key, the server's
+// address and the Wi-Fi code, each empty where the scan carries none. A key as scanned is the key, then,
+// each after one space and each where it is given, the server's address, as ServerAddress has it, and a
+// Wi-Fi code, which begins WIFI: and runs to the end, spaces and all. The Wi-Fi code is read only where
+// the key is used (takeKey). Anything else that begins as a key is not one.
+func readScan(scan string) (what scanType, key, server, network string) {
 	if !strings.HasPrefix(scan, KeyPrefix) {
-		return aCredential, "", ""
+		return aCredential, "", "", ""
 	}
-	key, server, carries := strings.Cut(scan, " ")
+	key, rest, carries := strings.Cut(scan, " ")
 	if !keyForm.MatchString(key) {
-		return aBadKey, "", ""
+		return aBadKey, "", "", ""
 	}
 	if !carries {
-		return aKey, key, ""
+		return aKey, key, "", ""
 	}
+	if strings.HasPrefix(rest, wifi.Prefix) {
+		return aKey, key, "", rest
+	}
+	server, network, _ = strings.Cut(rest, " ")
 	if _, err := ServerAddress(server); err != nil {
-		return aBadKey, "", ""
+		return aBadKey, "", "", ""
 	}
-	return aKey, key, server
+	if network != "" && !strings.HasPrefix(network, wifi.Prefix) {
+		return aBadKey, "", "", ""
+	}
+	return aKey, key, server, network
 }
 
 // ServerAddress checks the address of a server as a scanned key carries it: https, a host name or an
@@ -191,18 +205,39 @@ var (
 	keyOffNetwork  = plugins.Status{Reason: "setUpAddressNotAllowed", Line1: "Key not taken", Line2: "Not on the building's network: check its network"}
 	keyNotSaved    = plugins.Status{Reason: "setUpKeyNotSaved", Line1: "Key not saved", Line2: "The reader needs a look: tell an admin"}
 	cannotTakeOne  = plugins.Status{Reason: "setUpNotOffered", Line1: "Key not taken", Line2: "This reader cannot take a key"}
+	wifiNotRead    = plugins.Status{Reason: "setUpWifiNotRead", Line1: "Wi-Fi not read", Line2: "Check the network's name and password, then scan again"}
+	wifiNotSaved   = plugins.Status{Reason: "setUpWifiNotSaved", Line1: "Wi-Fi not saved", Line2: "The reader needs a look: tell an admin"}
+	wifiNotJoined  = plugins.Status{Reason: "setUpWifiNotJoined", Line1: "Wi-Fi not joined", Line2: "Check the network's name and password, then scan again"}
+	wifiJoining    = plugins.Status{State: plugins.NotSetUp, SetUp: true, Reason: "setUpWifiJoining", Line1: "Joining Wi-Fi", Line2: "Then the key is checked: this takes up to 2 minutes"}
 )
+
+// JoinWait is how long a reader waits for a Wi-Fi network its scan carried to come up, checking the key
+// again by itself every JoinRetry while the Pi has an address. It is the reader's own rule, not a
+// setting.
+const (
+	JoinWait  = 2 * time.Minute
+	JoinRetry = 10 * time.Second
+)
+
+// joiningKey is a key that could not reach its server only because the network its scan carried was not
+// up yet: the key, the server it is checked at, the server to keep with it, whether it came in the first
+// hour, and until when and how often it is checked again.
+type joiningKey struct {
+	key, at, keep string
+	open          bool
+	until, next   time.Time
+}
 
 // setUpScan acts on a scan that is a key, or begins as one. It answers false for a credential, which
 // the loop then handles as any other.
 func (m *Machine) setUpScan(now time.Time, scan string) bool {
-	what, key, server := readScan(scan)
+	what, key, server, network := readScan(scan)
 	switch what {
 	case aBadKey:
 		m.notTaken(now, keyNotRead, "a scan began as a key and is not one, so it was sent nowhere")
 		return true
 	case aKey:
-		m.takeKey(now, key, server)
+		m.takeKey(now, key, server, network)
 		return true
 	}
 	return false
@@ -225,6 +260,7 @@ func (m *Machine) server() string {
 }
 
 // takeKey acts on a scanned key. named is the server's address the key carried, and empty for none.
+// network is the Wi-Fi code it carried, and empty for none.
 //
 // In the first hour after the computer started, the key is taken whatever the reader holds: it is
 // checked at the server it names, or at the reader's own where it names none, and once that server
@@ -236,8 +272,12 @@ func (m *Machine) server() string {
 // uses nothing from the key, and one whose key works, is in a demonstration, or cannot reach its
 // server, changes nothing.
 //
+// Where the key is to be checked, a Wi-Fi network it carries is handed to root to join first, and a
+// key that then cannot reach its server is held while the reader joins the network, and checked again
+// by itself once the network is up (waitForNetwork).
+//
 // A key that fails is not tried again: a person scans again. Every key not taken says why.
-func (m *Machine) takeKey(now time.Time, key, named string) {
+func (m *Machine) takeKey(now time.Time, key, named, network string) {
 	server := m.server()
 	open := m.setUpLeft(now) > 0
 	at, keep := server, ""
@@ -274,6 +314,12 @@ func (m *Machine) takeKey(now time.Time, key, named string) {
 		m.notTaken(now, cannotTakeOne, "a key was scanned at a reader that cannot take one")
 		return
 	}
+	joining := false
+	if network != "" {
+		if joining = m.joinNetwork(now, network); !joining {
+			return
+		}
+	}
 	if keep != "" {
 		m.o.Log.Info("a key was scanned, and the reader checks it at the server it names", "server", named, "firstHour", open)
 	} else {
@@ -283,10 +329,62 @@ func (m *Machine) takeKey(now time.Time, key, named string) {
 	err := m.o.TakeKey.CheckKey(ctx, at, key)
 	cancel()
 	if err != nil {
+		status := m.keyRefused(err)
+		if joining && (status == notReached || status == noNetworkYet) {
+			m.waitForNetwork(now, joiningKey{key: key, at: at, keep: keep, open: open, until: now.Add(JoinWait)})
+			return
+		}
 		m.o.Log.Error("the server did not take the key", "error", err)
-		m.notTaken(now, m.keyRefused(err), "a scanned key was not taken, and changed nothing")
+		m.notTaken(now, status, "a scanned key was not taken, and changed nothing")
 		return
 	}
+	m.keepKey(now, key, keep, open)
+}
+
+// waitForNetwork holds a key whose scan carried a Wi-Fi network that is not up yet, shows that the
+// reader is joining it, and checks the key again by itself every JoinRetry until JoinWait has passed.
+// It is the one case in which the reader checks a key again unasked: nothing was refused, the network
+// it was given is only still coming up. Anything else scanned ends the wait.
+func (m *Machine) waitForNetwork(now time.Time, waiting joiningKey) {
+	waiting.next = now.Add(JoinRetry)
+	m.joining = &waiting
+	m.brief, m.briefUntil = wifiJoining, waiting.until
+	m.o.Log.Info("the Wi-Fi network is not up yet: the reader checks the key again once it is", "waitsFor", JoinWait)
+}
+
+// checkJoiningKey checks a held key again, where the Pi now has an address. A key that still cannot
+// reach its server waits on to the end of JoinWait, and then says the network was not joined. Any other
+// answer ends the wait, as the answer to a scan would.
+func (m *Machine) checkJoiningKey(now time.Time) {
+	waiting := m.joining
+	if !now.Before(waiting.until) {
+		m.joining = nil
+		m.notTaken(now, wifiNotJoined, "the Wi-Fi network a key carried did not come up in time, so the key was not checked")
+		return
+	}
+	waiting.next = now.Add(JoinRetry)
+	if m.o.Address != nil && m.o.Address() == NoNetwork {
+		return
+	}
+	ctx, cancel := m.callContext()
+	err := m.o.TakeKey.CheckKey(ctx, waiting.at, waiting.key)
+	cancel()
+	if err != nil {
+		if status := m.keyRefused(err); status != notReached && status != noNetworkYet {
+			m.joining = nil
+			m.o.Log.Error("the server did not take the key", "error", err)
+			m.notTaken(now, status, "a scanned key was not taken, and changed nothing")
+		}
+		return
+	}
+	m.joining = nil
+	m.o.Log.Info("the Wi-Fi network is up, and the server took the key")
+	m.keepKey(now, waiting.key, waiting.keep, waiting.open)
+}
+
+// keepKey saves a key the server took, with the server to keep where that changes, and reads the
+// reader's state afresh with it. open says whether it came in the first hour.
+func (m *Machine) keepKey(now time.Time, key, keep string, open bool) {
 	if m.o.SaveKey == nil {
 		m.notTaken(now, keyNotSaved, "a key the server took cannot be saved by this reader")
 		return
@@ -310,6 +408,29 @@ func (m *Machine) takeKey(now time.Time, key, named string) {
 	m.keyWhy = ""
 	m.briefUntil = time.Time{}
 	m.lookForKey(now)
+}
+
+// joinNetwork reads the Wi-Fi code a key carried and hands the network to root to join, and answers
+// whether it did. A code that cannot be read, or a network that cannot be handed over, is shown as a
+// refusal, and the key is then not checked. The password is never logged.
+func (m *Machine) joinNetwork(now time.Time, code string) bool {
+	n, err := wifi.Parse(code)
+	if err != nil {
+		m.o.Log.Info("a key carried a Wi-Fi code that could not be read", "problem", err.Error())
+		m.notTaken(now, wifiNotRead, "a key's Wi-Fi code could not be read, and nothing changed")
+		return false
+	}
+	if m.o.SaveWifi == nil {
+		m.notTaken(now, wifiNotSaved, "a key carried a Wi-Fi network at a reader that cannot join one")
+		return false
+	}
+	if err := m.o.SaveWifi(n); err != nil {
+		m.o.Log.Error("the Wi-Fi network could not be handed over", "error", err)
+		m.notTaken(now, wifiNotSaved, "a key's Wi-Fi network could not be handed over, and nothing changed")
+		return false
+	}
+	m.o.Log.Info("a key carried a Wi-Fi network, handed to root to join", "ssid", n.SSID, "security", string(n.Security))
+	return true
 }
 
 // changeOver leaves what the reader held with its old key, once a key taken in the first hour replaces

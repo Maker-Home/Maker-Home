@@ -8,6 +8,9 @@
 #   makerhome-update.service    the check of a program on trial, and its timer:
 #   makerhome-update.timer
 #   makerhome-reader-reset      the command that resets the reader at the device
+#   wifi                        the step that joins a Wi-Fi network a scanned key carried (bin/wifi)
+#   makerhome-wifi.service      that step's service, and the path unit that starts it:
+#   makerhome-wifi.path
 #   settings.json              optional: used only if the Pi has no settings yet
 #   key                         optional: used only if the Pi has no key yet
 #   release.pub                 optional: the release key's public half, so the reader can be updated
@@ -29,7 +32,7 @@ say() { echo "install: $*"; }
 fail() { echo "install: $*" >&2; exit 1; }
 
 [ "$(id -u)" = 0 ] || fail "run it as root, with sudo"
-for file in reader update makerhome-reader.service makerhome-update.service makerhome-update.timer makerhome-reader-reset; do
+for file in reader update wifi makerhome-reader.service makerhome-update.service makerhome-update.timer makerhome-reader-reset makerhome-wifi.service makerhome-wifi.path; do
 	[ -f "$here/$file" ] || fail "$file is not beside this script"
 done
 
@@ -58,6 +61,9 @@ install -m 0755 "$here/update" /usr/local/bin/makerhome-update.new
 mv /usr/local/bin/makerhome-update.new /usr/local/bin/makerhome-update
 install -m 0755 "$here/makerhome-reader-reset" /usr/local/sbin/makerhome-reader-reset.new
 mv /usr/local/sbin/makerhome-reader-reset.new /usr/local/sbin/makerhome-reader-reset
+install -m 0755 "$here/wifi" /usr/local/bin/makerhome-wifi.new
+mv /usr/local/bin/makerhome-wifi.new /usr/local/bin/makerhome-wifi
+command -v nmcli >/dev/null 2>&1 || say "this Pi has no nmcli, so a Wi-Fi network a key carries cannot be joined: Raspberry Pi OS Bookworm or later has it"
 version=$(/usr/local/bin/makerhome-reader -version)
 say "installed /usr/local/bin/makerhome-reader, version $version, /usr/local/bin/makerhome-update, and /usr/local/sbin/makerhome-reader-reset, which resets the reader at the device: sudo makerhome-reader-reset"
 # A program installed by hand is the one in place: any update on trial or put back is forgotten.
@@ -153,8 +159,11 @@ fi
 install -m 0644 "$here/makerhome-reader.service" /etc/systemd/system/makerhome-reader.service
 install -m 0644 "$here/makerhome-update.service" /etc/systemd/system/makerhome-update.service
 install -m 0644 "$here/makerhome-update.timer" /etc/systemd/system/makerhome-update.timer
+install -m 0644 "$here/makerhome-wifi.service" /etc/systemd/system/makerhome-wifi.service
+install -m 0644 "$here/makerhome-wifi.path" /etc/systemd/system/makerhome-wifi.path
 systemctl daemon-reload
 systemctl enable makerhome-reader >/dev/null 2>&1
 systemctl enable --now makerhome-update.timer >/dev/null 2>&1
+systemctl enable --now makerhome-wifi.path >/dev/null 2>&1
 systemctl restart makerhome-reader
 say "the reader's service is enabled and started; see it with: journalctl -u makerhome-reader -f"

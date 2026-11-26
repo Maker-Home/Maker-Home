@@ -19,6 +19,7 @@ import (
 
 	"makerhome/referenceReader/internal/accesscheck"
 	"makerhome/referenceReader/internal/core"
+	"makerhome/referenceReader/internal/wifi"
 )
 
 // wireStore gives the loop what the reader keeps in its own folder: the server and key it calls with,
@@ -309,6 +310,28 @@ func writeSynced(path, text string, mode os.FileMode) error {
 		return err
 	}
 	return file.Close()
+}
+
+// saveWifi hands a Wi-Fi network to root: it writes the network to the Pending file in the reader's
+// own folder, readable by the reader alone, in one step, so root never reads half of one. The path unit
+// makerhome-wifi.path sees the file and starts the step that joins it, which removes the file.
+func saveWifi(state string, network wifi.Network) error {
+	text, err := network.Encode()
+	if err != nil {
+		return fmt.Errorf("handing over the Wi-Fi network: %w", err)
+	}
+	path := filepath.Join(state, wifi.Pending)
+	next := path + ".new"
+	if err := os.Remove(next); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("clearing a Wi-Fi network half handed over: %w", err)
+	}
+	if err := writeSynced(next, string(text), 0o600); err != nil {
+		return fmt.Errorf("writing the Wi-Fi network: %w", err)
+	}
+	if err := os.Rename(next, path); err != nil {
+		return fmt.Errorf("handing over the Wi-Fi network: %w", err)
+	}
+	return syncFolder(state)
 }
 
 // saveKey saves a key the server took, with the server it is to be used at where that changes.

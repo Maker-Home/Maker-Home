@@ -237,8 +237,11 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
         $answer->assertStatus(201)->assertSee('<title>Set up Old door', false)->assertSee('>Set up Old door</h1>', false);
         $answer->assertSee('value="'.self::KEY.'" readonly', false)->assertSee('value="'.self::SERVER.'" readonly', false)->assertSee('Server address');
-        $answer->assertSee('src="data:image/svg+xml;base64,'.base64_encode(self::IMAGE).'"', false)->assertSee('class="mh-set-up-qr"', false);
+        $answer->assertSee('src="data:image/svg+xml;base64,'.base64_encode(self::IMAGE).'"', false)->assertSee('class="mh-set-up-qr"', false)->assertSee('data-testid="wifiName"', false)->assertSee('/assets/wifiCode.js', false);
         $answer->assertSee("Hold this up to the device's scanner, or type the key and the address on the device.", false)->assertSee('It is shown this once and never again.');
+        $this->assertSame(1, preg_match('#data-mh-wifi data-testid="wifi">(.*?)Back to the hardware#s', (string) $answer->getContent(), $wifi));
+        $this->assertStringNotContainsString('name=', $wifi[1] ?? '', 'The Wi-Fi fields belong to no form, so nothing typed is sent.');
+        $this->assertStringNotContainsString('<form', $wifi[1] ?? '');
         $answer->assertSee('href="http://localhost/admin/hardware">Back to the hardware', false);
         $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'));
         $this->assertSame([

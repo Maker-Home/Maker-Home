@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"makerhome/referenceReader/internal/demonstration"
+	"makerhome/referenceReader/internal/wifi"
 	"makerhome/referenceReader/plugins"
 )
 
@@ -156,6 +157,9 @@ type Options struct {
 	// or neither. Otherwise server is the one a reader that belonged to none learns.
 	TakeKey KeyChecker
 	SaveKey func(key, server string, firstHour bool) error
+	// SaveWifi hands a Wi-Fi network a scanned key carried to root, which joins it, and is nil where the
+	// reader cannot join one.
+	SaveWifi func(network wifi.Network) error
 	// Uptime is how long since the computer started, by its own count since boot, which no setting of
 	// the clock moves. The first hour of it is when a scanned key is taken whatever the reader holds. It
 	// is nil, or answers an error, where it cannot be read, and the hour is then closed.
@@ -266,6 +270,10 @@ type Machine struct {
 	// next change, and zero while it shows none.
 	hourOver bool
 	hourNext time.Time
+
+	// joining is a key the reader checks again by itself once the Wi-Fi network its scan carried is up,
+	// and nil while it waits for none. It is held here alone, never written, logged or shown.
+	joining *joiningKey
 	// atToolSaid is set once a state read that places the reader at a tool and says the door is
 	// unlocked has been logged, until a read no longer says both.
 	atToolSaid bool
@@ -369,6 +377,9 @@ func (m *Machine) Next() time.Time {
 	if !m.hourNext.IsZero() {
 		next = earliest(next, m.hourNext)
 	}
+	if m.joining != nil {
+		next = earliest(next, m.joining.next)
+	}
 	return next
 }
 
@@ -395,6 +406,9 @@ func (m *Machine) Tick(now time.Time) {
 	if m.demo != "" && !m.demoEnds.IsZero() && !now.Before(m.demoEnds) {
 		m.leaveDemonstration("its end time has passed by the reader's clock")
 		m.nextHeartbeat = now
+	}
+	if m.joining != nil && !now.Before(m.joining.next) {
+		m.checkJoiningKey(now)
 	}
 	if m.checker == nil && !now.Before(m.nextKeyCheck) {
 		m.lookForKey(now)
@@ -463,6 +477,11 @@ func (m *Machine) Handle(now time.Time, event plugins.Event) {
 	if event.Credential == "" {
 		m.o.Log.Info("scan ignored", "why", "empty")
 		return
+	}
+	if m.joining != nil {
+		m.joining = nil
+		m.briefUntil = time.Time{}
+		m.o.Log.Info("the reader stopped waiting for the Wi-Fi network to check its key, since something else was scanned")
 	}
 	if utf8.RuneCountInString(event.Credential) > LongestCredential {
 		m.o.Log.Info("scan refused by the reader", "why", "tooLong")

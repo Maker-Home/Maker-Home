@@ -7,8 +7,17 @@
     them. This is always a whole page, the answer to the press that sent the form, never stored
     (App\Http\Middleware\MarkCacheControl), and never a modal's page: it holds no part a modal could take,
     so it cannot be opened again. $fromHardware leads back to the Hardware page; otherwise to the key.
+
+    For a piece of hardware ($fromHardware) it also offers the Wi-Fi network's name, security and password
+    (HW-4), typed into fields that belong to no form: public/assets/wifiCode.js draws the QR code again with
+    the network in it as they are typed. They are sent nowhere and kept nowhere.
 --}}
 <x-layouts.admin :title="$heading" width="reading">
+    @if ($fromHardware)
+        <x-slot:scripts>
+            <script src="/assets/wifiCode.js?v={{ (int) filemtime(public_path('assets/wifiCode.js')) }}" defer></script>
+        </x-slot:scripts>
+    @endif
     <x-page-header :title="$heading">{{ $made->integrationKey->name }}</x-page-header>
     <section class="card" aria-labelledby="secretTitle" data-testid="shownOnce">
         <div class="card-header"><h2 class="card-title" id="secretTitle">Copy the key now</h2></div>
@@ -22,6 +31,28 @@
             </div>
             <label class="form-label" for="serverAddress">Server address</label>
             <input type="text" class="form-control font-monospace" id="serverAddress" value="{{ $made->serverAddress }}" readonly autocomplete="off" spellcheck="false" data-testid="serverAddress">
+            @if ($fromHardware)
+                <div class="mt-4" data-mh-wifi data-testid="wifi">
+                    <h3 class="h4">Wi-Fi</h3>
+                    <p class="form-hint">For a device with no keyboard. Type the network and the code above is drawn again with it, so one scan sets the key, the server and the network. Leave it blank and the device keeps the network it has. It is not sent to the server or kept.</p>
+                    <div class="mb-3">
+                        <label class="form-label" for="wifiName">Network name</label>
+                        <input type="text" class="form-control" id="wifiName" autocomplete="off" autocapitalize="off" spellcheck="false" data-mh-wifi-name data-testid="wifiName">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="wifiSecurity">Security</label>
+                        <select class="form-select" id="wifiSecurity" data-mh-wifi-security data-testid="wifiSecurity">
+                            <option value="WPA" selected>WPA or WPA2</option>
+                            <option value="WEP">WEP</option>
+                            <option value="nopass">None</option>
+                        </select>
+                    </div>
+                    <div class="mb-3" data-mh-wifi-password-row>
+                        <label class="form-label" for="wifiPassword">Password</label>
+                        <input type="text" class="form-control" id="wifiPassword" autocomplete="off" autocapitalize="off" spellcheck="false" data-mh-wifi-password data-testid="wifiPassword">
+                    </div>
+                </div>
+            @endif
         </div>
         <div class="card-footer">
             @if ($fromHardware)

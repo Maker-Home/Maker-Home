@@ -25,6 +25,7 @@ import (
 	"makerhome/referenceReader/internal/release"
 	"makerhome/referenceReader/internal/settings"
 	"makerhome/referenceReader/internal/update"
+	"makerhome/referenceReader/internal/wifi"
 	"makerhome/referenceReader/plugins"
 	_ "makerhome/referenceReader/plugins/builtin"
 )
@@ -152,6 +153,7 @@ func run(path, state, swap string, log *slog.Logger) error {
 	// update makes no call of its own for it.
 	order := &accesscheck.ReleaseOrder{}
 	wireStore(&options, home, keys, s.Device, client, order, log)
+	options.SaveWifi = func(network wifi.Network) error { return saveWifi(state, network) }
 	if watchdog := newNotifier(os.Getenv("NOTIFY_SOCKET")); watchdog != nil {
 		log.Info("the reader tells the service manager's watchdog it is alive on each pass of its loop")
 		failing := false

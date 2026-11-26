@@ -102,14 +102,14 @@ func TestAKeyIsToldFromACredentialByItsForm(t *testing.T) {
 		goodKey + " https://members.example.org extra":      aBadKey,
 		"mhk_AbCdEfGh1234_0123 https://members.example.org": aBadKey,
 	} {
-		if got, _, _ := readScan(scan); got != want {
+		if got, _, _, _ := readScan(scan); got != want {
 			t.Errorf("scan %d characters long beginning %q is %v, not %v", len(scan), scan[:min(len(scan), 8)], got, want)
 		}
 	}
-	if what, key, server := readScan(goodKey + " https://192.0.2.1:8443"); what != aKey || key != goodKey || server != "https://192.0.2.1:8443" {
+	if what, key, server, _ := readScan(goodKey + " https://192.0.2.1:8443"); what != aKey || key != goodKey || server != "https://192.0.2.1:8443" {
 		t.Fatalf("a key with an address read as %v, the key read %v, the server %q", what, key == goodKey, server)
 	}
-	if what, key, server := readScan(goodKey); what != aKey || key != goodKey || server != "" {
+	if what, key, server, _ := readScan(goodKey); what != aKey || key != goodKey || server != "" {
 		t.Fatalf("a bare key read as %v, the key read %v, the server %q", what, key == goodKey, server)
 	}
 }
