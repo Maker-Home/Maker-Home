@@ -28,7 +28,7 @@ test('a tote included with the plan is taken for no charge, and once no longer i
     await checkNoSidewaysScroll(page);
     await checkAccessibility(page);
     await page.getByTestId('buyForm').getByRole('button').click();
-    await expect(page.getByTestId('done')).toContainText('You now have Storage tote.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toContainText('You now have Storage tote.');
     const row = page.getByTestId('recurring').getByTestId('recurringItem').filter({ hasText: 'Storage tote' });
     await expect(row.getByTestId('recurringAmount')).toHaveText('Included');
 
@@ -37,7 +37,7 @@ test('a tote included with the plan is taken for no charge, and once no longer i
     await admin.getByRole('link', { name: 'Change plan' }).click();
     await admin.getByLabel('Plan').selectOption(made.regular.publicId);
     await admin.getByRole('button', { name: 'Change plan' }).click();
-    await expect(admin.getByTestId('done')).toBeVisible();
+    await expect(admin.getByTestId('notices').getByTestId('notice')).toBeVisible();
 
     await runFixture(request, 'includedUnits', 'dueDayPassed', { membership: made.membership.publicId });
     await openPortalPage(page, '/portal/store');

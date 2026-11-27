@@ -13,7 +13,6 @@
         </x-slot:actions>
     </x-page-header>
 
-    @include('admin.shared.done')
     <div id="closuresList" data-mh-part>
         @if ($closures->items === [])
             <div class="card">

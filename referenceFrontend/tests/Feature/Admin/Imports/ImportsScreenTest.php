@@ -500,7 +500,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $parts = InPlace::parts($html, ShowImportRun::RECORDS);
         $this->assertStringContainsString('data-testid="unplacedSettled">Resolved</span>', $parts[ShowImportRun::LIST]);
         $this->assertStringContainsString('<dt>Records not matched</dt>', $parts[ShowImportRun::FACTS]);
-        $this->assertStringContainsString('data-mh-notice data-testid="notice">The record is marked as resolved.', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The record is marked as resolved.', $html);
         $this->assertSame('pageTwo', $this->api->callsTo('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords')[0]['query']['cursor'] ?? null);
     }
 

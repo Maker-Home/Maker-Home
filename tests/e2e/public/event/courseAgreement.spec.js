@@ -43,7 +43,7 @@ test('a member registers for a class, signs its course\'s agreement from the pan
     await page.getByLabel('Your name, as you sign it').fill('Sample Member');
     await page.getByRole('button', { name: 'Sign' }).click();
 
-    await expect(page.getByTestId('eventDone')).toHaveText('Signed. It is kept on your profile.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Signed. It is kept on your profile.');
     await expect(page.getByTestId('eventToSignOneReminder'), 'signed, the panel asks nothing more').toHaveCount(0);
 
     await openPage(page, `/events/${made.event.publicId}`);

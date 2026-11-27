@@ -22,7 +22,6 @@
     @include('admin.instructorPay.head')
 
     <x-tab-panel>
-        @include('admin.shared.done')
         <div id="approvedList" data-mh-part data-testid="approved">
             <h2 class="visually-hidden" id="approvedTitle">Approved</h2>
             @if ($due === [])

@@ -33,7 +33,6 @@
     @include('admin.money.payments.filter', ['at' => 'toRecover'])
 
     <x-tab-panel>
-        @include('admin.shared.done')
         <x-list-bar :bar="$bar" label="Cases" class="mb-3" />
 
         <x-list-bar.results>

@@ -51,7 +51,6 @@
         </x-slot:actions>
     </x-page-header>
     @include('portal.security.tabs')
-    @include('admin.shared.done')
 
     <section id="{{ \App\Http\Controllers\Portal\Security\ShowSecurity::SESSIONS }}" data-mh-part class="card mb-3" aria-labelledby="sessionsTitle" data-testid="signInSessions">
         <div class="card-header"><h2 class="card-title" id="sessionsTitle">Browsers and devices</h2></div>

@@ -51,7 +51,6 @@
             @endif
         </x-slot:actions>
     </x-page-header>
-    @include('admin.shared.done')
     @if ($bar !== null)
         @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
         <x-list-bar :bar="$bar" :label="$plural" class="mb-3" />

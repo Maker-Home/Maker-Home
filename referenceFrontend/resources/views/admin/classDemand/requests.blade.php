@@ -19,7 +19,6 @@
     @include('admin.classDemand.head')
 
     <x-tab-panel>
-        @include('admin.shared.done')
         <x-list-bar :bar="$bar" label="People interested" class="mb-3" />
         <x-list-bar.results>
             <x-card :title="$course !== null ? 'People interested in '.$course->name : 'People interested'" id="requestsTitle" part="classRequests" flush testid="requests">

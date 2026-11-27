@@ -43,7 +43,7 @@ async function openPractice(page, request) {
     const admin = await signInAsAdmin(page, request, { ...AS_ADMIN, path: nightPath });
     await openPage(page, `${nightPath}/instructors/new?find=${encodeURIComponent(admin.address)}`);
     await page.getByTestId('addThisInstructor').first().click();
-    await expect(page.getByTestId('done')).toHaveText('Instructor added.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Instructor added.');
     await openPage(page, CARD);
     await page.getByTestId('practiceStartOver').getByRole('button', { name: 'Start over' }).click();
     await expect(page.getByTestId('practiceBanner')).toBeVisible();

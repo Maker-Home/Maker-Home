@@ -68,7 +68,6 @@
             @endif
         </x-slot:actions>
     </x-page-header>
-    @include('admin.shared.done')
     @if ($practiceDone !== null)
         <div class="alert alert-success" role="status" data-testid="practiceDone" data-mh-practice-done>{{ $practiceDone }}</div>
     @endif

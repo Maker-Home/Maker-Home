@@ -54,7 +54,6 @@
     </x-slot:scripts>
     @include('admin.documents.head')
     <x-tab-panel>
-        @include('admin.shared.done')
         @include('admin.shared.formRefusal', ['form' => RetireDocument::FORM])
         <x-split>
             <x-slot:side>

@@ -33,7 +33,6 @@
             @endif
         </x-page-header>
     </div>
-    @include('admin.shared.done')
     <x-card title="Unit {{ $unit->number }}" id="unitTitle" part="unitFacts" testid="unit">
         <dl class="row mb-0">
             <dt class="col-5">Location</dt>

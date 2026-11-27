@@ -59,6 +59,14 @@
 // or an address of javascript: removed. The sentences marked data-mh-notice go
 // into the shell's one place for notices, and are not drawn again inside the parts.
 //
+// The notice. The page shell writes what the last write did, and a refusal that names no form, before
+// the page's head (<x-notices>, each marked data-mh-notice). As the page loads, each
+// sentence so marked is said in the shell's one place for notices, the live region (role="status"),
+// and taken from the page; one that holds a way on (a button to sign in again) stays in the page. One
+// success shows at a time, and leaves after NOTICE_MS unless the pointer or the focus is on it; a
+// refusal is an alert (role="alert") and stays until it is closed. The focus never moves to a notice.
+// With script off the sentence stays a line before the page's h1.
+//
 // A GET form with a target (the list's bar) and a link with one (a pager's link, a view) read the
 // address they name, redraw their parts from it and add it to the history; Back redraws them from the
 // address it comes back to, together with the parts of the entry it leaves. The address added is the one the list itself writes: a GET form with an id
@@ -586,15 +594,24 @@
     };
 
     /**
+     * The sentence of one element marked as a notice, with whether it is a refusal: an alert, or of the
+     * kit's class for danger.
+     *
+     * @param {Element} marked The element.
+     * @returns {{text: string, error: boolean}}
+     */
+    const noticeOf = (marked) => ({
+        text: (marked.querySelector('.alert-title') || marked).textContent.replace(/\s+/g, ' ').trim(),
+        error: marked.matches('[role="alert"], .alert-danger'),
+    });
+
+    /**
      * The sentences of a page marked as notices, each with whether it is a refusal.
      *
      * @param {Document} page The page.
      * @returns {{text: string, error: boolean}[]}
      */
-    const noticesIn = (page) => Array.from(page.querySelectorAll('[data-mh-notice]')).map((marked) => ({
-        text: (marked.querySelector('.alert-title') || marked).textContent.replace(/\s+/g, ' ').trim(),
-        error: marked.getAttribute('role') === 'alert' || marked.classList.contains('alert-danger'),
-    })).filter((notice) => notice.text !== '');
+    const noticesIn = (page) => Array.from(page.querySelectorAll('[data-mh-notice]')).map((marked) => noticeOf(marked)).filter((notice) => notice.text !== '');
 
     /**
      * Take a notice away, giving the focus to the page where the notice held it.
@@ -611,8 +628,9 @@
     };
 
     /**
-     * Say a sentence in the place for notices, with Close. A success leaves after NOTICE_MS unless the
-     * pointer or the focus is on it; a refusal stays until it is closed.
+     * Say a sentence in the place for notices, with Close. One success shows at a time: a new one takes
+     * the place of the one before. A success leaves after NOTICE_MS unless the pointer or the focus is on
+     * it; a refusal is an alert, and stays until it is closed. The focus is never moved to it.
      *
      * @param {{text: string, error: boolean}} notice The sentence.
      */
@@ -620,9 +638,16 @@
         if (!(notices instanceof HTMLElement)) {
             return;
         }
+        if (!notice.error) {
+            notices.querySelectorAll(':scope > [data-mh-said="done"]').forEach((before) => dismiss(before));
+        }
         const box = document.createElement('div');
         box.className = `alert alert-${notice.error ? 'danger' : 'success'} alert-dismissible mh-notices__notice`;
         box.setAttribute('data-testid', 'notice');
+        box.setAttribute('data-mh-said', notice.error ? 'refusal' : 'done');
+        if (notice.error) {
+            box.setAttribute('role', 'alert');
+        }
         const words = document.createElement('div');
         words.textContent = notice.text;
         const close = document.createElement('button');
@@ -643,6 +668,28 @@
             }
         }, NOTICE_MS);
         leave();
+    };
+
+    /**
+     * Say in the place for notices what the page as the server drew it says (<x-notices>, and a refusal
+     * marked as a notice), and take each line from the page, so it is said once. A line that holds a way
+     * on (a link, a button or a form, such as Sign in again) stays in the page as it is, since a notice
+     * holds words alone. The focus stays where it is.
+     */
+    const sayThePagesNotices = () => {
+        if (!(notices instanceof HTMLElement)) {
+            return;
+        }
+        document.querySelectorAll('[data-mh-notice]').forEach((marked) => {
+            if (marked.closest('dialog') !== null || marked.querySelector('a[href], button, form, input, select, textarea') !== null) {
+                return;
+            }
+            const notice = noticeOf(marked);
+            if (notice.text !== '') {
+                say(notice);
+            }
+            marked.remove();
+        });
     };
 
     /**
@@ -1818,6 +1865,7 @@
     // only where this is set, and otherwise opens the page whole.
     document.documentElement.setAttribute('data-mh-parts', '');
     document.querySelectorAll('[data-mh-part][data-mh-good-for][id]').forEach(keepGood);
+    sayThePagesNotices();
     watchAgain();
     idleSend();
 })();

@@ -20,7 +20,6 @@
     @include('admin.people.head', ['tabs' => $tabs])
 
     <x-tab-panel>
-        @include('admin.shared.done')
 
         @if (isset($tabs->disabled[PersonTabs::ACCESS]))
             <x-empty testid="noPermission">{{ $tabs->disabled[PersonTabs::ACCESS] }}</x-empty>

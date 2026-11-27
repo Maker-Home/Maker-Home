@@ -31,7 +31,6 @@
             <a class="btn btn-primary" href="{{ $edit }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Profile\ShowProfile::DETAILS }}" data-testid="editDetails">Edit your details</a>
         </x-slot:actions>
     </x-page-header>
-    @include('admin.shared.done')
     <x-grid>
         @include('portal.profile.details', ['own' => true])
         @include('portal.profile.more')

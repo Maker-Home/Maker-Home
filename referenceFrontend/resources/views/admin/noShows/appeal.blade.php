@@ -78,7 +78,6 @@
     </x-page-header>
     @include('admin.noShows.refused', ['forms' => NoShowForms::DECLINE_APPEAL.'|endBlock-'])
     </div>
-    @include('admin.shared.done')
 
     <div id="appealFacts" data-mh-part>
     <x-facts class="mb-3" testid="appealFacts">

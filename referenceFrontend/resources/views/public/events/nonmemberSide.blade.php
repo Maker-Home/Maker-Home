@@ -61,9 +61,6 @@
 @php($waiting = $side->state === NonmemberSide::PAYING || $side->state === NonmemberSide::UNKNOWN)
 <x-register.side id="eventNonmemberTitle" part="{{ \App\Http\Controllers\Public\Events\NonmemberSide::PART }}" aria-live="polite" :data-mh-read-again="$waiting ? (string) MemberSide::CHECK_AGAIN_SECONDS : null" :data-mh-read-again-for="$waiting ? ($side->purchaseId ?? $event->id) : null" :title="$side->title()" :line="match ($side->state) { NonmemberSide::FORM, NonmemberSide::WAITLIST => NonmemberSide::LINE, NonmemberSide::HELD => $side->heldUntil, default => null }"
                  :price="$side->state === NonmemberSide::HELD ? $side->total : (in_array($side->state, [NonmemberSide::FORM, NonmemberSide::WAITLIST], true) ? $panel->nonmemberPrice : null)" level="2">
-    @if ($side->done !== null)
-        <div class="alert alert-success" role="status" data-testid="eventNonmemberDone">{{ $side->done }}</div>
-    @endif
     @if ($side->notice !== null && $side->state !== NonmemberSide::WAITLIST)
         <div class="alert alert-warning" role="status" data-testid="eventNonmemberNotice">{{ $side->notice }}</div>
     @endif
@@ -174,7 +171,7 @@
         @if ($side->code !== null)
             <div class="mb-3">
                 <x-discount-code :action="$side->code->action" :applied="$side->code->applied" :target="\App\Http\Controllers\Public\Events\NonmemberSide::PART"
-                                 :key="$side->code->key" :refusal="$side->code->refusal" :done="$side->code->done"
+                                 :key="$side->code->key" :refusal="$side->code->refusal"
                                  :etag="\App\Support\Admin\RecordTags::forForm(request(), NonmemberSide::CODE_FORM, $side->etag)" />
                 @if ($side->donation !== null)
                     <x-donation-line :line="$side->donation" :target="\App\Http\Controllers\Public\Events\NonmemberSide::PART"

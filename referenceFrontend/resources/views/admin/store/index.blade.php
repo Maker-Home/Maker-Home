@@ -23,7 +23,6 @@
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
-    @include('admin.shared.done')
     <x-card title="Items" id="itemsTitle" part="itemsList" flush testid="items">
         @if ($items->items === [])
             <x-empty testid="noItems">No items yet.</x-empty>

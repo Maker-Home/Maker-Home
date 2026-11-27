@@ -14,7 +14,6 @@
 @use('App\Http\Controllers\Public\Lists\ShowAddressSubscriptions')
 <x-layouts.public :title="ShowAddressSubscriptions::TITLE" width="reading">
     <x-page-header :title="ShowAddressSubscriptions::TITLE" />
-    @include('admin.shared.done')
     <x-card title="What this address gets" id="addressListsTitle" testid="addressLists" part="{{ \App\Http\Controllers\Public\Lists\ShowAddressSubscriptions::PART }}">
         @if ($faults->refusalFor(ShowAddressSubscriptions::FORM) !== null)
             <div class="mb-3" data-testid="addressListsRefused"><x-refusal :refusal="$faults->refusalFor(ShowAddressSubscriptions::FORM)" /></div>

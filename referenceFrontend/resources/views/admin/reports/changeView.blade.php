@@ -6,7 +6,6 @@
 --}}
 @php($form = \App\Http\Controllers\Admin\Reports\ChangeSavedView::FORM)
 <x-layouts.admin title="Update view" width="reading">
-    @include('admin.shared.done')
     <x-modal-page title="Update view" id="changeView" testid="changeViewForm" save="Update the view" method="patch"
                   :back="route('admin.reports.view', ['reportKey' => $report->key, 'savedViewId' => $view->id])"
                   :action="route('admin.reports.views.change', ['reportKey' => $report->key, 'savedViewId' => $view->id])"

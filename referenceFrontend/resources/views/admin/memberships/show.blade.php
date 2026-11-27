@@ -63,7 +63,6 @@
             </x-slot:actions>
         </x-page-header>
     </div>
-    @include('admin.shared.done')
     <div id="membershipState" data-mh-part>
         @if ($membership->pendingPlanChange !== null)
             <div class="alert alert-info" role="status" data-testid="planChange">

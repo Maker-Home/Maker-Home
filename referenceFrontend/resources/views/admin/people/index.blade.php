@@ -40,7 +40,6 @@
             <x-permitted-action operation="createPerson" label="New person" testid="newPerson"><a class="btn btn-primary" href="{{ route('admin.people.create') }}" data-mh-modal data-mh-page data-testid="newPerson">New person</a></x-permitted-action>
         </x-slot:actions>
     </x-page-header>
-    @include('admin.shared.done')
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
 
     <x-list-bar :bar="$bar" label="People" class="mb-3" />

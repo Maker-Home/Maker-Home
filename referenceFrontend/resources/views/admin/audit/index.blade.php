@@ -177,7 +177,6 @@
     <x-page-header title="Audit trail">
         Who changed what, and when. Also every sign-in, every security alert and every time someone viewed sensitive details. Entries cannot be changed or removed.
     </x-page-header>
-    @include('admin.shared.done')
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
 
     <x-list-bar :bar="$bar" label="Audit trail" class="mb-3" />

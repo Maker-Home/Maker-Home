@@ -29,7 +29,7 @@ test('a queue is given to no role only after a confirm that says nobody will see
         await expect(page.getByRole('heading', { name: 'Leave Gone quiet with no role?' })).toBeVisible();
         await confirm.getByRole('button', { name: 'Save with no role' }).click();
 
-        await expect(page.getByTestId('done')).toHaveText('The queue\'s settings were saved.');
+        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The queue\'s settings were saved.');
         await expect(page.getByTestId('givenToNoRole')).toBeVisible();
         await openPage(page, '/admin/queues');
         await expect(page.getByTestId('queueSettings-goneQuiet').getByTestId('givenToNoRole')).toBeVisible();
@@ -41,10 +41,10 @@ test('a queue is given to no role only after a confirm that says nobody will see
         }
         await again.getByRole('button', { name: 'Save the settings' }).click();
         // A queue that had no role before is put back to none through its confirm.
-        await expect(page.getByTestId('done').or(page.getByTestId('confirmNoRole'))).toBeVisible();
+        await expect(page.getByTestId('notices').getByTestId('notice').or(page.getByTestId('confirmNoRole'))).toBeVisible();
         if (await page.getByTestId('confirmNoRole').isVisible()) {
             await page.getByTestId('confirmNoRole').getByRole('button', { name: 'Save with no role' }).click();
         }
-        await expect(page.getByTestId('done')).toBeVisible();
+        await expect(page.getByTestId('notices').getByTestId('notice')).toBeVisible();
     }
 });

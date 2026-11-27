@@ -62,7 +62,6 @@
             <p data-testid="itemDescription">{{ $item->description }}</p>
         @endif
     </div>
-    @include('admin.shared.done')
     <div class="d-grid gap-3 mh-item-cards">
         <x-card title="Pictures" id="picturesTitle" part="itemPictures" testid="pictures">
             @if ($faults->refusalFor(AddItemPicture::FORM) !== null)

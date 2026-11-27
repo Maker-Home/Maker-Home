@@ -10,7 +10,7 @@ use App\Http\Controllers\Kit\ShowInPlaceParts;
 use App\Http\Middleware\AnswerModal;
 use App\Http\Middleware\ContentSecurityHeaders;
 use App\Http\Middleware\StartBrowserSession;
-use App\Support\Admin\FormFaults;
+use App\Services\Admin\AdminFeedback;
 use App\Support\Admin\Lists\BarField;
 use App\Support\Admin\Lists\ListBar;
 use App\Support\Api\ShownRefusal;
@@ -100,13 +100,22 @@ final class KitInPlaceTest extends TestCase
         $this->assertStringNotContainsString('data-mh-target', $plainPager);
     }
 
-    public function test_the_done_line_and_the_pages_refusal_are_marked_as_notices_and_a_refusal_beside_a_form_is_not(): void
+    public function test_the_done_line_and_the_pages_refusal_are_marked_as_notices_once_and_a_refusal_beside_a_form_is_not(): void
     {
-        $done = (string) $this->blade("@include('admin.shared.done', ['faults' => \$faults])", ['faults' => new FormFaults(null, new ShownRefusal('notFound', 'That is gone.'), 'Saved.')]);
+        $request = Request::create('/');
+        $session = $this->app->make('session')->driver();
+        $session->put(AdminFeedback::DONE, 'Saved.');
+        $session->put(AdminFeedback::REFUSAL, ['code' => 'notFound', 'message' => 'That is gone.', 'fields' => []]);
+        $request->setLaravelSession($session);
+        $this->app->instance('request', $request);
+
+        $done = (string) $this->blade('<x-notices />');
+        $again = (string) $this->blade('<x-notices />');
         $beside = (string) $this->blade('<x-refusal :refusal="$refusal" />', ['refusal' => new ShownRefusal('notFound', 'That is gone.')]);
 
         $this->assertStringContainsString('<div class="alert alert-success" role="status" data-mh-notice data-testid="done">Saved.</div>', $done);
-        $this->assertStringContainsString('data-testid="refusal" data-code="notFound" data-mh-notice >', $done);
+        $this->assertStringContainsString('role="alert" data-testid="refusal" data-code="notFound" data-mh-notice >', $done);
+        $this->assertSame('', trim($again), 'The notice is drawn once a request.');
         $this->assertStringNotContainsString('data-mh-notice', $beside);
     }
 
@@ -116,7 +125,7 @@ final class KitInPlaceTest extends TestCase
 
         $this->assertMatchesRegularExpression('#<script src="/assets/modal\.js\?v=\d+" defer></script>\s*<script src="/assets/parts\.js\?v=\d+" defer></script>#', $html, 'The parts\' script loads after the modal\'s, so it hears the modal\'s events.');
         $this->assertSame(1, substr_count($html, 'data-mh-notices'));
-        $this->assertStringContainsString('<div class="mh-notices" data-mh-notices aria-live="polite" data-testid="notices"></div>', $html);
+        $this->assertStringContainsString('<div class="mh-notices" data-mh-notices role="status" aria-live="polite" data-testid="notices"></div>', $html);
     }
 
     public function test_the_page_draws_each_pattern_with_its_parts_and_targets_under_the_policy_with_nothing_inline(): void

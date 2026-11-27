@@ -42,7 +42,6 @@
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header :title="ShowRegistrations::TITLE" />
-    @include('admin.shared.done')
     @if ($children !== [])
         <p class="mb-3" data-testid="childrenRegistrations">Your children's registrations:
             @foreach ($children as $child)<a href="{{ route('portal.profile.child.registrations', ['personId' => $child->id]) }}" data-testid="childRegistrationsLink">{{ $child->name }}</a>@if (! $loop->last), @endif @endforeach

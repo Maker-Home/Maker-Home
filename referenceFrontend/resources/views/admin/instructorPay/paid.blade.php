@@ -24,7 +24,6 @@
     @include('admin.instructorPay.head')
 
     <x-tab-panel>
-        @include('admin.shared.done')
         <x-list-bar :bar="$bar" label="Paid" class="mb-3" />
         <x-list-bar.results>
             <x-card title="Paid" id="paidTitle" part="paidList" flush testid="paid">

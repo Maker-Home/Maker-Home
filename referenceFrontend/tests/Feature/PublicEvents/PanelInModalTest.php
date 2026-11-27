@@ -74,7 +74,8 @@ final class PanelInModalTest extends PortalTestCase
         $panel = $this->panel($modal);
         $this->assertStringContainsString('data-testid="eventYoursMark">You are registered</span>', $panel);
         $this->assertStringContainsString('Your registration</h2>', $panel);
-        $this->assertSame(1, substr_count($panel, 'You are registered'), 'After paying, the panel says it once, in its mark.');
+        $this->assertSame(1, substr_count($panel, 'data-testid="eventYoursMark">You are registered'), 'After paying, the panel says it once in its mark.');
+        $this->assertSame(1, substr_count($panel, 'data-testid="done">'.RegisterForEvent::DONE), 'What the press did is the panel\'s notice, once.');
     }
 
     #[DataProvider('ways')]
@@ -156,7 +157,7 @@ final class PanelInModalTest extends PortalTestCase
 
         $this->scriptEvent(null);
         $panel = $this->panel($modal);
-        $this->assertStringContainsString('data-testid="eventDone">'.SignAgreement::DONE.'</div>', $panel);
+        $this->assertStringContainsString('data-testid="done">'.SignAgreement::DONE.'</div>', $panel);
         $this->assertStringNotContainsString('Sign it now', $panel);
     }
 
@@ -175,7 +176,7 @@ final class PanelInModalTest extends PortalTestCase
         $html = (string) $this->get('/events/'.$this->eventId, InPlace::read(ShowEvent::YOURS))->assertOk()->getContent();
 
         $side = InPlace::part($html, ShowEvent::YOURS);
-        $this->assertStringContainsString('data-testid="eventDone">'.SignAgreement::DONE.'</div>', $side);
+        $this->assertStringContainsString('data-testid="done">'.SignAgreement::DONE.'</div>', $html);
         $this->assertStringNotContainsString('Sign it now', $side);
     }
 
@@ -228,7 +229,9 @@ final class PanelInModalTest extends PortalTestCase
         $this->assertNotNull($body);
         $this->assertSame('eventPanel', $body->getAttribute('id'));
         $this->assertTrue($body->hasAttribute('data-mh-modal-stays'), 'The panel draws the answers of its forms in itself.');
-        $this->assertNull($document->querySelector('[data-testid="done"]'), 'No sentence is put at the top of the page.');
+        $done = $document->querySelectorAll('[data-testid="done"]');
+        $this->assertLessThanOrEqual(1, $done->length, 'What a press did is said once.');
+        $this->assertTrue($done->length === 0 || $body->contains($done->item(0)), 'What a press did is said in the panel, never outside it.');
         if ($modal) {
             $this->assertCount($before, $this->api->callsTo('GET', '/api/v1/events'), 'Fetched for the modal, no calendar is read.');
         }

@@ -59,7 +59,7 @@ test.describe('with script off', () => {
         await page.getByRole('button', { name: 'Save the details' }).click();
 
         await expect(page).toHaveURL(/\/portal\/profile$/);
-        await expect(page.getByTestId('done')).toHaveText('Your details were saved.');
+        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Your details were saved.');
         await expect(page.getByTestId('detailsPhone')).toHaveText(phone);
     });
 });
@@ -89,6 +89,6 @@ test('a guardian changes their child\'s phone number', async ({ page, request })
     await modal.getByTestId('childDetailsForm').getByLabel('Phone', { exact: true }).fill(phone);
     await modal.getByRole('button', { name: 'Save the details' }).click();
 
-    await expect(page.getByTestId('done')).toHaveText('Their details were saved.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Their details were saved.');
     await expect(page.getByTestId('detailsPhone')).toHaveText(phone);
 });

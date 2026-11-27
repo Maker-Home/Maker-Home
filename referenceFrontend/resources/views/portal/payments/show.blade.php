@@ -43,7 +43,6 @@
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header :title="ShowPayments::TITLE" />
-    @include('admin.shared.done')
 
     <x-grid>
         @include('portal.payments.membership')

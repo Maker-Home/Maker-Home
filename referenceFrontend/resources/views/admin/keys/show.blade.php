@@ -26,6 +26,7 @@
     $working = $key->state === \App\ApiClient\IntegrationKeyState::Working;
     $live = $key->revokedAt === null;
 @endphp
+<x-notices.from every-refusal />
 <x-layouts.admin :title="$key->name">
     <x-slot:scripts>
         <script src="/assets/permissions.js?v={{ (int) filemtime(public_path('assets/permissions.js')) }}" defer></script>
@@ -65,7 +66,6 @@
             </x-slot:actions>
         </x-page-header>
     </div>
-    <x-admin.flash />
     @if ($key->hardware !== null)
         <p data-testid="keyForHardware">Key of <a href="{{ route('admin.hardware.index') }}">{{ $key->hardware->name }}</a></p>
     @endif

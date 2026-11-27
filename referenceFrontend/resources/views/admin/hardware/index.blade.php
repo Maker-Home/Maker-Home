@@ -72,7 +72,6 @@
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
-    @include('admin.shared.done')
     @php($rowRefused = ListHardware::rowRefusal($faults, $hardware))
     @php($releasedTypes = $releases instanceof ShownRefusal ? null : array_map(static fn (\App\ApiClient\HardwareRelease $release): \App\ApiClient\HardwareType|string => $release->type, $releases))
     @if ($rowRefused !== null)

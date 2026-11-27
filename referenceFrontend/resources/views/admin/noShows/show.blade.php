@@ -58,7 +58,6 @@
     </x-page-header>
     @include('admin.noShows.refused', ['forms' => 'approveBlock|declineBlock|endBlock-'])
     </div>
-    @include('admin.shared.done')
 
     <div id="blockFacts" data-mh-part>
     <x-facts class="mb-3" testid="blockFacts">

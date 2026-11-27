@@ -29,7 +29,7 @@ test('a membership is assigned through a reauthentication, then ended early unde
 
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('done')).toHaveText('The membership was assigned.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The membership was assigned.');
     await expect(page).toHaveURL(/\/admin\/memberships\/[A-Za-z0-9]{22,64}$/);
     const membershipPath = new URL(page.url()).pathname;
     await expect(page.getByTestId('payment')).toHaveText('Sponsored');
@@ -73,7 +73,7 @@ test('an end the API refuses is shown beside its form in the API\'s words', asyn
     await form.getByLabel('Ends on').fill(day(30));
     await form.getByRole('button', { name: 'Assign', exact: true }).click();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('done')).toHaveText('The membership was assigned.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The membership was assigned.');
 
     await page.getByTestId('endForm').locator('summary').click();
     const end = page.getByTestId('modalDialog');
@@ -103,7 +103,7 @@ test('a membership paid by the member starts not started and is in good standing
     await expect(form.getByLabel('Ends on')).toBeHidden();
     await form.getByRole('button', { name: 'Assign', exact: true }).click();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('done')).toHaveText('The membership was assigned.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The membership was assigned.');
     const membershipPath = new URL(page.url()).pathname;
     await expect(page.getByTestId('standing')).toHaveText('Not started');
     await expect(page.getByTestId('payment')).toHaveCount(0);

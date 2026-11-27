@@ -13,9 +13,6 @@
 <section aria-labelledby="signingTitle" data-testid="signingPage">
     <x-page-header :title="$heading['title']" title-id="signingTitle">{{ $heading['for'] ?? '' }}</x-page-header>
     <div id="signingBody" data-mh-part>
-        @if ($done !== null)
-            <div class="alert alert-success" role="status" data-testid="signingDone">{{ $done }}</div>
-        @endif
         @if ($topRefusal !== null)
             <div data-testid="signingRefused"><x-refusal :refusal="$topRefusal" /></div>
         @endif

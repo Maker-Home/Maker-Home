@@ -20,6 +20,7 @@
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 {{-- Every paged part of the page, which each pager redraws together, so the address describes the screen. --}}
 @php($pagedParts = 'holdingsList stoppedList certificationHoldingsList keysReadingPersonalDataList keysOutlivingMakerList subscriptionsCarryingList shellAccess')
+<x-notices.from every-refusal />
 <x-layouts.admin title="Who has which role">
     <x-slot:scripts>
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
@@ -30,7 +31,6 @@
     @include('admin.roles.tabs')
 
     <x-tab-panel>
-        <x-admin.flash />
         <x-list-bar :bar="$bar" label="Who has which role" class="mb-3" />
         <x-list-bar.results>
             <x-card title="Everyone with a role" id="holdingsTitle" part="holdingsList" testid="holdings" class="mb-3" flush>

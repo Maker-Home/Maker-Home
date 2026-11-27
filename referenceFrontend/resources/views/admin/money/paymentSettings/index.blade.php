@@ -56,7 +56,6 @@
     <x-page-header :title="ShowPaymentSettings::TITLE">
         Which payment company is used for what. A renewal is charged where the member's payment method is saved, and a refund goes back through the company that took the payment.
     </x-page-header>
-    @include('admin.shared.done')
     <x-card title="Payment companies" id="paymentUsesTitle" flush part="paymentUses" testid="paymentUses">
         @if ($faults->refusalFor(SetPluginUse::FORM) !== null)
             <div class="card-body pb-0"><x-refusal :refusal="$faults->refusalFor(SetPluginUse::FORM)" /></div>

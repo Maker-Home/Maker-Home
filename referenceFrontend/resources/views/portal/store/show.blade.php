@@ -17,7 +17,6 @@
 @endphp
 <x-layouts.portal :title="ShowStore::TITLE">
     <x-page-header :title="ShowStore::TITLE" />
-    @include('admin.shared.done')
     @if ($faults->refusalFor(ShowStore::FORM) !== null)
         <x-refusal :refusal="$faults->refusalFor(ShowStore::FORM)" />
     @endif

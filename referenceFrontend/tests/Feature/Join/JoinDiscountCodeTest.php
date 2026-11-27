@@ -62,7 +62,8 @@ final class JoinDiscountCodeTest extends JoinTestCase
         $html = $this->drawn($answer, $inPlace);
         $parts = InPlace::parts($html, ShowJoining::PRICE);
         $this->assertInOrder($parts['joinPrice'], ['Sample monthly plan, first month', '$50.00', 'data-testid="priceAdjustment"', 'Spring sample code', '-$10.00', 'Total', '$40.00',
-            'data-mh-notice', DiscountCodeWords::APPLIED, 'name="_method" value="DELETE"', 'Discount code applied', '>Remove</button>']);
+            'name="_method" value="DELETE"', 'Discount code applied', '>Remove</button>']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.DiscountCodeWords::APPLIED, $html, 'What the press did is the page\'s notice.');
         $this->assertStringNotContainsString('name="'.DiscountCodeWords::FIELD.'"', $parts['joinPrice'], 'Applied, no field.');
         $this->assertStringContainsString('Pay $40.00</button>', $parts['joinPay'], 'The Pay button follows the server\'s total.');
         $this->assertStringNotContainsString(self::PURCHASE_SECRET, $html, 'The page never holds the secret.');
@@ -79,8 +80,10 @@ final class JoinDiscountCodeTest extends JoinTestCase
         $answer = $this->call('DELETE', $this->purchasePath().'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16)], [], [], $inPlace ? InPlace::pressed(ShowJoining::PRICE, url($this->purchasePath())) : []);
 
         $this->assertSame(self::PURCHASE_SECRET, $this->api->callsTo('DELETE', $this->purchaseApi().'/discountCode')[0]['query']['secret'] ?? null);
-        $parts = InPlace::parts($this->drawn($answer, $inPlace), ShowJoining::PRICE);
-        $this->assertInOrder($parts['joinPrice'], ['Total', '$50.00', DiscountCodeWords::REMOVED, '>Discount code</label>', '>Apply</button>']);
+        $html = $this->drawn($answer, $inPlace);
+        $parts = InPlace::parts($html, ShowJoining::PRICE);
+        $this->assertInOrder($parts['joinPrice'], ['Total', '$50.00', '>Discount code</label>', '>Apply</button>']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.DiscountCodeWords::REMOVED, $html, 'What the press did is the page\'s notice.');
         $this->assertStringNotContainsString('priceAdjustment', $parts['joinPrice']);
         $this->assertStringContainsString('Pay $50.00</button>', $parts['joinPay']);
     }

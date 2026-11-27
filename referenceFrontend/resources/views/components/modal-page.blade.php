@@ -3,8 +3,9 @@
     (the kit's modal, `.mh-modal`). The page of its own is the form as it always was, so with script off a
     link to it opens it, and it works; the modal is only an enhancement of it.
 
-    It writes one element marked data-mh-modal-body, the part the script takes: the title, the place for a
-    refusal, the form with its method, its address and the forgery token, the fields (the slot), one Save,
+    It writes one element marked data-mh-modal-body, the part the script takes: the page's notice
+    (<x-notices>, what the last write did, or its refusal that names no form, which the page shell then
+    does not draw), the title, the place for a refusal, the form with its method, its address and the forgery token, the fields (the slot), one Save,
     whose words say what it does (`save`, "Assign it"), and Cancel, a link back to `back`. A line under
     the title (`line`, a slot) says what the form is for where the title alone does not. A second button
     beside Save (`actions`, a slot) is drawn where the form gives one.
@@ -46,6 +47,7 @@
     $boxWidth = \App\Enums\PageWidth::from($width);
 @endphp
 <section class="{{ $boxWidth->modalClasses() }}" data-mh-modal-body data-mh-modal-title="{{ $title }}" data-mh-modal-title-id="{{ $id }}Title" aria-labelledby="{{ $id }}Title"@if ($boxWidth !== \App\Enums\PageWidth::Reading) data-mh-modal-width="{{ $boxWidth->value }}"@endif>
+    <x-notices :drawn="$refusal" />
     <header class="mh-modal__header">
         <h{{ (int) $level }} class="mh-modal__title" id="{{ $id }}Title">{{ $title }}</h{{ (int) $level }}>
         @if ($line !== null && trim((string) $line) !== '')

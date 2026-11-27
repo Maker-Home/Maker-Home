@@ -25,6 +25,7 @@
 @php
     $firstPage = $cursor !== null ? route('admin.keys.index', $kept) : null;
 @endphp
+<x-notices.from every-refusal />
 <x-layouts.admin title="API keys">
     <x-slot:scripts>
         <script src="/assets/permissions.js?v={{ (int) filemtime(public_path('assets/permissions.js')) }}" defer></script>
@@ -38,7 +39,6 @@
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
-    <x-admin.flash />
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
     <x-list-bar :bar="$bar" label="API keys" class="mb-3" />
     <x-list-bar.results>

@@ -63,7 +63,8 @@
     A refusal of a press is drawn beside it, inside the part it redraws, in the server's words ($refused,
     ShowTeachingCard::refusals()): a row's in that row, Start class's and End class's over them, a scan's
     in the scan's place, the walk-in's by its panel, Submit's over its button, Withdraw's in the foot;
-    one that names no place of the card as a notice.
+    one that names no place of the card as a notice. What the last press did is the page's notice
+    (<x-notices>), said from $faults, which the practice class builds from its own store.
 
     Where the person may not take the attendance ($permitted false, the class's own answer), each of
     those controls is drawn disabled with the kit's sentence (<x-permitted-action>), in place of being
@@ -100,6 +101,7 @@
 @use('App\Services\Portal\TeachingSignatureRequests')
 @use('App\Services\Portal\TeachingWalkIns')
 @use('App\Support\Admin\IdempotencyKeys')
+<x-notices.from :faults="$faults" />
 @use('App\Support\Portal\PortalShell')
 @use('App\Support\Portal\TeachingCardTour')
 @php
@@ -150,7 +152,6 @@
             <x-slot:actions><x-tour.again :tour="TeachingCardTour::tour()" :href="route('portal.teaching.practice.tour')" /></x-slot:actions>
         @endif
     </x-page-header>
-    @include('admin.shared.done')
     @if ($refused['page'] !== null)
         <x-refusal :refusal="$refused['page']" notice />
     @endif

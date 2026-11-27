@@ -18,7 +18,6 @@
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
-    @include('admin.shared.done')
     <x-card title="Mailing lists" id="mailingListsTitle" part="mailingListsList" flush testid="mailingLists">
         @if ($lists->items === [])
             <x-empty testid="noMailingLists">No mailing list yet.</x-empty>

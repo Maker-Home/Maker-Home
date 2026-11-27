@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Documents\ShowDocuments;
+use App\Services\Admin\AdminFeedback;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
@@ -32,6 +33,18 @@ final class DocumentsForYouTest extends PortalTestCase
         $this->assertStringNotContainsString('Show older classes', $html);
         $this->assertSame([['inMenu' => 'true', 'limit' => '50', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/documents'), 'query'));
         $this->assertSame([['sort' => '-createdAt', 'limit' => '200', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', $this->registrations()), 'query'));
+    }
+
+    public function test_a_sentence_a_write_flashed_is_said_before_the_pages_head_though_the_page_draws_none_of_its_own(): void
+    {
+        $this->signInAsMember();
+        $this->answerDocuments(3);
+        $this->answerRegistrations([]);
+
+        $html = (string) $this->withSession([AdminFeedback::DONE => 'Your details were saved.'])->get('/portal/documents')->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, 'data-mh-notice data-testid="done">Your details were saved.</div>'));
+        $this->assertLessThan(strpos($html, '<h1'), strpos($html, 'Your details were saved.'));
     }
 
     public function test_a_person_who_took_many_classes_sees_a_card_for_each_course_newest_first_five_open_each_document_once(): void

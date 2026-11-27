@@ -25,7 +25,6 @@
             </x-slot:actions>
         </x-page-header>
     </div>
-    @include('admin.shared.done')
     <x-split>
         <x-slot:side>@include('admin.memberships.planSummary')</x-slot:side>
         <x-card title="Edit the plan" id="changeTitle" part="planEdit">

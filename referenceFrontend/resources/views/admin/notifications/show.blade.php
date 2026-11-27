@@ -45,7 +45,6 @@
 <x-layouts.admin :title="$title">
     <x-page-header :title="$title" :back="route('admin.notifications')" back-label="Notifications" />
 
-    <x-admin.feedback :notice="$notice" />
 
     <x-split>
         <x-slot:side>

@@ -33,7 +33,6 @@
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
-    @include('admin.shared.done')
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
     <x-list-bar :bar="$bar" label="Courses" class="mb-3" />
     <x-list-bar.results>

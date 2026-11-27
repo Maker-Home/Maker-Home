@@ -94,7 +94,7 @@ final class SignatureRequestPageTest extends SigningTestCase
 
         $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed', fields: ['event' => null]));
         $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
-        $this->get('/sign/'.$this->requestId)->assertOk()->assertSeeInOrder(['Sample agreement', 'For Sample Person', SignSignatureRequest::DONE_FOR_PERSON])->assertDontSee(SignSignatureRequest::DONE)->assertDontSee('Sample class');
+        $this->get('/sign/'.$this->requestId)->assertOk()->assertSeeInOrder([SignSignatureRequest::DONE_FOR_PERSON, 'Sample agreement', 'For Sample Person'])->assertDontSee(SignSignatureRequest::DONE)->assertDontSee('Sample class');
     }
 
     public function test_a_request_signed_already_says_so_and_draws_no_form(): void
@@ -150,7 +150,7 @@ final class SignatureRequestPageTest extends SigningTestCase
         ksort($body);
         $this->assertSame(['documentId' => 'agreementxxxxxxxxxxxxx', 'nameAsSigned' => 'Sample Person', 'secret' => self::SECRET, 'signer' => 'person', 'versionNumber' => 2], $body);
         $this->assertSame(str_repeat('c', 32), $call['headers']['Idempotency-Key'] ?? null);
-        $page->assertSeeInOrder(['Sample agreement', 'For Sample Person · Sample class', SignSignatureRequest::DONE])->assertSee('alert-success', false)->assertDontSee('>Sign</button>', false);
+        $page->assertSeeInOrder([SignSignatureRequest::DONE, 'Sample agreement', 'For Sample Person · Sample class'])->assertSee('alert-success', false)->assertDontSee('>Sign</button>', false);
         $this->assertSame([], session(SigningCodes::SESSION));
         $this->get('/sign/'.$this->requestId)->assertRedirect('/sign/notWorking');
     }

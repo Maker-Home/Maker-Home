@@ -53,6 +53,6 @@ test('Try again on a migration whose steps failed asks to confirm it is you and 
 
     await tryAgain.click();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('notice').or(page.getByTestId('done'))).toContainText('will run again in the background.');
+    await expect(page.getByTestId('notice').or(page.getByTestId('notices').getByTestId('notice'))).toContainText('will run again in the background.');
     await expect(page).toHaveURL(/\/admin\/system\?stepsState=failed/);
 });

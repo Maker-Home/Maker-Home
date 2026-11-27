@@ -16,6 +16,7 @@
 @use('App\Support\Admin\Lists\ListAddress')
 <x-layouts.admin :title="FindListPerson::TITLE" width="reading">
     <section class="mh-modal-page" data-mh-modal-body data-mh-modal-stays data-mh-modal-title="{{ FindListPerson::TITLE }}" data-mh-modal-title-id="findListPersonTitle" aria-labelledby="findListPersonTitle" data-testid="findListPersonBody">
+        <x-notices />
         <header class="mh-modal__header">
             <h1 class="mh-modal__title" id="findListPersonTitle">{{ FindListPerson::TITLE }}</h1>
         </header>

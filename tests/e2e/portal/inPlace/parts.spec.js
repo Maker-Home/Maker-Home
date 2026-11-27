@@ -353,7 +353,7 @@ test('a form with a password and one marked for a passkey are left to the browse
 
         await page.getByTestId(form).getByRole('button').click();
 
-        await expect(page.getByTestId('done')).toHaveText('Sent as a page of its own.');
+        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Sent as a page of its own.');
         expect(await notLoaded(page)).toBe(false);
     }
 });
@@ -420,6 +420,19 @@ test('with a part reading itself every second, twenty presses in a row each say 
         await expect(notice(page, `Counted ${pressed}.`)).toBeVisible();
         await expect(part).toContainText(pressed === 1 ? 'Counted once.' : `Counted ${pressed} times.`);
     }
+    expect(await notLoaded(page)).toBe(true);
+});
+
+test('one success shows at a time in the shell\'s place for notices, a status that keeps the focus where it was', async ({ page }) => {
+    await openMarked(page);
+    const part = page.getByTestId('inPlaceCounted');
+    await part.getByTestId('inPlaceCountPress').click();
+    await expect(notice(page, 'Counted 1.')).toBeVisible();
+    await part.getByTestId('inPlaceCountPress').click();
+    await expect(notice(page, 'Counted 2.')).toBeVisible();
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveCount(1);
+    await expect(page.getByTestId('notices')).toHaveAttribute('role', 'status');
+    await expect(page.getByTestId('inPlaceCountPress')).toBeFocused();
     expect(await notLoaded(page)).toBe(true);
 });
 
@@ -592,7 +605,7 @@ test.describe('with script off', () => {
         await page.locator('#inPlaceRow-9').getByRole('button').click();
 
         await expect(page).toHaveURL(new RegExp(`${PAGE}$`));
-        await expect(page.getByTestId('done')).toHaveText('Checked in Sample Person 9');
+        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Checked in Sample Person 9');
         await expect(page.locator('#inPlaceRow-9').getByRole('button')).toHaveText('Undo Sample Person 9');
     });
 });

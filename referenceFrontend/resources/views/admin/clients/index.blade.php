@@ -7,6 +7,7 @@
     never redrawn into this one.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
+<x-notices.from every-refusal />
 <x-layouts.admin title="Apps">
     <x-page-header title="Apps">
         Frontends of this system. An app registered here acts as each person who signs in through it.
@@ -16,7 +17,6 @@
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
-    <x-admin.flash />
     <x-card title="Apps" id="clientsTitle" part="clientsList" flush testid="clients">
         @if ($clients->items === [])
             <x-empty testid="noClients">

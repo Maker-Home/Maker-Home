@@ -19,7 +19,6 @@
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.portal :title="$shown->displayName">
     <x-page-header :title="$shown->displayName" :back="route('portal.household')" back-label="Family account" />
-    @include('admin.shared.done')
 
     <x-card title="Membership" id="membershipTitle" testid="personMembership" class="mb-3">
         <x-facts testid="personFacts">

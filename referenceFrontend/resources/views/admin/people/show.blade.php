@@ -35,7 +35,6 @@
     ])
 
     <x-tab-panel>
-        @include('admin.shared.done')
         @if ($looksLike !== [])
             <div class="alert alert-warning" role="status" data-testid="looksLike">
                 <h2 class="alert-title h4">This person looks like someone already on record</h2>

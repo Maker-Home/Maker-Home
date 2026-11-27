@@ -44,7 +44,7 @@ test('a form opens in a modal over its page, is refused there in the server\'s w
     await modal.getByRole('button', { name: 'Save the sample' }).click();
     await expect(modal).toBeHidden();
     await expect(page).toHaveURL(/\/components$/);
-    await expect(page.getByTestId('done')).toHaveText('The sample was saved.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The sample was saved.');
 });
 
 test('Back, Cancel and Escape close the modal while nothing is typed, and the page under it stays', async ({ page }) => {
@@ -87,7 +87,7 @@ test('an "are you sure" box is shown as a modal, Cancel closes it, and its butto
     await box.locator('summary').click();
     await modal.getByRole('button', { name: 'Remove it' }).click();
     await expect(page).toHaveURL(/\/components$/);
-    await expect(page.getByTestId('done')).toHaveText('The sample was saved.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The sample was saved.');
 });
 
 test('on a phone the modal fills the screen, with Save and Cancel held at the bottom', async ({ page }) => {
@@ -135,7 +135,7 @@ test('assigning a membership in a modal: a double press sends once, the reauthen
     expect(sendings).toHaveLength(1);
 
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('done')).toHaveText('The membership was assigned.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The membership was assigned.');
     await expect(page).toHaveURL(/\/admin\/memberships\/[A-Za-z0-9]{22,64}$/);
     const membershipPath = new URL(page.url()).pathname;
     await expect(page.getByTestId('assignmentReason')).toHaveText('Runs the open night.');
@@ -159,7 +159,7 @@ test.describe('with script off', () => {
         await page.getByLabel('Name').fill('A sample');
         await page.getByRole('button', { name: 'Save the sample' }).click();
         await expect(page).toHaveURL(/\/components$/);
-        await expect(page.getByTestId('done')).toHaveText('The sample was saved.');
+        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The sample was saved.');
 
         const box = page.getByTestId('sampleConfirm');
         await box.locator('summary').click();

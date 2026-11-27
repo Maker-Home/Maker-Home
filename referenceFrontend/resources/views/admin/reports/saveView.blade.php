@@ -7,7 +7,6 @@
 @use('App\Support\Admin\IdempotencyKeys')
 @php($form = \App\Http\Controllers\Admin\Reports\CreateSavedView::FORM)
 <x-layouts.admin title="Save view" width="reading">
-    @include('admin.shared.done')
     <x-modal-page title="Save view" id="saveView" testid="saveViewForm" save="Save the view"
                   :back="route('admin.reports.show', ['reportKey' => $report->key])" :action="route('admin.reports.views.store', ['reportKey' => $report->key])"
                   :refusal="$faults->refusalFor($form)">

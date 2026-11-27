@@ -40,7 +40,7 @@ test('an admin makes a role in a modal through a reauthentication and sees it li
     await expect(modal).toBeHidden();
     await answerReauthentication(page, admin);
 
-    await expect(page.getByTestId('done')).toHaveText('The role was created.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The role was created.');
     await expect(page.getByLabel('Name', { exact: true })).toHaveValue(name);
     await openAdminPage(page, '/admin/roles');
     await expect(page.getByTestId('roles').getByRole('row', { name: new RegExp(name) })).toContainText('View');
@@ -69,7 +69,7 @@ test('an admin gives a role and sees it in the report', async ({ page, request }
     await modal.getByRole('button', { name: 'Give the role' }).click();
     await expect(modal).toBeHidden();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('done')).toHaveText('The role was given.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The role was given.');
     await openAdminPage(page, `/admin/roles/people/${person.publicId}`);
     await expect(page.getByTestId('rolesHeld').getByRole('link').first()).toBeVisible();
 
@@ -103,7 +103,7 @@ test('at a phone\'s width an admin gives a role limited to a course, then change
     await chooseLevel(modal, 'Certifications', 'View');
     await modal.getByRole('button', { name: 'Create the role' }).click();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('done')).toHaveText('The role was created.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The role was created.');
 
     await openAdminPage(page, `/admin/roles/people/${person.publicId}`);
     await page.getByTestId('giveRole').click();
@@ -113,7 +113,7 @@ test('at a phone\'s width an admin gives a role limited to a course, then change
     await checkNoSidewaysScroll(page);
     await modal.getByRole('button', { name: 'Give the role' }).click();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('done')).toHaveText('The role was given.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The role was given.');
     const held = page.getByTestId('rolesHeld').locator('.list-group-item').filter({ hasText: name });
     await expect(held.getByTestId('holdingLimit')).toContainText('Limited to the course');
     await checkNoSidewaysScroll(page);
@@ -125,7 +125,7 @@ test('at a phone\'s width an admin gives a role limited to a course, then change
     await change.getByTestId('roleLimit').selectOption(await firstLimitIn(change, 'Areas'));
     await modal.getByRole('button', { name: 'Save', exact: true }).click();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('done')).toHaveText('The role was saved.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The role was saved.');
     await expect(page.getByTestId('rolesHeld').locator('.list-group-item').filter({ hasText: name }).getByTestId('holdingLimit')).toContainText('Limited to the area');
 });
 
@@ -136,7 +136,7 @@ test('an admin ends a role someone holds', async ({ page, request }) => {
     await page.getByTestId('rolesHeld').locator('summary', { hasText: 'End it' }).click();
     await page.getByTestId('modalDialog').getByRole('button', { name: 'End the role' }).click();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('done')).toHaveText('The role was ended.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The role was ended.');
     await expect(page.getByTestId('rolesHeld')).toContainText('No roles.');
 });
 
@@ -174,7 +174,7 @@ test('changing a role first shows the change beside the role as stored and who h
     await page.getByTestId('roleChangeSend').getByRole('button', { name: 'Save the role' }).click();
     await answerReauthentication(page, admin);
 
-    await expect(page.getByTestId('done')).toHaveText('The role was changed.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The role was changed.');
     await openAdminPage(page, `/admin/roles/${held.role.publicId}`);
     await expect(page.getByRole('group', { name: 'Members', exact: true }).getByLabel('Edit', { exact: true })).toBeChecked();
 });
@@ -218,7 +218,7 @@ test('the report shows the cards of keys and webhooks, and a key whose maker los
     await page.getByTestId('rolesHeld').locator('summary', { hasText: 'End it' }).first().click();
     await page.getByTestId('modalDialog').getByRole('button', { name: 'End the role' }).click();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('done')).toHaveText('The role was ended.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The role was ended.');
 
     await openAdminPage(page, `/admin/keys/${key.publicId}`);
     await expect(page.getByTestId('keyState')).toHaveText('Has no permissions now');
@@ -240,7 +240,7 @@ test('an admin ticks who has a shell, saves through a reauthentication, and the 
     await card.getByRole('button', { name: 'Save the list' }).click();
     await answerReauthentication(page, admin);
 
-    await expect(page.getByTestId('done')).toHaveText('The list of who has access to the server was saved.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The list of who has access to the server was saved.');
     await expect(page.getByTestId('shellAccess').getByRole('checkbox', { name: admin.name, exact: true })).toBeChecked();
     await openAdminPage(page, '/admin/settings/shellAccessPersonIds');
     await expect(page.getByTestId('settingNow')).toContainText(admin.person.publicId);
@@ -249,7 +249,7 @@ test('an admin ticks who has a shell, saves through a reauthentication, and the 
     await page.getByTestId('shellAccess').getByRole('checkbox', { name: admin.name, exact: true }).uncheck();
     await page.getByTestId('shellAccess').getByRole('button', { name: 'Save the list' }).click();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('done')).toHaveText('The list of who has access to the server was saved.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The list of who has access to the server was saved.');
     await openAdminPage(page, '/admin/settings/shellAccessPersonIds');
     await expect(page.getByTestId('settingNow')).not.toContainText(admin.person.publicId);
 });

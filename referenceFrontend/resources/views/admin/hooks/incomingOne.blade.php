@@ -11,6 +11,7 @@
 @php
     use App\Support\Admin\IntegrationWords;
 @endphp
+<x-notices.from every-refusal />
 <x-layouts.admin title="Incoming webhook">
     <div id="incomingHead" data-mh-part>
         <x-page-header :back="route('admin.incomingWebhooks')" back-label="Incoming webhooks" title="Message received">
@@ -42,7 +43,6 @@
         </x-page-header>
     </div>
 
-    <x-admin.feedback :refusal="$refusal" :notice="$notice" />
 
     <x-split>
         <x-slot:side>

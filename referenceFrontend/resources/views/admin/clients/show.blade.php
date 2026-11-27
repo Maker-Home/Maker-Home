@@ -9,6 +9,7 @@
     site uses, one for each of its own addresses.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
+<x-notices.from every-refusal />
 <x-layouts.admin :title="$client->name">
     <div id="clientHead" data-mh-part>
         <x-page-header :title="$client->name" :back="route('admin.clients.index')" back-label="Apps">
@@ -29,7 +30,6 @@
             </x-slot:actions>
         </x-page-header>
     </div>
-    <x-admin.flash />
     @if ($ownClient)
         <div class="alert alert-warning" role="note" data-testid="ownClient">
             <h2 class="alert-title h4">This is the site you are using now</h2>

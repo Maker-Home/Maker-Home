@@ -37,6 +37,9 @@ use Tests\Support\ItemAnswers as S;
  */
 final class PanelCodeAndDonationTest extends PortalTestCase
 {
+    /** The whole page the last answer drew, read by drawn(). */
+    private string $page = '';
+
     /** A purchase's secret, as the server shows it once. */
     private const string PURCHASE_SECRET = 'aMembersPurchaseSecretOfAtLeastOneHundredTwentyEight';
 
@@ -74,10 +77,11 @@ final class PanelCodeAndDonationTest extends PortalTestCase
         $this->assertSame(['items' => [['type' => 'classSeat', 'thingId' => $this->eventId]], 'code' => self::CODE], $quotes[0]['body'], 'The side\'s lines, quoted with the code typed.');
         $this->assertSame($quotes[0]['body'], end($quotes)['body'], 'The side is drawn from the quote with the code kept.');
         $this->assertInOrder($side, ['data-testid="eventLines"', 'A seat', '$160.00', 'data-testid="priceAdjustment"', 'Spring sample code', '-$40.00', 'Total', '$120.00',
-            'data-mh-notice', DiscountCodeWords::APPLIED, 'name="_method" value="DELETE"', 'Discount code applied', '>Remove</button>',
+            'name="_method" value="DELETE"', 'Discount code applied', '>Remove</button>',
             'name="'.MemberSide::SHOWN_FIELD.'" value="12000 USD"', 'Register and pay $120.00']);
         $this->assertStringNotContainsString(self::CODE, $side, 'An applied code is never drawn back.');
-        $this->assertStringNotContainsString('data-testid="eventDone"', $side, 'What the press did is said once, as the notice.');
+        $this->assertStringNotContainsString(DiscountCodeWords::APPLIED, $side, 'What the press did is said once, as the notice.');
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.DiscountCodeWords::APPLIED, $this->page, 'What the press did is the page\'s notice.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations'), 'Apply charges nothing.');
     }
 
@@ -108,7 +112,8 @@ final class PanelCodeAndDonationTest extends PortalTestCase
 
         $side = $this->drawn($answer, $inPlace);
         $this->assertSame(['type' => 'classSeat', 'thingId' => $this->eventId], $this->api->callsTo('POST', '/api/v1/quotePrice')[0]['body']);
-        $this->assertInOrder($side, [DiscountCodeWords::REMOVED, '>Discount code</label>', '>Apply</button>', 'Register and pay $160.00']);
+        $this->assertInOrder($side, ['>Discount code</label>', '>Apply</button>', 'Register and pay $160.00']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.DiscountCodeWords::REMOVED, $this->page, 'What the press did is the page\'s notice.');
         $this->assertNull($this->choices()->code($this->eventId));
     }
 
@@ -377,7 +382,9 @@ final class PanelCodeAndDonationTest extends PortalTestCase
             $answer->assertStatus(303)->assertRedirect(url($this->path()));
         }
 
-        return InPlace::part((string) $this->get($this->path(), $inPlace ? InPlace::read(ShowEvent::YOURS) : [])->assertOk()->getContent(), ShowEvent::YOURS);
+        $this->page = (string) $this->get($this->path(), $inPlace ? InPlace::read(ShowEvent::YOURS) : [])->assertOk()->getContent();
+
+        return InPlace::part($this->page, ShowEvent::YOURS);
     }
 
     /**

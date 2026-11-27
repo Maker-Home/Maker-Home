@@ -1,8 +1,10 @@
 {{--
     A sign-in that could not be finished here: why, in the person's words (App\Enums\SignInRefusal), and
     the way to try again. Where the site's own key may not pass sign-ins on, it says too what the site's
-    admin does to mend it, since nobody can sign in here until then.
+    admin does to mend it, since nobody can sign in here until then. The page is the answer, in its own
+    words, so its notice (<x-notices>) says nothing the sign-in flashed.
 --}}
+<x-notices.from :faults="new \App\Support\Admin\FormFaults" />
 <x-layouts.public title="Sign in" width="reading">
     <div class="page-header d-print-none">
         <h1 class="page-title">Sign in</h1>

@@ -51,10 +51,10 @@ test('a queue is given to a role and posts each new item, and is put back', asyn
         await again.locator(`input[name="mode"][value="${wasPosting}"]`).check();
         await again.getByRole('button', { name: 'Save the settings' }).click();
         // A queue that had no role before is put back to none through its confirm.
-        await expect(page.getByTestId('done').or(page.getByTestId('confirmNoRole'))).toBeVisible();
+        await expect(page.getByTestId('notices').getByTestId('notice').or(page.getByTestId('confirmNoRole'))).toBeVisible();
         if (await page.getByTestId('confirmNoRole').isVisible()) {
             await page.getByTestId('confirmNoRole').getByRole('button', { name: 'Save with no role' }).click();
         }
-        await expect(page.getByTestId('done')).toBeVisible();
+        await expect(page.getByTestId('notices').getByTestId('notice')).toBeVisible();
     }
 });

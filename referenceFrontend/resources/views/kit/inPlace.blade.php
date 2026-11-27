@@ -4,7 +4,7 @@
     redraws (data-mh-target, or a kit part's `target`), each such part carries an id and data-mh-part, and
     every form sends to the kit's own address ($send, App\Http\Controllers\Kit\SendInPlaceSample), which
     comes back here, so with script off each press draws the page whole and says what it did at its top
-    (admin.shared.done).
+    (the page's notice, <x-notices>).
 
     In order: a press in a long list ($people, ShowInPlaceParts::ROSTER), where Check in moves the row to
     Here, with the count above the list redrawn with it; a card redrawn by a modal's save (the note,
@@ -40,7 +40,6 @@
         Each press here acts in place: the parts it names are drawn again, the page does not move, and a notice says what was done.
     </x-page-header>
 
-    @include('admin.shared.done', ['faults' => $faults])
 
     <section class="mh-kit-part" aria-labelledby="inPlaceListTitle" data-testid="inPlaceListPart">
         <h2 class="mh-kit-part__title" id="inPlaceListTitle">A press in a long list</h2>

@@ -13,7 +13,6 @@
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
-    @include('admin.shared.done')
     @forelse ($areas as $area)
         <section class="card mb-3" aria-labelledby="reportsArea{{ $loop->index }}" data-testid="reportArea">
             <div class="card-header"><h2 class="card-title" id="reportsArea{{ $loop->index }}">{{ $area['heading'] }}</h2></div>

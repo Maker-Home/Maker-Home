@@ -41,7 +41,7 @@ async function addItemWithAUnit(page, name, number) {
     await modal.getByLabel('It hands out numbered units').check();
     await modal.getByRole('button', { name: 'Add the service' }).click();
     await expect(modal).toBeHidden();
-    await expect(page.getByTestId('done')).toHaveText(`${name} was added. Add its units next.`);
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(`${name} was added. Add its units next.`);
     const row = page.getByTestId('itemRow').filter({ hasText: name });
     await expect(row).toContainText('$5.00 a month, or $50.00 a year');
     await expect(row).toContainText('0 of 0 free');
@@ -85,7 +85,7 @@ for (const width of [null, NARROWEST]) {
         const retire = page.getByTestId('retireUnit');
         await retire.locator('summary').click();
         await retire.getByRole('button', { name: 'Delete it' }).click();
-        await expect(page.getByTestId('done')).toHaveText(`Unit ${number} was deleted. It is not given out again.`);
+        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(`Unit ${number} was deleted. It is not given out again.`);
         await expect(page.getByTestId('unitRow').filter({ hasText: number })).toContainText('Deleted');
     });
 }
@@ -112,8 +112,8 @@ test('a service is given to a person without charge, read on its holding and end
     await modal.getByRole('button', { name: 'Confirm' }).click();
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('done')).toContainText(`${name} was given to`);
-    await expect(page.getByTestId('done')).toContainText(`Their unit is ${number}, Rack B, top shelf.`);
+    await expect(page.getByTestId('notices').getByTestId('notice')).toContainText(`${name} was given to`);
+    await expect(page.getByTestId('notices').getByTestId('notice')).toContainText(`Their unit is ${number}, Rack B, top shelf.`);
 
     const held = page.getByTestId('personHolding').filter({ hasText: name });
     await expect(held).toContainText('Active');

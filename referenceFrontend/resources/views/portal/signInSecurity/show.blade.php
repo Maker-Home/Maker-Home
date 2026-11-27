@@ -34,7 +34,6 @@
 <x-layouts.portal :title="$shownPage::TITLE">
     <x-page-header :title="$shownPage::TITLE" />
     @include('portal.security.tabs')
-    @include('admin.shared.done')
     <div id="{{ \App\Http\Controllers\Portal\SignInSecurity\ShowSignInSecurity::SET_UP_DUE }}" data-mh-part>
         @if ($factors->setUpDue)
             @if (app(\App\Services\Admin\CurrentPerson::class)->holdsRolePermission())

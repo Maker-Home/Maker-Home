@@ -148,7 +148,7 @@ test.describe('with script off', () => {
         await page.getByLabel('Warn if not used for (seconds)').fill('900');
         await page.getByRole('button', { name: 'Save the key' }).click();
         await expect(page).toHaveURL(new RegExp(`/admin/keys/${key.publicId}$`));
-        await expect(page.getByTestId('done')).toHaveText('The key was changed.');
+        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The key was changed.');
         await page.getByTestId('revokeKey').locator('summary').click();
         await expect(page.getByTestId('revokeKey').getByRole('button', { name: 'Revoke' })).toBeVisible();
     });

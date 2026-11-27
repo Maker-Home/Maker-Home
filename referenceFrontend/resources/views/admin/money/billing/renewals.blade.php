@@ -22,7 +22,6 @@
             <a class="btn btn-outline-secondary" href="{{ route('admin.billing.runs') }}" data-testid="toRuns">Billing runs</a>
         </x-slot:actions>
     </x-page-header>
-    @include('admin.shared.done')
 
     <x-list-bar :bar="$bar" label="Upcoming renewals" class="mb-3" />
     <x-list-bar.results>

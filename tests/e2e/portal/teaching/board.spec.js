@@ -38,7 +38,7 @@ test.describe('at 390 pixels', () => {
         const name = (await page.getByRole('heading', { level: 1 }).textContent()).trim();
         await openPage(page, `${coursePath}/instructors/new?find=${encodeURIComponent(admin.address)}`);
         await page.getByTestId('addThisInstructor').first().click();
-        await expect(page.getByTestId('done')).toBeVisible();
+        await expect(page.getByTestId('notices').getByTestId('notice')).toBeVisible();
 
         await openPage(page, '/portal/classes');
         await expect(page.getByTestId('needTeacher')).toBeVisible();
@@ -47,10 +47,10 @@ test.describe('at 390 pixels', () => {
         await checkNoSidewaysScroll(page);
 
         await taught.getByTestId('markNotActive').click();
-        await expect(page.getByTestId('done')).toHaveText('Marked not active');
+        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Marked not active');
         await expect(taught.getByTestId('courseNotActive')).toHaveText('Not active');
         await taught.getByTestId('markActive').click();
-        await expect(page.getByTestId('done')).toHaveText('Marked active');
+        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Marked active');
         await expect(taught.getByTestId('courseActive')).toHaveText('Active');
 
         await openPage(page, `/portal/teaching/offers/new?courseId=${course.publicId}`);

@@ -57,7 +57,7 @@ test('an admin resets another person\'s second factor from that person\'s page t
     await page.getByTestId('modalDialog').getByRole('button', { name: 'Reset' }).click();
     await answerReauthentication(page, admin);
 
-    await expect(page.getByTestId('done')).toContainText('The second factor was reset.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toContainText('The second factor was reset.');
     await expect(page).toHaveURL(new RegExp(`${personPath}$`));
 });
 

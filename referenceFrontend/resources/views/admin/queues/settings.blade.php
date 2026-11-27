@@ -47,7 +47,6 @@
     }
 @endphp
 <x-layouts.admin :title="Words::of($key).': settings'" width="full">
-    @include('admin.shared.done')
     <x-modal-page :title="Words::of($key).': settings'" id="queueSettings" testid="queueSettingsForm" save="Save the settings" width="full"
                   :back="route('admin.queues.index')"
                   :action="route('admin.queues.change', ['queueKey' => $key])"

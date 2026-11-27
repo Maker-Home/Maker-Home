@@ -22,7 +22,6 @@
     </x-slot:scripts>
     @include('admin.money.discountCodes.head')
     <x-tab-panel>
-        @include('admin.shared.done')
         <x-split>
             <x-slot:side>
                 <x-card title="Summary" id="summaryTitle" part="codeSummary" testid="summary">

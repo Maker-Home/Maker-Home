@@ -66,7 +66,7 @@ test('a new person pressed twice is sent once and made once', async ({ page, req
     await pressTwice(form, form.getByRole('button', { name: 'Add the person' }));
     hold.release();
 
-    await expect(page.getByTestId('done')).toHaveText('The person was added.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The person was added.');
     expect(hold.sent()).toBe(1);
     await openPage(page, '/admin/people');
     await page.getByLabel('Name or email').fill(name);
@@ -96,7 +96,7 @@ test('an assignment pressed twice, and its reauthentication confirmed twice, ass
     await pressTwice(region.locator('form'), region.getByRole('button', { name: 'Confirm' }));
     again.release();
 
-    await expect(page.getByTestId('done')).toHaveText('The membership was assigned.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The membership was assigned.');
     expect(again.sent()).toBe(1);
     const membershipPath = new URL(page.url()).pathname;
     await openPage(page, `/admin/people/${person.publicId}`);

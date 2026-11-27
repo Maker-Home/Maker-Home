@@ -27,9 +27,6 @@
         @php($refused = $faults->refusalFor(ShowWaitlistPlace::FORM))
         <x-card :title="$entry->eventTitle" id="waitlistPlaceTitle" testid="waitlistPlace" part="waitlistPlace"
                 :href="route('events.event', ['eventId' => $entry->eventId])" more="See the event">
-            @if ($faults->done !== null)
-                <div class="alert alert-success" role="status" data-mh-notice data-testid="waitlistDone">{{ $faults->done }}</div>
-            @endif
             @if ($refused !== null)
                 <div data-testid="waitlistRefused"><x-refusal :refusal="$refused" notice /></div>
             @endif

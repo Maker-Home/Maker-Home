@@ -436,7 +436,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
             ->assertRedirect($page);
         $refused = (string) $this->get($page, InPlace::read(ShowNotification::TEST))->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-mh-notice data-testid="notice">A test of the long version was sent to you alone. It is marked as a test.</div>', $sent);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">A test of the long version was sent to you alone. It is marked as a test.</div>', $sent);
         $this->assertStringNotContainsString('pageKey0', InPlace::part($sent, ShowNotification::TEST));
         $this->assertStringContainsString('You have no working chat account to send a test to.', InPlace::part($refused, ShowNotification::TEST));
         $this->assertStringNotContainsString('You have no working chat account', InPlace::part($refused, 'notificationWording'));
@@ -462,7 +462,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->assertMatchesRegularExpression('#The wording needs another look\..*data-testid="wordingForm"#s', $refused['notificationWording'], 'The refusal stands above the form, in its card.');
         $this->assertStringContainsString('class="form-control is-invalid" id="body1"', $refused['notificationWording']);
         $this->assertStringContainsString('Hello {unknown}.', $refused['notificationWording']);
-        $this->assertStringContainsString('data-mh-notice data-testid="notice">The notification was saved.</div>', $saved);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The notification was saved.</div>', $saved);
         $this->assertStringNotContainsString('is-invalid', InPlace::part($saved, 'notificationWording'));
     }
 

@@ -97,7 +97,6 @@
             @endif
         </x-slot:actions>
     </x-page-header>
-    @include('admin.shared.done')
     @if ($pictureNotSaved !== null)
         <div class="alert alert-danger" role="alert" data-mh-notice data-testid="pictureNotSaved">{{ $pictureNotSaved }}</div>
     @endif

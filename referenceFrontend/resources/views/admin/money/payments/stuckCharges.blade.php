@@ -10,7 +10,6 @@
     <x-page-header title="Stuck charges" :back="route('admin.payments.index')" back-label="Payments">
         Charges the payment company has not answered for longer than it should. Look at the payment company's own records, then open one to settle it manually.
     </x-page-header>
-    @include('admin.shared.done')
     <x-card title="Stuck charges" id="stuckChargesTitle" part="stuckChargesList" flush testid="stuckCharges">
         @if ($charges->items === [])
             <x-empty testid="noStuckCharges">No charge is stuck.</x-empty>

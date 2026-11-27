@@ -9,7 +9,6 @@
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\PersonNames')
 <x-layouts.admin title="New person">
-    @include('admin.shared.done')
     <x-modal-page title="New person" id="create" testid="createPerson" save="Add the person"
                   :back="route('admin.people.index')"
                   :action="route('admin.people.store')"

@@ -69,7 +69,6 @@
         </x-page-header>
         @include('admin.shared.formRefusal', ['form' => DeleteCertification::FORM])
     </div>
-    @include('admin.shared.done')
     <x-card title="Facts" id="certificationFacts" part="certificationFactsCard" testid="certificationFacts">
         <dl class="row mb-0">
             <dt class="col-5">Managed from</dt><dd class="col-7" data-testid="certificationArea">{{ CertificationWords::managedFrom($certification) }}</dd>

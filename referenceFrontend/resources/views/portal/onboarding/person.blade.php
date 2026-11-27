@@ -71,7 +71,6 @@
             @endforeach
         </div>
     @endif
-    @include('admin.shared.done')
     <div id="onboardingHead" class="d-flex flex-wrap align-items-center gap-3 mb-3" data-mh-part data-testid="onboardingHead">
         @if ($picture !== null)
             <img class="mh-private-photo" src="{{ $picture }}" alt="Photo of {{ $person->displayName }}" data-testid="onboardingPicture">

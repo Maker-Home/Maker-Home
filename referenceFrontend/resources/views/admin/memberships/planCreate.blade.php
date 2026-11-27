@@ -12,7 +12,6 @@
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Kit\NoPermission')
 <x-layouts.admin title="New plan" width="full">
-    @include('admin.shared.done')
     <x-modal-page title="New plan" id="plan" testid="planForm" save="Create the plan" width="full"
                   :back="route('admin.plans.index')"
                   :action="route('admin.plans.store')"

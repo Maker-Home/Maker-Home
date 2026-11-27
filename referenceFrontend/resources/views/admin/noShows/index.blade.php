@@ -14,7 +14,6 @@
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header title="No-shows" />
-    @include('admin.shared.done')
 
     <x-list-bar :bar="$bar" label="No-shows" class="mb-3" />
 

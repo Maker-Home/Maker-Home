@@ -29,7 +29,7 @@ test('a change an admin made is found in the trail by who made it', async ({ pag
     await page.getByLabel('New value').fill(String(Number(before) + 1));
     await page.getByRole('button', { name: 'Save the value' }).click();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('done')).toHaveText(`The setting ${SETTING} is saved.`);
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(`The setting ${SETTING} is saved.`);
 
     await openPage(page, '/admin/audit');
     const bar = page.getByTestId('listBar');

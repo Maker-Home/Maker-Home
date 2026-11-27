@@ -80,7 +80,6 @@
             </x-slot:actions>
         </x-page-header>
     </div>
-    @include('admin.shared.done')
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportReportRun::FORM])
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\RemoveSavedView::FORM])
     <div id="reportViewName" data-mh-part>

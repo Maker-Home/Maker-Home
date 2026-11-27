@@ -14,7 +14,6 @@
 @use('App\Support\Portal\NoticeWords')
 <x-layouts.portal :title="ShowNotifications::TITLE">
     <x-page-header :title="ShowNotifications::TITLE">How we tell you about things: for each type of notification, the ways it reaches you.</x-page-header>
-    @include('admin.shared.done')
 
     <x-card title="Notifications" id="noticesTitle" part="noticeChoices" testid="notices" flush>
         @if ($preferencesRefused !== null)

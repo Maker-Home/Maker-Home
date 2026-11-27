@@ -22,7 +22,6 @@
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
-    @include('admin.shared.done')
     <section id="profileFieldsList" data-mh-part class="card" aria-labelledby="profileFieldsTitle" data-testid="profileFields">
         <div class="card-header"><h2 class="card-title" id="profileFieldsTitle">Fields in use</h2></div>
         @if ($faults->refusalFor(RetireProfileField::FORM) !== null)

@@ -15,9 +15,11 @@
     that ends the frontend's sign-in and goes to the sign-in form, coming back to this page by its path
     (App\Http\Controllers\SignIn\SignOut::RETURN_TO), never by an address that holds a link's secret.
 
-    `notice` marks the refusal the page's own, drawn at its top, as a notice (data-mh-notice): where a press
-    redraws the page's parts in place (public/assets/parts.js), its sentence is said in the shell's place
-    for notices and stays until it is closed.
+    `notice` marks a refusal of a form that has no place beside its control, drawn at the page's top, as
+    a notice (data-mh-notice): where a press redraws the page's parts in place (public/assets/parts.js),
+    its sentence is said in the shell's place for notices and stays until it is closed. A refusal that
+    names no form is the page's notice's (<x-notices>), never drawn this way. A refusal drawn is noted
+    (App\Support\Kit\PageNotices::drew()), so the page's notice does not say the same refusal again.
 --}}
 @props(['refusal', 'notice' => false])
 @php
@@ -25,6 +27,7 @@
     $wayOn = $lapsed ? app(\App\Services\Admin\Reauthentications::class)->wayOn($refusal, request()) : null;
     $signInNeeded = $refusal->code === \App\ApiClient\RefusalCode::SignInNeeded->value;
     $comeBackTo = $signInNeeded && request()->isMethod('GET') && ! \App\Support\SecretFields::inAddress(request()) ? request()->getPathInfo() : null;
+    app(\App\Support\Kit\PageNotices::class)->drew($refusal);
 @endphp
 <div class="alert alert-danger" role="alert" data-testid="refusal" data-code="{{ $refusal->code }}"@if ($notice) data-mh-notice @endif>
     <div class="d-flex">

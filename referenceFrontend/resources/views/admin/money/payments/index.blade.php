@@ -31,7 +31,6 @@
     @include('admin.money.payments.filter', ['at' => 'all'])
 
     <x-tab-panel>
-        @include('admin.shared.done')
         @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
         <div id="{{ \App\Support\Admin\Lists\ListBar::ELSEWHERE }}" data-mh-part>
             @foreach ($bar->setElsewhere as $payer)

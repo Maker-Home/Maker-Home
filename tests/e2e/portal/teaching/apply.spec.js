@@ -34,7 +34,7 @@ test.describe('at 390 pixels', () => {
         await form.getByLabel('What you know about it').fill('I have taught this at home for years.');
         await form.getByRole('button', { name: 'Submit' }).click();
 
-        await expect(page.getByTestId('done')).toHaveText('Application sent');
+        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Application sent');
         await expect(card.getByTestId('applicationWaiting')).toHaveText('Waiting for an answer');
         const applied = page.getByTestId('instructorApplication').filter({ hasText: course.name });
         await expect(applied).toContainText('I have taught this at home for years.');
@@ -42,7 +42,7 @@ test.describe('at 390 pixels', () => {
 
         await applied.getByTestId('withdrawApplication').locator('summary').click();
         await page.getByTestId('modalDialog').getByRole('button', { name: 'Withdraw' }).click();
-        await expect(page.getByTestId('done')).toHaveText('Application withdrawn');
+        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Application withdrawn');
         await expect(card.getByTestId('applicationWaiting')).toHaveCount(0);
     });
 });

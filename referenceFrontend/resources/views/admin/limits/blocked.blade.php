@@ -7,6 +7,7 @@
     phone the table stacks.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
+<x-notices.from every-refusal />
 <x-layouts.admin title="Blocked IP addresses">
     <x-page-header title="Blocked IP addresses">These IP addresses cannot reach the site.
         <x-slot:actions>
@@ -16,7 +17,6 @@
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
-    <x-admin.flash />
     <section id="blockedList" data-mh-part class="card" aria-labelledby="blockedTitle" data-testid="blockedAddresses">
         <div class="card-header"><h2 class="card-title" id="blockedTitle">Blocked now</h2></div>
         @if ($blocked->items === [])

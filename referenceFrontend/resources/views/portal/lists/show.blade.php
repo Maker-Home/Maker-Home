@@ -12,7 +12,6 @@
 @use('App\Http\Controllers\Portal\MailingLists\ShowMailingLists')
 <x-layouts.portal :title="ShowMailingLists::TITLE">
     <x-page-header :title="ShowMailingLists::TITLE">The emails sent to many people at once, and which of them you get.</x-page-header>
-    @include('admin.shared.done')
 
     <x-card title="Your lists" id="listsTitle" part="yourLists" testid="mailingLists" flush>
         @if ($faults->refusalFor(ShowMailingLists::FORM) !== null)

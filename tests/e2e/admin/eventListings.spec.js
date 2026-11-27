@@ -61,7 +61,7 @@ async function makeClass(page, ground, days, untickFirst) {
         await first.locator('input').uncheck();
     }
     await form.getByRole('button', { name: 'Create the event' }).click();
-    await expect(page.getByTestId('done')).toHaveText('The event was created.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The event was created.');
 
     return place;
 }

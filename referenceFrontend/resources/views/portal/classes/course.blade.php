@@ -49,9 +49,6 @@
             <x-register id="courseAsk" label="I'm interested!" testid="courseAsk" :signed-in="true">
                 <x-slot:member>
                     <x-register.side id="courseAskTitle" title="I'm interested!" level="2" part="courseAskSide">
-                        @if ($faults->done !== null)
-                            <div class="alert alert-success" role="status" data-mh-notice data-testid="done">{{ $faults->done }}</div>
-                        @endif
                         @if ($refusal !== null)
                             <div data-testid="courseRefused"><x-refusal :refusal="$refusal" /></div>
                         @endif

@@ -64,7 +64,7 @@ test('a new person is made in a modal over the list, and a refused address is ma
     await again.getByLabel('Email', { exact: true }).fill(`${name.toLowerCase()}@example.org`);
     await again.getByRole('button', { name: 'Add the person' }).click();
     await expect(modal).toBeHidden();
-    await expect(page.getByTestId('done')).toHaveText('The person was added.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The person was added.');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
 });
 
@@ -115,7 +115,7 @@ test('an adult found on Add guardian is added as a young person\'s guardian, and
     await page.getByRole('button', { name: 'Search' }).click();
     await page.getByTestId('foundPerson').filter({ hasText: adult }).getByRole('button', { name: 'Add' }).click();
 
-    await expect(page.getByTestId('done')).toHaveText('The guardian was added.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The guardian was added.');
     await expect(page).toHaveURL(new RegExp(`/admin/people/${minor.publicId}$`));
     await expect(page.getByTestId('guardians')).toContainText(adult);
     await openPage(page, '/admin/queues/guardianMissing');
@@ -133,7 +133,7 @@ test('two lookalikes are merged from Merge records', async ({ page, request }) =
     await openPage(page, new URL(page.url()).pathname);
     await page.getByTestId('mergeForm').getByRole('button', { name: 'Merge' }).click();
 
-    await expect(page.getByTestId('done')).toHaveText('The records were merged.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The records were merged.');
     await expect(page).toHaveURL(new RegExp(`/admin/people/${pair.kept.publicId}$`));
     await openPage(page, `/admin/people/${pair.kept.publicId}/merges?find=${name}`);
     await expect(page.getByTestId('foundPerson')).toHaveCount(0);

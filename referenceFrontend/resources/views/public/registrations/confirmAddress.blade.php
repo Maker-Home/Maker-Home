@@ -5,10 +5,14 @@
     registration on the account already there, or the link in the confirmation email; or, where the address
     is no longer the registration's, that the link no longer matches. Where the browser holds
     no token for the registration, it says to open the button in the email again. A refusal of the press
-    is drawn above the button in the server's words.
+    is drawn above the button in the server's words. Where the address no longer matches, the page's notice
+    (<x-notices>) does not say the address is confirmed, which the press flashed whatever the server said.
 --}}
 @use('App\Http\Controllers\Public\Registrations\ShowConfirmAddress')
 @use('App\Http\Controllers\Public\Registrations\ConfirmAddress')
+@if ($outcome === ConfirmAddress::NOT_MATCHED)
+    <x-notices.from :faults="new \App\Support\Admin\FormFaults($faults->form, $faults->refusal)" />
+@endif
 <x-layouts.public :title="ShowConfirmAddress::TITLE" width="reading" :site-name="$organizationName">
     <x-page-header :title="ShowConfirmAddress::TITLE" />
     <x-card :title="$confirmed && $outcome !== ConfirmAddress::NOT_MATCHED ? ConfirmAddress::DONE : 'Is this your email address?'" id="confirmAddressTitle" testid="confirmAddress">

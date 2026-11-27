@@ -30,7 +30,6 @@
     @include('admin.billingSwitch.tabs')
 
     <x-tab-panel>
-        @include('admin.shared.done')
         @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
 
         <x-list-bar :bar="$bar" label="Storage billed at the store" class="mb-3" />

@@ -64,7 +64,6 @@
     @if ($blockedUntil !== null)
         <div class="alert alert-warning" role="status" data-testid="registrationBlocked">You can't register for classes until {{ $blockedUntil }}. The classes you're registered for are still yours.</div>
     @endif
-    @include('admin.shared.done')
     @include('announcements.card', ['announcements' => $announcements])
 
     <x-calendar :feed="$calendar" id="calendar" title="Upcoming" testid="calendar" views>

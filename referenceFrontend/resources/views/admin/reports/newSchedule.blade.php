@@ -33,7 +33,6 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    @include('admin.shared.done')
     <x-modal-page title="New schedule" id="newSchedule" testid="scheduleForm" save="Create the schedule"
                   :back="route('admin.reports.schedules.index')" :action="route('admin.reports.schedules.store')"
                   :refusal="$faults->refusalFor($form)">

@@ -288,9 +288,10 @@ final class WaitlistLinksTest extends PortalTestCase
         $this->call('DELETE', '/waitlist/'.$this->entryId, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed(ShowWaitlistPlace::PART, url('/waitlist/'.$this->entryId)))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/waitlist/'.$this->entryId));
         $this->scriptEntry('left', null, null);
-        $part = InPlace::parts((string) $this->get('/waitlist/'.$this->entryId, InPlace::read(ShowWaitlistPlace::PART))->assertOk()->getContent(), ShowWaitlistPlace::PART)[ShowWaitlistPlace::PART];
+        $html = (string) $this->get('/waitlist/'.$this->entryId, InPlace::read(ShowWaitlistPlace::PART))->assertOk()->getContent();
+        $part = InPlace::parts($html, ShowWaitlistPlace::PART)[ShowWaitlistPlace::PART];
 
-        $this->assertStringContainsString('data-mh-notice="" data-testid="waitlistDone">'.WaitlistWords::LEFT.'</div>', $part);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.WaitlistWords::LEFT.'</div>', $html, 'What the press did is the page\'s notice.');
         $this->assertStringContainsString(ShowWaitlistPlace::LEFT, $part);
         $this->assertStringNotContainsString('waitlistLeave', $part);
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId));

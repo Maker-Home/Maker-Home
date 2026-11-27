@@ -18,7 +18,6 @@
     @include('admin.classDemand.head')
 
     <x-tab-panel>
-        @include('admin.shared.done')
         <x-list-bar :bar="$bar" label="Applications" class="mb-3" />
         <x-list-bar.results>
             <x-card title="Applications" id="applicationsTitle" part="applicationsList" flush testid="applications">

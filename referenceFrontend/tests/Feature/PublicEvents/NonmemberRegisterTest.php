@@ -610,7 +610,9 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->assertSame(['secret' => self::SECRET, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'nameAsSigned' => 'Sample Parent', 'attendee' => 1], $call['body']);
         $this->assertSame(str_repeat('b', 32), $call['headers']['Idempotency-Key'] ?? null);
         $this->scriptPurchase(['agreements' => [self::agreement(0), self::agreement(1, true)], 'price' => self::price(0)]);
-        $this->assertInOrder($this->side(), [SignPurchaseAgreement::DONE, 'Liability waiver, for you', 'Sign it now', 'Liability waiver, for your child', 'data-testid="eventPurchaseAgreementSigned">Signed']);
+        $html = (string) $this->get($this->path())->assertOk()->getContent();
+        $this->assertStringContainsString('data-testid="done">'.SignPurchaseAgreement::DONE, $html, 'What the press did is the page\'s notice.');
+        $this->assertInOrder(self::part($html, 'eventRegisterNonmember'), ['Liability waiver, for you', 'Sign it now', 'Liability waiver, for your child', 'data-testid="eventPurchaseAgreementSigned">Signed']);
     }
 
     public function test_a_refused_signature_goes_back_to_its_page_with_the_servers_words(): void
@@ -723,7 +725,9 @@ final class NonmemberRegisterTest extends PortalTestCase
 
         $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/cancel')[0]['body']);
         $this->assertNull($this->app->make(HeldPurchases::class)->find($this->eventId));
-        $this->assertInOrder($this->side(), [NonmemberSide::LET_GO, 'name="email"']);
+        $html = (string) $this->get($this->path())->assertOk()->getContent();
+        $this->assertStringContainsString('data-testid="done">'.NonmemberSide::LET_GO, $html, 'What the press did is the page\'s notice.');
+        $this->assertStringContainsString('name="email"', self::part($html, 'eventRegisterNonmember'));
     }
 
     public function test_a_press_for_a_purchase_this_browser_does_not_hold_sends_nothing(): void

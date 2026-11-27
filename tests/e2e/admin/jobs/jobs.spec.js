@@ -43,7 +43,7 @@ test('a job is scheduled through the reauthentication, listed, and removed after
     await expect(modal).toBeHidden();
     await answerReauthentication(page, admin);
 
-    await expect(page.getByTestId('done')).toHaveText(`The job ${JOB} is scheduled.`);
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(`The job ${JOB} is scheduled.`);
     const rows = page.locator(`[data-testid="scheduledJob"][data-job="${JOB}"]`);
     await expect(rows).toHaveCount(before + 1);
 
@@ -66,7 +66,7 @@ test('a job run once now is said to run in the background and its runs can be li
     await page.getByLabel('Once, now').check();
     await page.getByRole('button', { name: 'Schedule it' }).click();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('done')).toHaveText(`The job ${JOB} will run now, in the background.`);
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(`The job ${JOB} will run now, in the background.`);
 
     await page.goto(`/admin/jobs/runs?job=${JOB}`);
     await expect(page.getByTestId('runs')).toBeVisible();

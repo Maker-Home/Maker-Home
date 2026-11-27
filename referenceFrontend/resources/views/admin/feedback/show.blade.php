@@ -69,7 +69,6 @@
         @include('admin.shared.formRefusal', ['form' => ShowFeedbackReport::REOPEN_FORM])
         @include('admin.shared.formRefusal', ['form' => ShowFeedbackReport::DELETE_FORM])
     </div>
-    @include('admin.shared.done')
     <x-split>
         <x-slot:side>
             <x-card title="Summary" id="reportSummaryTitle" part="reportSummary" testid="reportSummary">

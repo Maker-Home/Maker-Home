@@ -18,7 +18,13 @@
     <x-confirm-action>), a list of rows adds and removes its rows in place (assets/repeater.js,
     <x-repeater>), and a press whose form names parts of the page acts in place (assets/parts.js),
     saying what was done in the one place for notices the shell draws beside the dialog, an empty
-    <div data-mh-notices> that a screen reader hears as it changes. An answer whose policy allows a
+    <div data-mh-notices>, the live region (role="status") a screen reader hears as it changes.
+
+    The page's notice (<x-notices>) is written once, before the page's own content and so before its
+    head, and before the lead where there is one: the sentence a write flashed for what it did, and a
+    refusal that names no form. It is drawn here after the page it holds, so where the page's box drew it
+    already (<x-modal-page>, a page that stays in the modal) the shell draws none. assets/parts.js says it
+    in the place for notices; with script off it is a line before the page's h1. An answer whose policy allows a
     check's host (App\Services\Checkout\ChallengePages) loads the kit's widget mechanism
     (assets/widgets.js) and the check's own script (assets/challenge.js), which draw the check on the page
     and in the dialog, and marks the body data-mh-widgets, so assets/modal.js knows this page can draw a
@@ -117,6 +123,8 @@
     }
     $hasMenu = $menu !== null && trim((string) $menu) !== '';
     $hasLead = $lead !== null && trim((string) $lead) !== '';
+    $notices = new \Illuminate\Support\HtmlString(trim(\Illuminate\Support\Facades\Blade::render('<x-notices />')));
+    $hasNotices = (string) $notices !== '';
 @endphp
 <!doctype html>
 <html lang="en" data-bs-theme="{{ $theme->drawn() }}" data-mh-theme="{{ $theme->value }}">
@@ -162,10 +170,16 @@
                     @if ($confirmDialog !== null)
                         <x-confirm-dialog :dialog="$confirmDialog" />
                     @endif
+                    @if ($hasLead && $hasNotices)
+                        <div class="{{ $pageWidth->classes() }}">{{ $notices }}</div>
+                    @endif
                     @if ($hasLead)
                         {{ $lead }}
                     @endif
                     <div class="{{ $pageWidth->classes() }}">
+                        @unless ($hasLead)
+                            {{ $notices }}
+                        @endunless
                         {{ $slot }}
                     </div>
                 </main>
@@ -207,10 +221,16 @@
                         @if ($confirmDialog !== null)
                             <x-confirm-dialog :dialog="$confirmDialog" />
                         @endif
+                        @if ($hasLead && $hasNotices)
+                            <div class="{{ $pageWidth->classes() }}">{{ $notices }}</div>
+                        @endif
                         @if ($hasLead)
                             {{ $lead }}
                         @endif
                         <div class="{{ $pageWidth->classes() }}">
+                            @unless ($hasLead)
+                                {{ $notices }}
+                            @endunless
                             {{ $slot }}
                         </div>
                     </main>
@@ -222,7 +242,7 @@
         </div>
     @endif
     <x-feedback-widget :kiosk="$kiosk" />
-    <div class="mh-notices" data-mh-notices aria-live="polite" data-testid="notices"></div>
+    <div class="mh-notices" data-mh-notices role="status" aria-live="polite" data-testid="notices"></div>
     <dialog class="mh-modal" data-mh-modal data-testid="modalDialog"><div class="mh-modal__frame" data-mh-modal-content></div></dialog>
     @if ($devBar)
         <x-dev-bar />

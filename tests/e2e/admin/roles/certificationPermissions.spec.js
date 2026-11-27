@@ -60,7 +60,7 @@ test('a system admin sets what the instructor certification carries, a role hold
     await holderPage.getByLabel('Name').fill(guide.name);
     await holderPage.getByRole('button', { name: 'Find' }).click();
     await holderPage.getByRole('button', { name: 'Add' }).first().click();
-    await expect(holderPage.getByTestId('done')).toContainText('is an instructor of this course.');
+    await expect(holderPage.getByTestId('notices').getByTestId('notice')).toContainText('is an instructor of this course.');
 
     const waiting = await runFixture(request, 'certificationPermissions', 'waiting', { name: ownWord('Waiting') });
     const guideContext = await browser.newContext();

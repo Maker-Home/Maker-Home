@@ -30,7 +30,6 @@
             @endif
         </x-page-header>
     </div>
-    @include('admin.shared.done')
     <div id="chargeActs" data-mh-part>
         @if ($charge->payer === null)
             <div class="alert alert-info" role="status" data-testid="noPayer">

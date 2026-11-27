@@ -44,7 +44,6 @@
             <span class="d-block">@include('portal.documents.carried', ['documents' => $event->documents, 'layout' => 'inline', 'testid' => 'classDocuments'])</span>
         @endif
     </x-page-header>
-    @include('admin.shared.done')
     @if ($refused['page'] !== null)
         <x-refusal :refusal="$refused['page']" notice />
     @endif

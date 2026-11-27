@@ -23,7 +23,6 @@
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
-    @include('admin.shared.done')
 
     <x-list-bar :bar="$bar" label="Broadcasts" class="mb-3" />
 

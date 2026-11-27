@@ -35,7 +35,7 @@ test('a course is made in the modal, it is edited with who can come, and it is r
     await modal.getByRole('button', { name: 'Create the course' }).click();
 
     await expect(modal).toBeHidden();
-    await expect(page.getByTestId('done')).toHaveText('The course was created.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The course was created.');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
     await expect(page.getByTestId('memberPrice')).toHaveText('Free');
     await expect(page.getByTestId('nonmemberPrice')).toHaveText('Not set');
@@ -90,7 +90,7 @@ test('with script off, the new course form is a page of its own and works', asyn
     await page.getByLabel('A nonmember\'s price').fill('35');
     await page.getByRole('button', { name: 'Create the course' }).click();
 
-    await expect(page.getByTestId('done')).toHaveText('The course was created.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The course was created.');
     await expect(page.getByTestId('memberPrice')).toHaveText(/^20\.00 /);
     await expect(page.getByTestId('nonmemberPrice')).toHaveText(/^35\.00 /);
     await context.close();

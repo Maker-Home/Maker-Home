@@ -10,7 +10,8 @@
     stands under the title: the status, or, where the plugin is not used here, No dev mode available for one held back only because this is a development site and Not used for any
     other reason, with the server's reason in a notice above everything else. Each acts in place: a change
     of state redraws the head, the notice and what it is (ShowPlugin::STATE), and Test it now the head and
-    the recent problems (ShowPlugin::TEST).
+    the recent problems (ShowPlugin::TEST). What a press did, and its refusal whatever form it names, is the page's
+    notice (<x-notices>).
 
     Then each section: the problems with its settings the plugin reports, first, each a notice
     (admin.plugins.sections.problems), its settings, keys and recent problems (admin.plugins.sections.settings), its facts
@@ -22,6 +23,7 @@
     use App\ApiClient\PluginState;
     use App\Support\Admin\IntegrationWords;
 @endphp
+<x-notices.from every-refusal />
 <x-layouts.admin :title="$plugin->name">
     <div id="pluginHead" data-mh-part>
         <x-page-header :title="$plugin->name" :back="route('admin.plugins')" back-label="Plugins">
@@ -71,7 +73,6 @@
         </x-page-header>
     </div>
 
-    <x-admin.feedback :refusal="$refusal" :notice="$notice" />
 
     <div id="pluginUnfit" data-mh-part>
         @if ($settings !== null && ! $settings->fits)

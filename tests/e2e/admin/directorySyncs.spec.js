@@ -29,7 +29,7 @@ test('an admin syncs a sample channel with the Member directory and sees it list
 
     await answerReauthentication(page, admin);
 
-    await expect(page.getByTestId('done')).toContainText(`channel ${chosen} is now synced.`);
+    await expect(page.getByTestId('notices').getByTestId('notice')).toContainText(`channel ${chosen} is now synced.`);
     const row = page.getByTestId('directorySyncRow').filter({ hasText: `: ${chosen}` });
     await expect(row).toBeVisible();
     await expect(row.getByTestId('directorySyncPart')).toHaveText('Member directory');

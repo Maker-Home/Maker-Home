@@ -8,6 +8,7 @@
 @php
     use App\Support\Admin\IntegrationWords;
 @endphp
+<x-notices.from every-refusal />
 <x-layouts.admin title="Webhook delivery">
     <div id="deliveryHead" data-mh-part>
         <x-page-header :title="IntegrationWords::hook($delivery->hookName)" :back="route('admin.webhookDeliveries')" back-label="Webhook deliveries">
@@ -24,7 +25,6 @@
         </x-page-header>
     </div>
 
-    <x-admin.feedback :refusal="$refusal" :notice="$notice" />
 
     <x-split>
         <x-slot:side>

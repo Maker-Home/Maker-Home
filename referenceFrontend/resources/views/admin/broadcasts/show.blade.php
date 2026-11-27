@@ -44,7 +44,6 @@
             <span class="{{ BroadcastWords::badge($broadcast->status) }}" data-testid="status">{{ BroadcastWords::status($broadcast->status) }}</span>
         </x-page-header>
     </div>
-    @include('admin.shared.done')
     <x-split>
         <x-slot:side>
             <x-card title="Send to" id="sendToTitle" part="broadcastSendTo" testid="sendTo">

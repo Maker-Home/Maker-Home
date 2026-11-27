@@ -17,6 +17,7 @@
     $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
     $refused = $refused instanceof \App\Support\Api\ShownRefusal ? $refused : null;
 @endphp
+<x-notices.from every-refusal />
 <x-layouts.admin title="Your sign-ins">
     <x-page-header title="Your sign-ins">Where you are signed in, and the personal access tokens you created.
         <x-slot:actions>
@@ -25,7 +26,6 @@
             </x-confirm-action>
         </x-slot:actions>
     </x-page-header>
-    <x-admin.flash />
     <section id="sessionsList" data-mh-part class="card mb-3" aria-labelledby="sessionsTitle" data-testid="signInSessions">
         <div class="card-header"><h2 class="card-title" id="sessionsTitle">Where you are signed in</h2></div>
         <x-table label="Where you are signed in" :headings="['Device', 'Signed in', 'Last used', 'Sign out']" actions>

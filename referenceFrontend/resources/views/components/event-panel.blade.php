@@ -5,6 +5,7 @@
     by its own address, with script off too, it is the same box at the top of the page.
 
     In order: a round close link to `back`, marked data-mh-modal-close, which a screen reader names Close;
+    the page's notice (<x-notices>), which the page shell then does not draw;
     the top, with the first mark (`mark`, in the colour `tone`, an App\Enums\CalendarTone), any further
     marks (`marks`, a slot), the title (`title`, a heading of `level`, 1 on the event's own page), the
     text (the slot), the facts (`facts`, a slot for <x-facts>), one sentence of notice (`notice`, a slot),
@@ -31,6 +32,7 @@
 @endphp
 <section {{ $attributes->class(['mh-event-panel']) }} id="{{ $id }}" data-mh-modal-body data-mh-modal-title="{{ $title }}" data-mh-modal-title-id="{{ $id }}Title" aria-labelledby="{{ $id }}Title" data-testid="{{ $testid }}">
     <a class="mh-modal__close" href="{{ $back }}" data-mh-modal-close aria-label="Close" data-testid="{{ $testid }}Close"><x-icon name="x" /></a>
+    <x-notices />
     <div class="mh-modal__event">
         @if ($hasMark || $filled($marks))
             <p class="mh-modal__marks">

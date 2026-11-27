@@ -491,7 +491,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->assertStringContainsString('data-testid="deliveryState"', $parts['deliveryHead']);
         $this->assertStringContainsString('data-mh-target="'.ShowWebhookDelivery::PARTS.'" data-testid="replayForm"', $parts['deliveryHead']);
         $this->assertStringContainsString('<dd>0</dd>', $parts['deliveryAttempts']);
-        $this->assertStringContainsString('data-mh-notice data-testid="notice">The message will be resent shortly, with the same id as before.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The message will be resent shortly, with the same id as before.</div>', $html);
     }
 
     public function test_resend_is_drawn_disabled_inside_the_head_without_the_permission(): void
@@ -637,7 +637,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->assertStringNotContainsString('replayForm', $parts['incomingHead']);
         $this->assertStringContainsString('Given up by an admin.', $parts['incomingProcessing']);
         $this->assertStringContainsString('data-testid="messageNotKept"', $parts['incomingMessage']);
-        $this->assertStringContainsString('data-mh-notice data-testid="notice">The message was given up. Later messages about the same record no longer wait for it.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The message was given up. Later messages about the same record no longer wait for it.</div>', $html);
     }
 
     public function test_a_call_waiting_for_a_sender_that_could_not_be_asked_can_be_given_up_behind_a_confirm_that_says_it_cannot_be_processed_again(): void

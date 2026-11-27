@@ -20,7 +20,6 @@
 @endphp
 <x-layouts.admin title="Settings">
     <x-page-header title="Settings">Open a setting to change it.</x-page-header>
-    <x-admin-notices :done="$done" :refusal="$refusal" />
     <x-card title="The organization" id="organizationTitle" part="organizationCard" testid="organization">
         @if ($organization === null)
             <p class="mb-0 text-secondary">The organization's details could not be loaded. Try again in a minute.</p>

@@ -43,7 +43,7 @@ test('a plan is made in a modal over the plans, and a number that cannot be sent
     await modal.getByRole('button', { name: 'Create the plan' }).click();
 
     await expect(modal).toBeHidden();
-    await expect(page.getByTestId('done')).toHaveText('The plan was created.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The plan was created.');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
     await expect(page.getByTestId('price')).toHaveText('$25.00 a month');
 });

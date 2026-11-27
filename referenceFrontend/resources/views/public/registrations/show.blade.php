@@ -22,9 +22,6 @@
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.public :title="ShowManagedRegistration::TITLE" width="reading" :site-name="$organizationName">
     <x-page-header :title="ShowManagedRegistration::TITLE" />
-    @if ($faults->done !== null)
-        <div class="alert alert-success" role="status" data-testid="manageDone">{{ $faults->done }}</div>
-    @endif
     @if ($faults->refusalFor(ShowManagedRegistration::FORM) !== null)
         <div data-testid="manageRefused"><x-refusal :refusal="$faults->refusalFor(ShowManagedRegistration::FORM)" /></div>
     @endif

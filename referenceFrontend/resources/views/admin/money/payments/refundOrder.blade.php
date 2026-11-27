@@ -39,7 +39,6 @@
             @endif
         </x-page-header>
     </div>
-    @include('admin.shared.done')
     <div id="refundActs" data-mh-part>
         @if ($order->reportedOutcome !== null)
             <div class="alert alert-danger" role="alert" data-testid="reportedOutcome">

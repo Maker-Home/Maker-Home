@@ -27,7 +27,7 @@ test('an admin adds a picture to a new event, replaces it from Edit and removes 
     await form.getByLabel('Picture', { exact: true }).setInputFiles({ name: 'first.png', mimeType: 'image/png', buffer: PIXEL });
     await form.getByRole('button', { name: 'Create the event' }).click();
 
-    await expect(page.getByTestId('done')).toHaveText('The event was created.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The event was created.');
     const summary = page.getByTestId('summary');
     const first = summary.getByTestId('eventPictureImage');
     await expect(first).toBeVisible();

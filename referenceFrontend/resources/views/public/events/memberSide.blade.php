@@ -64,9 +64,6 @@
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MoneyAmount')
 <x-register.side id="eventYoursTitle" part="eventYours" :data-mh-read-again="$side->state === MemberSide::WAITING ? (string) MemberSide::CHECK_AGAIN_SECONDS : null" :data-mh-read-again-for="$side->state === MemberSide::WAITING ? ($side->chargeId ?? '') : null" :title="$side->title()" :line="$personName !== null ? 'As '.$personName : null" :price="$panel->yourPrice" :price-note="$panel->yourPriceIsMembers ? 'member price' : null" level="2" :good="$panel->yourFree">
-    @if ($side->shownDone() !== null)
-        <div class="alert alert-success" role="status" data-mh-notice data-testid="eventDone">{{ $side->shownDone() }}</div>
-    @endif
     @if ($side->registered() && $side->toSign !== [])
         @if ($side->done !== null)
             @include('public.events.toSign', ['reminder' => true])
@@ -94,7 +91,7 @@
     @endif
     @if ($side->registers() && $side->code !== null)
         <x-discount-code :action="$side->code->action" :applied="$side->code->applied" :target="\App\Http\Controllers\Public\Events\ShowEvent::YOURS"
-                         :key="$side->code->key" :refusal="$side->code->refusal" :done="$side->code->done" :fields="$side->partyFields()" />
+                         :key="$side->code->key" :refusal="$side->code->refusal" :fields="$side->partyFields()" />
     @endif
     @if ($side->registers() && $side->donation !== null)
         <x-donation-line :line="$side->donation" :target="\App\Http\Controllers\Public\Events\ShowEvent::YOURS" />

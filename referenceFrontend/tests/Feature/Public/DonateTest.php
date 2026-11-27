@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Public;
 
+use App\Services\Admin\AdminFeedback;
 use App\Services\Purchases\KeptPurchase;
 use App\Services\Purchases\PurchaseSessions;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -114,6 +115,16 @@ final class DonateTest extends CheckoutTestCase
     private function keepPurchase(): void
     {
         $this->withSession([PurchaseSessions::SESSION => [$this->purchaseId => (new KeptPurchase($this->purchaseId, self::PURCHASE_SECRET, false, 'giver@example.org'))->toArray()]]);
+    }
+
+    public function test_a_sentence_a_write_flashed_is_said_before_the_pages_head_though_the_page_draws_none_of_its_own(): void
+    {
+        $this->listing([self::donation('fund', 'Space fund', [self::price('fundOnce', 'once', 500)])]);
+
+        $html = (string) $this->withSession([AdminFeedback::DONE => 'Thank you. Your gift was received.'])->get('/donate')->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, 'data-mh-notice data-testid="done">Thank you. Your gift was received.</div>'));
+        $this->assertLessThan(strpos($html, '<h1'), strpos($html, 'Thank you. Your gift was received.'));
     }
 
     public function test_donate_draws_a_button_for_each_set_price_with_its_words_and_asks_a_visitors_name_and_address_once(): void

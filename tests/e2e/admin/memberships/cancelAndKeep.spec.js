@@ -25,7 +25,7 @@ test('an admin cancels a paid membership through a reauthentication, then keeps 
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
     await answerReauthentication(page, admin);
 
-    await expect(page.getByTestId('done')).toContainText('The membership is canceled. It ends on');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toContainText('The membership is canceled. It ends on');
     await expect(page.getByTestId('canceledWords')).toContainText('it is not charged again');
     await expect(page.getByTestId('cancelForm')).toHaveCount(0);
 

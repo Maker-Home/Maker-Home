@@ -23,7 +23,6 @@
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
-    @include('admin.shared.done')
     <x-card :title="DirectorySyncWords::LIST_TITLE" id="directorySyncsTitle" part="directorySyncsList" flush testid="directorySyncs">
         @if ($faults->refusalFor(RemoveDirectorySync::FORM) !== null)
             <div class="card-body pb-0" data-testid="deleteRefused"><x-refusal :refusal="$faults->refusalFor(RemoveDirectorySync::FORM)" /></div>

@@ -26,7 +26,7 @@ test('a person is suspended through a reauthentication', async ({ page, request 
     await answerReauthentication(page, admin);
 
     await expect(page).toHaveURL(new RegExp(`${personPage}$`));
-    await expect(page.getByTestId('done')).toContainText('The person is suspended');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toContainText('The person is suspended');
     await expect(page.getByTestId('suspendedBadge')).toBeVisible();
     await expect(page.getByTestId('suspensionLine')).toContainText('Reason: Left the door propped open.');
     await openPage(page, personPage);

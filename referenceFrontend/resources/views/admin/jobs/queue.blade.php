@@ -10,9 +10,9 @@
     its lines in the system log.
 
     Try again acts in place (public/assets/parts.js): it carries the list's filters, its page and its open
-    view, and redraws the results. What it left is said as the notice ($done); its refusal is drawn beside
-    the task's Try again ($rowRefusal, for $refusedFor), or as the notice where the task is not on this
-    page ($refusal).
+    view, and redraws the results. What it left is said by the page's notice (<x-notices>); its refusal is drawn
+    beside the task's Try again ($rowRefusal, for $refusedFor), or by the page's notice where the task is
+    not on this page.
 --}}
 @php
     use App\Support\Admin\JobWords;
@@ -30,12 +30,6 @@
     @include('admin.jobs.tabs')
 
     <x-tab-panel>
-        @if ($done !== null)
-            <div class="alert alert-success" role="status" data-mh-notice data-testid="done">{{ $done }}</div>
-        @endif
-        @if ($refusal !== null)
-            <x-refusal :refusal="$refusal" notice />
-        @endif
         <x-list-bar :bar="$bar" label="Background tasks" class="mb-3" />
         <x-list-bar.results>
             <x-card title="Tasks" id="queueTitle" testid="queue" flush>

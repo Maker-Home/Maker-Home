@@ -50,7 +50,6 @@
             <p class="text-secondary" data-testid="invoiceReassigned">Raised for {{ $invoice->raisedFor?->legalName ?? 'another person' }}. {{ $invoice->owed->amount > 0 ? 'Now owed by' : 'Paid by' }} <x-person-link :id="$invoice->payer->id" :name="$invoice->payer->name" />.</p>
         @endif
     </div>
-    @include('admin.shared.done')
     <div id="invoiceCharge" data-mh-part>
         @if ($invoice->broughtByImport)
             <div class="alert alert-info" role="status" data-testid="imported">This invoice was imported. While the system it came from still bills it, it takes no payment here.</div>

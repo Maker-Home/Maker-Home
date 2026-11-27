@@ -33,7 +33,6 @@
             <a class="btn btn-primary" href="{{ route('admin.reports.schedules.create') }}" data-mh-modal data-mh-target="schedulesList" data-testid="newSchedule">New schedule</a>
         </x-slot:actions>
     </x-page-header>
-    @include('admin.shared.done')
     <section id="schedulesList" data-mh-part class="card" aria-labelledby="schedulesTitle">
         <div class="card-header"><h2 class="card-title" id="schedulesTitle">Every schedule</h2></div>
         @if ($faults->refusalFor(\App\Http\Controllers\Admin\Reports\RemoveReportSchedule::FORM) !== null)

@@ -49,7 +49,6 @@
             @endif
         </x-page-header>
     </div>
-    @include('admin.shared.done')
     <div id="paymentActs" data-mh-part>
         @if ($disputes !== [])
             <div class="alert alert-warning" role="status" data-testid="disputed">

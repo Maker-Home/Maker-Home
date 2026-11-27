@@ -13,7 +13,6 @@
 <x-layouts.admin title="Closure">
     <x-page-header title="Closure" :back="route('admin.closures.index')" back-label="Closures" />
 
-    @include('admin.shared.done')
     <div id="closureBody" data-mh-part>
         <x-split>
             <x-slot:side>

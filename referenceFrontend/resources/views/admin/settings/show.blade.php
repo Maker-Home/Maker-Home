@@ -67,7 +67,6 @@
             {{ \App\Support\Admin\SettingWords::hint($settingKey) }}
         </x-page-header>
     </div>
-    <x-admin-notices :done="$done" />
     @if ($setting === null)
         <x-refusal :refusal="$readRefusal" />
     @else

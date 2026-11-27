@@ -15,7 +15,6 @@
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
-    @include('admin.shared.done')
     <div class="card" id="plansList" data-mh-part>
         @if ($plans->items === [])
             <x-empty testid="noPlans">

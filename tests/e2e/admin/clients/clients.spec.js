@@ -36,13 +36,13 @@ test('a client is registered in a modal with its secret shown once, changed in a
     await modal.getByRole('button', { name: 'Save the app' }).click();
     await expect(modal).toBeHidden();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('done')).toHaveText('The app was saved.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The app was saved.');
     await expect(page.getByTestId('clientAddresses')).toContainText('https://app.example.org/reauthenticated');
 
     await page.getByTestId('removeClient').locator('summary').click();
     await modal.getByRole('button', { name: 'Remove' }).click();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('done')).toHaveText('The app was removed.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The app was removed.');
     await expect(page.getByTestId('clients')).not.toContainText(name);
 });
 

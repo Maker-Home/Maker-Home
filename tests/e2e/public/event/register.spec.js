@@ -50,7 +50,7 @@ async function cancelFromPanel(page, givenBack) {
     await side.getByText('Cancel my registration', { exact: true }).click();
     await expect(page.getByTestId('eventGivenBack')).toHaveText(givenBack);
     await page.getByRole('button', { name: 'Cancel my registration' }).click();
-    await expect(page.getByTestId('eventDone')).toContainText('Your registration is canceled.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toContainText('Your registration is canceled.');
     await expect(page.getByTestId('eventRegisterButton')).toBeVisible();
 }
 
@@ -102,7 +102,7 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
             await page.getByLabel('Your name, as you sign it').fill('Sample Member');
             await page.getByRole('button', { name: 'Sign' }).click();
 
-            await expect(page.getByTestId('eventDone')).toHaveText('Signed. It is kept on your profile.');
+            await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Signed. It is kept on your profile.');
             await expect(page.getByTestId('eventToSignOne'), 'signed, the panel asks nothing more').toHaveCount(0);
             await page.getByTestId('eventRegisterMember').getByRole('button', { name: 'Register and pay $160.00' }).click();
 
@@ -126,7 +126,7 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
             }).toPass({ timeout: 9000 });
 
             await cancelFromPanel(page, 'Your seat is released, and everything you paid is refunded to your card.');
-            await expect(page.getByTestId('eventDone')).toContainText('$160.00 is refunded to your card.');
+            await expect(page.getByTestId('notices').getByTestId('notice')).toContainText('$160.00 is refunded to your card.');
         });
     });
 }

@@ -15,7 +15,6 @@
     @include('admin.classDemand.head')
 
     <x-tab-panel>
-        @include('admin.shared.done')
         <x-list-bar :bar="$bar" label="Suggestions" class="mb-3" />
         <x-list-bar.results>
             <x-card title="Suggestions" id="suggestionsTitle" part="classRequests" flush testid="suggestions">

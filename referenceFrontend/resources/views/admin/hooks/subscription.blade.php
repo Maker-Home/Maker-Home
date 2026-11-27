@@ -13,6 +13,7 @@
     use App\Support\Admin\IntegrationWords;
     $hookNames = array_map(IntegrationWords::hookName(...), $subscription->hooks);
 @endphp
+<x-notices.from every-refusal />
 <x-layouts.admin title="Outgoing webhook">
     <x-page-header :title="$subscription->address" :back="route('admin.webhooks')" back-label="Outgoing webhooks" class="text-break">
         @if ($subscription->carriesPersonalData)
@@ -33,7 +34,6 @@
         </x-slot:actions>
     </x-page-header>
 
-    <x-admin.feedback :refusal="$refusal" :notice="$notice" />
 
     <x-split>
         <x-slot:side>

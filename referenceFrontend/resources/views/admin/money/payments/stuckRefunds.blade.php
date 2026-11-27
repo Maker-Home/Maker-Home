@@ -10,7 +10,6 @@
     <x-page-header title="Stuck refunds" :back="route('admin.payments.index')" back-label="Payments">
         Refunds the payment company has not answered for longer than it should. Look at the payment company's own records, then open one to settle it manually.
     </x-page-header>
-    @include('admin.shared.done')
     <x-card title="Stuck refunds" id="stuckRefundsTitle" part="stuckRefundsList" flush testid="stuckRefunds">
         @if ($orders->items === [])
             <x-empty testid="noStuckRefunds">No refund is stuck.</x-empty>

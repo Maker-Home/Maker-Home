@@ -85,7 +85,6 @@
         @include('admin.shared.formRefusal', ['form' => ShowRecoveryCase::REMINDER_FORM])
         @include('admin.shared.formRefusal', ['form' => ShowRecoveryCase::RELEASE_FORM])
     </div>
-    @include('admin.shared.done')
     <x-split>
         <x-slot:side>
             <x-card title="Summary" id="summaryTitle" part="caseSummary" testid="summary">

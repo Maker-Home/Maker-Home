@@ -33,7 +33,6 @@
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
-    @include('admin.shared.done')
     <div id="taxTable" data-mh-part>
         <div @class(['alert', 'alert-info' => $taxedNow === [], 'alert-warning' => $taxedNow !== []]) role="status" data-testid="taxedNow">
             @if ($taxedNow === [])

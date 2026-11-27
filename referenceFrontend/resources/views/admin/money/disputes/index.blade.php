@@ -15,7 +15,6 @@
     <x-page-header title="Disputes">
         Payments a payer disputed with their bank. Nothing is done to the member while the bank decides.
     </x-page-header>
-    @include('admin.shared.done')
 
     <x-list-bar :bar="$bar" label="Disputes" class="mb-3" />
 

@@ -112,7 +112,7 @@
             <x-credit-off :credit="$purchase->creditApplied" :due="$due" testid="join" class="mb-2" />
             @if ($codeOpen)
                 <x-discount-code :action="$codeAction" :applied="$purchase->discountCodeApplied" :target="\App\Http\Controllers\Public\Join\ShowJoining::PRICE"
-                                 :key="$codeKey" :refusal="$codeRefusal" :done="$codeDone" :start-again="$planPage"
+                                 :key="$codeKey" :refusal="$codeRefusal" :start-again="$planPage"
                                  :etag="RecordTags::forForm(request(), ShowJoining::CODE_FORM, $purchase->etag)" />
                 @if ($donation !== null)
                     <x-donation-line :line="$donation" :target="\App\Http\Controllers\Public\Join\ShowJoining::PRICE"

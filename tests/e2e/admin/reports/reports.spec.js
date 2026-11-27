@@ -31,7 +31,7 @@ test('a report is run, saved as a view and scheduled', async ({ page, request })
     await modal.getByLabel('Name', { exact: true }).fill(viewName);
     await modal.getByRole('button', { name: 'Save the view' }).click();
     await expect(modal).toBeHidden();
-    await expect(page.getByTestId('done')).toHaveText('The view was saved.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The view was saved.');
     await expect(page.getByTestId('viewOpen')).toContainText(viewName);
     const chosen = await page.getByLabel('Standing').inputValue();
     expect(chosen).not.toBe('');

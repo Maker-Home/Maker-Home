@@ -28,7 +28,7 @@ test('a member cancels from the membership card on Billing and keeps it again fr
     await page.getByTestId('cancelMembershipForm').getByRole('button', { name: 'Cancel membership' }).click();
 
     await expect(page).toHaveURL(/\/portal\/payments$/);
-    await expect(page.getByTestId('done')).toContainText('Your membership is canceled. It ends on');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toContainText('Your membership is canceled. It ends on');
     await expect(page.getByTestId('membershipCanceled')).toBeVisible();
     await expect(page.getByTestId('cancelMembershipLink')).toHaveCount(0);
     await expect(page.getByTestId('paymentsCanceled')).toContainText('Your membership ends on');
@@ -38,7 +38,7 @@ test('a member cancels from the membership card on Billing and keeps it again fr
     await page.getByTestId('standingKeep').getByRole('button', { name: 'Keep membership' }).click();
 
     await expect(page).toHaveURL(/\/portal$/);
-    await expect(page.getByTestId('done')).toHaveText('Your membership is kept. It renews as before.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Your membership is kept. It renews as before.');
     await expect(page.getByTestId('standing').getByTestId('paidThrough')).toContainText('Paid through');
     await expect(page.getByTestId('standingKeep')).toHaveCount(0);
 });

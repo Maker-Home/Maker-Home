@@ -16,7 +16,6 @@
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
-    @include('admin.shared.done')
     <section id="categoriesList" data-mh-part class="card" aria-labelledby="categoriesTitle" data-testid="categories">
         <div class="card-header"><h2 class="card-title" id="categoriesTitle">Categories in use</h2></div>
         @if ($faults->refusalFor(\App\Http\Controllers\Admin\EventCategories\RetireEventCategory::FORM) !== null)

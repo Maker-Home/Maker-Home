@@ -17,7 +17,6 @@
     @include('admin.money.discountCodes.head')
     <x-tab-panel>
         <p class="text-secondary">Every use an order claimed, released ones included, the newest first.</p>
-        @include('admin.shared.done')
 
         <x-list-bar :bar="$bar" label="Claims" class="mb-3" />
 

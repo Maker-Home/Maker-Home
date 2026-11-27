@@ -18,7 +18,6 @@
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
         <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
     </x-slot:scripts>
-    @include('admin.shared.done')
     <x-modal-page title="New course" id="courseNew" testid="courseForm" save="Create the course" files
                   :back="route('admin.courses.index')" :action="route('admin.courses.store')"
                   :refusal="EventPictureInput::isOfThePicture($refusal) ? null : $refusal">

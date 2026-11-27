@@ -41,7 +41,7 @@ async function setThrough(page, admin, value) {
     await page.getByLabel('New value').fill(value);
     await page.getByRole('button', { name: 'Save the value' }).click();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('done')).toHaveText(`The setting ${SETTING} is saved.`);
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(`The setting ${SETTING} is saved.`);
 }
 
 test('the settings list the organization and every setting, and open one', async ({ page, request }) => {
@@ -97,7 +97,7 @@ test('a setting is put back to its default behind its confirm and through the re
     await confirm.getByRole('button', { name: 'Reset to default' }).click();
     await answerReauthentication(page, admin);
 
-    await expect(page.getByTestId('done')).toHaveText(`The setting ${SETTING} is back to its default.`);
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(`The setting ${SETTING} is back to its default.`);
     await expect(page.getByTestId('settingInUse')).toHaveText('No, the default is used');
     await expect(page.getByTestId('unsetConfirm')).toHaveCount(0);
     if (wasSet) {
@@ -152,7 +152,7 @@ test('a setting shows its default beside its value and in the confirm, and its h
         await page.getByTestId('unsetConfirm').locator('summary').click();
         await page.getByRole('dialog', { name: `Reset ${NAME} to its default?` }).getByRole('button', { name: 'Reset to default' }).click();
         await answerReauthentication(page, admin);
-        await expect(page.getByTestId('done')).toHaveText(`The setting ${SETTING} is back to its default.`);
+        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(`The setting ${SETTING} is back to its default.`);
     }
 });
 
@@ -167,7 +167,7 @@ test('a value saved hidden is never shown, its field left empty keeps it, and re
     await page.getByRole('dialog', { name: `Save ${TEXT_NAME} as a hidden value?` }).getByRole('button', { name: 'Save as a hidden value' }).click();
     await answerReauthentication(page, admin);
 
-    await expect(page.getByTestId('done')).toHaveText(`The setting ${TEXT} is saved.`);
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(`The setting ${TEXT} is saved.`);
     await expect(page.getByTestId('settingNow')).toContainText('Hidden value, set');
     await expect(page.locator('body')).not.toContainText(hiddenValue);
     await expect(page.getByLabel('New value')).toHaveValue('');
@@ -180,13 +180,13 @@ test('a value saved hidden is never shown, its field left empty keeps it, and re
     await page.getByTestId('unsetConfirm').locator('summary').click();
     await page.getByRole('dialog', { name: `Reset ${TEXT_NAME} to its default?` }).getByRole('button', { name: 'Reset to default' }).click();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('done')).toHaveText(`The setting ${TEXT} is back to its default.`);
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(`The setting ${TEXT} is back to its default.`);
     await expect(page.getByTestId('settingNow')).not.toContainText('Hidden value');
     if (wasSet) {
         await page.getByLabel('New value').fill(before);
         await page.getByRole('button', { name: 'Save the value' }).click();
         await answerReauthentication(page, admin);
-        await expect(page.getByTestId('done')).toHaveText(`The setting ${TEXT} is saved.`);
+        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(`The setting ${TEXT} is saved.`);
     }
 });
 
@@ -198,7 +198,7 @@ test('a structured setting is replaced whole through the reauthentication and re
     await page.getByRole('button', { name: 'Save the value' }).click();
     await answerReauthentication(page, admin);
 
-    await expect(page.getByTestId('done')).toHaveText(`The setting ${STRUCTURED} is saved.`);
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(`The setting ${STRUCTURED} is saved.`);
     await expect(page.getByTestId('settingNow')).toContainText(host);
     await page.goto(`/admin/settings/${STRUCTURED}`);
     await expect(page.getByLabel('The whole value')).toHaveValue(new RegExp(host.replace(/\./g, '\\.')));

@@ -6,9 +6,9 @@
     may not remove it. On a phone each row is a block.
 
     Remove acts in place (public/assets/parts.js): it carries the schedule's page and redraws the schedule
-    (ListScheduledJobs::LIST). What it left is said as the notice ($done); its refusal is drawn beside the
-    task's Remove ($rowRefusal, for $refusedFor), or as the notice where the task is not on this page
-    ($refusal).
+    (ListScheduledJobs::LIST). What it left is said by the page's notice (<x-notices>); its refusal is drawn beside the
+    task's Remove ($rowRefusal, for $refusedFor), or by the page's notice where the task is not on this
+    page.
 --}}
 @use('App\Http\Controllers\Admin\Jobs\ListScheduledJobs')
 <x-layouts.admin title="Scheduled tasks">
@@ -23,12 +23,6 @@
     @include('admin.jobs.tabs')
 
     <x-tab-panel>
-        @if ($done !== null)
-            <div class="alert alert-success" role="status" data-mh-notice data-testid="done">{{ $done }}</div>
-        @endif
-        @if ($refusal !== null)
-            <x-refusal :refusal="$refusal" notice />
-        @endif
         <x-card title="The schedule" id="scheduleTitle" part="{{ \App\Http\Controllers\Admin\Jobs\ListScheduledJobs::LIST }}" testid="schedule" flush>
             @if ($listRefusal !== null)
                 <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>

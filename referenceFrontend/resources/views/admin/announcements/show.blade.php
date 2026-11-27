@@ -26,7 +26,6 @@
             <span class="{{ AnnouncementWords::badge($announcement->status) }}" data-testid="status">{{ AnnouncementWords::status($announcement->status) }}</span>
         </x-page-header>
     </div>
-    @include('admin.shared.done')
     <x-split>
         <x-slot:side>
             <div id="announcementWhere" data-mh-part @if ($readAgain) data-mh-read-again="{{ ShowAnnouncement::READ_AGAIN_SECONDS }}" @endif data-testid="wherePart">

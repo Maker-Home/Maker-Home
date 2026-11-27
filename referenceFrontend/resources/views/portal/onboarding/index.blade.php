@@ -36,7 +36,6 @@
         <script src="/assets/portal/scan.js?v={{ (int) filemtime(public_path('assets/portal/scan.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header :title="$title" :back="route('portal.home')" back-label="Home" />
-    @include('admin.shared.done')
     @if ($noPermission !== null)
         <p class="text-secondary" data-testid="onboardingNoPermission">{{ $noPermission }}</p>
     @endif

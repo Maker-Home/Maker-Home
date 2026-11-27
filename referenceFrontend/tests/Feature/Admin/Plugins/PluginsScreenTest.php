@@ -750,7 +750,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->assertStringNotContainsString('switchOffForm', $parts['pluginHead']);
         $this->assertStringContainsString('It is off.', $parts['pluginUnfit']);
         $this->assertStringContainsString('but not used here', $parts['pluginManifest']);
-        $this->assertStringContainsString('data-mh-notice data-testid="notice">The plugin is now off.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The plugin is now off.</div>', $html);
     }
 
     public function test_a_test_in_place_redraws_the_head_with_a_new_key_and_says_what_it_found_as_a_notice(): void
@@ -770,7 +770,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
         $parts = InPlace::parts($passed, ShowPlugin::TEST);
         $this->assertStringNotContainsString('pageDrawnKey', $parts['pluginHead']);
-        $this->assertStringContainsString('data-mh-notice data-testid="notice">The test passed. The key can send.</div>', $passed);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The test passed. The key can send.</div>', $passed);
         $this->assertMatchesRegularExpression('#data-testid="refusal" data-code="testNotPassed" data-mh-notice\s*>#', $failed);
     }
 

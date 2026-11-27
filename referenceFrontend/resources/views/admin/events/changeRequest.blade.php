@@ -50,7 +50,6 @@
         @endif
     </x-page-header>
 
-    @include('admin.shared.done')
     <div id="requestBody" data-mh-part>
         @if ($refusal !== null && ! $doubleBooked)
             <div data-testid="approveRefused"><x-refusal :refusal="$refusal" /></div>

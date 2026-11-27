@@ -33,7 +33,6 @@
             </x-slot:actions>
         </x-page-header>
     </div>
-    @include('admin.shared.done')
     <x-split>
         <x-slot:side>
             <x-card title="Summary" id="summaryTitle" part="accountSummary" testid="summary">

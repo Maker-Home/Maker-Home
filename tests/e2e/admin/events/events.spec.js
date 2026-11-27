@@ -39,7 +39,7 @@ test('an admin schedules a class of a course, publishes it, sees it on the publi
     // The prices and the seats are not sent: the server reads them from the course.
     await form.getByRole('button', { name: 'Create the event' }).click();
 
-    await expect(page.getByTestId('done')).toHaveText('The event was created.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The event was created.');
     await expect(page).toHaveURL(/\/admin\/events\/[A-Za-z0-9]{22,64}$/);
     const eventPath = new URL(page.url()).pathname;
     const eventId = eventPath.split('/').pop();
@@ -181,7 +181,7 @@ test('at 360 pixels an admin names an instructor of an open night, found by thei
     await page.getByTestId('addThisInstructor').first().click();
 
     await expect(page).toHaveURL(new RegExp(`${nightPath}$`));
-    await expect(page.getByTestId('done')).toHaveText('Instructor added.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Instructor added.');
     await expect(card.getByTestId('instructor')).toHaveCount(1);
     await checkNoSidewaysScroll(page);
 

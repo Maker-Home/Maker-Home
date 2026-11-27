@@ -13,6 +13,7 @@
         $headings[] = $card->title;
     }
 @endphp
+<x-notices.from every-refusal />
 <x-layouts.admin title="Roles">
     <x-slot:scripts>
         <script src="/assets/permissions.js?v={{ (int) filemtime(public_path('assets/permissions.js')) }}" defer></script>
@@ -30,7 +31,6 @@
     @include('admin.roles.tabs')
 
     <x-tab-panel>
-        <x-admin.flash />
         <x-card title="Every role" id="rolesTitle" part="rolesList" testid="roles" flush>
             @if ($roles->items === [])
                 <x-empty icon="user">No roles yet.</x-empty>

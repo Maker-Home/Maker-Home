@@ -8,6 +8,7 @@
 --}}
 <x-layouts.admin title="Add a person" width="reading">
     <section class="mh-modal-page" data-mh-modal-body data-mh-modal-stays data-mh-modal-title="Add a person" data-mh-modal-title-id="findRegistrantTitle" aria-labelledby="findRegistrantTitle" data-testid="findRegistrantBody">
+        <x-notices />
         <header class="mh-modal__header">
             <h1 class="mh-modal__title" id="findRegistrantTitle">Add a person</h1>
             <p class="mh-modal__line">Find the person first.</p>

@@ -46,7 +46,7 @@ test('New item opens wide with the item beside its prices, rows are added and re
     await rows.nth(1).getByLabel('Amount').fill('50.00');
     await modal.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(modal).toBeHidden();
-    await expect(page.getByTestId('done')).toHaveText(`${name} was added.`);
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(`${name} was added.`);
     await expect(page.getByRole('heading', { name })).toBeVisible();
 });
 

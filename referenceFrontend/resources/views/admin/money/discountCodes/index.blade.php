@@ -18,7 +18,6 @@
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
-    @include('admin.shared.done')
     <x-card title="Discount codes" id="codesTitle" part="codesList" flush testid="discountCodes">
         @if ($codes->items === [])
             <x-empty testid="noCodes">No discount code yet.</x-empty>

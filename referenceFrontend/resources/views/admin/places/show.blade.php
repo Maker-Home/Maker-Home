@@ -93,7 +93,6 @@
             </x-slot:actions>
         @endif
     </x-page-header>
-    @include('admin.shared.done')
     <div id="placeBody" data-mh-part>
         @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Places\PlaceAct::FORM])
         <x-card title="Facts" id="placeFacts" testid="placeFacts">

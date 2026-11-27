@@ -11,6 +11,7 @@
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php($title = $name.'\'s roles')
+<x-notices.from every-refusal />
 <x-layouts.admin :title="$title">
     <x-slot:scripts>
         <script src="/assets/permissions.js?v={{ (int) filemtime(public_path('assets/permissions.js')) }}" defer></script>
@@ -22,7 +23,6 @@
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
-    <x-admin.flash />
     <div class="row row-cards">
         <div class="col-12">
             <x-card title="Their roles" id="heldTitle" part="rolesHeld" testid="rolesHeld" flush>

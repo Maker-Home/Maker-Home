@@ -56,7 +56,7 @@ test('a sign-in address is given from the sign-in card after a photo ID is check
 
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('done')).toHaveText('If the new email address can be used, a message was sent to it. The sign-in email changes once the person confirms it from that message.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('If the new email address can be used, a message was sent to it. The sign-in email changes once the person confirms it from that message.');
     await expect(page).toHaveURL(new RegExp(`/admin/people/${person.publicId}$`));
 
     await openPage(page, `/admin/audit?operationId=changeSignInAddressForPerson&actorPersonId=${admin.person.publicId}`);

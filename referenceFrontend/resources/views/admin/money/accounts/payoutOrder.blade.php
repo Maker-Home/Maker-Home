@@ -23,7 +23,6 @@
             <span @class(['badge', 'bg-warning-lt' => $order->state === LedgerPayoutOrderState::Waiting, 'bg-success-lt' => $order->state === LedgerPayoutOrderState::Confirmed, 'bg-secondary-lt' => $order->state !== LedgerPayoutOrderState::Waiting && $order->state !== LedgerPayoutOrderState::Confirmed]) data-testid="payoutState">{{ MoneyWords::payoutState($order->state) }}</span>
         </x-page-header>
     </div>
-    @include('admin.shared.done')
     <div id="payoutActs" data-mh-part>
         @if ($order->state === LedgerPayoutOrderState::Waiting)
             <div class="alert alert-info" role="status" data-testid="confirmation">

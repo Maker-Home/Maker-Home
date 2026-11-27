@@ -26,7 +26,6 @@
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header :title="$title" :back="route('portal.profile.child', ['personId' => $child->id])" :back-label="$child->name" />
-    @include('admin.shared.done')
     <x-list-bar :bar="$bar" :label="$title" class="mb-3" />
     <x-list-bar.results>
         <div id="{{ \App\Http\Controllers\Portal\Registrations\ShowChildRegistrations::LIST }}" data-mh-part>

@@ -468,8 +468,7 @@ final class ClassesTest extends PortalTestCase
 
         $side = InPlace::part($html, ShowCourse::SIDE);
         $this->assertStringContainsString('data-testid="courseAsked"', $side);
-        $this->assertStringContainsString('data-mh-notice', $side);
-        $this->assertStringContainsString('Interest saved', $side);
+        $this->assertMatchesRegularExpression('#data-mh-notice data-testid="done">[^<]*Interest saved#', $html, 'What the press did is the page\'s notice.');
     }
 
     public function test_a_suggestion_refused_goes_back_to_its_form_with_what_was_typed(): void

@@ -30,7 +30,6 @@
         <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
         <script src="/assets/orderRows.js?v={{ (int) filemtime(public_path('assets/orderRows.js')) }}" defer></script>
     </x-slot:scripts>
-    @include('admin.shared.done')
     <x-modal-page title="Edit the course" id="courseEdit" testid="courseForm" save="Save the course" method="patch" files
                   :back="route('admin.courses.show', ['courseId' => $course->id])"
                   :action="route('admin.courses.change', ['courseId' => $course->id])"

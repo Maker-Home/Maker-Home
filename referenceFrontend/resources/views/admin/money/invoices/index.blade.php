@@ -24,7 +24,6 @@
     <x-page-header title="Invoices">
         Every invoice, the newest first. Open one to record a payment, adjust a line or charge the saved card.
     </x-page-header>
-    @include('admin.shared.done')
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
     <div id="{{ \App\Support\Admin\Lists\ListBar::ELSEWHERE }}" data-mh-part>
         @foreach ($bar->setElsewhere as $payer)

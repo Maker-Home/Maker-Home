@@ -9,8 +9,8 @@
     each drawn disabled where the person may not make its call).
 
     Undo the link and Mark as resolved act in place (public/assets/parts.js) and redraw the records with
-    the run's facts (ShowImportRun::RECORDS). What was done is said as the notice ($notice); a refusal of a
-    record's form is drawn in its row ($rowRefusal, for $refusedFor), any other as the notice ($refusal).
+    the run's facts (ShowImportRun::RECORDS). What was done is said by the page's notice (<x-notices>); a refusal of a
+    record's form is drawn in its row ($rowRefusal, for $refusedFor), any other by the page's notice.
     The real run starts another run and goes to its page, so its confirm is a page of its own.
 --}}
 @php
@@ -35,12 +35,6 @@
         @endif
     </x-page-header>
 
-    @if ($refusal !== null)
-        <x-refusal :refusal="$refusal" notice />
-    @endif
-    @if ($notice !== null)
-        <div class="alert alert-success" role="status" data-mh-notice data-testid="notice">{{ $notice }}</div>
-    @endif
 
     @if ($run->failure !== null)
         <div class="alert alert-danger" role="alert" data-testid="runFailure">

@@ -3,6 +3,7 @@
     page at a time, with Add a webhook in the page's header, drawn disabled, with the kit's sentence, for a
     person who may not add one. On a phone the table stacks.
 --}}
+<x-notices.from every-refusal />
 <x-layouts.admin title="Outgoing webhooks">
     <x-slot:scripts>
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
@@ -21,7 +22,6 @@
         <x-tabs label="Outgoing webhooks" nested :tabs="['admin.webhooks' => 'Webhooks', 'admin.webhookDeliveries' => 'Deliveries']" class="mb-3"
                 :disabled="array_map(static fn (string $operation): string => \App\Support\Kit\NoPermission::WORDS, array_filter(['admin.webhooks' => 'listWebhookSubscriptions', 'admin.webhookDeliveries' => 'listWebhookDeliveries'], static fn (string $operation): bool => ! $access->mayCall($operation)))" />
 
-        <x-admin.feedback :refusal="$refusal" :notice="$notice" />
 
         <section id="subscriptionsList" data-mh-part class="card" aria-labelledby="subscriptionsTitle">
             <div class="card-header"><h2 class="card-title" id="subscriptionsTitle">Webhooks</h2></div>

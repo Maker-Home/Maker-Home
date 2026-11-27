@@ -28,7 +28,7 @@ test('an instructor checks a person in, opens Onboard, comes back, and the row i
     const admin = await signInAsAdmin(page, request, { ...AS_ADMIN, path: classPath });
     await openPage(page, `${classPath}/instructors/new?find=${encodeURIComponent(admin.address)}`);
     await page.getByTestId('addThisInstructor').first().click();
-    await expect(page.getByTestId('done')).toHaveText('Instructor added.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Instructor added.');
 
     await openPage(page, cardPath);
     const row = page.getByTestId('rosterRow').filter({ has: page.getByTestId('rosterRowName').getByText(tour.person.name, { exact: true }) });

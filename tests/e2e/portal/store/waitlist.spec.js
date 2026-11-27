@@ -22,7 +22,7 @@ test('a member joins the waitlist of a full item, sees their number, and leaves 
     const address = page.url();
 
     await part.getByRole('button', { name: 'Join the waitlist' }).click();
-    await expect(page.getByTestId('done')).toContainText('You are on the waitlist.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toContainText('You are on the waitlist.');
     await expect(part.getByTestId('storePosition')).toHaveText(/^You are number \d+ on the waitlist\.$/);
     expect(page.url()).toBe(address);
     await checkNoSidewaysScroll(page);
@@ -31,7 +31,7 @@ test('a member joins the waitlist of a full item, sees their number, and leaves 
     const dialog = page.getByRole('dialog', { name: 'Leave the waitlist?' });
     await expect(dialog).toContainText('You lose your place in line.');
     await dialog.getByRole('button', { name: 'Leave the waitlist' }).click();
-    await expect(page.getByTestId('done')).toContainText('You left the waitlist.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toContainText('You left the waitlist.');
     await expect(part.getByRole('button', { name: 'Join the waitlist' })).toBeVisible();
     expect(page.url()).toBe(address);
 });

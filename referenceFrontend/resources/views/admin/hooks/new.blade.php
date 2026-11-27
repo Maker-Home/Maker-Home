@@ -4,10 +4,10 @@
     signing secret once, which belongs in a page of its own: the form is marked shown once
     (data-mh-shown-once), so it is always sent as a page.
 --}}
+<x-notices.from every-refusal />
 <x-layouts.admin title="Add an outgoing webhook" width="reading">
     <x-page-header title="Add an outgoing webhook" :back="route('admin.webhooks')" back-label="Outgoing webhooks" />
 
-    <x-admin.feedback :refusal="$refusal" />
 
     <x-card title="The new webhook" id="newSubscriptionTitle">
         <form method="post" action="{{ route('admin.webhooks.add') }}" data-mh-shown-once data-testid="newSubscriptionForm" novalidate>

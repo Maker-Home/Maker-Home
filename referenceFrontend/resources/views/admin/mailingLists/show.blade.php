@@ -48,7 +48,6 @@
             <div class="alert alert-info" role="note" data-testid="mailingListImported">The import keeps this list. Nothing is sent to it until it is taken over.</div>
         @endif
     </div>
-    @include('admin.shared.done')
     <x-split>
         <x-slot:side>
             <x-card title="Details" id="mailingListDetailsTitle" part="mailingListDetails" testid="mailingListDetails">

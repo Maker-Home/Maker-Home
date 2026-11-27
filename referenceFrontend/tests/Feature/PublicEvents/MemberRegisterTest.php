@@ -857,7 +857,7 @@ final class MemberRegisterTest extends PortalTestCase
 
         $this->assertSame(str_repeat('67', 16), $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancel')[0]['headers']['Idempotency-Key']);
         $this->scriptEvent();
-        $this->assertStringContainsString(Cancellations::DONE.' $160.00 is being refunded to the payment method you used.', $this->side());
+        $this->assertStringContainsString('data-testid="done">'.Cancellations::DONE.' $160.00 is being refunded to the payment method you used.', (string) $this->get($this->path())->assertOk()->getContent());
     }
 
     public function test_cancel_on_the_panel_carries_the_tag_of_the_registration_as_yours_gives_it_and_reads_none(): void

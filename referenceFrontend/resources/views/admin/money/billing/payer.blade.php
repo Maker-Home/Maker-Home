@@ -46,7 +46,6 @@
     ])
 
     <x-tab-panel>
-        @include('admin.shared.done')
         <x-split>
             <x-slot:side>
                 <x-card title="Summary" id="summaryTitle" part="billingSummary" testid="summary">

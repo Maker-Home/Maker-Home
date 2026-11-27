@@ -7,7 +7,7 @@
     rebuild (startSearchRebuild). The copy itself is never shown.
 
     Each rebuild acts in place (public/assets/parts.js) and redraws how search stands with its table
-    (ShowSearchEngine::INDEX). What it started is said as the notice ($done); a refusal of a type's Rebuild
+    (ShowSearchEngine::INDEX). What it started is said by the page's notice (<x-notices>); a refusal of a type's Rebuild
     is drawn in its row ($rowRefusal, for $refusedFor), and any other at the top of that part ($refusal).
 --}}
 @use('App\ApiClient\SearchGroup')
@@ -27,9 +27,6 @@
             @endif
         </x-slot:actions>
     </x-page-header>
-    @if ($done !== null)
-        <div class="alert alert-success" role="status" data-mh-notice data-testid="done">{{ $done }}</div>
-    @endif
 
     <div id="{{ \App\Http\Controllers\Admin\SearchEngine\ShowSearchEngine::INDEX }}" data-mh-part>
         @if ($refusal !== null)

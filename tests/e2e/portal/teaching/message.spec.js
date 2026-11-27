@@ -27,7 +27,7 @@ test('an instructor sends the class a message from the card and reads the notice
     const admin = await signInAsAdmin(page, request, { ...AS_ADMIN, path: nightPath });
     await openPage(page, `${nightPath}/instructors/new?find=${encodeURIComponent(admin.address)}`);
     await page.getByTestId('addThisInstructor').first().click();
-    await expect(page.getByTestId('done')).toHaveText('Instructor added.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Instructor added.');
 
     await openPage(page, `/portal/teaching/${night.event.publicId}`);
     await page.evaluate(() => {
@@ -42,7 +42,7 @@ test('an instructor sends the class a message from the card and reads the notice
     await form.getByLabel('Message').fill('See you at the start. Wear closed shoes.');
     await form.getByRole('button', { name: 'Send' }).click();
 
-    await expect(page.getByTestId('done')).toHaveText('Your message is on its way to the people registered.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Your message is on its way to the people registered.');
     await expect(page.getByTestId('classMessageForm')).toHaveCount(0);
     await expect(page.getByTestId('messageClass')).toBeVisible();
     expect(await page.evaluate(() => window.mhNotLoaded === true), 'no load of the page').toBe(true);

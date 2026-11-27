@@ -127,6 +127,6 @@ test.describe('with script off', () => {
         await page.getByRole('button', { name: 'Save the choice' }).click();
 
         await expect(page).toHaveURL(/\/portal\/notifications$/);
-        await expect(page.getByTestId('done')).toBeVisible();
+        await expect(page.getByTestId('notices').getByTestId('notice')).toBeVisible();
     });
 });

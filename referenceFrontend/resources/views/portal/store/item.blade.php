@@ -25,7 +25,6 @@
 @endphp
 <x-layouts.portal :title="$item->name" width="reading">
     <x-page-header :title="$item->name" :back="route('portal.store')" back-label="Store" />
-    @include('admin.shared.done')
     @if ($faults->refusalFor(ShowStore::FORM) !== null)
         <x-refusal :refusal="$faults->refusalFor(ShowStore::FORM)" />
     @endif

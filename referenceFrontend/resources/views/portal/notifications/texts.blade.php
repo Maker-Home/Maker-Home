@@ -26,6 +26,7 @@
 <x-layouts.portal :title="ShowTextConsentForm::TITLE" width="reading">
     @if ($phone === null)
         <section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="{{ ShowTextConsentForm::TITLE }}" data-mh-modal-title-id="textConsentTitle" aria-labelledby="textConsentTitle">
+            <x-notices />
             <header class="mh-modal__header">
                 <h1 class="mh-modal__title" id="textConsentTitle">{{ ShowTextConsentForm::TITLE }}</h1>
             </header>
@@ -40,6 +41,7 @@
             $refusal = $faults->refusalFor(BeginPhoneConfirmation::FORM) ?? $faults->refusalFor(GiveTextConsent::FORM);
         @endphp
         <section class="mh-modal-page" data-mh-modal-body data-mh-modal-stays data-mh-modal-title="{{ ShowTextConsentForm::TITLE }}" data-mh-modal-title-id="textConsentTitle" aria-labelledby="textConsentTitle" data-testid="textConsentStart">
+            <x-notices />
             <header class="mh-modal__header">
                 <h1 class="mh-modal__title" id="textConsentTitle">{{ ShowTextConsentForm::TITLE }}</h1>
             </header>
@@ -66,6 +68,7 @@
             $refusal = $faults->refusalFor(AnswerPhoneConfirmation::FORM) ?? $faults->refusalFor(BeginPhoneConfirmation::FORM);
         @endphp
         <section class="mh-modal-page" data-mh-modal-body data-mh-modal-stays data-mh-modal-title="Confirm your phone number" data-mh-modal-title-id="phoneCodeTitle" aria-labelledby="phoneCodeTitle" data-testid="textConsentCode">
+            <x-notices />
             <header class="mh-modal__header">
                 <h1 class="mh-modal__title" id="phoneCodeTitle">Confirm your phone number</h1>
                 <p class="mh-modal__line" data-testid="phoneCodeSentTo">We texted a code to {{ $textedTo }}.</p>
@@ -74,8 +77,6 @@
                 <div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1">
                     <x-refusal :refusal="$refusal" />
                 </div>
-            @elseif ($faults->done !== null)
-                <div class="alert alert-success" role="status" data-testid="phoneCodeNotice">{{ $faults->done }}</div>
             @endif
             <form class="mh-modal__form" method="post" action="{{ $answer }}" data-testid="answerPhoneConfirmationForm">
                 @csrf
@@ -99,9 +100,6 @@
     @else
         <x-modal-page :title="ShowTextConsentForm::TITLE" id="textConsent" testid="textConsentForm" save="I agree to texts" method="put"
                       :back="$back" :action="$action" :refusal="$faults->refusalFor(GiveTextConsent::FORM)" :etag="$etag">
-            @if ($faults->done !== null)
-                <div class="alert alert-success" role="status" data-testid="textConsentNotice">{{ $faults->done }}</div>
-            @endif
             <div data-testid="textConsentWording">
                 @foreach ($wording as $line)
                     <p>{{ $line }}</p>

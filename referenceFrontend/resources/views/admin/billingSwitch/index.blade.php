@@ -43,7 +43,6 @@
     @include('admin.billingSwitch.tabs')
 
     <x-tab-panel>
-        @include('admin.shared.done')
 
         <x-list-bar :bar="$bar" label="Billing switch" class="mb-3" />
 

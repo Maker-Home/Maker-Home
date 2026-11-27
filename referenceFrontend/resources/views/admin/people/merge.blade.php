@@ -10,7 +10,6 @@
 @endphp
 <x-layouts.admin title="Merge two records">
     <x-page-header title="Merge two records" :back="route('admin.people.show', ['personId' => $kept->id])" :back-label="$kept->displayName" />
-    @include('admin.shared.done')
     @include('admin.shared.formRefusal', ['form' => 'merge'])
     <div class="row row-cards">
         @foreach (['kept' => $kept, 'merged' => $merged] as $which => $record)

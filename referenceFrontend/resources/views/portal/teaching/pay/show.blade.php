@@ -35,7 +35,6 @@
 @endphp
 <x-layouts.portal :title="$title">
     <x-page-header :title="$title" />
-    @include('admin.shared.done')
 
     <x-card title="Pay" id="payFiguresTitle" part="payFigures" testid="payFigures">
         <form method="get" action="{{ route('portal.teaching.pay') }}" class="d-flex flex-wrap align-items-end gap-2 mb-3" aria-label="Choose the year" data-testid="payYearForm" data-mh-target="payFigures payTaught">

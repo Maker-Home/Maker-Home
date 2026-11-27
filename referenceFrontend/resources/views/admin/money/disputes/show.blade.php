@@ -22,7 +22,6 @@
             <span class="{{ MoneyWords::disputeBadge($dispute->state) }}" data-testid="disputeState">{{ MoneyWords::disputeState($dispute->state) }}</span>
         </x-page-header>
     </div>
-    @include('admin.shared.done')
     <div @class(['alert', 'alert-warning' => MoneyWords::disputeStopsRefunds($dispute->state), 'alert-info' => ! MoneyWords::disputeStopsRefunds($dispute->state)]) role="status" data-testid="noRefund">
         @if ($dispute->state === PaymentDisputeState::Opened)
             <p>The payer disputed this charge with their bank, which holds the money while it decides. Nothing is done to the member. The payment is not refunded here while the bank decides: a refund now would refund the money twice.</p>

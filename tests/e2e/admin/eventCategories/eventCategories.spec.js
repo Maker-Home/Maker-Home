@@ -112,7 +112,7 @@ test.describe('with script off', () => {
         await page.getByLabel('Name').fill(name);
         await page.getByRole('button', { name: 'Add the category' }).click();
         await expect(page).toHaveURL(/\/admin\/eventCategories$/);
-        await expect(page.getByTestId('done')).toHaveText('The category was added.');
+        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The category was added.');
 
         const row = page.getByTestId('category').filter({ hasText: name });
         await row.getByRole('link', { name: 'Rename' }).click();
@@ -124,7 +124,7 @@ test.describe('with script off', () => {
         await box.locator('summary').click();
         await expect(box.getByRole('button', { name: 'Delete the category' })).toBeVisible();
         await box.getByRole('button', { name: 'Delete the category' }).click();
-        await expect(page.getByTestId('done')).toHaveText('The category was deleted. Events in it keep it.');
+        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The category was deleted. Events in it keep it.');
         await expect(page.getByTestId('category').filter({ hasText: name })).toHaveCount(0);
     });
 });

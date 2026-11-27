@@ -22,7 +22,6 @@
     @include('admin.classDemand.head')
 
     <x-tab-panel>
-        @include('admin.shared.done')
         <x-list-bar :bar="$bar" label="Offers" class="mb-3" />
         <x-list-bar.results>
             <x-card title="Offers" id="offersTitle" part="offersList" flush testid="offers">

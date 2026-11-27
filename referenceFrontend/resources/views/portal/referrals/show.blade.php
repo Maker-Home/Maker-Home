@@ -22,7 +22,6 @@
         <script src="/assets/copy.js?v={{ (int) filemtime(public_path('assets/copy.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header :title="ShowReferrals::TITLE">Give your link to a person who may join. Once they have stayed a member for a while, you are given a reward.</x-page-header>
-    @include('admin.shared.done')
 
     <x-card plain title="Your link" id="referralLinkTitle" part="referralLink" testid="referralLink" class="mb-3">
         @if ($refusal !== null)

@@ -24,7 +24,6 @@
             </x-slot:actions>
         </x-page-header>
     </div>
-    @include('admin.shared.done')
     <x-grid>
         @include('portal.profile.details', ['person' => $child, 'own' => false])
         @if ($agreements !== [] || $agreementsRefused !== null)

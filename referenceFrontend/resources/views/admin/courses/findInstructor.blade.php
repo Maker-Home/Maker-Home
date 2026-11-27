@@ -13,10 +13,10 @@
 @use('App\Http\Controllers\Admin\Courses\FindCourseInstructor')
 <x-layouts.admin :title="FindCourseInstructor::TITLE" width="reading">
     <section class="mh-modal-page" data-mh-modal-body data-mh-modal-stays data-mh-modal-title="{{ FindCourseInstructor::TITLE }}" data-mh-modal-title-id="findInstructorTitle" aria-labelledby="findInstructorTitle" data-testid="findInstructorBody">
+        <x-notices />
         <header class="mh-modal__header">
             <h1 class="mh-modal__title" id="findInstructorTitle">{{ FindCourseInstructor::TITLE }}</h1>
         </header>
-        @include('admin.shared.done')
         <x-card title="Find a person" id="findTitle">
             <form method="get" action="{{ route('admin.courses.instructors.find', ['courseId' => $course->id]) }}" role="search" aria-label="Find a person">
                 <label class="form-label" for="find">Name or email</label>

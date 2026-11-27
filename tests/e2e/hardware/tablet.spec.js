@@ -27,7 +27,7 @@ test('a tablet set up in a second browser is pointed from the teaching card, che
 
     await openPage(page, `${nightPath}/instructors/new?find=${encodeURIComponent(admin.address)}`);
     await page.getByTestId('addThisInstructor').first().click();
-    await expect(page.getByTestId('done')).toHaveText('Instructor added.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Instructor added.');
     await openAdminPage(page, nightPath);
     await page.getByTestId('addRegistrant').click();
     await page.getByLabel('Name or email address').fill(admin.address);

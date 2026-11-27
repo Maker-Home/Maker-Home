@@ -27,7 +27,7 @@ test('an instructor adds a link to the class from the card and the card names it
     const admin = await signInAsAdmin(page, request, { ...AS_ADMIN, path: nightPath });
     await openPage(page, `${nightPath}/instructors/new?find=${encodeURIComponent(admin.address)}`);
     await page.getByTestId('addThisInstructor').first().click();
-    await expect(page.getByTestId('done')).toHaveText('Instructor added.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Instructor added.');
 
     await openPage(page, `/portal/teaching/${night.event.publicId}`);
     await page.evaluate(() => {
@@ -47,7 +47,7 @@ test('an instructor adds a link to the class from the card and the card names it
     await form.getByTestId('classLinkAddressField').last().fill('https://slides.example.org/night');
     await form.getByRole('button', { name: 'Save' }).click();
 
-    await expect(page.getByTestId('done')).toHaveText('The links were saved.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The links were saved.');
     await expect(page.getByTestId('classLinksForm')).toHaveCount(0);
     const link = page.getByTestId('classDocumentsClassLink');
     await expect(link).toHaveText('Slides');

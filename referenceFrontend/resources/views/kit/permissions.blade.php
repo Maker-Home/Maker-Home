@@ -25,7 +25,7 @@
         </form>
         <div class="mt-3" id="{{ \App\Http\Controllers\Kit\ShowPermissionParts::SENT }}" data-mh-part data-testid="permissionsSent">
             @if ($sent !== null)
-                <p class="mb-1" data-mh-notice>The form sent {{ count($sent) }} {{ count($sent) === 1 ? 'permission' : 'permissions' }}.</p>
+                <p class="mb-1">The form sent {{ count($sent) }} {{ count($sent) === 1 ? 'permission' : 'permissions' }}.</p>
                 <ul class="mb-0">
                     @foreach ($sent as $key)
                         <li><code>{{ $key }}</code></li>

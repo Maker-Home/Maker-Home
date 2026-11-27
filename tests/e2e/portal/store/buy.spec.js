@@ -26,7 +26,7 @@ test('a member with no saved card is sent to save one and brought back to buy an
     await admin.getByLabel('Number').fill(word.slice(-6));
     await admin.getByLabel('Where it is').fill('Rack C');
     await admin.getByRole('button', { name: 'Add the unit' }).click();
-    await expect(admin.getByTestId('done')).toContainText('It is free.');
+    await expect(admin.getByTestId('notices').getByTestId('notice')).toContainText('It is free.');
 
     await signInAsPortalMember(page, request);
     await openPortalMenu(page);

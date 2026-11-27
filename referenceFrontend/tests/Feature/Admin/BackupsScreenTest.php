@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Services\Admin\AdminFeedback;
 use App\Support\Kit\NoPermission;
 
 /**
@@ -33,6 +34,19 @@ final class BackupsScreenTest extends SystemScreenTestCase
         $response->assertSee('data-testid="restoreOutcome">Passed</span>', false)->assertSee('>working</span>', false)->assertSee('The backup is up to date.');
         $this->assertMatchesRegularExpression('#<div class="mh-header__actions">\s*<a class="mh-badge-button" href="/portal/badge" aria-label="Show my membership QR code" data-testid="badgeButton">#', (string) $response->getContent(), 'The admin header holds the badge button first on the right, which only a phone shows.');
         self::assertNothingInline($response);
+    }
+
+    public function test_a_sentence_a_write_flashed_is_said_before_the_pages_head_though_the_page_draws_none_of_its_own(): void
+    {
+        $this->signInHolding(PermissionKey::SystemBackupView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/health', 200, ['etag' => '"r0fb84d4a2823d5ca10b948e8e10d808d"', 'status' => 'ok']);
+        $this->answer('GET', '/api/v1/backups/status', 200, ['etag' => '"r6164bc6fee7436b3a78536736f766b97"', 'lastGoodBackup' => null, 'lastRestoreTest' => null, 'stale' => true, 'lastWholeStoredFiles' => null]);
+
+        $html = (string) $this->withSession([AdminFeedback::DONE => 'The backup was started.'])->get('/admin/backups')->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, 'data-mh-notice data-testid="done">The backup was started.</div>'));
+        $this->assertLessThan(strpos($html, '<h1'), strpos($html, 'The backup was started.'));
     }
 
     public function test_no_backup_at_all_is_shown_as_stale(): void

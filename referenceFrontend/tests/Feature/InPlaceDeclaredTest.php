@@ -45,9 +45,7 @@ use Tests\TestCase;
  * - A tab switches in place: every tab link <x-tabs> draws names the parts its page redraws (the strip
  *   and the region its tabs switch) or is a page of its own, and every page that draws a strip of tabs,
  *   in its own view or in a view it includes, marks the region its tabs switch (<x-tab-panel>). A second
- *   strip marked `nested` stands inside that region in its own view. A page of tabs draws what the last
- *   form left (admin.shared.done, <x-admin.flash>, <x-admin.feedback>) inside that region, so it does not
- *   stay on the next tab.
+ *   strip marked `nested` stands inside that region in its own view.
  *
  * The box's own view draws the one form every box sends, declared by the box's properties where it is
  * drawn, so it is read there and not in its own file. A kit part whose presses take the target the page
@@ -119,9 +117,6 @@ final class InPlaceDeclaredTest extends TestCase
 
     /** @var list<string> The parts every tab link that switches in place names. */
     private const array TAB_PARTS = ['tabStrip', 'tabPanel'];
-
-    /** What draws what the last form left: the done line, the flash and the feedback. */
-    private const string LEFT_BY_A_FORM = '/@include\(\s*\'admin\.shared\.done\'|<x-admin\.(?:flash|feedback)(?=[\s>\/])/';
 
     /** What a Blade echo or a directive's arguments are read as: nothing of them is markup. */
     private const string BLANK = "\u{1}";
@@ -308,27 +303,6 @@ final class InPlaceDeclaredTest extends TestCase
 
         $this->assertNotSame([], array_filter($views, static fn (string $source): bool => str_contains($source, '<x-tab-panel')), 'The regions are read.');
         $this->assertSame([], self::tabsWithoutPanel($views), 'Each of these draws a strip of tabs without the region its tabs switch: mark it with <x-tab-panel>, from under the strip to the end of the page, and draw a second strip inside it as `nested`.');
-    }
-
-    public function test_a_page_of_tabs_draws_what_the_last_form_left_inside_the_region(): void
-    {
-        $found = [];
-        foreach ($this->views() as $path => $source) {
-            $markup = (string) preg_replace('/\{\{--.*?--\}\}/s', '', $source);
-            $strip = preg_match('/<x-tabs(?=[\s>\/])(?![^>]*\snested(?=[\s>\/=]))/', $markup) === 1;
-            $panel = strpos($markup, '<x-tab-panel');
-            if ($path === self::TABS || (! $strip && $panel === false)) {
-                continue;
-            }
-            preg_match_all(self::LEFT_BY_A_FORM, $markup, $notices, PREG_OFFSET_CAPTURE);
-            foreach ($notices[0] as [$notice, $at]) {
-                if ($panel === false || $at < $panel) {
-                    $found[] = $path.': '.$notice;
-                }
-            }
-        }
-
-        $this->assertSame([], $found, 'Each of these is drawn outside the region a tab switches, so what a press said stays on the next tab: draw it inside <x-tab-panel>.');
     }
 
     /**

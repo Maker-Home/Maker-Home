@@ -11,6 +11,7 @@
     form offers it, or the refusal of their read.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
+<x-notices.from every-refusal />
 <x-layouts.admin :title="$role->name">
     <x-slot:scripts>
         <script src="/assets/permissions.js?v={{ (int) filemtime(public_path('assets/permissions.js')) }}" defer></script>
@@ -25,7 +26,6 @@
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
-    <x-admin.flash />
     <div class="row row-cards">
         <div class="col-12">
             <x-card title="Permissions" id="changeRoleTitle">

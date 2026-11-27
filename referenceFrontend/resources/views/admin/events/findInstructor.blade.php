@@ -19,6 +19,7 @@
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
     <section class="mh-modal-page" data-mh-modal-body data-mh-modal-stays data-mh-modal-title="{{ FindEventInstructor::TITLE }}" data-mh-modal-title-id="findEventInstructorTitle" aria-labelledby="findEventInstructorTitle" data-testid="findInstructorBody">
+        <x-notices />
         <header class="mh-modal__header">
             <h1 class="mh-modal__title" id="findEventInstructorTitle">{{ FindEventInstructor::TITLE }}</h1>
         </header>

@@ -138,7 +138,7 @@ final class WaitlistTest extends PortalTestCase
         $this->assertSame(['email' => 'visitor@example.org'], $call['body']);
         $this->assertSame(str_repeat('a', 32), $call['headers']['Idempotency-Key'] ?? null);
         $this->scriptEvent(self::full(), null);
-        $this->assertStringContainsString(WaitlistWords::JOINED, self::part((string) $this->get($this->path())->getContent(), 'eventRegisterNonmember'));
+        $this->assertStringContainsString('data-testid="done">'.WaitlistWords::JOINED, (string) $this->get($this->path())->getContent(), 'What the press did is the page\'s notice.');
     }
 
     public function test_a_member_joins_sending_nothing_and_comes_back_to_the_event(): void
@@ -184,7 +184,7 @@ final class WaitlistTest extends PortalTestCase
 
         $parts = InPlace::parts($html, ShowEvent::WAITLIST);
         $this->assertStringContainsString('You are 3rd on the waiting list.', $parts['eventYours']);
-        $this->assertStringContainsString('data-mh-notice="" data-testid="eventDone">'.WaitlistWords::JOINED.'</div>', $parts['eventYours']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.WaitlistWords::JOINED.'</div>', $html);
         $this->assertStringContainsString(EventPanel::WAITLIST_IN_TURN, $parts[ShowEvent::ABOUT], 'The line of how a seat is given out is now the place\'s.');
         $this->assertStringContainsString('data-mh-target="'.ShowEvent::WAITLIST.'"', $parts['eventYours'], 'Leave names the same parts.');
     }
@@ -200,7 +200,7 @@ final class WaitlistTest extends PortalTestCase
         $html = (string) $this->get($this->path(), InPlace::read(ShowEvent::WAITLIST))->assertOk()->getContent();
 
         $side = InPlace::parts($html, ShowEvent::WAITLIST)['eventYours'];
-        $this->assertStringContainsString('data-mh-notice="" data-testid="eventDone">'.WaitlistWords::LEFT.'</div>', $side);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.WaitlistWords::LEFT.'</div>', $html);
         $this->assertStringContainsString('>'.WaitlistWords::JOIN.'</button>', $side);
     }
 
@@ -217,7 +217,7 @@ final class WaitlistTest extends PortalTestCase
         $html = (string) $this->get($this->path(), InPlace::read(ShowEvent::NONMEMBER_WAITLIST))->assertOk()->getContent();
 
         $side = InPlace::part($html, ShowEvent::NONMEMBER_WAITLIST);
-        $this->assertStringContainsString('data-testid="eventNonmemberDone">'.WaitlistWords::JOINED.'</div>', $side, 'The side keeps the line that says they are on it.');
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.WaitlistWords::JOINED.'</div>', $html, 'What the press did is the page\'s notice.');
         $this->assertStringContainsString('aria-live="polite"', explode('>', $side)[0], 'The side is a polite live region, so a screen reader hears it.');
         $this->assertStringNotContainsString('visitor@example.org', $html, 'Nothing redrawn repeats the address typed.');
     }

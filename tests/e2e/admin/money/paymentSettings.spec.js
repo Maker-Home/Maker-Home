@@ -37,7 +37,7 @@ test.afterEach(async ({ request }) => {
 async function pressAndConfirm(page, control, admin, saved) {
     await control.click();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('done')).toHaveText(saved);
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(saved);
 }
 
 test('the development plugin is given a Yes for single payments, Priority 1, and a source\'s refunds are set', async ({ page, request }) => {
@@ -59,7 +59,7 @@ test('the development plugin is given a Yes for single payments, Priority 1, and
     if (await priority().count() > 0 && (await priority().inputValue()) !== '1') {
         await priority().selectOption('1');
         await answerReauthentication(page, admin);
-        await expect(page.getByTestId('done')).toHaveText('The payment settings are saved.');
+        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The payment settings are saved.');
         await expect(priority()).toHaveValue('1');
     }
 

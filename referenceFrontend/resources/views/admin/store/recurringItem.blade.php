@@ -27,7 +27,6 @@
 @endphp
 <x-layouts.admin :title="$holding->item->name" width="reading">
     <x-page-header :title="$holding->item->name" :back="route('admin.store.show', ['itemId' => $holding->item->id])" :back-label="$holding->item->name" />
-    @include('admin.shared.done')
     <x-card title="Recurring item" id="recurringItemTitle" part="recurringFacts" testid="recurringItem">
         <dl class="row mb-0">
             <dt class="col-5">Person</dt>
