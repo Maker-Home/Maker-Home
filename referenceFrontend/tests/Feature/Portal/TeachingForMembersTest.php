@@ -259,7 +259,7 @@ final class TeachingForMembersTest extends PortalTestCase
 
         $this->assertSame(A::id('next'), $this->api->callsTo('GET', self::COURSES)[1]['query']['cursor'] ?? null);
         $form->assertSeeInOrder(['Interested in teaching a course', '<optgroup label="Need teachers">', 'Applied course (applied)', 'Beta needed', 'Zebra needed',
-            '<optgroup label="Other courses">', 'Alpha extra', 'Closed extra', 'woodshop extra', 'What you know about it', 'Submit'], false);
+            '<optgroup label="Other courses">', 'Alpha extra', 'Closed extra', 'woodshop extra', 'What you know about it', 'Send'], false);
         $content = (string) $form->getContent();
         $form->assertDontSee('Taught course')->assertDontSee('data-testid="noCourseToTeach"', false);
         $this->assertMatchesRegularExpression('#value="'.A::id('applied').'"[^>]*\bdisabled[^>]*>#', $content);

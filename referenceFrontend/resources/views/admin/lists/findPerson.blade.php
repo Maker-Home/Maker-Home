@@ -27,7 +27,7 @@
                 <label class="form-label" for="find">Name or email</label>
                 <div class="input-group">
                     <input type="search" class="form-control" id="find" name="{{ FindListPerson::FIND }}" value="{{ $find ?? '' }}" autocomplete="off">
-                    <button type="submit" class="btn btn-primary">Search</button>
+                    <x-button variant="primary">Search</x-button>
                 </div>
             </form>
         </x-card>

@@ -52,7 +52,7 @@ for (const width of [null, NARROWEST]) {
         await page.getByTestId('retireMailingList').locator('summary').click();
         await expect(modal).toBeVisible();
         await expect(modal).toContainText(`Retire ${name}?`);
-        await modal.getByRole('button', { name: 'Retire' }).click();
+        await modal.getByRole('button', { name: 'Delete' }).click();
         await expect(modal).toBeHidden();
         await expect(page.getByTestId('notice').filter({ hasText: 'Nothing more is sent to it.' })).toBeVisible();
         await expect(page.getByTestId('mailingListStatus')).toHaveText('Retired');

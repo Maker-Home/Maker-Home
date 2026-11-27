@@ -36,9 +36,7 @@
             <x-slot:actions>
                 @if ($live)
                     @if ($working)
-                        <x-permitted-action operation="changeIntegrationKey" label="Edit" testid="changeKey">
-                            <a class="btn btn-outline-primary" href="{{ route('admin.keys.edit', ['integrationKeyId' => $key->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Keys\ShowIntegrationKey::PARTS }}" data-testid="changeKey">Edit</a>
-                        </x-permitted-action>
+                        <x-button :href="route('admin.keys.edit', ['integrationKeyId' => $key->id])" modal :target="\App\Http\Controllers\Admin\Keys\ShowIntegrationKey::PARTS" testid="changeKey" operation="changeIntegrationKey">Edit</x-button>
                         <x-permitted-action operation="replaceIntegrationKey" label="Replace the key" testid="replaceKey">
                             <x-confirm-action id="replaceKey" testid="replaceKey" label="Replace the key" :title="'Replace '.$key->name.'?'" confirm="Replace" tone="primary" page
                                               :action="route('admin.keys.replace', ['integrationKeyId' => $key->id])">

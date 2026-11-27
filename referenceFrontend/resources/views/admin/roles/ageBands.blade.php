@@ -9,12 +9,8 @@
     <x-page-header part="tabHead" title="Age groups">
         A person's age group comes from their date of birth. Each device, area and course says what each age group may do there. Age also decides the permissions listed below.
         <x-slot:actions>
-            <x-permitted-action operation="readSetting" label="Edit the age groups in Settings" testid="editAgeGroups">
-                <a class="btn btn-outline-primary" href="{{ route('admin.settings.show', ['settingKey' => AgeBands::SETTING]) }}" data-testid="editAgeGroups">Edit the age groups in Settings</a>
-            </x-permitted-action>
-            <x-permitted-action operation="readSetting" label="Edit the default lines in Settings" testid="editDefaultLines">
-                <a class="btn btn-outline-primary" href="{{ route('admin.settings.show', ['settingKey' => AgeBands::DEFAULT_LINES_SETTING]) }}" data-testid="editDefaultLines">Edit the default lines in Settings</a>
-            </x-permitted-action>
+            <x-button :href="route('admin.settings.show', ['settingKey' => AgeBands::SETTING])" testid="editAgeGroups" operation="readSetting">Edit the age groups in Settings</x-button>
+            <x-button :href="route('admin.settings.show', ['settingKey' => AgeBands::DEFAULT_LINES_SETTING])" testid="editDefaultLines" operation="readSetting">Edit the default lines in Settings</x-button>
         </x-slot:actions>
     </x-page-header>
     @include('admin.roles.tabs')

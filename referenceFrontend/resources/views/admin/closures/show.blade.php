@@ -51,7 +51,7 @@
                     </dl>
                     @if ($liftable)
                         <div class="mt-3">
-                            <x-permitted-action operation="liftClosure" :when="$liftRefused === null" label="Lift the closure" testid="liftClosure" :words="$liftRefused ?? ''"><a class="btn btn-primary" href="{{ route('admin.closures.reopening', ['closureId' => $closure->id]) }}" data-mh-modal data-mh-target="closureBody" data-testid="liftClosure">Lift the closure</a></x-permitted-action>
+                            <x-permitted-action operation="liftClosure" :when="$liftRefused === null" label="Lift the closure" testid="liftClosure" :words="$liftRefused ?? ''"><x-button variant="primary" :href="route('admin.closures.reopening', ['closureId' => $closure->id])" modal target="closureBody" testid="liftClosure">Lift the closure</x-button></x-permitted-action>
                         </div>
                     @endif
                 </x-card>

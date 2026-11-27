@@ -13,7 +13,7 @@
     </div>
     <div class="btn-list">
         @unless ($ranOut)
-            <a class="btn btn-primary" href="{{ $tryAgain }}">Try again</a>
+            <x-button variant="primary" :href="$tryAgain">Try again</x-button>
         @endunless
         <a @class(['btn', 'btn-primary' => $ranOut, 'btn-outline-secondary' => ! $ranOut]) href="{{ $startAgain }}">Start again</a>
     </div>

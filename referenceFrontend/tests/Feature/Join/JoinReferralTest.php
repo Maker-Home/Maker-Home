@@ -46,7 +46,7 @@ final class JoinReferralTest extends JoinTestCase
         $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
 
         $plans = (string) $this->get('/join?referral='.self::CODE)->assertOk()->getContent();
-        $this->assertStringContainsString('href="/join/plans/'.$this->planId.'?referral='.self::CODE.'" data-testid="planChoose"', $plans);
+        $this->assertMatchesRegularExpression('#href="/join/plans/'.$this->planId.'\?referral='.self::CODE.'"[^>]* data-testid="planChoose"#', $plans);
 
         $plan = (string) $this->get('/join/plans/'.$this->planId.'?referral='.self::CODE)->assertOk()->getContent();
         $this->assertInOrder($plan, ['href="/join?referral='.self::CODE.'"', 'name="emergencyContact[relationship]"', '>Referral code (optional)</label>',
@@ -103,7 +103,7 @@ final class JoinReferralTest extends JoinTestCase
         $plan = (string) $this->get('/join/plans/'.$this->planId.'?referral='.self::CODE)->assertOk()->getContent();
         $this->post('/join/plans/'.$this->planId.'/purchases', self::typed(['referralCode' => self::CODE]))->assertStatus(303);
 
-        $this->assertStringContainsString('href="/join/plans/'.$this->planId.'" data-testid="planChoose"', $plans);
+        $this->assertMatchesRegularExpression('#href="/join/plans/'.$this->planId.'"[^>]* data-testid="planChoose"#', $plans);
         $this->assertStringContainsString('name="legalName"', $plan, 'The form read is the real one.');
         $this->assertStringNotContainsString('referralCode', $plan);
         $this->assertStringNotContainsString(self::CODE, $plan);

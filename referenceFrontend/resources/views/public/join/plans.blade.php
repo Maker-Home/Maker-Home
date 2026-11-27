@@ -34,7 +34,7 @@
                         <p class="mb-0" data-testid="planNeedsApproval">An admin approves each membership on this plan, so it cannot be joined online yet. Ask an admin how to apply.</p>
                     @else
                         <x-slot:actions>
-                            <a class="btn btn-primary" href="{{ route('join.plan', JoinReferral::planParameters($plan->id, $referralCode), false) }}" data-testid="planChoose" aria-label="Choose {{ $plan->name }}">Choose</a>
+                            <x-button variant="primary" :href="route('join.plan', JoinReferral::planParameters($plan->id, $referralCode), false)" testid="planChoose" aria-label="Choose {{ $plan->name }}">Choose</x-button>
                         </x-slot:actions>
                     @endif
                 </x-card>

@@ -45,7 +45,7 @@ test('the Notifications page is in the account menu and a notice is changed in t
     const modal = page.getByTestId('modalDialog');
     await expect(modal).toBeVisible();
     await expect(page).toHaveURL(/\/portal\/notifications$/);
-    await modal.getByRole('button', { name: 'Save the choice' }).click();
+    await modal.getByRole('button', { name: 'Save' }).click();
 
     await expect(page.locator('.mh-notices').getByTestId('notice').filter({ hasText: /now goes by|is now off/ })).toBeVisible();
     await expect(page.getByTestId('modalDialog')).not.toBeVisible();
@@ -94,7 +94,7 @@ test('a photo is added with the details, shows on the profile, and is removed th
     let modal = page.getByTestId('modalDialog');
     await expect(modal).toBeVisible();
     await modal.getByLabel('Picture').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: PIXEL });
-    await modal.getByRole('button', { name: 'Save the details' }).click();
+    await modal.getByRole('button', { name: 'Save' }).click();
 
     await expect(page.getByTestId('notice').filter({ hasText: 'Your details were saved.' })).toBeVisible();
     await expect(page.getByTestId('ownPhoto')).toBeVisible();
@@ -103,7 +103,7 @@ test('a photo is added with the details, shows on the profile, and is removed th
     await page.getByTestId('editDetails').click();
     modal = page.getByTestId('modalDialog');
     await modal.getByLabel('Remove my photo').check();
-    await modal.getByRole('button', { name: 'Save the details' }).click();
+    await modal.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByTestId('noPhoto')).toBeVisible();
     expect(await notLoaded(page)).toBe(true);
 });
@@ -124,7 +124,7 @@ test.describe('with script off', () => {
 
         await page.getByTestId('notice').first().getByRole('link', { name: /^Edit/ }).click();
         await expect(page).toHaveURL(/\/portal\/notifications\/[A-Za-z0-9.]+\/edit$/);
-        await page.getByRole('button', { name: 'Save the choice' }).click();
+        await page.getByRole('button', { name: 'Save' }).click();
 
         await expect(page).toHaveURL(/\/portal\/notifications$/);
         await expect(page.getByTestId('notices').getByTestId('notice')).toBeVisible();

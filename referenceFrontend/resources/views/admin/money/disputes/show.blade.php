@@ -84,9 +84,7 @@
                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $noteKey }}">
                 @include('admin.shared.formRefusal', ['form' => ShowDispute::NOTE_FORM])
                 <x-field :form="ShowDispute::NOTE_FORM" :faults="$faults" field="words" label="Add a note" type="textarea" value="" required hint="What you sent the payment company, or what the payer said." :no-permission="! $mayNote" />
-                <x-permitted-action operation="addDisputeNote" label="Add the note" testid="addNote">
-                    <button type="submit" class="btn btn-primary" data-testid="addNote">Add the note</button>
-                </x-permitted-action>
+                <x-button variant="primary" testid="addNote" operation="addDisputeNote">Add the note</x-button>
             </form>
         </x-card>
     </x-split>

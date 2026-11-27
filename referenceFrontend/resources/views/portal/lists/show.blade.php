@@ -23,7 +23,7 @@
             <div class="card-body">
                 <x-empty icon="inbox" testid="listsNoAddress">
                     We have no email address confirmed as yours, so no list is sent to you. Add one to your profile and confirm it from the email we send.
-                    <x-slot:action><a class="btn btn-outline-primary btn-sm" href="{{ route('portal.profile') }}">Go to your profile</a></x-slot:action>
+                    <x-slot:action><x-button small :href="route('portal.profile')">Go to your profile</x-button></x-slot:action>
                 </x-empty>
             </div>
         @elseif ($subscriptions->lists === [])

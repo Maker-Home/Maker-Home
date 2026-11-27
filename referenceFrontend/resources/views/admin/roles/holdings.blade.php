@@ -11,7 +11,7 @@
     a time; under a holding of either list, what its role needs that the holder lacks now and, where one is
     due for renewal, the day it stops (App\Support\Admin\Roles\GivenRoleNeeds); under the role's name in
     both, what the holding is limited to (admin.roles.holdingLimit), named from $limits.
-    Save the list redraws its card in place
+    Save redraws its card in place
     (ListGivenRoles::SHELL, public/assets/parts.js), with the dialog that confirms it is you.
     Over the cards stands the list's bar (<x-list-bar>, $bar), drawn from what the list of the holdings declares
     (App\Http\Controllers\Admin\Roles\GivenRolesList): Role and Status, sent by its Apply, then Clear all; they
@@ -174,9 +174,7 @@
                             </fieldset>
                             <div class="card-footer">
                                 <p class="form-hint">You may be asked to confirm it is you.</p>
-                                <x-permitted-action operation="changeSetting" label="Save the list" testid="saveShellAccess">
-                                    <button type="submit" class="btn btn-primary" data-testid="saveShellAccess">Save the list</button>
-                                </x-permitted-action>
+                                <x-button variant="primary" testid="saveShellAccess" operation="changeSetting">Save</x-button>
                             </div>
                         </form>
                     @endif

@@ -62,7 +62,7 @@ test('a queue\'s settings are changed from the list of queues and put back', asy
     const before = await form.getByRole('radio', { checked: true }).getAttribute('value');
     try {
         await form.getByLabel('A daily summary').check();
-        await form.getByRole('button', { name: 'Save the settings' }).click();
+        await form.getByRole('button', { name: 'Save' }).click();
         await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(before === 'dailySummary' ? 'Nothing was changed.' : 'The queue\'s settings were saved.');
         // Each page passed its checks above; it is opened again only to read what was saved.
         await page.goto('/admin/queues/goneQuiet/settings');
@@ -72,7 +72,7 @@ test('a queue\'s settings are changed from the list of queues and put back', asy
     } finally {
         await page.goto('/admin/queues/goneQuiet/settings');
         await page.getByTestId('queueSettingsForm').locator(`input[name="mode"][value="${before}"]`).check();
-        await page.getByTestId('queueSettingsForm').getByRole('button', { name: 'Save the settings' }).click();
+        await page.getByTestId('queueSettingsForm').getByRole('button', { name: 'Save' }).click();
         await expect(page.getByTestId('notices').getByTestId('notice')).toBeVisible();
     }
 });

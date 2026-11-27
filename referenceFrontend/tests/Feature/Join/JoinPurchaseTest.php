@@ -488,7 +488,7 @@ final class JoinPurchaseTest extends JoinTestCase
 
         $html = (string) $this->get($this->purchasePath())->assertOk()->getContent();
         $this->assertInOrder($html, ['Your email address', 'We will send your confirmation to', 'visitor@example.org', 'It is the only way to reach your new account.',
-            'action="'.$this->purchasePath().'/address"', 'Change it', 'action="'.$this->purchasePath().'/checkouts"', 'Pay $50.00</button>']);
+            'action="'.$this->purchasePath().'/address"', 'Edit', 'action="'.$this->purchasePath().'/checkouts"', 'Pay $50.00</button>']);
         $this->assertPlainPage($html);
         $this->assertStringNotContainsString('type="checkbox"', $html, 'No tick stands in for typing the address again.');
         $this->assertStringNotContainsString('This address is right', $html);

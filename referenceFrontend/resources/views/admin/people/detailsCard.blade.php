@@ -43,7 +43,7 @@
 <section id="personDetails" data-mh-part class="card" aria-labelledby="detailsTitle" data-testid="details">
     <div class="card-header">
         <h2 class="card-title" id="detailsTitle">Details</h2>
-        <div class="card-actions"><x-permitted-action operation="changePerson|setPersonLegalName|changePersonDateOfBirth|setPersonProfileFields|setPersonPhoto|removePersonPhoto|setPersonPrivatePhoto" :relationships="$relationships" label="Edit" testid="editDetails"><a class="btn btn-outline-primary" href="{{ route('admin.people.details.edit', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::DETAILS }}" data-testid="editDetails">Edit</a></x-permitted-action></div>
+        <div class="card-actions"><x-permitted-action operation="changePerson|setPersonLegalName|changePersonDateOfBirth|setPersonProfileFields|setPersonPhoto|removePersonPhoto|setPersonPrivatePhoto" :relationships="$relationships" label="Edit" testid="editDetails"><x-button :href="route('admin.people.details.edit', ['personId' => $person->id])" modal :target="\App\Http\Controllers\Admin\People\ShowPerson::DETAILS" testid="editDetails">Edit</x-button></x-permitted-action></div>
     </div>
     <div class="card-body">
         @include('admin.shared.formRefusal', ['form' => 'emailLink'])
@@ -79,7 +79,7 @@
                                         <form method="post" action="{{ route('admin.people.emailLink', ['personId' => $person->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::EMAIL }}" data-testid="emailLink">
                                             @csrf
                                             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $emailLinkKey }}">
-                                            <button type="submit" class="btn btn-outline-primary btn-sm">Resend confirmation email</button>
+                                            <x-button small>Resend confirmation email</x-button>
                                         </form>
                                     </x-permitted-action>
                                 </div>

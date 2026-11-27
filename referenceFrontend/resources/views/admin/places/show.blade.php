@@ -50,13 +50,9 @@
         @if (! $place->retired)
             <x-slot:actions>
                 @if ($tools)
-                    <x-permitted-action operation="changeTool" label="Edit" testid="editPlace">
-                        <a class="btn btn-outline-primary" href="{{ route('admin.tools.edit', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::WHOLE }}" data-testid="editPlace">Edit</a>
-                    </x-permitted-action>
+                    <x-button :href="route('admin.tools.edit', ['placeId' => $place->id])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" testid="editPlace" operation="changeTool">Edit</x-button>
                 @else
-                    <x-permitted-action operation="changeArea" label="Edit" testid="editPlace">
-                        <a class="btn btn-outline-primary" href="{{ route('admin.areas.edit', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::WHOLE }}" data-testid="editPlace">Edit</a>
-                    </x-permitted-action>
+                    <x-button :href="route('admin.areas.edit', ['placeId' => $place->id])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" testid="editPlace" operation="changeArea">Edit</x-button>
                 @endif
                 @if ($place->markedHere())
                     @if ($tools)
@@ -186,9 +182,7 @@
             @endif
             @if (! $place->retired)
                 <div class="card-footer">
-                    <x-permitted-action operation="addHardware" label="Add hardware here" testid="addHardwareHere">
-                        <a class="btn btn-primary" href="{{ route('admin.hardware.new', ['location' => LocationChoice::value($place->type, $place->id)]) }}" data-mh-modal data-mh-page data-testid="addHardwareHere">Add hardware here</a>
-                    </x-permitted-action>
+                    <x-button variant="primary" :href="route('admin.hardware.new', ['location' => LocationChoice::value($place->type, $place->id)])" modal testid="addHardwareHere" data-mh-page operation="addHardware">Add hardware here</x-button>
                 </div>
             @endif
         </x-card>

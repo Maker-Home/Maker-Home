@@ -11,8 +11,6 @@
     <fieldset {{ $mayChange ? '' : 'disabled' }}>
         @include('admin.roles.fields', ['role' => $role, 'grid' => $grid, 'chips' => $chips, 'needChoices' => $needChoices])
         <p class="form-hint">The next page shows what will change and who it affects. Nothing is saved until you save it there. You may be asked to confirm it is you.</p>
-        <x-permitted-action operation="changeRole|createRole" label="Review the change" testid="reviewRoleChange">
-            <button type="submit" class="btn btn-primary" data-testid="reviewRoleChange">Review the change</button>
-        </x-permitted-action>
+        <x-button variant="primary" testid="reviewRoleChange" operation="changeRole|createRole">Review the change</x-button>
     </fieldset>
 </form>

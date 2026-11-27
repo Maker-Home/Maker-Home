@@ -37,7 +37,7 @@
                     <input type="hidden" name="refundCurrency" value="{{ $invitation->ownMembership->refundAmount->currency }}">
                 @endif
                 <div class="d-flex flex-wrap gap-2">
-                    <button type="submit" name="response" value="accepted" class="btn btn-primary" data-testid="membershipInvitationAccept">Accept</button>
+                    <x-button variant="primary" name="response" value="accepted" testid="membershipInvitationAccept">Accept</x-button>
                     <button type="submit" name="response" value="declined" class="btn btn-outline-secondary" data-testid="membershipInvitationDecline">Decline</button>
                 </div>
             </form>

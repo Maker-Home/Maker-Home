@@ -62,7 +62,7 @@
         </div>
         <p class="text-secondary mb-0">You may be asked to confirm it is you.</p>
         <x-slot:actions>
-            <button type="submit" class="btn btn-primary" name="press" value="{{ SendBroadcast::LATER }}" data-mh-shown-when="when:later" data-testid="schedule">Schedule</button>
+            <x-button variant="primary" name="press" :value="SendBroadcast::LATER" testid="schedule" data-mh-shown-when="when:later">Schedule</x-button>
         </x-slot:actions>
     </x-modal-page>
 </x-layouts.admin>

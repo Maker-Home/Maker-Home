@@ -46,9 +46,7 @@
         @endif
     @endif
 @elseif ($record->linkable)
-    <x-permitted-action operation="linkImportedRecord" label="Find the person" testid="findPersonToLink" small>
-        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.plugins.runs.findPerson', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'sourceReference' => $record->sourceReference]) }}" data-testid="findPersonToLink">Find the person</a>
-    </x-permitted-action>
+    <x-button small :href="route('admin.plugins.runs.findPerson', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'sourceReference' => $record->sourceReference])" testid="findPersonToLink" operation="linkImportedRecord">Find the person</x-button>
 @elseif ($record->gone && $record->linkEnd === \App\ApiClient\ImportLinkEnd::Undone)
     <span class="text-secondary" data-testid="unplacedLinkEnded">Gone from the system you are importing from. An admin undid its link</span>
 @elseif ($record->gone && $record->linkEnd === \App\ApiClient\ImportLinkEnd::LeftHousehold)

@@ -16,7 +16,7 @@
             <p class="text-secondary">The signing secret is shown once, on the next page. You may be asked to confirm it is you.</p>
             <div class="btn-list">
                 <a class="btn btn-link" href="{{ route('admin.webhooks') }}">Cancel</a>
-                <button type="submit" class="btn btn-primary">Add the webhook</button>
+                <x-button variant="primary">Add the webhook</x-button>
             </div>
         </form>
     </x-card>

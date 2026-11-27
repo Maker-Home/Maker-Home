@@ -66,7 +66,7 @@ final class PeopleListBarTest extends AdminTestCase
         $this->assertSame(['returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[0]['query'], 'Nothing narrows the list that its address does not say.');
         $bar = self::part($page, 'bar');
         $this->assertSame(1, substr_count($bar, '<form method="get"'), 'The filters, the search and the sort are one form.');
-        $this->assertSame(1, substr_count($bar, '<button type="submit" class="btn btn-primary" data-testid="apply" data-mh-tour-target="barApply">Apply</button>'));
+        $this->assertSame(1, substr_count($bar, '<button type="submit" class="btn btn-primary" data-mh-tour-target="barApply" data-testid="apply">Apply</button>'));
         $this->assertSame(1, substr_count($bar, '>Apply<'), 'No pill has an Apply of its own.');
         $this->assertStringNotContainsString('Find', $bar);
         $this->assertMatchesRegularExpression('#<input type="search" class="form-control" id="bar-search" name="search" value="" placeholder="Name or email"#', $bar, 'The search is a field of the form, with no button of its own.');
@@ -80,7 +80,7 @@ final class PeopleListBarTest extends AdminTestCase
         $this->assertLessThan(strpos($bar, 'data-testid="apply"'), strpos($bar, 'data-testid="addFilter"'));
         $this->assertLessThan(strpos($bar, 'data-testid="sort"'), strpos($bar, 'data-testid="apply"'));
         $this->assertStringNotContainsString('data-testid="sort"', self::between($bar, 'data-mh-pills>', 'data-testid="apply"'), 'Sort is not among the filters.');
-        $this->assertMatchesRegularExpression('#data-testid="apply" data-mh-tour-target="barApply">Apply</button>\s*<details class="mh-bar__menu" data-testid="sort" data-mh-tour-target="barSort" data-mh-pill data-field="sort" data-label="Sort">\s*<summary class="btn btn-secondary" >Sort<#', $form, 'Sort stands just after Apply, inside the form, in the secondary color.');
+        $this->assertMatchesRegularExpression('#data-mh-tour-target="barApply" data-testid="apply">Apply</button>\s*<details class="mh-bar__menu" data-testid="sort" data-mh-tour-target="barSort" data-mh-pill data-field="sort" data-label="Sort">\s*<summary class="btn btn-secondary" >Sort<#', $form, 'Sort stands just after Apply, inside the form, in the secondary color.');
         $this->assertStringNotContainsString('data-testid="clearAll"', $page);
         $this->assertStringContainsString('<script src="/assets/listBar.js?v=', $page);
     }

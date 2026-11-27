@@ -8,5 +8,5 @@
         The member system could not be told just now, so your sign-in there lasts until it ends by itself.
         To end it sooner, sign in again later and sign out, or end it from Sign-in and security on another device.
     </div>
-    <a class="btn btn-primary" href="{{ route('public.home') }}">Go to the home page</a>
+    <x-button variant="primary" :href="route('public.home')">Go to the home page</x-button>
 </x-layouts.public>

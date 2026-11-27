@@ -18,7 +18,7 @@
                     <form method="post" action="{{ route('admin.webhookDeliveries.replay', ['webhookDeliveryId' => $delivery->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Hooks\ShowWebhookDelivery::PARTS }}" data-testid="replayForm">
                         @csrf
                         <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $keys->forForm(request(), \App\Http\Controllers\Admin\Hooks\ReplayWebhookDelivery::FORM) }}">
-                        <button type="submit" class="btn btn-primary">Resend</button>
+                        <x-button variant="primary">Resend</x-button>
                     </form>
                 </x-permitted-action>
             </x-slot:actions>

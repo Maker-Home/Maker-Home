@@ -14,14 +14,14 @@
             <div class="card-body">
                 <p>Your membership is in good standing.</p>
                 <p class="text-secondary mb-0">Plan: Sample plan</p>
-                <a class="btn btn-outline-primary mt-3" href="{{ $here }}">Manage membership</a>
+                <x-button :href="$here" class="mt-3">Manage membership</x-button>
             </div>
         </section>
         <x-card title="To finish" id="sketchToFinishTitle" testid="sketchToFinish" flush>
             <ul class="list-group list-group-flush">
                 <li class="list-group-item">
                     <p class="mb-2">You have not signed the current version of the sample agreement.</p>
-                    <a class="btn btn-sm btn-outline-primary" href="{{ $here }}">Sign now</a>
+                    <x-button small :href="$here">Sign now</x-button>
                 </li>
             </ul>
         </x-card>

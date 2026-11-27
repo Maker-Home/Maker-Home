@@ -35,7 +35,7 @@
     <section id="membershipsList" data-mh-part class="card" aria-labelledby="membershipsTitle" data-testid="memberships">
         <div class="card-header">
             <h2 class="card-title" id="membershipsTitle">Memberships</h2>
-            <div class="card-actions"><x-permitted-action operation="assignMembership" label="Assign membership" testid="assignMembership"><a class="btn btn-outline-primary" href="{{ route('admin.people.memberships.create', ['personId' => $person->id]) }}" data-mh-modal data-mh-page data-testid="assignMembership">Assign membership</a></x-permitted-action></div>
+            <div class="card-actions"><x-button :href="route('admin.people.memberships.create', ['personId' => $person->id])" modal testid="assignMembership" data-mh-page operation="assignMembership">Assign membership</x-button></div>
         </div>
         @if ($referred !== null || $referralCount > 0)
             <div class="card-body d-flex flex-wrap gap-3" data-testid="personReferrals">

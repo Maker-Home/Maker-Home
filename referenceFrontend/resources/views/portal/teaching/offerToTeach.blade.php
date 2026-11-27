@@ -3,13 +3,13 @@
     own made for a phone (<x-modal-page>), the course's name or the class's title ($line) under its title.
     For a course ($courseId), Dates you can teach: the dates typed, or one empty date, the first required, with
     Remove on each and "+ Add date" under them (<x-repeater>, portal.teaching.offerDate); for a class
-    ($eventId), none. Note, and Submit. A refusal is drawn at the top in the server's words and
+    ($eventId), none. Note, and Send. A refusal is drawn at the top in the server's words and
     at each field it names, what was typed kept. $idempotencyKey is the key the form sends, so a second
     press offers once. For a course it is a full-width form, the dates beside the note on a desktop.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.portal :title="$title" :width="$courseId !== null ? 'full' : 'reading'">
-    <x-modal-page :title="$title" id="offerToTeach" testid="offerToTeachForm" save="Submit" :width="$courseId !== null ? 'full' : 'reading'"
+    <x-modal-page :title="$title" id="offerToTeach" testid="offerToTeachForm" save="Send" :width="$courseId !== null ? 'full' : 'reading'"
                   :back="$back" :action="$action" :refusal="$faults->refusalFor($form)">
         <x-slot:line>{{ $line }}</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">

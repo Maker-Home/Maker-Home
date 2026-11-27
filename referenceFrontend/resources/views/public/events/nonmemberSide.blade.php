@@ -17,7 +17,7 @@
       button comes first, so the Enter key presses it and never "Remove". Where the form pays and public checkout asks a check, the form draws it (<x-challenge>)
       and both copies of the button are disabled until it answers; so is Pay on the held seats. Where an earlier hold ran out, one sentence above the form says so;
     - the held seats, for a buyer who comes back without having paid: the title says the seat is held, with until when under it, and the total on the
-      right; the email address the confirmation goes to, with "Change it"; each agreement asked, for whom, signed or with "Sign it now", or, for a buyer under 18, that a
+      right; the email address the confirmation goes to, with "Edit"; each agreement asked, for whom, signed or with "Sign it now", or, for a buyer under 18, that a
       parent or guardian signs it and comes with them, with no button; "Sign it now" opens its own page in the
       panel's window (never a tick), and that it can be signed later; each priced line a rule changed,
       with its discounts by the server's words, and a donation added as "Donation: {item name}"; while no
@@ -83,7 +83,7 @@
                            :choices="array_column(array_map(static fn ($level): array => [$level->id, (string) $level->name], $waitLevels), 1, 0)"
                            :value="old(\App\Http\Controllers\Public\Events\WaitlistWords::LEVEL_FIELD, $waitLevels[0]->id)" />
             @endif
-            <button type="submit" class="btn btn-primary w-100">{{ \App\Http\Controllers\Public\Events\WaitlistWords::JOIN }}</button>
+            <x-button variant="primary" class="w-100">{{ \App\Http\Controllers\Public\Events\WaitlistWords::JOIN }}</x-button>
         </form>
     @elseif ($side->state === NonmemberSide::FORM)
         <form method="post" action="{{ route('events.purchase', ['eventId' => $event->id]) }}" id="{{ NonmemberSide::START_FORM }}" data-mh-page data-testid="eventPurchaseForm">
@@ -138,7 +138,7 @@
                 <form method="post" action="{{ route('events.purchaseAddress', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-mh-page data-testid="eventPurchaseChangeAddressForm">
                     @csrf
                     <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), NonmemberSide::HELD_FORM, $side->etag)" />
-                    <button type="submit" class="btn btn-sm mh-btn--soft" data-testid="eventPurchaseChangeAddress">Change it</button>
+                    <button type="submit" class="btn btn-sm mh-btn--soft" data-testid="eventPurchaseChangeAddress">Edit</button>
                 </form>
             </div>
         @endif
@@ -204,7 +204,7 @@
                     @csrf
                     <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), NonmemberSide::HELD_FORM, $side->etag)" />
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
-                    <button type="submit" class="btn btn-primary w-100" data-testid="eventPurchaseFinishButton">{{ NonmemberSide::FINISH }}</button>
+                    <x-button variant="primary" testid="eventPurchaseFinishButton" class="w-100">{{ NonmemberSide::FINISH }}</x-button>
                 </form>
             @endif
         @endif

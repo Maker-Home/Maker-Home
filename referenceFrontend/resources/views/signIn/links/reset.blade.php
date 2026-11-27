@@ -19,7 +19,7 @@
             <form method="post" action="{{ \App\Support\SignIn\LinkPaths::RESET }}" data-testid="resetForm" data-mh-page>
                 @csrf
                 <x-field id="resetAddress" field="address" label="Email address" :value="is_string($entered) ? $entered : ''" inputmode="email" autocomplete="username" required :error="$fault" />
-                <button type="submit" class="btn btn-primary">Send me a reset link</button>
+                <x-button variant="primary">Send me a reset link</x-button>
             </form>
             <p class="mt-3 mb-0"><a href="{{ \App\Support\SignIn\LinkPaths::SIGN_IN }}">Back to sign in</a></p>
         </div>

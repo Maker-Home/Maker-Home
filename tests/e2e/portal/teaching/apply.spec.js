@@ -32,7 +32,7 @@ test.describe('at 390 pixels', () => {
         await expect(form.getByLabel('Course')).toHaveValue(course.publicId);
         await expect(form.getByLabel('What you know about it')).toHaveAttribute('required', '');
         await form.getByLabel('What you know about it').fill('I have taught this at home for years.');
-        await form.getByRole('button', { name: 'Submit' }).click();
+        await form.getByRole('button', { name: 'Send' }).click();
 
         await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Application sent');
         await expect(card.getByTestId('applicationWaiting')).toHaveText('Waiting for an answer');

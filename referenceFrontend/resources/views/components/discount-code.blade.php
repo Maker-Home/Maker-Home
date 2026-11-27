@@ -71,7 +71,7 @@
             @else
                 <x-refusal :refusal="$refusal" />
                 @if ($startAgain !== null && $refusal->knownCode() === RefusalCode::PurchaseExpired)
-                    <a class="btn btn-primary" href="{{ $startAgain }}" data-testid="discountCodeStartAgain">Start again</a>
+                    <x-button variant="primary" :href="$startAgain" testid="discountCodeStartAgain">Start again</x-button>
                 @endif
             @endif
         </div>

@@ -450,7 +450,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
         $response->assertSee('data-testid="settingPatch"', false)->assertSee('name="patch"', false)->assertSee('data-testid="keyedHint"', false);
         $response->assertDontSee('data-testid="settingSet"', false)->assertDontSee('name="value"', false);
-        $response->assertDontSee('Save as a secret')->assertDontSee('data-testid="secretConfirm"', false);
+        $response->assertDontSee('Make secret')->assertDontSee('data-testid="secretConfirm"', false);
         $response->assertDontSee('Reset to default')->assertDontSee('data-testid="unsetConfirm"', false);
         self::assertNothingInline($response);
     }
@@ -470,7 +470,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->sendAgainAfterTheReauthentication('/admin/settings/importChatTransport/patch')->assertRedirect('http://localhost/admin/settings/importChatTransport');
 
         $response->assertSee('data-testid="settingPatch"', false)->assertDontSee('data-testid="settingSet"', false);
-        $response->assertDontSee('Reset to default')->assertDontSee('Save as a secret');
+        $response->assertDontSee('Reset to default')->assertDontSee('Make secret');
         $this->assertSame('changeSetting', $asked['operationId']);
         $this->assertSame(['settingKey' => 'importChatTransport'], $asked['pathParameters']);
         $patches = $this->sent('PATCH', '/api/v1/settings/importChatTransport');
@@ -518,9 +518,9 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
         $response->assertDontSee('type="checkbox" name="secret"', false);
         $html = (string) $response->getContent();
-        $this->assertMatchesRegularExpression('#<form [^>]*id="settingSet"[^>]*>.*<details class="mh-confirm-action" id="secretConfirm" data-mh-confirm-action data-testid="secretConfirm">\s*<summary class="btn btn-outline-secondary">Save as a secret</summary>.*</details>.*</form>#s', $html, 'The box that asks first is inside the form, so it works with script off.');
-        $response->assertSee('<button type="submit" class="btn btn-primary" form="settingSet" name="secret" value="1">Save as a secret</button>', false);
-        $response->assertSee('Save Organization name as a secret?')->assertSee('never shown again')->assertSee('Only resetting the setting to its default makes it visible again.');
+        $this->assertMatchesRegularExpression('#<form [^>]*id="settingSet"[^>]*>.*<details class="mh-confirm-action" id="secretConfirm" data-mh-confirm-action data-testid="secretConfirm">\s*<summary class="btn btn-outline-secondary">Make secret</summary>.*</details>.*</form>#s', $html, 'The box that asks first is inside the form, so it works with script off.');
+        $response->assertSee('<button type="submit" class="btn btn-primary" name="secret" value="1" form="settingSet">Make secret</button>', false);
+        $response->assertSee('Make Organization name a secret?')->assertSee('never shown again')->assertSee('Only resetting the setting to its default makes it visible again.');
         $response->assertSee('data-mh-modal-close>Go back</a>', false);
         self::assertNothingInline($response);
     }
@@ -553,8 +553,8 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
         $words = NoPermission::WORDS;
         $response->assertSee('<button type="button" class="btn btn-outline-secondary" disabled title="'.$words.'" data-testid="unsetConfirm">Reset to default', false);
-        $response->assertSee('<button type="button" class="btn btn-outline-secondary" disabled title="'.$words.'" data-testid="secretConfirm">Save as a secret', false);
-        $response->assertSee('<button type="button" class="btn btn-outline-secondary" disabled title="'.$words.'" data-testid="saveValue">Save the value', false);
+        $response->assertSee('<button type="button" class="btn btn-outline-secondary" disabled title="'.$words.'" data-testid="secretConfirm">Make secret', false);
+        $response->assertSee('<button type="button" class="btn btn-outline-secondary" disabled title="'.$words.'" data-testid="saveValue">Save', false);
         $this->assertMatchesRegularExpression('#id="settingSet"[^>]*>\s*<input type="hidden" name="_token"[^>]*>\s*<input type="hidden" name="etag" value="'.preg_quote(e(self::TAG), '#').'">\s*<fieldset disabled>#', (string) $response->getContent(), 'The tag stands outside the disabled fieldset.');
         $response->assertSee('value="A sample place"', false)->assertDontSee('/unset"', false)->assertDontSee('<details class="mh-confirm-action" id="secretConfirm"', false);
         $this->assertControlsDisabledNotLeftOut('/admin/settings/organization.name', [PermissionKey::SystemSettingView], $text);

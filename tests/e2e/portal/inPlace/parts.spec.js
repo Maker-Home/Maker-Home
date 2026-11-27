@@ -157,10 +157,10 @@ test('the note\'s modal is refused in place, closes on Escape and Back, and its 
 
     await edit.click();
     await modal.getByLabel('Note').fill(' ');
-    await modal.getByRole('button', { name: 'Save the note' }).click();
+    await modal.getByRole('button', { name: 'Save' }).click();
     await expect(modal.getByTestId('refusal')).toContainText('Write the note.');
     await modal.getByLabel('Note').fill('Wear closed shoes.');
-    await modal.getByRole('button', { name: 'Save the note' }).click();
+    await modal.getByRole('button', { name: 'Save' }).click();
 
     await expect(modal).toBeHidden();
     await expect(page.getByTestId('inPlaceNoteText')).toHaveText('Wear closed shoes.');

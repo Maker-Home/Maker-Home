@@ -3,7 +3,7 @@
     membership told, with its standing in plain words, its plan and its last paid day or the day it ends, and
     how many free months it has left, where it has any, as the server works them out, with what they do on
     its plan's term and, on a yearly plan, the day it renews as the server gives it ($freeMonths, PAY-73). One that
-    renews offers "Change plan" while it is paid up and no change waits, and "Cancel membership", a link to the
+    renews offers "Switch plan" while it is paid up and no change waits, and "Cancel membership", a link to the
     page that says what canceling means; a change of plan that waits says so, and one scheduled offers "Cancel
     change", a confirm that removes it, drawn disabled for a person the membership is not theirs to change; one
     canceled says when it ends and offers "Keep membership"; one whose first term is unpaid offers no button of its
@@ -25,7 +25,7 @@
     @else
         <p data-testid="membershipStanding">{{ $standing }}</p>
         @if ($membership === null)
-            <a class="btn btn-primary" href="{{ route('join') }}" data-testid="membershipJoin">Become a member</a>
+            <x-button variant="primary" :href="route('join')" testid="membershipJoin">Become a member</x-button>
         @else
             <dl class="row mb-3">
                 <dt class="col-5">Plan</dt>
@@ -42,7 +42,7 @@
                 <p data-testid="membershipFreeMonths">{{ $freeMonths }}</p>
             @endif
             @if (MembershipChoices::mayJoinAgain($membership))
-                <a class="btn btn-primary" href="{{ route('join') }}" data-testid="membershipJoin">Join again</a>
+                <x-button variant="primary" :href="route('join')" testid="membershipJoin">Join again</x-button>
             @elseif (MembershipChoices::isCanceled($membership))
                 <p data-testid="membershipCanceled">Your membership is canceled. It ends on {{ MembershipWords::day($membership->endsOn) }}, and you will not be charged again.</p>
                 <form method="post" action="{{ route('portal.membership.keep', ['membershipId' => $membership->id]) }}" data-testid="keepMembershipForm" data-mh-target="{{ \App\Http\Controllers\Portal\Payments\ShowPayments::MEMBERSHIP }}">
@@ -50,7 +50,7 @@
                     <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Payments\ShowPayments::MEMBERSHIP_FORM, $membership->etag)" />
                     @method('DELETE')
                     <input type="hidden" name="{{ ReactivateMembership::FROM_FIELD }}" value="payments">
-                    <button type="submit" class="btn btn-primary">Keep membership</button>
+                    <x-button variant="primary">Keep membership</x-button>
                 </form>
             @elseif ($membership->inChargeElsewhere)
                 <p class="text-secondary mb-0" data-testid="membershipElsewhere">Your membership is still managed in the old member system, so it cannot be changed here yet.</p>
@@ -69,7 +69,7 @@
                         </x-permitted-action>
                     @endif
                     @if (MembershipChoices::mayChangePlan($membership))
-                        <a class="btn btn-primary" href="{{ route('portal.membership.changePlan') }}" data-testid="changePlanLink">Change plan</a>
+                        <x-button variant="primary" :href="route('portal.membership.changePlan')" testid="changePlanLink">Switch plan</x-button>
                     @endif
                     <a class="btn btn-outline-danger" href="{{ route('portal.membership.cancelPage') }}" data-testid="cancelMembershipLink">Cancel membership</a>
                 </div>

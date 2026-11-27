@@ -420,7 +420,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
 
         $this->assertStringNotContainsString('name="range"', $box);
         $this->assertStringContainsString('<p>It frees its area.', $box);
-        $this->assertStringContainsString('<button type="submit" class="btn btn-danger">Cancel it</button>', $box);
+        $this->assertStringContainsString('<button type="submit" class="btn btn-danger">Cancel event</button>', $box);
     }
 
     public function test_edit_of_an_event_of_a_run_moves_its_times_by_the_same_choice_sends_the_range_and_draws_its_rule_disabled(): void

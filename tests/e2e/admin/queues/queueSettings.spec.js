@@ -33,7 +33,7 @@ test('a queue is given to a role and posts each new item, and is put back', asyn
     try {
         await box(form).check();
         await form.getByLabel('Each new item', { exact: true }).check();
-        await form.getByRole('button', { name: 'Save the settings' }).click();
+        await form.getByRole('button', { name: 'Save' }).click();
 
         await expect(modal).toBeHidden();
         await expect(page.getByTestId('notice').filter({ hasText: 'The list\'s settings were saved.' })).toBeVisible();
@@ -49,11 +49,11 @@ test('a queue is given to a role and posts each new item, and is put back', asyn
         const again = page.getByTestId('queueSettingsForm');
         await box(again).uncheck();
         await again.locator(`input[name="mode"][value="${wasPosting}"]`).check();
-        await again.getByRole('button', { name: 'Save the settings' }).click();
+        await again.getByRole('button', { name: 'Save' }).click();
         // A queue that had no role before is put back to none through its confirm.
         await expect(page.getByTestId('notices').getByTestId('notice').or(page.getByTestId('confirmNoRole'))).toBeVisible();
         if (await page.getByTestId('confirmNoRole').isVisible()) {
-            await page.getByTestId('confirmNoRole').getByRole('button', { name: 'Save with no role' }).click();
+            await page.getByTestId('confirmNoRole').getByRole('button', { name: 'Save' }).click();
         }
         await expect(page.getByTestId('notices').getByTestId('notice')).toBeVisible();
     }

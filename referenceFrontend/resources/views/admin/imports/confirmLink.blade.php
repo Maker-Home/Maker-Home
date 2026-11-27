@@ -32,7 +32,7 @@
             <input type="hidden" name="sourceReference" value="{{ $sourceReference }}">
             <div class="btn-list">
                 <a class="btn btn-secondary" href="{{ route('admin.plugins.runs.findPerson', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'sourceReference' => $sourceReference]) }}">Choose someone else</a>
-                <button type="submit" class="btn btn-primary">Link to {{ $person->displayName }}</button>
+                <x-button variant="primary">Link to {{ $person->displayName }}</x-button>
             </div>
         </form>
     </x-card>

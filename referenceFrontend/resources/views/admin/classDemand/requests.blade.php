@@ -34,9 +34,7 @@
                                 </dl>
                             @endif
                             @if ($course->retiredAt === null)
-                                <x-permitted-action operation="createEvent" label="Schedule a class" testid="scheduleClass">
-                                    <a class="btn btn-primary" href="{{ route('admin.events.new', ['course' => $course->id]) }}" data-mh-modal data-mh-page data-testid="scheduleClass">Schedule a class</a>
-                                </x-permitted-action>
+                                <x-button variant="primary" :href="route('admin.events.new', ['course' => $course->id])" modal testid="scheduleClass" data-mh-page operation="createEvent">Schedule a class</x-button>
                             @endif
                         </div>
                     @endif

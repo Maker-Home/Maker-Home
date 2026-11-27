@@ -26,7 +26,7 @@
     <section id="personChannels" data-mh-part class="card" aria-labelledby="channelsTitle" data-testid="channels">
         <div class="card-header">
             <h2 class="card-title" id="channelsTitle">Channels</h2>
-            <div class="card-actions"><x-permitted-action operation="tieChatAccount" label="Link chat account" testid="linkChatAccount" small><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.chatAccounts.create', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPersonMessages::CHANNELS }}" data-testid="linkChatAccount">Link chat account</a></x-permitted-action></div>
+            <div class="card-actions"><x-button small :href="route('admin.people.chatAccounts.create', ['personId' => $person->id])" modal :target="\App\Http\Controllers\Admin\People\ShowPersonMessages::CHANNELS" testid="linkChatAccount" operation="tieChatAccount">Link chat account</x-button></div>
         </div>
         @if ($faults->refusalFor('chatAccount') !== null)
             <div class="card-body">@include('admin.shared.formRefusal', ['form' => 'chatAccount'])</div>

@@ -31,7 +31,7 @@
                 <x-refusal :refusal="$readRefusal" />
             @endif
             <p>This page needs the link from your confirmation email. Open that link again, or sign in to see your registrations.</p>
-            <a class="btn btn-primary" href="{{ route('signIn.start', ['returnTo' => '/portal/registrations']) }}">Sign in</a>
+            <x-button variant="primary" :href="route('signIn.start', ['returnTo' => '/portal/registrations'])">Sign in</x-button>
         </x-card>
     @else
         <x-card :title="$registration->person === null ? 'A seat at '.$registration->eventTitle : $registration->eventTitle" id="manageEventTitle" testid="manageRegistration">

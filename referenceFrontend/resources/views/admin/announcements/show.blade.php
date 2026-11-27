@@ -8,7 +8,7 @@
     page; then each persistent place with where it stands there. While the broadcast is not done, or a
     persistent place waits for the next run ($readAgain), Where it went reads itself again every
     ShowAnnouncement::READ_AGAIN_SECONDS seconds. Then the actions of one not ended ($current): Edit, which
-    opens its form in a modal, and Retire, behind a confirm; each drawn disabled where the person may not
+    opens its form in a modal, and Delete, behind a confirm; each drawn disabled where the person may not
     make its call (changeAnnouncement, retireAnnouncement). An ended one draws both disabled, saying it has
     ended, and says when it was retired, or else when it ended. Each press acts in place, redrawing ShowAnnouncement::CHANGE, and a
     refusal of Retire stands beside it.
@@ -65,10 +65,10 @@
                 <div class="card-body">
                     <div @class(['btn-list', 'mb-3' => ! $current])>
                         <x-permitted-action operation="changeAnnouncement" :when="$current" :words="$current ? \App\Support\Kit\NoPermission::WORDS : AnnouncementWords::ENDED" label="Edit" testid="editAnnouncement">
-                            <a class="btn btn-primary" href="{{ route('admin.announcements.edit', ['announcementId' => $announcement->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Announcements\ShowAnnouncement::CHANGE }}" data-testid="editAnnouncement">Edit</a>
+                            <x-button variant="primary" :href="route('admin.announcements.edit', ['announcementId' => $announcement->id])" modal :target="\App\Http\Controllers\Admin\Announcements\ShowAnnouncement::CHANGE" testid="editAnnouncement">Edit</x-button>
                         </x-permitted-action>
-                        <x-permitted-action operation="retireAnnouncement" :when="$current" :words="$current ? \App\Support\Kit\NoPermission::WORDS : AnnouncementWords::ENDED" label="Retire" testid="retireAnnouncement">
-                            <x-confirm-action id="retireAnnouncement" testid="retireAnnouncement" label="Retire" :title="'Retire '.$announcement->title.'?'" confirm="Retire it" method="delete"
+                        <x-permitted-action operation="retireAnnouncement" :when="$current" :words="$current ? \App\Support\Kit\NoPermission::WORDS : AnnouncementWords::ENDED" label="Delete" testid="retireAnnouncement">
+                            <x-confirm-action id="retireAnnouncement" testid="retireAnnouncement" label="Delete" :title="'Delete '.$announcement->title.'?'" confirm="Delete" method="delete"
                                               :target="\App\Http\Controllers\Admin\Announcements\ShowAnnouncement::CHANGE" :action="route('admin.announcements.retire', ['announcementId' => $announcement->id])"
                                               :etag="\App\Support\Admin\RecordTags::forForm(request(), RetireAnnouncement::FORM, $announcement->etag)">
                                 <p class="mb-0">{{ AnnouncementWords::RETIRE }}</p>

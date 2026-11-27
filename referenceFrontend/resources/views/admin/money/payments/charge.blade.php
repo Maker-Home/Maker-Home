@@ -23,9 +23,7 @@
             <span @class(['badge', 'bg-success-lt' => $charge->state === PaymentsChargeState::Succeeded, 'bg-danger-lt' => $charge->state === PaymentsChargeState::Failed, 'bg-warning-lt' => MoneyWords::chargeWaits($charge->state), 'bg-secondary-lt' => $charge->state === PaymentsChargeState::Dropped || is_string($charge->state)]) data-testid="chargeState">{{ MoneyWords::chargeState($charge->state) }}</span>
             @if ($needsSettling)
                 <x-slot:actions>
-                    <x-permitted-action operation="settleChargeByHand" label="Settle manually" testid="settleCharge">
-                        <a class="btn btn-outline-primary" href="{{ route('admin.charges.settle', ['chargeId' => $charge->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Payments\ShowCharge::HEAD }}" data-testid="settleCharge">Settle manually</a>
-                    </x-permitted-action>
+                    <x-button :href="route('admin.charges.settle', ['chargeId' => $charge->id])" modal :target="\App\Http\Controllers\Admin\Money\Payments\ShowCharge::HEAD" testid="settleCharge" operation="settleChargeByHand">Settle manually</x-button>
                 </x-slot:actions>
             @endif
         </x-page-header>

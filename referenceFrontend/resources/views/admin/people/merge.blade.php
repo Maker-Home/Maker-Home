@@ -55,7 +55,7 @@
                     </fieldset>
                 @endif
                 <div class="btn-list">
-                    <button type="submit" class="btn btn-danger">Merge</button>
+                    <x-button variant="danger">Merge</x-button>
                     <a class="btn btn-secondary" href="{{ route('admin.people.merge', ['personId' => $merged->id, 'mergedPersonId' => $kept->id]) }}">Keep the other record instead</a>
                 </div>
             </form>

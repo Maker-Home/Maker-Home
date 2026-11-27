@@ -21,10 +21,10 @@
             </div>
         @elseif ($charge->state === PaymentsChargeState::Succeeded)
             <div class="alert alert-success" role="status" data-testid="chargeSucceeded">Paid. Thank you. Your receipt is on your Billing page.</div>
-            <a class="btn btn-primary w-100" href="{{ route('portal.payments') }}">Back to Billing</a>
+            <x-button variant="primary" :href="route('portal.payments')" class="w-100">Back to Billing</x-button>
         @else
             <div class="alert alert-danger" role="alert" data-testid="chargeFailed">{{ $charge->state === PaymentsChargeState::Failed ? CheckoutWords::failed($charge->failureReason) : CheckoutWords::NOT_TAKEN }}</div>
-            <a class="btn btn-primary w-100" href="{{ route('portal.payments') }}">Back to Billing, to pay another way</a>
+            <x-button variant="primary" :href="route('portal.payments')" class="w-100">Back to Billing, to pay another way</x-button>
         @endif
     </x-card>
 </x-layouts.portal>

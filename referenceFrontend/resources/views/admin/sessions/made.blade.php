@@ -6,6 +6,6 @@
         <div class="alert alert-warning" role="status">Copy the token now. It is shown only this once. It expires {{ $moments->show($made->personalToken->expiresAt, 'never') }}.</div>
         <label class="form-label" for="shownToken">The token</label>
         <input type="text" class="form-control font-monospace mb-3" id="shownToken" value="{{ $made->token }}" readonly autocomplete="off" spellcheck="false">
-        <a class="btn btn-primary" href="{{ route('admin.sessions.index') }}">I have copied it</a>
+        <x-button variant="primary" :href="route('admin.sessions.index')">I have copied it</x-button>
     </x-card>
 </x-layouts.admin>

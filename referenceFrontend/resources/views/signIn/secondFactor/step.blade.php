@@ -58,7 +58,7 @@
                                         <input type="hidden" name="answer" value="">
                                         <p class="text-danger" role="alert" data-mh-passkey-problem hidden></p>
                                         <noscript><p>A passkey or security key needs JavaScript enabled in this browser. A code from an authenticator app or a recovery code works without them.</p></noscript>
-                                        <button type="submit" class="btn btn-primary">Use your passkey</button>
+                                        <x-button variant="primary">Use your passkey</x-button>
                                     </form>
                                 @endif
                             </div>
@@ -73,7 +73,7 @@
                                     <input type="hidden" name="step" value="{{ $step }}">
                                     <input type="hidden" name="way" value="{{ $way->value }}">
                                     <x-field id="secondFactorCode" field="answer" label="The code your app shows now" inputmode="numeric" autocomplete="one-time-code" required maxlength="64" />
-                                    <button type="submit" class="btn btn-primary">Continue</button>
+                                    <x-button variant="primary">Continue</x-button>
                                 </form>
                             </div>
                         </section>
@@ -91,7 +91,7 @@
                                     <input type="hidden" name="step" value="{{ $step }}">
                                     <input type="hidden" name="way" value="{{ $way->value }}">
                                     <x-field id="recoveryCode" field="answer" label="Recovery code" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="64" />
-                                    <button type="submit" class="btn btn-primary">Continue</button>
+                                    <x-button variant="primary">Continue</x-button>
                                 </form>
                             </div>
                         </section>

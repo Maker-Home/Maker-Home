@@ -3,12 +3,12 @@
     ADM-1), drawn from what the report says of itself, for every report of the catalogue alike.
 
     The header leads with the actions: Saved views, which opens
-    the list of their views of it in a modal, and Save view, whose form keeps the group and the parameters
-    shown now; with a view open ($view), Update view and Delete view; and Export, only on a report given
+    the list of their views of it in a modal, and New view, whose form keeps the group and the parameters
+    shown now; with a view open ($view), Edit view and Delete view; and Export, only on a report given
     as a file (the voting roll and the accounting export, each read into another system), for a run that
     is done and whole, drawn disabled where the person may not export personal data
-    (exportPersonalReportRun). A run cut short says to narrow it instead. Update view's save
-    redraws the head, the view's name and the form in place (ShowReport::VIEW); Saved views, Save view,
+    (exportPersonalReportRun). A run cut short says to narrow it instead. Edit view's save
+    redraws the head, the view's name and the form in place (ShowReport::VIEW); Saved views, New view,
     Delete view, Export and Run each lead to another address, so each is marked a page (data-mh-page).
 
     Then the form, filled from $choices (the run shown, the view open, or nothing; what was typed after a
@@ -56,13 +56,13 @@
             {{ $report->description }}
             <x-slot:actions>
                 <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.index', ['reportKey' => $report->key]) }}" data-mh-modal data-mh-page data-testid="savedViews">Saved views</a>
-                <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.create', ['reportKey' => $report->key, ...$viewQuery]) }}" data-mh-modal data-mh-page data-testid="saveView">Save view</a>
+                <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.create', ['reportKey' => $report->key, ...$viewQuery]) }}" data-mh-modal data-mh-page data-testid="saveView">New view</a>
                 @if ($view !== null)
-                    <x-permitted-action :when="$view->yours->mayChange" label="Update view" testid="updateView">
-                        <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.edit', ['reportKey' => $report->key, 'savedViewId' => $view->id, ...$viewQuery]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Reports\ShowReport::VIEW }}" data-testid="updateView">Update view</a>
+                    <x-permitted-action :when="$view->yours->mayChange" label="Edit view" testid="updateView">
+                        <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.edit', ['reportKey' => $report->key, 'savedViewId' => $view->id, ...$viewQuery]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Reports\ShowReport::VIEW }}" data-testid="updateView">Edit view</a>
                     </x-permitted-action>
                     <x-permitted-action :when="$view->yours->mayRemove" label="Delete view" testid="removeView">
-                        <x-confirm-action id="removeView" testid="removeView" label="Delete view" title="Delete this view?" confirm="Delete it" method="delete" page
+                        <x-confirm-action id="removeView" testid="removeView" label="Delete view" title="Delete this view?" confirm="Delete" method="delete" page
                                           :action="route('admin.reports.views.remove', ['reportKey' => $report->key, 'savedViewId' => $view->id])"
                                           :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Reports\RemoveSavedView::FORM, $view->etag)">
                             <p class="mb-0">The view "{{ $view->name }}" is deleted. A schedule made from it goes on sending what it copied when it was made.</p>
@@ -73,7 +73,7 @@
                     <x-permitted-action operation="exportPersonalReportRun" label="Export" testid="exportForm">
                         <form method="post" action="{{ route('admin.reports.runs.export', ['reportKey' => $report->key, 'reportRunId' => $run->id]) }}" data-mh-page data-testid="exportForm">
                             @csrf
-                            <button type="submit" class="btn btn-primary">Export</button>
+                            <x-button variant="primary">Export</x-button>
                         </form>
                     </x-permitted-action>
                 @endif
@@ -171,7 +171,7 @@
                         <span class="form-check-label">Compare with the previous period</span>
                     </label>
                 @endif
-                <button type="submit" class="btn btn-primary" data-testid="runReport">Run</button>
+                <x-button variant="primary" testid="runReport">Run</x-button>
             </form>
         </x-card>
     </x-split>

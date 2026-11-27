@@ -26,9 +26,7 @@
     <x-page-header :title="ListCertifications::TITLE">
         A certification is the record that a person is signed off on something, such as a tool.
         <x-slot:actions>
-            <x-permitted-action operation="createCertification" label="New certification" testid="addCertification">
-                <a class="btn btn-primary" href="{{ route('admin.certifications.new') }}" data-mh-modal data-mh-page data-testid="addCertification">New certification</a>
-            </x-permitted-action>
+            <x-button variant="primary" :href="route('admin.certifications.new')" modal testid="addCertification" data-mh-page operation="createCertification">New certification</x-button>
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])

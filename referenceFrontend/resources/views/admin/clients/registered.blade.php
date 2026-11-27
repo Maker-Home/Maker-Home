@@ -16,6 +16,6 @@
             <label class="form-label" for="shownSecret">Client secret</label>
             <input type="text" class="form-control font-monospace" id="shownSecret" value="{{ $registered->secret }}" readonly autocomplete="off" spellcheck="false">
         </div>
-        <div class="card-footer"><a class="btn btn-primary" href="{{ route('admin.clients.show', ['clientId' => $registered->client->id]) }}">Go to the app</a></div>
+        <div class="card-footer"><x-button variant="primary" :href="route('admin.clients.show', ['clientId' => $registered->client->id])">Go to the app</x-button></div>
     </section>
 </x-layouts.admin>

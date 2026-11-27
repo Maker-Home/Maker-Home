@@ -11,6 +11,6 @@
             <x-refusal :refusal="$faults->pageRefusal()" />
         @endif
         <p>{{ ShowWaitlistLinkNotWorking::WORDS }}</p>
-        <a class="btn btn-primary" href="{{ route('events') }}">See upcoming events</a>
+        <x-button variant="primary" :href="route('events')">See upcoming events</x-button>
     </x-card>
 </x-layouts.public>

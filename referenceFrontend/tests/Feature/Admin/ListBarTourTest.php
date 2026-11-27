@@ -62,7 +62,7 @@ final class ListBarTourTest extends AdminTestCase
             'barFilter' => '<details class="mh-bar__menu" data-testid="pill-standing" data-mh-tour-target="barFilter" data-mh-pill',
             'barAddFilter' => '<details class="mh-bar__menu" data-testid="addFilter" data-mh-tour-target="barAddFilter" data-mh-add-menu>',
             'barSort' => '<details class="mh-bar__menu" data-testid="sort" data-mh-tour-target="barSort" data-mh-pill',
-            'barApply' => '<button type="submit" class="btn btn-primary" data-testid="apply" data-mh-tour-target="barApply">Apply</button>',
+            'barApply' => '<button type="submit" class="btn btn-primary" data-mh-tour-target="barApply" data-testid="apply">Apply</button>',
             'barClearAll' => 'data-testid="clearAll" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults">Clear all</a>',
         ] as $target => $control) {
             $this->assertStringContainsString($control, $set, $target);

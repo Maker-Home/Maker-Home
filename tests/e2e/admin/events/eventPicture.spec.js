@@ -41,7 +41,7 @@ test('an admin adds a picture to a new event, replaces it from Edit and removes 
     const edit = page.getByTestId('modalDialog').getByTestId('eventFactsForm');
     await expect(edit.getByTestId('eventPictureNow')).toBeVisible();
     await edit.getByLabel('Picture', { exact: true }).setInputFiles({ name: 'second.png', mimeType: 'image/png', buffer: PIXEL });
-    await edit.getByRole('button', { name: 'Save the changes' }).click();
+    await edit.getByRole('button', { name: 'Save' }).click();
 
     await expect(page.getByTestId('notice').filter({ hasText: 'The picture was saved.' })).toBeVisible();
     await expect(summary.getByTestId('eventPictureImage')).toBeVisible();
@@ -51,7 +51,7 @@ test('an admin adds a picture to a new event, replaces it from Edit and removes 
     await page.getByRole('link', { name: 'Edit', exact: true }).click();
     const again = page.getByTestId('modalDialog').getByTestId('eventFactsForm');
     await again.getByLabel('Remove the picture').check();
-    await again.getByRole('button', { name: 'Save the changes' }).click();
+    await again.getByRole('button', { name: 'Save' }).click();
 
     await expect(page.getByTestId('notice').filter({ hasText: 'The picture was removed.' })).toBeVisible();
     await expect(summary.getByTestId('noPicture')).toHaveText('No picture.');

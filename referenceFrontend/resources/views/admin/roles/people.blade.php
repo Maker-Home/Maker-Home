@@ -12,7 +12,7 @@
             <label class="form-label" for="search">Name or email address</label>
             <div class="input-group">
                 <input type="search" class="form-control" id="search" name="search" value="{{ $search ?? '' }}" minlength="2" maxlength="100" aria-describedby="searchHint">
-                <button type="submit" class="btn btn-primary">Find</button>
+                <x-button variant="primary">Find</x-button>
             </div>
             <div class="form-hint" id="searchHint">At least 2 letters.</div>
         </form>

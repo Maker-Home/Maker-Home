@@ -12,7 +12,7 @@
     <label class="visually-hidden" for="searchWords">Search</label>
     <div class="input-group">
         <input class="form-control" type="search" id="searchWords" name="{{ \App\Support\Search\TypedWords::FIELD }}" value="{{ $words->text }}" maxlength="100" autocomplete="off" @if ($words->none()) autofocus @endif>
-        <button class="btn btn-primary" type="submit">Search</button>
+        <x-button variant="primary">Search</x-button>
     </div>
 </form>
 @include('search.results')

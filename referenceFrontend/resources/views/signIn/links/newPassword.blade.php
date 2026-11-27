@@ -39,7 +39,7 @@
                         <div class="invalid-feedback" id="newPassword-error">{{ $fault }}</div>
                     @endif
                 </div>
-                <button type="submit" class="btn btn-primary">Set password</button>
+                <x-button variant="primary">Set password</x-button>
             </form>
         </div>
     </div>

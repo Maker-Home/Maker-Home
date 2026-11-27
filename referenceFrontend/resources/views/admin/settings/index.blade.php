@@ -50,9 +50,7 @@
                     <div class="d-flex flex-wrap gap-2">
                         <input type="file" @class(['form-control', 'w-auto', 'is-invalid' => $logoRefusal !== null]) id="organization-logo" name="{{ SetOrganizationLogo::FILE_FIELD }}"
                                accept="image/png,image/jpeg,image/webp" aria-describedby="organization-logo-hint" required data-testid="logoFile">
-                        <x-permitted-action operation="setOrganizationLogo" label="Upload" testid="uploadLogo">
-                            <button type="submit" class="btn btn-primary" data-testid="uploadLogo">Upload</button>
-                        </x-permitted-action>
+                        <x-button variant="primary" testid="uploadLogo" operation="setOrganizationLogo">Upload</x-button>
                     </div>
                     <div class="form-hint" id="organization-logo-hint">PNG, JPEG or WebP, up to 1 MB. Shown in every page's header and on the sign-in pages.</div>
                 </fieldset>

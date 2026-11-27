@@ -231,7 +231,7 @@ final class KitRosterTest extends TestCase
     {
         $html = (string) $this->blade('<x-scan-panel id="scan" form="pageScan"><span>The view</span></x-scan-panel>');
 
-        $this->assertStringContainsString('<button type="submit" form="pageScan" class="btn btn-primary w-100 mh-scan__button" data-testid="scanPanelButton">', $html);
+        $this->assertStringContainsString('<button type="submit" class="btn btn-primary w-100 mh-scan__button" form="pageScan" data-testid="scanPanelButton">', $html);
         $this->assertStringNotContainsString('aria-expanded', $html);
         $this->assertStringNotContainsString('mh-scan__view', $html);
         $this->assertStringContainsString('<p class="mh-scan__answer" role="status" data-testid="scanPanelAnswer"></p>', $html);

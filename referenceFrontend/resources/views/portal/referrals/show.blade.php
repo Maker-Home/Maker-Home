@@ -44,7 +44,7 @@
                 <form method="post" action="{{ route('portal.referrals.code') }}" data-testid="getReferralLinkForm" data-mh-target="{{ \App\Http\Controllers\Portal\Referrals\ShowReferrals::LINK }}">
                     @csrf
                     @method('PUT')
-                    <button type="submit" class="btn btn-primary" data-testid="getReferralLink">Get my link</button>
+                    <x-button variant="primary" testid="getReferralLink">Get my link</x-button>
                 </form>
             </x-permitted-action>
         @endif

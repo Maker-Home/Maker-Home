@@ -31,9 +31,7 @@
         <h2 class="card-title" id="certificationGivesTitle">What this certification gives</h2>
         @if ($certification->retiredAt === null)
             <div class="card-actions">
-                <x-permitted-action operation="setCertificationPermissions" label="Edit permissions" testid="editCertificationPermissions">
-                    <a class="btn btn-outline-primary" href="{{ route('admin.certifications.permissions', ['certificationId' => $certification->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Certifications\ShowCertification::PERMISSIONS_SAVED }}" data-testid="editCertificationPermissions">Edit permissions</a>
-                </x-permitted-action>
+                <x-button :href="route('admin.certifications.permissions', ['certificationId' => $certification->id])" modal :target="\App\Http\Controllers\Admin\Certifications\ShowCertification::PERMISSIONS_SAVED" testid="editCertificationPermissions" operation="setCertificationPermissions">Edit permissions</x-button>
             </div>
         @endif
     </div>

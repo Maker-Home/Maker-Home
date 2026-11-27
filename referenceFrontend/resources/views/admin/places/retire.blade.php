@@ -7,9 +7,9 @@
     full refund, where any is; and that past events keep the area. Where $moveToNeeded, it asks "Move what is inside to" from
     $areas, the areas the person may manage that may take them, drawn as their tree, with a hint that says
     hidden things move too where $unseen; where $hardware, it says each reader keeps working. It carries the
-    area's version tag as it was read (App\Support\Admin\RecordTags). A double booking answered to Delete it
-    is drawn as an event's forms draw it (admin.events.doubleBooking), with Delete it anyway beside Delete
-    it, which sends the same form with the double booking allowed; any other refusal is drawn at its top in
+    area's version tag as it was read (App\Support\Admin\RecordTags). A double booking answered to Delete
+    is drawn as an event's forms draw it (admin.events.doubleBooking), with Delete anyway beside Delete,
+    which sends the same form with the double booking allowed; any other refusal is drawn at its top in
     the API's words. It is a form's own page (<x-modal-page>): the area's page and the Areas page open it in
     a modal, and it is a page of its own with script off.
 --}}
@@ -21,13 +21,13 @@
     $chosen = (string) ($faults->form === PlaceAct::RETIRE_FORM ? old('moveTo', '') : '');
 @endphp
 <x-layouts.admin title="Delete an area" width="reading">
-    <x-modal-page :title="'Delete '.$place->name" id="retireArea" testid="retireAreaForm" save="Delete it" method="delete"
+    <x-modal-page :title="'Delete '.$place->name" id="retireArea" testid="retireAreaForm" save="Delete" method="delete"
                   :back="route('admin.areas.show', ['placeId' => $place->id])" :action="route('admin.areas.retire', ['placeId' => $place->id])"
                   :refusal="$doubleBooked ? null : $refused" :etag="\App\Support\Admin\RecordTags::forForm(request(), PlaceAct::RETIRE_FORM, $place->etag)">
         <x-slot:line>It is kept in the history and can no longer be used.</x-slot:line>
         @if ($doubleBooked)
             <x-slot:actions>
-                <button type="submit" class="btn btn-warning" name="{{ PlaceAct::DOUBLE_BOOKING }}" value="1" data-testid="retireAnyway">Delete it anyway</button>
+                <button type="submit" class="btn btn-warning" name="{{ PlaceAct::DOUBLE_BOOKING }}" value="1" data-testid="retireAnyway">Delete anyway</button>
             </x-slot:actions>
         @endif
         <input type="hidden" name="{{ PlaceAct::DIALOG_FIELD }}" value="1">

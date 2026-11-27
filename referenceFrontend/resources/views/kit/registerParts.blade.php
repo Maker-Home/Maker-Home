@@ -50,7 +50,7 @@
                                 <input type="email" class="form-control" id="registerSampleGuestEmail" name="email" autocomplete="email">
                             </div>
                             <x-register.to-sign :href="$panelReturn" :sentence="\App\Http\Controllers\Public\Events\MemberSide::toSignWords('Membership agreement', false)" :after="\App\Http\Controllers\Public\Events\MemberSide::SIGN_LATER_WORDS" />
-                            <button type="button" class="btn btn-primary w-100">Continue to payment</button>
+                            <x-button variant="primary" class="w-100" type="button">Continue to payment</x-button>
                             <p class="text-secondary small mt-3 mb-0">Your seat is kept for you while you pay. Your confirmation and your pass for the day come by email.</p>
                         </div>
                     </x-register.side>

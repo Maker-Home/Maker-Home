@@ -26,9 +26,7 @@
         <x-page-header :title="$title" :back="route('admin.store.show', ['itemId' => $unit->itemId])" back-label="Item">
             @if ($unit->retiredAt === null)
                 <x-slot:actions>
-                    <x-permitted-action operation="changeItemUnit" label="Edit" testid="changeUnit">
-                        <a class="btn btn-outline-primary" href="{{ route('admin.store.unit.edit', ['itemUnitId' => $unit->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Store\ShowUnit::UNIT }}" data-testid="changeUnit">Edit</a>
-                    </x-permitted-action>
+                    <x-button :href="route('admin.store.unit.edit', ['itemUnitId' => $unit->id])" modal :target="\App\Http\Controllers\Admin\Store\ShowUnit::UNIT" testid="changeUnit" operation="changeItemUnit">Edit</x-button>
                 </x-slot:actions>
             @endif
         </x-page-header>
@@ -66,7 +64,7 @@
             @endif
             @if ($unit->retiredAt === null && ! $unit->held)
                 <x-permitted-action operation="retireItemUnit" label="Delete" testid="retireUnit">
-                    <x-confirm-action id="retireUnit" testid="retireUnit" label="Delete" title="Delete unit {{ $unit->number }}?" confirm="Delete it" method="delete"
+                    <x-confirm-action id="retireUnit" testid="retireUnit" label="Delete" title="Delete unit {{ $unit->number }}?" confirm="Delete" method="delete"
                                       :action="route('admin.store.unit.retire', ['itemUnitId' => $unit->id])" :target="\App\Http\Controllers\Admin\Store\ShowUnit::UNIT"
                                       :etag="\App\Support\Admin\RecordTags::forForm(request(), RetireUnit::FORM, $read->etag)">
                         <p class="mb-0">It can no longer be assigned. Its number can be given to another unit.</p>

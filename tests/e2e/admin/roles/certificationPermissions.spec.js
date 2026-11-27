@@ -46,7 +46,7 @@ test('a system admin sets what the instructor certification carries, a role hold
     await modal.getByRole('button', { name: 'Review the change' }).click();
     await expect(modal.getByTestId('certificationPermissionsPreview')).toContainText(/hold this now/);
     await expect(modal.getByTestId('certificationPermissionsAfter')).toHaveText(/^Permissions: Members: View, Certifications: Edit.*, within its course\.$/);
-    await modal.getByRole('button', { name: 'Save permissions' }).click();
+    await modal.getByRole('button', { name: 'Save' }).click();
     await answerReauthentication(page, admin);
     await expect(page.getByTestId('certificationGives')).toContainText('within its course');
     await expect(page.getByTestId('certificationGives')).toContainText('Who may grant it: people who hold these permissions by a role.');

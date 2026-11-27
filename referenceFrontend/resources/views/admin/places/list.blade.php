@@ -42,13 +42,9 @@
                         @if (! $place->retired)
                             <div class="btn-list">
                                 @if ($tools)
-                                    <x-permitted-action operation="changeTool" label="Edit" testid="editPlace" small>
-                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.tools.edit', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="placesList" data-testid="editPlace">Edit</a>
-                                    </x-permitted-action>
+                                    <x-button small :href="route('admin.tools.edit', ['placeId' => $place->id])" modal target="placesList" testid="editPlace" operation="changeTool">Edit</x-button>
                                 @else
-                                    <x-permitted-action operation="changeArea" label="Edit" testid="editPlace" small>
-                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.areas.edit', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="placesList" data-testid="editPlace">Edit</a>
-                                    </x-permitted-action>
+                                    <x-button small :href="route('admin.areas.edit', ['placeId' => $place->id])" modal target="placesList" testid="editPlace" operation="changeArea">Edit</x-button>
                                 @endif
                                 @if ($place->markedHere() && $tools)
                                     <x-permitted-action operation="returnToolToService" label="Return to service" testid="returnToService" small>
@@ -75,7 +71,7 @@
                                 @endif
                                 @if ($tools)
                                     <x-permitted-action operation="retireTool" label="Delete" testid="retirePlace" small>
-                                        <x-confirm-action :id="'retire'.$loop->index" testid="retirePlace" label="Delete" :title="'Delete '.$place->name.'?'" confirm="Delete it" method="delete" small
+                                        <x-confirm-action :id="'retire'.$loop->index" testid="retirePlace" label="Delete" :title="'Delete '.$place->name.'?'" confirm="Delete" method="delete" small
                                                           :action="route('admin.tools.retire', ['placeId' => $place->id])" target="placesList" :etag="$place->etag ?? ''">
                                             <p class="mb-0">It is kept in the history and can no longer be used. Move or delete its hardware first.</p>
                                         </x-confirm-action>

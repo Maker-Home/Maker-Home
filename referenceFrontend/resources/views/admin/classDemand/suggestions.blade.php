@@ -34,9 +34,7 @@
                                 <td>
                                     @if ($asked->status->value === 'open')
                                         <div class="btn-list flex-nowrap">
-                                            <x-permitted-action operation="changeClassRequest" label="Set course" testid="setCourse" small>
-                                                <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.classDemand.suggestions.course', ['classRequestId' => $asked->id]) }}" data-mh-modal data-mh-target="classRequests" data-testid="setCourse">Set course</a>
-                                            </x-permitted-action>
+                                            <x-button small :href="route('admin.classDemand.suggestions.course', ['classRequestId' => $asked->id])" modal target="classRequests" testid="setCourse" operation="changeClassRequest">Set course</x-button>
                                             @include('admin.classDemand.close', ['asked' => $asked, 'from' => 'suggestions'])
                                         </div>
                                     @else

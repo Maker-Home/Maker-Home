@@ -16,14 +16,14 @@
             <div class="card-header"><h2 class="card-title" id="buttonsTitle">Buttons</h2></div>
             <div class="card-body">
                 <div class="btn-list">
-                    <button type="button" class="btn btn-primary">Save</button>
+                    <x-button variant="primary" type="button">Save</x-button>
                     <button type="button" class="btn btn-secondary">Cancel</button>
                     <button type="button" class="btn btn-success">Approve</button>
                     <button type="button" class="btn btn-warning">Hold</button>
                     <button type="button" class="btn btn-info">Details</button>
-                    <button type="button" class="btn btn-danger">Remove</button>
-                    <button type="button" class="btn btn-outline-primary">Outline</button>
-                    <button type="button" class="btn btn-primary" disabled>Not now</button>
+                    <x-button variant="danger" type="button">Remove</x-button>
+                    <x-button type="button">Outline</x-button>
+                    <x-button variant="primary" type="button" disabled>Not now</x-button>
                 </div>
             </div>
         </section>
@@ -73,7 +73,7 @@
                         <input class="form-check-input" type="checkbox" name="agree" value="1">
                         <span class="form-check-label">Send me the newsletter</span>
                     </label>
-                    <button type="button" class="btn btn-primary">Save</button>
+                    <x-button variant="primary" type="button">Save</x-button>
                 </form>
             </div>
         </section>
@@ -210,7 +210,7 @@
             <form method="get" action="{{ $here }}" class="d-flex gap-2" aria-label="Sample search">
                 <label class="visually-hidden" for="sampleSearch">Name or email address</label>
                 <input type="search" class="form-control" id="sampleSearch" name="search" placeholder="Name or email address">
-                <button type="submit" class="btn btn-primary">Find</button>
+                <x-button variant="primary">Find</x-button>
             </form>
         </x-card>
         <x-card title="The last import" id="sampleCardImport" :href="$here" more="See the run" level="3">
@@ -321,8 +321,8 @@
     <h2 class="mh-kit-part__title" id="noPermissionTitle">No permission</h2>
     <p class="mh-kit-part__line">A control the person lacks the permission for is drawn disabled and says so, and is never left out.</p>
     <div class="d-flex flex-wrap gap-2 mb-3">
-        <x-permitted-action :when="true" label="Close" testid="samplePermitted"><a class="btn btn-primary" href="{{ $here }}" data-testid="samplePermitted">Close</a></x-permitted-action>
-        <x-permitted-action :when="false" label="Close" testid="sampleNotPermitted"><a class="btn btn-primary" href="{{ $here }}">Close</a></x-permitted-action>
+        <x-permitted-action :when="true" label="Close" testid="samplePermitted"><x-button variant="primary" :href="$here" testid="samplePermitted">Close</x-button></x-permitted-action>
+        <x-permitted-action :when="false" label="Close" testid="sampleNotPermitted"><x-button variant="primary" :href="$here">Close</x-button></x-permitted-action>
         <x-permitted-action :when="false" label="Remove" testid="sampleNotPermittedSmall" small><a class="btn btn-sm btn-outline-secondary" href="{{ $here }}">Remove</a></x-permitted-action>
     </div>
     <x-menu variant="side" id="sampleNoPermissionMenu" label="Sample menu with an entry the person may not open">
@@ -339,7 +339,7 @@
                 <label class="form-label" for="sampleNoPermissionNote">Note</label>
                 <input type="text" class="form-control" id="sampleNoPermissionNote" name="note" value="Bring safety glasses.">
             </div>
-            <x-permitted-action :when="false" label="Save the note" testid="sampleNoPermissionSave"><button type="submit" class="btn btn-primary">Save the note</button></x-permitted-action>
+            <x-permitted-action :when="false" label="Save" testid="sampleNoPermissionSave"><x-button variant="primary">Save</x-button></x-permitted-action>
         </fieldset>
     </form>
 </section>
@@ -409,36 +409,36 @@
 <section class="mh-kit-part" aria-labelledby="rosterLinkTitle" data-testid="rosterPartsLink">
     <h2 class="mh-kit-part__title" id="rosterLinkTitle">The roster</h2>
     <p class="mh-kit-part__line">The scan panel and the roster's row, drawn on a page of their own in the member's layout.</p>
-    <a class="btn btn-outline-primary" href="{{ route('kit.roster') }}">Roster parts</a>
+    <x-button :href="route('kit.roster')">Roster parts</x-button>
 </section>
 
 <section class="mh-kit-part" aria-labelledby="certificationLinkTitle" data-testid="certificationPartsLink">
     <h2 class="mh-kit-part__title" id="certificationLinkTitle">The certification card</h2>
     <p class="mh-kit-part__line">A certification's card in each state a person can stand in with one, drawn on a page of its own in the member's layout.</p>
-    <a class="btn btn-outline-primary" href="{{ route('kit.certifications') }}">Certification parts</a>
+    <x-button :href="route('kit.certifications')">Certification parts</x-button>
 </section>
 
 <section class="mh-kit-part" aria-labelledby="permissionsLinkTitle" data-testid="permissionPartsLink">
     <h2 class="mh-kit-part__title" id="permissionsLinkTitle">The permissions</h2>
     <p class="mh-kit-part__line">The permissions as a role's form, the list of permissions, a person's holding, a key's page and a certification's form draw them, on a page of its own in the admin's layout.</p>
-    <a class="btn btn-outline-primary" href="{{ route('kit.permissions') }}">Permission parts</a>
+    <x-button :href="route('kit.permissions')">Permission parts</x-button>
 </section>
 
 <section class="mh-kit-part" aria-labelledby="inPlaceLinkTitle" data-testid="inPlacePartsLink">
     <h2 class="mh-kit-part__title" id="inPlaceLinkTitle">Acting in place</h2>
     <p class="mh-kit-part__line">Each pattern of a press that acts in place, drawn on a page of its own in the member's layout: a long list, a modal that redraws a card, a sheet with steps, a confirm, a list with its bar and pages, a part that reads itself again, a refusal beside its press and an answer that does not arrive.</p>
-    <a class="btn btn-outline-primary" href="{{ route('kit.inPlace') }}">In-place parts</a>
+    <x-button :href="route('kit.inPlace')">In-place parts</x-button>
 </section>
 
 <section class="mh-kit-part" aria-labelledby="onboardingLinkTitle" data-testid="onboardingPartsLink">
     <h2 class="mh-kit-part__title" id="onboardingLinkTitle">Onboarding</h2>
     <p class="mh-kit-part__line">The list of onboarding's steps, with a step in each state, drawn on a page of its own in the member's layout.</p>
-    <a class="btn btn-outline-primary" href="{{ route('kit.onboarding') }}">Onboarding parts</a>
+    <x-button :href="route('kit.onboarding')">Onboarding parts</x-button>
 </section>
 
 <section class="mh-kit-part" aria-labelledby="tourLinkTitle" data-testid="tourPartsLink">
     <h2 class="mh-kit-part__title" id="tourLinkTitle">The guided tour</h2>
     <p class="mh-kit-part__line">A sample tour over the sample form, drawn on a page of its own in the member's layout, and the notice that offers it here.</p>
     <x-tour.offer :tour="\App\Http\Controllers\Kit\ShowTourParts::tour()" :href="route('kit.tour')">First time here? Take the tour of the sample form.</x-tour.offer>
-    <a class="btn btn-outline-primary" href="{{ route('kit.tour') }}">Tour parts</a>
+    <x-button :href="route('kit.tour')">Tour parts</x-button>
 </section>

@@ -2,7 +2,7 @@
     The member's Billing page (App\Http\Controllers\Portal\Payments\ShowPayments): first, beside each other
     where the screen is wide enough, the membership's card with its buttons (portal.payments.membership), what
     they owe with the next charge and each of its lines, followed by the changes that made its price (a free
-    month among them, by the server's words and amount), and, under its lines, the taxes they include by name, and the saved card with the payment company that keeps it with Replace and Remove, or Save a card; then, for the
+    month among them, by the server's words and amount), and, under its lines, the taxes they include by name, and the saved card with the payment company that keeps it with Replace and Remove, or Add card; then, for the
     payer of a plan that covers more than one person, the people on the plan (portal.membership.people); then
     each invoice still owed on, under its heading the line that it was raised for the household's former payer
     where it passed to this person ($invoice->reassigned), with Pay with your saved card, which names what the card is charged
@@ -19,7 +19,7 @@
     Remove the card acts in place (public/assets/parts.js), redrawing the saved card and To pay, the parts
     ShowPayments::METHOD; Keep membership redraws the membership's card, with its refusal, and What you owe
     (ShowPayments::MEMBERSHIP); End and Stop on the card Recurring redraw it and What you owe
-    (ShowPayments::RECURRING). Save a card, Replace the card, Pay with your saved card and Pay with a new card
+    (ShowPayments::RECURRING). Add card, Replace the card, Pay with your saved card and Pay with a new card
     each start a checkout or a charge, so each is marked a page of its own (data-mh-page). Each form that starts a
     checkout draws the ways to pay offered for it where there is more than one (<x-pay-with>, $methodChoice and
     $payChoices); ticking "Also save the card for renewals" shows those offered for saving it in their place
@@ -100,7 +100,7 @@
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $methodKey }}">
                     <x-pay-with :choice="$methodChoice" />
-                    <button type="submit" class="btn btn-primary">Save a card</button>
+                    <x-button variant="primary">Add card</x-button>
                 </form>
             @else
                 <p class="mb-1 fw-bold" data-testid="paymentsMethodHints">{{ PaymentWords::method($method->type, $method->brand, $method->lastFour) }}</p>
@@ -116,7 +116,7 @@
                         @csrf
                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $methodKey }}">
                         <x-pay-with :choice="$methodChoice" />
-                        <button type="submit" class="btn btn-primary">Replace the card</button>
+                        <x-button variant="primary">Replace the card</x-button>
                     </form>
                     <x-confirm-action id="removeMethod" testid="removeMethod" label="Remove the card" title="Remove your saved card?"
                                       confirm="Remove the card" :action="route('portal.payments.removeMethod', ['paymentMethodId' => $method->id])" method="delete" :target="\App\Http\Controllers\Portal\Payments\ShowPayments::METHOD">

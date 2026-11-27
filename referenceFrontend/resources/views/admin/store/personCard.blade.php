@@ -18,9 +18,7 @@
         <div class="card-header">
             <h2 class="card-title" id="recurringItemsTitle">Recurring</h2>
             <div class="card-actions">
-                <x-permitted-action operation="assignItem" label="Assign item" testid="giveItem">
-                    <a class="btn btn-outline-primary" href="{{ route('admin.people.items.create', ['personId' => $personId]) }}" data-mh-modal data-mh-target="personRecurring" data-testid="giveItem">Assign item</a>
-                </x-permitted-action>
+                <x-button :href="route('admin.people.items.create', ['personId' => $personId])" modal target="personRecurring" testid="giveItem" operation="assignItem">Assign item</x-button>
             </div>
         </div>
         @if ($holdings instanceof ShownRefusal)

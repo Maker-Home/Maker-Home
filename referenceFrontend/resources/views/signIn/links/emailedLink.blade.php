@@ -23,7 +23,7 @@
             <form method="post" action="{{ \App\Support\SignIn\LinkPaths::EMAILED_LINK }}" data-mh-page>
                 @csrf
                 <input type="hidden" name="{{ \App\Support\SignIn\OpenedLink::FIELD }}" value="{{ $opened->openingId }}">
-                <button type="submit" class="btn btn-primary">Sign in</button>
+                <x-button variant="primary">Sign in</x-button>
             </form>
         </div>
     </div>

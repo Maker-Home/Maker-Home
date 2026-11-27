@@ -75,8 +75,8 @@ for (const [name, width] of [['a phone', PHONE], ['a desktop', 1280]]) {
         await modal.getByRole('link', { name: 'Cancel' }).click();
         await expect(modal).toBeHidden();
 
-        await page.getByRole('button', { name: 'Retire' }).click();
-        await page.getByRole('button', { name: 'Retire it' }).click();
+        await page.getByRole('button', { name: 'Delete' }).click();
+        await page.getByRole('button', { name: 'Delete' }).click();
         await expect(page.getByTestId('status')).toHaveText('Ended');
         await expect(page.getByTestId('retiredAt')).toContainText('Retired');
         await expect(page.getByTestId('editAnnouncement')).toBeDisabled();

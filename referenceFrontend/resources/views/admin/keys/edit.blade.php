@@ -14,7 +14,7 @@
     $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
 @endphp
 <x-layouts.admin title="Edit the key" width="reading">
-    <x-modal-page title="Edit the key" id="changeKey" testid="changeKeyForm" save="Save the key" method="patch"
+    <x-modal-page title="Edit the key" id="changeKey" testid="changeKeyForm" save="Save" method="patch"
                   :back="route('admin.keys.show', ['integrationKeyId' => $key->id])"
                   :action="route('admin.keys.change', ['integrationKeyId' => $key->id])"
                   :refusal="$refused" :etag="$etag">

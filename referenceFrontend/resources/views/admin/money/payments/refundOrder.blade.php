@@ -32,9 +32,7 @@
             <span @class(['badge', 'bg-warning-lt' => $waiting, 'bg-success-lt' => $order->state === PaymentReportsRefundState::Succeeded, 'bg-danger-lt' => $order->state === PaymentReportsRefundState::Failed, 'bg-secondary-lt' => ! $waiting && $order->state !== PaymentReportsRefundState::Succeeded && $order->state !== PaymentReportsRefundState::Failed]) data-testid="refundState">{{ MoneyWords::refundState($order->state) }}</span>
             @if ($needsSettling)
                 <x-slot:actions>
-                    <x-permitted-action operation="settleRefundByHand" label="Settle manually" testid="settleRefund">
-                        <a class="btn btn-outline-primary" href="{{ route('admin.refundOrders.settle', ['refundOrderId' => $order->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Payments\ShowRefundOrder::HEAD }}" data-testid="settleRefund">Settle manually</a>
-                    </x-permitted-action>
+                    <x-button :href="route('admin.refundOrders.settle', ['refundOrderId' => $order->id])" modal :target="\App\Http\Controllers\Admin\Money\Payments\ShowRefundOrder::HEAD" testid="settleRefund" operation="settleRefundByHand">Settle manually</x-button>
                 </x-slot:actions>
             @endif
         </x-page-header>

@@ -16,5 +16,5 @@
     @if ($row['onboarded'])
         <span class="badge bg-success-lt" data-testid="personOnboarded">Onboarded</span>
     @endif
-    <a class="btn btn-outline-primary" href="{{ $row['open'] }}" data-testid="personOpen">Open<span class="visually-hidden"> {{ $row['name'] }}</span></a>
+    <x-button :href="$row['open']" :of="$row['name']" testid="personOpen">Open</x-button>
 </li>

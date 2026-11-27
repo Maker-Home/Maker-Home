@@ -18,9 +18,7 @@
     </x-slot:scripts>
     <x-page-header :title="$title" :back="route('admin.roles.people')" back-label="Find someone else">
         <x-slot:actions>
-            <x-permitted-action operation="giveRole" label="Give a role" testid="giveRole">
-                <a class="btn btn-primary" href="{{ route('admin.roles.giveForm', ['personId' => $personId]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Roles\ShowPersonRoles::HELD }}" data-testid="giveRole">Give a role</a>
-            </x-permitted-action>
+            <x-button variant="primary" :href="route('admin.roles.giveForm', ['personId' => $personId])" modal :target="\App\Http\Controllers\Admin\Roles\ShowPersonRoles::HELD" testid="giveRole" operation="giveRole">Give a role</x-button>
         </x-slot:actions>
     </x-page-header>
     <div class="row row-cards">
@@ -41,9 +39,7 @@
                                         <div class="text-secondary" data-testid="roleEnds">{{ $holding->endsAt === null ? 'No end date' : 'Ends '.$moments->show($holding->endsAt) }}</div>
                                     </div>
                                     <div class="col-12 col-md-auto">
-                                        <x-permitted-action operation="changeGivenRole" label="Change" testid="changeGivenRole">
-                                            <a class="btn btn-outline-primary" href="{{ route('admin.roles.changeGivenForm', ['personId' => $personId, 'givenRoleId' => $holding->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Roles\ShowPersonRoles::HELD }}" data-testid="changeGivenRole">Change</a>
-                                        </x-permitted-action>
+                                        <x-button :href="route('admin.roles.changeGivenForm', ['personId' => $personId, 'givenRoleId' => $holding->id])" modal :target="\App\Http\Controllers\Admin\Roles\ShowPersonRoles::HELD" testid="changeGivenRole" operation="changeGivenRole">Edit</x-button>
                                     </div>
                                     <div class="col-12 col-md-auto">
                                         <x-permitted-action operation="endGivenRole" label="End it" testid="endRole">

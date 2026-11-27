@@ -54,11 +54,9 @@
             Certification{{ $deleted ? ', deleted' : '' }}.
             @if (! $deleted)
                 <x-slot:actions>
-                    <x-permitted-action operation="changeCertification" label="Edit" testid="editCertification">
-                        <a class="btn btn-outline-primary" href="{{ route('admin.certifications.edit', ['certificationId' => $certification->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Certifications\ShowCertification::EDITED }}" data-testid="editCertification">Edit</a>
-                    </x-permitted-action>
+                    <x-button :href="route('admin.certifications.edit', ['certificationId' => $certification->id])" modal :target="\App\Http\Controllers\Admin\Certifications\ShowCertification::EDITED" testid="editCertification" operation="changeCertification">Edit</x-button>
                     <x-permitted-action operation="deleteCertification" label="Delete" testid="deleteCertification">
-                        <x-confirm-action id="deleteCertification" testid="deleteCertification" label="Delete" :title="'Delete '.$certification->name.'?'" confirm="Delete it" method="delete" :target="\App\Http\Controllers\Admin\Certifications\ShowCertification::HEAD"
+                        <x-confirm-action id="deleteCertification" testid="deleteCertification" label="Delete" :title="'Delete '.$certification->name.'?'" confirm="Delete" method="delete" :target="\App\Http\Controllers\Admin\Certifications\ShowCertification::HEAD"
                                           :action="route('admin.certifications.delete', ['certificationId' => $certification->id])"
                                           :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Certifications\DeleteCertification::FORM, $certification->etag)">
                             <p class="mb-0">It is kept on record with its holdings, and is granted to nobody. One still required by a tool or an area cannot be deleted.</p>
@@ -121,9 +119,7 @@
             <h2 class="card-title" id="certificationDocumentsTitle">Documents</h2>
             @if (! $deleted)
                 <div class="card-actions btn-list">
-                    <x-permitted-action operation="createCertificationDocument" label="New document" testid="newCertificationDocument">
-                        <a class="btn btn-outline-primary" href="{{ route('admin.certifications.documents.create', ['certificationId' => $certification->id]) }}" data-mh-page data-testid="newCertificationDocument">New document</a>
-                    </x-permitted-action>
+                    <x-button :href="route('admin.certifications.documents.create', ['certificationId' => $certification->id])" testid="newCertificationDocument" data-mh-page operation="createCertificationDocument">New document</x-button>
                 </div>
             @endif
         </div>
@@ -165,9 +161,7 @@
                 <h2 class="card-title" id="certificationHoldersTitle">Holders</h2>
                 <div class="card-actions d-flex gap-2">
                     @if ($certification->grantedByHand && ! $deleted)
-                        <x-permitted-action operation="grantCertification" label="Grant" testid="grantCertification">
-                            <a class="btn btn-outline-primary" href="{{ route('admin.certifications.holders.find', ['certificationId' => $certification->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Certifications\ShowCertification::HOLDERS }}" data-testid="grantCertification">Grant</a>
-                        </x-permitted-action>
+                        <x-button :href="route('admin.certifications.holders.find', ['certificationId' => $certification->id])" modal :target="\App\Http\Controllers\Admin\Certifications\ShowCertification::HOLDERS" testid="grantCertification" operation="grantCertification">Grant</x-button>
                     @endif
                 </div>
             </div>

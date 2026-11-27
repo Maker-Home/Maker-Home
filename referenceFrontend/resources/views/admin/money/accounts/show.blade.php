@@ -21,13 +21,9 @@
         <x-page-header :title="$person->displayName.'\'s account'" :back="route('admin.people.show', ['personId' => $person->id])" :back-label="$person->displayName">
             <x-slot:actions>
                 <div class="btn-list">
-                    <x-permitted-action operation="raiseInvoice" label="Create an invoice" testid="raiseInvoice">
-                        <a class="btn btn-outline-primary" href="{{ route('admin.invoices.create', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Accounts\ShowAccount::HEAD }}" data-testid="raiseInvoice">Create an invoice</a>
-                    </x-permitted-action>
+                    <x-button :href="route('admin.invoices.create', ['personId' => $person->id])" modal :target="\App\Http\Controllers\Admin\Money\Accounts\ShowAccount::HEAD" testid="raiseInvoice" operation="raiseInvoice">Create an invoice</x-button>
                     @if ($inCredit)
-                        <x-permitted-action operation="orderCreditPayout" label="Pay out credit" testid="payOut">
-                            <a class="btn btn-primary" href="{{ route('admin.accounts.payout', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Accounts\ShowAccount::HEAD }}" data-testid="payOut">Pay out credit</a>
-                        </x-permitted-action>
+                        <x-button variant="primary" :href="route('admin.accounts.payout', ['personId' => $person->id])" modal :target="\App\Http\Controllers\Admin\Money\Accounts\ShowAccount::HEAD" testid="payOut" operation="orderCreditPayout">Pay out credit</x-button>
                     @endif
                 </div>
             </x-slot:actions>

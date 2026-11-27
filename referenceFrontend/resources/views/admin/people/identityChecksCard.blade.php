@@ -24,7 +24,7 @@
                 @if ($own)
                     <button type="button" class="btn btn-outline-secondary" disabled title="{{ $ownWords }}" data-testid="checkIdentity">Check ID<span class="visually-hidden">, {{ $ownWords }}</span></button>
                 @else
-                    <x-permitted-action operation="recordIdentityCheck" label="Check ID" testid="checkIdentity"><a class="btn btn-outline-primary" href="{{ route('admin.people.identityChecks.create', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::IDENTITY }}" data-testid="checkIdentity" id="checkIdentityOpen">Check ID</a></x-permitted-action>
+                    <x-button :href="route('admin.people.identityChecks.create', ['personId' => $person->id])" modal :target="\App\Http\Controllers\Admin\People\ShowPerson::IDENTITY" testid="checkIdentity" id="checkIdentityOpen" operation="recordIdentityCheck">Check ID</x-button>
                 @endif
             </div>
         </div>

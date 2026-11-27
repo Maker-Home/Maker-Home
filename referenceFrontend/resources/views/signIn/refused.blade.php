@@ -21,6 +21,6 @@
             </div>
         </section>
     @else
-        <a class="btn btn-primary" href="{{ route('signIn.start', ['returnTo' => route('portal.home', [], false)]) }}">Sign in again</a>
+        <x-button variant="primary" :href="route('signIn.start', ['returnTo' => route('portal.home', [], false)])">Sign in again</x-button>
     @endif
 </x-layouts.public>

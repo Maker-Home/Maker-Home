@@ -39,7 +39,7 @@ test.afterEach(async ({ request }) => {
  */
 async function setThrough(page, admin, value) {
     await page.getByLabel('New value').fill(value);
-    await page.getByRole('button', { name: 'Save the value' }).click();
+    await page.getByRole('button', { name: 'Save' }).click();
     await answerReauthentication(page, admin);
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(`The setting ${SETTING} is saved.`);
 }
@@ -76,7 +76,7 @@ test('a value the API refuses is marked on its field in the API\'s words', async
     const before = await page.getByLabel('New value').inputValue();
 
     await page.getByLabel('New value').fill('-5');
-    await page.getByRole('button', { name: 'Save the value' }).click();
+    await page.getByRole('button', { name: 'Save' }).click();
     await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('refusal')).toBeVisible();
@@ -172,7 +172,7 @@ test('a value saved hidden is never shown, its field left empty keeps it, and re
     await expect(page.locator('body')).not.toContainText(hiddenValue);
     await expect(page.getByLabel('New value')).toHaveValue('');
 
-    await page.getByRole('button', { name: 'Save the value' }).click();
+    await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByTestId('refusal')).toContainText('Nothing was changed. The hidden value is the same as before.');
     await expect(page.getByTestId('confirmDialog')).toHaveCount(0);
     await expect(page.getByTestId('settingNow')).toContainText('Hidden value, set');
@@ -184,7 +184,7 @@ test('a value saved hidden is never shown, its field left empty keeps it, and re
     await expect(page.getByTestId('settingNow')).not.toContainText('Hidden value');
     if (wasSet) {
         await page.getByLabel('New value').fill(before);
-        await page.getByRole('button', { name: 'Save the value' }).click();
+        await page.getByRole('button', { name: 'Save' }).click();
         await answerReauthentication(page, admin);
         await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(`The setting ${TEXT} is saved.`);
     }
@@ -195,7 +195,7 @@ test('a structured setting is replaced whole through the reauthentication and re
     const admin = await signInAsAdmin(page, request, { ...AS_SYSTEM_ADMIN, path: `/admin/settings/${STRUCTURED}` });
 
     await page.getByLabel('The whole value').fill(JSON.stringify([host]));
-    await page.getByRole('button', { name: 'Save the value' }).click();
+    await page.getByRole('button', { name: 'Save' }).click();
     await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(`The setting ${STRUCTURED} is saved.`);

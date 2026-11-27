@@ -1,5 +1,5 @@
 {{--
-    Require signing and Change signing, the one form that makes a document one that must be signed or
+    Require signing and Edit signing, the one form that makes a document one that must be signed or
     changes its terms (App\Http\Controllers\Admin\Documents\ShowDocumentSigning, CNT-7, AGR-1, AGR-3,
     MEM-4): $document as it stands. It asks whether the document holds a membership until it is signed,
     one tick, which starts as the document says now and unticked for one not signed, and whether
@@ -11,7 +11,7 @@
 @use('App\Http\Controllers\Admin\Documents\SetDocumentSigning')
 @php
     $form = SetDocumentSigning::FORM;
-    $title = $document->signing === null ? 'Require signing' : 'Change signing';
+    $title = $document->signing === null ? 'Require signing' : 'Edit signing';
     $holds = $faults->form === $form ? old(SetDocumentSigning::HOLDS) === '1' : $document->signing?->holdsMembershipsFrom !== null;
 @endphp
 <x-layouts.admin :title="$title" width="reading">

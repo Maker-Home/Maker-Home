@@ -15,7 +15,7 @@
 <div {{ $attributes->class(['alert', 'alert-info', 'mh-tour-offer']) }} hidden data-mh-tour-offer="{{ $tour->name }}" data-mh-tour-version="{{ $tour->version }}" data-mh-tour-taken="{{ $toursTaken->version($tour->name) ?? 'unknown' }}" data-testid="tourOffer">
     <p class="mh-tour-offer__line">{{ $slot }}</p>
     <div class="mh-tour-offer__actions">
-        <a class="btn btn-primary" href="{{ $href }}" data-testid="tourOfferTake">Take the tour</a>
+        <x-button variant="primary" :href="$href" testid="tourOfferTake">Take the tour</x-button>
         <button type="button" class="btn mh-btn--soft" data-mh-tour-dismiss data-testid="tourOfferDismiss">Not now</button>
     </div>
 </div>

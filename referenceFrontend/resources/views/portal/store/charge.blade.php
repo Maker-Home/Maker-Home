@@ -23,7 +23,7 @@
             </div>
         @else
             <div class="alert alert-danger" role="alert" data-testid="chargeFailed">{{ $failure }} You do not have it yet.</div>
-            <a class="btn btn-primary w-100" href="{{ route($from->route()) }}">{{ $from->backLabel() }}</a>
+            <x-button variant="primary" :href="route($from->route())" class="w-100">{{ $from->backLabel() }}</x-button>
         @endif
     </x-card>
 </x-layouts.portal>

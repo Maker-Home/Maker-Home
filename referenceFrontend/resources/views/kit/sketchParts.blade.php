@@ -29,7 +29,7 @@
         </ul>
     </nav>
     <div class="btn-list mb-4">
-        <a class="btn btn-primary" href="{{ route('kit.sketch', ['sketch' => 'visitorPanel']) }}" data-mh-modal data-testid="openVisitorPanel" data-mh-page>Open the panel for a visitor</a>
+        <x-button variant="primary" :href="route('kit.sketch', ['sketch' => 'visitorPanel'])" modal testid="openVisitorPanel" data-mh-page>Open the panel for a visitor</x-button>
         <a class="btn mh-btn--soft" href="{{ route('kit.sketch', ['sketch' => 'memberPanel']) }}" data-mh-modal data-testid="openMemberPanel" data-mh-page>Open the panel for a member</a>
     </div>
 

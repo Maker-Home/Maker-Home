@@ -40,7 +40,7 @@
                 @csrf
                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                 <x-field id="noShowAppealLink-reason" field="reason" label="Reason" type="textarea" rows="4" :value="$typed" :maxlength="NoShowAppealForm::REASON_MAX" required :error="$fault" />
-                <button type="submit" class="btn btn-primary" data-testid="noShowAppealLinkSend">Send appeal</button>
+                <x-button variant="primary" testid="noShowAppealLinkSend">Send appeal</x-button>
             </form>
         @endif
     </x-card>

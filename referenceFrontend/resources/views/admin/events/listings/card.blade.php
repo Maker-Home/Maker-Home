@@ -68,7 +68,7 @@
                         @if ($listing->status === EventListingStatus::Waiting && $mark !== null)
                             <div class="mt-2">
                                 <x-permitted-action operation="markEventListingPosted" :label="$mark" testid="markListing" small>
-                                    <a class="btn btn-sm btn-primary" href="{{ route('admin.events.listings.mark', ['eventId' => $event->id, 'publisherId' => $place]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::LISTINGS }}" data-testid="markListing">{{ $mark }}</a>
+                                    <x-button variant="primary" small :href="route('admin.events.listings.mark', ['eventId' => $event->id, 'publisherId' => $place])" modal :target="\App\Http\Controllers\Admin\Events\ShowEvent::LISTINGS" testid="markListing">{{ $mark }}</x-button>
                                 </x-permitted-action>
                             </div>
                         @endif

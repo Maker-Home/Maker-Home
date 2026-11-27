@@ -24,5 +24,5 @@
             @endforeach
         </ul>
     @endif
-    <a class="btn btn-primary w-100" href="/join" data-testid="eventJoinButton">{{ JoinSide::BUTTON }}</a>
+    <x-button variant="primary" href="/join" testid="eventJoinButton" class="w-100">{{ JoinSide::BUTTON }}</x-button>
 </x-register.side>

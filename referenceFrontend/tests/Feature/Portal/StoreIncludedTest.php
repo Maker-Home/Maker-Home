@@ -139,7 +139,7 @@ final class StoreIncludedTest extends CheckoutTestCase
         $page = $this->get('/portal/store/'.A::id('tote').'/prices/'.A::id('toteM'));
 
         $page->assertSeeInOrder(['Storage bin', 'Included with your Supporting membership. No charge.', '>Buy</button>'], false);
-        $page->assertDontSee('data-testid="buyTotal"', false)->assertDontSee('Charged now')->assertDontSee('After that')->assertDontSee('Save a card')->assertDontSee('Charged to your');
+        $page->assertDontSee('data-testid="buyTotal"', false)->assertDontSee('Charged now')->assertDontSee('After that')->assertDontSee('Add card')->assertDontSee('Charged to your');
     }
 
     public function test_the_page_that_buys_says_a_unit_included_with_a_role_or_a_certification_charges_nothing(): void
@@ -162,7 +162,7 @@ final class StoreIncludedTest extends CheckoutTestCase
         $this->api->answer('POST', $this->person().'/recurringItems/previewTake', 200, S::preview(250));
         $this->api->answer('GET', $this->person().'/paymentMethods', 200, A::list([]));
 
-        $this->get('/portal/store/'.A::id('tote').'/prices/'.A::id('toteM'))->assertSeeInOrder(['Charged now', '$2.50', 'Save a card'])->assertDontSee('data-testid="buyIncluded"', false);
+        $this->get('/portal/store/'.A::id('tote').'/prices/'.A::id('toteM'))->assertSeeInOrder(['Charged now', '$2.50', 'Add card'])->assertDontSee('data-testid="buyIncluded"', false);
     }
 
     public function test_the_card_says_included_and_a_holding_no_longer_included_offers_keep_it(): void
@@ -368,7 +368,7 @@ final class StoreIncludedTest extends CheckoutTestCase
     public function test_a_refusal_is_drawn_in_the_modal_in_the_servers_words_and_a_new_key_is_drawn(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', self::renewals(), 422, A::refusal('noSavedMethod', 'Save a card first, then keep it.'));
+        $this->api->answer('POST', self::renewals(), 422, A::refusal('noSavedMethod', 'Add card first, then keep it.'));
         $first = str_repeat('ab', 16);
 
         $this->call('POST', self::keepPress(), ['idempotencyKey' => $first, 'from' => 'store', 'shownTotal' => self::shown(250), 'etag' => self::TAG], [], [], InPlace::fromModal(url('/portal/store')))
@@ -376,7 +376,7 @@ final class StoreIncludedTest extends CheckoutTestCase
         $this->scriptHolding(self::renewal(250));
         $page = $this->get(self::keepPage());
 
-        $page->assertSeeInOrder(['data-mh-modal-refusal', 'Save a card first, then keep it.', 'Keep it for $2.50'], false);
+        $page->assertSeeInOrder(['data-mh-modal-refusal', 'Add card first, then keep it.', 'Keep it for $2.50'], false);
         $page->assertDontSee('value="'.$first.'"', false);
     }
 

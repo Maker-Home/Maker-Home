@@ -186,7 +186,7 @@ final class QueueSettingsTest extends AdminTestCase
 
         $this->assertCount(0, $this->api->callsTo('PATCH', self::QUEUE), 'Nothing is sent before the confirm.');
         $confirm->assertSee('data-testid="confirmNoRole"', false)->assertSee('Leave Security events with no role?')->assertSee('nobody will see the items in Security events');
-        $confirm->assertSee('data-mh-modal-body', false)->assertSee('>Save with no role</button>', false);
+        $confirm->assertSee('data-mh-modal-body', false)->assertSee('>Save</button>', false);
         $content = (string) $confirm->getContent();
         $this->assertStringContainsString('<input type="hidden" name="drawn[roleIds][0]" value="'.self::BOARD.'">', $content);
         $this->assertStringContainsString('<input type="hidden" name="noRoleConfirmed" value="1">', $content);

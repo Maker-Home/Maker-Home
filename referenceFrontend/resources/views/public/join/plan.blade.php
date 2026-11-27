@@ -55,7 +55,7 @@
                 <div class="mb-3" data-testid="joinSignInWay">
                     <p>Sign in with your password and you come back here to join as yourself. No password yet, or forgot it? Ask for a link to set one, sent to that address.</p>
                     <div class="d-flex flex-wrap gap-2">
-                        <a class="btn btn-primary" href="{{ $signInHref }}" data-testid="joinSignIn">Sign in</a>
+                        <x-button variant="primary" :href="$signInHref" testid="joinSignIn">Sign in</x-button>
                         <a class="btn mh-btn--soft" href="{{ route('signIn.reset', [], false) }}" data-testid="joinForgotPassword">Forgot your password?</a>
                     </div>
                 </div>
@@ -75,7 +75,7 @@
                     @if ($referralsOn)
                         <x-field :form="$form" :faults="$faults" :field="JoinReferral::FIELD" :name="JoinReferral::FIELD" label="Referral code (optional)" :value="$referralCode" hint="From a member who referred you." :maxlength="JoinReferral::MAX_LENGTH" autocomplete="off" />
                     @endif
-                    <button type="submit" class="btn btn-primary w-100" data-testid="joinContinue">Continue</button>
+                    <x-button variant="primary" testid="joinContinue" class="w-100">Continue</x-button>
                 @else
                     <p data-testid="joinHaveAccount">Have an account already? <a href="{{ $signInHref }}" data-testid="joinHaveAccountSignIn">Sign in</a> and join as yourself.</p>
                     <x-field :form="$form" :faults="$faults" field="legalName" :label="PersonNames::LEGAL_LABEL" required :hint="PersonNames::LEGAL_HINT" autocomplete="name" :maxlength="PersonNames::MAX_LENGTH" />
@@ -106,7 +106,7 @@
                     @if ($referralsOn)
                         <x-field :form="$form" :faults="$faults" :field="JoinReferral::FIELD" :name="JoinReferral::FIELD" label="Referral code (optional)" :value="$referralCode" hint="From a member who referred you." :maxlength="JoinReferral::MAX_LENGTH" autocomplete="off" />
                     @endif
-                    <button type="submit" class="btn btn-primary w-100" data-testid="joinContinue">Continue</button>
+                    <x-button variant="primary" testid="joinContinue" class="w-100">Continue</x-button>
                     <p class="form-hint mt-2 mb-0">Nothing is charged yet. Next you sign the agreements, then you pay.</p>
                 @endif
             </div>

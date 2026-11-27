@@ -59,7 +59,7 @@
                                 <p class="text-secondary">The payment is the total of the lines ticked.</p>
                                 <x-permitted-action operation="recordInstructorPayment" label="Record payment" testid="recordPayment">
                                     <form method="get" action="{{ route('admin.instructorPay.payment', ['personId' => $owed->instructor->id]) }}" id="pay-{{ $key }}" data-mh-modal data-mh-target="approvedList">
-                                        <button type="submit" class="btn btn-primary" data-testid="recordPayment">Record payment<span class="visually-hidden"> to {{ $owed->instructor->name }}</span></button>
+                                        <x-button variant="primary" :of="'to '.($owed->instructor->name)" testid="recordPayment">Record payment</x-button>
                                     </form>
                                 </x-permitted-action>
                             @else

@@ -355,7 +355,7 @@ final class PaymentSettingsScreenTest extends AdminScreenTestCase
         ]));
         $this->api->answer('PATCH', '/api/v1/settings/paymentReportsImportedPaymentsPlugin', 200, self::setting('paymentReportsImportedPaymentsPlugin', ['Other Books' => A::id('first')], keyed: true));
 
-        $form = self::drawnForm((string) $this->get('/admin/paymentSettings')->assertOk()->getContent(), 'Save, Other Books');
+        $form = self::drawnForm((string) $this->get('/admin/paymentSettings')->assertOk()->getContent(), 'Save Other Books');
         $this->post($form['action'], $form['fields'])->assertRedirect(self::PAGE);
 
         $sent = $this->api->callsTo('PATCH', '/api/v1/settings/paymentReportsImportedPaymentsPlugin');

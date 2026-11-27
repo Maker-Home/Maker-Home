@@ -12,9 +12,7 @@
     <x-page-header title="Apps">
         Frontends of this system. An app registered here acts as each person who signs in through it.
         <x-slot:actions>
-            <x-permitted-action operation="registerClient" label="Register an app" testid="newClient">
-                <a class="btn btn-primary" href="{{ route('admin.clients.new') }}" data-mh-modal data-mh-page data-testid="newClient">Register an app</a>
-            </x-permitted-action>
+            <x-button variant="primary" :href="route('admin.clients.new')" modal testid="newClient" data-mh-page operation="registerClient">Register an app</x-button>
         </x-slot:actions>
     </x-page-header>
     <x-card title="Apps" id="clientsTitle" part="clientsList" flush testid="clients">
@@ -22,9 +20,7 @@
             <x-empty testid="noClients">
                 No app is registered yet.
                 <x-slot:action>
-                    <x-permitted-action operation="registerClient" label="Register an app" testid="newClientFromEmpty">
-                        <a class="btn btn-outline-primary" href="{{ route('admin.clients.new') }}" data-mh-modal data-mh-page data-testid="newClientFromEmpty">Register an app</a>
-                    </x-permitted-action>
+                    <x-button :href="route('admin.clients.new')" modal testid="newClientFromEmpty" data-mh-page operation="registerClient">Register an app</x-button>
                 </x-slot:action>
             </x-empty>
         @else

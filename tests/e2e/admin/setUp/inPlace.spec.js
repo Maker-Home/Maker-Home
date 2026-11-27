@@ -63,7 +63,7 @@ test('a key changed in the modal closes into what the key is, redrawn in place',
     await mark(page);
     await page.getByTestId('changeKey').click();
     await modal.getByLabel('Warn if not used for (seconds)').fill('900');
-    await modal.getByRole('button', { name: 'Save the key' }).click();
+    await modal.getByRole('button', { name: 'Save' }).click();
     await expect(modal).toBeHidden();
 
     await expect(page.getByTestId('notice').filter({ hasText: 'The key was changed.' })).toBeVisible();

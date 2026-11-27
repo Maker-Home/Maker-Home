@@ -9,6 +9,6 @@
             <x-refusal :refusal="$faults->pageRefusal()" />
         @endif
         <p>The link may have expired, or what it was for may be paid already. Sign in to see what you owe and pay it on your Billing page.</p>
-        <a class="btn btn-primary" href="{{ route('signIn.start', ['returnTo' => '/portal/payments']) }}">Sign in</a>
+        <x-button variant="primary" :href="route('signIn.start', ['returnTo' => '/portal/payments'])">Sign in</x-button>
     </x-card>
 </x-layouts.public>

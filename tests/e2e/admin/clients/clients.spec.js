@@ -33,7 +33,7 @@ test('a client is registered in a modal with its secret shown once, changed in a
     await page.getByTestId('changeClient').click();
     await expect(modal).toBeVisible();
     await modal.getByLabel('Redirect URIs').fill('https://app.example.org/signedIn\nhttps://app.example.org/reauthenticated');
-    await modal.getByRole('button', { name: 'Save the app' }).click();
+    await modal.getByRole('button', { name: 'Save' }).click();
     await expect(modal).toBeHidden();
     await answerReauthentication(page, admin);
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The app was saved.');

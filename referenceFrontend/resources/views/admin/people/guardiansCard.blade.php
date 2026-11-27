@@ -12,7 +12,7 @@
     <section id="personGuardians" data-mh-part class="card" aria-labelledby="guardiansTitle" data-testid="guardians">
         <div class="card-header">
             <h2 class="card-title" id="guardiansTitle">Guardians</h2>
-            <div class="card-actions"><x-permitted-action operation="addGuardian" also="listPeople" label="Add guardian" testid="addGuardian" small><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.guardians.find', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::GUARDIANS }}" data-testid="addGuardian">Add guardian</a></x-permitted-action></div>
+            <div class="card-actions"><x-button small :href="route('admin.people.guardians.find', ['personId' => $person->id])" modal :target="\App\Http\Controllers\Admin\People\ShowPerson::GUARDIANS" testid="addGuardian" operation="addGuardian" also="listPeople">Add guardian</x-button></div>
         </div>
         <div class="card-body">
             @include('admin.shared.formRefusal', ['form' => 'guardians'])

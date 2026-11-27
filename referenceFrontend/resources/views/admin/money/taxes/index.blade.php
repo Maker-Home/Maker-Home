@@ -28,9 +28,7 @@
     <x-page-header title="Tax rates">
         Each type of invoice line is in a tax class. A class charges tax only once it is switched on and one of its rates has started.
         <x-slot:actions>
-            <x-permitted-action operation="changeTaxClass" label="Add a class" testid="addClass">
-                <a class="btn btn-primary" href="{{ route('admin.taxes.classes.create') }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Taxes\ShowTaxTable::TABLE }}" data-testid="addClass">Add a class</a>
-            </x-permitted-action>
+            <x-button variant="primary" :href="route('admin.taxes.classes.create')" modal :target="\App\Http\Controllers\Admin\Money\Taxes\ShowTaxTable::TABLE" testid="addClass" operation="changeTaxClass">Add a class</x-button>
         </x-slot:actions>
     </x-page-header>
     <div id="taxTable" data-mh-part>
@@ -58,9 +56,7 @@
                         <x-permitted-action operation="changeTaxClass" label="Edit" testid="editClass" small>
                             <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.taxes.classes.edit', ['taxClassKey' => $class->key]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Taxes\ShowTaxTable::TABLE }}" data-testid="editClass">Edit</a>
                         </x-permitted-action>
-                        <x-permitted-action operation="addTaxRate" label="Add a rate" testid="addRate" small>
-                            <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.taxes.rates.create', ['taxClassKey' => $class->key]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Taxes\ShowTaxTable::TABLE }}" data-testid="addRate">Add a rate</a>
-                        </x-permitted-action>
+                        <x-button small :href="route('admin.taxes.rates.create', ['taxClassKey' => $class->key])" modal :target="\App\Http\Controllers\Admin\Money\Taxes\ShowTaxTable::TABLE" testid="addRate" operation="addTaxRate">Add a rate</x-button>
                     </span>
                 </div>
                 @if ($class->taxes === [])

@@ -80,7 +80,7 @@
                         @if ($termFault !== null)
                             <p class="text-danger small mb-2">{{ $termFault }}</p>
                         @endif
-                        <button type="submit" class="btn btn-primary">Give</button>
+                        <x-button variant="primary">Give</x-button>
                     </form>
                 @endif
             @endif

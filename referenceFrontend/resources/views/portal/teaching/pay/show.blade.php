@@ -49,7 +49,7 @@
                     @endforeach
                 </select>
             </div>
-            <button type="submit" class="btn btn-outline-primary" data-testid="payYearShow">Show</button>
+            <x-button testid="payYearShow">Show</x-button>
         </form>
         @if ($figuresRefused !== null)
             <x-refusal :refusal="$figuresRefused" />

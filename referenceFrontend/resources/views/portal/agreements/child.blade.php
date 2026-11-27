@@ -46,7 +46,7 @@
                     @endif
                     @include('portal.shared.agreeBox', ['agreeLabel' => \App\Http\Controllers\Public\Signing\ShowSignatureRequest::AGREE])
                     <x-field :form="$form" :faults="$faults" field="nameAsSigned" :label="ShowChildAgreement::NAME_LABEL" autocomplete="name" />
-                    <button type="submit" class="btn btn-primary w-100" data-testid="childAgreementSignButton">Sign</button>
+                    <x-button variant="primary" testid="childAgreementSignButton" class="w-100">Sign</x-button>
                 </div>
             </form>
         @endif

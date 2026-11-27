@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/documents/{documentId}/signing`: Require signing and Change signing, the one form that makes
+ * `GET /admin/documents/{documentId}/signing`: Require signing and Edit signing, the one form that makes
  * a document one that must be signed, an agreement, or changes its terms (docs/design.md CNT-7, AGR-1,
  * AGR-3, MEM-4, setDocumentSigning): whether it holds a membership until it is signed, which starts as the
  * document says now and unticked for one not signed, and whether signatures expire, which starts as it

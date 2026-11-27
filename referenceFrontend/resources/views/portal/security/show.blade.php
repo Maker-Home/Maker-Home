@@ -217,7 +217,7 @@
                     @endif
                 </fieldset>
                 <p class="form-hint">You may be asked to confirm it is you. The token is shown once, on the next page.</p>
-                <button type="submit" class="btn btn-primary">Create the token</button>
+                <x-button variant="primary">Create the token</x-button>
             </form>
         </div>
     </section>

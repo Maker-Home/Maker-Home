@@ -29,7 +29,7 @@
                     @endif
                     <input type="hidden" name="{{ \App\Services\Admin\Reauthentications::STATE_FIELD }}" value="{{ $state }}">
                     <input type="hidden" name="{{ $wayField }}" value="{{ $way }}">
-                    <button type="submit" class="btn btn-primary">Confirm</button>
+                    <x-button variant="primary">Confirm</x-button>
                 </form>
                 <a class="btn btn-link" href="{{ route($face->homeRoute()) }}">Cancel</a>
             </div>

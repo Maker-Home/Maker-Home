@@ -14,9 +14,7 @@
     <div id="clientHead" data-mh-part>
         <x-page-header :title="$client->name" :back="route('admin.clients.index')" back-label="Apps">
             <x-slot:actions>
-                <x-permitted-action operation="changeClient" label="Edit" testid="changeClient">
-                    <a class="btn btn-outline-primary" href="{{ route('admin.clients.edit', ['clientId' => $client->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Clients\ShowClient::PARTS }}" data-testid="changeClient">Edit</a>
-                </x-permitted-action>
+                <x-button :href="route('admin.clients.edit', ['clientId' => $client->id])" modal :target="\App\Http\Controllers\Admin\Clients\ShowClient::PARTS" testid="changeClient" operation="changeClient">Edit</x-button>
                 <x-permitted-action operation="removeClient" label="Remove the app" testid="removeClient">
                     <x-confirm-action id="removeClient" testid="removeClient" label="Remove the app" :title="'Remove '.$client->name.'?'" confirm="Remove" method="delete" page
                                       :action="route('admin.clients.remove', ['clientId' => $client->id])"

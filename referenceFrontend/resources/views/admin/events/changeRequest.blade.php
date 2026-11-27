@@ -39,9 +39,7 @@
                             <button type="submit" class="btn btn-warning" name="{{ EventInput::DOUBLE_BOOKING }}" value="1" data-testid="approveAnyway">Approve anyway</button>
                         </x-permitted-action>
                     @endif
-                    <x-permitted-action operation="approveEventChangeRequest" label="Approve" testid="approve">
-                        <button type="submit" class="btn btn-primary" data-testid="approve">Approve</button>
-                    </x-permitted-action>
+                    <x-button variant="primary" testid="approve" operation="approveEventChangeRequest">Approve</x-button>
                 </form>
                 <x-permitted-action operation="declineEventChangeRequest" label="Decline" testid="decline">
                     <a class="btn btn-outline-danger" href="{{ route('admin.events.changeRequests.decline', $at) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowChangeRequest::WHOLE }}" data-testid="decline">Decline</a>

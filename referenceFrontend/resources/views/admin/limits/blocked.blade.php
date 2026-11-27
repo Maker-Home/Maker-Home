@@ -12,9 +12,7 @@
     <x-page-header title="Blocked IP addresses">These IP addresses cannot reach the site.
         <x-slot:actions>
             <a class="btn btn-outline-secondary" href="{{ route('admin.limits.index') }}">Limits</a>
-            <x-permitted-action operation="blockAddress" label="Block an IP address" testid="openBlockForm">
-                <a class="btn btn-danger" href="{{ route('admin.limits.blockForm') }}" data-mh-modal data-mh-target="blockedList" data-testid="openBlockForm">Block an IP address</a>
-            </x-permitted-action>
+            <x-button variant="danger" :href="route('admin.limits.blockForm')" modal target="blockedList" testid="openBlockForm" operation="blockAddress">Block an IP address</x-button>
         </x-slot:actions>
     </x-page-header>
     <section id="blockedList" data-mh-part class="card" aria-labelledby="blockedTitle" data-testid="blockedAddresses">

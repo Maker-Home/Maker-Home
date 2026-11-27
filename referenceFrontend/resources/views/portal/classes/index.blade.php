@@ -58,10 +58,10 @@
     <x-page-header :title="ShowClasses::TITLE">
         <x-slot:actions>
             @if ($pay !== null)
-                <a class="btn btn-outline-primary" href="{{ $pay }}" data-testid="yourPay">Your pay</a>
+                <x-button :href="$pay" testid="yourPay">Your pay</x-button>
             @endif
             @if ($schedule !== null)
-                <a class="btn btn-primary" href="{{ $schedule }}" data-mh-modal data-mh-page data-testid="scheduleClass">Schedule a class</a>
+                <x-button variant="primary" :href="$schedule" modal testid="scheduleClass" data-mh-page>Schedule a class</x-button>
             @endif
             @if ($needed !== null)
                 <a class="btn {{ $schedule === null ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ route('portal.teaching.applications.new') }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Classes\ShowClasses::BOARD }}" data-testid="interestedInTeaching">{{ ShowApplyToTeach::TITLE }}</a>

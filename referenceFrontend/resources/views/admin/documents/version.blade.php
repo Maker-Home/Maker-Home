@@ -59,7 +59,7 @@
     @endif
     @if ($version->number > 1)
         <nav class="btn-list mt-3" aria-label="Other versions">
-            <a class="btn btn-outline-primary" href="{{ route('admin.documents.version', ['documentId' => $version->documentId, 'versionNumber' => $version->number - 1]) }}" data-testid="earlierVersion">Version {{ $version->number - 1 }}</a>
+            <x-button :href="route('admin.documents.version', ['documentId' => $version->documentId, 'versionNumber' => $version->number - 1])" testid="earlierVersion">Version {{ $version->number - 1 }}</x-button>
         </nav>
     @endif
 </x-layouts.admin>

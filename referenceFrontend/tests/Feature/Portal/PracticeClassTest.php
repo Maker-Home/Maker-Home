@@ -109,7 +109,7 @@ final class PracticeClassTest extends PortalTestCase
         foreach (['Walk-in Person', 'ID', 'Mark completed'] as $absent) {
             $this->assertStringNotContainsString($absent, strip_tags(self::withoutTour($html)), $absent.' is not drawn.');
         }
-        $this->assertStringContainsString('<button type="submit" form="scanForm" class="btn btn-primary w-100 mh-scan__button" data-testid="scanPanelButton">', $html);
+        $this->assertStringContainsString('<button type="submit" class="btn btn-primary w-100 mh-scan__button" form="scanForm" data-testid="scanPanelButton">', $html);
         $this->assertStringContainsString('action="http://localhost/portal/teaching/practice/scan" id="scanForm"', $html);
         foreach (['<video', 'data-mh-scan', 'id="scanNoCamera"', 'scan.js', 'camera.js', 'identityCheck'] as $absent) {
             $this->assertStringNotContainsString($absent, $html);

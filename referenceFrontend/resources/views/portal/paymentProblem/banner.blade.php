@@ -23,7 +23,7 @@
                             <span data-testid="paymentProblemGrace">Your membership stays active through {{ \App\Support\Admin\MembershipWords::day($paymentProblemCase->graceEndsOn) }}.</span>
                         @endif
                     </p>
-                    <a class="btn btn-sm btn-danger" href="{{ route('portal.payments') }}#toPay" data-testid="paymentProblemPay">Pay now<span class="visually-hidden">, {{ $paymentProblemCase->words }}</span></a>
+                    <x-button variant="danger" small :href="route('portal.payments').'#toPay'" :of="$paymentProblemCase->words" testid="paymentProblemPay">Pay now</x-button>
                 </li>
             @endforeach
             @if ($paymentProblemCases->nextCursor !== null)

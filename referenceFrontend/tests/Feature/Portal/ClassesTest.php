@@ -271,7 +271,7 @@ final class ClassesTest extends PortalTestCase
         self::assertPortalPage($page);
         $page->assertSeeTextInOrder(['Class', 'Welding basics', 'How to use the sample machine safely.', 'Bring closed shoes.',
             'Length', '2 hours', 'Member price', 'Free', 'Price', '$40.00', 'Who can come', 'Ages 16 and up',
-            'I\'m interested!', 'Days that suit you', 'Monday', 'Sunday', 'Times that suit you', 'Morning', 'Afternoon', 'Evening', 'Submit',
+            'I\'m interested!', 'Days that suit you', 'Monday', 'Sunday', 'Times that suit you', 'Morning', 'Afternoon', 'Evening', 'Send',
             'You will be told first if it is scheduled.']);
         $page->assertSee('action="'.url('/portal/classes/'.A::id('quiet').'/requests').'" data-testid="courseAskForm" data-mh-target="'.ShowCourse::SIDE.'"', false)
             ->assertSee('data-mh-modal-stays', false)
@@ -420,7 +420,7 @@ final class ClassesTest extends PortalTestCase
         $page = $this->get('/portal/classes/suggest');
 
         self::assertPortalPage($page);
-        $page->assertSeeTextInOrder(['Suggest a class', 'Name', 'Description', 'Days that suit you', 'Times that suit you', 'Submit']);
+        $page->assertSeeTextInOrder(['Suggest a class', 'Name', 'Description', 'Days that suit you', 'Times that suit you', 'Send']);
         $page->assertSee('action="'.url('/portal/classes/suggestions').'"', false)
             ->assertSee('name="suggestion[name]"', false)->assertSee('name="suggestion[description]"', false)
             ->assertSee('data-mh-modal-body', false);

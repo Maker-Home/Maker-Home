@@ -68,7 +68,7 @@
                                             <div class="form-hint small" id="sendAgain-{{ $person->person->id }}-hint">A child's email is given once. To change it later, remove them and add them again.</div>
                                         </div>
                                     @endif
-                                    <button type="submit" class="btn btn-outline-primary btn-sm">Send again</button>
+                                    <x-button small>Send again</x-button>
                                 </form>
                             @endif
                             <x-confirm-action :id="'removePerson'.$person->person->id" testid="removePerson" label="Remove" :title="'Remove '.$person->person->name.' from the plan?'" confirm="Remove" small :target="\App\Support\Portal\PlanPeoplePages::PART"
@@ -95,7 +95,7 @@
                                 <input type="hidden" name="ageBand" value="{{ $invitation->ageBand }}">
                                 <input type="hidden" name="again" value="1">
                                 <input type="hidden" name="{{ PlanPeoplePages::INVITATION_FIELD }}" value="{{ $invitation->id }}">
-                                <button type="submit" class="btn btn-outline-primary btn-sm">Send again</button>
+                                <x-button small>Send again</x-button>
                             </form>
                             <x-confirm-action :id="'removeInvitation'.$invitation->id" testid="removeInvitation" label="Remove" :title="'Remove the invitation to '.$invitation->legalName.'?'" confirm="Remove" small :target="\App\Support\Portal\PlanPeoplePages::PART"
                                               :action="route($routes.'.invitations.cancel', ['membershipId' => $membership->id, 'membershipInvitationId' => $invitation->id])"

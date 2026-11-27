@@ -222,7 +222,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $response->assertSeeInOrder(['Told about', '<li>Person created</li>', '<li>Membership lapsed</li>'], false);
         $response->assertDontSee('>person.created<', false);
         $response->assertSeeInOrder(['URL', 'https://hooks.example.org/in', 'Told about', 'Personal data', 'Not included'], false);
-        $this->assertMatchesRegularExpression('#<a class="btn btn-primary" data-mh-page="data-mh-page" href="http://localhost/admin/webhooks/'.self::SUBSCRIPTION_ID.'/edit" data-mh-modal data-testid="editSubscription">Edit</a>#', (string) $response->getContent());
+        $this->assertMatchesRegularExpression('#<a class="btn btn-primary" href="http://localhost/admin/webhooks/'.self::SUBSCRIPTION_ID.'/edit" data-mh-modal data-mh-page data-testid="editSubscription">Edit</a>#', (string) $response->getContent());
         $response->assertDontSee('name="address"', false);
         $response->assertSee('data-testid="removeSubscriptionForm"', false);
         $response->assertSee('href="http://localhost/admin/webhookDeliveries?webhookSubscriptionId='.self::SUBSCRIPTION_ID.'"', false);

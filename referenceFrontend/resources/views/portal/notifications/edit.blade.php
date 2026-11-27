@@ -17,7 +17,7 @@
     $ticked = $faults->form === ChangeNotification::FORM ? (array) old(ChangeNotification::CHANNELS_FIELD, []) : $chosen;
 @endphp
 <x-layouts.portal :title="$name" width="reading">
-    <x-modal-page :title="$name" id="notice" testid="noticeForm" save="Save the choice" method="put"
+    <x-modal-page :title="$name" id="notice" testid="noticeForm" save="Save" method="put"
                   :back="$back" :action="$action" :refusal="$faults->refusalFor(ChangeNotification::FORM)" :etag="$etag"
                   line="Choose the ways this notification reaches you. It is tried in the order shown.">
         <fieldset class="mb-0">

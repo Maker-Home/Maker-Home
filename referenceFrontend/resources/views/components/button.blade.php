@@ -11,7 +11,8 @@
     alike ("picture 2"). `modal` marks a link that opens its form's own page in the modal
     (data-mh-modal, public/assets/modal.js), and `target` names the parts of the page its answer redraws
     (data-mh-target, public/assets/parts.js). `testid` names it for the tests, in both states below. Any
-    other attribute is written on the element, and a class given is added to its own.
+    other attribute is written on the element as given, a bare one bare, and a class given is added to its
+    own.
 
     `operation`, `also`, `relationships` and `when` are those of <x-permitted-action>, which this is drawn
     inside: where the person may not make the call the button makes, or the page's own condition does not
@@ -22,16 +23,22 @@
 @props(['variant' => \App\Enums\ButtonVariant::Secondary, 'small' => false, 'href' => null, 'name' => null, 'value' => null, 'icon' => null, 'of' => null, 'modal' => false, 'target' => null, 'testid' => null, 'operation' => null, 'also' => null, 'relationships' => [], 'when' => true])
 @php
     $look = $variant instanceof \App\Enums\ButtonVariant ? $variant : \App\Enums\ButtonVariant::from($variant);
-    $own = $attributes->class(['btn', $look->colour(), 'btn-sm' => $small]);
+    $classes = $attributes->class(['btn', $look->colour(), 'btn-sm' => $small])->get('class');
     $marks = ($name !== null ? ' name="'.e($name).'"' : '')
         .($value !== null ? ' value="'.e($value).'"' : '')
-        .($modal ? ' data-mh-modal' : '')
-        .($target !== null ? ' data-mh-target="'.e($target).'"' : '');
+        .($modal ? ' data-mh-modal' : '');
+    foreach ($attributes->except(['class', 'type'])->getAttributes() as $key => $given) {
+        if ($given !== false && $given !== null) {
+            $marks .= ' '.$key.($given === true ? '' : '="'.str_replace('"', '\\"', trim((string) $given)).'"');
+        }
+    }
+    $marks .= ($target !== null ? ' data-mh-target="'.e($target).'"' : '')
+        .($testid !== null ? ' data-testid="'.e($testid).'"' : '');
 @endphp
 <x-permitted-action :operation="$operation" :also="$also" :relationships="$relationships" :when="$when" :label="trim(strip_tags((string) $slot))" :testid="$testid" :small="$small">
 @if ($href !== null)
-<a {{ $own }} href="{{ $href }}"{!! $marks !!}@if ($testid !== null) data-testid="{{ $testid }}"@endif>@if ($icon !== null)<x-icon :name="$icon" /> @endif{{ $slot }}@if ($of !== null)<span class="visually-hidden"> {{ $of }}</span>@endif</a>
+<a class="{{ $classes }}" href="{{ $href }}"{!! $marks !!}>@if ($icon !== null)<x-icon :name="$icon" /> @endif{{ $slot }}@if ($of !== null)<span class="visually-hidden"> {{ $of }}</span>@endif</a>
 @else
-<button {{ $own->merge(['type' => 'submit']) }}{!! $marks !!}@if ($testid !== null) data-testid="{{ $testid }}"@endif>@if ($icon !== null)<x-icon :name="$icon" /> @endif{{ $slot }}@if ($of !== null)<span class="visually-hidden"> {{ $of }}</span>@endif</button>
+<button type="{{ $attributes->get('type', 'submit') }}" class="{{ $classes }}"{!! $marks !!}>@if ($icon !== null)<x-icon :name="$icon" /> @endif{{ $slot }}@if ($of !== null)<span class="visually-hidden"> {{ $of }}</span>@endif</button>
 @endif
 </x-permitted-action>

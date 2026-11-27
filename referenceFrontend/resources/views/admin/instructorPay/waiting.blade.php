@@ -5,7 +5,7 @@
     first), the class's title leading to its admin page. Each row is its own anchor (`earning-` and its
     id), so a queue's item leads to it: the instructor, leading to their admin page; what the line was
     worked from; its amount with its sign; and its type, a correction naming the line it corrects where
-    $read holds it (EarningWords). Approve sends the row's line at once; Change amount opens its form in a
+    $read holds it (EarningWords). Approve sends the row's line at once; Edit amount opens its form in a
     modal (admin.instructorPay.changeAmount), carrying the page of the list shown ($cursor) so its Save
     comes back to it. Both are drawn disabled, with the kit's sentence, for
     a person who may not make the call each makes. Over the list stands the list's bar (<x-list-bar>, $bar),
@@ -51,11 +51,11 @@
                                                         @csrf
                                                         @method('PUT')
                                                         <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\InstructorPay\ApproveEarning::form($line->id), $line->etag)" />
-                                                        <button type="submit" class="btn btn-sm btn-primary" data-testid="approve">Approve<span class="visually-hidden"> {{ $line->instructor->name }}'s pay</span></button>
+                                                        <x-button variant="primary" small :of="($line->instructor->name).'\'s pay'" testid="approve">Approve</x-button>
                                                     </form>
                                                 </x-permitted-action>
-                                                <x-permitted-action operation="correctInstructorEarning" label="Change amount" testid="changeAmount" small>
-                                                    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.instructorPay.amount', array_filter(['eventId' => $line->event->id, 'instructorEarningId' => $line->id, 'cursor' => $cursor])) }}" data-mh-modal data-mh-target="waitingList" data-testid="changeAmount">Change amount<span class="visually-hidden"> of {{ $line->instructor->name }}'s pay</span></a>
+                                                <x-permitted-action operation="correctInstructorEarning" label="Edit amount" testid="changeAmount" small>
+                                                    <x-button small :href="route('admin.instructorPay.amount', array_filter(['eventId' => $line->event->id, 'instructorEarningId' => $line->id, 'cursor' => $cursor]))" :of="'of '.($line->instructor->name).'\'s pay'" modal target="waitingList" testid="changeAmount">Edit amount</x-button>
                                                 </x-permitted-action>
                                             </div>
                                             @if ($refusedRow === $line->id && $faults->refusal !== null)

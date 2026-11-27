@@ -82,7 +82,7 @@
                                         @endif
                                     </h2>
                                     @if ($links[$item->id] !== null)
-                                        <div class="card-actions"><a class="btn btn-outline-primary" href="{{ $links[$item->id]['address'] }}" data-testid="itemLeadsTo">{{ $links[$item->id]['label'] }}</a></div>
+                                        <div class="card-actions"><x-button :href="$links[$item->id]['address']" testid="itemLeadsTo">{{ $links[$item->id]['label'] }}</x-button></div>
                                     @endif
                                 </div>
                                 <div class="card-body">
@@ -93,13 +93,9 @@
                                         <p data-testid="itemRefundNotMade">{{ QueueWords::refundNotMade($item->refundNotMade) }}</p>
                                         <div class="btn-list mb-3">
                                             @if (QueueWords::refundsHere($item->refundNotMade))
-                                                <x-permitted-action operation="orderRefund" label="Refund" testid="itemRefund">
-                                                    <a class="btn btn-primary" href="{{ route('admin.payments.refund', ['paymentId' => $item->record->id, ...RefundOfItem::query($item->refundNotMade)]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS }}" data-testid="itemRefund">Refund</a>
-                                                </x-permitted-action>
+                                                <x-button variant="primary" :href="route('admin.payments.refund', ['paymentId' => $item->record->id, ...RefundOfItem::query($item->refundNotMade)])" modal :target="\App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS" testid="itemRefund" operation="orderRefund">Refund</x-button>
                                             @endif
-                                            <x-permitted-action operation="recordOutsideRefund" label="Record a refund made outside" testid="itemOutsideRefund">
-                                                <a class="btn btn-outline-primary" href="{{ route('admin.payments.outsideRefund', ['paymentId' => $item->record->id, ...RefundOfItem::query($item->refundNotMade)]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS }}" data-testid="itemOutsideRefund">Record a refund made outside</a>
-                                            </x-permitted-action>
+                                            <x-button :href="route('admin.payments.outsideRefund', ['paymentId' => $item->record->id, ...RefundOfItem::query($item->refundNotMade)])" modal :target="\App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS" testid="itemOutsideRefund" operation="recordOutsideRefund">Record a refund made outside</x-button>
                                         </div>
                                     @endif
                                     @if ($item->sourceRoll !== null)
@@ -162,7 +158,7 @@
                                             @csrf
                                             <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Queues\QueueItemForm::name('take', $item->id), $item->etag)" />
                                             @include('admin.queues.backTo')
-                                            <button type="submit" class="btn btn-primary">Take it</button>
+                                            <x-button variant="primary">Take it</x-button>
                                         </form>
                                     @elseif ($takenByMe)
                                         <p class="text-secondary" data-testid="takeLapses">The item stops being yours after a while. Press Keep it to hold on to it.</p>
@@ -171,7 +167,7 @@
                                                 @csrf
                                                 <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Queues\QueueItemForm::name('take', $item->id), $item->etag)" />
                                                 @include('admin.queues.backTo')
-                                                <button type="submit" class="btn btn-primary">Keep it</button>
+                                                <x-button variant="primary">Keep it</x-button>
                                             </form>
                                             <form method="post" action="{{ route('admin.queues.release', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS }}">
                                                 @csrf
@@ -199,7 +195,7 @@
                                         @include('admin.queues.backTo')
                                         <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $keys->forForm(request(), QueueItemForm::name('note', $item->id)) }}">
                                         <x-field :form="QueueItemForm::name('note', $item->id)" :faults="$faults" field="text" label="Add a note" type="textarea" value="" required />
-                                        <button type="submit" class="btn btn-outline-primary">Add the note</button>
+                                        <x-button>Add the note</x-button>
                                     </form>
                                 </div>
                             </section>

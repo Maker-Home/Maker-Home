@@ -27,7 +27,7 @@ test('a change an admin made is found in the trail by who made it', async ({ pag
     const admin = await signInAsAdmin(page, request, { ...AS_SYSTEM_ADMIN, path: `/admin/settings/${SETTING}` });
     before = await page.getByLabel('New value').inputValue();
     await page.getByLabel('New value').fill(String(Number(before) + 1));
-    await page.getByRole('button', { name: 'Save the value' }).click();
+    await page.getByRole('button', { name: 'Save' }).click();
     await answerReauthentication(page, admin);
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(`The setting ${SETTING} is saved.`);
 

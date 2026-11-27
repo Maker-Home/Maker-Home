@@ -6,10 +6,10 @@
     coming ($registrations), each leading to its event, with when its first meeting starts and how it
     stands. A list the API refused says so in its place ($holdingsRefused, $registrationsRefused). A
     registration the signed-in person made and paid for this person, while it may be canceled ($cancels, by
-    its id: what is given back and the box's key), has "Cancel" behind a box that says what is given back,
+    its id: what is given back and the box's key), has "Cancel registration" behind a box that says what is given back,
     sent once and acting in place: it redraws the list of registrations, with the server's refusal above it
     (App\Http\Controllers\Portal\Household\CancelHouseholdRegistration). On a phone the table is a stack
-    of blocks, with Cancel last in its row's block.
+    of blocks, with Cancel registration last in its row's block.
 --}}
 @use('App\Http\Controllers\Portal\Household\CancelHouseholdRegistration')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -66,7 +66,7 @@
                         <td>{{ RegistrationsReader::stateWords($registration->state) }}</td>
                         <td class="text-end">
                             @if (($cancels[$registration->id] ?? null) !== null)
-                                <x-confirm-action :id="'cancel'.$registration->id" testid="householdCancel" label="Cancel" :title="'Cancel the registration of '.$shown->displayName.' for '.$registration->eventTitle.'?'"
+                                <x-confirm-action :id="'cancel'.$registration->id" testid="householdCancel" label="Cancel registration" :title="'Cancel the registration of '.$shown->displayName.' for '.$registration->eventTitle.'?'"
                                                   confirm="Cancel the registration" keep-label="Keep the registration" small level="3"
                                                   :action="route('portal.household.person.cancel', ['personId' => $shown->id, 'eventRegistrationId' => $registration->id])"
                                                   target="personRegistrationsList"

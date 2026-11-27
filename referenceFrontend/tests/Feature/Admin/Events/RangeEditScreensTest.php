@@ -92,7 +92,7 @@ final class RangeEditScreensTest extends EventsScreenTestCase
         $card = $this->get('/admin/events/'.self::EVENT)->assertOk();
         $add = $this->get('/admin/events/'.self::EVENT.'/instructors/choose')->assertOk();
 
-        $edit->assertDontSee('name="range"', false)->assertSee('<button type="submit" class="btn btn-primary">Save the changes</button>', false);
+        $edit->assertDontSee('name="range"', false)->assertSee('<button type="submit" class="btn btn-primary">Save</button>', false);
         $card->assertDontSee('name="range"', false)->assertDontSee('Remove from');
         $add->assertDontSee('name="range"', false)->assertSee('<button type="submit" class="btn btn-primary">Add</button>', false);
     }
@@ -113,7 +113,7 @@ final class RangeEditScreensTest extends EventsScreenTestCase
         $this->assertStringContainsString('data-testid="rangeChoice"', $add);
         $this->assertMatchesRegularExpression('#data-testid="range-allEvents" title="Nothing left to change">\s*<input[^>]*value="allEvents"\s+disabled>#', $add);
         $this->assertStringContainsString('<button type="submit" class="btn btn-primary" data-mh-shown-when="range:thisEvent">Add</button>', $add);
-        $this->assertStringContainsString('<button type="submit" class="btn btn-primary" data-mh-shown-when="range:thisAndFollowing" name="range" value="thisAndFollowing" data-testid="addRange-thisAndFollowing">Save 3 events</button>', $add);
+        $this->assertStringContainsString('<button type="submit" class="btn btn-primary" name="range" value="thisAndFollowing" data-mh-shown-when="range:thisAndFollowing" data-testid="addRange-thisAndFollowing">Save 3 events</button>', $add);
         $this->assertStringNotContainsString('addRange-allEvents', $add);
         $remove = self::between($html, 'data-testid="removeInstructor"', '</details>');
         $this->assertStringContainsString('data-testid="rangeChoice"', $remove);
@@ -176,8 +176,8 @@ final class RangeEditScreensTest extends EventsScreenTestCase
         $html = (string) $found->getContent();
         $this->assertSame(1, substr_count($html, 'data-testid="rangeChoice"'), 'The choice is asked once, for every person found.');
         $this->assertSame(1, substr_count($html, 'data-testid="foundForm"'));
-        $found->assertSee('<button type="submit" name="'.AddEventInstructor::PERSON.'" value="'.A::id('dana').'" class="btn btn-outline-primary btn-sm" data-mh-shown-when="range:allEvents" data-testid="addThisInstructor-allEvents">Save 5 events<span class="visually-hidden">, Dana Example</span></button>', false);
-        $found->assertSee('value="'.A::id('casey').'" class="btn btn-outline-primary btn-sm" data-mh-shown-when="range:thisEvent" data-testid="addThisInstructor">Add<span class="visually-hidden"> Casey Example</span></button>', false);
+        $found->assertSee('<button type="submit" class="btn btn-outline-primary btn-sm" name="'.AddEventInstructor::PERSON.'" value="'.A::id('dana').'" data-mh-shown-when="range:allEvents" data-testid="addThisInstructor-allEvents">Add to 5 events<span class="visually-hidden"> Dana Example</span></button>', false);
+        $found->assertSee('value="'.A::id('casey').'" data-mh-shown-when="range:thisEvent" data-testid="addThisInstructor">Add<span class="visually-hidden"> Casey Example</span></button>', false);
         $this->assertSame(['personIds' => [A::id('dana')], 'range' => 'allEvents'], $this->api->callsTo('PUT', self::SET)[0]['body']);
     }
 

@@ -21,9 +21,7 @@
         @endif
         <x-slot:actions>
             <x-button variant="primary" :href="route('admin.webhooks.edit', ['webhookSubscriptionId' => $subscription->id])" modal data-mh-page operation="changeWebhookSubscription" testid="editSubscription">Edit</x-button>
-            <x-permitted-action operation="listWebhookDeliveries" label="Its deliveries" testid="subscriptionDeliveries">
-                <a class="btn btn-outline-primary" href="{{ route('admin.webhookDeliveries', ['webhookSubscriptionId' => $subscription->id]) }}" data-testid="subscriptionDeliveries">Its deliveries</a>
-            </x-permitted-action>
+            <x-button :href="route('admin.webhookDeliveries', ['webhookSubscriptionId' => $subscription->id])" testid="subscriptionDeliveries" operation="listWebhookDeliveries">Its deliveries</x-button>
             <x-permitted-action operation="removeWebhookSubscription" label="Remove it" testid="removeSubscriptionForm">
                 <x-confirm-action id="removeSubscription" testid="removeSubscriptionForm" label="Remove it" title="Remove this webhook?" confirm="Remove it" :action="route('admin.webhooks.remove', ['webhookSubscriptionId' => $subscription->id])" method="delete" page
                                   :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $subscription->etag)">

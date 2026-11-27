@@ -171,7 +171,7 @@ test('changing a role first shows the change beside the role as stored and who h
     await expect(changed).toContainText('View');
     await expect(changed).toContainText('Edit');
     await expect(page.getByTestId('roleChangeReaches').getByRole('listitem')).toHaveText([holder]);
-    await page.getByTestId('roleChangeSend').getByRole('button', { name: 'Save the role' }).click();
+    await page.getByTestId('roleChangeSend').getByRole('button', { name: 'Save' }).click();
     await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The role was changed.');
@@ -237,7 +237,7 @@ test('an admin ticks who has a shell, saves through a reauthentication, and the 
     await openAdminPage(page, '/admin/roles/holdings');
     const card = page.getByTestId('shellAccess');
     await card.getByRole('checkbox', { name: admin.name, exact: true }).check();
-    await card.getByRole('button', { name: 'Save the list' }).click();
+    await card.getByRole('button', { name: 'Save' }).click();
     await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The list of who has access to the server was saved.');
@@ -247,7 +247,7 @@ test('an admin ticks who has a shell, saves through a reauthentication, and the 
 
     await openAdminPage(page, '/admin/roles/holdings');
     await page.getByTestId('shellAccess').getByRole('checkbox', { name: admin.name, exact: true }).uncheck();
-    await page.getByTestId('shellAccess').getByRole('button', { name: 'Save the list' }).click();
+    await page.getByTestId('shellAccess').getByRole('button', { name: 'Save' }).click();
     await answerReauthentication(page, admin);
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The list of who has access to the server was saved.');
     await openAdminPage(page, '/admin/settings/shellAccessPersonIds');

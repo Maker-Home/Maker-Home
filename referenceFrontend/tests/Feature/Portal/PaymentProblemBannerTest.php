@@ -39,7 +39,7 @@ final class PaymentProblemBannerTest extends PortalTestCase
 
         $this->assertStringContainsString('Your payment of $50.00 for Sample Plan dues is still due.', $banner);
         $this->assertSame(1, substr_count($banner, 'data-testid="paymentProblemPay"'));
-        $this->assertStringContainsString('href="'.route('portal.payments').'#toPay" data-testid="paymentProblemPay">Pay now<span class="visually-hidden">, Sample Plan dues</span></a>', $banner);
+        $this->assertStringContainsString('href="'.route('portal.payments').'#toPay" data-testid="paymentProblemPay">Pay now<span class="visually-hidden"> Sample Plan dues</span></a>', $banner);
         $this->assertStringNotContainsString('data-testid="paymentProblemMore"', $banner);
         $this->assertStringNotContainsString('data-testid="paymentProblemGrace"', $banner);
     }

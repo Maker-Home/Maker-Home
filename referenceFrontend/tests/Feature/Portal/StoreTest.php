@@ -584,7 +584,7 @@ final class StoreTest extends CheckoutTestCase
         $this->scriptBuy(self::fund(), S::preview(1250), false);
         $page = '/portal/store/'.A::id('fund').'/prices/'.A::id('fundAnyOnce');
 
-        $this->get($page.'?amount=1250')->assertSee('You have no saved card. Save one, then come back here.')->assertSee('Save a card')
+        $this->get($page.'?amount=1250')->assertSee('You have no saved card. Save one, then come back here.')->assertSee('Add card')
             ->assertDontSee('data-testid="buyForm"', false)->assertSee('action="'.url($page.'/methodSaves').'"', false);
         $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
         $this->api->answer('POST', $this->person().'/paymentMethods/save', 201, $this->started(true, 0));
@@ -618,7 +618,7 @@ final class StoreTest extends CheckoutTestCase
         $this->signInAsMember();
         $this->scriptBuy(S::item('tote', 'Storage bin'), S::preview(250, 0));
 
-        $this->get(self::totePage())->assertSee('Sold out.')->assertDontSee('data-testid="buyForm"', false)->assertDontSee('Save a card');
+        $this->get(self::totePage())->assertSee('Sold out.')->assertDontSee('data-testid="buyForm"', false)->assertDontSee('Add card');
     }
 
     public function test_a_purchase_the_api_refuses_shows_its_words_and_offers_no_press(): void
@@ -667,7 +667,7 @@ final class StoreTest extends CheckoutTestCase
         $this->signInAsMember();
         $this->scriptBuy(S::item('tote', 'Storage bin'), S::preview(0), false);
 
-        $this->get(self::totePage())->assertSee('Buy</button>', false)->assertDontSee('Save a card')->assertDontSee('Charged to your');
+        $this->get(self::totePage())->assertSee('Buy</button>', false)->assertDontSee('Add card')->assertDontSee('Charged to your');
         $this->api->answer('POST', $this->person().'/recurringItems/take', 202, ['recurringItem' => S::holding('holding', 'signedIn', 'Sample Member'), 'charge' => null]);
         $this->post(self::totePage().'/purchases', ['idempotencyKey' => str_repeat('ab', 16), 'shownTotal' => '0 USD'])->assertRedirect('/portal/store');
         $this->assertSame('You now have Storage bin. Yours is 14, Rack B.', session('admin.done'));

@@ -22,11 +22,11 @@
             @if ($document->retiredAt === null)
                 @if ($document->linkAddress === null)
                 <x-permitted-action :when="$document->yours->mayChange && $document->signing === null" label="Add file" testid="addFile" :words="$document->signing !== null ? \App\Http\Controllers\Admin\Documents\ShowDocument::NO_FILES : \App\Support\Kit\NoPermission::WORDS">
-                    <a class="btn btn-outline-primary" href="{{ route('admin.documents.files.create', ['documentId' => $document->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Documents\ShowDocument::FILES }}" data-testid="addFile">Add file</a>
+                    <x-button :href="route('admin.documents.files.create', ['documentId' => $document->id])" modal :target="\App\Http\Controllers\Admin\Documents\ShowDocument::FILES" testid="addFile">Add file</x-button>
                 </x-permitted-action>
                 @endif
                 <x-permitted-action :when="$document->yours->mayRetire" label="Delete" testid="retirePage">
-                    <x-confirm-action id="retirePage" testid="retirePage" label="Delete" title="Delete this document?" confirm="Delete it" method="delete" page
+                    <x-confirm-action id="retirePage" testid="retirePage" label="Delete" title="Delete this document?" confirm="Delete" method="delete" page
                                       :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Documents\RetireDocument::FORM, $document->etag)"
                                       :action="route('admin.documents.retire', ['documentId' => $document->id])">
                         <p class="mb-0">Nobody is shown it from now on, and its files are removed. The document and every version of it are kept, and stay in the list of documents.</p>

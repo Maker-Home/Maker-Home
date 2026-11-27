@@ -260,7 +260,7 @@ final class PaymentsTest extends CheckoutTestCase
         $this->signInAsMember();
         $this->scriptPage(false);
 
-        $this->get('/portal/payments')->assertOk()->assertSee('Save a card')->assertSee('Also save the card for renewals')->assertDontSee('with your saved card');
+        $this->get('/portal/payments')->assertOk()->assertSee('Add card')->assertSee('Also save the card for renewals')->assertDontSee('with your saved card');
     }
 
     public function test_save_a_card_and_every_form_that_pays_are_pages_of_their_own_and_never_act_in_place(): void
@@ -279,7 +279,7 @@ final class PaymentsTest extends CheckoutTestCase
             }
         }
 
-        $this->assertCount(4, $forms, 'Pay with a new card with no card saved, Save a card, and both ways to pay with one saved.');
+        $this->assertCount(4, $forms, 'Pay with a new card with no card saved, Add card, and both ways to pay with one saved.');
         foreach ($forms as $form) {
             $this->assertStringContainsString('data-mh-page', $form);
             $this->assertStringNotContainsString('data-mh-target', $form, 'A form that pays never names a part.');

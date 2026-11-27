@@ -56,7 +56,7 @@
                         @endif
                         @include('portal.shared.agreeBox', ['agreeLabel' => ShowSignatureRequest::AGREE])
                         <x-field :form="$form" :faults="$faults" :field="SignSignatureRequest::NAME_FIELD" :name="SignSignatureRequest::NAME_FIELD" :label="$part['label']" :autocomplete="$nameAutocomplete" />
-                        <button type="submit" class="btn btn-primary w-100" data-testid="signingButton">Sign</button>
+                        <x-button variant="primary" testid="signingButton" class="w-100">Sign</x-button>
                     </div>
                 </form>
             @endforeach

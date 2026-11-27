@@ -12,7 +12,7 @@
 <p class="mb-0" data-mh-badge-notice="limit" hidden>You have set up the most phones allowed. Revoke one first, then open this page again. <a href="{{ route('portal.security', [], false) }}#badgePhonesTitle">Phones with your badge</a></p>
 <div data-mh-badge-notice="revoked" hidden>
     <p>This phone's badge was revoked.</p>
-    <button type="button" class="btn btn-primary" data-mh-badge-again>Set up this phone again</button>
+    <x-button variant="primary" type="button" data-mh-badge-again>Set up this phone again</x-button>
 </div>
 <p class="mb-0" data-mh-badge-notice="failed" hidden>Your badge could not be set up just now. <span data-field="message"></span></p>
 <p class="mb-0" data-mh-badge-network hidden>You are offline. Your badge still works.</p>

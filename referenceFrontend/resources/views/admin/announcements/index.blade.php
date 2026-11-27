@@ -15,9 +15,7 @@
     <x-page-header title="Announcements">
         Shown on the homepage, and sent where you tick when you post one.
         <x-slot:actions>
-            <x-permitted-action operation="postAnnouncement" label="New announcement" testid="newAnnouncement">
-                <a class="btn btn-primary" href="{{ route('admin.announcements.create') }}" data-mh-modal data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}" data-testid="newAnnouncement">New announcement</a>
-            </x-permitted-action>
+            <x-button variant="primary" :href="route('admin.announcements.create')" modal :target="\App\Support\Admin\Lists\ListBar::TARGET" testid="newAnnouncement" operation="postAnnouncement">New announcement</x-button>
         </x-slot:actions>
     </x-page-header>
 

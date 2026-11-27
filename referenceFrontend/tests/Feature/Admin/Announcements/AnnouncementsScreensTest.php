@@ -332,7 +332,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('Homepage', $where);
         $this->assertStringNotContainsString('C0001', $where, 'A place with a name shows its name, not its id.');
         $this->assertStringContainsString('href="http://localhost/admin/broadcasts/'.A::id('broadcast').'"', $where);
-        $this->assertStringContainsString('Retire Shop closed Saturday?', InPlace::part($page, 'announcementActions'));
+        $this->assertStringContainsString('Delete Shop closed Saturday?', InPlace::part($page, 'announcementActions'));
         $this->assertStringContainsString('What was sent stays sent.', InPlace::part($page, 'announcementActions'));
     }
 

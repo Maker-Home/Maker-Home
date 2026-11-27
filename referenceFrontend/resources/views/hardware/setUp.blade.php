@@ -41,7 +41,7 @@
                     @csrf
                     <x-field id="hardwareSetUpKey" :field="$field" :label="PresenceWords::KEY_LABEL" value="" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="512" required class="font-monospace"
                              :error="$keyFault" :hint="PresenceWords::KEY_HINT" testid="hardwareSetUpKey" />
-                    <button type="submit" class="btn btn-primary" data-testid="hardwareSetUpSend">{{ PresenceWords::SET_UP }}</button>
+                    <x-button variant="primary" testid="hardwareSetUpSend">{{ PresenceWords::SET_UP }}</x-button>
                 </form>
             @endif
         </div>

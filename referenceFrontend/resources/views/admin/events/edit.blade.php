@@ -193,7 +193,7 @@
         <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
         <script src="/assets/orderRows.js?v={{ (int) filemtime(public_path('assets/orderRows.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page title="Edit the event" id="changeEvent" testid="eventFactsForm" :save="$runRanges !== null ? 'Save' : 'Save the changes'" method="patch" files
+    <x-modal-page title="Edit the event" id="changeEvent" testid="eventFactsForm" save="Save" method="patch" files
                   :back="route('admin.events.show', ['eventId' => $event->id])"
                   :action="route('admin.events.change', ['eventId' => $event->id])"
                   :refusal="$pictureOnly || $doubleBooked ? null : $refusal" :etag="$etag"
@@ -202,7 +202,7 @@
             @if ($runRanges !== null)
                 @foreach ([EventRange::ThisAndFollowing->value => $runRanges->thisAndFollowing, EventRange::AllEvents->value => $runRanges->allEvents] as $range => $rangeCount)
                     @if ($rangeCount !== null && $rangeCount->events > 0)
-                        <button type="submit" class="btn btn-primary" name="{{ EventInput::RANGE }}" value="{{ $range }}" data-mh-shown-when="range:{{ $range }}" data-testid="saveRange-{{ $range }}">Save {{ $rangeCount->events === 1 ? '1 event' : $rangeCount->events.' events' }}</button>
+                        <x-button variant="primary" :name="EventInput::RANGE" :value="$range" :testid="'saveRange-'.($range)" data-mh-shown-when="range:{{ $range }}">Save {{ $rangeCount->events === 1 ? '1 event' : $rangeCount->events.' events' }}</x-button>
                     @endif
                 @endforeach
             @endif

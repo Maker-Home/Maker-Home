@@ -29,7 +29,7 @@ test('a report is run, saved as a view and scheduled', async ({ page, request })
     await expect(modal).toBeVisible();
     await expect(modal.getByTestId('viewKeeps')).toContainText('Standing');
     await modal.getByLabel('Name', { exact: true }).fill(viewName);
-    await modal.getByRole('button', { name: 'Save the view' }).click();
+    await modal.getByRole('button', { name: 'Save' }).click();
     await expect(modal).toBeHidden();
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The view was saved.');
     await expect(page.getByTestId('viewOpen')).toContainText(viewName);
@@ -57,7 +57,7 @@ test('a report is run, saved as a view and scheduled', async ({ page, request })
     await expect(row).toContainText('You');
 
     await row.getByTestId('removeSchedule').getByText('Delete', { exact: true }).click();
-    await page.getByRole('button', { name: 'Delete it' }).click();
+    await page.getByRole('button', { name: 'Delete' }).click();
     await expect(page.getByTestId('notice')).toHaveText('The schedule was deleted.');
     await expect(page.getByTestId('schedule').filter({ hasText: viewName })).toHaveCount(0);
 });

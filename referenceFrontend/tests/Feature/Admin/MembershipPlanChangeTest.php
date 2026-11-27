@@ -83,7 +83,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
         $this->api->always('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP));
         $this->api->answer('GET', '/api/v1/plans', 200, self::page([self::plan('PlanPlanPlanPlanPlan01'), self::plan(self::FAMILY, ['name' => 'Family', 'price' => ['amount' => 4000, 'currency' => 'USD'], 'publicCanBuy' => false])]));
 
-        $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertSee('href="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/plan" data-testid="changePlanLink">Change plan</a>', false);
+        $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertSee('href="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/plan" data-testid="changePlanLink">Switch plan</a>', false);
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP.'/plan')->assertOk();
 
         $page->assertSeeInOrder(['Family', '$40.00 a month', 'Upgrade'])->assertSee('href="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/plan/'.self::FAMILY.'"', false)

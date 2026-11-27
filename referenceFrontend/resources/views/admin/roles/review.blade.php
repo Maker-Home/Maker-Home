@@ -82,7 +82,7 @@
         @endif
         <p class="form-hint">You may be asked to confirm it is you.</p>
         <div class="btn-list">
-            <button type="submit" class="btn btn-primary">Save the role</button>
+            <x-button variant="primary">Save</x-button>
             <a class="btn btn-secondary" href="{{ route('admin.roles.show', ['roleId' => $role->id]) }}">Go back without saving</a>
         </div>
     </form>

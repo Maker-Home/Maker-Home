@@ -70,9 +70,7 @@
                                     @include('admin.shared.formRefusal', ['form' => ListRecoveryCases::reminderForm($case->id)])
                                     @if ($open)
                                         <div class="btn-list">
-                                            <x-permitted-action operation="addRecoveryCaseNote" label="Log a contact" testid="logContact" small>
-                                                <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.recoveryCases.contact', ['recoveryCaseId' => $case->id, 'return' => 'board']) }}" data-mh-modal data-mh-target="{{ \App\Support\Admin\Lists\ListBar::RESULTS }}" data-testid="logContact">Log a contact</a>
-                                            </x-permitted-action>
+                                            <x-button small :href="route('admin.recoveryCases.contact', ['recoveryCaseId' => $case->id, 'return' => 'board'])" modal :target="\App\Support\Admin\Lists\ListBar::RESULTS" testid="logContact" operation="addRecoveryCaseNote">Log a contact</x-button>
                                             @if (isset($reminderKeys[$case->id]))
                                                 <x-permitted-action operation="sendRecoveryCaseReminder" label="Send a reminder" testid="sendReminder" small>
                                                     <x-confirm-action :id="'remind'.$case->id" testid="sendReminder" label="Send a reminder" tone="primary" small

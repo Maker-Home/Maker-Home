@@ -13,9 +13,7 @@
     <x-page-header title="Mailing lists">
         Who a broadcast can go to. A computed list follows the roll by itself; people join and leave a subscribed list.
         <x-slot:actions>
-            <x-permitted-action operation="createMailingList" label="New mailing list" testid="newMailingList">
-                <a class="btn btn-primary" href="{{ route('admin.mailingLists.new') }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\MailingLists\ListMailingLists::PART }}" data-testid="newMailingList">New mailing list</a>
-            </x-permitted-action>
+            <x-button variant="primary" :href="route('admin.mailingLists.new')" modal :target="\App\Http\Controllers\Admin\MailingLists\ListMailingLists::PART" testid="newMailingList" operation="createMailingList">New mailing list</x-button>
         </x-slot:actions>
     </x-page-header>
     <x-card title="Mailing lists" id="mailingListsTitle" part="mailingListsList" flush testid="mailingLists">

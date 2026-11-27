@@ -154,7 +154,7 @@ final class ModalTest extends AdminTestCase
         $saved = $this->post('/components/modal', ['name' => 'A sample', 'kept' => 'week', 'note' => ''], self::FROM_MODAL);
         $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/components');
         $this->get('/components')->assertOk()->assertSee('The sample was saved.')
-            ->assertSee('data-mh-modal data-testid="openSampleForm"', false)->assertSee('data-testid="sampleConfirm"', false);
+            ->assertSee('data-mh-modal data-mh-page data-testid="openSampleForm"', false)->assertSee('data-testid="sampleConfirm"', false);
     }
 
     public function test_a_form_page_holds_its_modal_body_and_works_whole_with_script_off(): void

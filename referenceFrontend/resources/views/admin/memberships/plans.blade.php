@@ -10,9 +10,7 @@
 <x-layouts.admin title="Plans">
     <x-page-header title="Plans" :back="$mayListPeople ? route('admin.people.index') : null" back-label="People">
         <x-slot:actions>
-            <x-permitted-action operation="createPlan" label="New plan" testid="newPlan">
-                <a class="btn btn-primary" href="{{ route('admin.plans.create') }}" data-mh-modal data-mh-target="plansList" data-testid="newPlan">New plan</a>
-            </x-permitted-action>
+            <x-button variant="primary" :href="route('admin.plans.create')" modal target="plansList" testid="newPlan" operation="createPlan">New plan</x-button>
         </x-slot:actions>
     </x-page-header>
     <div class="card" id="plansList" data-mh-part>

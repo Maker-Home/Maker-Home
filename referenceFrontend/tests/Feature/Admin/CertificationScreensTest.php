@@ -411,7 +411,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $form->assertSee('name="overrideUnmetRequirements" value="'.A::id('laser').'"', false);
         $form->assertSee('data-mh-shown-when="certificationId:'.A::id('laser').'">', false);
         $form->assertSee('<button type="submit" class="btn btn-primary" data-mh-shown-when="certificationId:'.A::id('laser').'">Grant anyway</button>', false);
-        $form->assertSee('<button type="submit" class="btn btn-primary" hidden data-mh-shown-when="certificationId:'.A::id('lathe').' " data-testid="grantPlain">Grant it</button>', false);
+        $form->assertSee('<button type="submit" class="btn btn-primary" hidden data-mh-shown-when="certificationId:'.A::id('lathe').'" data-testid="grantPlain">Grant it</button>', false);
         $form->assertSee('name="idempotencyKey"', false)->assertDontSee('name="idempotencyKey" value="'.str_repeat('d', 32).'"', false);
     }
 

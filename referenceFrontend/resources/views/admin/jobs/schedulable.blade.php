@@ -28,7 +28,7 @@
                             <td>{{ $job->description }}</td>
                             <td>
                                 <x-permitted-action operation="scheduleJob" label="Schedule or run" :testid="'schedule-'.$job->job" small>
-                                    <a class="btn btn-primary btn-sm" href="{{ route('admin.jobs.schedule', ['job' => $job->job]) }}" data-mh-modal data-mh-page data-testid="schedule-{{ $job->job }}">Schedule or run<span class="visually-hidden"> {{ $jobName }}</span></a>
+                                    <x-button variant="primary" small :href="route('admin.jobs.schedule', ['job' => $job->job])" :of="$jobName" modal :testid="'schedule-'.($job->job)" data-mh-page>Schedule or run</x-button>
                                 </x-permitted-action>
                             </td>
                         </tr>

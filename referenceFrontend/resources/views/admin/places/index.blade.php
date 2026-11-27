@@ -41,13 +41,9 @@
         @endif
         <x-slot:actions>
             @if ($tools)
-                <x-permitted-action operation="createTool" label="Add tool" testid="addPlace">
-                    <a class="btn btn-primary" href="{{ route('admin.tools.new') }}" data-mh-modal data-mh-target="placesList" data-testid="addPlace">Add tool</a>
-                </x-permitted-action>
+                <x-button variant="primary" :href="route('admin.tools.new')" modal target="placesList" testid="addPlace" operation="createTool">Add tool</x-button>
             @else
-                <x-permitted-action operation="createArea" label="Add area" testid="addPlace">
-                    <a class="btn btn-primary" href="{{ route('admin.areas.new') }}" data-mh-modal data-mh-target="placesList" data-testid="addPlace">Add area</a>
-                </x-permitted-action>
+                <x-button variant="primary" :href="route('admin.areas.new')" modal target="placesList" testid="addPlace" operation="createArea">Add area</x-button>
             @endif
         </x-slot:actions>
     </x-page-header>

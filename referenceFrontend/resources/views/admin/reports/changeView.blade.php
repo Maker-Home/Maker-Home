@@ -5,8 +5,8 @@
     was showing (admin.reports.viewKeeps): the view's own, or those of a run asked from it.
 --}}
 @php($form = \App\Http\Controllers\Admin\Reports\ChangeSavedView::FORM)
-<x-layouts.admin title="Update view" width="reading">
-    <x-modal-page title="Update view" id="changeView" testid="changeViewForm" save="Update the view" method="patch"
+<x-layouts.admin title="Edit view" width="reading">
+    <x-modal-page title="Edit view" id="changeView" testid="changeViewForm" save="Save" method="patch"
                   :back="route('admin.reports.view', ['reportKey' => $report->key, 'savedViewId' => $view->id])"
                   :action="route('admin.reports.views.change', ['reportKey' => $report->key, 'savedViewId' => $view->id])"
                   :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $view->etag)">

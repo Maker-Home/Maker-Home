@@ -23,7 +23,7 @@
                 <p class="mh-modal__line">{{ \App\Http\Controllers\Portal\Onboarding\ShowGrant::NOTHING_LEFT }}</p>
             </header>
             <footer class="mh-modal__actions">
-                <a class="btn btn-primary" href="{{ $back }}" data-mh-modal-close>Close</a>
+                <x-button variant="primary" :href="$back" data-mh-modal-close>Close</x-button>
             </footer>
         </section>
     @else

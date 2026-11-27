@@ -17,7 +17,7 @@
                 <p>Open the link from your email again in a few minutes, or ask for a new one.</p>
             @endif
             <div class="btn-list">
-                <a class="btn btn-primary" href="{{ \App\Support\SignIn\LinkPaths::SIGN_IN }}">Sign in</a>
+                <x-button variant="primary" :href="\App\Support\SignIn\LinkPaths::SIGN_IN">Sign in</x-button>
                 <a class="btn btn-secondary" href="{{ \App\Support\SignIn\LinkPaths::RESET }}">Choose a new password</a>
             </div>
         </div>

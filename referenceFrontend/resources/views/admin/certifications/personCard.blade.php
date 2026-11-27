@@ -21,9 +21,7 @@
         <div class="card-header">
             <h2 class="card-title" id="personCertificationsTitle">Certifications</h2>
             <div class="card-actions">
-                <x-permitted-action operation="grantCertification" label="Grant" testid="grantCertification">
-                    <a class="btn btn-outline-primary" href="{{ route('admin.people.certifications.create', ['personId' => $personId]) }}" data-mh-modal data-mh-target="personCertifications" data-testid="grantCertification">Grant</a>
-                </x-permitted-action>
+                <x-button :href="route('admin.people.certifications.create', ['personId' => $personId])" modal target="personCertifications" testid="grantCertification" operation="grantCertification">Grant</x-button>
             </div>
         </div>
         @if ($holdings instanceof ShownRefusal)

@@ -20,7 +20,7 @@
                 <x-refusal :refusal="$readRefusal" />
             @endif
             <p data-testid="payLinkOpenAgain">This page needs the link from your message. Open that link again, or sign in and pay on your Billing page.</p>
-            <a class="btn btn-primary" href="{{ route('signIn.start', ['returnTo' => '/portal/payments']) }}">Sign in</a>
+            <x-button variant="primary" :href="route('signIn.start', ['returnTo' => '/portal/payments'])">Sign in</x-button>
         @elseif (! $owes)
             <p class="mb-0" data-testid="payLinkNothingOwed">Nothing is owed on this any more. Thank you.</p>
         @else
@@ -43,7 +43,7 @@
                     @endif
                     <x-pay-with :choice="$payChoice" />
                     <p class="form-hint">You type the card on the next page. It is then saved, and your renewals are charged to it.</p>
-                    <button type="submit" class="btn btn-primary w-100" @if ($challenge !== null) disabled data-mh-challenge-pay @endif data-testid="payLinkPay">Pay {{ MoneyAmount::shown($case->owed->amount, $case->owed->currency) }}</button>
+                    <x-button variant="primary" testid="payLinkPay" class="w-100" :disabled="$challenge !== null" :data-mh-challenge-pay="$challenge !== null">Pay {{ MoneyAmount::shown($case->owed->amount, $case->owed->currency) }}</x-button>
                 </form>
             @endif
         @endif

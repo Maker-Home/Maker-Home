@@ -23,7 +23,7 @@
             @csrf
             <p class="form-hint">A dry run changes nothing. It shows what a real run would do. Start the real run from the finished dry run's page, once you have checked its numbers.</p>
             <x-permitted-action operation="startImportRun" :when="$importRuns->mayStartRuns" label="Start a dry run" testid="startRun">
-                <button type="submit" class="btn btn-primary" data-testid="startRun">Start a dry run</button>
+                <x-button variant="primary" testid="startRun">Start a dry run</x-button>
             </x-permitted-action>
         </form>
     </div>

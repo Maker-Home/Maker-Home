@@ -10,9 +10,7 @@
     </x-slot:scripts>
     <x-page-header part="tabHead" title="Outgoing webhooks">URLs of other systems that are sent a message when something happens here.
         <x-slot:actions>
-            <x-permitted-action operation="addWebhookSubscription" label="Add a webhook" testid="newSubscription">
-                <a class="btn btn-primary" href="{{ route('admin.webhooks.new') }}" data-testid="newSubscription">Add a webhook</a>
-            </x-permitted-action>
+            <x-button variant="primary" :href="route('admin.webhooks.new')" testid="newSubscription" operation="addWebhookSubscription">Add a webhook</x-button>
         </x-slot:actions>
     </x-page-header>
     @include('admin.hooks.pages', ['at' => 'outgoing'])

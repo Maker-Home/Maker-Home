@@ -22,7 +22,7 @@
                 <x-permitted-action operation="refreshPersonFromImport" label="Import now" testid="importNow" small>
                     <form method="post" action="{{ route('admin.people.importRefresh', ['personId' => $person->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::IMPORT }}" data-testid="importNow">
                         @csrf
-                        <button type="submit" class="btn btn-outline-primary btn-sm">Import now</button>
+                        <x-button small>Import now</x-button>
                     </form>
                 </x-permitted-action>
             </div>

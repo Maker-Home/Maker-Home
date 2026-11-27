@@ -11,7 +11,7 @@
     $title = $unit === null ? 'Add a unit to '.$itemName : 'Edit unit '.$unit->number;
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="unit" testid="unitForm" :save="$unit === null ? 'Add the unit' : 'Save the changes'" :method="$unit === null ? 'post' : 'patch'"
+    <x-modal-page :title="$title" id="unit" testid="unitForm" :save="$unit === null ? 'Add the unit' : 'Save'" :method="$unit === null ? 'post' : 'patch'"
                   :back="route('admin.store.show', ['itemId' => $itemId])"
                   :action="$unit === null ? route('admin.store.units.add', ['itemId' => $itemId]) : route('admin.store.unit.change', ['itemUnitId' => $unit->id])"
                   :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $etag)">

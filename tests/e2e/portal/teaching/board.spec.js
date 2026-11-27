@@ -60,7 +60,7 @@ test.describe('at 390 pixels', () => {
         const date = daysAhead(10);
         await form.getByLabel('Date', { exact: true }).fill(date);
         await form.getByLabel('Note').fill('Evenings suit me.');
-        await form.getByRole('button', { name: 'Submit' }).click();
+        await form.getByRole('button', { name: 'Send' }).click();
         await expect(page.getByTestId('refusal').first()).toBeVisible();
         await expect(page.getByTestId('offerToTeachForm').getByLabel('Date', { exact: true })).toHaveValue(date);
         await checkNoSidewaysScroll(page);

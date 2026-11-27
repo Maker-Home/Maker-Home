@@ -34,9 +34,9 @@ test('a tote included with the plan is taken for no charge, and once no longer i
 
     const admin = await (await newContext()).newPage();
     await signInAsAdmin(admin, request, { fixture: 'adminScreens', method: 'admin', path: `/admin/memberships/${made.membership.publicId}` });
-    await admin.getByRole('link', { name: 'Change plan' }).click();
+    await admin.getByRole('link', { name: 'Switch plan' }).click();
     await admin.getByLabel('Plan').selectOption(made.regular.publicId);
-    await admin.getByRole('button', { name: 'Change plan' }).click();
+    await admin.getByRole('button', { name: 'Switch plan' }).click();
     await expect(admin.getByTestId('notices').getByTestId('notice')).toBeVisible();
 
     await runFixture(request, 'includedUnits', 'dueDayPassed', { membership: made.membership.publicId });

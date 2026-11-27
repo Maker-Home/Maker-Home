@@ -281,7 +281,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
 
         $html = $this->pressed('POST', $page.'/memberships/'.A::id('membership').'/bySavedMethod', ['etag' => '"rTestTag"'], ShowPayerBilling::BILLED, $page);
         $this->assertStringContainsString('Saved payment method', InPlace::part($html, 'billedList'));
-        $this->assertStringContainsString('<button type="submit" class="btn btn-sm btn-outline-primary" data-testid="billByInvoice">Bill by invoice</button>', InPlace::part($html, 'billedList'), 'Bill by invoice acts on the first press.');
+        $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary btn-sm" data-testid="billByInvoice">Bill by invoice</button>', InPlace::part($html, 'billedList'), 'Bill by invoice acts on the first press.');
         $this->assertNotice($html, 'The membership is charged to the saved payment method from its next billing day.');
 
         $html = $this->pressed('POST', $page.'/memberships/'.A::id('membership').'/resume', ['etag' => '"rTestTag"'], ShowPayerBilling::BILLED, $page);

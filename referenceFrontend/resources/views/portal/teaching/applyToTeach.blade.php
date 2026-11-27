@@ -4,7 +4,7 @@
     App\Support\Portal\CourseToTeach) in two groups, "Need teachers" and "Other courses", a group with no
     course left out; a course that cannot be chosen is drawn disabled, and where none can be, the dropdown
     is drawn disabled with a sentence that says so. $chosen is chosen at the start, and
-    what was chosen comes back after a refusal. What you know about it, required, and Submit. A refusal is
+    what was chosen comes back after a refusal. What you know about it, required, and Send. A refusal is
     drawn at the top in the server's words and at its field, what was typed kept. $idempotencyKey is the
     key the form sends, so a second press applies once.
 --}}
@@ -19,7 +19,7 @@
     $none = array_filter($choices, static fn ($choice): bool => ! $choice->disabled) === [];
 @endphp
 <x-layouts.portal :title="$title" width="reading">
-    <x-modal-page :title="$title" id="applyToTeach" testid="applyToTeachForm" save="Submit"
+    <x-modal-page :title="$title" id="applyToTeach" testid="applyToTeachForm" save="Send"
                   :back="$back" :action="$action" :refusal="$faults->refusalFor($form)">
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <div class="mb-3">

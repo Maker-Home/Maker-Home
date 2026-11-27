@@ -28,7 +28,7 @@
     </x-slot:scripts>
     <x-page-header title="Profile">
         <x-slot:actions>
-            <a class="btn btn-primary" href="{{ $edit }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Profile\ShowProfile::DETAILS }}" data-testid="editDetails">Edit your details</a>
+            <x-button variant="primary" :href="$edit" modal :target="\App\Http\Controllers\Portal\Profile\ShowProfile::DETAILS" testid="editDetails">Edit your details</x-button>
         </x-slot:actions>
     </x-page-header>
     <x-grid>

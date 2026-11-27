@@ -18,9 +18,7 @@
     <x-page-header :title="ListBroadcasts::TITLE">
         Messages written once and sent to mailing lists, by email, by text to those who agreed, or to a chat channel.
         <x-slot:actions>
-            <x-permitted-action operation="createBroadcast" label="New broadcast" testid="newBroadcast">
-                <a class="btn btn-primary" href="{{ route('admin.broadcasts.create') }}" data-mh-modal data-mh-target="broadcastsList" data-testid="newBroadcast">New broadcast</a>
-            </x-permitted-action>
+            <x-button variant="primary" :href="route('admin.broadcasts.create')" modal target="broadcastsList" testid="newBroadcast" operation="createBroadcast">New broadcast</x-button>
         </x-slot:actions>
     </x-page-header>
 

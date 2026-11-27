@@ -5,7 +5,7 @@
     hold, a term refunded or voided, or null: then the hold is said under the header, with "Resume
     renewal" and the end box beside it in place of the header's. "Cancel membership" for one that renews
     ($cancelable), the box of admin.memberships.cancelForm; one canceled says when it ends, with "Keep
-    membership" where $keepable. "Change plan" where $planChangeable, which leads to the plans and their
+    membership" where $keepable. "Switch plan" where $planChangeable, which leads to the plans and their
     review; a change of plan that waits says so, with "Cancel change" for one scheduled
     ($planChangeCancelable). "Give free months" always, the box of admin.memberships.giveFreeMonthsForm
     (PAY-73), drawn disabled with the server's sentence where it would refuse ($notGivable). Each is drawn
@@ -24,7 +24,7 @@
     (ShowMembership::FROM_HEAD, ShowMembership::FROM_STATE), which all show the same membership, with its
     sentence as the notice. A refusal is drawn beside its press: in the box that was pressed, drawn open, or
     in its line. Each box keeps its "are you sure", and each press may ask the admin to confirm it is them.
-    Change plan leads to the plans and their review, pages of their own. The plan's people redraw their own
+    Switch plan leads to the plans and their review, pages of their own. The plan's people redraw their own
     card (portal.membership.people). Give free months redraws the header and the card of free months
     (ShowMembership::FROM_GIVE), and Take back that card alone (ShowMembership::FROM_FREE_MONTHS). Each form that changes the membership carries its version tag as the page
     read it (App\Support\Admin\RecordTags).
@@ -43,8 +43,8 @@
             <span class="{{ MembershipWords::standingBadge($membership->standing) }}">{{ MembershipWords::standing($membership->standing) }}</span>
             <x-slot:actions>
                 @if ($planChangeable)
-                    <x-permitted-action operation="changeMembershipPlan" :relationships="$relationships" label="Change plan" testid="changePlanLink">
-                        <a class="btn btn-primary" href="{{ route('admin.memberships.plan', ['membershipId' => $membership->id]) }}" data-testid="changePlanLink">Change plan</a>
+                    <x-permitted-action operation="changeMembershipPlan" :relationships="$relationships" label="Switch plan" testid="changePlanLink">
+                        <x-button variant="primary" :href="route('admin.memberships.plan', ['membershipId' => $membership->id])" testid="changePlanLink">Switch plan</x-button>
                     </x-permitted-action>
                 @endif
                 @if ($cancelable)
@@ -72,7 +72,7 @@
                     <x-permitted-action operation="removeMembershipPlanChange" :relationships="$relationships" label="Cancel change" testid="cancelPlanChangeForm">
                         <form method="post" action="{{ route('admin.memberships.cancelPlanChange', ['membershipId' => $membership->id, 'planChangeId' => $membership->pendingPlanChange->id]) }}" data-testid="cancelPlanChangeForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_STATE }}">
                             @csrf
-                            <button type="submit" class="btn btn-outline-primary">Cancel change</button>
+                            <x-button>Cancel change</x-button>
                         </form>
                     </x-permitted-action>
                 @endif
@@ -87,7 +87,7 @@
                         <form method="post" action="{{ route('admin.memberships.keep', ['membershipId' => $membership->id]) }}" data-testid="keepForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_STATE }}">
                             @csrf
                             <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), CancelMembership::FORM, $membership->etag)" />
-                            <button type="submit" class="btn btn-primary">Keep membership</button>
+                            <x-button variant="primary">Keep membership</x-button>
                         </form>
                     </x-permitted-action>
                 @endif
@@ -102,7 +102,7 @@
                         <form method="post" action="{{ route('admin.memberships.resumeRenewal', ['membershipId' => $membership->id]) }}" data-testid="resumeRenewalForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_STATE }}">
                             @csrf
                             <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ResumeRenewal::FORM, $membership->etag)" />
-                            <button type="submit" class="btn btn-primary">Resume renewal</button>
+                            <x-button variant="primary">Resume renewal</x-button>
                         </form>
                     </x-permitted-action>
                     @if ($endable)

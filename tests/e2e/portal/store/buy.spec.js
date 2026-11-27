@@ -46,7 +46,7 @@ test('a member with no saved card is sent to save one and brought back to buy an
     await checkAccessibility(page);
     const buyPage = new URL(page.url()).pathname;
 
-    await page.getByTestId('buySaveCardForm').getByRole('button', { name: 'Save a card' }).click();
+    await page.getByTestId('buySaveCardForm').getByRole('button', { name: 'Add card' }).click();
     await expect(page).toHaveURL(/\/checkout\/[A-Za-z0-9]{22,64}$/);
     await page.getByRole('link', { name: 'Back to the Store' }).first().click();
     await expect(page).toHaveURL(new RegExp(`${buyPage}$`));

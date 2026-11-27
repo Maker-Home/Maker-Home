@@ -22,7 +22,7 @@
                 <x-refusal :refusal="$readRefusal" />
             @endif
             <p>{{ ShowWaitlistPlace::NOT_WORKING }}</p>
-            <a class="btn btn-primary" href="{{ route('events') }}">See upcoming events</a>
+            <x-button variant="primary" :href="route('events')">See upcoming events</x-button>
         </x-card>
     @else
         @php($refused = $faults->refusalFor(ShowWaitlistPlace::FORM))

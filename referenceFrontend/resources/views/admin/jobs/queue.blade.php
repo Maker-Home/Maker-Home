@@ -63,7 +63,7 @@
                                                 @foreach ($carried as $field => $value)
                                                     <input type="hidden" name="{{ $field }}" value="{{ $value }}">
                                                 @endforeach
-                                                <button type="submit" class="btn btn-outline-primary btn-sm" data-testid="retry-{{ $item->id }}">Try again<span class="visually-hidden">: {{ Words::of($item->type) }}</span></button>
+                                                <x-button small :of="Words::of($item->type)" :testid="'retry-'.$item->id">Try again</x-button>
                                             </form>
                                         </x-permitted-action>
                                     @endif

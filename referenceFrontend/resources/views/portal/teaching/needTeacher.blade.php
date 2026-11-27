@@ -36,7 +36,7 @@
                             <x-slot:fields><input type="hidden" name="{{ \App\Http\Controllers\Portal\Teaching\WithdrawTeachingOffer::OFFER }}" value="{{ $need->offerId }}"></x-slot:fields>
                         </x-confirm-action>
                     @elseif ($need->offer !== null)
-                        <a class="btn btn-sm btn-outline-primary" href="{{ $need->offer }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Classes\ShowClasses::BOARD }}" data-testid="offerToTeach">Offer to teach</a>
+                        <x-button small :href="$need->offer" modal :target="\App\Http\Controllers\Portal\Classes\ShowClasses::BOARD" testid="offerToTeach">Offer to teach</x-button>
                     @endif
                 </div>
             @endforeach

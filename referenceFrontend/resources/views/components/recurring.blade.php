@@ -63,7 +63,7 @@
                     <td data-testid="recurringNext">{{ StoreWords::nextCharge($row) }}</td>
                     <td>
                         @if ($row->renewable && IncludedWords::noLongerIncluded($row))
-                            <a class="btn btn-sm btn-primary" href="{{ route('portal.store.keep', ['recurringItemId' => $row->id, RecurringPage::FIELD => $page->value]) }}" data-mh-modal data-mh-target="{{ $target }}" data-testid="keepRecurring">Keep it<span class="visually-hidden"> {{ $row->item->name }}</span></a>
+                            <x-button variant="primary" small :href="route('portal.store.keep', ['recurringItemId' => $row->id, RecurringPage::FIELD => $page->value])" :of="$row->item->name" modal :target="$target" testid="keepRecurring">Keep it</x-button>
                         @endif
                         @if (StoreWords::mayEnd($row))
                             <x-confirm-action :id="'end'.$row->id" testid="endRecurring" :label="StoreWords::end($row)" :title="StoreWords::end($row).' '.$row->item->name.'?'" :confirm="StoreWords::end($row)" small method="put"

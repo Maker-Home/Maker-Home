@@ -9,7 +9,7 @@
 <x-layouts.admin title="Closures">
     <x-page-header title="Closures">
         <x-slot:actions>
-            <x-permitted-action operation="declareClosure" :when="$declareRefused === null" label="Declare a closure" testid="declareClosure" :words="$declareRefused ?? ''"><a class="btn btn-primary" href="{{ route('admin.closures.new') }}" data-testid="declareClosure">Declare a closure</a></x-permitted-action>
+            <x-permitted-action operation="declareClosure" :when="$declareRefused === null" label="Declare a closure" testid="declareClosure" :words="$declareRefused ?? ''"><x-button variant="primary" :href="route('admin.closures.new')" testid="declareClosure">Declare a closure</x-button></x-permitted-action>
         </x-slot:actions>
     </x-page-header>
 

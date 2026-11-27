@@ -147,7 +147,7 @@
                                                     <form method="post" action="{{ route('admin.billing.byInvoice', ['personId' => $person->id, 'membershipId' => $thing->forId]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling::BILLED }}">
                                                         @csrf
                                                         <x-record-tag :etag="$rowTag" />
-                                                        <button type="submit" class="btn btn-sm btn-outline-primary" data-testid="billByInvoice">Bill by invoice</button>
+                                                        <x-button small testid="billByInvoice">Bill by invoice</x-button>
                                                     </form>
                                                 </x-permitted-action>
                                             @endif

@@ -47,7 +47,7 @@ for (const [name, width] of [['a phone', NARROWEST], ['a desktop', 1280]]) {
         await dialog.getByLabel('After').check();
         await dialog.getByLabel('Occurrences').fill('4');
         await checkNoSidewaysScroll(page);
-        await dialog.getByRole('button', { name: 'Save the changes', exact: true }).click();
+        await dialog.getByRole('button', { name: 'Save', exact: true }).click();
         await expect(page.getByTestId('notice').filter({ hasText: 'Created 3 events.' })).toBeVisible();
         await expect(page.getByTestId('runRule')).toContainText(', 4 times');
 

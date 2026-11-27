@@ -55,7 +55,7 @@
                 </div>
                 <p class="mh-pass__show" data-testid="passShowIt">{{ ShowRegistrationPass::SHOW_IT }}</p>
                 <p class="mh-pass__screen">
-                    <button type="button" class="btn btn-primary" data-mh-pass-print data-testid="passPrint" hidden>Print</button>
+                    <x-button variant="primary" testid="passPrint" type="button" data-mh-pass-print hidden>Print</x-button>
                 </p>
                 <p class="mb-0 text-secondary mh-pass__screen" data-testid="passNewest">{{ ShowRegistrationPass::NEWEST }}</p>
             @endif

@@ -206,7 +206,7 @@
                             <form method="post" action="{{ $time['start'] }}" data-testid="startClass" data-mh-tour-target="startClass" data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::TIME }}">
                                 @csrf
                                 @method('PUT')
-                                <button type="submit" class="btn btn-primary w-100">Start class</button>
+                                <x-button variant="primary" class="w-100">Start class</x-button>
                             </form>
                         @endif
                         @if ($time['end'] !== null)

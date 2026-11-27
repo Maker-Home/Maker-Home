@@ -27,7 +27,7 @@
                 <noscript><p class="text-danger">Adding a passkey needs JavaScript. Enable it in this browser and try again.</p></noscript>
                 <input type="hidden" name="answer" value="">
                 <p class="text-danger" role="alert" data-mh-passkey-problem hidden></p>
-                <button type="submit" class="btn btn-primary">Create passkey</button>
+                <x-button variant="primary">Create passkey</x-button>
                 <a class="btn btn-link" href="{{ route('portal.security.signIn') }}">Cancel</a>
             </form>
         </div>

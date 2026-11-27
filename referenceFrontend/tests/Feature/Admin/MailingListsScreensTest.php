@@ -265,7 +265,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/mailingLists/'.$id.'?cursor=here');
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Laser people', 'Edit', 'Retire', 'Details', 'Description', 'Who may use the laser.', 'Type', 'Computed', 'People', 'The holders of one certification: Laser cutter', 'Created', 'Status', 'In use']);
+        $page->assertSeeInOrder(['Laser people', 'Edit', 'Delete', 'Details', 'Description', 'Who may use the laser.', 'Type', 'Computed', 'People', 'The holders of one certification: Laser cutter', 'Created', 'Status', 'In use']);
         $page->assertSeeInOrder(['Recipients', '2 recipients', 'Email address', 'Person', 'alex@example.org', 'Alex Sample', 'sub@example.org', '—']);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('alex').'"', false)->assertDontSee('Take over from the import');
         $this->assertSame('here', $this->api->callsTo('GET', self::LISTS.'/'.$id.'/members')[0]['query']['cursor'] ?? null);
@@ -325,7 +325,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $html = (string) $this->get($page, InPlace::read(ShowMailingList::PARTS))->getContent();
         $refused = $this->call('POST', '/admin/mailingLists/'.A::id('news').'/retire', ['etag' => self::TAG], [], [], ['HTTP_REFERER' => $page]);
 
-        $this->assertStringContainsString('Retire Newsletter?', $shown);
+        $this->assertStringContainsString('Delete Newsletter?', $shown);
         $this->assertStringContainsString('Nothing more is sent to it.', $shown);
         $this->assertSame(['retired' => true], $this->api->callsTo('PATCH', self::LISTS.'/'.A::id('news'))[0]['body']);
         $this->assertStringContainsString('Retired', InPlace::part($html, 'mailingListDetails'));

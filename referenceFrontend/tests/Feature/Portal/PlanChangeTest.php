@@ -119,7 +119,7 @@ final class PlanChangeTest extends PortalTestCase
     public function test_payments_offers_change_plan_and_the_plans_are_only_the_upgrades(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('good')]);
-        $this->get('/portal/payments')->assertOk()->assertSee('<a class="btn btn-primary" href="http://localhost/portal/membership/plan" data-testid="changePlanLink">Change plan</a>', false);
+        $this->get('/portal/payments')->assertOk()->assertSee('<a class="btn btn-primary" href="http://localhost/portal/membership/plan" data-testid="changePlanLink">Switch plan</a>', false);
 
         $this->signInAsMember([], [self::membershipAnswer('good')]);
         $this->api->answer('GET', '/api/v1/plans', 200, A::list([self::plan('plan', 'Sample plan', 2500), self::plan('family', 'Family', 4000), self::plan('student', 'Student', 1500),

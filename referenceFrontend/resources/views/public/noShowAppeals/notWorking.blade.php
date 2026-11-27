@@ -8,6 +8,6 @@
     <x-page-header :title="ShowNoShowAppealLink::TITLE" />
     <x-card title="What you can do" id="noShowAppealNotWorkingTitle" testid="noShowAppealLinkNotWorking">
         <p data-testid="noShowAppealLinkNotWorkingWords">This link can't be used any more. If you already sent an appeal, you'll be told when it is decided. You can also sign in to see it.</p>
-        <a class="btn btn-primary" href="{{ route('signIn.start', ['returnTo' => '/portal/registrations']) }}" data-testid="noShowAppealLinkSignIn">Sign in</a>
+        <x-button variant="primary" :href="route('signIn.start', ['returnTo' => '/portal/registrations'])" testid="noShowAppealLinkSignIn">Sign in</x-button>
     </x-card>
 </x-layouts.public>

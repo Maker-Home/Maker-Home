@@ -119,7 +119,7 @@
                                             <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::AGE_FORM, $person->etag)" />
                                             <input type="hidden" name="{{ \App\Http\Controllers\Portal\Onboarding\SaveStatedAge::FIELD }}" value="{{ $value }}">
                                             <input type="hidden" name="{{ OnboardingSignatureRequests::AGREEMENT }}" value="{{ $step['documentId'] }}">
-                                            <button type="submit" class="btn btn-primary">{{ $words }}</button>
+                                            <x-button variant="primary">{{ $words }}</x-button>
                                         </form>
                                     </x-permitted-action>
                                 @endforeach
@@ -133,7 +133,7 @@
                                     @if ($code['key'] !== '')
                                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $code['key'] }}">
                                     @endif
-                                    <button type="submit" class="btn btn-primary">{{ $step['action'] }}</button>
+                                    <x-button variant="primary">{{ $step['action'] }}</x-button>
                                 </form>
                             </x-permitted-action>
                         @endif
@@ -190,7 +190,7 @@
                                     <form method="post" action="{{ $step['usePhoto'] }}" data-testid="stepPhotoUse" data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::HEAD_AND_STEPS }}">
                                         @csrf
                                         <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::USE_PHOTO_FORM, $person->etag)" />
-                                        <button type="submit" class="btn btn-primary">Use this photo</button>
+                                        <x-button variant="primary">Use this photo</x-button>
                                     </form>
                                 </x-permitted-action>
                                 <x-permitted-action :when="$step['permitted']" :label="$step['action']" testid="stepPhotoAction">
@@ -212,7 +212,7 @@
                                         @foreach ($step['confirm']['values'] as $name => $value)
                                             <input type="hidden" name="{{ $name }}" value="{{ $value }}">
                                         @endforeach
-                                        <button type="submit" class="btn btn-primary">Confirm</button>
+                                        <x-button variant="primary">Confirm</x-button>
                                     </form>
                                 </x-permitted-action>
                             @endif

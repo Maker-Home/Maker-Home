@@ -46,7 +46,7 @@
                                     <form method="post" action="{{ $tablet['point'] }}" data-mh-target="checkInTablets" data-testid="pointTabletForm">
                                         @csrf
                                         @method('PUT')
-                                        <button type="submit" class="btn btn-sm btn-primary" data-testid="pointTablet">{{ TabletWords::POINT }}</button>
+                                        <x-button variant="primary" small testid="pointTablet">{{ TabletWords::POINT }}</x-button>
                                     </form>
                                 @elseif ($tablet['release'] !== null)
                                     <x-confirm-action :id="'releaseTablet-'.$tablet['id']" testid="releaseTablet" :label="TabletWords::RELEASE" :title="TabletWords::RELEASE_TITLE" :confirm="TabletWords::RELEASE"

@@ -18,7 +18,7 @@
         <div class="alert alert-success" role="status" data-testid="done">{{ $sampleDone }}</div>
     @endif
     <div class="btn-list mb-3">
-        <a class="btn btn-primary" href="{{ route('kit.modal') }}" data-mh-modal data-testid="openSampleForm" data-mh-page>Open a sample form</a>
+        <x-button variant="primary" :href="route('kit.modal')" modal testid="openSampleForm" data-mh-page>Open a sample form</x-button>
         <x-confirm-action id="sampleConfirm" testid="sampleConfirm" label="Remove the sample" title="Remove the sample?" confirm="Remove it" :action="route('kit.modal.save')" page>
             <x-slot:fields><input type="hidden" name="name" value="The sample"></x-slot:fields>
             <p>The sample is removed for good.</p>
@@ -27,7 +27,7 @@
     <div class="mh-kit-samples">
         <div class="mh-kit-sample">
             <h3 class="mh-kit-sample__title">A form's own page</h3>
-            <x-modal-page title="Change the sample" id="sampleFormPlain" level="4" save="Save the change" :back="route('kit.components')" :action="route('kit.modal.save')">
+            <x-modal-page title="Change the sample" id="sampleFormPlain" level="4" save="Save" :back="route('kit.components')" :action="route('kit.modal.save')">
                 <x-slot:line>For Sample Person</x-slot:line>
                 <div class="mb-3">
                     <label class="form-label" for="sampleFormPlain-name">Name</label>
@@ -37,7 +37,7 @@
         </div>
         <div class="mh-kit-sample">
             <h3 class="mh-kit-sample__title">Refused, in the server's words</h3>
-            <x-modal-page title="Change the email address" id="sampleFormRefused" level="4" save="Save the change" :back="route('kit.components')" :action="route('kit.modal.save')" :refusal="$refusal">
+            <x-modal-page title="Change the email address" id="sampleFormRefused" level="4" save="Save" :back="route('kit.components')" :action="route('kit.modal.save')" :refusal="$refusal">
                 <div class="mb-3">
                     <label class="form-label" for="sampleFormRefused-email">Email address</label>
                     <input type="email" class="form-control is-invalid" id="sampleFormRefused-email" name="email" value="someone" autocomplete="off" aria-invalid="true" aria-describedby="sampleFormRefused-email-error">

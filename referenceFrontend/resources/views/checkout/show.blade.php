@@ -47,7 +47,7 @@
             <div class="mb-3" data-testid="checkoutPurchaseNext">
                 <p>{{ $next }}</p>
                 @if ($refused->knownCode() === \App\ApiClient\RefusalCode::AccountExists)
-                    <a class="btn btn-primary" href="{{ route('signIn.start', [], false) }}" data-testid="checkoutSignIn">Sign in</a>
+                    <x-button variant="primary" :href="route('signIn.start', [], false)" testid="checkoutSignIn">Sign in</x-button>
                 @endif
                 <a class="btn mh-btn--soft" href="{{ $kept->backTo }}" data-testid="checkoutPurchaseBack">{{ $kept->backLabel }}</a>
             </div>
@@ -81,24 +81,24 @@
                         <noscript>
                             <div class="alert alert-warning" role="alert" data-testid="checkoutNoScript">
                                 <p>The payment fields need JavaScript enabled in this browser. Nothing was charged. Enable JavaScript and try again, or go back.</p>
-                                <a class="btn btn-primary" href="{{ $page }}">Try again</a>
+                                <x-button variant="primary" :href="$page">Try again</x-button>
                                 <a class="btn mh-btn--soft" href="{{ $kept->backTo }}">{{ $kept->backLabel }}</a>
                             </div>
                         </noscript>
                         <div class="alert alert-warning d-none" role="alert" data-mh-checkout-stuck data-testid="checkoutStuck">
                             <p>The payment fields did not load. Nothing was charged. Try again, or go back.</p>
-                            <a class="btn btn-primary" href="{{ $page }}" data-testid="checkoutStuckAgain">Try again</a>
+                            <x-button variant="primary" :href="$page" testid="checkoutStuckAgain">Try again</x-button>
                             <a class="btn mh-btn--soft" href="{{ $kept->backTo }}" data-testid="checkoutStuckBack">{{ $kept->backLabel }}</a>
                         </div>
                         <p class="text-danger d-none" role="alert" data-mh-checkout-problem data-testid="checkoutProblem"></p>
-                        <button type="submit" class="btn btn-primary w-100 d-none" data-mh-checkout-pay data-testid="checkoutPay">{{ $savesOnly ? 'Save this card' : 'Pay '.MoneyAmount::shown($checkout->amount->amount, $checkout->amount->currency) }}</button>
+                        <x-button variant="primary" testid="checkoutPay" class="w-100 d-none" data-mh-checkout-pay>{{ $savesOnly ? 'Add' : 'Pay '.MoneyAmount::shown($checkout->amount->amount, $checkout->amount->currency) }}</x-button>
                     </form>
                 @elseif ($presentation?->type === PaymentPresentationType::Redirect && $presentation->address !== null)
                     @if ($turnedBack)
                         <p data-testid="checkoutTurnedBack">You came back without paying, so nothing was charged. You can go to the payment company's page again.</p>
                     @endif
                     <p>{{ $savesOnly ? 'You save your card on the payment company\'s own page, which brings you back here.' : 'You pay on the payment company\'s own page, which brings you back here.' }}</p>
-                    <a class="btn btn-primary w-100" href="{{ $presentation->address }}" rel="noreferrer" data-testid="checkoutGoToCompany">Go to the payment company's page</a>
+                    <x-button variant="primary" :href="$presentation->address" testid="checkoutGoToCompany" class="w-100" rel="noreferrer">Go to the payment company's page</x-button>
                 @elseif ($scriptRefusal !== null)
                     <x-refusal :refusal="$scriptRefusal" />
                 @else
@@ -113,7 +113,7 @@
                 <div class="alert alert-success" role="status" data-testid="checkoutSucceeded">
                     {{ $savesOnly ? 'Your card is saved. Nothing was charged. Your renewals are charged to it from now on.' : 'Paid. Thank you. Your receipt is on your Billing page.' }}
                 </div>
-                <a class="btn btn-primary w-100" href="{{ $kept->backTo }}" data-testid="checkoutBack">{{ $kept->backLabel }}</a>
+                <x-button variant="primary" :href="$kept->backTo" testid="checkoutBack" class="w-100">{{ $kept->backLabel }}</x-button>
             @elseif ($state === CheckoutsState::Failed)
                 <div class="alert alert-danger" role="alert" data-testid="checkoutFailed">{{ CheckoutWords::failed($checkout->failureReason) }}@if ($savesOnly) Nothing was saved.@endif</div>
                 <form method="post" action="{{ route('checkout.retries', ['checkoutId' => $kept->id], false) }}" data-testid="checkoutRetryForm" data-mh-page>
@@ -126,10 +126,10 @@
                 </form>
             @elseif ($state === CheckoutsState::Expired)
                 <div class="alert alert-danger" role="alert" data-testid="checkoutExpired">{{ $savesOnly ? 'This expired before your card was saved, and nothing was saved. Go back and start it again.' : 'This payment expired before it was finished, and nothing was charged. Go back and start it again.' }}</div>
-                <a class="btn btn-primary w-100" href="{{ $kept->backTo }}" data-testid="checkoutBack">{{ $kept->backLabel }}</a>
+                <x-button variant="primary" :href="$kept->backTo" testid="checkoutBack" class="w-100">{{ $kept->backLabel }}</x-button>
             @else
                 <div class="alert alert-danger" role="alert" data-testid="checkoutDropped">{{ CheckoutWords::NOT_TAKEN }}</div>
-                <a class="btn btn-primary w-100" href="{{ $kept->backTo }}" data-testid="checkoutBack">{{ $kept->backLabel }}</a>
+                <x-button variant="primary" :href="$kept->backTo" testid="checkoutBack" class="w-100">{{ $kept->backLabel }}</x-button>
             @endif
         @endif
     </x-card>

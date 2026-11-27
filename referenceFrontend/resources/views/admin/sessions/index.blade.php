@@ -87,7 +87,7 @@
                 <x-field id="tokenName" field="name" label="Name" :value="old('name', '')" required maxlength="100" :error="$refused?->fields['name'] ?? null"
                          hint="A personal access token lets your own scripts do anything you can do here, including paying and, if you hold a role, your admin work. It cannot change your password, sign-in email address or second factor, or make tokens or keys. Anyone who has it can do the same until it expires or you revoke it. Up to 100 characters." />
                 <p class="form-hint">You may be asked to confirm it is you. The token is shown once, on the next page.</p>
-                <button type="submit" class="btn btn-primary">Create the token</button>
+                <x-button variant="primary">Create the token</x-button>
             </form>
         </x-card>
     </x-grid>

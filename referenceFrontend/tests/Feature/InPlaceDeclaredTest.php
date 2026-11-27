@@ -153,7 +153,7 @@ final class InPlaceDeclaredTest extends TestCase
         $byProperty = [];
         foreach (array_diff_key($this->views(), array_flip(self::DRAWN_BY_PROPERTIES)) as $path => $source) {
             foreach (self::undeclaredModalLinks($source) as $link) {
-                if (isset(self::MODAL_LINKS_BY_PROPERTY[$path]) && str_contains($link, ' data-mh-target="…"')) {
+                if (isset(self::MODAL_LINKS_BY_PROPERTY[$path]) && preg_match('/\s(?:data-mh-target="…"|:target="\$\w+")/', $link) === 1) {
                     $byProperty[$path] = ($byProperty[$path] ?? 0) + 1;
                 } else {
                     $found[] = $path.': '.$link;

@@ -6,6 +6,6 @@
     <x-page-header title="Donation" />
     <x-card title="This donation cannot be found here" id="donationNotHereTitle" testid="donationNotHere">
         <p>A donation is paid in the browser it was started in. If you were sent a receipt, it went through.</p>
-        <a class="btn btn-primary" href="{{ route('donate', [], false) }}" data-testid="donationStartAgain">Start again</a>
+        <x-button variant="primary" :href="route('donate', [], false)" testid="donationStartAgain">Start again</x-button>
     </x-card>
 </x-layouts.public>

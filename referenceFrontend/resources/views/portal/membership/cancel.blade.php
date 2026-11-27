@@ -27,7 +27,7 @@
                 @csrf
                 <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Payments\ShowPayments::MEMBERSHIP_FORM, $membership->etag)" />
                 @method('PUT')
-                <button type="submit" class="btn btn-danger">Cancel membership</button>
+                <x-button variant="danger">Cancel membership</x-button>
             </form>
             <a class="btn btn-link" href="{{ route('portal.payments') }}" data-testid="keepMembershipLink">Keep membership</a>
         </div>

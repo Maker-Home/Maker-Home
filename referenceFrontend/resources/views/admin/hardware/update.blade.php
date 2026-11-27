@@ -1,6 +1,6 @@
 {{--
-    Update, the form that orders one piece to run a release (App\Http\Controllers\Admin\Hardware\ShowUpdateHardware,
-    HW-15): "Update" and $piece's name, the version it states ($stated, null where it stated none), and one
+    Install update, the form that orders one piece to run a release (App\Http\Controllers\Admin\Hardware\ShowUpdateHardware,
+    HW-15): "Install update on" and $piece's name, the version it states ($stated, null where it stated none), and one
     choice, Version, of $releases, the releases of its type with the highest version first and chosen, or
     the refusal of their read. A release lower than the version it states is marked as going back from
     it. It carries the piece's version tag as it was read (App\Support\Admin\RecordTags) and the version it
@@ -14,8 +14,8 @@
     $refused = $faults->refusalFor(UpdateHardware::FORM);
     $chosen = $refused !== null ? (string) old(UpdateHardware::RELEASE_FIELD, '') : '';
 @endphp
-<x-layouts.admin title="Update hardware" width="reading">
-    <x-modal-page :title="'Update '.$piece->name" id="update" testid="updateHardwareForm" save="Update" method="put"
+<x-layouts.admin title="Install update" width="reading">
+    <x-modal-page :title="'Install update on '.$piece->name" id="update" testid="updateHardwareForm" save="Install" method="put"
                   :back="route('admin.hardware.index')" :action="route('admin.hardware.order', ['hardwareId' => $piece->id])"
                   :refusal="$refused" :etag="\App\Support\Admin\RecordTags::forForm(request(), UpdateHardware::FORM, $piece->etag)">
         <x-slot:line>{{ $stated === null ? 'It has not said which version it runs.' : 'It runs '.$stated.' now.' }} You may be asked to confirm it is you.</x-slot:line>

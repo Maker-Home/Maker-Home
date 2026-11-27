@@ -27,7 +27,7 @@
                         <p class="mt-2 mb-1" data-testid="planDescription">@foreach (MembershipWords::lines($plan->description) as $line){{ $line }}@if (! $loop->last)<br>@endif @endforeach</p>
                     @endif
                     <x-slot:actions>
-                        <a class="btn btn-primary" href="{{ route('portal.membership.review', ['planId' => $plan->id]) }}" data-testid="planReview" aria-label="Upgrade {{ $plan->name }}">Upgrade</a>
+                        <x-button variant="primary" :href="route('portal.membership.review', ['planId' => $plan->id])" testid="planReview" aria-label="Upgrade {{ $plan->name }}">Upgrade</x-button>
                     </x-slot:actions>
                 </x-card>
             @endforeach

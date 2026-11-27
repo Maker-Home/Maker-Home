@@ -27,7 +27,7 @@
             @endforeach
         </div>
         <div class="card-footer">
-            <button type="submit" class="btn btn-primary">Continue</button>
+            <x-button variant="primary">Continue</x-button>
         </div>
     </form>
 </x-layouts.admin>

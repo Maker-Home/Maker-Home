@@ -30,7 +30,7 @@
                 @csrf
                 @method('PUT')
                 <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), AcknowledgeChildNoShow::form($registration->id), $registration->etag)" />
-                <button type="submit" class="btn btn-sm btn-outline-primary" data-testid="earlierAcknowledge">Acknowledge</button>
+                <x-button small testid="earlierAcknowledge">Acknowledge</x-button>
             </form>
         @endif
         @if ($faults->refusalFor(AcknowledgeChildNoShow::form($registration->id)) !== null)

@@ -57,7 +57,7 @@
         <dd class="col-12 col-sm-7" data-testid="detailsEmail">
             <span class="text-break">{{ ($own ? EmailLines::email($person) : $person->email) ?? 'None' }}</span>
             @if ($signsIn)
-                <a class="btn btn-outline-primary btn-sm ms-2" href="{{ $changeEmail }}" data-testid="changeEmail">Change</a>
+                <x-button small :href="$changeEmail" testid="changeEmail" class="ms-2">Edit</x-button>
             @endif
             @if ($signsIn && $forMessages === null)
                 <div class="mt-1">
@@ -76,8 +76,8 @@
                     <div class="text-secondary" data-testid="emailWaiting">{{ EmailLines::waiting($person->signInAddress ?? '', $forMessages) }}</div>
                 @endif
                 <div class="d-flex flex-wrap gap-2 mt-1">
-                    <x-permitted-action :when="! $kept" label="Change" testid="changeMessageEmail" small :words="EmailLines::KEPT_ELSEWHERE">
-                        <a class="btn btn-outline-primary btn-sm" href="{{ $messageForm }}" data-mh-modal data-mh-target="profileDetails" data-testid="changeMessageEmail">Change</a>
+                    <x-permitted-action :when="! $kept" label="Edit" testid="changeMessageEmail" small :words="EmailLines::KEPT_ELSEWHERE">
+                        <x-button small :href="$messageForm" modal target="profileDetails" testid="changeMessageEmail">Edit</x-button>
                     </x-permitted-action>
                     <x-permitted-action :when="! $kept" label="Remove" testid="removeMessageEmail" small :words="EmailLines::KEPT_ELSEWHERE">
                         <x-confirm-action id="removeMessageEmail" testid="removeMessageEmail" label="Remove" :title="'Remove '.$forMessages.'?'" confirm="Remove" method="delete" small
@@ -112,7 +112,7 @@
                 @else
                     None
                     <x-permitted-action :when="! $kept" label="Add" testid="addDateOfBirth" small class="ms-2" :words="EmailLines::KEPT_ELSEWHERE">
-                        <a class="btn btn-outline-primary btn-sm ms-2" href="{{ route('portal.profile.dateOfBirth') }}" data-mh-modal data-mh-target="profileDetails" data-testid="addDateOfBirth" aria-label="{{ ShowDateOfBirthForm::TITLE }}">Add</a>
+                        <x-button small :href="route('portal.profile.dateOfBirth')" modal target="profileDetails" testid="addDateOfBirth" class="ms-2" aria-label="{{ ShowDateOfBirthForm::TITLE }}">Add</x-button>
                     </x-permitted-action>
                 @endif
             </dd>
@@ -125,9 +125,9 @@
             {{ $own ? 'You have no emergency contact on record.' : 'They have no emergency contact on record.' }}
             <x-slot:action>
                 @if ($own)
-                    <a class="btn btn-outline-primary btn-sm" href="{{ $edit }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Profile\ShowProfile::DETAILS }}">Add one</a>
+                    <x-button small :href="$edit" modal :target="\App\Http\Controllers\Portal\Profile\ShowProfile::DETAILS">Add one</x-button>
                 @else
-                    <a class="btn btn-outline-primary btn-sm" href="{{ $edit }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Profile\ShowChild::DETAILS }}">Add one</a>
+                    <x-button small :href="$edit" modal :target="\App\Http\Controllers\Portal\Profile\ShowChild::DETAILS">Add one</x-button>
                 @endif
             </x-slot:action>
         </x-empty>

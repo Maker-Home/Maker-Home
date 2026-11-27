@@ -51,7 +51,7 @@
         @include('admin.closures.carried', ['draft' => $draft])
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <div class="btn-list">
-            <x-permitted-action operation="declareClosure" :when="$declareRefused === null" label="Declare the closure" testid="declareTheClosure" :words="$declareRefused ?? ''"><button type="submit" class="btn btn-danger" data-testid="declareTheClosure">Declare the closure</button></x-permitted-action>
+            <x-permitted-action operation="declareClosure" :when="$declareRefused === null" label="Declare the closure" testid="declareTheClosure" :words="$declareRefused ?? ''"><x-button variant="danger" testid="declareTheClosure">Declare the closure</x-button></x-permitted-action>
             <button type="submit" class="btn btn-secondary" formaction="{{ route('admin.closures.events') }}">Back</button>
         </div>
     </form>

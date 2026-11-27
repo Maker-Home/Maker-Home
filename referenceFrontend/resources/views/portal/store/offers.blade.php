@@ -28,7 +28,7 @@
                     <li class="list-group-item" data-testid="storeOffer">
                         <p class="mb-2">{{ StoreWords::heldOf($entry) }} <x-moment :at="$entry->offerExpiresAt" />.</p>
                         <div class="d-flex flex-wrap gap-2">
-                            <a class="btn btn-primary" href="{{ route('portal.store.item', ['itemId' => $entry->item->id]) }}" data-testid="storeOfferItem">{{ StoreWords::BUY_IT }}</a>
+                            <x-button variant="primary" :href="route('portal.store.item', ['itemId' => $entry->item->id])" testid="storeOfferItem">{{ StoreWords::BUY_IT }}</x-button>
                             <x-confirm-action :id="'noThanks'.$entry->id" testid="storeNoThanks" :label="StoreWords::NO_THANKS" :title="StoreWords::NO_THANKS_TITLE" :confirm="StoreWords::NO_THANKS"
                                               tone="secondary" method="delete" :target="\App\Http\Controllers\Portal\Store\ShowStore::OFFERS"
                                               :action="route('portal.store.leaveWaitlist', ['itemWaitlistEntryId' => $entry->id])"

@@ -10,7 +10,7 @@
     setting kept by key is changed only one entry at a time, whatever its value holds, a hidden one
     included: it is offered no whole value, no hiding and no reset, each of which the API refuses. The API
     may ask the person to confirm it is them when a form is sent, and they come back here once they have.
-    A field the API finds at fault is marked. Reset to default, Save as a secret and each form's submit are
+    A field the API finds at fault is marked. Reset to default, Make secret and each form's submit are
     drawn disabled with the kit's sentence for a person who may not make its call, and the form that sets
     the value is drawn inside a disabled fieldset where $maySet says they may not set it, the form of
     entries where $mayChange says they may not change it. Each form, the box that saves
@@ -118,16 +118,14 @@
                             @endif
                         @endif
                         <div class="btn-list">
-                            <x-permitted-action operation="setSetting" label="Save the value" testid="saveValue">
-                                <button type="submit" class="btn btn-primary" data-testid="saveValue">Save the value</button>
-                            </x-permitted-action>
+                            <x-button variant="primary" testid="saveValue" operation="setSetting">Save</x-button>
                             @if (! $setting->secret && $type === SettingType::Text)
-                                <x-permitted-action operation="setSetting" label="Save as a secret" testid="secretConfirm">
+                                <x-permitted-action operation="setSetting" label="Make secret" testid="secretConfirm">
                                     <details class="mh-confirm-action" id="secretConfirm" data-mh-confirm-action data-testid="secretConfirm">
-                                        <summary class="btn btn-outline-secondary">Save as a secret</summary>
+                                        <summary class="btn btn-outline-secondary">Make secret</summary>
                                         <div class="mh-confirm-action__body" data-mh-confirm-action-body data-mh-modal-title-id="secretConfirmTitle">
                                             <header class="mh-modal__header">
-                                                <h2 class="mh-modal__title" id="secretConfirmTitle">Save {{ $name }} as a secret?</h2>
+                                                <h2 class="mh-modal__title" id="secretConfirmTitle">Make {{ $name }} a secret?</h2>
                                             </header>
                                             <div class="mh-modal__fields">
                                                 <p>The value you typed is saved and never shown again, here or anywhere else.</p>
@@ -135,7 +133,7 @@
                                             </div>
                                             <footer class="mh-modal__actions">
                                                 <a class="btn btn-link" href="{{ request()->getPathInfo() }}" data-mh-modal-close>Go back</a>
-                                                <button type="submit" class="btn btn-primary" form="settingSet" name="secret" value="1">Save as a secret</button>
+                                                <x-button variant="primary" name="secret" value="1" form="settingSet">Make secret</x-button>
                                             </footer>
                                         </div>
                                     </details>
@@ -155,9 +153,7 @@
                     <fieldset {{ $mayChange ? '' : 'disabled' }}>
                         <x-field id="patch" field="patch" label="Entries to change" type="textarea" rows="6" :value="old('patch', '')" :error="$refusal?->fields['patch'] ?? null" required
                                  hint='Write only the entries to change, in JSON, such as {"name": "value"}. An entry set to null is removed. The rest stays as it is.' class="font-monospace" spellcheck="false" />
-                        <x-permitted-action operation="changeSetting" label="Save these entries" testid="saveEntries">
-                            <button type="submit" class="btn btn-primary" data-testid="saveEntries">Save these entries</button>
-                        </x-permitted-action>
+                        <x-button variant="primary" testid="saveEntries" operation="changeSetting">Save</x-button>
                     </fieldset>
                 </form>
             @endif

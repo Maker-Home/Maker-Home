@@ -40,9 +40,7 @@
             @endif
             @if ($owes)
                 <x-slot:actions>
-                    <x-permitted-action operation="recordOutsidePayment" label="Record a payment" testid="recordPayment">
-                        <a class="btn btn-outline-primary" href="{{ route('admin.invoices.payment', ['invoiceId' => $invoice->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Invoices\ShowInvoice::HEAD }}" data-testid="recordPayment">Record a payment</a>
-                    </x-permitted-action>
+                    <x-button :href="route('admin.invoices.payment', ['invoiceId' => $invoice->id])" modal :target="\App\Http\Controllers\Admin\Money\Invoices\ShowInvoice::HEAD" testid="recordPayment" operation="recordOutsidePayment">Record a payment</x-button>
                 </x-slot:actions>
             @endif
         </x-page-header>
@@ -134,7 +132,7 @@
                             <td>{{ MoneyWords::lineState($line->state) }}</td>
                             <td>
                                 <x-permitted-action operation="createInvoiceAdjustment" label="Adjust" testid="adjustLine" small>
-                                    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.invoices.adjust', ['invoiceId' => $invoice->id, 'lineId' => $line->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Invoices\ShowInvoice::FACTS }}" data-testid="adjustLine">Adjust<span class="visually-hidden"> {{ $line->words }}</span></a>
+                                    <x-button small :href="route('admin.invoices.adjust', ['invoiceId' => $invoice->id, 'lineId' => $line->id])" :of="$line->words" modal :target="\App\Http\Controllers\Admin\Money\Invoices\ShowInvoice::FACTS" testid="adjustLine">Adjust</x-button>
                                 </x-permitted-action>
                             </td>
                         </tr>

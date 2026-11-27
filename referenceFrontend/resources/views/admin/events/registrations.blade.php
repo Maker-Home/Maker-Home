@@ -7,7 +7,7 @@
     same modal, whose save redraws the card as a Cancel does, and on each registration not canceled of an event
     that offers several options, Edit option, which opens App\Http\Controllers\Portal\Registrations\ShowChangePricingLevel
     in the modal and redraws the card as a Cancel does (EVT-44), and on
-    each registration not canceled "Cancel", an "are you sure" box with a reason, each drawn disabled for an
+    each registration not canceled "Cancel registration", an "are you sure" box with a reason, each drawn disabled for an
     admin who may not make its call (registerPersonForEvent, cancelEventRegistration). A refusal of the list or of a cancel is drawn in the server's words. $registrantKeys holds
     each row's cancel box's idempotency key, by the registration's id ($registrantKeys), each row its own. Under each registration's state, where the server answers them,
     "Checked in 6:02 PM", "Completed" and "No-show" (App\Support\Portal\AttendanceWords), and, for one canceled whose
@@ -51,12 +51,10 @@
             <div class="card-actions">
                 @if ($attendance['offered'])
                     <x-permitted-action :when="$event->mayTakeAttendance === true" label="Take attendance" testid="takeAttendance" small>
-                        <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.events.attendance', ['eventId' => $event->id]) }}" data-mh-page data-testid="takeAttendance">Take attendance</a>
+                        <x-button small :href="route('admin.events.attendance', ['eventId' => $event->id])" testid="takeAttendance" data-mh-page>Take attendance</x-button>
                     </x-permitted-action>
                 @endif
-                <x-permitted-action operation="registerPersonForEvent" label="Add a person" testid="addRegistrant" small>
-                    <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.events.registrations.people', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::REGISTRATIONS }}" data-testid="addRegistrant">Add a person</a>
-                </x-permitted-action>
+                <x-button small :href="route('admin.events.registrations.people', ['eventId' => $event->id])" modal :target="\App\Http\Controllers\Admin\Events\ShowEvent::REGISTRATIONS" testid="addRegistrant" operation="registerPersonForEvent">Add a person</x-button>
             </div>
         </div>
         @if ($attendance['submittedAt'] !== null)
@@ -113,9 +111,9 @@
                                 <x-button small class="mb-2" operation="changeEventRegistrationPricingLevel" :href="route('portal.registrations.option', ['eventRegistrationId' => $registrant->id, \App\Http\Controllers\Portal\Registrations\OptionChangePlace::FIELD => \App\Http\Controllers\Portal\Registrations\OptionChangePlace::Admin->value])" modal :target="\App\Http\Controllers\Admin\Events\ShowEvent::REGISTRATIONS" testid="registrantChangeOption">Edit option</x-button>
                             @endif
                             @if ($registrant->state !== \App\ApiClient\RegistrationState::Canceled)
-                                <x-permitted-action operation="cancelEventRegistration" :relationships="Relationships::named($viewerId, [Relationship::Own->value => [$registrant->person->id]])" label="Cancel" testid="cancelRegistrant" small>
-                                    <x-confirm-action :id="'cancelRegistrant'.$registrant->id" testid="cancelRegistrant" label="Cancel" :title="'Cancel the registration of '.$registrant->person->name.'?'"
-                                                      confirm="Cancel it" small :keep="route('admin.events.show', ['eventId' => $event->id], false)"
+                                <x-permitted-action operation="cancelEventRegistration" :relationships="Relationships::named($viewerId, [Relationship::Own->value => [$registrant->person->id]])" label="Cancel registration" testid="cancelRegistrant" small>
+                                    <x-confirm-action :id="'cancelRegistrant'.$registrant->id" testid="cancelRegistrant" label="Cancel registration" :title="'Cancel the registration of '.$registrant->person->name.'?'"
+                                                      confirm="Cancel registration" small :keep="route('admin.events.show', ['eventId' => $event->id], false)"
                                                       :action="route('admin.events.registrations.cancel', ['eventId' => $event->id, 'eventRegistrationId' => $registrant->id])" :target="\App\Http\Controllers\Admin\Events\ShowEvent::REGISTRATIONS"
                                                       :etag="\App\Support\Admin\RecordTags::forForm(request(), CancelRegistrant::form($registrant->id), $registrant->etag)">
                                         <x-slot:fields>

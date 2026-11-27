@@ -13,9 +13,7 @@
     <x-page-header title="Discount codes">
         Codes a payer types to take an amount or a share off a price.
         <x-slot:actions>
-            <x-permitted-action operation="createDiscountCode" label="Create a discount code" testid="createCode">
-                <a class="btn btn-primary" href="{{ route('admin.discountCodes.create') }}" data-mh-modal data-mh-target="codesList" data-testid="createCode">Create a discount code</a>
-            </x-permitted-action>
+            <x-button variant="primary" :href="route('admin.discountCodes.create')" modal target="codesList" testid="createCode" operation="createDiscountCode">Create a discount code</x-button>
         </x-slot:actions>
     </x-page-header>
     <x-card title="Discount codes" id="codesTitle" part="codesList" flush testid="discountCodes">

@@ -24,7 +24,7 @@
                 <x-choices name="kept" id="tourSample-kept" label="How long it is kept" class="mb-3"
                            :choices="['week' => 'A week', 'month' => 'A month', 'year' => 'A year']" value="month" />
             </div>
-            <button type="submit" class="btn btn-primary" data-mh-tour-target="sampleSave">Save</button>
+            <x-button variant="primary" data-mh-tour-target="sampleSave">Save</x-button>
             <button type="reset" class="btn" data-mh-tour-target="sampleReset" hidden>Reset</button>
         </form>
     </section>

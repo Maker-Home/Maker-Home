@@ -26,7 +26,7 @@
                 <label class="form-label" for="find">Name or email</label>
                 <div class="input-group">
                     <input type="search" class="form-control" id="find" name="{{ PersonSearch::FIND }}" value="{{ $find ?? '' }}" autocomplete="off">
-                    <button type="submit" class="btn btn-primary">Search</button>
+                    <x-button variant="primary">Search</x-button>
                 </div>
             </form>
         </x-card>
@@ -58,10 +58,10 @@
                                         @csrf
                                         <input type="hidden" name="guardianPersonId" value="{{ $other->id }}">
                                         <input type="hidden" name="{{ PersonSearch::FIND }}" value="{{ $find }}">
-                                        <button type="submit" class="btn btn-outline-primary btn-sm">Add</button>
+                                        <x-button small>Add</x-button>
                                     </form>
                                 @else
-                                    <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.merge', ['personId' => $person->id, 'mergedPersonId' => $other->id]) }}">Review</a>
+                                    <x-button small :href="route('admin.people.merge', ['personId' => $person->id, 'mergedPersonId' => $other->id])">Review</x-button>
                                 @endif
                             </li>
                         @endforeach

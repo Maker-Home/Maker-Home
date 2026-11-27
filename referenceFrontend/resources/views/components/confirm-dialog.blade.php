@@ -58,7 +58,7 @@
                 @else
                     <p data-testid="setUpDue">You need a second factor to take attendance for a class you teach, and you have none yet. Set one up, then do what you asked again.</p>
                 @endif
-                <a class="btn btn-primary" href="/portal/security/signIn">Set up a second factor</a>
+                <x-button variant="primary" href="/portal/security/signIn">Set up a second factor</x-button>
             @else
                 @foreach ($codeWays as $way => $words)
                     @if ($dialog->offers($ways::from($way)))
@@ -81,7 +81,7 @@
                                     <label class="form-label" for="confirmAnswer-{{ $way }}">{{ $words['label'] }}</label>
                                     <input class="form-control" type="{{ $way === 'password' ? 'password' : 'text' }}" id="confirmAnswer-{{ $way }}" name="{{ \App\Services\Admin\Reauthentications::ANSWER_FIELD }}" autocomplete="{{ $words['complete'] }}" @if ($words['mode'] !== null) inputmode="{{ $words['mode'] }}" @endif required>
                                 </div>
-                                <button type="submit" class="btn btn-primary">Confirm</button>
+                                <x-button variant="primary">Confirm</x-button>
                             </form>
                             @if ($way === 'recoveryCode' && $dialog->elsewhere)
                                 <p class="mt-2 mb-0" data-testid="passkeyElsewhere">Your passkeys belong to the sign-in pages at another address, so they cannot be used here. Use a recovery code, or set up a passkey on this site once you are in.</p>
@@ -110,7 +110,7 @@
                             <p class="text-danger" data-mh-passkey-problem hidden></p>
                             <noscript><p>JavaScript is disabled in this browser, so a passkey cannot be used. Use another way.</p></noscript>
                             <p class="text-secondary">A passkey cannot be used on a development machine reached by an IP address.</p>
-                            <button type="submit" class="btn btn-primary">Use your passkey</button>
+                            <x-button variant="primary">Use your passkey</x-button>
                         </form>
                     </section>
                 @endif

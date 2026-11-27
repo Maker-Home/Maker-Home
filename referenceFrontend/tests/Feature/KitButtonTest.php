@@ -31,6 +31,13 @@ final class KitButtonTest extends TestCase
         $this->assertStringContainsString('class="btn btn-danger"', (string) $this->blade('<x-button :variant="$variant">Delete</x-button>', ['variant' => ButtonVariant::Danger]));
     }
 
+    public function test_another_attribute_is_written_as_given_a_bare_one_bare_before_the_parts_and_the_testid(): void
+    {
+        $html = trim((string) $this->blade('<x-button variant="primary" href="/join" modal target="planPart" testid="choose" data-mh-page aria-label="Choose {{ $name }}">Choose</x-button>', ['name' => 'A & B']));
+
+        $this->assertSame('<a class="btn btn-primary" href="/join" data-mh-modal data-mh-page aria-label="Choose A &amp; B" data-mh-target="planPart" data-testid="choose">Choose</a>', $html);
+    }
+
     public function test_a_button_the_person_may_not_press_is_drawn_disabled_with_the_sentence(): void
     {
         $words = NoPermission::WORDS;

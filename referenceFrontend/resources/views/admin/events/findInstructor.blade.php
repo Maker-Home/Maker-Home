@@ -28,7 +28,7 @@
                 <label class="form-label" for="find">Name or email address</label>
                 <div class="input-group">
                     <input type="search" class="form-control" id="find" name="{{ FindEventInstructor::FIND }}" value="{{ $find ?? '' }}" autocomplete="off">
-                    <button type="submit" class="btn btn-primary">Search</button>
+                    <x-button variant="primary">Search</x-button>
                 </div>
             </form>
         </x-card>
@@ -58,9 +58,9 @@
                                             <span class="text-secondary d-block">{{ $person->email }}</span>
                                         @endif
                                     </span>
-                                    <button type="submit" name="{{ AddEventInstructor::PERSON }}" value="{{ $person->id }}" class="btn btn-outline-primary btn-sm" data-mh-shown-when="range:{{ EventRange::ThisEvent->value }}" data-testid="addThisInstructor">Add<span class="visually-hidden"> {{ $person->displayName }}</span></button>
+                                    <x-button small :name="AddEventInstructor::PERSON" :value="$person->id" :of="$person->displayName" testid="addThisInstructor" data-mh-shown-when="range:{{ EventRange::ThisEvent->value }}">Add</x-button>
                                     @foreach ($rangeCounts as $range => $rangeCount)
-                                        <button type="submit" name="{{ AddEventInstructor::PERSON }}" value="{{ $person->id }}" class="btn btn-outline-primary btn-sm" data-mh-shown-when="range:{{ $range }}" data-testid="addThisInstructor-{{ $range }}">Save {{ $rangeCount->events === 1 ? '1 event' : $rangeCount->events.' events' }}<span class="visually-hidden">, {{ $person->displayName }}</span></button>
+                                        <x-button small :name="AddEventInstructor::PERSON" :value="$person->id" :of="$person->displayName" :testid="'addThisInstructor-'.$range" data-mh-shown-when="range:{{ $range }}">Add to {{ $rangeCount->events === 1 ? '1 event' : $rangeCount->events.' events' }}</x-button>
                                     @endforeach
                                 </li>
                             @endforeach
@@ -80,7 +80,7 @@
                                     @csrf
                                     <input type="hidden" name="{{ AddEventInstructor::PERSON }}" value="{{ $person->id }}">
                                     <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Events\EventInstructorCard::FORM, $etag)" />
-                                    <button type="submit" class="btn btn-outline-primary btn-sm" data-testid="addThisInstructor">Add<span class="visually-hidden"> {{ $person->displayName }}</span></button>
+                                    <x-button small :of="$person->displayName" testid="addThisInstructor">Add</x-button>
                                 </form>
                             </li>
                         @endforeach

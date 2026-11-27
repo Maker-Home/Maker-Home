@@ -19,7 +19,7 @@
         <x-empty testid="placeSessionsConfirmFirst">
             Sessions are shown once you confirm it is you.
             <x-slot:action>
-                <a class="btn btn-primary" href="{{ route('admin.tools.show', ['placeId' => $place->id, ToolSessions::SHOW => '1']) }}#placeSessions" data-mh-page data-testid="placeSessionsConfirm">Confirm it's you</a>
+                <x-button variant="primary" :href="(route('admin.tools.show', ['placeId' => $place->id, ToolSessions::SHOW => '1'])).'#placeSessions'" testid="placeSessionsConfirm" data-mh-page>Confirm it's you</x-button>
             </x-slot:action>
         </x-empty>
     @elseif ($sessions['refused'] !== null)

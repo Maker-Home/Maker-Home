@@ -13,7 +13,7 @@
         <x-choices :name="$panel.'Card'" :id="$panel.'Card'" label="Pay with" stacked
                    :choices="['saved' => 'Card ending 4242', 'another' => 'Another card']" value="saved" />
         <x-register.to-sign :href="request()->getPathInfo()" :sentence="\App\Http\Controllers\Public\Events\MemberSide::toSignWords('Membership agreement', false)" :after="\App\Http\Controllers\Public\Events\MemberSide::SIGN_LATER_WORDS" />
-        <button type="button" class="btn btn-primary w-100" data-testid="{{ $panel }}Register">Register and pay {{ $memberPrice ?? '$160.00' }}</button>
+        <x-button variant="primary" :testid="($panel).'Register'" class="w-100" type="button">Register and pay {{ $memberPrice ?? '$160.00' }}</x-button>
         <p class="mh-register__after">Cancel up to two days before for a full refund.</p>
     </div>
 </x-register.side>

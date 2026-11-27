@@ -48,7 +48,7 @@
         <x-slot:line>For {{ $named }}. Grant it after a one-to-one check. A holder who is due for renewal is renewed.</x-slot:line>
         @if ($anyway)
             <x-slot:actions>
-                <button type="submit" class="btn btn-primary" hidden data-mh-shown-when="certificationId:{{ $others }}" data-testid="grantPlain">Grant it</button>
+                <x-button variant="primary" testid="grantPlain" hidden data-mh-shown-when="certificationId:{{ $others }}">Grant it</x-button>
             </x-slot:actions>
         @endif
         @if ($certificationsRefusal !== null)

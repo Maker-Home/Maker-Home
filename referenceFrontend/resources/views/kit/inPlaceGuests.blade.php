@@ -32,7 +32,7 @@
             <p class="text-secondary mt-2 mb-0">At most {{ $most }}.</p>
         </div>
         <footer class="mh-modal__actions">
-            <a class="btn btn-primary" href="{{ route('kit.inPlace', [], false) }}" data-mh-modal-close data-testid="inPlaceGuestsDone">Done</a>
+            <x-button variant="primary" :href="route('kit.inPlace', [], false)" testid="inPlaceGuestsDone" data-mh-modal-close>Done</x-button>
         </footer>
     </section>
 </x-layouts.portal>

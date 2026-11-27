@@ -20,9 +20,7 @@
     </x-slot:scripts>
     <x-page-header part="tabHead" title="Roles">
         <x-slot:actions>
-            <x-permitted-action operation="createRole" label="New role" testid="newRole">
-                <a class="btn btn-primary" href="{{ route('admin.roles.new') }}" data-mh-modal data-mh-page data-testid="newRole">New role</a>
-            </x-permitted-action>
+            <x-button variant="primary" :href="route('admin.roles.new')" modal testid="newRole" data-mh-page operation="createRole">New role</x-button>
             <x-permitted-action operation="giveRole" label="Give a role" testid="giveARole">
                 <a class="btn btn-outline-secondary" href="{{ route('admin.roles.people') }}" data-testid="giveARole">Give a role</a>
             </x-permitted-action>

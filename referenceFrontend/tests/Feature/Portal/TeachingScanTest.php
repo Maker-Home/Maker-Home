@@ -215,7 +215,7 @@ final class TeachingScanTest extends PortalTestCase
     {
         $this->post('/components/roster/scan', ['credential' => SendScanSample::EARLY.'Sample'], ['Accept' => 'text/html'])->assertRedirect('http://localhost/components/roster');
         $html = (string) $this->get('/components/roster')->assertOk()->getContent();
-        $this->assertStringContainsString(e(SendScanSample::EARLY_ANSWER).'<span class="d-block mt-2"><button type="submit" form="scanEarly" class="btn btn-primary" data-testid="scanEarly">Check in</button></span></p>', $html);
+        $this->assertStringContainsString(e(SendScanSample::EARLY_ANSWER).'<span class="d-block mt-2"><button type="submit" class="btn btn-primary" form="scanEarly" data-testid="scanEarly">Check in</button></span></p>', $html);
 
         $this->post('/components/roster/scan', ['allowEarly' => '1'])->assertRedirect('http://localhost/components/roster');
         $this->get('/components/roster')->assertOk()->assertSeeText('Scan the code again to check them in.');

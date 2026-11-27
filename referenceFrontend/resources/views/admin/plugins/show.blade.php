@@ -6,10 +6,10 @@
     Where the settings are shown, its actions lead, in the page's header, each drawn disabled, with the
     kit's sentence, where the person may not make its call. Its state is
     On or Off, with one plain control: Enable where it is off, and Disable behind an "are you sure" where
-    it is on, refused in place in the server's words. Test it now where it can run. Its one status word
+    it is on, refused in place in the server's words. Test where it can run. Its one status word
     stands under the title: the status, or, where the plugin is not used here, No dev mode available for one held back only because this is a development site and Not used for any
     other reason, with the server's reason in a notice above everything else. Each acts in place: a change
-    of state redraws the head, the notice and what it is (ShowPlugin::STATE), and Test it now the head and
+    of state redraws the head, the notice and what it is (ShowPlugin::STATE), and Test the head and
     the recent problems (ShowPlugin::TEST). What a press did, and its refusal whatever form it names, is the page's
     notice (<x-notices>).
 
@@ -55,16 +55,16 @@
                             <form method="post" action="{{ route('admin.plugins.enable', ['pluginId' => $plugin->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Plugins\ShowPlugin::STATE }}" data-testid="switchOnForm">
                                 @csrf
                                 <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $plugin->etag)" />
-                                <button type="submit" class="btn btn-primary">Enable</button>
+                                <x-button variant="primary">Enable</x-button>
                             </form>
                         </x-permitted-action>
                     @endif
                     @if ($settings->fits)
-                        <x-permitted-action operation="testPlugin" label="Test it now" testid="testForm">
+                        <x-permitted-action operation="testPlugin" label="Test" testid="testForm">
                             <form method="post" action="{{ route('admin.plugins.test', ['pluginId' => $plugin->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Plugins\ShowPlugin::TEST }}" data-testid="testForm">
                                 @csrf
                                 <input type="hidden" name="idempotencyKey" value="{{ $testKey }}">
-                                <button type="submit" class="btn btn-outline-secondary">Test it now</button>
+                                <button type="submit" class="btn btn-outline-secondary">Test</button>
                             </form>
                         </x-permitted-action>
                     @endif

@@ -67,7 +67,7 @@
                                     @if ($runRanges !== null)
                                         <x-slot:actions>
                                             @foreach ($rangeCounts as $range => $rangeCount)
-                                                <button type="submit" class="btn btn-danger" name="{{ EventInput::RANGE }}" value="{{ $range }}" data-mh-shown-when="range:{{ $range }}" data-testid="removeRange-{{ $range }}">Remove from {{ $events($rangeCount->events) }}</button>
+                                                <x-button variant="danger" :name="EventInput::RANGE" :value="$range" :testid="'removeRange-'.($range)" data-mh-shown-when="range:{{ $range }}">Remove from {{ $events($rangeCount->events) }}</x-button>
                                             @endforeach
                                         </x-slot:actions>
                                         @include('admin.events.rangeChoice', ['form' => EventInstructorCard::FORM.'Remove'.$loop->index, 'ranges' => $runRanges, 'nothingLeft' => 'Nothing left to change', 'thisEventOpen' => true])

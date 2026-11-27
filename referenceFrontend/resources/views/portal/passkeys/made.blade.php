@@ -16,7 +16,7 @@
                     <li>{{ $recoveryCode }}</li>
                 @endforeach
             </ul>
-            <a class="btn btn-primary" href="{{ route('portal.secondFactors.done') }}" data-testid="secondFactorsDone">Done</a>
+            <x-button variant="primary" :href="route('portal.secondFactors.done')" testid="secondFactorsDone">Done</x-button>
         </div>
     </section>
 </x-layouts.portal>

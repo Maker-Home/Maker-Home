@@ -47,7 +47,7 @@
                     <input type="hidden" name="planId" value="{{ $planId }}">
                     <input type="hidden" name="effectiveOn" value="{{ $preview->effectiveOn }}">
                     <input type="hidden" name="{{ PlanChangeWords::SHOWN }}" value="{{ PlanChangeWords::shownTotal($preview) }}">
-                    <button type="submit" class="btn btn-primary">Confirm</button>
+                    <x-button variant="primary">Confirm</x-button>
                 </form>
                 <a class="btn btn-link" href="{{ route('portal.membership.changePlan') }}" data-testid="reviewCancel">Cancel</a>
             </div>

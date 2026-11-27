@@ -24,7 +24,7 @@
     <form method="post" action="{{ route('portal.store.joinWaitlist', ['itemId' => $item->id]) }}" data-mh-target="{{ \App\Http\Controllers\Portal\Store\ShowStoreItem::WAITLIST }}" data-testid="storeJoinWaitlist">
         @csrf
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $waitlist['joinKey'] }}">
-        <button type="submit" class="btn btn-primary">{{ StoreWords::JOIN_WAITLIST }}</button>
+        <x-button variant="primary">{{ StoreWords::JOIN_WAITLIST }}</x-button>
     </form>
 @else
     @if (StoreWords::isOffered($entry))

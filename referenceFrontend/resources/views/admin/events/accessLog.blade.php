@@ -22,9 +22,7 @@
         <h2 class="card-title" id="eventAccessLogTitle">Access log</h2>
         @if (! $accessLog['shown'] || $accessLog['confirmFirst'])
             <div class="card-actions">
-                <x-permitted-action operation="listEventAccessRecords" label="Show who came in" testid="showAccessLog" small>
-                    <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.events.show', ['eventId' => $event->id, EventAccessLog::SHOW => '1']) }}#eventAccessLog" data-mh-page data-testid="showAccessLog">Show who came in</a>
-                </x-permitted-action>
+                <x-button small :href="(route('admin.events.show', ['eventId' => $event->id, EventAccessLog::SHOW => '1'])).'#eventAccessLog'" testid="showAccessLog" data-mh-page operation="listEventAccessRecords">Show who came in</x-button>
             </div>
         @endif
     </div>

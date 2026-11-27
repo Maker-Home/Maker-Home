@@ -5,7 +5,7 @@
     taxes and the total, a donation added as "Donation: {item name}", then, while no payment is under way, the discount code (<x-discount-code>)
     and under it the donation line (<x-donation-line>), by when to finish,
     each agreement signed or with the way to its page, and for a visitor the address the confirmation goes
-    to with "Change it"; once all are signed the one button that pays or finishes, with the check (<x-challenge>) in its form while payments ask one
+    to with "Edit"; once all are signed the one button that pays or finishes, with the check (<x-challenge>) in its form while payments ask one
     and the ways to pay offered for the purchase where there is more than one ($payChoice, <x-pay-with>); while payments cannot be taken it says so instead; then "Choose
     another plan", which lets this joining go and goes back to the plans. Completed: a member now, that the
     receipt is on its way where something was paid, by card or with their credit, and what
@@ -62,7 +62,7 @@
                 <li>Member prices and members-only classes are yours now.</li>
             </ol>
             <div class="btn-list mt-3">
-                <a class="btn btn-primary" href="{{ route('events', [], false) }}" data-testid="joinEvents">See classes and events</a>
+                <x-button variant="primary" :href="route('events', [], false)" testid="joinEvents">See classes and events</x-button>
                 @if ($onRecord)
                     <a class="btn mh-btn--soft" href="{{ route('portal.home', [], false) }}" data-testid="joinYourHome">Go to your home page</a>
                 @endif
@@ -75,7 +75,7 @@
     @elseif ($state === PurchaseState::Expired || $state === PurchaseState::Canceled)
         <x-card title="Nothing was charged" id="joinEndedTitle" testid="joinEnded">
             <p>{{ $state === PurchaseState::Expired ? 'Joining has to be finished in time, and this one was not. Start again, and it takes only a few minutes.' : 'This joining was stopped before it was paid. You can start again.' }}</p>
-            <a class="btn btn-primary" href="{{ $planPage }}" data-testid="joinStartAgain">Start again</a>
+            <x-button variant="primary" :href="$planPage" testid="joinStartAgain">Start again</x-button>
         </x-card>
     @elseif ($state === PurchaseState::Unfulfilled)
         @php($refundWords = RefundWords::of($purchase))
@@ -96,10 +96,10 @@
             @if ($refusal->knownCode() === RefusalCode::AccountExists)
                 <div class="mb-3" data-testid="joinSignInWay">
                     <p>On the sign-in page you can use your password, or have a sign-in link sent to that address. You come back to the plan, and join as yourself.</p>
-                    <a class="btn btn-primary" href="{{ route('signIn.start', ['returnTo' => $planPage], false) }}" data-testid="joinSignIn">Sign in</a>
+                    <x-button variant="primary" :href="route('signIn.start', ['returnTo' => $planPage], false)" testid="joinSignIn">Sign in</x-button>
                 </div>
             @elseif ($refusal->knownCode() === RefusalCode::PurchaseExpired)
-                <p class="mb-3"><a class="btn btn-primary" href="{{ $planPage }}" data-testid="joinStartAgain">Start again</a></p>
+                <p class="mb-3"><x-button variant="primary" :href="$planPage" testid="joinStartAgain">Start again</x-button></p>
             @endif
         @endif
         <x-card title="What you pay" id="joinPriceTitle" testid="joinPrice" part="joinPrice">
@@ -132,7 +132,7 @@
                             @if ($agreement->signed)
                                 <span class="badge bg-success-lt" data-testid="joinAgreementSigned">Signed</span>
                             @else
-                                <a class="btn btn-sm btn-primary" href="{{ route('join.agreement', ['purchaseId' => $purchase->id, 'documentId' => $agreement->documentId, 'versionNumber' => $agreement->versionNumber], false) }}" data-testid="joinAgreementRead">Read and sign</a>
+                                <x-button variant="primary" small :href="route('join.agreement', ['purchaseId' => $purchase->id, 'documentId' => $agreement->documentId, 'versionNumber' => $agreement->versionNumber], false)" testid="joinAgreementRead">Read and sign</x-button>
                             @endif
                         </li>
                     @endforeach
@@ -146,7 +146,7 @@
                 <form method="post" action="{{ route('join.address', ['purchaseId' => $purchase->id], false) }}" data-testid="joinChangeAddressForm" data-mh-page>
                     @csrf
                     <x-record-tag :etag="RecordTags::forForm(request(), ShowJoining::FORM, $purchase->etag)" />
-                    <button type="submit" class="btn mh-btn--soft" data-testid="joinChangeAddress">Change it</button>
+                    <button type="submit" class="btn mh-btn--soft" data-testid="joinChangeAddress">Edit</button>
                 </form>
             </x-card>
         @endif
@@ -160,7 +160,7 @@
                     <x-record-tag :etag="RecordTags::forForm(request(), ShowJoining::FORM, $purchase->etag)" />
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                     <p>{{ $purchase->creditApplied->amount > 0 ? 'Your credit covers it, so there is nothing to pay.' : 'There is nothing to pay.' }}</p>
-                    <button type="submit" class="btn btn-primary w-100" data-testid="joinFinish">Finish joining</button>
+                    <x-button variant="primary" testid="joinFinish" class="w-100">Finish joining</x-button>
                 </form>
             @elseif ($guardRefusal !== null)
                 <x-refusal :refusal="$guardRefusal" />

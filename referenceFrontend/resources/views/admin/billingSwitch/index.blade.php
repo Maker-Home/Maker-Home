@@ -118,7 +118,7 @@
                                     @endif
                                     <div class="btn-list flex-nowrap">
                                         @if ($refreshing === $membershipId)
-                                            <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.billingSwitch.index', $address) }}" data-mh-target="{{ \App\Http\Controllers\Admin\BillingSwitch\ListBillerSwitches::ROWS }}" data-testid="switchReload">Reload</a>
+                                            <x-button small :href="route('admin.billingSwitch.index', $address)" :target="\App\Http\Controllers\Admin\BillingSwitch\ListBillerSwitches::ROWS" testid="switchReload">Reload</x-button>
                                         @endif
                                         <x-permitted-action operation="refreshPersonFromImport" label="Refresh" testid="switchRefresh" small>
                                             <form method="post" action="{{ route('admin.billingSwitch.refresh', ['personId' => $row->membership->person->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\BillingSwitch\ListBillerSwitches::ROWS }}" data-testid="switchRefresh">

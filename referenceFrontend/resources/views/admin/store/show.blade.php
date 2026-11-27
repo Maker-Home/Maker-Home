@@ -45,13 +45,9 @@
             <span data-testid="itemSummary">{{ StoreWords::type($item) }} · {{ StoreWords::prices($item->prices) }} · {{ StoreWords::status($item) }}</span>
             <x-slot:actions>
                 @if ($item->numbered)
-                    <x-permitted-action operation="addItemUnit" label="Add a unit" testid="addUnit">
-                        <a class="btn btn-outline-primary" href="{{ route('admin.store.units.new', ['itemId' => $item->id]) }}" data-mh-modal data-mh-target="itemUnits" data-testid="addUnit">Add a unit</a>
-                    </x-permitted-action>
+                    <x-button :href="route('admin.store.units.new', ['itemId' => $item->id])" modal target="itemUnits" testid="addUnit" operation="addItemUnit">Add a unit</x-button>
                 @endif
-                <x-permitted-action operation="changeItem" label="Edit" testid="editItem">
-                    <a class="btn btn-primary" href="{{ route('admin.store.edit', ['itemId' => $item->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Store\ShowItem::EDITED }}" data-testid="editItem">Edit</a>
-                </x-permitted-action>
+                <x-button variant="primary" :href="route('admin.store.edit', ['itemId' => $item->id])" modal :target="\App\Http\Controllers\Admin\Store\ShowItem::EDITED" testid="editItem" operation="changeItem">Edit</x-button>
             </x-slot:actions>
         </x-page-header>
         @if ($item->description !== null)
@@ -80,7 +76,7 @@
                                             @csrf
                                             @method('PUT')
                                             <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Store\AddItemPicture::FORM, $item->etag)" />
-                                            <button type="submit" class="btn btn-sm btn-outline-primary">Make first<span class="visually-hidden"> picture {{ $loop->iteration }}</span></button>
+                                            <x-button small :of="'picture '.($loop->iteration)">Make first</x-button>
                                         </form>
                                     </x-permitted-action>
                                 @endunless
@@ -122,7 +118,7 @@
                                     <td>
                                         @if ($unit->retiredAt === null)
                                             <x-permitted-action operation="changeItemUnit" label="Edit" testid="editUnit" small>
-                                                <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.store.unit.edit', ['itemUnitId' => $unit->id]) }}" data-mh-modal data-mh-target="itemUnits" data-testid="editUnit">Edit<span class="visually-hidden"> unit {{ $unit->number }}</span></a>
+                                                <x-button small :href="route('admin.store.unit.edit', ['itemUnitId' => $unit->id])" :of="'unit '.($unit->number)" modal target="itemUnits" testid="editUnit">Edit</x-button>
                                             </x-permitted-action>
                                         @endif
                                     </td>

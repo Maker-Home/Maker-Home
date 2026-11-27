@@ -57,7 +57,7 @@ test('a course is made in the modal, it is edited with who can come, and it is r
     await rows.nth(1).getByText('Not at all').click();
     await modal.getByLabel('Materials fee').fill('');
     await modal.getByLabel('Seats').fill('8');
-    await modal.getByRole('button', { name: 'Save the course' }).click();
+    await modal.getByRole('button', { name: 'Save' }).click();
     await expect(modal).toBeHidden();
     await expect(page.getByTestId('notice').filter({ hasText: 'The course was changed.' })).toBeVisible();
     await expect(page.getByTestId('materialsFee')).toHaveText('None');
@@ -66,7 +66,7 @@ test('a course is made in the modal, it is edited with who can come, and it is r
     await expect(page.getByTestId('courseWhoCanCome')).toContainText('Not at all');
 
     await page.getByTestId('retireCourse').getByText('Delete', { exact: true }).click();
-    await page.getByRole('button', { name: 'Delete it' }).click();
+    await page.getByRole('button', { name: 'Delete' }).click();
     await expect(page.getByTestId('notice').filter({ hasText: 'The course was deleted.' })).toBeVisible();
     await expect(page.getByTestId('retired')).toBeVisible();
     await expect(page.getByTestId('retireCourse')).toHaveCount(0);

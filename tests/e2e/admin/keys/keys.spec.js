@@ -47,7 +47,7 @@ test('a key is changed in a modal, replaced with a value shown once, and revoked
     await page.getByTestId('changeKey').click();
     await expect(modal).toBeVisible();
     await modal.getByLabel('Warn if not used for (seconds)').fill('600');
-    await modal.getByRole('button', { name: 'Save the key' }).click();
+    await modal.getByRole('button', { name: 'Save' }).click();
     await expect(modal).toBeHidden();
     await expect(page.getByTestId('notice')).toHaveText('The key was changed.');
     await expect(page.getByTestId('keyEvery')).toHaveText('600 seconds');
@@ -146,7 +146,7 @@ test.describe('with script off', () => {
         await page.getByTestId('changeKey').click();
         await expect(page).toHaveURL(new RegExp(`/admin/keys/${key.publicId}/edit$`));
         await page.getByLabel('Warn if not used for (seconds)').fill('900');
-        await page.getByRole('button', { name: 'Save the key' }).click();
+        await page.getByRole('button', { name: 'Save' }).click();
         await expect(page).toHaveURL(new RegExp(`/admin/keys/${key.publicId}$`));
         await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The key was changed.');
         await page.getByTestId('revokeKey').locator('summary').click();

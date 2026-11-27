@@ -102,7 +102,7 @@ final class KitNoPermissionTest extends TestCase
         $this->assertStringContainsString('<a class="opacity-50" aria-disabled="true" title="'.$words.'">Offers', $part);
         $this->assertStringNotContainsString('aria-disabled="true" title="'.$words.'">Demand', $part);
         $this->assertMatchesRegularExpression('#name="name"\s+value="Sample Person"[^>]*\sdisabled\s#', $part);
-        $this->assertMatchesRegularExpression('#<fieldset disabled>.*data-testid="sampleNoPermissionSave">Save the note.*</fieldset>#s', $part);
+        $this->assertMatchesRegularExpression('#<fieldset disabled>.*data-testid="sampleNoPermissionSave">Save.*</fieldset>#s', $part);
         $this->assertStringNotContainsString('type="submit"', $part, 'The form\'s submit is drawn disabled in its place.');
     }
 }

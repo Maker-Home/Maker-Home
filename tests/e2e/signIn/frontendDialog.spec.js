@@ -115,7 +115,7 @@ test('a form sent while the role\'s powers are lapsed is sent once the second fa
     // The form's page the dialog is drawn over is itself refused while the powers are lapsed, and answers
     // with that status.
     expectErrorStatus(page, `/admin/keys/${key.publicId}/edit`, 403);
-    await page.getByRole('button', { name: 'Save the key' }).click();
+    await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
     await giveSecondFactor(page, admin);
 

@@ -17,7 +17,7 @@
     </x-slot:scripts>
     <x-page-header part="tabHead" title="Scheduled tasks">
         <x-slot:actions>
-            <a class="btn btn-primary" href="{{ route('admin.jobs.schedulable') }}">Schedule a task</a>
+            <x-button variant="primary" :href="route('admin.jobs.schedulable')">Schedule a task</x-button>
         </x-slot:actions>
     </x-page-header>
     @include('admin.jobs.tabs')

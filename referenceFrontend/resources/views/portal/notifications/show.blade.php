@@ -39,7 +39,7 @@
                             @endif
                         </td>
                         <td>
-                            <a class="btn btn-outline-primary btn-sm" href="{{ route('portal.notifications.edit', ['notificationKey' => $preference->notificationKey]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Notifications\ShowNotifications::CHOICES }}">Edit<span class="visually-hidden">: {{ $name }}</span></a>
+                            <x-button small :href="route('portal.notifications.edit', ['notificationKey' => $preference->notificationKey])" :of="$name" modal :target="\App\Http\Controllers\Portal\Notifications\ShowNotifications::CHOICES">Edit</x-button>
                         </td>
                     </tr>
                 @endforeach
@@ -65,7 +65,7 @@
             @endif
             <div class="d-flex flex-wrap gap-2">
                 @if (! $consent->mayBeTexted)
-                    <a class="btn btn-primary" href="{{ route('portal.notifications.texts') }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Notifications\ShowNotifications::TEXTS }}">Agree to texts</a>
+                    <x-button variant="primary" :href="route('portal.notifications.texts')" modal :target="\App\Http\Controllers\Portal\Notifications\ShowNotifications::TEXTS">Agree to texts</x-button>
                 @endif
                 <x-confirm-action id="withdrawTexts" testid="withdrawTexts" label="Withdraw your consent" title="Stop all texts to you?"
                                   confirm="Withdraw my consent" :action="route('portal.notifications.texts.withdraw')" method="delete" :target="\App\Http\Controllers\Portal\Notifications\ShowNotifications::TEXTS"
@@ -75,7 +75,7 @@
             </div>
         @else
             <p data-testid="textConsentNone">You have not agreed to texts. A few notifications about your own business can go by text once you agree.</p>
-            <a class="btn btn-primary" href="{{ route('portal.notifications.texts') }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Notifications\ShowNotifications::TEXTS }}" data-testid="agreeToTexts">Agree to texts</a>
+            <x-button variant="primary" :href="route('portal.notifications.texts')" modal :target="\App\Http\Controllers\Portal\Notifications\ShowNotifications::TEXTS" testid="agreeToTexts">Agree to texts</x-button>
         @endif
     </x-card>
 </x-layouts.portal>

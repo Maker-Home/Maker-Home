@@ -21,7 +21,7 @@
             @if (! $accessCards instanceof ShownRefusal)
                 <div class="card-actions">
                     <x-permitted-action operation="assignAccessCard" label="Assign card" testid="assignAccessCard" small :words="ShowAssignAccessCard::NO_PERMISSION">
-                        <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.accessCards.new', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPersonAccess::CARDS }}" data-testid="assignAccessCard">Assign card</a>
+                        <x-button small :href="route('admin.people.accessCards.new', ['personId' => $person->id])" modal :target="\App\Http\Controllers\Admin\People\ShowPersonAccess::CARDS" testid="assignAccessCard">Assign card</x-button>
                     </x-permitted-action>
                 </div>
             @endif
@@ -53,7 +53,7 @@
                         <td>
                             @if ($card->unassignedAt === null)
                                 <x-permitted-action operation="assignAccessCard" label="Replace" testid="replaceAccessCard" small :words="ShowAssignAccessCard::NO_PERMISSION">
-                                    <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.accessCards.replacement', ['personId' => $person->id, 'accessCardId' => $card->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPersonAccess::CARDS }}" data-testid="replaceAccessCard">Replace</a>
+                                    <x-button small :href="route('admin.people.accessCards.replacement', ['personId' => $person->id, 'accessCardId' => $card->id])" modal :target="\App\Http\Controllers\Admin\People\ShowPersonAccess::CARDS" testid="replaceAccessCard">Replace</x-button>
                                 </x-permitted-action>
                                 <x-permitted-action operation="unassignAccessCard" :relationships="$relationships" label="Unassign" testid="unassignAccessCard" small>
                                     <x-confirm-action :id="'unassign-'.$card->id" testid="unassignAccessCard" label="Unassign" confirm="Unassign" small level="3"

@@ -21,7 +21,7 @@
                     <p class="mb-1">{{ MembershipWords::covers($plan->peopleCovered) }}</p>
                     <p class="text-secondary mb-0">{{ MembershipWords::soldTo($plan->publicCanBuy) }}</p>
                     <x-slot:actions>
-                        <a class="btn btn-primary" href="{{ route('admin.memberships.review', ['membershipId' => $membership->id, 'planId' => $plan->id]) }}" data-testid="planReview" aria-label="{{ $upgrades[$plan->id] ? 'Upgrade' : 'Choose' }} {{ $plan->name }}">{{ $upgrades[$plan->id] ? 'Upgrade' : 'Choose' }}</a>
+                        <x-button variant="primary" :href="route('admin.memberships.review', ['membershipId' => $membership->id, 'planId' => $plan->id])" testid="planReview" aria-label="{{ $upgrades[$plan->id] ? 'Upgrade' : 'Choose' }} {{ $plan->name }}">{{ $upgrades[$plan->id] ? 'Upgrade' : 'Choose' }}</x-button>
                     </x-slot:actions>
                 </x-card>
             @endforeach

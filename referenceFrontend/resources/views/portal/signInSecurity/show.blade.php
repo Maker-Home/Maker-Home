@@ -54,7 +54,7 @@
                         <div class="text-secondary text-break" data-testid="signInAddress">{{ $security->signInAddress ?? 'None' }}</div>
                     </div>
                     <div class="col-12 col-sm-auto">
-                        <a class="btn btn-outline-primary btn-sm" href="{{ route('portal.security.signInAddress') }}">Change your email</a>
+                        <x-button small :href="route('portal.security.signInAddress')">Edit email</x-button>
                     </div>
                 </div>
             </div>
@@ -65,7 +65,7 @@
                         <div class="text-secondary" data-testid="passwordState">{{ $security->hasPassword ? 'You have a password.' : 'You have no password. You can set one.' }}</div>
                     </div>
                     <div class="col-12 col-sm-auto">
-                        <a class="btn btn-outline-primary btn-sm" href="{{ route('portal.security.password') }}">{{ $security->hasPassword ? 'Change your password' : 'Set a password' }}</a>
+                        <x-button small :href="route('portal.security.password')">{{ $security->hasPassword ? 'Edit password' : 'Set a password' }}</x-button>
                     </div>
                 </div>
             </div>
@@ -78,14 +78,14 @@
             <div class="card-actions btn-list">
                 <form method="post" action="{{ route('portal.secondFactors.begin') }}" data-mh-shown-once>
                     @csrf
-                    <button type="submit" class="btn btn-primary btn-sm">Add an authenticator app</button>
+                    <x-button variant="primary" small>Add an authenticator app</x-button>
                 </form>
                 <form method="post" action="{{ route('portal.security.passkeys.begin') }}" data-mh-page data-testid="addPasskeyForm">
                     @csrf
                     @if ($keptName !== '')
                         <input type="hidden" name="name" value="{{ $keptName }}">
                     @endif
-                    <button type="submit" class="btn btn-primary btn-sm">Add a passkey or security key</button>
+                    <x-button variant="primary" small>Add a passkey or security key</x-button>
                 </form>
             </div>
         </div>
@@ -159,14 +159,14 @@
                 <form method="post" action="{{ route('portal.secondFactors.makeCodes') }}" data-mh-shown-once>
                     @csrf
                     <p class="form-hint">New codes replace the ones you have, which stop working. If you never saw your codes, generate new ones. You may be asked to confirm it is you. The next page shows the codes once.</p>
-                    <button type="submit" class="btn btn-outline-primary">Generate new recovery codes</button>
+                    <x-button>Generate new recovery codes</x-button>
                 </form>
             @endif
         </div>
     </section>
     @if ($continues)
         <div class="mt-3">
-            <a class="btn btn-primary" href="{{ route('portal.secondFactors.done') }}" data-testid="secondFactorsDone">Continue</a>
+            <x-button variant="primary" :href="route('portal.secondFactors.done')" testid="secondFactorsDone">Continue</x-button>
         </div>
     @endif
 </x-layouts.portal>

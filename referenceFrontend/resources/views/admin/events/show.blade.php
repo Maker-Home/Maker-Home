@@ -109,7 +109,7 @@
             @endif
             @if ($actions->cancel)
                 <x-permitted-action operation="cancelEvent" label="Cancel the event" testid="cancelBox">
-                    <x-confirm-action id="cancelEvent" testid="cancelBox" label="Cancel the event" title="Cancel this event?" :confirm="$runRanges !== null ? 'Cancel event' : 'Cancel it'" :action="route('admin.events.cancel', ['eventId' => $event->id])" :keep="$here" :opens="$cancelRefusal !== null" :target="\App\Http\Controllers\Admin\Events\ShowEvent::WHOLE"
+                    <x-confirm-action id="cancelEvent" testid="cancelBox" label="Cancel the event" title="Cancel this event?" confirm="Cancel event" :action="route('admin.events.cancel', ['eventId' => $event->id])" :keep="$here" :opens="$cancelRefusal !== null" :target="\App\Http\Controllers\Admin\Events\ShowEvent::WHOLE"
                                       :etag="RecordTags::forForm(request(), ShowEvent::CANCEL_FORM, $event->etag)" :confirmShownWhen="$runRanges !== null ? 'range:'.EventRange::ThisEvent->value : null">
                         <x-slot:fields>
                             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $cancelKey }}">
@@ -118,7 +118,7 @@
                             <x-slot:actions>
                                 @foreach ([EventRange::ThisAndFollowing->value => $runRanges->thisAndFollowing, EventRange::AllEvents->value => $runRanges->allEvents] as $range => $rangeCount)
                                     @if ($rangeCount !== null && $rangeCount->events > 0)
-                                        <button type="submit" class="btn btn-danger" data-mh-shown-when="range:{{ $range }}" data-testid="cancelRange-{{ $range }}">Cancel {{ $rangeCount->events === 1 ? '1 event' : $rangeCount->events.' events' }}</button>
+                                        <x-button variant="danger" :testid="'cancelRange-'.($range)" data-mh-shown-when="range:{{ $range }}">@if ($rangeCount->events === 1) Cancel 1 event @else Cancel {{ $rangeCount->events }} events @endif</x-button>
                                     @endif
                                 @endforeach
                             </x-slot:actions>

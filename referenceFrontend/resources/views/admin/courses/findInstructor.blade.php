@@ -22,7 +22,7 @@
                 <label class="form-label" for="find">Name or email</label>
                 <div class="input-group">
                     <input type="search" class="form-control" id="find" name="{{ FindCourseInstructor::FIND }}" value="{{ $find ?? '' }}" autocomplete="off">
-                    <button type="submit" class="btn btn-primary">Search</button>
+                    <x-button variant="primary">Search</x-button>
                 </div>
             </form>
         </x-card>
@@ -46,7 +46,7 @@
                                 <form method="post" action="{{ route('admin.courses.instructors.add', ['courseId' => $course->id, 'personId' => $person->id]) }}" class="m-0" data-mh-page>
                                     @csrf
                                     @method('put')
-                                    <button type="submit" class="btn btn-outline-primary btn-sm" data-testid="addThisInstructor">Add<span class="visually-hidden"> {{ $person->displayName }}</span></button>
+                                    <x-button small :of="$person->displayName" testid="addThisInstructor">Add</x-button>
                                 </form>
                             </li>
                         @endforeach

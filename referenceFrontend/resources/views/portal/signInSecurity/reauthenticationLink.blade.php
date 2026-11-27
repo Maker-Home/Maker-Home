@@ -14,7 +14,7 @@
         <form method="post" action="{{ $action }}" data-mh-page>
             @csrf
             <input type="hidden" name="{{ \App\Support\Portal\ReauthenticationAnswer::REAUTHENTICATION_FIELD }}" value="{{ $reauthentication->id }}">
-            <button type="submit" class="btn btn-outline-primary">Email me a link</button>
+            <x-button>Email me a link</x-button>
         </form>
     </section>
 @endif

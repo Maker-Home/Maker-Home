@@ -11,9 +11,7 @@
     <x-page-header title="Event categories">
         A category groups events on the calendar, and a person can pick one to see only those. An event can be in several.
         <x-slot:actions>
-            <x-permitted-action operation="createEventCategory" label="New category" testid="newCategory">
-                <a class="btn btn-primary" href="{{ route('admin.eventCategories.create') }}" data-mh-modal data-mh-target="categoriesList" data-testid="newCategory">New category</a>
-            </x-permitted-action>
+            <x-button variant="primary" :href="route('admin.eventCategories.create')" modal target="categoriesList" testid="newCategory" operation="createEventCategory">New category</x-button>
         </x-slot:actions>
     </x-page-header>
     <section id="categoriesList" data-mh-part class="card" aria-labelledby="categoriesTitle" data-testid="categories">
@@ -26,9 +24,7 @@
                 <x-empty testid="noCategories">
                     No category yet. Add the first one, and events can be put in it.
                     <x-slot:action>
-                        <x-permitted-action operation="createEventCategory" label="New category" testid="newCategoryEmpty">
-                            <a class="btn btn-primary" href="{{ route('admin.eventCategories.create') }}" data-mh-modal data-mh-target="categoriesList" data-testid="newCategoryEmpty">New category</a>
-                        </x-permitted-action>
+                        <x-button variant="primary" :href="route('admin.eventCategories.create')" modal target="categoriesList" testid="newCategoryEmpty" operation="createEventCategory">New category</x-button>
                     </x-slot:action>
                 </x-empty>
             </div>

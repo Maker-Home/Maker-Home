@@ -35,7 +35,7 @@
             <div class="mb-3" data-testid="donateSignInWay">
                 <p>Sign in with your password and you come back here to give as yourself. No password yet, or forgot it? Ask for a link to set one, sent to that address.</p>
                 <div class="d-flex flex-wrap gap-2">
-                    <a class="btn btn-primary" href="{{ route('signIn.start', ['returnTo' => route('donate', [], false)], false) }}" data-testid="donateSignIn">Sign in</a>
+                    <x-button variant="primary" :href="route('signIn.start', ['returnTo' => route('donate', [], false)], false)" testid="donateSignIn">Sign in</x-button>
                     <a class="btn mh-btn--soft" href="{{ route('signIn.reset', [], false) }}" data-testid="donateForgotPassword">Forgot your password?</a>
                 </div>
             </div>

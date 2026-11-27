@@ -54,19 +54,19 @@
                         @if ($comeBackTo !== null)
                             <input type="hidden" name="{{ \App\Http\Controllers\SignIn\SignOut::RETURN_TO }}" value="{{ $comeBackTo }}">
                         @endif
-                        <button type="submit" class="btn btn-primary">Sign in again</button>
+                        <x-button variant="primary">Sign in again</x-button>
                     </form>
                 </div>
             @endif
             @if ($lapsed)
                 <div class="btn-list mt-3" data-testid="secondFactorWay">
                     @if ($wayOn !== null)
-                        <a class="btn btn-primary" href="{{ $wayOn }}" data-testid="secondFactorAgain">Verify</a>
+                        <x-button variant="primary" :href="$wayOn" testid="secondFactorAgain">Verify</x-button>
                     @else
                         <p class="w-100 mb-2">Sign out and sign in again to restore your admin access.</p>
                         <form method="post" action="{{ route('signOut') }}" data-mh-sign-out>
                             @csrf
-                            <button type="submit" class="btn btn-primary">Sign out</button>
+                            <x-button variant="primary">Sign out</x-button>
                         </form>
                     @endif
                     <a class="btn btn-secondary" href="{{ route('signIn.security') }}">Sign-in and security</a>

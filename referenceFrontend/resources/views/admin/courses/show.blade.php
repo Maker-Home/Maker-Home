@@ -82,13 +82,13 @@
         @endif
         <x-slot:actions>
             @if ($editEnabled)
-                <a class="btn btn-primary" href="{{ route('admin.courses.edit', ['courseId' => $course->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Courses\ShowCourse::WHOLE }}" data-testid="editCourse">Edit</a>
+                <x-button variant="primary" :href="route('admin.courses.edit', ['courseId' => $course->id])" modal :target="\App\Http\Controllers\Admin\Courses\ShowCourse::WHOLE" testid="editCourse">Edit</x-button>
             @else
                 <button type="button" class="btn btn-outline-secondary" disabled title="{{ NoPermission::WORDS }}" data-testid="editCourse">Edit<span class="visually-hidden">, {{ NoPermission::WORDS }}</span></button>
             @endif
             @if ($course->retiredAt === null)
                 <x-permitted-action operation="retireCourse" label="Delete" testid="retireCourse">
-                    <x-confirm-action id="retireCourse" testid="retireCourse" label="Delete" title="Delete this course?" confirm="Delete it" method="delete"
+                    <x-confirm-action id="retireCourse" testid="retireCourse" label="Delete" title="Delete this course?" confirm="Delete" method="delete"
                                       :action="route('admin.courses.retire', ['courseId' => $course->id])" :target="\App\Http\Controllers\Admin\Courses\ShowCourse::WHOLE"
                                       :etag="RecordTags::forForm(request(), \App\Http\Controllers\Admin\Courses\RetireCourse::FORM, $course->etag)">
                         <p class="mb-0">It is kept in the history and can no longer be used. It leaves the list of courses. The classes already created from it keep its name and everything they took from it.</p>
@@ -169,9 +169,7 @@
                     <h2 class="card-title" id="instructorsTitle">Instructors</h2>
                     @if ($course->retiredAt === null)
                         <div class="card-actions">
-                            <x-permitted-action operation="addCourseInstructor" label="Add an instructor" testid="addInstructor">
-                                <a class="btn btn-outline-primary" href="{{ route('admin.courses.instructors.find', ['courseId' => $course->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Courses\ShowCourse::INSTRUCTORS }}" data-testid="addInstructor">Add an instructor</a>
-                            </x-permitted-action>
+                            <x-button :href="route('admin.courses.instructors.find', ['courseId' => $course->id])" modal :target="\App\Http\Controllers\Admin\Courses\ShowCourse::INSTRUCTORS" testid="addInstructor" operation="addCourseInstructor">Add an instructor</x-button>
                         </div>
                     @endif
                 </div>
@@ -255,7 +253,7 @@
                             @php($addLabel = DirectorySyncWords::courseAdd($channel['services']))
                             <x-slot:action>
                                 <x-permitted-action operation="createDirectorySync" :when="$channel['services'] !== []" :label="$addLabel" testid="addCourseDirectorySync" :words="$channel['services'] === [] ? DirectorySyncWords::NO_SERVICE : NoPermission::WORDS">
-                                    <a class="btn btn-outline-primary" href="{{ route('admin.directorySyncs.new', [MailingListInput::SET => PeopleSetKey::CompletedCourse->value, MailingListInput::recordField(PeopleSetRecordType::Course) => $course->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Courses\CourseDirectorySyncCard::PART }}" data-testid="addCourseDirectorySync">{{ $addLabel }}</a>
+                                    <x-button :href="route('admin.directorySyncs.new', [MailingListInput::SET => PeopleSetKey::CompletedCourse->value, MailingListInput::recordField(PeopleSetRecordType::Course) => $course->id])" modal :target="\App\Http\Controllers\Admin\Courses\CourseDirectorySyncCard::PART" testid="addCourseDirectorySync">{{ $addLabel }}</x-button>
                                 </x-permitted-action>
                             </x-slot:action>
                         @endif
@@ -302,7 +300,7 @@
                     @endif
                     @if ($course->retiredAt === null)
                         <p class="mb-0 mt-3">
-                            <x-permitted-action operation="createEvent" label="Schedule a class" testid="scheduleClass"><a class="btn btn-primary" href="{{ route('admin.events.new', ['course' => $course->id]) }}" data-mh-modal data-mh-page data-testid="scheduleClass">Schedule a class</a></x-permitted-action>
+                            <x-button variant="primary" :href="route('admin.events.new', ['course' => $course->id])" modal testid="scheduleClass" data-mh-page operation="createEvent">Schedule a class</x-button>
                         </p>
                     @endif
                 </x-card>

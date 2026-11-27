@@ -31,7 +31,7 @@
             </section>
         </div>
         <footer class="mh-modal__actions">
-            <a class="btn btn-primary" href="{{ url()->previous(route('public.home')) }}" data-mh-modal-close>Close</a>
+            <x-button variant="primary" :href="url()->previous(route('public.home'))" data-mh-modal-close>Close</x-button>
         </footer>
     </section>
 </x-layouts.public>

@@ -36,7 +36,7 @@ test('a plugin\'s self-test says what it found', async ({ page, request }) => {
     await openPage(page, '/admin/plugins');
     await page.getByTestId('plugin').first().getByRole('link').click();
 
-    await page.getByRole('button', { name: 'Test it now' }).click();
+    await page.getByRole('button', { name: 'Test' }).click();
 
     // The test is run whatever it finds, so the answer is the API's result, passed or not, and never a
     // refusal of the call, which reads otherwise.
@@ -69,7 +69,7 @@ test('a plugin\'s settings are saved through the reauthentication, and a secret 
 
     await accountId.fill(account);
     await page.getByLabel('Api key', { exact: true }).fill(`a spec secret ${account}`);
-    await page.getByRole('button', { name: 'Save the settings' }).click();
+    await page.getByRole('button', { name: 'Save' }).click();
     await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('notice')).toHaveText('The settings were saved.');
@@ -80,7 +80,7 @@ test('a plugin\'s settings are saved through the reauthentication, and a secret 
 
     await page.getByLabel('Remove the saved value').check();
     await accountId.fill(before);
-    await page.getByRole('button', { name: 'Save the settings' }).click();
+    await page.getByRole('button', { name: 'Save' }).click();
     await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('notice')).toHaveText('The settings were saved.');

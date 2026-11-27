@@ -33,7 +33,7 @@
             <p data-testid="textConsentNoPhone">Texts go to your own phone number, and there is none on your profile. Add one there, then come back here.</p>
             <footer class="mh-modal__actions">
                 <a class="btn btn-link" href="{{ $back }}" data-mh-modal-close>Cancel</a>
-                <a class="btn btn-primary" href="{{ route('portal.profile') }}">Go to your profile</a>
+                <x-button variant="primary" :href="route('portal.profile')">Go to your profile</x-button>
             </footer>
         </section>
     @elseif ($step === TextConsentSteps::START)
@@ -59,7 +59,7 @@
                 </div>
                 <footer class="mh-modal__actions">
                     <a class="btn btn-link" href="{{ $back }}" data-mh-modal-close>Cancel</a>
-                    <button type="submit" class="btn btn-primary">Continue</button>
+                    <x-button variant="primary">Continue</x-button>
                 </footer>
             </form>
         </section>
@@ -85,7 +85,7 @@
                 </div>
                 <footer class="mh-modal__actions">
                     <a class="btn btn-link" href="{{ $back }}" data-mh-modal-close>Cancel</a>
-                    <button type="submit" class="btn btn-primary">Confirm</button>
+                    <x-button variant="primary">Confirm</x-button>
                 </footer>
             </form>
             <form method="post" action="{{ $begin }}" class="mt-3" data-testid="phoneCodeAgainForm">

@@ -8,7 +8,7 @@
 @if (StoreWords::setPrices($item) !== [])
     <div class="d-flex flex-wrap gap-2">
         @foreach (StoreWords::setPrices($item) as $price)
-            <a class="btn btn-primary" href="{{ route('portal.store.buy', ['itemId' => $item->id, 'itemPriceId' => $price->id]) }}" data-testid="storeBuy">{{ StoreWords::button($item, $price) }}</a>
+            <x-button variant="primary" :href="route('portal.store.buy', ['itemId' => $item->id, 'itemPriceId' => $price->id])" testid="storeBuy">{{ StoreWords::button($item, $price) }}</x-button>
         @endforeach
     </div>
 @endif

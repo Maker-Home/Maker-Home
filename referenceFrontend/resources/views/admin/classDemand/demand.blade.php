@@ -96,9 +96,7 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <x-permitted-action operation="createEvent" label="Schedule a class" testid="scheduleClass" small>
-                                        <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.events.new', ['course' => $course->id]) }}" data-mh-modal data-mh-page data-testid="scheduleClass">Schedule a class</a>
-                                    </x-permitted-action>
+                                    <x-button small :href="route('admin.events.new', ['course' => $course->id])" modal testid="scheduleClass" data-mh-page operation="createEvent">Schedule a class</x-button>
                                 </td>
                             </tr>
                         @endforeach

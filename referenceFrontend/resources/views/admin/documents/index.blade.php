@@ -25,7 +25,7 @@
         Text and files for members or for everyone. Every change is kept as a version.
         <x-slot:actions>
             <x-permitted-action operation="createDocument" label="Create document" testid="createPage" :words="$createWords">
-                <a class="btn btn-primary" href="{{ route('admin.documents.create') }}" data-mh-page data-testid="createPage">Create document</a>
+                <x-button variant="primary" :href="route('admin.documents.create')" testid="createPage" data-mh-page>Create document</x-button>
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
@@ -39,7 +39,7 @@
                     No document yet.
                     <x-slot:action>
                         <x-permitted-action operation="createDocument" label="Create document" testid="createFirstPage" :words="$createWords">
-                            <a class="btn btn-outline-primary" href="{{ route('admin.documents.create') }}" data-mh-page data-testid="createFirstPage">Create document</a>
+                            <x-button :href="route('admin.documents.create')" testid="createFirstPage" data-mh-page>Create document</x-button>
                         </x-permitted-action>
                     </x-slot:action>
                 </x-empty>

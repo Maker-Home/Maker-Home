@@ -10,9 +10,7 @@
 <x-layouts.admin :title="$word('event', $event->type)">
     <x-page-header :title="$word('event', $event->type)" :back="route('admin.queues.show', ['queueKey' => 'securityEvents'])" back-label="Security events">
         <x-slot:actions>
-            <x-permitted-action operation="listBlockedAddresses" label="Blocked IP addresses" testid="blockedAddresses">
-                <a class="btn btn-outline-primary" href="{{ route('admin.limits.blocked') }}" data-testid="blockedAddresses">Blocked IP addresses</a>
-            </x-permitted-action>
+            <x-button :href="route('admin.limits.blocked')" testid="blockedAddresses" operation="listBlockedAddresses">Blocked IP addresses</x-button>
         </x-slot:actions>
     </x-page-header>
     <section class="card" aria-labelledby="eventTitle" data-testid="securityEvent">

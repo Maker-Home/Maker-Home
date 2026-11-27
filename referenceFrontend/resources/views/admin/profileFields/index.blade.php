@@ -17,9 +17,7 @@
     <x-page-header title="Profile fields">
         {{ ProfileFieldWords::LINE }}
         <x-slot:actions>
-            <x-permitted-action operation="createProfileField" label="New field" testid="newProfileField">
-                <a class="btn btn-primary" href="{{ route('admin.profileFields.create') }}" data-mh-modal data-mh-target="profileFieldsList" data-testid="newProfileField">New field</a>
-            </x-permitted-action>
+            <x-button variant="primary" :href="route('admin.profileFields.create')" modal target="profileFieldsList" testid="newProfileField" operation="createProfileField">New field</x-button>
         </x-slot:actions>
     </x-page-header>
     <section id="profileFieldsList" data-mh-part class="card" aria-labelledby="profileFieldsTitle" data-testid="profileFields">
@@ -32,9 +30,7 @@
                 <x-empty testid="noProfileFields">
                     {{ ProfileFieldWords::EMPTY }}
                     <x-slot:action>
-                        <x-permitted-action operation="createProfileField" label="New field" testid="newProfileFieldEmpty">
-                            <a class="btn btn-primary" href="{{ route('admin.profileFields.create') }}" data-mh-modal data-mh-target="profileFieldsList" data-testid="newProfileFieldEmpty">New field</a>
-                        </x-permitted-action>
+                        <x-button variant="primary" :href="route('admin.profileFields.create')" modal target="profileFieldsList" testid="newProfileFieldEmpty" operation="createProfileField">New field</x-button>
                     </x-slot:action>
                 </x-empty>
             </div>

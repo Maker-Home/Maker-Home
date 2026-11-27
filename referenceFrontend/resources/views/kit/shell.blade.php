@@ -68,7 +68,7 @@
                 <x-menu.entry :href="$here" label="Profile" />
             </x-account-menu>
         @else
-            <a class="btn btn-primary" href="{{ route('signIn.start') }}">Sign in</a>
+            <x-button variant="primary" :href="route('signIn.start')">Sign in</x-button>
         @endif
     </x-slot:actions>
 

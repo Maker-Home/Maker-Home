@@ -209,7 +209,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
         $this->assertSame(4, substr_count($results, 'data-testid="migration"'));
         $this->assertSame(1, substr_count($results, '/retry"'), 'Only a migration whose steps failed is offered Try again.');
         $this->assertStringContainsString('action="http://localhost/admin/system/migrations/'.self::FAILED.'/retry" data-mh-target="systemDatabase listResults systemServer"', $results);
-        $this->assertStringContainsString('>Try again<span class="visually-hidden">: '.self::FAILED.'</span></button>', $results);
+        $this->assertStringContainsString('>Try again<span class="visually-hidden"> '.self::FAILED.'</span></button>', $results);
         $this->assertMatchesRegularExpression('#<code>'.self::APPLIED.'</code>\s*<div class="text-secondary small" data-testid="notInCode">Its file is not in this code\.</div>#', $results);
         $this->assertSame(1, substr_count($results, 'notInCode'));
         $this->assertMatchesRegularExpression('#data-name="'.self::WAITING.'">.*?>Waiting</span></td>\s*<td data-label="Upgrade">—</td>#s', $results);

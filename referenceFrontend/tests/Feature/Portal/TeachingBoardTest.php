@@ -306,7 +306,7 @@ final class TeachingBoardTest extends PortalTestCase
 
         $form = $this->get('/portal/teaching/offers/new?courseId='.A::id('laser'))->assertOk();
 
-        $form->assertSeeTextInOrder(['Offer to teach', 'Laser cutting', 'Dates you can teach', 'Date', 'Remove', '+ Add date', 'Note', 'Submit']);
+        $form->assertSeeTextInOrder(['Offer to teach', 'Laser cutting', 'Dates you can teach', 'Date', 'Remove', '+ Add date', 'Note', 'Send']);
         $drawn = (string) preg_replace('#<template data-mh-repeater-template>.*?</template>#s', '', (string) $form->getContent());
         $this->assertSame(1, substr_count($drawn, 'type="datetime-local"'), 'One date to start.');
         $this->assertMatchesRegularExpression('#name="starts\[0\]"\s+value=""\s+required#', $drawn);
@@ -348,7 +348,7 @@ final class TeachingBoardTest extends PortalTestCase
 
         $form = $this->get('/portal/teaching/offers/new?eventId='.A::id('sooner'))->assertOk();
 
-        $form->assertSeeTextInOrder(['Offer to teach', 'Laser cutting on Monday', 'Note', 'Submit'])->assertDontSeeText('Dates you can teach');
+        $form->assertSeeTextInOrder(['Offer to teach', 'Laser cutting on Monday', 'Note', 'Send'])->assertDontSeeText('Dates you can teach');
         $form->assertSee('name="eventId" value="'.A::id('sooner').'"', false);
 
         $this->api->answer('POST', $this->offersPath(), 201, $this->offer('made', 'laser', 'sooner'));
@@ -397,7 +397,7 @@ final class TeachingBoardTest extends PortalTestCase
 
         $content = (string) $this->get('/portal/classes')->assertOk()->getContent();
 
-        $this->assertStringContainsString('<a class="btn btn-sm btn-outline-primary" href="http://localhost/portal/teaching/offers/new?courseId='.A::id('weld').'"', $content);
+        $this->assertStringContainsString('<a class="btn btn-outline-primary btn-sm" href="http://localhost/portal/teaching/offers/new?courseId='.A::id('weld').'"', $content);
         $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="withdrawOffer0".*?action="http://localhost/portal/teaching/offers/'.A::id('courseOffer').'" data-mh-target="'.ShowClasses::BOARD.'" >.*?name="_method" value="DELETE"#s', $content);
         $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/teaching/courses/'.A::id('laser').'/instructor" data-mh-target="'.ShowClasses::BOARD.'">.*?name="_method" value="PATCH">\s*<input type="hidden" name="active" value="0">\s*<button type="submit"[^>]*>Mark not active</button>#s', $content);
         $this->assertMatchesRegularExpression('#action="http://localhost/portal/teaching/courses/'.A::id('weld').'/instructor" data-mh-target="'.ShowClasses::BOARD.'">.*?name="active" value="1">\s*<button type="submit"[^>]*>Mark active</button>#s', $content);

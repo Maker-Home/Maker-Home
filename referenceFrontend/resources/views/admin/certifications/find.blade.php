@@ -28,9 +28,7 @@
                 <label class="form-label" for="find">Name or email</label>
                 <div class="input-group">
                     <input type="search" class="form-control" id="find" name="{{ FindCertificationHolder::FIND }}" value="{{ $find ?? '' }}" autocomplete="off" data-testid="findPerson" {{ $maySearch ? '' : 'disabled' }} @if ($elsewhere !== null) aria-describedby="findHint" @endif>
-                    <x-permitted-action operation="listPeople" label="Search" testid="searchPeople">
-                        <button type="submit" class="btn btn-primary" data-testid="searchPeople">Search</button>
-                    </x-permitted-action>
+                    <x-button variant="primary" testid="searchPeople" operation="listPeople">Search</x-button>
                 </div>
                 @if ($elsewhere !== null)
                     <div class="form-hint" id="findHint" data-testid="noSearch">{{ NoPermission::WORDS }} {{ $elsewhere }}</div>
@@ -54,7 +52,7 @@
                                         <span class="text-secondary d-block">{{ $person->email }}</span>
                                     @endif
                                 </span>
-                                <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.certifications.create', ['personId' => $person->id, ShowGrantCertification::CHOSEN => $certification->id]) }}" data-mh-modal data-mh-page data-testid="grantTo">Grant<span class="visually-hidden"> to {{ $person->displayName }}</span></a>
+                                <x-button small :href="route('admin.people.certifications.create', ['personId' => $person->id, ShowGrantCertification::CHOSEN => $certification->id])" :of="'to '.($person->displayName)" modal testid="grantTo" data-mh-page>Grant</x-button>
                             </li>
                         @endforeach
                     </ul>

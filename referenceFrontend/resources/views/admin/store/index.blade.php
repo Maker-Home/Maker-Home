@@ -18,9 +18,7 @@
     </x-slot:scripts>
     <x-page-header :title="ListItems::TITLE">
         <x-slot:actions>
-            <x-permitted-action operation="createItem" label="New item" testid="addItem">
-                <a class="btn btn-primary" href="{{ route('admin.store.new') }}" data-mh-modal data-mh-target="itemsList" data-testid="addItem">New item</a>
-            </x-permitted-action>
+            <x-button variant="primary" :href="route('admin.store.new')" modal target="itemsList" testid="addItem" operation="createItem">New item</x-button>
         </x-slot:actions>
     </x-page-header>
     <x-card title="Items" id="itemsTitle" part="itemsList" flush testid="items">
@@ -45,7 +43,7 @@
                         <td data-testid="itemStatus"><span @class(['badge', 'bg-success-lt' => $item->offered, 'bg-secondary-lt' => ! $item->offered])>{{ StoreWords::status($item) }}</span></td>
                         <td>
                             <x-permitted-action operation="changeItem" label="Edit" testid="editItem" small>
-                                <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.store.edit', ['itemId' => $item->id]) }}" data-mh-modal data-mh-target="itemsList" data-testid="editItem">Edit<span class="visually-hidden"> {{ $item->name }}</span></a>
+                                <x-button small :href="route('admin.store.edit', ['itemId' => $item->id])" :of="$item->name" modal target="itemsList" testid="editItem">Edit</x-button>
                             </x-permitted-action>
                         </td>
                     </tr>

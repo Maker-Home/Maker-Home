@@ -52,7 +52,7 @@
                     @endif
                     @include('portal.shared.agreeBox')
                     <x-field :form="$form" :faults="$faults" field="nameAsSigned" label="Full name" hint="Typing your full name and pressing Sign is your signature." autocomplete="name" />
-                    <button type="submit" class="btn btn-primary w-100" data-testid="agreementSignButton">Sign</button>
+                    <x-button variant="primary" testid="agreementSignButton" class="w-100">Sign</x-button>
                 </div>
             </form>
         @endif

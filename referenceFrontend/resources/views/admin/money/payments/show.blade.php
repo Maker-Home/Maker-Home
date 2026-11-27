@@ -37,13 +37,9 @@
                 <x-slot:actions>
                     <div class="btn-list">
                         @if ($refundable)
-                            <x-permitted-action operation="orderRefund" label="Refund" testid="refund">
-                                <a class="btn btn-primary" href="{{ route('admin.payments.refund', ['paymentId' => $payment->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Payments\ShowPayment::HEAD }}" data-testid="refund">Refund</a>
-                            </x-permitted-action>
+                            <x-button variant="primary" :href="route('admin.payments.refund', ['paymentId' => $payment->id])" modal :target="\App\Http\Controllers\Admin\Money\Payments\ShowPayment::HEAD" testid="refund" operation="orderRefund">Refund</x-button>
                         @endif
-                        <x-permitted-action operation="recordOutsideRefund" label="Record a refund made outside" testid="recordOutsideRefund">
-                            <a class="btn btn-outline-primary" href="{{ route('admin.payments.outsideRefund', ['paymentId' => $payment->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Payments\ShowPayment::HEAD }}" data-testid="recordOutsideRefund">Record a refund made outside</a>
-                        </x-permitted-action>
+                        <x-button :href="route('admin.payments.outsideRefund', ['paymentId' => $payment->id])" modal :target="\App\Http\Controllers\Admin\Money\Payments\ShowPayment::HEAD" testid="recordOutsideRefund" operation="recordOutsideRefund">Record a refund made outside</x-button>
                     </div>
                 </x-slot:actions>
             @endif
@@ -73,9 +69,7 @@
                 @include('admin.shared.formRefusal', ['form' => ShowPayment::RELEASE_FORM])
                 <div class="d-flex flex-wrap gap-2">
                     @if ($refundable)
-                        <x-permitted-action operation="orderRefund" label="Refund it" testid="refundCredit">
-                            <a class="btn btn-primary" href="{{ route('admin.payments.refund', ['paymentId' => $payment->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Payments\ShowPayment::ACTS }}" data-testid="refundCredit">Refund it</a>
-                        </x-permitted-action>
+                        <x-button variant="primary" :href="route('admin.payments.refund', ['paymentId' => $payment->id])" modal :target="\App\Http\Controllers\Admin\Money\Payments\ShowPayment::ACTS" testid="refundCredit" operation="orderRefund">Refund it</x-button>
                     @endif
                     <x-permitted-action operation="releasePaymentCredit" label="Keep it as credit" testid="releaseForm">
                         <x-confirm-action id="releaseCredit" testid="releaseForm" label="Keep it as credit" tone="primary"
@@ -113,9 +107,7 @@
                             <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowPayment::COMPANY_REFERENCE_FORM, $payment->etag)" />
                             <x-field :form="ShowPayment::COMPANY_REFERENCE_FORM" :faults="$faults" field="companyReference" label="Charge ID" value="" required :no-permission="! $maySetCompanyReference" />
                             <p class="text-secondary">You may be asked to confirm it is you.</p>
-                            <x-permitted-action operation="setPaymentCompanyReference" label="Check this charge" testid="companyReferenceCheck">
-                                <button type="submit" class="btn btn-primary" data-testid="companyReferenceCheck">Check this charge</button>
-                            </x-permitted-action>
+                            <x-button variant="primary" testid="companyReferenceCheck" operation="setPaymentCompanyReference">Check this charge</x-button>
                         </form>
                     </details>
                 @endif

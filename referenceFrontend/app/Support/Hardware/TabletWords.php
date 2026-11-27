@@ -64,7 +64,7 @@ final class TabletWords
     public const string STALE = 'Check-in is not working right now. Ask the instructor.';
 
     /** The button that leaves the document unsigned and goes back to check-in. */
-    public const string CANCEL = 'Cancel';
+    public const string CANCEL = 'Cancel signing';
 
     /** The line under the document, whose page goes back to check-in by itself. */
     public const string GOES_BACK = 'This page goes back to check-in after a minute with nothing typed or pressed.';

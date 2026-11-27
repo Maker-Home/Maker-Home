@@ -10,7 +10,7 @@
     <section class="card" aria-labelledby="rolesTitle" data-testid="roles">
         <div class="card-header">
             <h2 class="card-title" id="rolesTitle">What they can do</h2>
-            <div class="card-actions"><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.roles.person', ['personId' => $person->id]) }}">Manage roles</a></div>
+            <div class="card-actions"><x-button small :href="route('admin.roles.person', ['personId' => $person->id])">Manage roles</x-button></div>
         </div>
         @if ($powers === [])
             <x-empty testid="noRoles">No role, and no certification that carries permissions.</x-empty>

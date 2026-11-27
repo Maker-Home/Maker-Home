@@ -44,7 +44,7 @@ async function makeRenameAndRetire(page, what) {
     await expect(modal).toBeVisible();
     await expect(modal.getByLabel('Name')).toHaveValue(what.name);
     await modal.getByLabel('Name').fill(what.newName);
-    await modal.getByRole('button', { name: 'Save the name' }).click();
+    await modal.getByRole('button', { name: 'Save' }).click();
     await expect(modal).toBeHidden();
     await expect(page.getByTestId('notice').filter({ hasText: what.renamed })).toBeVisible();
     const renamed = page.getByTestId(what.row).filter({ hasText: what.newName });

@@ -41,18 +41,14 @@
                         <x-permitted-action operation="closeFeedbackReport" label="Declined" testid="declineReport">
                             <button type="submit" class="btn btn-outline-secondary" name="status" value="declined" data-testid="declineReport">Declined</button>
                         </x-permitted-action>
-                        <x-permitted-action operation="closeFeedbackReport" label="Done" testid="doneReport">
-                            <button type="submit" class="btn btn-primary" name="status" value="done" data-testid="doneReport">Done</button>
-                        </x-permitted-action>
+                        <x-button variant="primary" name="status" value="done" testid="doneReport" operation="closeFeedbackReport">Done</x-button>
                     </form>
                 @else
                     <form method="post" action="{{ route('admin.feedback.reopen', ['feedbackReportId' => $report->id]) }}" class="d-inline" data-testid="reopenForm" data-mh-target="{{ \App\Http\Controllers\Admin\Feedback\ShowFeedbackReport::PARTS }}">
                         @csrf
                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $reopenKey }}">
                         <x-record-tag :etag="RecordTags::forForm(request(), ShowFeedbackReport::REOPEN_FORM, $report->etag)" />
-                        <x-permitted-action operation="reopenFeedbackReport" label="Reopen" testid="reopenReport">
-                            <button type="submit" class="btn btn-outline-primary" data-testid="reopenReport">Reopen</button>
-                        </x-permitted-action>
+                        <x-button testid="reopenReport" operation="reopenFeedbackReport">Reopen</x-button>
                     </form>
                 @endif
                 <x-permitted-action operation="deleteFeedbackReport" label="Delete" testid="deleteReport">

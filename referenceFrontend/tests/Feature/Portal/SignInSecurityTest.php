@@ -30,8 +30,8 @@ final class SignInSecurityTest extends SignInSecurityTestCase
 
         self::assertPortalPage($page);
         $page->assertSee('data-testid="signInSecurity"', false)->assertSee('member@example.org')->assertSee('You have a password.');
-        $page->assertSee('href="http://localhost/portal/security/password"', false)->assertSee('Change your password');
-        $page->assertSee('href="http://localhost/portal/security/signInAddress"', false)->assertSee('>Change your email</a>', false);
+        $page->assertSee('href="http://localhost/portal/security/password"', false)->assertSee('Edit password');
+        $page->assertSee('href="http://localhost/portal/security/signInAddress"', false)->assertSee('>Edit email</a>', false);
         $page->assertSee('<div class="fw-bold">Email</div>', false)->assertDontSee('Sign-in email')->assertDontSee('Your second factors');
         $page->assertSeeInOrder(['data-testid="signInSecurity"', 'data-testid="secondFactors"', '>Add an authenticator app</button>', '>Add a passkey or security key</button>', 'You have no second factor.', 'data-testid="recoveryCodeCount"'], false);
         $page->assertSee('<form method="post" action="http://localhost/portal/security/passkeySetUps" data-mh-page data-testid="addPasskeyForm">', false);

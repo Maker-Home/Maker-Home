@@ -90,9 +90,9 @@
                             <div class="mt-3"><x-refusal :refusal="$faults->refusalFor(ShowPayments::MEMBERSHIP_FORM)" /></div>
                         @endif
                         @if ($neverMember)
-                            <a class="btn btn-primary mt-3" href="{{ route('join') }}" data-testid="standingJoin">Become a member</a>
+                            <x-button variant="primary" :href="route('join')" testid="standingJoin" class="mt-3">Become a member</x-button>
                         @elseif ($lapsedOrEnded)
-                            <a class="btn btn-primary mt-3" href="{{ route('join') }}" data-testid="standingJoin">Join again</a>
+                            <x-button variant="primary" :href="route('join')" testid="standingJoin" class="mt-3">Join again</x-button>
                         @endif
                         @if ($toKeep !== null || $membershipNotEnded)
                             <div class="d-flex flex-wrap gap-2 mt-3">
@@ -102,11 +102,11 @@
                                         <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Payments\ShowPayments::MEMBERSHIP_FORM, $toKeep->etag)" />
                                         @method('DELETE')
                                         <input type="hidden" name="{{ ReactivateMembership::FROM_FIELD }}" value="{{ ReactivateMembership::FROM_HOME }}">
-                                        <button type="submit" class="btn btn-primary">Keep membership</button>
+                                        <x-button variant="primary">Keep membership</x-button>
                                     </form>
                                 @endif
                                 @if ($membershipNotEnded)
-                                    <a class="btn btn-outline-primary" href="{{ route('portal.payments') }}" data-testid="standingManage">Manage membership</a>
+                                    <x-button :href="route('portal.payments')" testid="standingManage">Manage membership</x-button>
                                 @endif
                             </div>
                         @endif
@@ -130,7 +130,7 @@
                                         @csrf
                                         @method('PUT')
                                         <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Home\ShowHome::NO_SHOW_FORM, $noShowTag)" />
-                                        <button type="submit" class="btn btn-sm btn-outline-primary">Acknowledge</button>
+                                        <x-button small>Acknowledge</x-button>
                                     </form>
                                     @if ($noShowAppealOffered)
                                         <a class="btn btn-sm btn-outline-secondary mt-2" href="{{ route('portal.noShowAppeal.show', ['eventRegistrationId' => $noShowWarning->registrationId, \App\Http\Controllers\Portal\NoShows\NoShowAppealForm::FROM => \App\Http\Controllers\Portal\NoShows\NoShowAppealForm::FROM_HOME]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Home\ShowHome::TO_FINISH }}" data-testid="noShowAppeal">Appeal</a>
@@ -150,7 +150,7 @@
                                     <form method="post" action="{{ route('portal.home.emailLink') }}" data-mh-target="{{ \App\Http\Controllers\Portal\Home\ShowHome::TO_FINISH }}">
                                         @csrf
                                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $emailLinkKey }}">
-                                        <button type="submit" class="btn btn-sm btn-outline-primary">Send the link again</button>
+                                        <x-button small>Send the link again</x-button>
                                     </form>
                                 @endif
                             </li>
@@ -158,7 +158,7 @@
                         @if ($secondFactorMissing)
                             <li class="list-group-item" data-testid="setUpSecondFactor">
                                 <p class="mb-2">You have a role, and a role works only once you sign in with a second factor.</p>
-                                <a class="btn btn-sm btn-outline-primary" href="{{ route('portal.security.signIn') }}">Set up a second factor</a>
+                                <x-button small :href="route('portal.security.signIn')">Set up a second factor</x-button>
                             </li>
                         @endif
                         @if ($agreementsRefused !== null)
@@ -169,7 +169,7 @@
                         @foreach ($agreementsDue as $agreement)
                             <li class="list-group-item" data-testid="agreementDue">
                                 <p class="mb-2">You have not signed the current version of {{ $agreement->title }}.</p>
-                                <a class="btn btn-sm btn-outline-primary" href="{{ route('portal.agreements.sign', ['documentId' => $agreement->documentId, 'versionNumber' => $agreement->currentVersionNumber, AgreementReturn::FROM => AgreementReturn::FROM_HOME]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Home\ShowHome::TO_FINISH }}" data-testid="agreementDueSign">Sign now</a>
+                                <x-button small :href="route('portal.agreements.sign', ['documentId' => $agreement->documentId, 'versionNumber' => $agreement->currentVersionNumber, AgreementReturn::FROM => AgreementReturn::FROM_HOME])" modal :target="\App\Http\Controllers\Portal\Home\ShowHome::TO_FINISH" testid="agreementDueSign">Sign now</x-button>
                             </li>
                         @endforeach
                     </ul>

@@ -153,7 +153,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('Must be signed.', $card);
         $this->assertStringContainsString('Holds a membership until it is signed, from 1 Feb 2030.', $card);
         $this->assertStringContainsString('A signature counts for 365 days.', $card);
-        $this->assertStringContainsString('>Change signing</a>', $card);
+        $this->assertStringContainsString('>Edit signing</a>', $card);
         $this->assertStringContainsString('Stop requiring signing?', $card);
         $this->assertStringContainsString('It is no longer an agreement. Nothing anyone signed is changed.', $card);
         $this->assertStringContainsString('Stop requiring it', $card);
@@ -255,7 +255,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $form = $this->get(self::page().'/signing');
         $this->put(self::page().'/signing', ['signaturesExpire' => 'no', 'signatureLifetimeDays' => '365', 'etag' => self::TAG])->assertRedirect(self::page());
 
-        $form->assertSeeInOrder(['Change signing', 'Hold a membership until it is signed']);
+        $form->assertSeeInOrder(['Edit signing', 'Hold a membership until it is signed']);
         $form->assertSee('name="holdsMemberships" value="1" checked', false)->assertSee('name="signaturesExpire" value="yes" checked', false)->assertSee('value="365"', false);
         $this->assertSame(['holdsMemberships' => false, 'signatureLifetimeDays' => null], $this->api->callsTo('PUT', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/signing')[0]['body']);
     }

@@ -68,7 +68,7 @@
                                         @foreach ($carried as $field => $value)
                                             <input type="hidden" name="{{ $field }}" value="{{ $value }}">
                                         @endforeach
-                                        <button type="submit" class="btn btn-outline-primary btn-sm" data-testid="retry-{{ $migration->name }}">Try again<span class="visually-hidden">: {{ $migration->name }}</span></button>
+                                        <x-button small :of="$migration->name" :testid="'retry-'.$migration->name">Try again</x-button>
                                     </form>
                                 </x-permitted-action>
                             @endif

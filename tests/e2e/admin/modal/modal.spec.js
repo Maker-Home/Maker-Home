@@ -27,7 +27,7 @@ test('a form opens in a modal over its page, is refused there in the server\'s w
     await checkAccessibility(page);
 
     await modal.getByLabel('A note').fill('Kept for the next try.');
-    await modal.getByRole('button', { name: 'Save the sample' }).click();
+    await modal.getByRole('button', { name: 'Save' }).click();
     const refusal = modal.getByTestId('refusal');
     await expect(refusal).toContainText('Some of what was entered needs another look.');
     await expect(refusal).toContainText('Give the sample a name.');
@@ -41,7 +41,7 @@ test('a form opens in a modal over its page, is refused there in the server\'s w
     await expect(modal).toBeVisible();
 
     await modal.getByLabel('Name').fill('A sample');
-    await modal.getByRole('button', { name: 'Save the sample' }).click();
+    await modal.getByRole('button', { name: 'Save' }).click();
     await expect(modal).toBeHidden();
     await expect(page).toHaveURL(/\/components$/);
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The sample was saved.');
@@ -101,7 +101,7 @@ test('on a phone the modal fills the screen, with Save and Cancel held at the bo
     const frame = await modal.boundingBox();
     expect(frame?.width).toBeGreaterThanOrEqual(NARROWEST - 20);
     expect(frame?.height).toBeGreaterThanOrEqual(height - 20);
-    const save = await modal.getByRole('button', { name: 'Save the sample' }).boundingBox();
+    const save = await modal.getByRole('button', { name: 'Save' }).boundingBox();
     expect((save?.y ?? 0) + (save?.height ?? 0)).toBeGreaterThan(height - 100);
     expect((save?.y ?? 0) + (save?.height ?? 0)).toBeLessThanOrEqual(height);
     await checkAccessibility(page);
@@ -153,11 +153,11 @@ test.describe('with script off', () => {
         await page.getByTestId('openSampleForm').click();
         await expect(page).toHaveURL(/\/components\/modal$/);
 
-        await page.getByRole('button', { name: 'Save the sample' }).click();
+        await page.getByRole('button', { name: 'Save' }).click();
         await expect(page).toHaveURL(/\/components\/modal$/);
         await expect(page.getByTestId('refusal')).toContainText('Give the sample a name.');
         await page.getByLabel('Name').fill('A sample');
-        await page.getByRole('button', { name: 'Save the sample' }).click();
+        await page.getByRole('button', { name: 'Save' }).click();
         await expect(page).toHaveURL(/\/components$/);
         await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The sample was saved.');
 

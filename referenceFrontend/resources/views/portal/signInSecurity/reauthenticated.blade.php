@@ -5,4 +5,4 @@
     is what the form's own button says.
 --}}
 <p data-testid="reauthenticated">You confirmed it is you a moment ago, and that still counts for this change for a few minutes. Send the change again. If it is asked again, open this page anew.</p>
-<button type="submit" class="btn btn-primary">{{ $button }}</button>
+<x-button variant="primary">{{ $button }}</x-button>

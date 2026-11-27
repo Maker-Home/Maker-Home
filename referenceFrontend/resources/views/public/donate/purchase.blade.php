@@ -40,7 +40,7 @@
     @elseif ($state === PurchaseState::Expired || $state === PurchaseState::Canceled)
         <x-card title="Nothing was charged" id="donationEndedTitle" testid="donationEnded">
             <p>Nothing was charged.</p>
-            <a class="btn btn-primary" href="{{ route('donate', [], false) }}" data-testid="donationStartAgain">Start again</a>
+            <x-button variant="primary" :href="route('donate', [], false)" testid="donationStartAgain">Start again</x-button>
         </x-card>
     @elseif ($state === PurchaseState::Unfulfilled)
         <x-card title="Your payment is safe" id="donationUnfulfilledTitle" testid="donationUnfulfilled">
@@ -70,7 +70,7 @@
                     <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowDonation::FORM, $purchase->etag)" />
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                     <p>Your credit covers this gift, so nothing is charged to a card.</p>
-                    <button type="submit" class="btn btn-primary w-100" data-testid="donationFinish">Give with your credit</button>
+                    <x-button variant="primary" testid="donationFinish" class="w-100">Give with your credit</x-button>
                 </form>
             @elseif ($guardRefusal !== null)
                 <x-refusal :refusal="$guardRefusal" />
@@ -87,7 +87,7 @@
                     @endif
                     <x-pay-with :choice="$payChoice" />
                     <p class="form-hint">You type your card on the next page.</p>
-                    <button type="submit" class="btn btn-primary w-100" @if ($challenge !== null) disabled data-mh-challenge-pay @endif data-testid="donationPay">Give {{ MoneyAmount::shown($due->amount, $due->currency) }}</button>
+                    <x-button variant="primary" testid="donationPay" class="w-100" :disabled="$challenge !== null" :data-mh-challenge-pay="$challenge !== null">Give {{ MoneyAmount::shown($due->amount, $due->currency) }}</x-button>
                 </form>
             @endif
         </x-card>

@@ -41,7 +41,7 @@
                 </x-account-menu>
             @else
                 <x-theme-menu />
-                <a class="btn btn-primary" href="{{ route('signIn.start') }}" data-testid="signInLink">Sign in</a>
+                <x-button variant="primary" :href="route('signIn.start')" testid="signInLink">Sign in</x-button>
             @endif
         </x-slot:actions>
         @include('kit.sketches.'.$sketch->value)

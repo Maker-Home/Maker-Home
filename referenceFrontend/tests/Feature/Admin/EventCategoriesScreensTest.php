@@ -227,7 +227,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertSee('data-mh-modal-title="Rename the category"', false)->assertSee('Now called Sample category two. Events in it show the new name.');
         $page->assertSee('id="rename-name" name="name"', false)->assertSee('value="Sample category two"', false)->assertSee('name="_method" value="PATCH"', false);
-        $page->assertSee('action="http://localhost/admin/eventCategories/'.A::id('second').'"', false)->assertSee('>Save the name</button>', false);
+        $page->assertSee('action="http://localhost/admin/eventCategories/'.A::id('second').'"', false)->assertSee('>Save</button>', false);
         $calls = $this->api->callsTo('GET', self::CATEGORIES);
         $this->assertCount(2, $calls);
         $this->assertSame(['cursor' => 'later', 'limit' => '200'], $calls[1]['query']);

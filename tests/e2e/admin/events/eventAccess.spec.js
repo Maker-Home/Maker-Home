@@ -27,7 +27,7 @@ const READER_KEY = 'mhk_devBenchRead_sampleReaderKeyForDevelopmentUse';
 /** The area the bench reader is placed at, which the sample class names (AccessBenchFixture::READER_AREA). */
 const READER_AREA = 'Main building';
 
-/** The Edit form's save: "Save the changes", or "Save" for an event of a run while This event is chosen. */
+/** The Edit form's save: "Save". */
 const SAVE = /^Save( the changes)?$/;
 
 test.use({ viewport: { width: 390, height: 844 } });

@@ -82,7 +82,7 @@
                             <input type="hidden" name="refundCurrency" value="{{ $preview->now->refundAmount->currency }}">
                         @endif
                     @endif
-                    <button type="submit" class="btn btn-primary">Confirm</button>
+                    <x-button variant="primary">Confirm</x-button>
                 </form>
                 <a class="btn btn-link" href="{{ route('admin.memberships.show', ['membershipId' => $membership->id]) }}" data-testid="reviewCancel">Cancel</a>
             </div>

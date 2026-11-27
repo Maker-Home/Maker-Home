@@ -55,7 +55,7 @@
 @endif
 <p class="form-hint">Finish by <x-moment :at="$reauthentication->expiresAt" />. After that, reload this page and start again.</p>
 @if ($typed || ! $passkey)
-    <button type="submit" class="btn btn-primary">{{ $button }}</button>
+    <x-button variant="primary">{{ $button }}</x-button>
 @endif
 @if ($passkey)
     <section class="mt-4" aria-labelledby="{{ $form }}-withPasskey">
@@ -68,6 +68,6 @@
             <div class="text-danger mb-2" role="alert">{{ $answerFault }}</div>
         @endif
         <div class="text-danger mb-2" role="alert" data-mh-passkey-problem hidden></div>
-        <button type="submit" class="btn btn-outline-primary" name="{{ ReauthenticationAnswer::WAY_FIELD }}" value="passkeyOrSecurityKey" data-mh-passkey-button>Use your passkey</button>
+        <x-button :name="ReauthenticationAnswer::WAY_FIELD" value="passkeyOrSecurityKey" data-mh-passkey-button>Use your passkey</x-button>
     </section>
 @endif

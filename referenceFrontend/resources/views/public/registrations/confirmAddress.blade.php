@@ -13,12 +13,12 @@
     <x-card :title="$confirmed ? ConfirmAddress::DONE : 'Is this your email address?'" id="confirmAddressTitle" testid="confirmAddress">
         @if ($confirmed && $outcome === 'linked')
             <p data-testid="confirmAddressGave">This registration is now on the account you already had. Details typed with it were not copied to your account. To add them, or a child registered with you, ask an admin. If the class asks you to sign an agreement, sign it after you sign in.</p>
-            <a class="btn btn-primary" href="{{ route('signIn.start', ['returnTo' => '/portal/registrations'], false) }}" data-testid="confirmAddressSignIn">Sign in</a>
+            <x-button variant="primary" :href="route('signIn.start', ['returnTo' => '/portal/registrations'], false)" testid="confirmAddressSignIn">Sign in</x-button>
         @elseif ($confirmed && $outcome === 'notLinked')
             <p class="mb-0" data-testid="confirmAddressGave">To change or cancel this registration, use the link in your confirmation email.</p>
         @elseif ($confirmed)
             <p data-testid="confirmAddressGave">You can now sign in with a link sent to this address.</p>
-            <a class="btn btn-primary" href="{{ route('signIn.start', ['returnTo' => '/portal/registrations'], false) }}#withLinkTitle" data-testid="confirmAddressSignIn">Send me a sign-in link</a>
+            <x-button variant="primary" :href="(route('signIn.start', ['returnTo' => '/portal/registrations'], false)).'#withLinkTitle'" testid="confirmAddressSignIn">Send me a sign-in link</x-button>
         @elseif (! $held)
             <p data-testid="confirmAddressOpenAgain">{{ ShowConfirmAddress::OPEN_AGAIN }}</p>
         @else
@@ -28,7 +28,7 @@
             <p data-testid="confirmAddressWhat">Press the button to show that this email address is yours. If you did not register for a class, do nothing: someone typed your address by mistake.</p>
             <form method="post" action="{{ route('registrationLinks.confirmAddress', ['eventRegistrationId' => $eventRegistrationId]) }}" data-testid="confirmAddressForm" data-mh-page>
                 @csrf
-                <button type="submit" class="btn btn-primary w-100" data-testid="confirmAddressButton">Confirm my email address</button>
+                <x-button variant="primary" testid="confirmAddressButton" class="w-100">Confirm my email address</x-button>
             </form>
         @endif
     </x-card>

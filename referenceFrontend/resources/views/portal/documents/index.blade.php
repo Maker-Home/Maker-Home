@@ -31,7 +31,7 @@
                 <label class="form-label" for="documentsSearchTerm">Search by title</label>
                 <div class="input-group">
                     <input type="search" class="form-control" id="documentsSearchTerm" name="{{ ShowDocuments::SEARCH_FIELD }}" value="{{ $term }}" autocomplete="off" data-testid="documentsSearchTerm">
-                    <button type="submit" class="btn btn-primary" data-testid="documentsSearchButton">Search</button>
+                    <x-button variant="primary" testid="documentsSearchButton">Search</x-button>
                 </div>
                 @if ($term !== '')
                     <a class="d-inline-block mt-2" href="{{ route('portal.documents') }}" data-mh-target="{{ ShowDocuments::LIST }}" data-testid="documentsSearchClear">Clear search</a>

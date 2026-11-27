@@ -19,7 +19,7 @@
         <div class="card-header">
             <h2 class="card-title" id="signInTitle">Sign-in</h2>
             <div class="card-actions">
-                <x-permitted-action operation="changeSignInAddressForPerson" :label="$words" testid="changeSignIn" small><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.signInAddress.edit', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::SIGN_IN }}" data-testid="changeSignIn">{{ $words }}</a></x-permitted-action>
+                <x-permitted-action operation="changeSignInAddressForPerson" :label="$words" testid="changeSignIn" small><x-button small :href="route('admin.people.signInAddress.edit', ['personId' => $person->id])" modal :target="\App\Http\Controllers\Admin\People\ShowPerson::SIGN_IN" testid="changeSignIn">{{ $words }}</x-button></x-permitted-action>
             </div>
         </div>
         @if ($shown)

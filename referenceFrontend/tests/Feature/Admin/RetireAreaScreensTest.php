@@ -19,7 +19,7 @@ use Tests\Support\InPlace;
  * people are told of the move, says that past events keep the area, and asks "Move what is inside to", offering
  * the areas that may take it and never the area itself or one inside it; the press sends `moveTo`, acts in
  * place and draws the area deleted; a refusal is drawn in the dialog in the API's words; a double booking
- * is drawn with Delete it anyway, which sends it allowed; an area nothing uses is asked nothing more; a retire that asks a reauthentication goes through the dialog and
+ * is drawn with Delete anyway, which sends it allowed; an area nothing uses is asked nothing more; a retire that asks a reauthentication goes through the dialog and
  * is sent again with the area chosen; and Delete is drawn disabled for a person who may not manage areas,
  * and, on the area's page and the Areas page, saying what is lacking where they may not move what is inside.
  */
@@ -104,7 +104,7 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $answer = $this->from($page)->delete('/admin/areas/'.$id, $form);
         $answer->assertRedirect($page);
         $dialog = $this->get($page)->assertOk();
-        $dialog->assertSee('data-testid="doubleBooking"', false)->assertSee('Annex is held then by Open shop night')->assertSee('Delete it anyway');
+        $dialog->assertSee('data-testid="doubleBooking"', false)->assertSee('Annex is held then by Open shop night')->assertSee('Delete anyway');
         $this->assertMatchesRegularExpression('/name="'.PlaceAct::DOUBLE_BOOKING.'" value="1" data-testid="retireAnyway"/', (string) $dialog->getContent());
 
         $this->from($page)->delete('/admin/areas/'.$id, [...$form, PlaceAct::DOUBLE_BOOKING => '1'])->assertRedirect('/admin/areas/'.$id);

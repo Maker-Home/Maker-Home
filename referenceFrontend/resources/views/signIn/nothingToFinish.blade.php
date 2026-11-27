@@ -6,5 +6,5 @@
     <div class="alert alert-info" role="status" data-testid="nothingToFinish">
         There is no sign-in to finish here. Sign in on this site's own form.
     </div>
-    <a class="btn btn-primary" href="{{ route('signIn.start', ['returnTo' => route('portal.home', [], false)]) }}">Sign in</a>
+    <x-button variant="primary" :href="route('signIn.start', ['returnTo' => route('portal.home', [], false)])">Sign in</x-button>
 </x-layouts.public>

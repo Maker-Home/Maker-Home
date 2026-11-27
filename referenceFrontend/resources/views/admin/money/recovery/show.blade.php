@@ -44,9 +44,7 @@
             @endif
             @if ($open)
                 <x-slot:actions>
-                    <x-permitted-action operation="addRecoveryCaseNote" label="Log a contact" testid="logContact">
-                        <a class="btn btn-outline-primary" href="{{ route('admin.recoveryCases.contact', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD }}" data-testid="logContact">Log a contact</a>
-                    </x-permitted-action>
+                    <x-button :href="route('admin.recoveryCases.contact', ['recoveryCaseId' => $case->id])" modal :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD" testid="logContact" operation="addRecoveryCaseNote">Log a contact</x-button>
                     @if ($reminderKey !== null)
                         <x-permitted-action operation="sendRecoveryCaseReminder" label="Send a reminder" testid="sendReminder">
                             <x-confirm-action id="sendReminder" testid="sendReminder" label="Send a reminder" tone="primary"
@@ -218,9 +216,7 @@
                                             <span class="form-check-label">I contacted the payer</span>
                                         </label>
                                     </div>
-                                    <x-permitted-action operation="addRecoveryCaseNote" label="Add note" testid="addNote">
-                                        <button type="submit" class="btn btn-primary" data-testid="addNote">Add note</button>
-                                    </x-permitted-action>
+                                    <x-button variant="primary" testid="addNote" operation="addRecoveryCaseNote">Add note</x-button>
                                 </fieldset>
                             </form>
                         </div>

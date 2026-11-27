@@ -73,7 +73,7 @@ test('an admin schedules a class of a course, publishes it, sees it on the publi
     await move.getByLabel('Starts').first().fill(typedTime(4, '18:00'));
     await move.getByLabel('Ends').first().fill(typedTime(4, '20:00'));
     await move.getByLabel('Reason').fill('The room was needed that evening.');
-    await move.getByRole('button', { name: 'Save the changes', exact: true }).click();
+    await move.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByTestId('notice').filter({ hasText: 'The event was changed.' })).toBeVisible();
     await expect(page.getByTestId('moved')).toContainText('The room was needed that evening.');
     expect(await notLoaded(page), 'the save of Edit closes the modal into the page redrawn in place').toBe(true);
@@ -81,7 +81,7 @@ test('an admin schedules a class of a course, publishes it, sees it on the publi
     await page.getByTestId('cancelBox').locator('summary').click();
     const cancel = page.getByTestId('modalDialog');
     await cancel.getByLabel('Reason').fill('The instructor is ill.');
-    await cancel.getByRole('button', { name: 'Cancel it' }).click();
+    await cancel.getByRole('button', { name: 'Cancel event' }).click();
     await expect(page.getByTestId('notice').filter({ hasText: 'The event was canceled.' })).toBeVisible();
     await expect(page.getByTestId('canceled')).toContainText('The instructor is ill.');
     await expect(page.getByTestId('cancelBox')).toHaveCount(0);
@@ -103,7 +103,7 @@ test('an open night repeated weekly is on the public calendar each week and its 
     await dialog.getByLabel('Repeat', { exact: true }).selectOption('weekly');
     await dialog.getByLabel('After').check();
     await dialog.getByLabel('Occurrences').fill('3');
-    await dialog.getByRole('button', { name: 'Save the changes', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByTestId('notice').filter({ hasText: 'Created 2 events.' })).toBeVisible();
     await expect(page.getByTestId('runRule')).toContainText(', 3 times');
 

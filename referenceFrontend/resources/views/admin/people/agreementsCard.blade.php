@@ -47,7 +47,7 @@
     <section id="personAgreements" data-mh-part class="card" aria-labelledby="agreementsTitle" data-testid="agreements">
         <div class="card-header">
             <h2 class="card-title" id="agreementsTitle">Agreements</h2>
-            <div class="card-actions"><x-permitted-action operation="recordPaperSignature" label="Record a paper signature" testid="recordPaper"><a class="btn btn-outline-primary" href="{{ route('admin.people.paperSignatures.create', ['personId' => $personId]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::AGREEMENTS }}" data-testid="recordPaper">Record a paper signature</a></x-permitted-action></div>
+            <div class="card-actions"><x-button :href="route('admin.people.paperSignatures.create', ['personId' => $personId])" modal :target="\App\Http\Controllers\Admin\People\ShowPerson::AGREEMENTS" testid="recordPaper" operation="recordPaperSignature">Record a paper signature</x-button></div>
         </div>
         @if ($scanRefused !== null)
             <div class="card-body" data-testid="scanNotAttached">

@@ -45,7 +45,7 @@
             <div class="input-group">
                 <input type="search" class="form-control" id="onboardingName" name="{{ ShowOnboarding::NAME }}" value="{{ $name }}" autocomplete="off" data-testid="onboardingName" @disabled(! $permitted)>
                 <x-permitted-action :when="$permitted" label="Search" testid="onboardingSearch">
-                    <button type="submit" class="btn btn-primary" data-testid="onboardingSearch">Search</button>
+                    <x-button variant="primary" testid="onboardingSearch">Search</x-button>
                 </x-permitted-action>
             </div>
         </form>

@@ -138,7 +138,7 @@ final class PeopleListViewsTest extends AdminTestCase
 
         $save = self::between($own, '<form method="post" action="http://localhost/admin/listViews/'.self::MINE.'/filters" data-testid="saveView" data-mh-bar-save data-mh-page>', '</form>');
         $this->assertStringContainsString('<input type="hidden" name="from" value="/admin/people?standing=grace&amp;savedMethod=none&amp;sort=displayName&amp;view='.self::MINE.'">', $save, 'With script off it saves the address as last applied.');
-        $this->assertStringContainsString('>Save view</button>', $save);
+        $this->assertStringContainsString('>Save</button>', $save);
         $this->assertStringNotContainsString('data-testid="saveView"', $theirs, 'Another person\'s view is not saved into.');
 
         $this->api->answer('PATCH', self::VIEWS.'/'.self::MINE, 200, self::savedView(self::MINE, 'Mine', ['standing' => 'grace'], 'displayName', true));

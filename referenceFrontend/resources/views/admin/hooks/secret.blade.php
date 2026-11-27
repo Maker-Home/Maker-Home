@@ -9,6 +9,6 @@
         <div class="alert alert-warning" role="status">This is the only time the secret is shown. Copy it into the system at {{ $subscription->address }} now. That system uses it to check that each message really came from here.</div>
         <label class="form-label" for="signingSecret">Signing secret</label>
         <input type="text" class="form-control font-monospace mb-3" id="signingSecret" value="{{ $signingSecret }}" readonly data-testid="signingSecret">
-        <a class="btn btn-primary" href="{{ route('admin.webhooks.show', ['webhookSubscriptionId' => $subscription->id]) }}">I have copied it</a>
+        <x-button variant="primary" :href="route('admin.webhooks.show', ['webhookSubscriptionId' => $subscription->id])">I have copied it</x-button>
     </x-card>
 </x-layouts.admin>

@@ -154,7 +154,7 @@ final class NonmemberRegisterTest extends PortalTestCase
             'This class requires each attendee to sign Liability waiver. Sign it now, on its own page, or later.', 'Liability waiver, for you',
             'href="/events/'.$this->eventId.'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiverxxxxxxx/versions/3/attendees/0" data-mh-modal="" data-mh-page="">Sign it now</a>',
             e(NonmemberSide::SIGN_LATER_WORDS), NonmemberSide::FINISH, NonmemberSide::LET_GO_BUTTON]);
-        $this->assertInOrder($side, [e('We will send your confirmation to visitor@example.org. It is the only way to reach this registration.'), '>Change it</button>', NonmemberSide::FINISH]);
+        $this->assertInOrder($side, [e('We will send your confirmation to visitor@example.org. It is the only way to reach this registration.'), '>Edit</button>', NonmemberSide::FINISH]);
         $this->assertStringNotContainsString('type="checkbox"', $side, 'No tick: not for the address, and an agreement is never a tick.');
         $this->assertStringNotContainsString(self::SECRET, $html, 'The secret is never in a page.');
         $this->assertSame(self::SECRET, $this->app->make(HeldPurchases::class)->secretOf($this->eventId, $this->purchaseId), 'It is kept on the frontend\'s own server.');

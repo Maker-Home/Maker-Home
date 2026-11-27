@@ -51,7 +51,7 @@
                         <div class="invalid-feedback" id="authenticatorCodeError">{{ $codeFault }}</div>
                     @endif
                 </div>
-                <button type="submit" class="btn btn-primary">Confirm and set it up</button>
+                <x-button variant="primary">Confirm and set it up</x-button>
             </form>
             <p class="mt-3 mb-0"><a href="{{ route('portal.security.signIn') }}">Not now</a></p>
         </div>

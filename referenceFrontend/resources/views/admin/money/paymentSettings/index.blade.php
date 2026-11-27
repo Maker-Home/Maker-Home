@@ -64,9 +64,7 @@
             <x-empty testid="noPaymentPlugin">
                 No payment plugin is on. Enable one on the Plugins page first.
                 <x-slot:action>
-                    <x-permitted-action operation="listPlugins" label="Plugins" testid="pluginsLink" small>
-                        <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.plugins') }}" data-testid="pluginsLink">Plugins</a>
-                    </x-permitted-action>
+                    <x-button small :href="route('admin.plugins')" testid="pluginsLink" operation="listPlugins">Plugins</x-button>
                 </x-slot:action>
             </x-empty>
         @else
@@ -140,7 +138,7 @@
                         <noscript>
                             <div class="mt-3">
                                 <x-permitted-action operation="setSetting" label="Save" testid="savePriorities" :words="$denied">
-                                    <button type="submit" class="btn btn-primary" data-testid="savePriorities">Save<span class="visually-hidden">, priorities</span></button>
+                                    <x-button variant="primary" of="priorities" testid="savePriorities">Save</x-button>
                                 </x-permitted-action>
                             </div>
                         </noscript>
@@ -196,7 +194,7 @@
                         </x-permitted-action>
                     </div>
                     <x-permitted-action operation="changeSetting" label="Save" testid="saveRefunds" :words="$denied">
-                        <button type="submit" class="btn btn-primary" data-testid="saveRefunds">Save<span class="visually-hidden">, {{ $source->name }}</span></button>
+                        <x-button variant="primary" :of="$source->name" testid="saveRefunds">Save</x-button>
                     </x-permitted-action>
                 </form>
             </div>

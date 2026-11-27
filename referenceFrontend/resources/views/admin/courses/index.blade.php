@@ -28,9 +28,7 @@
     <x-page-header title="Courses">
         A course is what its classes are created from: a description, default prices, duration and seats, and who may attend by age. A class keeps what it took from its course.
         <x-slot:actions>
-            <x-permitted-action operation="createCourse" label="New course" testid="newCourse">
-                <a class="btn btn-primary" href="{{ route('admin.courses.create') }}" data-mh-modal data-mh-page data-testid="newCourse">New course</a>
-            </x-permitted-action>
+            <x-button variant="primary" :href="route('admin.courses.create')" modal testid="newCourse" data-mh-page operation="createCourse">New course</x-button>
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
@@ -50,9 +48,7 @@
                     <x-empty icon="calendar-event" testid="noCourses">
                         No course yet. Create one, and its classes can then be created from it.
                         <x-slot:action>
-                            <x-permitted-action operation="createCourse" label="New course" testid="newCourseEmpty">
-                                <a class="btn btn-outline-primary" href="{{ route('admin.courses.create') }}" data-mh-modal data-mh-page data-testid="newCourseEmpty">New course</a>
-                            </x-permitted-action>
+                            <x-button :href="route('admin.courses.create')" modal testid="newCourseEmpty" data-mh-page operation="createCourse">New course</x-button>
                         </x-slot:action>
                     </x-empty>
                 </div>

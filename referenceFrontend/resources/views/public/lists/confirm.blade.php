@@ -20,7 +20,7 @@
                 <p>Someone asked for this email address to get one of our mailing lists. If that was you, confirm it here. If not, do nothing and no list is sent.</p>
                 <form method="post" action="{{ route('lists.confirm', ['requestId' => $requestId], false) }}" data-testid="listConfirmForm" data-mh-page>
                     @csrf
-                    <button type="submit" class="btn btn-primary">Confirm my sign-up</button>
+                    <x-button variant="primary">Confirm my sign-up</x-button>
                 </form>
             @endif
         @endif

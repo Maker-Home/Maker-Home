@@ -79,13 +79,11 @@
                         <p class="text-secondary">A draft. Nothing is sent until you press Send and confirm.</p>
                         <div class="btn-list mb-3">
                             <x-permitted-action operation="changeBroadcast" :when="! $held" label="Edit" testid="editBroadcast" :words="$heldWords">
-                                <a class="btn btn-primary" href="{{ route('admin.broadcasts.edit', ['broadcastId' => $broadcast->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Broadcasts\ShowBroadcast::CHANGE }}" data-testid="editBroadcast">Edit</a>
+                                <x-button variant="primary" :href="route('admin.broadcasts.edit', ['broadcastId' => $broadcast->id])" modal :target="\App\Http\Controllers\Admin\Broadcasts\ShowBroadcast::CHANGE" testid="editBroadcast">Edit</x-button>
                             </x-permitted-action>
                             <form method="post" action="{{ route('admin.broadcasts.preview', ['broadcastId' => $broadcast->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Broadcasts\ShowBroadcast::PREVIEW }}" data-testid="previewForm">
                                 @csrf
-                                <x-permitted-action operation="previewBroadcast" label="Preview" testid="previewBroadcast">
-                                    <button type="submit" class="btn btn-outline-primary" data-testid="previewBroadcast">Preview</button>
-                                </x-permitted-action>
+                                <x-button testid="previewBroadcast" operation="previewBroadcast">Preview</x-button>
                             </form>
                         </div>
                         @include('admin.shared.formRefusal', ['form' => PreviewBroadcast::FORM])
@@ -115,10 +113,10 @@
                         <p class="text-secondary">You see how many it goes to, and choose now or a set time, before anything is sent.</p>
                         <div class="btn-list">
                             <x-permitted-action operation="sendBroadcast" :when="! $held" label="Send" testid="sendBroadcast" :words="$heldWords">
-                                <a class="btn btn-primary" href="{{ route('admin.broadcasts.send', ['broadcastId' => $broadcast->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Broadcasts\ShowBroadcast::SEND }}" data-testid="sendBroadcast">Send</a>
+                                <x-button variant="primary" :href="route('admin.broadcasts.send', ['broadcastId' => $broadcast->id])" modal :target="\App\Http\Controllers\Admin\Broadcasts\ShowBroadcast::SEND" testid="sendBroadcast">Send</x-button>
                             </x-permitted-action>
                             <x-permitted-action operation="removeBroadcast" :when="! $held" label="Delete" testid="removeBroadcast" :words="$heldWords">
-                                <x-confirm-action id="removeBroadcast" testid="removeBroadcast" label="Delete" :title="'Delete '.$broadcast->name.'?'" confirm="Delete it" method="delete" page
+                                <x-confirm-action id="removeBroadcast" testid="removeBroadcast" label="Delete" :title="'Delete '.$broadcast->name.'?'" confirm="Delete" method="delete" page
                                                   :action="route('admin.broadcasts.remove', ['broadcastId' => $broadcast->id])" :etag="\App\Support\Admin\RecordTags::forForm(request(), RemoveBroadcast::FORM, $broadcast->etag)">
                                     <p class="mb-0">It is removed for good. A broadcast with a test on record is kept.</p>
                                 </x-confirm-action>

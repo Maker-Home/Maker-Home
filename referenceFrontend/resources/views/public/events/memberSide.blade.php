@@ -134,7 +134,7 @@
                 @if ($side->toSign !== [])
                     @include('public.events.toSign', ['reminder' => false])
                 @endif
-                <button type="submit" class="btn btn-primary w-100" data-testid="eventRegisterButton">{{ $side->button }}</button>
+                <x-button variant="primary" testid="eventRegisterButton" class="w-100">{{ $side->button }}</x-button>
                 <p class="mh-register__after" data-testid="eventTerms">{{ $side->closing }}</p>
             </div>
         </form>
@@ -187,7 +187,7 @@
             <a class="btn mh-btn--soft w-100" href="{{ route('events.event', ['eventId' => $event->id], false) }}" data-testid="eventCheckAgain">Check again</a>
         </div>
     @elseif ($side->state === MemberSide::BLOCKED)
-        <button type="button" class="btn btn-primary w-100" disabled data-testid="eventRegisterButton">Register</button>
+        <x-button variant="primary" testid="eventRegisterButton" class="w-100" type="button" disabled>Register</x-button>
         @if ($side->blockedWords() !== null)
             <p class="mh-register__after" data-testid="eventBlocked">{{ $side->blockedWords() }}</p>
         @endif

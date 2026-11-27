@@ -22,7 +22,7 @@ test('a member changes their own phone number in the modal and the page shows it
     await expect(modal).toBeVisible();
     await expect(page).toHaveURL(/\/portal\/profile$/);
     await modal.getByTestId('detailsForm').getByLabel('Phone', { exact: true }).fill(phone);
-    await modal.getByRole('button', { name: 'Save the details' }).click();
+    await modal.getByRole('button', { name: 'Save' }).click();
 
     await expect(page.getByTestId('notice').filter({ hasText: 'Your details were saved.' })).toBeVisible();
     await expect(page.getByTestId('modalDialog')).not.toBeVisible();
@@ -38,7 +38,7 @@ test('a refused change is drawn again in the modal with the server\'s words', as
     const modal = page.getByTestId('modalDialog');
     const tooLong = '5'.repeat(41);
     await modal.getByTestId('detailsForm').getByLabel('Phone', { exact: true }).fill(tooLong);
-    await modal.getByRole('button', { name: 'Save the details' }).click();
+    await modal.getByRole('button', { name: 'Save' }).click();
 
     await expect(modal.getByTestId('refusal')).toBeVisible();
     await expect(modal.getByTestId('detailsForm').getByLabel('Phone', { exact: true })).toHaveValue(tooLong);
@@ -56,7 +56,7 @@ test.describe('with script off', () => {
         await page.getByRole('link', { name: 'Edit your details' }).click();
         await expect(page).toHaveURL(/\/portal\/profile\/edit$/);
         await page.getByTestId('detailsForm').getByLabel('Phone', { exact: true }).fill(phone);
-        await page.getByRole('button', { name: 'Save the details' }).click();
+        await page.getByRole('button', { name: 'Save' }).click();
 
         await expect(page).toHaveURL(/\/portal\/profile$/);
         await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Your details were saved.');
@@ -87,7 +87,7 @@ test('a guardian changes their child\'s phone number', async ({ page, request })
     await page.getByRole('link', { name: 'Edit their details' }).click();
     const modal = page.getByTestId('modalDialog');
     await modal.getByTestId('childDetailsForm').getByLabel('Phone', { exact: true }).fill(phone);
-    await modal.getByRole('button', { name: 'Save the details' }).click();
+    await modal.getByRole('button', { name: 'Save' }).click();
 
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Their details were saved.');
     await expect(page.getByTestId('detailsPhone')).toHaveText(phone);

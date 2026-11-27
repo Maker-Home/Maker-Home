@@ -16,16 +16,14 @@
             <x-slot:actions>
                 <a class="btn btn-outline-secondary" href="{{ route('admin.limits.index') }}">Limits</a>
                 @if ($state->pausedAt === null)
-                    <x-permitted-action operation="pausePublicCheckout" label="Pause checkout" testid="openPauseForm">
-                        <a class="btn btn-danger" href="{{ route('admin.limits.pauseForm') }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Limits\ShowPublicCheckout::PARTS }}" data-testid="openPauseForm">Pause checkout</a>
-                    </x-permitted-action>
+                    <x-button variant="danger" :href="route('admin.limits.pauseForm')" modal :target="\App\Http\Controllers\Admin\Limits\ShowPublicCheckout::PARTS" testid="openPauseForm" operation="pausePublicCheckout">Pause checkout</x-button>
                 @else
                     <x-permitted-action operation="resumePublicCheckout" label="Resume checkout" testid="resumeForm">
                         <form method="post" action="{{ route('admin.limits.resume') }}" data-mh-target="{{ \App\Http\Controllers\Admin\Limits\ShowPublicCheckout::PARTS }}" data-testid="resumeForm">
                             @csrf
                             @method('DELETE')
                             <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $state->etag)" />
-                            <button type="submit" class="btn btn-primary">Resume checkout</button>
+                            <x-button variant="primary">Resume checkout</x-button>
                         </form>
                     </x-permitted-action>
                 @endif

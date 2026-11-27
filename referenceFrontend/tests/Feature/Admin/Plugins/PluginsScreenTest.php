@@ -606,7 +606,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
 
-        $response->assertSeeInOrder(['class="mh-page-header__actions"', 'data-testid="switchOffForm"', 'Disable', 'Disable Sample mail?', 'It stops at once: nothing is sent to it and it takes no calls. Its settings and records are kept.', 'You will be asked to confirm it is you.', 'Test it now', 'Settings and keys', 'Recent problems'], false);
+        $response->assertSeeInOrder(['class="mh-page-header__actions"', 'data-testid="switchOffForm"', 'Disable', 'Disable Sample mail?', 'It stops at once: nothing is sent to it and it takes no calls. Its settings and records are kept.', 'You will be asked to confirm it is you.', 'Test', 'Settings and keys', 'Recent problems'], false);
         $response->assertSee('action="http://localhost/admin/plugins/'.self::PLUGIN_ID.'/disable"', false)->assertDontSee('data-testid="switchOnForm"', false);
         $response->assertDontSee('Switch on or off')->assertDontSee('/admin/plugins/'.self::PLUGIN_ID.'/enable', false);
         $response->assertDontSee('Wind it down');

@@ -15,9 +15,7 @@
         <span class="{{ BillingWords::codeBadge($status) }}" data-testid="codeStatus">{{ $status }}</span>
         <x-slot:actions>
             <div class="btn-list">
-                <x-permitted-action operation="changeDiscountCode" label="Edit" testid="editCode">
-                    <a class="btn btn-outline-primary" href="{{ route('admin.discountCodes.edit', ['discountCodeId' => $code->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode::HEAD }}" data-testid="editCode">Edit</a>
-                </x-permitted-action>
+                <x-button :href="route('admin.discountCodes.edit', ['discountCodeId' => $code->id])" modal :target="\App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode::HEAD" testid="editCode" operation="changeDiscountCode">Edit</x-button>
                 @if ($code->endedAt === null)
                     <x-permitted-action operation="changeDiscountCode" label="End now" testid="endCode">
                         <x-confirm-action id="endCode" testid="endCode" label="End now" :title="'End '.$code->code.' now?'" confirm="End now"

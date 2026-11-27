@@ -19,7 +19,7 @@
         {{ DirectorySyncWords::LINE }}
         <x-slot:actions>
             <x-permitted-action operation="createDirectorySync" :when="$services !== []" :label="DirectorySyncWords::ADD" testid="addDirectorySync" :words="$mayAdd ? DirectorySyncWords::NO_SERVICE : NoPermission::WORDS">
-                <a class="btn btn-primary" href="{{ route('admin.directorySyncs.new') }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\DirectorySyncs\ListDirectorySyncs::PART }}" data-testid="addDirectorySync">{{ DirectorySyncWords::ADD }}</a>
+                <x-button variant="primary" :href="route('admin.directorySyncs.new')" modal :target="\App\Http\Controllers\Admin\DirectorySyncs\ListDirectorySyncs::PART" testid="addDirectorySync">{{ DirectorySyncWords::ADD }}</x-button>
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>

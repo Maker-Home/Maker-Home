@@ -21,7 +21,7 @@
         <form method="post" action="{{ $send }}" data-mh-target="{{ \App\Http\Controllers\Kit\ShowPermissionParts::SENT }}" data-testid="permissionsForm">
             @csrf
             <x-permissions :grid="$grid" id="permsForm" :given="$role" :holds="$maker" :advanced="true" :name="\App\Http\Controllers\Kit\ShowPermissionParts::FIELD" testid="permsForm" />
-            <button type="submit" class="btn btn-primary mt-3">Send</button>
+            <x-button variant="primary" class="mt-3">Send</x-button>
         </form>
         <div class="mt-3" id="{{ \App\Http\Controllers\Kit\ShowPermissionParts::SENT }}" data-mh-part data-testid="permissionsSent">
             @if ($sent !== null)

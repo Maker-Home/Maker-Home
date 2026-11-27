@@ -31,18 +31,18 @@
 </div>
 <div class="mt-3" data-mh-camera="{{ $id }}" data-testid="{{ $testid }}" hidden>
     <input type="file" accept="image/*" capture="{{ $camera === 'environment' ? 'environment' : 'user' }}" data-mh-camera-shot tabindex="-1" aria-hidden="true" hidden>
-    <button type="button" class="btn btn-outline-primary btn-sm" data-mh-camera-start>Take a picture</button>
+    <x-button small type="button" data-mh-camera-start>Take a picture</x-button>
     <div data-mh-camera-live hidden>
         <video class="img-fluid rounded mb-2" data-mh-camera-video aria-label="What your camera sees" muted playsinline></video>
         <div>
-            <button type="button" class="btn btn-primary btn-sm" data-mh-camera-capture>Capture</button>
+            <x-button variant="primary" small type="button" data-mh-camera-capture>Capture</x-button>
             <button type="button" class="btn btn-outline-secondary btn-sm" data-mh-camera-cancel>Cancel</button>
         </div>
     </div>
     <div data-mh-camera-taken hidden>
         <canvas class="img-fluid rounded mb-2" data-mh-camera-picture role="img" aria-label="The photo you took"></canvas>
         <div>
-            <button type="button" class="btn btn-outline-primary btn-sm" data-mh-camera-retake>Retake</button>
+            <x-button small type="button" data-mh-camera-retake>Retake</x-button>
         </div>
     </div>
     <p class="form-hint mb-0" data-mh-camera-status role="status"></p>

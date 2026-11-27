@@ -22,9 +22,7 @@
                     <td>{{ $row['started'] }}</td>
                     <td>{{ $row['ended'] }}</td>
                     <td>
-                        <x-permitted-action operation="correctTimeEntry" label="Edit" testid="editClassTime" small>
-                            <a class="btn btn-sm btn-outline-primary" href="{{ $row['edit'] }}" data-mh-modal data-mh-target="classTime" data-testid="editClassTime">Edit</a>
-                        </x-permitted-action>
+                        <x-button small :href="$row['edit']" modal target="classTime" testid="editClassTime" operation="correctTimeEntry">Edit</x-button>
                     </td>
                 </tr>
             @endforeach

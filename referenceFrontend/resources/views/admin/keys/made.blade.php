@@ -56,9 +56,9 @@
         </div>
         <div class="card-footer">
             @if ($fromHardware)
-                <a class="btn btn-primary" href="{{ route('admin.hardware.index') }}">Back to the hardware</a>
+                <x-button variant="primary" :href="route('admin.hardware.index')">Back to the hardware</x-button>
             @else
-                <a class="btn btn-primary" href="{{ route('admin.keys.show', ['integrationKeyId' => $made->integrationKey->id]) }}">Go to the key</a>
+                <x-button variant="primary" :href="route('admin.keys.show', ['integrationKeyId' => $made->integrationKey->id])">Go to the key</x-button>
             @endif
         </div>
     </section>

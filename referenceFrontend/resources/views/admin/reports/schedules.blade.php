@@ -30,7 +30,7 @@
     <x-page-header :title="\App\Http\Controllers\Admin\Reports\ListReportSchedules::TITLE" :back="route('admin.reports.index')" back-label="Reports">
         Reports sent daily, weekly or monthly to the people who hold a role, or posted to a chat channel. A schedule sends only while the admin who made it can still send it.
         <x-slot:actions>
-            <a class="btn btn-primary" href="{{ route('admin.reports.schedules.create') }}" data-mh-modal data-mh-target="schedulesList" data-testid="newSchedule">New schedule</a>
+            <x-button variant="primary" :href="route('admin.reports.schedules.create')" modal target="schedulesList" testid="newSchedule">New schedule</x-button>
         </x-slot:actions>
     </x-page-header>
     <section id="schedulesList" data-mh-part class="card" aria-labelledby="schedulesTitle">
@@ -42,7 +42,7 @@
             <div class="card-body">
                 <x-empty testid="noSchedules">
                     No report is sent on a schedule yet.
-                    <x-slot:action><a class="btn btn-outline-primary" href="{{ route('admin.reports.schedules.create') }}" data-mh-modal data-mh-target="schedulesList">New schedule</a></x-slot:action>
+                    <x-slot:action><x-button :href="route('admin.reports.schedules.create')" modal target="schedulesList">New schedule</x-button></x-slot:action>
                 </x-empty>
             </div>
         @else
@@ -72,7 +72,7 @@
                             @endif
                         </td>
                         <td>
-                            <x-confirm-action :id="'removeSchedule'.$loop->index" testid="removeSchedule" label="Delete" title="Delete this schedule?" confirm="Delete it" method="delete" small target="schedulesList"
+                            <x-confirm-action :id="'removeSchedule'.$loop->index" testid="removeSchedule" label="Delete" title="Delete this schedule?" confirm="Delete" method="delete" small target="schedulesList"
                                               :action="route('admin.reports.schedules.remove', ['reportScheduleId' => $schedule->id])"
                                               :etag="old(\App\Http\Controllers\Admin\Reports\RemoveReportSchedule::SCHEDULE) === $schedule->id ? \App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Reports\RemoveReportSchedule::FORM, $schedule->etag) : $schedule->etag">
                                 <x-slot:fields><input type="hidden" name="{{ \App\Http\Controllers\Admin\Reports\RemoveReportSchedule::SCHEDULE }}" value="{{ $schedule->id }}"></x-slot:fields>

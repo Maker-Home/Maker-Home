@@ -583,7 +583,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('name="shellAccessListed[]" value="'.A::id('alex').'"', $html);
         $this->assertMatchesRegularExpression('/name="shellAccess\[\]" value="'.A::id('alex').'"\s*>/', $html);
         $page->assertSeeInOrder(['Sample Holder', 'Another Holder', 'Listed, but no longer a system admin', A::id('gone')]);
-        $page->assertSee('Save the list')->assertSee('action="http://localhost/admin/roles/shellAccess"', false);
+        $page->assertSee('Save')->assertSee('action="http://localhost/admin/roles/shellAccess"', false);
         $this->assertSame('200', $this->api->callsTo('GET', '/api/v1/permissions/system.globalAdmin/holders')[0]['query']['limit']);
     }
 

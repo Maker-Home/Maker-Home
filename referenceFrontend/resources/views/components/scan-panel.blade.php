@@ -34,9 +34,9 @@
 @endphp
 <div {{ $attributes->class(['mh-scan']) }} data-testid="{{ $testid }}">
     @if (is_string($form) && $form !== '')
-        <button type="submit" form="{{ $form }}" class="btn btn-primary w-100 mh-scan__button" data-testid="{{ $testid }}Button"><x-icon name="qrcode" /> {{ $label }}</button>
+        <x-button variant="primary" icon="qrcode" :testid="($testid).'Button'" class="w-100 mh-scan__button" form="{{ $form }}">{{ $label }}</x-button>
     @else
-        <button type="button" class="btn btn-primary w-100 mh-scan__button" aria-controls="{{ $id }}View" aria-expanded="{{ $open ? 'true' : 'false' }}" data-testid="{{ $testid }}Button"><x-icon name="qrcode" /> {{ $label }}</button>
+        <x-button variant="primary" icon="qrcode" :testid="($testid).'Button'" class="w-100 mh-scan__button" type="button" aria-controls="{{ $id }}View" aria-expanded="{{ $open ? 'true' : 'false' }}">{{ $label }}</x-button>
         <div class="mh-scan__view" id="{{ $id }}View" data-testid="{{ $testid }}View" @if (! $open) hidden @endif>{{ $slot }}</div>
     @endif
     <p class="{{ $toneClass === null ? 'mh-scan__answer' : 'mh-scan__answer '.$toneClass }}" role="status" data-testid="{{ $testid }}Answer">@if ($shown)<x-icon :name="$tone->icon()" /> <span class="mh-scan__word visually-hidden">{{ $tone->word() }}:</span> {{ $answer }}{{ $offered }}@endif</p>

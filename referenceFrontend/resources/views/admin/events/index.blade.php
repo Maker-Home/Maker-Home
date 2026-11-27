@@ -26,9 +26,7 @@
     <x-page-header title="Events">
         Every event, drafts and private uses of an area among them, by when each first meets.
         <x-slot:actions>
-            <x-permitted-action operation="createEvent" label="New event" testid="newEvent">
-                <a class="btn btn-primary" href="{{ route('admin.events.new') }}" data-mh-modal data-mh-page data-testid="newEvent">New event</a>
-            </x-permitted-action>
+            <x-button variant="primary" :href="route('admin.events.new')" modal testid="newEvent" data-mh-page operation="createEvent">New event</x-button>
             <x-permitted-action operation="createEvent" label="Book an area" testid="bookArea">
                 <a class="btn btn-outline-secondary" href="{{ route('admin.events.new', ['hold' => '1']) }}" data-mh-modal data-mh-page data-testid="bookArea">Book an area</a>
             </x-permitted-action>
@@ -60,9 +58,7 @@
                     <x-empty icon="calendar-event" testid="noEvents">
                         No event yet. A new event starts as a draft, which nobody else sees until it is published.
                         <x-slot:action>
-                            <x-permitted-action operation="createEvent" label="New event" testid="newEventEmpty">
-                                <a class="btn btn-primary" href="{{ route('admin.events.new') }}" data-mh-modal data-mh-page data-testid="newEventEmpty">New event</a>
-                            </x-permitted-action>
+                            <x-button variant="primary" :href="route('admin.events.new')" modal testid="newEventEmpty" data-mh-page operation="createEvent">New event</x-button>
                         </x-slot:action>
                     </x-empty>
                 @endif

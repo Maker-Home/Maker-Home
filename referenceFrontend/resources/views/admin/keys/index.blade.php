@@ -34,9 +34,7 @@
     <x-page-header title="API keys">
         An API key lets a script, a door reader or another system use MakerHome without a person signing in.
         <x-slot:actions>
-            <x-permitted-action operation="makeIntegrationKey" label="New key" testid="newKey">
-                <a class="btn btn-primary" href="{{ route('admin.keys.new') }}" data-mh-modal data-mh-page data-testid="newKey">New key</a>
-            </x-permitted-action>
+            <x-button variant="primary" :href="route('admin.keys.new')" modal testid="newKey" data-mh-page operation="makeIntegrationKey">New key</x-button>
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
@@ -53,9 +51,7 @@
                     <x-empty testid="noKeys">
                         No key has been created yet.
                         <x-slot:action>
-                            <x-permitted-action operation="makeIntegrationKey" label="New key" testid="newKeyFromEmpty">
-                                <a class="btn btn-outline-primary" href="{{ route('admin.keys.new') }}" data-mh-modal data-mh-page data-testid="newKeyFromEmpty">New key</a>
-                            </x-permitted-action>
+                            <x-button :href="route('admin.keys.new')" modal testid="newKeyFromEmpty" data-mh-page operation="makeIntegrationKey">New key</x-button>
                         </x-slot:action>
                     </x-empty>
                 @endif

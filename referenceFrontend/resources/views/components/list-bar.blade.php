@@ -122,7 +122,7 @@
                                 <input type="hidden" name="{{ $from }}" value="{{ $bar->address }}">
                                 <input type="hidden" name="{{ \App\Http\Controllers\Admin\Lists\ListViewForms::VIEW_FIELD }}" value="{{ $bar->openView }}">
                                 <x-record-tag :etag="$viewTag($bar->openView ?? '', $bar->saveViewEtag)" />
-                                <button type="submit" class="mh-bar__choice btn btn-link">Save view</button>
+                                <button type="submit" class="mh-bar__choice btn btn-link">Save</button>
                             </form>
                         @endif
                         <a class="mh-bar__choice" href="{{ $bar->saveAsNew }}" data-mh-modal data-mh-page data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>
@@ -181,7 +181,7 @@
                         </div>
                     </div>
                 @endif
-                <button type="submit" class="btn btn-primary" data-testid="apply" data-mh-tour-target="barApply">Apply</button>
+                <x-button variant="primary" testid="apply" data-mh-tour-target="barApply">Apply</x-button>
                 @if ($bar->sort !== null)
                     <x-list-bar.pill :pill="$bar->sort" testid="sort" tour-target="barSort" secondary />
                 @endif

@@ -81,7 +81,7 @@
                 <x-card title="Guests" id="inPlaceGuestsTitle" part="inPlaceGuests" testid="inPlaceGuests" :level="3" plain>
                     <p data-testid="inPlaceGuestsCount">{{ $guests === 1 ? '1 guest is coming.' : $guests.' guests are coming.' }}</p>
                     <x-slot:actions>
-                        <a class="btn btn-sm mh-btn--soft" href="{{ $guestsSheet }}" data-mh-modal data-mh-target="inPlaceGuests" data-testid="inPlaceGuestsChange">Change</a>
+                        <a class="btn btn-sm mh-btn--soft" href="{{ $guestsSheet }}" data-mh-modal data-mh-target="inPlaceGuests" data-testid="inPlaceGuestsChange">Edit</a>
                     </x-slot:actions>
                 </x-card>
             </div>
@@ -160,7 +160,7 @@
             @endif
             <form method="post" action="{{ $send('refuse') }}" data-mh-target="inPlaceRefusal">
                 @csrf
-                <button type="submit" class="btn btn-primary" data-testid="inPlaceRefuse">Check in Sample Person 31</button>
+                <x-button variant="primary" testid="inPlaceRefuse">Check in Sample Person 31</x-button>
             </form>
         </div>
     </section>
@@ -172,7 +172,7 @@
             <p>{{ $sent === 1 ? 'Sent once.' : 'Sent '.$sent.' times.' }}</p>
             <form method="post" action="{{ $send('lost') }}" data-mh-target="inPlaceLost">
                 @csrf
-                <button type="submit" class="btn btn-primary" data-testid="inPlaceSend">Send</button>
+                <x-button variant="primary" testid="inPlaceSend">Send</x-button>
             </form>
         </div>
     </section>
@@ -184,7 +184,7 @@
             <p data-testid="inPlaceReached">{{ $reached === 1 ? 'Its route was reached once.' : 'Its route was reached '.$reached.' times.' }}</p>
             <form method="post" action="{{ $send('fail') }}" data-mh-target="inPlaceFail">
                 @csrf
-                <button type="submit" class="btn btn-primary" data-testid="inPlaceFailSend">Send, and fail</button>
+                <x-button variant="primary" testid="inPlaceFailSend">Send, and fail</x-button>
             </form>
         </div>
     </section>
@@ -202,7 +202,7 @@
             @endif
             <form method="post" action="{{ $send('hostile') }}" data-mh-target="inPlaceHostile">
                 @csrf
-                <button type="submit" class="btn btn-primary" data-testid="inPlaceHostileDraw">Draw the part</button>
+                <x-button variant="primary" testid="inPlaceHostileDraw">Draw the part</x-button>
             </form>
         </div>
     </section>
@@ -246,7 +246,7 @@
             @else
                 <form method="post" action="{{ $send('start') }}" data-mh-target="{{ \App\Http\Controllers\Kit\ShowInPlaceParts::START }}">
                     @csrf
-                    <button type="submit" class="btn btn-primary" data-testid="inPlaceStartButton">Start</button>
+                    <x-button variant="primary" testid="inPlaceStartButton">Start</x-button>
                 </form>
             @endif
         </div>
@@ -270,7 +270,7 @@
             @else
                 <form method="post" action="{{ $send('code') }}" data-mh-target="inPlaceCode">
                     @csrf
-                    <button type="submit" class="btn btn-primary" data-testid="inPlaceCodeShow">Show the code</button>
+                    <x-button variant="primary" testid="inPlaceCodeShow">Show the code</x-button>
                 </form>
             @endif
         </div>
@@ -286,7 +286,7 @@
             <p>{{ $counted === 1 ? 'Counted once.' : 'Counted '.$counted.' times.' }}</p>
             <form method="post" action="{{ $send('count') }}" data-mh-target="inPlaceCounted">
                 @csrf
-                <button type="submit" class="btn btn-primary" data-testid="inPlaceCountPress">Count</button>
+                <x-button variant="primary" testid="inPlaceCountPress">Count</x-button>
             </form>
         </div>
     </section>

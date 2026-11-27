@@ -20,7 +20,7 @@
     Under them, the card Signing (ShowDocument::SIGNING_CARD): for a document that need not be signed,
     "Not signed." and Require signing; for an agreement, one that must be signed, that it must be, whether
     it holds a membership until it is signed and from which day, and how long a signature counts
-    (AgreementWords), with Change signing, which opens the same form in a modal, and Stop requiring
+    (AgreementWords), with Edit signing, which opens the same form in a modal, and Stop requiring
     signing, behind a box that asks first, whose refusal stands in the card. Each redraws every card
     (ShowDocument::SIGNING), and each is drawn disabled for a person who may not make its call
     (setDocumentSigning, clearDocumentSigning); a deleted document draws the card's state alone. Signing is a press of its own and
@@ -98,8 +98,8 @@
                         @endif
                         @if ($open)
                             <div class="btn-list">
-                                <x-permitted-action operation="setDocumentSigning" :label="$agreement ? 'Change signing' : 'Require signing'" testid="changeSigning" small>
-                                    <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.documents.signing', ['documentId' => $document->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Documents\ShowDocument::SIGNING }}" data-testid="changeSigning">{{ $agreement ? 'Change signing' : 'Require signing' }}</a>
+                                <x-permitted-action operation="setDocumentSigning" :label="$agreement ? 'Edit signing' : 'Require signing'" testid="changeSigning" small>
+                                    <x-button small :href="route('admin.documents.signing', ['documentId' => $document->id])" modal :target="\App\Http\Controllers\Admin\Documents\ShowDocument::SIGNING" testid="changeSigning">{{ $agreement ? 'Edit signing' : 'Require signing' }}</x-button>
                                 </x-permitted-action>
                                 @if ($agreement)
                                     <x-permitted-action operation="clearDocumentSigning" label="Stop requiring signing" testid="clearSigning" small>

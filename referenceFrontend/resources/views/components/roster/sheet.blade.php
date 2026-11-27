@@ -132,7 +132,7 @@
                     @endif
                 </div>
                 <x-permitted-action :when="$emailPermitted" :label="$emailForm['send']" :testid="$testid.'EmailSend'" class="w-100">
-                    <button type="submit" class="btn btn-primary w-100" data-testid="{{ $testid }}EmailSend">{{ $emailForm['send'] }}</button>
+                    <x-button variant="primary" :testid="($testid).'EmailSend'" class="w-100">{{ $emailForm['send'] }}</x-button>
                 </x-permitted-action>
             </form>
         @endforeach

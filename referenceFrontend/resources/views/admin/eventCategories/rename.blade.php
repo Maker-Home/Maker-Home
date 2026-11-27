@@ -6,7 +6,7 @@
 --}}
 @use('App\Http\Controllers\Admin\EventCategories\RenameEventCategory')
 <x-layouts.admin title="Rename the category" width="reading">
-    <x-modal-page title="Rename the category" id="rename" testid="renameCategoryForm" save="Save the name" method="patch"
+    <x-modal-page title="Rename the category" id="rename" testid="renameCategoryForm" save="Save" method="patch"
                   :back="route('admin.eventCategories.index')" :action="route('admin.eventCategories.change', ['eventCategoryId' => $category->id])"
                   :refusal="$faults->refusalFor(RenameEventCategory::FORM)"
                   :etag="\App\Support\Admin\RecordTags::forForm(request(), RenameEventCategory::FORM, $category->etag)">

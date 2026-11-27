@@ -19,8 +19,8 @@
     <div id="childHead" data-mh-part>
         <x-page-header :title="$child->displayName" :back="route('portal.profile')" back-label="Your profile">
             <x-slot:actions>
-                <a class="btn btn-outline-primary" href="{{ route('portal.profile.child.registrations', ['personId' => $child->id]) }}" data-testid="childRegistrations">Registrations</a>
-                <a class="btn btn-primary" href="{{ $edit }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Profile\ShowChild::DETAILS }}" data-testid="editDetails">Edit their details</a>
+                <x-button :href="route('portal.profile.child.registrations', ['personId' => $child->id])" testid="childRegistrations">Registrations</x-button>
+                <x-button variant="primary" :href="$edit" modal :target="\App\Http\Controllers\Portal\Profile\ShowChild::DETAILS" testid="editDetails">Edit their details</x-button>
             </x-slot:actions>
         </x-page-header>
     </div>
@@ -39,7 +39,7 @@
                                     <div data-testid="minorSignedBy">{{ $agreement['signedBy'] }}</div>
                                 @endif
                                 @if ($agreement['sign'] !== null)
-                                    <div class="mt-2"><a class="btn btn-primary" href="{{ $agreement['sign'] }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Profile\ShowChild::AGREEMENTS }}" data-testid="signForChild">Sign for {{ $child->displayName }}</a></div>
+                                    <div class="mt-2"><x-button variant="primary" :href="$agreement['sign']" modal :target="\App\Http\Controllers\Portal\Profile\ShowChild::AGREEMENTS" testid="signForChild">Sign for {{ $child->displayName }}</x-button></div>
                                 @endif
                             </div>
                         @endforeach

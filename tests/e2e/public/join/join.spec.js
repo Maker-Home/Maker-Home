@@ -6,7 +6,7 @@
 // file stops the form before any payment and offers to sign in. A decline offers another try. Choosing
 // another plan lets the joining go and goes back to the plans. A visitor types the address twice, and two
 // that differ are refused on the form. Before paying, the visitor is shown the address the confirmation
-// goes to, and may press "Change it" and correct it on the form. Once paid, "Done" forgets the joining in this browser. A person signed in joins as themselves
+// goes to, and may press "Edit" and correct it on the form. Once paid, "Done" forgets the joining in this browser. A person signed in joins as themselves
 // from their home. Each page is opened at 360 pixels wide too, with the
 // accessibility check.
 
@@ -87,7 +87,7 @@ test('two addresses that differ are refused on the form', async ({ page, request
     await expect(page.getByTestId('joinAgreementPage')).toHaveCount(0);
 });
 
-test('the address is shown back before paying, and Change it puts it back on the form', async ({ page, request }) => {
+test('the address is shown back before paying, and Edit puts it back on the form', async ({ page, request }) => {
     const made = await runFixture(request, 'joiningScreens', 'plan');
     const mistyped = freshAddress('mistyped');
 

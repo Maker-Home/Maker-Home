@@ -5,7 +5,7 @@
 --}}
 @php($old = old('kept'))
 <x-layouts.public title="A sample form">
-    <x-modal-page title="A sample form" id="sampleForm" testid="sampleForm" save="Save the sample"
+    <x-modal-page title="A sample form" id="sampleForm" testid="sampleForm" save="Save"
                   :back="route('kit.components')" :action="route('kit.modal.save')" :refusal="$refusal">
         <x-slot:line>Nothing is kept: it shows how a form is added or changed in a modal.</x-slot:line>
         <div class="mb-3">

@@ -33,16 +33,16 @@
     of the update it reported, until the next order. Its Status shows each fault it reports, a danger badge
     and the fault's text. A text sent by a device is written escaped, on one line and cut short where it is
     long, with the whole line as its title (HardwareWords::faultShown()). A piece whose type takes releases
-    and that holds a working key offers Update, a form that opens in a modal, drawn disabled with "Upload a
+    and that holds a working key offers Install update, a form that opens in a modal, drawn disabled with "Upload a
     release first" where no release of its type is on file. The head of the page is a
-    part (ListHardware::HEAD) that the list names, so each read of the list redraws Update all beside Add
+    part (ListHardware::HEAD) that the list names, so each read of the list redraws Install all updates beside Add
     hardware: it opens the same form for every piece, and is drawn disabled with "Update one reader first"
     while $updateAllOffered says no piece states it runs any release on file. The card Releases under the
     list ($releases, a list of HardwareRelease or the refusal of its read) is a part of its own: Add release
     in its head opens the form that uploads one (admin.hardware.uploadRelease) in a modal, and under it the
     table of releases on file, each with Delete behind its "are you sure". An upload and a Delete each
     redraw the card, the list and the head, and a Delete's refusal is drawn in the card. Add release is
-    drawn disabled with the kit's sentence, and Delete, Update and Update all with
+    drawn disabled with the kit's sentence, and Delete, Install update and Install all updates with
     ListHardware::MANAGE_NOT_HELD, where the person may not make the call each makes.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
@@ -62,14 +62,12 @@
     <x-page-header title="Hardware" part="hardwareHead">
         Everything attached or placed here: readers, tablets, stations and screens.
         <x-slot:actions>
-            <x-permitted-action operation="installHardwareRelease" label="Update all" testid="updateAll" :words="ListHardware::MANAGE_NOT_HELD">
-                <x-permitted-action :when="$updateAllOffered" label="Update all" testid="updateAll" :words="ListHardware::UPDATE_ONE_FIRST">
-                    <a class="btn btn-outline-primary" href="{{ route('admin.hardware.updateAll') }}" data-mh-modal data-mh-target="hardwareList hardwareHead" data-testid="updateAll">Update all</a>
+            <x-permitted-action operation="installHardwareRelease" label="Install all updates" testid="updateAll" :words="ListHardware::MANAGE_NOT_HELD">
+                <x-permitted-action :when="$updateAllOffered" label="Install all updates" testid="updateAll" :words="ListHardware::UPDATE_ONE_FIRST">
+                    <x-button :href="route('admin.hardware.updateAll')" modal target="hardwareList hardwareHead" testid="updateAll">Install all updates</x-button>
                 </x-permitted-action>
             </x-permitted-action>
-            <x-permitted-action operation="addHardware" label="Add hardware" testid="addHardware">
-                <a class="btn btn-primary" href="{{ route('admin.hardware.new') }}" data-mh-modal data-mh-target="hardwareList" data-testid="addHardware">Add hardware</a>
-            </x-permitted-action>
+            <x-button variant="primary" :href="route('admin.hardware.new')" modal target="hardwareList" testid="addHardware" operation="addHardware">Add hardware</x-button>
         </x-slot:actions>
     </x-page-header>
     @php($rowRefused = ListHardware::rowRefusal($faults, $hardware))
@@ -169,18 +167,16 @@
                                         <x-permitted-action operation="revokeIntegrationKey" :when="false" label="Revoke key" testid="revokeHardwareKey" small :words="ListHardware::MANAGE_KEYS_NOT_HELD" />
                                     @endif
                                     @if (HardwareWords::mayBeUpdated($piece))
-                                        <x-permitted-action operation="installHardwareRelease" label="Update" testid="updateHardware" small :words="ListHardware::MANAGE_NOT_HELD">
-                                            <x-permitted-action :when="$releasedTypes === null || in_array($piece->type, $releasedTypes, true)" label="Update" testid="updateHardware" small :words="ListHardware::UPLOAD_FIRST">
-                                                <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.update', ['hardwareId' => $piece->id]) }}" data-mh-modal data-mh-target="hardwareList hardwareHead" data-testid="updateHardware">Update</a>
+                                        <x-permitted-action operation="installHardwareRelease" label="Install update" testid="updateHardware" small :words="ListHardware::MANAGE_NOT_HELD">
+                                            <x-permitted-action :when="$releasedTypes === null || in_array($piece->type, $releasedTypes, true)" label="Install update" testid="updateHardware" small :words="ListHardware::UPLOAD_FIRST">
+                                                <x-button small :href="route('admin.hardware.update', ['hardwareId' => $piece->id])" modal target="hardwareList hardwareHead" testid="updateHardware">Install update</x-button>
                                             </x-permitted-action>
                                         </x-permitted-action>
                                     @endif
-                                    <x-permitted-action operation="changeHardware" label="Edit" testid="editHardware" small>
-                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.edit', ['hardwareId' => $piece->id]) }}" data-mh-modal data-mh-target="hardwareList" data-testid="editHardware">Edit</a>
-                                    </x-permitted-action>
+                                    <x-button small :href="route('admin.hardware.edit', ['hardwareId' => $piece->id])" modal target="hardwareList" testid="editHardware" operation="changeHardware">Edit</x-button>
                                     @php($demonstrationLabel = $piece->demonstration === null ? 'Start a demonstration' : 'Edit the demonstration')
                                     <x-permitted-action operation="startHardwareDemonstration" :label="$demonstrationLabel" testid="startDemonstration" small>
-                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.demonstration', ['hardwareId' => $piece->id]) }}" data-mh-modal data-mh-target="hardwareList" data-testid="startDemonstration">{{ $demonstrationLabel }}</a>
+                                        <x-button small :href="route('admin.hardware.demonstration', ['hardwareId' => $piece->id])" modal target="hardwareList" testid="startDemonstration">{{ $demonstrationLabel }}</x-button>
                                     </x-permitted-action>
                                     @if ($piece->demonstration !== null)
                                         <x-permitted-action operation="endHardwareDemonstration" label="End the demonstration" testid="endDemonstration" small>
@@ -191,7 +187,7 @@
                                         </x-permitted-action>
                                     @endif
                                     <x-permitted-action operation="retireHardware" label="Delete" testid="retireHardware" small>
-                                        <x-confirm-action :id="'retire'.$loop->index" testid="retireHardware" label="Delete" :title="'Delete '.$piece->name.'?'" confirm="Delete it" method="delete" small target="hardwareList"
+                                        <x-confirm-action :id="'retire'.$loop->index" testid="retireHardware" label="Delete" :title="'Delete '.$piece->name.'?'" confirm="Delete" method="delete" small target="hardwareList"
                                                           :action="route('admin.hardware.retire', ['hardwareId' => $piece->id])" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Hardware\ListHardware::rowForm($piece->id), $piece->etag)">
                                             <p class="mb-0">It is kept in the history and can no longer be used. It stops working immediately. You may be asked to confirm it is you.</p>
                                         </x-confirm-action>
@@ -234,7 +230,7 @@
                         <td>{{ HardwareWords::uploadedBy($release) }}</td>
                         <td>
                             <x-permitted-action operation="removeHardwareRelease" label="Delete" testid="deleteRelease" small :words="ListHardware::MANAGE_NOT_HELD">
-                                <x-confirm-action :id="'deleteRelease'.$loop->index" testid="deleteRelease" label="Delete" :title="'Delete release '.$release->version.'?'" confirm="Delete it" method="delete" small target="hardwareReleases hardwareList hardwareHead"
+                                <x-confirm-action :id="'deleteRelease'.$loop->index" testid="deleteRelease" label="Delete" :title="'Delete release '.$release->version.'?'" confirm="Delete" method="delete" small target="hardwareReleases hardwareList hardwareHead"
                                                   :action="route('admin.hardware.deleteRelease', ['hardwareReleaseId' => $release->id])">
                                     <p class="mb-0">Its program is deleted, and an update ordered to it ends. A release a reader runs is kept. You may be asked to confirm it is you.</p>
                                 </x-confirm-action>

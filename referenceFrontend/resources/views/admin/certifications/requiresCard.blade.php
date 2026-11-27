@@ -45,7 +45,7 @@
             @if ($changeable)
                 <div class="card-actions">
                     <x-permitted-action :operation="$setOperation" label="Add" testid="addRequirement">
-                        <a class="btn btn-outline-primary" href="{{ route($routes.'requirements.new', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::REQUIRES }}" data-testid="addRequirement">Add</a>
+                        <x-button :href="route($routes.'requirements.new', ['placeId' => $place->id])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::REQUIRES" testid="addRequirement">Add</x-button>
                     </x-permitted-action>
                 </div>
             @endif
@@ -106,9 +106,7 @@
                     <h3 class="card-title mb-0" id="areaRequirementsTitle">Requirements</h3>
                     @if ($area && $changeable)
                         <div class="ms-auto">
-                            <x-permitted-action operation="setAreaRequirements" label="Edit requirements" testid="editAreaRequirements">
-                                <a class="btn btn-outline-primary" href="{{ route('admin.areas.requirements.edit', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::REQUIRES }}" data-testid="editAreaRequirements">Edit requirements</a>
-                            </x-permitted-action>
+                            <x-button :href="route('admin.areas.requirements.edit', ['placeId' => $place->id])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::REQUIRES" testid="editAreaRequirements" operation="setAreaRequirements">Edit requirements</x-button>
                         </div>
                     @endif
                 </div>

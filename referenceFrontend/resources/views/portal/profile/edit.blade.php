@@ -24,7 +24,7 @@
             <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
         </x-slot:scripts>
     @endif
-    <x-modal-page :title="$title" id="details" :testid="$form.'Form'" save="Save the details" method="patch" :files="$own"
+    <x-modal-page :title="$title" id="details" :testid="$form.'Form'" save="Save" method="patch" :files="$own"
                   :back="$back" :action="$action" :refusal="$partly ? null : $refusal" :etag="$etag"
                   :line="$own ? null : 'For '.$person->displayName">
         @if ($partly)

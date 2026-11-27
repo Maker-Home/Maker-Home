@@ -72,7 +72,7 @@
                                                         <p class="mb-0">{{ $offer->person?->name ?? 'The instructor' }} is added as an instructor of {{ $offer->event->title }}.</p>
                                                     </x-confirm-action>
                                                 @else
-                                                    <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.classDemand.offers.accept', ['teachingOfferId' => $offer->id]) }}" data-mh-modal data-mh-target="offersList" data-testid="accept">Accept</a>
+                                                    <x-button small :href="route('admin.classDemand.offers.accept', ['teachingOfferId' => $offer->id])" modal target="offersList" testid="accept">Accept</x-button>
                                                 @endif
                                             </x-permitted-action>
                                             <x-permitted-action operation="declineTeachingOffer" label="Decline" testid="decline" small>

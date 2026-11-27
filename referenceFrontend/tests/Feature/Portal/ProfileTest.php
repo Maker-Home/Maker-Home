@@ -97,7 +97,7 @@ final class ProfileTest extends PortalTestCase
         $page->assertSee('The two-letter code, such as US.');
         $page->assertSee('<a class="btn btn-link" href="http://localhost/portal/profile" data-mh-modal-close>Cancel</a>', false);
         $this->assertSame(1, substr_count(self::bodyOf($html), 'type="submit"'), 'One Save.');
-        $page->assertSee('>Save the details</button>', false)->assertDontSee('type="password"', false);
+        $page->assertSee('>Save</button>', false)->assertDontSee('type="password"', false);
         self::assertPortalPage($modal);
         $this->assertSame(self::bodyOf($html), self::bodyOf((string) $modal->getContent()));
     }
@@ -273,7 +273,7 @@ final class ProfileTest extends PortalTestCase
         self::assertPortalPage($response);
         $details = InPlace::part((string) $response->getContent(), 'profileDetails');
         $this->assertMatchesRegularExpression('#<dt class="col-12 col-sm-5">Email</dt>\s*<dd class="col-12 col-sm-7" data-testid="detailsEmail">\s*<span class="text-break">member@example.org</span>#', $details);
-        $this->assertStringContainsString('href="http://localhost/portal/security/signInAddress?from=profile" data-testid="changeEmail">Change</a>', $details);
+        $this->assertStringContainsString('href="http://localhost/portal/security/signInAddress?from=profile" data-testid="changeEmail">Edit</a>', $details);
         $this->assertStringContainsString('<a href="http://localhost/portal/profile/messageEmail" data-mh-modal="" data-mh-target="profileDetails" data-testid="addMessageEmail">Send messages to a different address</a>', $details);
         $this->assertStringNotContainsString('Email for messages', $details);
     }
@@ -336,7 +336,7 @@ final class ProfileTest extends PortalTestCase
         $this->assertStringContainsString('data-mh-notice data-testid="done">We sent a link to other@example.org. Your messages go there once you open it.</div>', $html);
         $this->assertMatchesRegularExpression('#<dt class="col-12 col-sm-5">Email for messages</dt>\s*<dd class="col-12 col-sm-7" data-testid="detailsEmailForMessages">\s*<span class="text-break">other@example.org</span>\s*<span class="badge bg-warning-lt" data-testid="emailNotConfirmed">Not confirmed</span>#', $details);
         $this->assertStringContainsString('We send your messages to member@example.org until you open the link we sent to other@example.org.', $details);
-        $this->assertStringContainsString('<a class="btn btn-outline-primary btn-sm" href="http://localhost/portal/profile/messageEmail" data-mh-modal="" data-mh-target="profileDetails" data-testid="changeMessageEmail">Change</a>', $details);
+        $this->assertStringContainsString('<a class="btn btn-outline-primary btn-sm" href="http://localhost/portal/profile/messageEmail" data-mh-modal="" data-mh-target="profileDetails" data-testid="changeMessageEmail">Edit</a>', $details);
         $this->assertStringNotContainsString('data-testid="addMessageEmail"', $details);
     }
 
@@ -387,7 +387,7 @@ final class ProfileTest extends PortalTestCase
         InPlace::assertDisabledIn($withSeparate, 'changeMessageEmail', 'Kept in the old member system');
         InPlace::assertDisabledIn($withSeparate, 'removeMessageEmail', 'Kept in the old member system');
         InPlace::assertDisabledIn($withNone, 'addMessageEmail', 'Kept in the old member system');
-        $this->assertStringContainsString('data-testid="changeEmail">Change</a>', $withNone);
+        $this->assertStringContainsString('data-testid="changeEmail">Edit</a>', $withNone);
     }
 
     public function test_a_date_of_birth_on_record_is_the_day_with_nothing_to_press(): void
@@ -410,7 +410,7 @@ final class ProfileTest extends PortalTestCase
         $modal = $this->get('/portal/profile/dateOfBirth', self::FROM_MODAL);
         $saved = $this->from('/portal/profile')->put('/portal/profile/dateOfBirth', ['dateOfBirth' => '1990-04-02', 'etag' => self::MEMBER_TAG], self::FROM_MODAL);
 
-        $this->assertMatchesRegularExpression('#data-testid="detailsDateOfBirth">\s*None\s*<a class="btn btn-outline-primary btn-sm ms-2" href="http://localhost/portal/profile/dateOfBirth" data-mh-modal="" data-mh-target="profileDetails" data-testid="addDateOfBirth" aria-label="Add your date of birth">Add</a>#', $details);
+        $this->assertMatchesRegularExpression('#data-testid="detailsDateOfBirth">\s*None\s*<a class="btn btn-outline-primary btn-sm ms-2" href="http://localhost/portal/profile/dateOfBirth" data-mh-modal="" aria-label="Add your date of birth" data-mh-target="profileDetails" data-testid="addDateOfBirth">Add</a>#', $details);
         self::assertPortalPage($page);
         $page->assertSee('<section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="Add your date of birth"', false);
         $page->assertSee('>Date of birth</label>', false)->assertSee('type="date"', false)->assertSee('name="dateOfBirth"', false)->assertSee(' required', false)->assertSee('max="', false);

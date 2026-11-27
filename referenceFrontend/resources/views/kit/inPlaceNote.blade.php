@@ -6,7 +6,7 @@
 --}}
 @php($typed = old(\App\Http\Controllers\Kit\SendInPlaceSample::NOTE))
 <x-layouts.portal title="Edit the note" width="reading">
-    <x-modal-page title="Edit the note" id="inPlaceNoteForm" testid="inPlaceNoteForm" save="Save the note"
+    <x-modal-page title="Edit the note" id="inPlaceNoteForm" testid="inPlaceNoteForm" save="Save"
                   :back="route('kit.inPlace', [], false)" :action="route('kit.inPlace.send', ['press' => 'note'], false)" :refusal="$refusal">
         <div class="mb-3">
             <label class="form-label" for="inPlaceNoteForm-note">Note</label>

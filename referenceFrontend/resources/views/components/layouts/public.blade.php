@@ -54,7 +54,7 @@
             </x-account-menu>
         @else
             <x-theme-menu />
-            <a class="btn btn-primary" href="{{ $signInHref }}" data-testid="signInLink">Sign in</a>
+            <x-button variant="primary" :href="$signInHref" testid="signInLink">Sign in</x-button>
         @endif
     </x-slot:actions>
     {{ $slot }}

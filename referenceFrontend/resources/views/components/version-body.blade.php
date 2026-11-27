@@ -55,7 +55,7 @@
     <div class="mb-0" data-testid="versionPdf">
         <p class="fw-bold mb-1">{{ $body->pdf->title }}</p>
         <p class="text-secondary">PDF, {{ \App\Http\Controllers\Admin\Documents\DocumentWords::size($body->pdf->sizeBytes) }}</p>
-        <a class="btn btn-primary" href="{{ $body->pdf->address }}" data-testid="openVersionPdf">{{ $body->pdf->agreement ? 'Open the agreement (PDF)' : 'Open the PDF' }}</a>
+        <x-button variant="primary" :href="$body->pdf->address" testid="openVersionPdf">{{ $body->pdf->agreement ? 'Open the agreement (PDF)' : 'Open the PDF' }}</x-button>
     </div>
 @elseif ($body->isEmpty())
     @if ($empty !== null)

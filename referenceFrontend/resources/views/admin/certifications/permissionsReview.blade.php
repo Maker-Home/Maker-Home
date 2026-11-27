@@ -17,7 +17,7 @@
     $title = 'Save the permissions of '.$certification->name.'?';
 @endphp
 <x-layouts.admin :title="$title">
-    <x-modal-page :title="$title" id="certificationPermissionsReview" testid="certificationPermissionsReview" save="Save permissions" method="put"
+    <x-modal-page :title="$title" id="certificationPermissionsReview" testid="certificationPermissionsReview" save="Save" method="put"
                   :back="route('admin.certifications.show', ['certificationId' => $certification->id])"
                   :action="route('admin.certifications.permissions.save', ['certificationId' => $certification->id])" :etag="$etag">
         <x-slot:line>Nothing is saved yet. Check the change, then save.</x-slot:line>

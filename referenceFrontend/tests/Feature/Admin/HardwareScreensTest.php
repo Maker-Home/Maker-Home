@@ -692,9 +692,9 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/hardware/'.$id.'/release')->assertOk();
 
         $this->assertSame(['type' => 'reader', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/hardwareReleases')[0]['query'], 'It reads the releases of its type.');
-        $form->assertSee('Update Front door')->assertSee('It runs 0.5.0 now.')->assertSee('<label class="form-label" for="updateVersion">Version</label>', false);
+        $form->assertSee('Install update on Front door')->assertSee('It runs 0.5.0 now.')->assertSee('<label class="form-label" for="updateVersion">Version</label>', false);
         $form->assertSeeInOrder(['<option value="'.A::id('r6').'" selected>0.6.0</option>', '0.5.0 (it runs this now)', '0.4.0 (goes back from 0.5.0)'], false);
-        $form->assertSee('<input type="hidden" name="softwareVersion" value="0.5.0">', false)->assertSee('>Update</button>', false)->assertSee('Cancel');
+        $form->assertSee('<input type="hidden" name="softwareVersion" value="0.5.0">', false)->assertSee('>Install</button>', false)->assertSee('Cancel');
         $this->api->answer('POST', '/api/v1/hardware/'.$id.'/installRelease', 200, ['release' => ['version' => '0.6.0', 'orderedAt' => $this->at('-0 seconds')]] + $this->stating('front', 'Front door', '0.5.0'));
 
         $this->call('PUT', '/admin/hardware/'.$id.'/release', ['releaseId' => A::id('r6'), 'softwareVersion' => '0.5.0', 'etag' => self::TAG], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
@@ -718,7 +718,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
             ->assertRedirect('http://localhost/admin/hardware/'.$id.'/release');
         $form = $this->get('/admin/hardware/'.$id.'/release')->assertOk();
 
-        $form->assertSeeInOrder(['Update Front door', 'It runs 0.6.0 now.', 'data-mh-modal-refusal', 'Someone changed this since you opened it.'], false);
+        $form->assertSeeInOrder(['Install update on Front door', 'It runs 0.6.0 now.', 'data-mh-modal-refusal', 'Someone changed this since you opened it.'], false);
         $form->assertSee('<option value="'.A::id('r5').'" selected>0.5.0 (goes back from 0.6.0)</option>', false)->assertSee('name="softwareVersion" value="0.6.0"', false);
     }
 
@@ -736,7 +736,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $form->assertSee('<input type="hidden" name="etag['.A::id('front').']" value="'.e($this->piece('front', 'Front door')['etag']).'">', false);
         $form->assertSee('<input type="hidden" name="softwareVersion['.A::id('front').']" value="0.4.0">', false);
         $form->assertDontSee('etag['.A::id('stale').']', false);
-        $form->assertSee('Update all readers')->assertSee('Each one seen in the last 24 hours is updated.')->assertSee('action="http://localhost/admin/hardware/updates"', false);
+        $form->assertSee('Install updates on all readers')->assertSee('Each one seen in the last 24 hours is updated.')->assertSee('action="http://localhost/admin/hardware/updates"', false);
         $form->assertSeeInOrder(['<option value="'.A::id('r5').'" selected>0.5.0</option>', '<option value="'.A::id('r4').'" >0.4.0</option>'], false);
         $form->assertDontSee('0.6.0');
     }

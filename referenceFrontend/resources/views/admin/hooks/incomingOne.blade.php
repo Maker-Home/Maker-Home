@@ -23,7 +23,7 @@
                         <form method="post" action="{{ route('admin.incomingWebhooks.replay', ['incomingWebhookId' => $call->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Hooks\ShowIncomingWebhook::PARTS }}" data-testid="replayForm">
                             @csrf
                             <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $keys->forForm(request(), \App\Http\Controllers\Admin\Hooks\ReplayIncomingWebhook::FORM) }}">
-                            <button type="submit" class="btn btn-primary">Retry</button>
+                            <x-button variant="primary">Retry</x-button>
                         </form>
                     </x-permitted-action>
                 @endif

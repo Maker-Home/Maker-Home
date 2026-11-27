@@ -185,7 +185,7 @@
                     @if (is_string($signing['key'] ?? null) && $signing['key'] !== '')
                         <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $signing['key'] }}">
                     @endif
-                    <button type="submit" class="btn btn-primary" data-mh-tour-target="signingCode">Show code to sign<span class="visually-hidden"> for {{ $name }}</span></button>
+                    <x-button variant="primary" :of="'for '.($name)" data-mh-tour-target="signingCode">Show code to sign</x-button>
                 </form>
             </x-permitted-action>
         @elseif ($offersCheckIn)
@@ -195,13 +195,13 @@
                     @if ($key !== null && $key !== '')
                         <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $key }}">
                     @endif
-                    <button type="submit" class="btn btn-primary" data-mh-tour-target="checkIn">Check in<span class="visually-hidden"> {{ $name }}</span></button>
+                    <x-button variant="primary" :of="$name" data-mh-tour-target="checkIn">Check in</x-button>
                 </form>
             </x-permitted-action>
         @elseif ($opensForm)
             <x-permitted-action :when="$permitted === true" label="Mark completed" :testid="$testid.'Completion'">
                 <div class="mh-roster__form" data-testid="{{ $testid }}Completion">
-                    <a class="btn btn-outline-primary" href="{{ $completionForm }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER }}">Mark completed<span class="visually-hidden"> for {{ $name }}</span></a>
+                    <x-button :href="$completionForm" :of="'for '.($name)" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER">Mark completed</x-button>
                 </div>
             </x-permitted-action>
         @elseif ($offersCompletion)
@@ -215,7 +215,7 @@
                     @else
                         @method('PUT')
                         <x-record-tag :etag="$completionTag" />
-                        <button type="submit" class="btn btn-outline-primary" data-mh-tour-target="markCompleted">Mark completed<span class="visually-hidden"> for {{ $name }}</span></button>
+                        <x-button :of="'for '.($name)" data-mh-tour-target="markCompleted">Mark completed</x-button>
                     @endif
                 </form>
             </x-permitted-action>

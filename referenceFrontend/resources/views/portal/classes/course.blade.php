@@ -7,7 +7,7 @@
     The top: the mark "Class", the name, the description as text ($text), the facts ($facts), and Next
     class, a link to that class's own page ($nextClass), drawn with the classes of <x-facts.fact>. The side,
     "I'm interested!", is one of four ($side): the form, with "Days that suit you", "Times that suit
-    you" (portal/classes/times.blade.php), Submit and one line under it ($action, $key); "You're
+    you" (portal/classes/times.blade.php), Send and one line under it ($action, $key); "You're
     interested", the days and times, and Not interested behind the kit's "are you sure", which names the
     course so it comes back
     here ($asked); "A class is scheduled", its day, and Details, to the class's page; or what stops the
@@ -57,7 +57,7 @@
                                 @csrf
                                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
                                 @include('portal.classes.times', ['form' => RequestCourseClass::FORM, 'prefix' => 'courseAsk'])
-                                <button type="submit" class="btn btn-primary w-100">Submit</button>
+                                <x-button variant="primary" class="w-100">Send</x-button>
                                 <p class="text-secondary small mt-2 mb-0">You will be told first if it is scheduled.</p>
                             </form>
                         @elseif ($side === ShowCourse::ASKED && $asked !== null)
@@ -73,7 +73,7 @@
                         @elseif ($side === ShowCourse::SCHEDULED && $nextClass !== null)
                             <p class="fw-bold mb-1" data-testid="courseScheduled">A class is scheduled</p>
                             <p class="text-secondary">{{ $nextClass['day'] }}</p>
-                            <a class="btn btn-primary" href="{{ $nextClass['href'] }}" data-mh-modal data-mh-page data-testid="courseScheduledDetails">Details</a>
+                            <x-button variant="primary" :href="$nextClass['href']" modal testid="courseScheduledDetails" data-mh-page>Details</x-button>
                         @elseif ($missing !== null)
                             <p class="mb-0" data-testid="courseMissing">{{ $missing }}</p>
                         @endif

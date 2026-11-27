@@ -53,7 +53,7 @@ test('an admin moves a course\'s second document up and the card lists it first'
     await modal.getByRole('checkbox', { name: first }).check();
     await expect(modal.getByLabel(`Position of ${first}`)).toHaveValue('2');
     await expect(modal.getByRole('button', { name: `Move down ${first}` })).toBeDisabled();
-    await modal.getByRole('button', { name: 'Save the course' }).click();
+    await modal.getByRole('button', { name: 'Save' }).click();
 
     await expect(modal).toBeHidden();
     await expect(page.getByTestId('notice').filter({ hasText: 'The course was changed.' })).toBeVisible();
