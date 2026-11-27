@@ -12,7 +12,7 @@
 // the course's levels, the registration's level, its seat lines and what was given back of them.
 //
 // It builds on the fixture pricingLevelScreens: `admin`, an admin who manages events and items; `classWithItem`,
-// a course of one level at a member's price of $20.00 with a class of it three days from now and an item
+// a course of one level at a member's price of 2,000 XXX, the stage's organization having no currency set, which is written XXX with no minor unit, with a class of it three days from now and an item
 // the Store does not show, each named with the spec's own word; and `member`, a member in good standing
 // with a saved card and a personal token.
 
@@ -121,9 +121,11 @@ test('pricing levels: an admin adds VIP to a course, members register at each le
     await modal.getByRole('button', { name: '+ Add pricing level' }).click();
     await expect(rows).toHaveCount(2);
     await rows.last().getByLabel('Level name').fill('VIP');
-    await rows.last().getByLabel('A member\'s price').fill('40');
-    await rows.last().getByLabel('A nonmember\'s price').fill('55');
+    await rows.last().getByLabel('A member\'s price').fill('4000');
+    await rows.last().getByLabel('A nonmember\'s price').fill('5500');
     await rows.last().getByLabel('Most registrations').fill('1');
+    // Seats are limited by the event's own number or by its levels' numbers, never both (EVT-43).
+    await modal.getByLabel('Seats', { exact: true }).fill('');
     await modal.getByLabel('Change of option, hours before the class').fill('1');
     const choice = modal.getByTestId('itemChoice').filter({ hasText: kit });
     await expect(choice.getByTestId('itemNotShown')).toBeVisible();
@@ -142,18 +144,18 @@ test('pricing levels: an admin adds VIP to a course, members register at each le
     await signIn(page, first, '/portal/registrations');
     await openPage(page, `/events/${eventId}`);
     const side = page.getByTestId('eventRegisterMember');
-    await expect(side).toContainText('From $20.00');
+    await expect(side).toContainText('From 2,000 XXX');
     await expect(side.getByRole('radio', { name: /^Regular/ })).toBeChecked();
     await expect(side.getByRole('radio', { name: /ending 4242$/ })).toBeChecked();
     await side.getByRole('radio', { name: /^VIP/ }).check();
     await side.getByRole('button', { name: /^Register and pay / }).click();
     // The button priced the level chosen when the page was drawn; where it was Regular's, the server refuses
     // the amount and the side is drawn again with VIP kept and priced, to be pressed once more.
-    const atVip = page.getByTestId('eventRegisterMember').getByRole('button', { name: 'Register and pay $40.00' });
+    const atVip = page.getByTestId('eventRegisterMember').getByRole('button', { name: 'Register and pay 4,000 XXX' });
     await expect(page.getByTestId('eventYoursMark').or(page.getByTestId('eventWaiting')).or(atVip)).toBeVisible({ timeout: 9000 });
     if (await atVip.isVisible()) {
         await expect(page.getByTestId('eventRegisterMember').getByRole('radio', { name: /^VIP/ })).toBeChecked();
-        await registerAndWait(page, 'Register and pay $40.00');
+        await registerAndWait(page, 'Register and pay 4,000 XXX');
     } else {
         await expect(page.getByTestId('eventYoursMark')).toBeVisible({ timeout: 9000 });
     }
@@ -171,7 +173,7 @@ test('pricing levels: an admin adds VIP to a course, members register at each le
     await expect(vip).toBeDisabled();
     await expect(otherSide.getByTestId('eventLevelChoice')).toContainText('Sold out');
     await expect(otherSide.getByRole('radio', { name: /^Regular/ })).toBeChecked();
-    await registerAndWait(other, 'Register and pay $20.00');
+    await registerAndWait(other, 'Register and pay 2,000 XXX');
     await expect.poll(async () => (await registrationOf(request, second, eventId))?.state, { timeout: 9000 }).toBe('confirmed');
     const secondRegistration = await registrationOf(request, second, eventId);
     expect([secondRegistration.pricingLevel.name, secondRegistration.price.amount]).toEqual(['Regular', 2000]);
@@ -185,11 +187,11 @@ test('pricing levels: an admin adds VIP to a course, members register at each le
     const box = page.getByTestId('modalDialog');
     await expect(box.getByTestId('changeOptionNow')).toHaveText(`${title}. Now: VIP.`);
     const regular = box.getByRole('radio', { name: /^Regular/ });
-    await expect(box.getByTestId('changeOptionChoices')).toContainText('$20.00 back');
+    await expect(box.getByTestId('changeOptionChoices')).toContainText('2,000 XXX back');
     await regular.check();
     await box.getByRole('button', { name: 'Edit option' }).click();
     await expect(box).toBeHidden();
-    await expect(page.getByTestId('notice').filter({ hasText: 'The option is now Regular.' })).toContainText('$20.00 is being refunded to the payment method used.');
+    await expect(page.getByTestId('notice').filter({ hasText: 'The option is now Regular.' })).toContainText('2,000 XXX is being refunded to the payment method used.');
     await expect(row.getByTestId('registrationLevel')).toHaveText('· Regular');
     expect((await registrationOf(request, first, eventId)).pricingLevel.name).toBe('Regular');
     await expect.poll(async () => seatLines(request, first, firstRegistration.id), { timeout: 9000 }).toEqual({ charged: 4000, refunded: 2000, paid: 4000 });
@@ -200,7 +202,7 @@ test('pricing levels: an admin adds VIP to a course, members register at each le
     await expect(otherRow.getByTestId('registrationLevel')).toHaveText('· Regular');
     await otherRow.getByTestId('changeOption').click();
     const otherBox = other.getByTestId('modalDialog');
-    await expect(otherBox.getByTestId('changeOptionChoices')).toContainText('$20.00 more, paid before it changes');
+    await expect(otherBox.getByTestId('changeOptionChoices')).toContainText('2,000 XXX more, paid before it changes');
     await otherBox.getByRole('radio', { name: /^VIP/ }).check();
     await expect(otherBox.getByTestId('changeOptionPayWith').getByRole('radio', { name: /ending 4242/ })).toBeChecked();
     await otherBox.getByRole('button', { name: 'Edit option' }).click();

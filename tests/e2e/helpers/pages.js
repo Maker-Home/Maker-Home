@@ -44,9 +44,10 @@ function directives(header) {
 
 /**
  * Assert that an answer carries a content security policy that keeps the page to its own host and
- * allows no inline script or style: an allow-list, so a nonce, a hash, 'strict-dynamic', blob: or any
- * named host fails it as surely as 'unsafe-inline' does. Every fetch directive given holds 'self' and
- * nothing else (img-src may add data:); script-src and style-src, after their fall-back to default-src,
+ * allows no inline script or style: an allow-list, so a nonce, a hash, 'strict-dynamic', blob: for
+ * script or style, or any named host fails it as surely as 'unsafe-inline' does. Every fetch directive
+ * given holds 'self' and nothing else, but that img-src may add data: and blob: and media-src blob:,
+ * which the Feedback widget's preview of a screenshot and a recording needs (ADM-19); script-src and style-src, after their fall-back to default-src,
  * are exactly 'self', script-src with the extra hosts a page names; and object-src, base-uri,
  * form-action and frame-ancestors are what the frontend sends (ContentSecurityHeaders::POLICY).
  *
@@ -65,7 +66,7 @@ export function checkPolicyHeader(response, { scriptHosts = [] } = {}) {
         if (!policy.has(name) || name === 'script-src' || name === 'object-src') {
             continue;
         }
-        const allowed = name === 'img-src' ? ["'self'", 'data:'] : ["'self'"];
+        const allowed = { 'img-src': ["'self'", 'data:', 'blob:'], 'media-src': ["'self'", 'blob:'] }[name] ?? ["'self'"];
         const other = policy.get(name).filter((source) => !allowed.includes(source));
         expect(other, `${name} allows nothing but ${allowed.join(' ')}`).toEqual([]);
     }
