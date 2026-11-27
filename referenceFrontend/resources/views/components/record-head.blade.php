@@ -2,7 +2,7 @@
     The head of a record's page that is its form (a course's page, admin/courses/show.blade.php): it stays
     in view under the site's top bar while the page scrolls. It holds the way back to the list and
     stepping through it (`steps`, <x-stepping>, the page's one way back), the record's title (`title`, the
-    page's h1, under the row of buttons, with `line` under it for a status where the record has one), and on the right of the row More and Save. More is the kit's menu
+    page's h1, under the row of buttons, with `line` beside it for a status where the record has one, which a narrow screen draws as a mark pressed to read it), and on the right of the row More and Save. More is the kit's menu
     that drops down (a <details> element, which public/assets/menu.js closes on Escape or a press
     elsewhere) and holds the page's acts on the whole record (`actions`, a slot: Delete), each drawn
     disabled with the kit's words where the person may not use it. Under the row stand the links to the
@@ -58,12 +58,12 @@
             @if ($form !== null && $saveWhyOff === null)
                 <span class="mh-record-head__unsaved" role="status" data-mh-record-unsaved data-testid="unsavedChanges"></span>
                 @if ($discards)
-                    <x-button :href="$discard" :target="$redraw" class="mh-record-head__discard" data-mh-record-discard hidden testid="discard">Discard</x-button>
+                    <x-button small :href="$discard" :target="$redraw" class="mh-record-head__discard" data-mh-record-discard hidden testid="discard">Discard</x-button>
                 @endif
             @endif
             @if ($acts || $discards)
                 <details @class(['mh-record-head__more', 'mh-record-head__more--narrow' => ! $acts]) data-testid="more">
-                    <summary class="btn btn-outline-secondary">More<x-icon name="chevron-down" /></summary>
+                    <summary class="btn btn-outline-secondary btn-sm">More<x-icon name="chevron-down" /></summary>
                     <div class="mh-record-head__list">
                         @if ($discards)
                             <a class="mh-record-head__item mh-record-head__narrow" href="{{ $discard }}" @if ($redraw !== null) data-mh-target="{{ $redraw }}" @endif data-mh-record-discard-item aria-disabled="true" tabindex="-1" hidden data-testid="discardItem">Discard changes</a>
@@ -78,9 +78,9 @@
                 </details>
             @endif
             @if ($form !== null && $saveWhyOff === null)
-                <x-button variant="primary" :form="$form" :id="$part.'Save'" data-mh-record-save testid="save">Save</x-button>
+                <x-button small variant="primary" :form="$form" :id="$part.'Save'" data-mh-record-save testid="save">Save</x-button>
             @elseif ($form !== null)
-                <x-permitted-action :when="false" label="Save" testid="save" :words="$saveWhyOff" />
+                <x-permitted-action :when="false" label="Save" testid="save" small :words="$saveWhyOff" />
             @endif
         </div>
     </div>

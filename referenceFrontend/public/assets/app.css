@@ -5803,13 +5803,13 @@ dialog.mh-badge-dialog::backdrop {
     min-width: 0;
 }
 
-/* The title stands under the row of buttons, and its line, where the record has one, under the title. */
+/* The title stands under the row of buttons, and its line, where the record has one, beside the title. */
 .mh-record-head__title {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
     grid-area: title;
-    align-items: flex-start;
-    gap: 0.25rem;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
     min-width: 0;
 }
 
@@ -5954,6 +5954,11 @@ dialog.mh-badge-dialog::backdrop {
 
     .mh-record-head__mark:not([hidden]) {
         display: inline-flex;
+    }
+
+    /* Pressed, the mark shows the status on a line of its own under the title. */
+    .mh-record-head__line {
+        flex-basis: 100%;
     }
 
     .mh-record-head__name:has(.mh-record-head__mark[aria-expanded="false"]:not([hidden])) + .mh-record-head__line {

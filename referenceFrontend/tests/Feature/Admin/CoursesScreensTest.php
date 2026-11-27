@@ -675,12 +675,12 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $head = InPlace::part($html, 'courseHead');
         $this->assertStringContainsString('<h1 class="page-title">Safety class one</h1>', $head);
         $this->assertStringContainsString('data-testid="stepping"', $head, 'The way back to the list stands in the head.');
-        $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-primary" form="courseForm" id="courseHeadSave" data-mh-record-save(="")? data-testid="save">Save</button>#', $head);
+        $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-primary btn-sm" form="courseForm" id="courseHeadSave" data-mh-record-save(="")? data-testid="save">Save</button>#', $head);
         $this->assertMatchesRegularExpression('#href="http://localhost/admin/courses/'.A::id('members').'" data-mh-record-discard(="")? hidden(="")? data-mh-target="'.ShowCourse::WHOLE.'" data-testid="discard">Discard</a>#', $head);
         $this->assertMatchesRegularExpression('#<span class="mh-record-head__unsaved" role="status" data-mh-record-unsaved(="")? data-testid="unsavedChanges"></span>#', $head, 'The words are written into a live region as a field changes.');
         $moreAt = (int) strpos($head, 'data-testid="more"');
         $more = substr($head, $moreAt, (int) strpos($head, 'data-testid="save"') - $moreAt);
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">More', $more);
+        $this->assertStringContainsString('<summary class="btn btn-outline-secondary btn-sm">More', $more);
         $this->assertStringContainsString('data-testid="retireCourse"', $more, 'Delete is in More.');
         $this->assertMatchesRegularExpression('#<a class="mh-record-head__item mh-record-head__narrow" href="http://localhost/admin/courses/'.A::id('members').'" data-mh-target="'.ShowCourse::WHOLE.'" data-mh-record-discard-item(="")? aria-disabled="true" tabindex="-1" hidden(="")? data-testid="discardItem">Discard changes</a>#', $more, 'On a narrow screen Discard changes is in More, disabled until a field changes.');
         $this->assertGreaterThan(0, $moreAt);
