@@ -44,7 +44,7 @@
     <template data-mh-repeater-template>
         @include('components.repeater.row', ['repeaterName' => $repeater['name'], 'repeaterPlace' => \App\Support\Kit\Repeater::PLACE, 'repeaterValues' => $repeater['blank'], 'repeaterView' => $repeater['view'], 'repeaterWith' => $repeater['with'], 'repeaterTestid' => $repeater['testid'], 'repeaterOrdered' => $repeater['ordered']])
     </template>
-    <button type="submit" class="btn btn-outline-primary" name="{{ \App\Support\Kit\Repeater::FIELD }}" value="add {{ $repeater['name'] }}" formnovalidate data-mh-repeater-add{!! $repeater['disabled'] === null && ! $full ? '' : ' disabled aria-describedby="'.e($addDescribedBy).'"' !!}{!! $repeater['disabled'] !== null && $repeater['most'] !== null ? ' data-mh-repeater-withheld' : '' !!}>+ Add {{ $repeater['thing'] }}</button>
+    <x-button :name="\App\Support\Kit\Repeater::FIELD" :value="'add '.$repeater['name']" formnovalidate data-mh-repeater-add :disabled="! ($repeater['disabled'] === null && ! $full)" :aria-describedby="$repeater['disabled'] === null && ! $full ? null : $addDescribedBy" :data-mh-repeater-withheld="$repeater['disabled'] !== null && $repeater['most'] !== null">+ Add {{ $repeater['thing'] }}</x-button>
     @if ($repeater['most'] !== null && $repeater['mostWords'] !== null)
         <p class="form-hint mb-0" id="{{ $mostId }}" data-mh-repeater-most-words data-testid="{{ $mostId }}"{{ $full ? '' : ' hidden' }}>{{ $repeater['mostWords'] }}</p>
     @endif

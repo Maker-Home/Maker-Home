@@ -64,7 +64,7 @@
                     @method('PUT')
                     <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Public\Lists\ShowAddressSubscriptions::FORM, $subscriptions->etag)" />
                     <input type="hidden" name="{{ ChangeAddressSubscriptions::LEAVE_ALL_FIELD }}" value="1">
-                    <button type="submit" class="btn btn-outline-danger">Leave every list</button>
+                    <x-button>Leave every list</x-button>
                 </form>
             @endif
         @endif

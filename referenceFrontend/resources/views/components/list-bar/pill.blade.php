@@ -19,7 +19,7 @@
     <div class="mh-bar__list">
         <x-list-bar.choices :pill="$pill" />
         @if ($pill->remove !== null)
-            <a class="btn btn-link btn-sm text-danger mh-bar__remove" href="{{ $pill->remove }}" data-mh-bar-remove>Remove filter</a>
+            <x-button variant="link" small :href="$pill->remove" class="text-danger mh-bar__remove" data-mh-bar-remove>Remove filter</x-button>
         @endif
     </div>
 </details>

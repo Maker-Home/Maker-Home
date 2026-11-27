@@ -154,9 +154,9 @@
                         @endforeach
                         <input type="hidden" name="{{ RosterActions::FROM_SHEET }}" value="1">
                         @if (array_key_exists('pressed', $act) && $act['pressed'] !== null)
-                            <button type="submit" @class(['btn', 'btn-outline-secondary', 'w-100', 'active' => $act['pressed']]) aria-pressed="{{ $act['pressed'] ? 'true' : 'false' }}">@if ($act['pressed'])<x-icon name="circle-check" /> @endif{{ $act['words'] }}</button>
+                            <x-button :icon="$act['pressed'] ? 'circle-check' : null" @class(['w-100', 'active' => $act['pressed']]) :aria-pressed="$act['pressed'] ? 'true' : 'false'">{{ $act['words'] }}</x-button>
                         @else
-                            <button type="submit" class="btn btn-outline-secondary w-100">{{ $act['words'] }}</button>
+                            <x-button class="w-100">{{ $act['words'] }}</x-button>
                         @endif
                     </form>
                 </x-permitted-action>
@@ -167,6 +167,6 @@
         <x-button class="w-100 mt-2" :href="$option" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER" :testid="$testid.'ChangeOption'">Edit option</x-button>
     @endif
     <footer class="mh-modal__actions">
-        <a class="btn btn-link" href="{{ $back }}" data-mh-modal-close data-testid="{{ $testid }}Close">Close</a>
+        <x-button variant="link" :href="$back" :testid="($testid).'Close'" data-mh-modal-close>Close</x-button>
     </footer>
 </section>

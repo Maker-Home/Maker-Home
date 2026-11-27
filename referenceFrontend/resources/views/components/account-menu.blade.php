@@ -53,10 +53,7 @@
         <x-theme-choice />
         <form method="post" action="{{ route('signOut') }}" class="mh-account__out" data-mh-sign-out>
             @csrf
-            <button type="submit" class="btn btn-outline-secondary w-100">
-                <x-icon name="logout" />
-                Sign out
-            </button>
+            <x-button icon="logout" class="w-100">Sign out</x-button>
         </form>
     </div>
 </details>

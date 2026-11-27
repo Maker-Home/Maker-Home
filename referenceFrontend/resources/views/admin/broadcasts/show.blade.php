@@ -102,7 +102,7 @@
                                     <input type="hidden" name="version" value="{{ $version->value }}">
                                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $testKeys[$version->value] }}">
                                     <x-permitted-action operation="sendBroadcastTest" :label="$label" :testid="'sendTest-'.$version->value">
-                                        <button type="submit" class="btn btn-outline-secondary" data-testid="sendTest-{{ $version->value }}">{{ $label }}</button>
+                                        <x-button :testid="'sendTest-'.($version->value)">{{ $label }}</x-button>
                                     </x-permitted-action>
                                 </form>
                                 @include('admin.shared.formRefusal', ['form' => SendBroadcastTest::formOf($version)])

@@ -25,7 +25,7 @@
         <h1 class="h2">{{ ShowCourseText::TITLE }}</h1>
         <p class="mb-1 fw-medium">{{ $course->name }}</p>
         <div class="alert alert-info" role="status" data-testid="courseTextNotAllowed">{{ ShowCourseText::ONLY_INSTRUCTORS }}</div>
-        <a class="btn btn-outline-secondary" href="{{ $back }}">Back</a>
+        <x-button :href="$back">Back</x-button>
     @else
         <x-modal-page :title="ShowCourseText::TITLE" id="courseText" testid="courseTextForm" save="Save" method="patch" files
                       :back="$back" :action="$action" :refusal="$pictureOnly ? null : $refusal"

@@ -50,13 +50,13 @@
             @if ($renewal === null)
                 <p data-testid="keepNoneWords">{{ $none }}</p>
                 <footer class="mh-modal__actions">
-                    <a class="btn btn-link" href="{{ $back }}" data-mh-modal-close>Close</a>
+                    <x-button variant="link" :href="$back" data-mh-modal-close>Close</x-button>
                     <x-permitted-action :when="false" label="Keep it" testid="keepSubmit" :words="$none" />
                 </footer>
             @elseif ($methodsRefused !== null)
                 <x-refusal :refusal="$methodsRefused" />
                 <footer class="mh-modal__actions">
-                    <a class="btn btn-link" href="{{ $back }}" data-mh-modal-close>Close</a>
+                    <x-button variant="link" :href="$back" data-mh-modal-close>Close</x-button>
                 </footer>
             @else
                 <p data-testid="keepDays">Keep {{ $what }} from {{ MembershipWords::day($renewal->startsOn) }} to {{ MembershipWords::day($renewal->endsOn) }} for {{ MembershipWords::money($renewal->amountDue) }}.</p>
@@ -67,7 +67,7 @@
                     <input type="hidden" name="{{ RecurringPage::FIELD }}" value="{{ $from->value }}">
                     <x-pay-with :choice="$saveChoice" />
                     <footer class="mh-modal__actions">
-                        <a class="btn btn-link" href="{{ $back }}" data-mh-modal-close>Cancel</a>
+                        <x-button variant="link" :href="$back" data-mh-modal-close>Cancel</x-button>
                         <x-button variant="primary">Add card</x-button>
                     </footer>
                 </form>

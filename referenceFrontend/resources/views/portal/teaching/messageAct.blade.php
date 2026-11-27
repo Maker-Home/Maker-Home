@@ -8,7 +8,7 @@
 @if ($message !== null)
     <div class="mh-teach__asks" data-testid="messageAct">
         <x-permitted-action :when="$message['allowed']" label="Message the class" testid="messageClass" small>
-            <a class="btn btn-sm btn-outline-secondary" href="{{ $message['address'] }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::FOOT }}" data-testid="messageClass">Message the class</a>
+            <x-button small :href="$message['address']" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::FOOT" testid="messageClass">Message the class</x-button>
         </x-permitted-action>
     </div>
 @endif

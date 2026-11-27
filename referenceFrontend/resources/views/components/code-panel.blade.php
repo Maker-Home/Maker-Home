@@ -60,11 +60,11 @@
     ];
     $buttons = match ($state) {
         \App\Enums\CodePanelState::Open => [
-            ['words' => 'New code', 'form' => $newCodeForm, 'classes' => 'btn btn-outline-primary', 'testid' => $testid.'NewCode'],
-            ['words' => 'Close', 'form' => $closeForm, 'classes' => 'btn btn-outline-secondary', 'testid' => $testid.'Close'],
+            ['words' => 'New code', 'form' => $newCodeForm, 'testid' => $testid.'NewCode'],
+            ['words' => 'Close', 'form' => $closeForm, 'testid' => $testid.'Close'],
         ],
         \App\Enums\CodePanelState::Paying => [
-            ['words' => 'Add another walk-in', 'form' => $letInForm, 'classes' => 'btn btn-outline-primary', 'testid' => $testid.'LetIn'],
+            ['words' => 'Add another walk-in', 'form' => $letInForm, 'testid' => $testid.'LetIn'],
         ],
         default => [],
     };
@@ -87,9 +87,9 @@
         <div class="mh-code__actions">
             @foreach ($buttons as $button)
                 @if ($button['form'] !== null && $button['form'] !== '')
-                    <button type="submit" form="{{ $button['form'] }}" class="{{ $button['classes'] }}" data-testid="{{ $button['testid'] }}">{{ $button['words'] }}</button>
+                    <x-button :testid="$button['testid']" :form="$button['form']">{{ $button['words'] }}</x-button>
                 @else
-                    <button type="button" class="{{ $button['classes'] }}" data-testid="{{ $button['testid'] }}">{{ $button['words'] }}</button>
+                    <x-button :testid="$button['testid']" type="button">{{ $button['words'] }}</x-button>
                 @endif
             @endforeach
         </div>

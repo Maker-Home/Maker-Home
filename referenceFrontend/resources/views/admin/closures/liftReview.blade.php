@@ -20,7 +20,7 @@
             @endforeach
         </ul>
         <x-slot:actions>
-            <button type="submit" class="btn btn-secondary" name="press" value="{{ LiftClosure::BACK }}" data-testid="reviewBack">Back</button>
+            <x-button name="press" :value="LiftClosure::BACK" testid="reviewBack">Back</x-button>
         </x-slot:actions>
     </x-modal-page>
 </x-layouts.admin>

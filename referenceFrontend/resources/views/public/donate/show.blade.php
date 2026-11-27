@@ -36,7 +36,7 @@
                 <p>Sign in with your password and you come back here to give as yourself. No password yet, or forgot it? Ask for a link to set one, sent to that address.</p>
                 <div class="d-flex flex-wrap gap-2">
                     <x-button variant="primary" :href="route('signIn.start', ['returnTo' => route('donate', [], false)], false)" testid="donateSignIn">Sign in</x-button>
-                    <a class="btn mh-btn--soft" href="{{ route('signIn.reset', [], false) }}" data-testid="donateForgotPassword">Forgot your password?</a>
+                    <x-button variant="soft" :href="route('signIn.reset', [], false)" testid="donateForgotPassword">Forgot your password?</x-button>
                 </div>
             </div>
         @endif
@@ -92,7 +92,7 @@
                             @if (StoreWords::setPrices($entry) !== [])
                                 <div class="d-flex flex-wrap gap-2">
                                     @foreach (StoreWords::setPrices($entry) as $price)
-                                        <button type="submit" class="btn btn-outline-primary" @if ($challenge !== null) disabled data-mh-challenge-pay @endif name="{{ GiveDonation::PRICE }}" value="{{ $entry->id }}:{{ $price->id }}" data-testid="donateGive">{{ StoreWords::button($entry, $price) }}</button>
+                                        <x-button :name="GiveDonation::PRICE" :value="$entry->id.':'.$price->id" testid="donateGive" :disabled="$challenge !== null" :data-mh-challenge-pay="$challenge !== null">{{ StoreWords::button($entry, $price) }}</x-button>
                                     @endforeach
                                 </div>
                             @endif
@@ -113,7 +113,7 @@
                                     @else
                                         <input type="hidden" name="{{ GiveDonation::CHOSEN_PRICE }}[{{ $entry->id }}]" value="{{ array_key_first($chosenPrices) }}">
                                     @endif
-                                    <button type="submit" class="btn btn-primary" @if ($challenge !== null) disabled data-mh-challenge-pay @endif name="{{ GiveDonation::CHOSEN }}" value="{{ $entry->id }}" data-testid="donateGiveChosen">Give</button>
+                                    <x-button variant="primary" :name="GiveDonation::CHOSEN" :value="$entry->id" testid="donateGiveChosen" :disabled="$challenge !== null" :data-mh-challenge-pay="$challenge !== null">Give</x-button>
                                 </div>
                             @endif
                             @if (ShowDonate::offersMonthly($entry))

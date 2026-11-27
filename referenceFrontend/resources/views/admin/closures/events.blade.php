@@ -31,7 +31,7 @@
         @else
             <div class="btn-list mb-3" data-testid="setAll">
                 @foreach (ClosureWords::ALL as $choice => $label)
-                    <button type="submit" class="btn btn-outline-secondary" name="{{ ClosureDraft::ALL }}" value="{{ $choice }}" formaction="{{ route('admin.closures.events') }}">{{ $label }}</button>
+                    <x-button :name="ClosureDraft::ALL" :value="$choice" formaction="{{ route('admin.closures.events') }}">{{ $label }}</x-button>
                 @endforeach
             </div>
             <div class="card">

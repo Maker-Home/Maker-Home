@@ -18,7 +18,7 @@
             @endif
             <div class="btn-list">
                 <x-button variant="primary" :href="\App\Support\SignIn\LinkPaths::SIGN_IN">Sign in</x-button>
-                <a class="btn btn-secondary" href="{{ \App\Support\SignIn\LinkPaths::RESET }}">Choose a new password</a>
+                <x-button :href="\App\Support\SignIn\LinkPaths::RESET">Choose a new password</x-button>
             </div>
         </div>
     </div>

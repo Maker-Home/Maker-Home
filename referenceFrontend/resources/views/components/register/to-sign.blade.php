@@ -12,7 +12,7 @@
 <div {{ $attributes->class(['mb-3']) }}>
     @if ($button)
         <p class="mb-2">{{ $sentence }}</p>
-        <a class="btn mh-btn--soft w-100" href="{{ $href }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Public\Events\ShowEvent::YOURS }}">Sign it now</a>
+        <x-button variant="soft" :href="$href" modal :target="\App\Http\Controllers\Public\Events\ShowEvent::YOURS" class="w-100">Sign it now</x-button>
     @else
         <p class="mb-0">{{ $sentence }} <a href="{{ $href }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Public\Events\ShowEvent::YOURS }}">Sign it now</a></p>
     @endif

@@ -21,7 +21,7 @@
     <form method="post" action="{{ $cancel }}" class="mt-3" data-mh-page data-mh-idle-send="{{ $idleSeconds }}" data-mh-idle-hidden="{{ $hiddenSeconds }}" data-mh-idle-hidden-mark="{{ $hiddenMark }}" data-testid="tabletSigningCancel">
         @csrf
         @method('DELETE')
-        <button type="submit" class="btn btn-outline-secondary btn-lg w-100">{{ TabletWords::CANCEL }}</button>
+        <x-button class="btn-lg w-100">{{ TabletWords::CANCEL }}</x-button>
     </form>
     <p id="tabletSigningWait" class="text-secondary mt-3 mb-0" data-mh-part data-mh-read-again="{{ $readAgain }}" data-testid="tabletSigningWait">{{ $goesBack }}</p>
 </x-layouts.page>

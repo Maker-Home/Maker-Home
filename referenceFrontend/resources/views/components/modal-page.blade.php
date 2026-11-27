@@ -74,14 +74,14 @@
             {{ $slot }}
         </div>
         <footer class="mh-modal__actions">
-            <a class="btn btn-link" href="{{ $back }}" data-mh-modal-close>Cancel</a>
+            <x-button variant="link" :href="$back" data-mh-modal-close>Cancel</x-button>
             @if ($actions !== null && trim((string) $actions) !== '')
                 {{ $actions }}
             @endif
             @if ($saveDisabled !== null)
                 <x-permitted-action :when="false" :label="$save" testid="modalSave" :words="$saveDisabled" :data-mh-shown-when="$saveShownWhen" />
             @else
-                <button type="submit" class="btn btn-primary"@if ($saveShownWhen !== null) data-mh-shown-when="{{ $saveShownWhen }}"@endif>{{ $save }}</button>
+                <x-button variant="primary" :data-mh-shown-when="$saveShownWhen">{{ $save }}</x-button>
             @endif
         </footer>
     </form>

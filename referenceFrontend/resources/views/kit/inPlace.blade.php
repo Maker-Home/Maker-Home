@@ -56,7 +56,7 @@
                                 @csrf
                                 <input type="hidden" name="{{ $which }}" value="{{ $person['number'] }}">
                                 <input type="hidden" name="{{ $key }}" value="{{ $person['key'] }}">
-                                <button type="submit" @class(['btn', 'btn-primary' => ! $person['here'], 'btn-outline-secondary' => $person['here']])>{{ $person['here'] ? 'Undo' : 'Check in' }}<span class="visually-hidden"> {{ $person['name'] }}</span></button>
+                                <x-button :variant="$person['here'] ? 'secondary' : 'primary'" :of="$person['name']">{{ $person['here'] ? 'Undo' : 'Check in' }}</x-button>
                             </form>
                         </li>
                     @endforeach
@@ -73,7 +73,7 @@
                 <x-card title="A sample note" id="inPlaceNoteTitle" part="inPlaceNote" testid="inPlaceNote" :level="3" plain>
                     <p data-testid="inPlaceNoteText">{{ $note }}</p>
                     <x-slot:actions>
-                        <a class="btn btn-sm mh-btn--soft" href="{{ $noteForm }}" data-mh-modal data-mh-target="inPlaceNote" data-testid="inPlaceNoteEdit">Edit</a>
+                        <x-button variant="soft" small :href="$noteForm" modal target="inPlaceNote" testid="inPlaceNoteEdit">Edit</x-button>
                     </x-slot:actions>
                 </x-card>
             </div>
@@ -81,7 +81,7 @@
                 <x-card title="Guests" id="inPlaceGuestsTitle" part="inPlaceGuests" testid="inPlaceGuests" :level="3" plain>
                     <p data-testid="inPlaceGuestsCount">{{ $guests === 1 ? '1 guest is coming.' : $guests.' guests are coming.' }}</p>
                     <x-slot:actions>
-                        <a class="btn btn-sm mh-btn--soft" href="{{ $guestsSheet }}" data-mh-modal data-mh-target="inPlaceGuests" data-testid="inPlaceGuestsChange">Edit</a>
+                        <x-button variant="soft" small :href="$guestsSheet" modal target="inPlaceGuests" testid="inPlaceGuestsChange">Edit</x-button>
                     </x-slot:actions>
                 </x-card>
             </div>
@@ -110,7 +110,7 @@
             @if (count($files) < count(\App\Support\Kit\InPlaceSamples::FILES))
                 <form method="post" action="{{ $send('putBack') }}" data-mh-target="inPlaceFiles">
                     @csrf
-                    <button type="submit" class="btn btn-outline-secondary" data-testid="inPlacePutBack">Put them back</button>
+                    <x-button testid="inPlacePutBack">Put them back</x-button>
                 </form>
             @endif
         </div>
@@ -145,7 +145,7 @@
         </div>
         <div id="inPlaceFocus" data-mh-part data-mh-read-again="{{ $kit::READ_AGAIN_SECONDS }}" data-testid="inPlaceFocus">
             <p>Read at <span data-testid="inPlaceFocusAt">{{ $readAt }}</span></p>
-            <button type="button" class="btn btn-outline-secondary mb-2" id="inPlaceFocusButton" data-testid="inPlaceFocusButton">A button that keeps the reads going</button>
+            <x-button testid="inPlaceFocusButton" class="mb-2" type="button" id="inPlaceFocusButton">A button that keeps the reads going</x-button>
             <label class="form-label" for="inPlaceFocusField">A field that holds the reads</label>
             <input type="text" class="form-control" id="inPlaceFocusField" data-testid="inPlaceFocusField">
         </div>
@@ -197,7 +197,7 @@
             @if ($hostile)
                 <script src="{{ $mark }}"></script>
                 <meta http-equiv="refresh" content="0;url={{ $refreshTo }}">
-                <p><button type="button" class="btn btn-outline-secondary" onclick="document.title = 'ran'" data-testid="inPlaceHandler">A button with an inline handler</button></p>
+                <p><x-button testid="inPlaceHandler" type="button" onclick="document.title = 'ran'">A button with an inline handler</x-button></p>
                 <p><a href="java&#9;script:document.title='ran'" data-testid="inPlaceScriptLink">A javascript: link</a></p>
             @endif
             <form method="post" action="{{ $send('hostile') }}" data-mh-target="inPlaceHostile">
@@ -216,17 +216,17 @@
                 @csrf
                 <label class="form-label" for="inPlacePassword">Sample password</label>
                 <input type="password" class="form-control mb-2" id="inPlacePassword" name="samplePassword" autocomplete="off">
-                <button type="submit" class="btn btn-outline-secondary">Send with the password</button>
+                <x-button>Send with the password</x-button>
             </form>
             <form method="post" action="{{ $send('plain') }}" data-mh-target="inPlacePages" data-mh-passkey="get" data-testid="inPlacePasskeyForm" class="mb-3">
                 @csrf
-                <button type="submit" class="btn btn-outline-secondary">Send the passkey's form</button>
+                <x-button>Send the passkey's form</x-button>
             </form>
             <form method="post" action="{{ $send('first') }}" data-mh-target="inPlacePages" data-testid="inPlaceRoutesForm">
                 @csrf
                 <div class="btn-list">
-                    <button type="submit" class="btn btn-outline-secondary" data-testid="inPlaceFirst">Send to the first route</button>
-                    <button type="submit" class="btn btn-outline-secondary" formaction="{{ $send('second') }}" data-testid="inPlaceSecond">Send to the second route</button>
+                    <x-button testid="inPlaceFirst">Send to the first route</x-button>
+                    <x-button testid="inPlaceSecond" formaction="{{ $send('second') }}">Send to the second route</x-button>
                 </div>
             </form>
         </div>
@@ -241,7 +241,7 @@
                 <h3 class="h4">Started</h3>
                 <form method="post" action="{{ $send('start') }}" data-mh-target="{{ \App\Http\Controllers\Kit\ShowInPlaceParts::START }}">
                     @csrf
-                    <button type="submit" class="btn btn-outline-secondary" data-testid="inPlaceUndoStart">Undo start</button>
+                    <x-button testid="inPlaceUndoStart">Undo start</x-button>
                 </form>
             @else
                 <form method="post" action="{{ $send('start') }}" data-mh-target="{{ \App\Http\Controllers\Kit\ShowInPlaceParts::START }}">
@@ -263,7 +263,7 @@
                         <p class="mb-3">The code would stand here, for the person to scan.</p>
                         <form method="post" action="{{ $send('code') }}" data-mh-target="inPlaceCode">
                             @csrf
-                            <button type="submit" class="btn btn-outline-secondary" data-testid="inPlaceCodeClose">Close</button>
+                            <x-button testid="inPlaceCodeClose">Close</x-button>
                         </form>
                     </div>
                 </div>

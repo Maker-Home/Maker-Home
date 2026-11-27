@@ -14,8 +14,8 @@
         <span class="mh-perms__no-match" data-mh-perms-no-match hidden>No match</span>
         @if ($shown->mode->sets() && $card->rows !== [])
             <span class="mh-perms__links" data-mh-perms-links hidden>
-                <button type="button" class="btn btn-link btn-sm mh-perms__link" data-mh-perms-card-set="all" data-testid="{{ $shown->id }}CardAll-{{ $card->area }}">All<span class="visually-hidden"> of {{ $card->title }}</span></button>
-                <button type="button" class="btn btn-link btn-sm mh-perms__link" data-mh-perms-card-set="none" data-testid="{{ $shown->id }}CardNone-{{ $card->area }}">None<span class="visually-hidden"> of {{ $card->title }}</span></button>
+                <x-button variant="link" small :of="'of '.($card->title)" :testid="($shown->id).'CardAll-'.($card->area)" class="mh-perms__link" type="button" data-mh-perms-card-set="all">All</x-button>
+                <x-button variant="link" small :of="'of '.($card->title)" :testid="($shown->id).'CardNone-'.($card->area)" class="mh-perms__link" type="button" data-mh-perms-card-set="none">None</x-button>
                 <small class="mh-perms__narrowed" data-mh-perms-narrowed hidden>{{ \App\Support\Admin\Permissions\PermissionsShown::NARROWED }}</small>
             </span>
         @endif

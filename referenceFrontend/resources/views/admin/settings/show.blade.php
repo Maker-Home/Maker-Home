@@ -47,7 +47,7 @@
         <x-page-header :title="$name" :back="route('admin.settings')" back-label="Settings">
             @if ($setting !== null)
                 <x-slot:actions>
-                    <a class="btn btn-outline-secondary" href="{{ route('admin.audit', ['settingKey' => $settingKey]) }}" data-testid="settingHistory">History</a>
+                    <x-button :href="route('admin.audit', ['settingKey' => $settingKey])" testid="settingHistory">History</x-button>
                     @if ($setting->isSet && ! $setting->keyed)
                         <x-permitted-action operation="clearSetting" label="Reset to default" testid="unsetConfirm">
                             <x-confirm-action id="unset" testid="unsetConfirm" label="Reset to default" :title="'Reset '.$name.' to its default?'"
@@ -132,7 +132,7 @@
                                                 <p class="mb-0">Every later value is hidden too. Only resetting the setting to its default makes it visible again.</p>
                                             </div>
                                             <footer class="mh-modal__actions">
-                                                <a class="btn btn-link" href="{{ request()->getPathInfo() }}" data-mh-modal-close>Go back</a>
+                                                <x-button variant="link" :href="request()->getPathInfo()" data-mh-modal-close>Go back</x-button>
                                                 <x-button variant="primary" name="secret" value="1" form="settingSet">Make secret</x-button>
                                             </footer>
                                         </div>

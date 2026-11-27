@@ -233,7 +233,7 @@ final class TeachingOnboardingTest extends PortalTestCase
 
         $onboarded = self::row($roster, 'oli');
         $this->assertMatchesRegularExpression('#<time [^>]*>11:02</time></span>\s*<span class="mh-roster__mark" data-testid="rosterRowOnboarded">· Onboarded</span>#', $onboarded);
-        $this->assertStringContainsString('<a class="btn btn-outline-secondary" href="'.self::steps('oli').'" data-testid="rosterRowOnboard">Open<span class="visually-hidden"> Oli Olsen</span></a>', $onboarded);
+        $this->assertStringContainsString('<a class="btn btn-outline-primary" href="'.self::steps('oli').'" data-testid="rosterRowOnboard">Open<span class="visually-hidden"> Oli Olsen</span></a>', $onboarded);
         $this->assertStringContainsString('data-testid="rosterRowMore"', $onboarded);
     }
 

@@ -121,7 +121,7 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->assertStringContainsString('>Course: Sample course', self::between($html, 'data-testid="pill-courseId"', '</details>'));
         $this->assertStringContainsString('>Area: Area one', self::between($html, 'data-testid="pill-areaId"', '</details>'));
         $this->assertStringContainsString('>Needs a teacher: Yes', self::between($html, 'data-testid="pill-needsTeacher"', '</details>'));
-        $this->assertStringContainsString('href="'.self::LIST.'" data-testid="clearAll"', $html);
+        $this->assertStringContainsString('href="'.self::LIST.'" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $html);
     }
 
     public function test_the_search_is_sent_with_the_filters_and_drawn_in_its_box(): void
@@ -264,7 +264,7 @@ final class EventListBarTest extends EventsScreenTestCase
 
         $steps = self::between($html, 'data-testid="stepping"', '</nav>');
         $this->assertStringContainsString('aria-label="Back to the list"', $html);
-        $this->assertStringContainsString('<a class="btn btn-outline-secondary" href="'.self::LIST.'" data-testid="back">', $steps);
+        $this->assertStringContainsString('<a class="btn btn-outline-primary" href="'.self::LIST.'" data-testid="back">', $steps);
         $this->assertStringNotContainsString('data-testid="previous"', $steps);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/neighbors'), 'An address that is not this list\'s is not read.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.self::EVENT.'/neighbors'));

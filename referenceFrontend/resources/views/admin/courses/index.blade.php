@@ -40,7 +40,7 @@
                 <div class="card-body">
                     <x-empty icon="calendar-event" testid="noCoursesMatch">
                         No results.
-                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.courses.index') }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">Show every course</a></x-slot:action>
+                        <x-slot:action><x-button :href="route('admin.courses.index')" :target="\App\Support\Admin\Lists\ListBar::TARGET">Show every course</x-button></x-slot:action>
                     </x-empty>
                 </div>
             @elseif ($courses->items === [])

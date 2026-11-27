@@ -72,7 +72,7 @@
                         <form method="post" action="{{ route('portal.security.end', ['signInSessionId' => $signInSession->id]) }}" data-mh-page @if ($signInSession->current) data-mh-sign-out @endif>
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="btn btn-outline-danger btn-sm">{{ $signInSession->current ? 'Sign out here' : 'Sign out' }}<span class="visually-hidden"> on {{ DeviceName::of($signInSession->device) }}</span></button>
+                            <x-button small :of="'on '.(DeviceName::of($signInSession->device))">{{ $signInSession->current ? 'Sign out here' : 'Sign out' }}</x-button>
                         </form>
                     </td>
                 </tr>
@@ -105,7 +105,7 @@
                                 <form method="post" action="{{ route('portal.security.revokeBadgeEnrollment', ['badgeEnrollmentId' => $phone->id]) }}" data-mh-badge-revoke="{{ $phone->id }}" data-mh-page>
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-outline-danger btn-sm">Revoke<span class="visually-hidden"> {{ $phone->name }}</span></button>
+                                    <x-button small :of="$phone->name">Revoke</x-button>
                                 </form>
                             @else
                                 <span class="text-secondary">Revoked {{ $moments->show($phone->revokedAt) }}</span>
@@ -144,7 +144,7 @@
                                 <form method="post" action="{{ route('portal.security.revokeToken', ['personalTokenId' => $personalToken->id]) }}" data-mh-page>
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-outline-danger btn-sm">Revoke<span class="visually-hidden"> {{ $personalToken->name }}</span></button>
+                                    <x-button small :of="$personalToken->name">Revoke</x-button>
                                 </form>
                             </td>
                         </tr>

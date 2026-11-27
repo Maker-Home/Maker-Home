@@ -22,7 +22,7 @@
             @endforeach
         </ul>
         <x-slot:actions>
-            <a class="btn btn-sm mh-btn--soft" href="{{ route('portal.registrations') }}" data-testid="yoursAll">My registrations</a>
+            <x-button variant="soft" small :href="route('portal.registrations')" testid="yoursAll">My registrations</x-button>
         </x-slot:actions>
     </x-card>
 @endif

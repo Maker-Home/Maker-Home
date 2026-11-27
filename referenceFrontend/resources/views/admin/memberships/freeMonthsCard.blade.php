@@ -35,7 +35,7 @@
                                 <form method="post" action="{{ route('admin.memberships.takeBackFreeMonths', ['membershipId' => $membership->id, 'freeMonthGrantId' => $grant->id]) }}" data-testid="takeBackForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_FREE_MONTHS }}">
                                     @csrf
                                     <x-record-tag :etag="RecordTags::forForm(request(), TakeBackFreeMonths::form($grant->id), $grant->etag)" />
-                                    <button type="submit" class="btn btn-outline-danger btn-sm">Take back</button>
+                                    <x-button small>Take back</x-button>
                                 </form>
                             </x-permitted-action>
                         @endif

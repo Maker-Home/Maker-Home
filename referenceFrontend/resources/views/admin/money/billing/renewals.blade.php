@@ -19,7 +19,7 @@
     <x-page-header title="Upcoming renewals">
         What falls due for each payer, at list price before any discount or tax, as things stand now.
         <x-slot:actions>
-            <a class="btn btn-outline-secondary" href="{{ route('admin.billing.runs') }}" data-testid="toRuns">Billing runs</a>
+            <x-button :href="route('admin.billing.runs')" testid="toRuns">Billing runs</x-button>
         </x-slot:actions>
     </x-page-header>
 

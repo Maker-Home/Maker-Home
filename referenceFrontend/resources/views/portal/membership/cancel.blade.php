@@ -29,7 +29,7 @@
                 @method('PUT')
                 <x-button variant="danger">Cancel membership</x-button>
             </form>
-            <a class="btn btn-link" href="{{ route('portal.payments') }}" data-testid="keepMembershipLink">Keep membership</a>
+            <x-button variant="link" :href="route('portal.payments')" testid="keepMembershipLink">Keep membership</x-button>
         </div>
     </x-card>
 </x-layouts.portal>

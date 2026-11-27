@@ -27,11 +27,9 @@
         Every event, drafts and private uses of an area among them, by when each first meets.
         <x-slot:actions>
             <x-button variant="primary" :href="route('admin.events.new')" modal testid="newEvent" data-mh-page operation="createEvent">New event</x-button>
-            <x-permitted-action operation="createEvent" label="Book an area" testid="bookArea">
-                <a class="btn btn-outline-secondary" href="{{ route('admin.events.new', ['hold' => '1']) }}" data-mh-modal data-mh-page data-testid="bookArea">Book an area</a>
-            </x-permitted-action>
+            <x-button :href="route('admin.events.new', ['hold' => '1'])" modal testid="bookArea" data-mh-page operation="createEvent">Book an area</x-button>
             <x-permitted-action operation="setEventPublisherDefaults" :label="\App\Support\Admin\Events\ListingWords::DEFAULTS" testid="postingDefaults">
-                <a class="btn btn-outline-secondary" href="{{ route('admin.events.postingDefaults') }}" data-mh-modal data-mh-target="{{ \App\Support\Admin\Lists\ListBar::RESULTS }}" data-testid="postingDefaults">{{ \App\Support\Admin\Events\ListingWords::DEFAULTS }}</a>
+                <x-button :href="route('admin.events.postingDefaults')" modal :target="\App\Support\Admin\Lists\ListBar::RESULTS" testid="postingDefaults">{{ \App\Support\Admin\Events\ListingWords::DEFAULTS }}</x-button>
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
@@ -52,7 +50,7 @@
                 @if ($filtered)
                     <x-empty icon="calendar-event" testid="noEventsMatch">
                         No results.
-                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.events.index') }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">Show every event</a></x-slot:action>
+                        <x-slot:action><x-button :href="route('admin.events.index')" :target="\App\Support\Admin\Lists\ListBar::TARGET">Show every event</x-button></x-slot:action>
                     </x-empty>
                 @else
                     <x-empty icon="calendar-event" testid="noEvents">

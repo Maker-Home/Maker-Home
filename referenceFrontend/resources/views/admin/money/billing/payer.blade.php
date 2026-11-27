@@ -82,7 +82,7 @@
                         <dt>Overdue</dt><dd data-testid="overdue">{{ MoneyWords::isNothing($account->overdue) ? 'None' : MoneyWords::money($account->overdue) }}</dd>
                         <dt>Credit</dt><dd data-testid="inCredit">{{ MoneyWords::isNothing($account->inCredit) ? 'None' : MoneyWords::money($account->inCredit) }}</dd>
                     </dl>
-                    <a class="btn btn-outline-secondary" href="{{ route('admin.accounts.show', ['personId' => $person->id]) }}" data-testid="toAccount">Account</a>
+                    <x-button :href="route('admin.accounts.show', ['personId' => $person->id])" testid="toAccount">Account</x-button>
                 </x-card>
                 <x-card title="Saved card" id="savedCardTitle" testid="savedCard">
                     @if (is_string($methodsRefused))
@@ -222,9 +222,7 @@
                     @if ($moreInvoices)
                         <div class="card-body d-flex flex-wrap align-items-center gap-2" data-testid="moreInvoices">
                             <span class="text-secondary">Older invoices are not shown here.</span>
-                            <x-permitted-action operation="listInvoices" label="Their invoices" testid="theirInvoices">
-                                <a class="btn btn-outline-secondary" href="{{ route('admin.invoices.index', ['personId' => $person->id]) }}" data-testid="theirInvoices">Their invoices</a>
-                            </x-permitted-action>
+                            <x-button :href="route('admin.invoices.index', ['personId' => $person->id])" testid="theirInvoices" operation="listInvoices">Their invoices</x-button>
                         </div>
                     @endif
                 @endif
@@ -257,9 +255,7 @@
                     @if ($morePayments)
                         <div class="card-body d-flex flex-wrap align-items-center gap-2" data-testid="morePayments">
                             <span class="text-secondary">Older payments are not shown here.</span>
-                            <x-permitted-action operation="listPayments" label="Their payments" testid="theirPayments">
-                                <a class="btn btn-outline-secondary" href="{{ route('admin.payments.index', ['personId' => $person->id]) }}" data-testid="theirPayments">Their payments</a>
-                            </x-permitted-action>
+                            <x-button :href="route('admin.payments.index', ['personId' => $person->id])" testid="theirPayments" operation="listPayments">Their payments</x-button>
                         </div>
                     @endif
                 @endif

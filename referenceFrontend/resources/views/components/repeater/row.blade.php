@@ -10,5 +10,5 @@
     <div class="mh-repeater__fields">
         @include($repeaterView, [...$repeaterWith, 'place' => $repeaterPlace, 'row' => $repeaterValues])
     </div>
-    <button type="submit" class="btn btn-outline-secondary mh-repeater__remove" name="{{ \App\Support\Kit\Repeater::FIELD }}" value="remove {{ $repeaterName }} {{ $repeaterPlace }}" formnovalidate data-mh-repeater-remove>Remove</button>
+    <x-button :name="\App\Support\Kit\Repeater::FIELD" :value="'remove '.($repeaterName).' '.($repeaterPlace)" class="mh-repeater__remove" formnovalidate data-mh-repeater-remove>Remove</x-button>
 </div>

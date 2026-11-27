@@ -84,7 +84,7 @@ final class LogScreenTest extends SystemScreenTestCase
         $this->assertStringContainsString('>Done by: '.self::PERSON_ID.'<', $html);
         $this->assertMatchesRegularExpression('#data-testid="pill-id".*?<summary class="mh-pill mh-pill--set"\s+aria-current="true"\s*>Line id: Line000000000000000000001<#s', $html, 'A filter added under Add filter is drawn as its pill.');
         $this->assertStringContainsString('href="http://localhost/admin/log?from=2001-01-01&amp;to=2001-02-01&amp;level=error&amp;personId='.self::PERSON_ID.'&amp;id=Line000000000000000000001&amp;cursor=more"', $html, 'The next page keeps the filters.');
-        $this->assertStringContainsString('href="http://localhost/admin/log" data-testid="clearAll"', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/log" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $html);
     }
 
     public function test_each_link_into_the_log_opens_it_with_its_filter_drawn_as_a_pill(): void

@@ -88,7 +88,7 @@
                                     <input type="hidden" name="version" value="{{ $shown['version']->value }}">
                                     <input type="hidden" name="idempotencyKey" value="{{ $testKeys[$shown['version']->value] }}">
                                     <x-permitted-action operation="sendNotificationTest" :label="'Send a test of the '.mb_strtolower(NotificationVersions::name($shown['version']))" :testid="'sendTest-'.$shown['version']->value">
-                                        <button type="submit" class="btn btn-outline-secondary" data-testid="sendTest-{{ $shown['version']->value }}">Send a test of the {{ mb_strtolower(NotificationVersions::name($shown['version'])) }}</button>
+                                        <x-button :testid="'sendTest-'.($shown['version']->value)">Send a test of the {{ mb_strtolower(NotificationVersions::name($shown['version'])) }}</x-button>
                                     </x-permitted-action>
                                 </form>
                             @endforeach

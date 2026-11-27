@@ -109,7 +109,7 @@
                             <form method="post" action="{{ route('portal.secondFactors.remove', ['authenticatorId' => $app->id]) }}" data-mh-page>
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-outline-danger btn-sm">Remove<span class="visually-hidden"> {{ $app->name }}</span></button>
+                                <x-button small :of="$app->name">Remove</x-button>
                             </form>
                         </td>
                     </tr>
@@ -129,7 +129,7 @@
                             <form method="post" action="{{ route('portal.security.passkeys.remove', ['passkeyId' => $passkey->id]) }}" data-mh-page>
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-outline-danger btn-sm">Remove<span class="visually-hidden"> {{ $passkey->name }}</span></button>
+                                <x-button small :of="$passkey->name">Remove</x-button>
                             </form>
                         </td>
                     </tr>

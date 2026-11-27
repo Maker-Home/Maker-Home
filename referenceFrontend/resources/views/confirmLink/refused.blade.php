@@ -7,5 +7,5 @@
         <h1 class="page-title">Confirm it is you</h1>
     </div>
     <x-refusal :refusal="$refusal" />
-    <a class="btn btn-secondary" href="{{ route($face->homeRoute()) }}">{{ $face->homeLabel() }}</a>
+    <x-button :href="route($face->homeRoute())">{{ $face->homeLabel() }}</x-button>
 </x-layouts.face>

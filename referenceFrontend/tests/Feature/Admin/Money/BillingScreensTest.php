@@ -128,7 +128,7 @@ final class BillingScreensTest extends AdminScreenTestCase
 
         $this->assertSame(['from' => '2030-01-01', 'until' => '2030-01-31'], $this->api->callsTo('GET', '/api/v1/upcomingRenewals')[0]['query']);
         $page->assertSee('Nothing falls due from 1 Jan 2030 to 31 Jan 2030.')->assertSee('>Due: Jan 1 – Jan 31<', false);
-        $page->assertDontSee('data-testid="daysShown"', false)->assertSee('href="http://localhost/admin/billing/renewals" data-testid="clearAll"', false);
+        $page->assertDontSee('data-testid="daysShown"', false)->assertSee('href="http://localhost/admin/billing/renewals" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', false);
     }
 
     public function test_a_payers_billing_page_shows_each_thing_and_offers_the_acts_of_a_membership(): void
@@ -153,7 +153,7 @@ final class BillingScreensTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/people/'.A::id('payer').'/billing')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<nav class="mh-steps mb-2" aria-label="Back to the list" data-testid="stepping">\s*<span class="btn-group btn-group-sm" role="group">\s*<a class="btn btn-outline-secondary" href="http://localhost/admin/people" data-testid="back">#', $html);
+        $this->assertMatchesRegularExpression('#<nav class="mh-steps mb-2" aria-label="Back to the list" data-testid="stepping">\s*<span class="btn-group btn-group-sm" role="group">\s*<a class="btn btn-outline-primary" href="http://localhost/admin/people" data-testid="back">#', $html);
         $this->assertStringNotContainsString('mh-page-header__back', $html);
     }
 

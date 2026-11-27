@@ -62,7 +62,7 @@
                         <form method="post" action="{{ $signAction }}" class="mt-3" data-mh-page data-testid="tabletSignForm">
                             @csrf
                             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $signKey }}">
-                            <button type="submit" class="btn btn-primary btn-lg w-100" data-testid="tabletSign">{{ TabletWords::sign($answer['title'] ?? null) }}</button>
+                            <x-button variant="primary" testid="tabletSign" class="btn-lg w-100">{{ TabletWords::sign($answer['title'] ?? null) }}</x-button>
                         </form>
                     @endif
                 </div>
@@ -102,7 +102,7 @@
                     <form method="post" action="{{ $match['action'] }}" class="mb-2" data-mh-target="{{ \App\Http\Controllers\Hardware\Tablet\ShowTabletClass::ANSWERED }}" data-testid="tabletMatch">
                         @csrf
                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $match['key'] }}">
-                        <button type="submit" class="btn btn-outline-primary btn-lg w-100" id="tabletMatch-{{ $match['id'] }}">{{ $match['name'] }}</button>
+                        <x-button class="btn-lg w-100" id="tabletMatch-{{ $match['id'] }}">{{ $match['name'] }}</x-button>
                     </form>
                 @endforeach
             @endif

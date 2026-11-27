@@ -201,7 +201,7 @@
                             <td>
                                 @if (CertificationWords::revocable($holding))
                                     <x-permitted-action operation="revokeCertificationHolding" label="Revoke" testid="revokeHolding" small>
-                                        <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.certificationHoldings.revoke', ['certificationHoldingId' => $holding->id] + ShowRevokeCertification::FROM) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Certifications\ShowCertification::HOLDERS }}" data-testid="revokeHolding">Revoke<span class="visually-hidden"> from {{ $holding->person->name }}</span></a>
+                                        <x-button variant="danger" small :href="route('admin.certificationHoldings.revoke', ['certificationHoldingId' => $holding->id] + ShowRevokeCertification::FROM)" :of="'from '.($holding->person->name)" modal :target="\App\Http\Controllers\Admin\Certifications\ShowCertification::HOLDERS" testid="revokeHolding">Revoke</x-button>
                                     </x-permitted-action>
                                 @endif
                             </td>

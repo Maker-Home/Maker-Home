@@ -92,7 +92,7 @@ final class KitOnboardingTest extends TestCase
             '<a class="btn btn-primary" href="/code" data-mh-modal data-mh-target="onboardingSteps" data-testid="onboardingStepAction">Show code to sign</a>',
             '<details class="mh-onboarding__more" data-testid="onboardingStepMore">',
             '<span aria-hidden="true">&hellip;</span><span class="visually-hidden">More</span></summary>',
-            '<a class="btn btn-outline-secondary" href="/email" data-mh-modal data-mh-target="onboardingSteps" data-testid="onboardingStepMore1">Email the link</a>',
+            '<a class="btn btn-outline-primary" href="/email" data-mh-modal data-mh-target="onboardingSteps" data-testid="onboardingStepMore1">Email the link</a>',
             'disabled title="'.NoPermission::WORDS.'" data-testid="onboardingStepMore2">Record paper signature',
         ]);
         $this->assertStringNotContainsString('href="/paper"', $html);

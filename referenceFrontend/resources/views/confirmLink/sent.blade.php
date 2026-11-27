@@ -15,9 +15,9 @@
                 <form method="post" action="{{ route('confirmLink.request') }}" data-mh-page>
                     @csrf
                     <input type="hidden" name="{{ \App\Http\Controllers\ConfirmLink\RequestReauthenticationLink::REAUTHENTICATION_FIELD }}" value="{{ $reauthenticationId }}">
-                    <button type="submit" class="btn btn-secondary">Send another link</button>
+                    <x-button>Send another link</x-button>
                 </form>
-                <a class="btn btn-link" href="{{ route($face->homeRoute()) }}">{{ $face->homeLabel() }}</a>
+                <x-button variant="link" :href="route($face->homeRoute())">{{ $face->homeLabel() }}</x-button>
             </div>
         </div>
     </div>

@@ -65,7 +65,7 @@
             @endif
             @if ($activity->nextCursor !== null)
                 <div class="card-footer text-end">
-                    <a class="btn btn-outline-secondary" href="{{ route('admin.people.activity', array_filter(['personId' => $person->id, ShowPersonActivity::TYPES => $types, ShowPersonActivity::CURSOR => $activity->nextCursor], static fn (?string $field): bool => $field !== null)) }}" rel="next" data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPersonActivity::PART }}" data-testid="activityOlder">Older</a>
+                    <x-button :href="route('admin.people.activity', array_filter(['personId' => $person->id, ShowPersonActivity::TYPES => $types, ShowPersonActivity::CURSOR => $activity->nextCursor], static fn (?string $field): bool => $field !== null))" :target="\App\Http\Controllers\Admin\People\ShowPersonActivity::PART" testid="activityOlder" rel="next">Older</x-button>
                 </div>
             @endif
         @endif

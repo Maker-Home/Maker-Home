@@ -6,7 +6,8 @@ namespace App\Enums;
 
 /**
  * How a button of the kit looks (<x-button>, docs/codingStandards.md, Pages): one primary button to a
- * form, secondary for the rest, and danger only inside a confirm.
+ * form, secondary for the rest, danger only inside a confirm, link inside a sentence or a row, and soft on
+ * the list bar.
  */
 enum ButtonVariant: string
 {
@@ -19,6 +20,12 @@ enum ButtonVariant: string
     /** The act that confirms what cannot be undone, inside <x-confirm-action>. */
     case Danger = 'danger';
 
+    /** An act of text weight inside a sentence or a row, where a drawn button would be too heavy. */
+    case Link = 'link';
+
+    /** A button of the list bar and its pills. */
+    case Soft = 'soft';
+
     /**
      * The kit's class of the colour a button of this variant is drawn in, beside `btn`.
      */
@@ -28,6 +35,8 @@ enum ButtonVariant: string
             self::Primary => 'btn-primary',
             self::Secondary => 'btn-outline-primary',
             self::Danger => 'btn-danger',
+            self::Link => 'btn-link',
+            self::Soft => 'mh-btn--soft',
         };
     }
 }

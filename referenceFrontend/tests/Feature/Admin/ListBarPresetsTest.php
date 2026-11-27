@@ -68,7 +68,7 @@ final class ListBarPresetsTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#data-testid="rangeDays"\s*>Feb 14 – Mar 15<#', $pill, 'The line says the days the chosen mode covers today.');
         $this->assertStringContainsString('name="raisedFrom" value=""', $pill, 'Both day fields are drawn, for a person with script off.');
         $this->assertStringContainsString('name="raisedBefore" value=""', $pill);
-        $this->assertStringContainsString('href="http://localhost'.self::INVOICES.'" data-testid="clearAll"', $html, 'Clear all clears the preset.');
+        $this->assertStringContainsString('href="http://localhost'.self::INVOICES.'" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $html, 'Clear all clears the preset.');
     }
 
     public function test_a_range_not_set_is_an_empty_custom_range(): void

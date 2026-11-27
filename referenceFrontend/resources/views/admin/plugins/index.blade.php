@@ -35,7 +35,7 @@
                 <x-empty testid="noPlugins">
                     {{ $filtered ? 'No results.' : 'No plugins are installed.' }}
                     @if ($filtered)
-                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.plugins') }}" data-mh-target="pluginChips pluginsList">Show all</a></x-slot:action>
+                        <x-slot:action><x-button :href="route('admin.plugins')" target="pluginChips pluginsList">Show all</x-button></x-slot:action>
                     @endif
                 </x-empty>
             </div>

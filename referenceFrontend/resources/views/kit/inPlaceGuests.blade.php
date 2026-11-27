@@ -22,11 +22,11 @@
             <div class="btn-list">
                 <form method="post" action="{{ route('kit.inPlace.send', ['press' => 'fewer'], false) }}" data-mh-step>
                     @csrf
-                    <button type="submit" class="btn btn-outline-secondary" data-testid="inPlaceFewer" @disabled($guests === 0)>Fewer</button>
+                    <x-button testid="inPlaceFewer" :disabled="$guests === 0">Fewer</x-button>
                 </form>
                 <form method="post" action="{{ route('kit.inPlace.send', ['press' => 'more'], false) }}" data-mh-step>
                     @csrf
-                    <button type="submit" class="btn btn-outline-secondary" data-testid="inPlaceMore">More</button>
+                    <x-button testid="inPlaceMore">More</x-button>
                 </form>
             </div>
             <p class="text-secondary mt-2 mb-0">At most {{ $most }}.</p>

@@ -185,7 +185,7 @@ final class KitRosterTest extends TestCase
             'data-testid="rosterSheetGuests"', 'Guests here: 3 of 3',
             'data-testid="rosterSheetGuestsFewer"', 'value="PATCH"', 'name="guestsPresent" value="2"', 'name="fromSheet" value="1"', 'Fewer',
             'data-testid="rosterSheetLate"', 'value="PATCH"', 'name="late" value="0"', 'name="fromSheet" value="1"', 'aria-pressed="true"', 'Late</button>',
-            'data-testid="rosterSheetUndoCheckIn"', 'value="DELETE"', 'name="fromSheet" value="1"', '<button type="submit" class="btn btn-outline-secondary w-100">Undo check-in</button>',
+            'data-testid="rosterSheetUndoCheckIn"', 'value="DELETE"', 'name="fromSheet" value="1"', '<button type="submit" class="btn btn-outline-primary w-100">Undo check-in</button>',
             '<a class="btn btn-link" href="/roster" data-mh-modal-close data-testid="rosterSheetClose">Close</a>',
         ]);
         $this->assertStringNotContainsString('rosterSheetGuestsMore', $html, 'No More where every guest is here.');
@@ -277,8 +277,8 @@ final class KitRosterTest extends TestCase
             '<li>One person, and the people they register with them. The code lasts 10 minutes.</li>',
             '</ol>',
             '<div class="mh-code__actions">',
-            '<button type="submit" form="pageNewCode" class="btn btn-outline-primary" data-testid="codePanelNewCode">New code</button>',
-            '<button type="submit" form="pageClose" class="btn btn-outline-secondary" data-testid="codePanelClose">Close</button>',
+            '<button type="submit" class="btn btn-outline-primary" form="pageNewCode" data-testid="codePanelNewCode">New code</button>',
+            '<button type="submit" class="btn btn-outline-primary" form="pageClose" data-testid="codePanelClose">Close</button>',
         ]);
         $this->assertSame(4, substr_count($html, '<li>'));
         $this->assertSame(2, substr_count($html, '<button '));
@@ -293,7 +293,7 @@ final class KitRosterTest extends TestCase
 
         $this->assertStringContainsString('<li>One person, and the people they register with them. The code lasts 15 minutes.</li>', $html);
         $this->assertStringContainsString('<button type="button" class="btn btn-outline-primary" data-testid="codePanelNewCode">New code</button>', $html);
-        $this->assertStringContainsString('<button type="button" class="btn btn-outline-secondary" data-testid="codePanelClose">Close</button>', $html);
+        $this->assertStringContainsString('<button type="button" class="btn btn-outline-primary" data-testid="codePanelClose">Close</button>', $html);
         $this->assertStringNotContainsString(' form="', $html);
     }
 
@@ -324,7 +324,7 @@ final class KitRosterTest extends TestCase
         $paying = (string) $this->blade('<x-code-panel :state="\App\Enums\CodePanelState::Paying" new-code-form="a" close-form="b" let-in-form="pageLetIn" />');
 
         $this->assertStringContainsString('<div class="mh-code__actions">', $paying);
-        $this->assertStringContainsString('<button type="submit" form="pageLetIn" class="btn btn-outline-primary" data-testid="codePanelLetIn">Add another walk-in</button>', $paying);
+        $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary" form="pageLetIn" data-testid="codePanelLetIn">Add another walk-in</button>', $paying);
         $this->assertSame(1, substr_count($paying, '<button '));
         foreach (['Used', 'Ended'] as $case) {
             $html = (string) $this->blade('<x-code-panel :state="\App\Enums\CodePanelState::'.$case.'" new-code-form="a" close-form="b" let-in-form="c" />');

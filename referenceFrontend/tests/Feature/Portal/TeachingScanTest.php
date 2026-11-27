@@ -138,7 +138,7 @@ final class TeachingScanTest extends PortalTestCase
         foreach ($answers as [$status, $answer]) {
             $this->api->answer('POST', $this->checkIns(), $status, $answer);
         }
-        $offer = '<span class="d-block mt-2"><button type="submit" form="walkInNewCode" class="btn mh-btn--soft" data-testid="scanWalkIn" data-mh-tour-target="addWalkIn">Add a walk-in</button></span>';
+        $offer = '<span class="d-block mt-2"><button type="submit" class="btn mh-btn--soft" form="walkInNewCode" data-mh-tour-target="addWalkIn" data-testid="scanWalkIn">Add a walk-in</button></span>';
         foreach ($answers as $answer) {
             [, , $tone, $word, $words] = $answer;
             $offered = $answer[5] ?? false;

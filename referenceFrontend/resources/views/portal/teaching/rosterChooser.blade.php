@@ -39,7 +39,7 @@
             @endif
         </div>
         <footer class="mh-modal__actions">
-            <a class="btn btn-outline-secondary" href="{{ $back }}" data-mh-modal-close>Close</a>
+            <x-button :href="$back" data-mh-modal-close>Close</x-button>
         </footer>
     </section>
 </x-layouts.portal>

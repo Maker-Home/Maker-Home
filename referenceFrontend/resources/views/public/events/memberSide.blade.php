@@ -158,7 +158,7 @@
         @if ($side->noShowWords !== null)
             <p data-testid="eventNoShow">{{ $side->noShowWords }}
                 @if ($side->appealOffered)
-                    <a class="btn btn-sm btn-outline-secondary ms-2" href="{{ route('portal.noShowAppeal.show', ['eventRegistrationId' => $side->registrationId, NoShowAppealForm::FROM => NoShowAppealForm::FROM_EVENT, NoShowAppealForm::EVENT => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Public\Events\ShowEvent::YOURS }}" data-testid="eventAppeal">Appeal</a>
+                    <x-button small :href="route('portal.noShowAppeal.show', ['eventRegistrationId' => $side->registrationId, NoShowAppealForm::FROM => NoShowAppealForm::FROM_EVENT, NoShowAppealForm::EVENT => $event->id])" modal :target="\App\Http\Controllers\Public\Events\ShowEvent::YOURS" testid="eventAppeal" class="ms-2">Appeal</x-button>
                 @elseif ($side->appealStatus !== null)
                     <span class="d-block text-secondary" data-testid="eventAppealStatus">{{ $side->appealStatus }}</span>
                 @endif
@@ -184,7 +184,7 @@
     @elseif ($side->state === MemberSide::WAITING)
         <div data-testid="eventWaiting" role="status">
             <p>{{ $side->sentence() }}</p>
-            <a class="btn mh-btn--soft w-100" href="{{ route('events.event', ['eventId' => $event->id], false) }}" data-testid="eventCheckAgain">Check again</a>
+            <x-button variant="soft" :href="route('events.event', ['eventId' => $event->id], false)" testid="eventCheckAgain" class="w-100">Check again</x-button>
         </div>
     @elseif ($side->state === MemberSide::BLOCKED)
         <x-button variant="primary" testid="eventRegisterButton" class="w-100" type="button" disabled>Register</x-button>

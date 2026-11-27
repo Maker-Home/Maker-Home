@@ -27,7 +27,7 @@
         <x-slot:line>It is kept in the history and can no longer be used.</x-slot:line>
         @if ($doubleBooked)
             <x-slot:actions>
-                <button type="submit" class="btn btn-warning" name="{{ PlaceAct::DOUBLE_BOOKING }}" value="1" data-testid="retireAnyway">Delete anyway</button>
+                <x-button :name="PlaceAct::DOUBLE_BOOKING" value="1" testid="retireAnyway">Delete anyway</x-button>
             </x-slot:actions>
         @endif
         <input type="hidden" name="{{ PlaceAct::DIALOG_FIELD }}" value="1">

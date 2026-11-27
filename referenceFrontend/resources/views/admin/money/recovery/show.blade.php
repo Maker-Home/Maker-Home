@@ -56,9 +56,7 @@
                         </x-permitted-action>
                     @endif
                     @if ($case->hold === null)
-                        <x-permitted-action operation="holdRecoveryCase" label="Hold" testid="holdCase">
-                            <a class="btn btn-outline-secondary" href="{{ route('admin.recoveryCases.hold', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD }}" data-testid="holdCase">Hold</a>
-                        </x-permitted-action>
+                        <x-button :href="route('admin.recoveryCases.hold', ['recoveryCaseId' => $case->id])" modal :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD" testid="holdCase" operation="holdRecoveryCase">Hold</x-button>
                     @else
                         <x-permitted-action operation="releaseRecoveryCase" label="Release" testid="releaseHold">
                             <x-confirm-action id="releaseHold" testid="releaseHold" label="Release" tone="primary" method="delete"
@@ -71,12 +69,10 @@
                     @endif
                     @if ($case->type === InvoiceLineType::MembershipTerm)
                         <x-permitted-action operation="extendGrace" :when="$case->graceEndsOn !== null" label="Extend grace" testid="extendGrace" :words="$mayExtendGrace ? RecoveryWords::NOT_IN_GRACE : \App\Support\Kit\NoPermission::WORDS">
-                            <a class="btn btn-outline-secondary" href="{{ route('admin.recoveryCases.graceExtension', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD }}" data-testid="extendGrace">Extend grace</a>
+                            <x-button :href="route('admin.recoveryCases.graceExtension', ['recoveryCaseId' => $case->id])" modal :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD" testid="extendGrace">Extend grace</x-button>
                         </x-permitted-action>
                     @endif
-                    <x-permitted-action operation="closeRecoveryCase" label="Close" testid="closeCase">
-                        <a class="btn btn-outline-danger" href="{{ route('admin.recoveryCases.close', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD }}" data-testid="closeCase">Close</a>
-                    </x-permitted-action>
+                    <x-button variant="danger" :href="route('admin.recoveryCases.close', ['recoveryCaseId' => $case->id])" modal :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD" testid="closeCase" operation="closeRecoveryCase">Close</x-button>
                 </x-slot:actions>
             @endif
         </x-page-header>

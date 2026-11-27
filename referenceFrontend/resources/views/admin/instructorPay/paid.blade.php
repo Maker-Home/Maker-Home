@@ -46,7 +46,7 @@
                                 <td>
                                     @if ($payment->void === null)
                                         <x-permitted-action operation="voidInstructorPayment" label="Void" testid="void" small>
-                                            <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.instructorPay.payments.voidForm', ['instructorPaymentId' => $payment->id, ...$kept]) }}" data-mh-modal data-mh-target="paidList" data-testid="void">Void<span class="visually-hidden"> the payment to {{ $payment->instructor->name }}</span></a>
+                                            <x-button variant="danger" small :href="route('admin.instructorPay.payments.voidForm', ['instructorPaymentId' => $payment->id, ...$kept])" :of="'the payment to '.($payment->instructor->name)" modal target="paidList" testid="void">Void</x-button>
                                         </x-permitted-action>
                                     @else
                                         <span class="text-secondary" data-testid="voidedBy">{{ InstructorPaymentWords::voided($payment->void) }}</span>

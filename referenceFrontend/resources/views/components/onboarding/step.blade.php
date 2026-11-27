@@ -67,7 +67,7 @@
                     @if ($waits)
                         <button type="button" class="btn btn-outline-secondary" disabled title="{{ $waitsOn }}" data-testid="{{ $testid }}Action">{{ $action }}<span class="visually-hidden">, {{ $waitsOn }}</span></button>
                     @else
-                        <a @class(['btn', 'btn-primary' => ! $done, 'btn-outline-secondary' => $done]) href="{{ $href }}"@if ($opens) data-mh-modal data-mh-target="{{ $target }}"@endif data-testid="{{ $testid }}Action">{{ $action }}</a>
+                        <x-button :variant="$done ? 'secondary' : 'primary'" :href="$href" :modal="$opens" :target="$opens ? $target : null" :testid="$testid.'Action'">{{ $action }}</x-button>
                     @endif
                 </x-permitted-action>
             @endif
@@ -76,9 +76,7 @@
                     <summary class="btn btn-ghost-secondary mh-onboarding__more-toggle"><span aria-hidden="true">&hellip;</span><span class="visually-hidden">More</span></summary>
                     <div class="mh-onboarding__more-acts">
                         @foreach ($acts as $act)
-                            <x-permitted-action :when="($act['permitted'] ?? true) === true" :label="$act['words']" :testid="$testid.'More'.$loop->iteration">
-                                <a class="btn btn-outline-secondary" href="{{ $act['href'] }}"@if ($opens) data-mh-modal data-mh-target="{{ $target }}"@endif data-testid="{{ $testid }}More{{ $loop->iteration }}">{{ $act['words'] }}</a>
-                            </x-permitted-action>
+                            <x-button :href="$act['href']" :modal="$opens" :target="$opens ? $target : null" :testid="$testid.'More'.$loop->iteration" :when="($act['permitted'] ?? true) === true">{{ $act['words'] }}</x-button>
                         @endforeach
                     </div>
                 </details>

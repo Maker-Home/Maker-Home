@@ -37,9 +37,7 @@ final class ButtonWordsTest extends TestCase
      *
      * @var list<string>
      */
-    private const array NOT_MOVED = [
-        'admin/events/saveAnyway.blade.php: Save anyway (use Save)',
-    ];
+    private const array NOT_MOVED = [];
 
     /**
      * The words the table replaces, each with the word that stands in its place.
@@ -189,7 +187,8 @@ final class ButtonWordsTest extends TestCase
         if ($button && ! $tag['selfClosing']) {
             $content = ViewMarkup::content($blade, $tags, $index, $imports);
             if ($content !== null) {
-                $words[] = [$content, $tag['name'] !== 'a' && $type !== 'button'];
+                $link = $tag['name'] === 'a' || ($tag['name'] === 'x-button' && ViewMarkup::attribute($tag['attributes'], 'href') !== null);
+                $words[] = [$content, ! $link && $type !== 'button'];
             }
         }
 

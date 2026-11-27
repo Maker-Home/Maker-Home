@@ -30,7 +30,7 @@
     </nav>
     <div class="btn-list mb-4">
         <x-button variant="primary" :href="route('kit.sketch', ['sketch' => 'visitorPanel'])" modal testid="openVisitorPanel" data-mh-page>Open the panel for a visitor</x-button>
-        <a class="btn mh-btn--soft" href="{{ route('kit.sketch', ['sketch' => 'memberPanel']) }}" data-mh-modal data-testid="openMemberPanel" data-mh-page>Open the panel for a member</a>
+        <x-button variant="soft" :href="route('kit.sketch', ['sketch' => 'memberPanel'])" modal testid="openMemberPanel" data-mh-page>Open the panel for a member</x-button>
     </div>
 
     <x-hero eyebrow="Classes and events" title="A sample headline" id="sampleHeroTitle" level="3" testid="sampleHero">A sample line under it.</x-hero>
@@ -41,7 +41,7 @@
             <x-card plain title="Members pay less" id="samplePlainCard" level="4" testid="samplePlainCard">
                 <p>Members take classes at the member price.</p>
                 <x-slot:actions>
-                    <a class="btn btn-sm mh-btn--soft" href="{{ $here }}">A soft button</a>
+                    <x-button variant="soft" small :href="$here">A soft button</x-button>
                     <a class="btn btn-sm" href="{{ $here }}">Sign in</a>
                 </x-slot:actions>
             </x-card>
@@ -83,7 +83,7 @@
                 </x-slot:nonmember>
                 <x-slot:member>
                     <x-register.side id="samplePanelMemberTitle" title="I am a member" line="Members pay the member price." price="Free" price-note="for members" level="5" good>
-                        <a class="btn mh-btn--soft w-100" href="{{ route('signIn.start') }}">Sign in</a>
+                        <x-button variant="soft" :href="route('signIn.start')" class="w-100">Sign in</x-button>
                     </x-register.side>
                 </x-slot:member>
             </x-register>

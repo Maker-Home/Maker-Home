@@ -32,7 +32,7 @@
             </header>
             <p data-testid="textConsentNoPhone">Texts go to your own phone number, and there is none on your profile. Add one there, then come back here.</p>
             <footer class="mh-modal__actions">
-                <a class="btn btn-link" href="{{ $back }}" data-mh-modal-close>Cancel</a>
+                <x-button variant="link" :href="$back" data-mh-modal-close>Cancel</x-button>
                 <x-button variant="primary" :href="route('portal.profile')">Go to your profile</x-button>
             </footer>
         </section>
@@ -58,7 +58,7 @@
                     <p class="mb-0">We text a code to this number to confirm it is yours.</p>
                 </div>
                 <footer class="mh-modal__actions">
-                    <a class="btn btn-link" href="{{ $back }}" data-mh-modal-close>Cancel</a>
+                    <x-button variant="link" :href="$back" data-mh-modal-close>Cancel</x-button>
                     <x-button variant="primary">Continue</x-button>
                 </footer>
             </form>
@@ -84,7 +84,7 @@
                     <x-field id="phoneCode" :field="AnswerPhoneConfirmation::CODE_FIELD" label="Code" value="" inputmode="numeric" autocomplete="one-time-code" required maxlength="64" />
                 </div>
                 <footer class="mh-modal__actions">
-                    <a class="btn btn-link" href="{{ $back }}" data-mh-modal-close>Cancel</a>
+                    <x-button variant="link" :href="$back" data-mh-modal-close>Cancel</x-button>
                     <x-button variant="primary">Confirm</x-button>
                 </footer>
             </form>
@@ -92,7 +92,7 @@
                 @csrf
                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
                 <input type="hidden" name="{{ BeginPhoneConfirmation::AGAIN_FIELD }}" value="1">
-                <p class="mb-0">No text? <button type="submit" class="btn btn-link p-0 align-baseline">Send a new code</button></p>
+                <p class="mb-0">No text? <x-button variant="link" class="p-0 align-baseline">Send a new code</x-button></p>
             </form>
         </section>
     @else

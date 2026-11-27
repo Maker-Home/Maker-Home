@@ -56,7 +56,7 @@
                 @endif
                 <div class="btn-list">
                     <x-button variant="danger">Merge</x-button>
-                    <a class="btn btn-secondary" href="{{ route('admin.people.merge', ['personId' => $merged->id, 'mergedPersonId' => $kept->id]) }}">Keep the other record instead</a>
+                    <x-button :href="route('admin.people.merge', ['personId' => $merged->id, 'mergedPersonId' => $kept->id])">Keep the other record instead</x-button>
                 </div>
             </form>
         </div>

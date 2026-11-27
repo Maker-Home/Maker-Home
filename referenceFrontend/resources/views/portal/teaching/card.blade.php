@@ -137,7 +137,7 @@
                 <form method="post" action="{{ $practice['startOver'] }}" data-testid="practiceStartOver" data-mh-page>
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-sm mh-btn--soft">Start over</button>
+                    <x-button variant="soft" small>Start over</x-button>
                 </form>
             </div>
         </div>
@@ -248,7 +248,7 @@
                     <div id="walkInPanel" data-mh-walk-in
                          data-mh-walk-in-encoder="/{{ PortalShell::ENCODER }}?v={{ (int) filemtime(public_path(PortalShell::ENCODER)) }}">
                         @if ($walkIn['make'] !== null && ! in_array($walkIn['panel']['state'] ?? null, [CodePanelState::Open, CodePanelState::Paying], true))
-                            <button type="submit" form="{{ ShowTeachingCard::WALK_IN_FORM }}" class="btn mh-btn--soft w-100" data-testid="addWalkIn">Add a walk-in</button>
+                            <x-button variant="soft" testid="addWalkIn" class="w-100" form="{{ ShowTeachingCard::WALK_IN_FORM }}">Add a walk-in</x-button>
                         @endif
                         @if ($walkIn['panel'] !== null)
                             <x-code-panel :state="$walkIn['panel']['state']" :used="TeachingWalkIns::usedWords($walkIn['panel']['names'])" :new-code-form="ShowTeachingCard::WALK_IN_FORM"
@@ -350,11 +350,11 @@
                         @if ($ask !== null)
                             <div class="mh-teach__asks" data-testid="askForChange" data-mh-tour-target="askForChange">
                                 @if ($ask['atOnce'])
-                                    <a class="btn btn-sm btn-outline-secondary" href="{{ $ask['move'] }}" data-mh-modal data-mh-page data-testid="askToMove">{{ $ask['moveWords'] }}</a>
-                                    <a class="btn btn-sm btn-outline-secondary" href="{{ $ask['cancel'] }}" data-mh-modal data-mh-page data-testid="askToCancel">{{ $ask['cancelWords'] }}</a>
+                                    <x-button small :href="$ask['move']" modal testid="askToMove" data-mh-page>{{ $ask['moveWords'] }}</x-button>
+                                    <x-button small :href="$ask['cancel']" modal testid="askToCancel" data-mh-page>{{ $ask['cancelWords'] }}</x-button>
                                 @else
-                                    <a class="btn btn-sm btn-outline-secondary" href="{{ $ask['move'] }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::FOOT }}" data-testid="askToMove">{{ $ask['moveWords'] }}</a>
-                                    <a class="btn btn-sm btn-outline-secondary" href="{{ $ask['cancel'] }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::FOOT }}" data-testid="askToCancel">{{ $ask['cancelWords'] }}</a>
+                                    <x-button small :href="$ask['move']" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::FOOT" testid="askToMove">{{ $ask['moveWords'] }}</x-button>
+                                    <x-button small :href="$ask['cancel']" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::FOOT" testid="askToCancel">{{ $ask['cancelWords'] }}</x-button>
                                 @endif
                             </div>
                         @endif

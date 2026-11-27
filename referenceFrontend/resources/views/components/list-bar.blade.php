@@ -100,7 +100,7 @@
                                             <input type="hidden" name="{{ $from }}" value="{{ $bar->address }}">
                                             <input type="hidden" name="{{ \App\Http\Controllers\Admin\Lists\ListViewForms::VIEW_FIELD }}" value="{{ $view->id }}">
                                             <x-record-tag :etag="$viewTag($view->id, $view->etag)" />
-                                            <button type="submit" class="btn btn-link btn-sm">{{ $view->shared ? 'Unshare' : 'Share' }}</button>
+                                            <x-button variant="link" small>{{ $view->shared ? 'Unshare' : 'Share' }}</x-button>
                                         </form>
                                         <x-confirm-action :id="'deleteView-'.$view->id" testid="deleteView" small label="×" title="Delete this view?" confirm="Delete" :action="$view->delete" method="delete" :keep="$bar->address" :level="3" :target="\App\Support\Admin\Lists\ListBar::PART" :etag="$viewTag($view->id, $view->etag)">
                                             <x-slot:fields><input type="hidden" name="{{ $from }}" value="{{ $bar->address }}"><input type="hidden" name="{{ \App\Http\Controllers\Admin\Lists\ListViewForms::VIEW_FIELD }}" value="{{ $view->id }}"></x-slot:fields>
@@ -122,7 +122,7 @@
                                 <input type="hidden" name="{{ $from }}" value="{{ $bar->address }}">
                                 <input type="hidden" name="{{ \App\Http\Controllers\Admin\Lists\ListViewForms::VIEW_FIELD }}" value="{{ $bar->openView }}">
                                 <x-record-tag :etag="$viewTag($bar->openView ?? '', $bar->saveViewEtag)" />
-                                <button type="submit" class="mh-bar__choice btn btn-link">Save</button>
+                                <x-button variant="link" class="mh-bar__choice">Save</x-button>
                             </form>
                         @endif
                         <a class="mh-bar__choice" href="{{ $bar->saveAsNew }}" data-mh-modal data-mh-page data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>
@@ -167,11 +167,11 @@
                                                 @continue
                                             @endif
                                             <div class="mh-bar__group" data-testid="more-{{ $pill->field }}" data-mh-add="{{ $pill->field }}" data-label="{{ $pill->label }}">
-                                                <button type="button" class="mh-bar__choice btn btn-link" data-mh-add-pick hidden>{{ $pill->label }}</button>
+                                                <x-button variant="link" class="mh-bar__choice" type="button" data-mh-add-pick hidden>{{ $pill->label }}</x-button>
                                                 <p class="mh-bar__heading" data-mh-add-heading>{{ $pill->label }}</p>
                                                 <div class="mh-bar__fields" data-mh-add-fields>
                                                     <x-list-bar.choices :pill="$pill" />
-                                                    <button type="button" class="btn btn-link btn-sm text-danger mh-bar__remove" data-mh-bar-remove hidden>Remove filter</button>
+                                                    <x-button variant="link" small class="text-danger mh-bar__remove" type="button" data-mh-bar-remove hidden>Remove filter</x-button>
                                                 </div>
                                             </div>
                                         @endforeach
@@ -188,7 +188,7 @@
             </form>
         @endif
         @if ($bar->clear !== null)
-            <a class="btn btn-link mh-bar__clear" href="{{ $bar->clear }}" data-testid="clearAll" data-mh-tour-target="barClearAll" data-mh-target="{{ $target }}">Clear all</a>
+            <x-button variant="link" :href="$bar->clear" :target="$target" testid="clearAll" class="mh-bar__clear" data-mh-tour-target="barClearAll">Clear all</x-button>
         @endif
         <x-tour.start />
     </div>

@@ -190,7 +190,7 @@
                 <x-empty testid="noEntries">
                     No entries found.
                     @if ($filtered)
-                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.audit') }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">Show all entries</a></x-slot:action>
+                        <x-slot:action><x-button :href="route('admin.audit')" :target="\App\Support\Admin\Lists\ListBar::TARGET">Show all entries</x-button></x-slot:action>
                     @endif
                 </x-empty>
             @else

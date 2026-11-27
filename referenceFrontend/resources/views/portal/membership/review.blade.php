@@ -20,7 +20,7 @@
     @endif
     @if ($refused !== null)
         <x-refusal :refusal="$refused" />
-        <a class="btn btn-link" href="{{ route('portal.membership.changePlan') }}">Back to Change plan</a>
+        <x-button variant="link" :href="route('portal.membership.changePlan')">Back to Change plan</x-button>
     @else
         <x-card title="{{ $preview->fromPlan->name }} to {{ $preview->toPlan->name }}" id="reviewTitle" testid="planReview">
             @if (PlanChangeWords::waitsForTermEnd($preview))
@@ -49,7 +49,7 @@
                     <input type="hidden" name="{{ PlanChangeWords::SHOWN }}" value="{{ PlanChangeWords::shownTotal($preview) }}">
                     <x-button variant="primary">Confirm</x-button>
                 </form>
-                <a class="btn btn-link" href="{{ route('portal.membership.changePlan') }}" data-testid="reviewCancel">Cancel</a>
+                <x-button variant="link" :href="route('portal.membership.changePlan')" testid="reviewCancel">Cancel</x-button>
             </div>
         </x-card>
     @endif

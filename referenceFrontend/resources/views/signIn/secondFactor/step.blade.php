@@ -109,7 +109,7 @@
                 <div class="card-header"><h2 class="card-title" id="lostFactor">Lost your second factor?</h2></div>
                 <div class="card-body">
                     <p>Use one of your recovery codes if you have them. If you have none, ask an admin of the organization to reset your second factor.</p>
-                    <a class="btn btn-outline-secondary" href="{{ $startAgain }}">Start again</a>
+                    <x-button :href="$startAgain">Start again</x-button>
                 </div>
             </section>
         </div>

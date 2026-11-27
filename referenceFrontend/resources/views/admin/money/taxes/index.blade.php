@@ -53,9 +53,7 @@
                         <span class="text-secondary" data-testid="advisedBy">Set on the advice of {{ $class->advisedBy }}.</span>
                     @endif
                     <span class="btn-list ms-auto">
-                        <x-permitted-action operation="changeTaxClass" label="Edit" testid="editClass" small>
-                            <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.taxes.classes.edit', ['taxClassKey' => $class->key]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Taxes\ShowTaxTable::TABLE }}" data-testid="editClass">Edit</a>
-                        </x-permitted-action>
+                        <x-button small :href="route('admin.taxes.classes.edit', ['taxClassKey' => $class->key])" modal :target="\App\Http\Controllers\Admin\Money\Taxes\ShowTaxTable::TABLE" testid="editClass" operation="changeTaxClass">Edit</x-button>
                         <x-button small :href="route('admin.taxes.rates.create', ['taxClassKey' => $class->key])" modal :target="\App\Http\Controllers\Admin\Money\Taxes\ShowTaxTable::TABLE" testid="addRate" operation="addTaxRate">Add a rate</x-button>
                     </span>
                 </div>
@@ -83,9 +81,7 @@
                         <td>{{ $className($row->taxClassKey) }}</td>
                         <td>
                             @if ($row->lineType instanceof InvoiceLineType)
-                                <x-permitted-action operation="setLineTypeTaxClass" label="Edit" testid="editLineType" small>
-                                    <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.taxes.lineTypes.edit', ['lineType' => $row->lineType->value]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Taxes\ShowTaxTable::TABLE }}" data-testid="editLineType">Edit</a>
-                                </x-permitted-action>
+                                <x-button small :href="route('admin.taxes.lineTypes.edit', ['lineType' => $row->lineType->value])" modal :target="\App\Http\Controllers\Admin\Money\Taxes\ShowTaxTable::TABLE" testid="editLineType" operation="setLineTypeTaxClass">Edit</x-button>
                             @endif
                         </td>
                     </tr>
@@ -106,9 +102,7 @@
                             <td>{{ $item->name }}</td>
                             <td>{{ $item->taxClassKey === null ? 'As recurring items' : $className($item->taxClassKey) }}</td>
                             <td>
-                                <x-permitted-action operation="setItemTaxClass" label="Edit" testid="editItem" small>
-                                    <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.taxes.items.edit', ['itemId' => $item->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Taxes\ShowTaxTable::TABLE }}" data-testid="editItem">Edit</a>
-                                </x-permitted-action>
+                                <x-button small :href="route('admin.taxes.items.edit', ['itemId' => $item->id])" modal :target="\App\Http\Controllers\Admin\Money\Taxes\ShowTaxTable::TABLE" testid="editItem" operation="setItemTaxClass">Edit</x-button>
                             </td>
                         </tr>
                     @endforeach

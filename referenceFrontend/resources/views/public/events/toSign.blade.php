@@ -22,7 +22,7 @@
             @foreach ($side->toSign as $sign)
                 <li class="d-flex justify-content-between align-items-center gap-2 mb-2" data-testid="eventToSignItem">
                     <span>{{ $sign['title'] }}</span>
-                    <a class="btn btn-sm mh-btn--soft" href="{{ $sign['href'] }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Public\Events\ShowEvent::SIGNED }}">Sign it<span class="visually-hidden"> {{ $sign['title'] }}</span></a>
+                    <x-button variant="soft" small :href="$sign['href']" :of="$sign['title']" modal :target="\App\Http\Controllers\Public\Events\ShowEvent::SIGNED">Sign it</x-button>
                 </li>
             @endforeach
         </ul>

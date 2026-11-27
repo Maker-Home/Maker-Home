@@ -208,7 +208,7 @@
                                                 @method('patch')
                                                 <x-record-tag :etag="RecordTags::forForm(request(), CourseInstructorCard::FORM, $row->etag)" />
                                                 <input type="hidden" name="{{ ChangeCourseInstructor::ACTIVE }}" value="{{ $mark[2] }}">
-                                                <button type="submit" class="btn btn-sm btn-outline-secondary" data-testid="{{ $mark[1] }}">{{ $mark[0] }}<span class="visually-hidden"> {{ $instructor->name }}</span></button>
+                                                <x-button small :of="$instructor->name" :testid="$mark[1]">{{ $mark[0] }}</x-button>
                                             </form>
                                         </x-permitted-action>
                                         <x-permitted-action operation="removeCourseInstructor" label="Remove" testid="removeInstructor" small>

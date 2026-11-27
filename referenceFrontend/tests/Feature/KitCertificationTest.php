@@ -40,7 +40,7 @@ final class KitCertificationTest extends TestCase
             '</div>',
             '<div class="mh-cert__side">',
             '<p class="mh-cert__state" data-testid="certificationState">Current</p>',
-            '<a class="btn btn-sm btn-outline-secondary" href="/events/anEvent" data-mh-modal data-mh-page data-testid="certificationDetails">Details<span class="visually-hidden"> of the next class for Laser cutter</span></a>',
+            '<a class="btn btn-outline-primary btn-sm" href="/events/anEvent" data-mh-modal data-mh-page data-testid="certificationDetails">Details<span class="visually-hidden"> of the next class for Laser cutter</span></a>',
             '</div>',
             '</article>',
         ]);

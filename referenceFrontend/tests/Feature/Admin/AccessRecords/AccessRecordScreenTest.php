@@ -136,7 +136,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         $this->assertStringContainsString('>Reason: Out of service<', $html);
         $this->assertStringNotContainsString('data-testid="more-personId"', $html, 'A filter set is a pill, no longer under Add filter.');
         $this->assertStringContainsString('href="http://localhost/admin/accessRecords?allowed=no&amp;reason=outOfService&amp;personId='.self::PERSON.'&amp;cursor=nextRecords"', $html, 'The next page keeps the filters.');
-        $this->assertStringContainsString('href="http://localhost/admin/accessRecords" data-testid="clearAll"', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/accessRecords" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $html);
     }
 
     public function test_a_check_that_let_in_a_member_the_agreements_were_not_asked_of_says_so_and_the_filter_is_sent(): void

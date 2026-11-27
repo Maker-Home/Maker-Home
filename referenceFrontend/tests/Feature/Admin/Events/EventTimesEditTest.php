@@ -450,7 +450,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'Nothing after the times is saved.');
         $this->patch('/admin/events/'.self::EVENT, [...self::editAsDrawn((string) $page->getContent()), 'allowDoubleBooking' => '1'])->assertSessionHas('admin.done', 'The event was changed.');
 
-        $page->assertSee('data-testid="othersSaved">Some changes were saved. Save again to send the rest.</div>', false)->assertSee('data-testid="doubleBooking"', false)->assertSee('data-testid="saveAnyway">Save anyway</button>', false);
+        $page->assertSee('data-testid="othersSaved">Some changes were saved. Save again to send the rest.</div>', false)->assertSee('data-testid="doubleBooking"', false)->assertSee('data-testid="saveAnyway">Book anyway</button>', false);
         $page->assertSee('value="'.self::typed(self::at('+5 days')).'"', false)->assertSee('Bring gloves.');
         $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass'), 'The tax class saved is not sent again.');
         $moves = $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings');

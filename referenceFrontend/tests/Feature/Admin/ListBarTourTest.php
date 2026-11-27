@@ -46,7 +46,7 @@ final class ListBarTourTest extends AdminTestCase
 
         $this->assertStringContainsString('<ol class="mh-tour" hidden data-mh-tour="listBar" data-mh-tour-version="1" data-mh-tour-auto data-mh-tour-taken="unknown" data-testid="tour">', $page);
         $this->assertSame(8, substr_count($page, '<li data-mh-tour-step data-mh-tour-for="bar'));
-        $this->assertMatchesRegularExpression('#data-testid="clearAll" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults">Clear all</a>\s*<button type="button" class="btn btn-icon mh-btn--soft mh-tour-help" data-mh-tour-start hidden aria-label="Take the tour" title="Take the tour" data-testid="tourStart">\?</button>\s*</div>\s*<ol class="mh-tour"#', $page, 'The "?" button, named Take the tour, is the last control of the row, and the tour stands under it.');
+        $this->assertMatchesRegularExpression('#data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll">Clear all</a>\s*<button type="button" class="btn btn-icon mh-btn--soft mh-tour-help" data-mh-tour-start hidden aria-label="Take the tour" title="Take the tour" data-testid="tourStart">\?</button>\s*</div>\s*<ol class="mh-tour"#', $page, 'The "?" button, named Take the tour, is the last control of the row, and the tour stands under it.');
         $this->assertSame(1, substr_count($page, 'src="/assets/tour.js?v='));
         $this->assertSame(1, substr_count($page, 'src="/assets/vendor/driver.js/driver.js.iife.js?v='));
     }
@@ -63,7 +63,7 @@ final class ListBarTourTest extends AdminTestCase
             'barAddFilter' => '<details class="mh-bar__menu" data-testid="addFilter" data-mh-tour-target="barAddFilter" data-mh-add-menu>',
             'barSort' => '<details class="mh-bar__menu" data-testid="sort" data-mh-tour-target="barSort" data-mh-pill',
             'barApply' => '<button type="submit" class="btn btn-primary" data-mh-tour-target="barApply" data-testid="apply">Apply</button>',
-            'barClearAll' => 'data-testid="clearAll" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults">Clear all</a>',
+            'barClearAll' => 'data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll">Clear all</a>',
         ] as $target => $control) {
             $this->assertStringContainsString($control, $set, $target);
             $this->assertSame(1, substr_count($set, 'data-mh-tour-target="'.$target.'"'), $target.' is on one control.');

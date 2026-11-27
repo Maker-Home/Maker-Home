@@ -40,14 +40,14 @@
             @csrf
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
             <input type="hidden" name="{{ WaitlistWords::LEVEL_FIELD }}" value="{{ $joinLevel->id }}">
-            <button type="submit" @class(['btn btn-outline-primary', 'w-100' => ! $small, 'btn-sm' => $small])>{{ WaitlistWords::joinLevel((string) $joinLevel->name) }}</button>
+            <x-button :small="$small" @class(['w-100' => ! $small])>{{ WaitlistWords::joinLevel((string) $joinLevel->name) }}</x-button>
         </form>
     @endforeach
 @elseif ($join)
     <form method="post" action="{{ route('events.joinWaitlist', ['eventId' => $eventId]) }}" data-mh-target="{{ \App\Http\Controllers\Public\Events\ShowEvent::WAITLIST }}" data-testid="eventJoinWaitlist">
         @csrf
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
-        <button type="submit" @class(['btn btn-primary', 'w-100' => ! $small, 'btn-sm' => $small])>{{ WaitlistWords::JOIN }}</button>
+        <x-button variant="primary" :small="$small" @class(['w-100' => ! $small])>{{ WaitlistWords::JOIN }}</x-button>
     </form>
 @elseif ($entryId !== null)
     @if ($offered)
@@ -65,7 +65,7 @@
                 @include('public.events.levelChoice', ['event' => $event, 'people' => \App\Http\Controllers\Public\Events\MemberSides::levelPeople($who), 'idPrefix' => 'takeSeatLevel'])
             @endif
             <x-pay-with :choice="$payChoice" />
-            <button type="submit" @class(['btn btn-primary', 'w-100' => ! $small, 'btn-sm' => $small])>{{ WaitlistWords::TAKE }}</button>
+            <x-button variant="primary" :small="$small" @class(['w-100' => ! $small])>{{ WaitlistWords::TAKE }}</x-button>
         </form>
     @endif
     @if ($registrations)

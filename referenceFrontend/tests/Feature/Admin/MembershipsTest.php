@@ -466,7 +466,7 @@ final class MembershipsTest extends AdminTestCase
         $page = $this->get('/admin/plans')->assertOk();
 
         $page->assertSee('<a class="mh-page-header__back" href="http://localhost/admin/people">', false)->assertDontSee('admin/memberships', false);
-        $page->assertSee('data-testid="noPlans"', false)->assertSee('No plan yet.')->assertSee('<a class="btn btn-outline-secondary" href="http://localhost/admin/plans/new" data-mh-modal data-mh-target="plansList" data-testid="newPlanEmpty">New plan</a>', false);
+        $page->assertSee('data-testid="noPlans"', false)->assertSee('No plan yet.')->assertSee('<a class="btn btn-outline-primary" href="http://localhost/admin/plans/new" data-mh-modal data-mh-target="plansList" data-testid="newPlanEmpty">New plan</a>', false);
     }
 
     public function test_the_plans_offer_no_new_plan_and_no_way_back_to_who_may_do_neither(): void

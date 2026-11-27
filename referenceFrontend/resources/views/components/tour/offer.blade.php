@@ -16,7 +16,7 @@
     <p class="mh-tour-offer__line">{{ $slot }}</p>
     <div class="mh-tour-offer__actions">
         <x-button variant="primary" :href="$href" testid="tourOfferTake">Take the tour</x-button>
-        <button type="button" class="btn mh-btn--soft" data-mh-tour-dismiss data-testid="tourOfferDismiss">Not now</button>
+        <x-button variant="soft" testid="tourOfferDismiss" type="button" data-mh-tour-dismiss>Not now</x-button>
     </div>
 </div>
 @once('tourScript')

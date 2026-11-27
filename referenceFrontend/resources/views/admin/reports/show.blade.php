@@ -55,11 +55,11 @@
         <x-page-header :title="$report->name" :back="route('admin.reports.index')" back-label="Reports">
             {{ $report->description }}
             <x-slot:actions>
-                <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.index', ['reportKey' => $report->key]) }}" data-mh-modal data-mh-page data-testid="savedViews">Saved views</a>
-                <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.create', ['reportKey' => $report->key, ...$viewQuery]) }}" data-mh-modal data-mh-page data-testid="saveView">New view</a>
+                <x-button :href="route('admin.reports.views.index', ['reportKey' => $report->key])" modal testid="savedViews" data-mh-page>Saved views</x-button>
+                <x-button :href="route('admin.reports.views.create', ['reportKey' => $report->key, ...$viewQuery])" modal testid="saveView" data-mh-page>New view</x-button>
                 @if ($view !== null)
                     <x-permitted-action :when="$view->yours->mayChange" label="Edit view" testid="updateView">
-                        <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.edit', ['reportKey' => $report->key, 'savedViewId' => $view->id, ...$viewQuery]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Reports\ShowReport::VIEW }}" data-testid="updateView">Edit view</a>
+                        <x-button :href="route('admin.reports.views.edit', ['reportKey' => $report->key, 'savedViewId' => $view->id, ...$viewQuery])" modal :target="\App\Http\Controllers\Admin\Reports\ShowReport::VIEW" testid="updateView">Edit view</x-button>
                     </x-permitted-action>
                     <x-permitted-action :when="$view->yours->mayRemove" label="Delete view" testid="removeView">
                         <x-confirm-action id="removeView" testid="removeView" label="Delete view" title="Delete this view?" confirm="Delete" method="delete" page
@@ -183,7 +183,7 @@
             @if ($waiting)
                 <div class="card-body" data-testid="runWaiting" role="status">
                     <p>Running. This page updates by itself when the report is ready, and you are also told when it is.</p>
-                    <a class="btn btn-outline-secondary" href="{{ $here }}">Check again</a>
+                    <x-button :href="$here">Check again</x-button>
                 </div>
             @elseif ($result === null)
                 <div class="card-body">

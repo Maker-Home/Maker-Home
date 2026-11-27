@@ -137,7 +137,7 @@ final class PersonHeadTest extends AdminTestCase
 
         foreach ([self::PAGE, self::PAGE.'/messages'] as $tab) {
             $html = (string) $this->get($tab)->assertOk()->getContent();
-            $this->assertMatchesRegularExpression('#<nav class="mh-steps mb-2" aria-label="Back to the list" data-testid="stepping">\s*<span class="btn-group btn-group-sm" role="group">\s*<a class="btn btn-outline-secondary" href="http://localhost/admin/people" data-testid="back">#', $html, $tab);
+            $this->assertMatchesRegularExpression('#<nav class="mh-steps mb-2" aria-label="Back to the list" data-testid="stepping">\s*<span class="btn-group btn-group-sm" role="group">\s*<a class="btn btn-outline-primary" href="http://localhost/admin/people" data-testid="back">#', $html, $tab);
             $this->assertStringNotContainsString('mh-page-header__back', $html, $tab);
             $this->assertStringNotContainsString('data-testid="previous"', $html, $tab);
         }

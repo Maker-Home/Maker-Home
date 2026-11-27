@@ -38,7 +38,7 @@
                 @endif
                 <div class="d-flex flex-wrap gap-2">
                     <x-button variant="primary" name="response" value="accepted" testid="membershipInvitationAccept">Accept</x-button>
-                    <button type="submit" name="response" value="declined" class="btn btn-outline-secondary" data-testid="membershipInvitationDecline">Decline</button>
+                    <x-button name="response" value="declined" testid="membershipInvitationDecline">Decline</x-button>
                 </div>
             </form>
         @endif

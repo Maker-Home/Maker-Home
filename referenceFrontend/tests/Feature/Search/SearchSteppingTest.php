@@ -138,7 +138,7 @@ final class SearchSteppingTest extends AdminTestCase
     {
         $steps = self::stepping($html);
         self::assertStringContainsString('aria-label="Back to the list"', $steps);
-        self::assertStringContainsString('<a class="btn btn-outline-secondary" href="http://localhost/admin/people" data-testid="back">', $steps);
+        self::assertStringContainsString('<a class="btn btn-outline-primary" href="http://localhost/admin/people" data-testid="back">', $steps);
         self::assertStringNotContainsString('data-testid="previous"', $steps);
         self::assertStringNotContainsString('data-testid="next"', $steps);
     }

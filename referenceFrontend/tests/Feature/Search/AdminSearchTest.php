@@ -105,7 +105,7 @@ final class AdminSearchTest extends AdminScreenTestCase
         $page->assertSee('<form class="mh-search d-none d-md-block position-relative" role="search" aria-label="Search" method="get" action="http://localhost/admin/search" data-mh-search data-testid="searchBox">', false);
         $page->assertSee('name="search" placeholder="Search"', false);
         $page->assertSee('data-mh-search-under hidden', false);
-        $page->assertSee('<a class="btn btn-ghost-secondary btn-icon d-md-none" href="http://localhost/admin/search" aria-label="Search" data-testid="searchLink">', false);
+        $page->assertSee('<a class="btn btn-outline-primary btn-icon d-md-none" href="http://localhost/admin/search" aria-label="Search" data-testid="searchLink">', false);
         $this->assertMatchesRegularExpression('#<script src="/assets/search\.js\?v=\d+" defer></script>#', (string) $page->getContent());
     }
 

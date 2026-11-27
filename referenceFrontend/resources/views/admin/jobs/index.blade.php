@@ -57,7 +57,7 @@
                             <td><x-moment :at="$job->lastSuccessAt" /></td>
                             <td>
                                 <div class="btn-list flex-nowrap">
-                                    <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.jobs.runs', $job->id === null ? ['job' => $job->job] : ['scheduledJobId' => $job->id]) }}">Runs<span class="visually-hidden"> of {{ $jobName }}</span></a>
+                                    <x-button small :href="route('admin.jobs.runs', $job->id === null ? ['job' => $job->job] : ['scheduledJobId' => $job->id])" :of="'of '.($jobName)">Runs</x-button>
                                     @if ($job->id !== null)
                                         <x-permitted-action operation="removeScheduledJob" label="Remove" :testid="'remove-'.$job->id" small>
                                             <x-confirm-action :id="'remove-'.$job->id" :testid="'remove-'.$job->id" :label="'Remove'" :title="'Remove '.$jobName.' from the schedule?'" confirm="Remove" small

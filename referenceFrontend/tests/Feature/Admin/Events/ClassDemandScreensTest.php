@@ -289,7 +289,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->assertStringContainsString('>Needs a teacher: Yes<', $teacher);
         $this->assertStringContainsString('>Not meeting demand: Yes<', $demand);
         $this->assertStringContainsString('href="http://localhost/admin/classDemand?needsTeacher=yes&amp;cursor=nextCourses"', $teacher, 'The next page keeps the filter.');
-        $this->assertStringContainsString('href="http://localhost/admin/classDemand" data-testid="clearAll"', $teacher);
+        $this->assertStringContainsString('href="http://localhost/admin/classDemand" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $teacher);
     }
 
     public function test_the_tab_the_person_is_led_to_and_the_role_check_come_before_an_address_is_mended(): void
@@ -418,7 +418,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->assertStringContainsString('>Status: Closed<', $suggestions);
         $this->assertStringContainsString('>Status: Scheduled<', $people);
         $this->assertStringNotContainsString('data-testid="pill-courseId"', $people, 'The course a row or a page set has no pill.');
-        $this->assertStringContainsString('href="http://localhost/admin/classDemand/requests?courseId='.self::COURSE.'" data-testid="clearAll"', $people, 'Clear all keeps the course.');
+        $this->assertStringContainsString('href="http://localhost/admin/classDemand/requests?courseId='.self::COURSE.'" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $people, 'Clear all keeps the course.');
     }
 
     public function test_the_offers_tab_with_none_open_says_so(): void

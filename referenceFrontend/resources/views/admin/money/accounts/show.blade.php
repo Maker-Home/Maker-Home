@@ -40,14 +40,10 @@
             </x-card>
             <x-card title="Records" id="recordsTitle" testid="records">
                 <div class="btn-list">
-                    <x-permitted-action operation="listInvoices" label="Their invoices" testid="theirInvoices">
-                        <a class="btn btn-outline-secondary" href="{{ route('admin.invoices.index', ['personId' => $person->id]) }}" data-testid="theirInvoices">Their invoices</a>
-                    </x-permitted-action>
-                    <x-permitted-action operation="listPayments" label="Their payments" testid="theirPayments">
-                        <a class="btn btn-outline-secondary" href="{{ route('admin.payments.index', ['personId' => $person->id]) }}" data-testid="theirPayments">Their payments</a>
-                    </x-permitted-action>
+                    <x-button :href="route('admin.invoices.index', ['personId' => $person->id])" testid="theirInvoices" operation="listInvoices">Their invoices</x-button>
+                    <x-button :href="route('admin.payments.index', ['personId' => $person->id])" testid="theirPayments" operation="listPayments">Their payments</x-button>
                     <x-permitted-action operation="readAccount" :relationships="$relationships" label="Billing" testid="theirBilling">
-                        <a class="btn btn-outline-secondary" href="{{ route('admin.billing.payer', ['personId' => $person->id]) }}" data-testid="theirBilling">Billing</a>
+                        <x-button :href="route('admin.billing.payer', ['personId' => $person->id])" testid="theirBilling">Billing</x-button>
                     </x-permitted-action>
                 </div>
             </x-card>

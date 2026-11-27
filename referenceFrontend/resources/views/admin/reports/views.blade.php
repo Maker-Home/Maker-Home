@@ -21,7 +21,7 @@
             @endif
         </div>
         <footer class="mh-modal__actions">
-            <a class="btn btn-outline-secondary" href="{{ route('admin.reports.show', ['reportKey' => $report->key]) }}" data-mh-modal-close>Close</a>
+            <x-button :href="route('admin.reports.show', ['reportKey' => $report->key])" data-mh-modal-close>Close</x-button>
         </footer>
     </section>
 </x-layouts.admin>

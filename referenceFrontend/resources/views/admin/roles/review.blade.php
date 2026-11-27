@@ -83,7 +83,7 @@
         <p class="form-hint">You may be asked to confirm it is you.</p>
         <div class="btn-list">
             <x-button variant="primary">Save</x-button>
-            <a class="btn btn-secondary" href="{{ route('admin.roles.show', ['roleId' => $role->id]) }}">Go back without saving</a>
+            <x-button :href="route('admin.roles.show', ['roleId' => $role->id])">Go back without saving</x-button>
         </div>
     </form>
 </x-layouts.admin>

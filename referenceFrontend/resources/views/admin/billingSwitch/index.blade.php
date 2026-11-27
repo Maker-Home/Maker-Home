@@ -124,7 +124,7 @@
                                             <form method="post" action="{{ route('admin.billingSwitch.refresh', ['personId' => $row->membership->person->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\BillingSwitch\ListBillerSwitches::ROWS }}" data-testid="switchRefresh">
                                                 @csrf
                                                 <input type="hidden" name="membershipId" value="{{ $membershipId }}">
-                                                <button type="submit" class="btn btn-sm btn-outline-secondary">Refresh</button>
+                                                <x-button small>Refresh</x-button>
                                             </form>
                                         </x-permitted-action>
                                         @if ($here)

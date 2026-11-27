@@ -124,7 +124,7 @@
                         <form method="post" action="{{ route('confirmLink.request', [], false) }}" data-mh-page>
                             @csrf
                             <input type="hidden" name="{{ \App\Http\Controllers\ConfirmLink\RequestReauthenticationLink::REAUTHENTICATION_FIELD }}" value="{{ $linkFor->reauthenticationId }}">
-                            <button type="submit" class="btn btn-secondary">Email me a link</button>
+                            <x-button>Email me a link</x-button>
                         </form>
                     </section>
                 @endif
@@ -141,7 +141,7 @@
             @endif
         </div>
         <div class="modal-footer">
-            <a class="btn btn-link" href="{{ route('confirm.cancel', ['state' => $state]) }}" data-mh-confirm-cancel>Cancel</a>
+            <x-button variant="link" :href="route('confirm.cancel', ['state' => $state])" data-mh-confirm-cancel>Cancel</x-button>
         </div>
     </div>
 </dialog>

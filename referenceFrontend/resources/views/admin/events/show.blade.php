@@ -97,15 +97,13 @@
             @endif
             @if ($actions->edit)
                 @if ($editEnabled)
-                    <a class="btn btn-outline-secondary" href="{{ route('admin.events.edit', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::WHOLE }}" data-testid="editEvent">Edit</a>
+                    <x-button :href="route('admin.events.edit', ['eventId' => $event->id])" modal :target="\App\Http\Controllers\Admin\Events\ShowEvent::WHOLE" testid="editEvent">Edit</x-button>
                 @else
                     <button type="button" class="btn btn-outline-secondary" disabled title="{{ \App\Support\Kit\NoPermission::WORDS }}" data-testid="editEvent">Edit<span class="visually-hidden">, {{ \App\Support\Kit\NoPermission::WORDS }}</span></button>
                 @endif
             @endif
             @if ($actions->startFrom)
-                <x-permitted-action operation="createEvent" label="Duplicate" testid="duplicateEvent">
-                    <a class="btn btn-outline-secondary" href="{{ route('admin.events.new', ['from' => $event->id]) }}" data-mh-modal data-mh-page data-testid="duplicateEvent">Duplicate</a>
-                </x-permitted-action>
+                <x-button :href="route('admin.events.new', ['from' => $event->id])" modal testid="duplicateEvent" data-mh-page operation="createEvent">Duplicate</x-button>
             @endif
             @if ($actions->cancel)
                 <x-permitted-action operation="cancelEvent" label="Cancel the event" testid="cancelBox">
@@ -265,9 +263,7 @@
                         It has no meeting yet.
                         @if ($actions->meetings)
                             <x-slot:action>
-                                <x-permitted-action operation="setEventMeetings" label="Give it a time" testid="giveTime">
-                                    <a class="btn btn-outline-secondary" href="{{ route('admin.events.edit', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::WHOLE }}" data-testid="giveTime">Give it a time</a>
-                                </x-permitted-action>
+                                <x-button :href="route('admin.events.edit', ['eventId' => $event->id])" modal :target="\App\Http\Controllers\Admin\Events\ShowEvent::WHOLE" testid="giveTime" operation="setEventMeetings">Give it a time</x-button>
                             </x-slot:action>
                         @endif
                     </x-empty>

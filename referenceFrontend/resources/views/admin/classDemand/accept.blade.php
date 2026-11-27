@@ -43,7 +43,7 @@
                   :refusal="$doubleBooked ? null : $refusal" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\ClassDemand\AcceptOffer::form($offer->id), $offer->etag)">
         <x-slot:actions>
             @if ($doubleBooked)
-                <button type="submit" class="btn btn-warning" name="{{ EventInput::DOUBLE_BOOKING }}" value="1" data-testid="acceptAnyway">Accept anyway</button>
+                <x-button :name="EventInput::DOUBLE_BOOKING" value="1" testid="acceptAnyway">Accept anyway</x-button>
             @endif
         </x-slot:actions>
         <x-slot:line>{{ $offer->course->name }}{{ $offer->person !== null ? ', '.$offer->person->name : '' }}</x-slot:line>

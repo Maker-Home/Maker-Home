@@ -4,4 +4,4 @@
     From the middle width up the box itself is drawn (<x-search-box>) and this is not.
 --}}
 @props(['action'])
-<a class="btn btn-ghost-secondary btn-icon d-md-none" href="{{ $action }}" aria-label="Search" data-testid="searchLink"><x-icon name="search" /></a>
+<x-button :href="$action" icon="search" testid="searchLink" class="btn-icon d-md-none" aria-label="Search"></x-button>

@@ -20,7 +20,7 @@
     <x-page-header title="Billing runs">
         What each day's billing did for each payer: charged, invoiced, skipped or failed, and why.
         <x-slot:actions>
-            <a class="btn btn-outline-secondary" href="{{ route('admin.billing.renewals') }}" data-testid="toRenewals">Upcoming renewals</a>
+            <x-button :href="route('admin.billing.renewals')" testid="toRenewals">Upcoming renewals</x-button>
         </x-slot:actions>
     </x-page-header>
 

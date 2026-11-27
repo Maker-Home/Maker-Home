@@ -282,7 +282,7 @@ final class KitInPlaceTest extends TestCase
         $this->assertSame(2, substr_count($results, 'data-testid="inPlaceListRow"'));
         $this->assertLessThan(strpos($results, 'Sample Person 2<'), strpos($results, 'Sample Person 5<'), 'Last to first.');
         $this->assertStringContainsString('Status: Here', self::part($here, 'listBar'));
-        $this->assertStringContainsString('href="'.self::PAGE.'?order=nameDesc" data-testid="clearAll" data-mh-tour-target="barClearAll" data-mh-target="'.ShowInPlaceParts::LIST.'">Clear all</a>', $here);
+        $this->assertStringContainsString('href="'.self::PAGE.'?order=nameDesc" data-mh-tour-target="barClearAll" data-mh-target="'.ShowInPlaceParts::LIST.'" data-testid="clearAll">Clear all</a>', $here);
 
         $this->assertStringContainsString('Sample Person 26<', self::part((string) $this->get(self::PAGE.'?search=2&page=2')->getContent(), 'listResults'));
 

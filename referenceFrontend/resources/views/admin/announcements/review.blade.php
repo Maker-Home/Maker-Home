@@ -23,7 +23,7 @@
         </ul>
         <p class="text-secondary">What is sent can't be taken back. You may be asked to confirm it is you.</p>
         <x-slot:actions>
-            <button type="submit" class="btn btn-secondary" name="press" value="{{ \App\Http\Controllers\Admin\Announcements\PostAnnouncement::BACK }}" data-testid="reviewBack">Back</button>
+            <x-button name="press" :value="\App\Http\Controllers\Admin\Announcements\PostAnnouncement::BACK" testid="reviewBack">Back</x-button>
         </x-slot:actions>
     </x-modal-page>
 </x-layouts.admin>

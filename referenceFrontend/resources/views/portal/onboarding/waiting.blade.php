@@ -22,7 +22,7 @@
         @endif
         @if ($list['more'] !== null)
             <div class="card-footer">
-                <a class="btn mh-btn--soft w-100" href="{{ $list['more'] }}" data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboarding::WAITING }}" data-testid="waitingMore">More</a>
+                <x-button variant="soft" :href="$list['more']" :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboarding::WAITING" testid="waitingMore" class="w-100">More</x-button>
             </div>
         @endif
     @endif

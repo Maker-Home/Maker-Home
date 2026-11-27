@@ -14,7 +14,7 @@
     <div id="checkoutHead" data-mh-part>
         <x-page-header title="Public checkout">Whether visitors can pay on the public pages, and the declined payments the site is counting.
             <x-slot:actions>
-                <a class="btn btn-outline-secondary" href="{{ route('admin.limits.index') }}">Limits</a>
+                <x-button :href="route('admin.limits.index')">Limits</x-button>
                 @if ($state->pausedAt === null)
                     <x-button variant="danger" :href="route('admin.limits.pauseForm')" modal :target="\App\Http\Controllers\Admin\Limits\ShowPublicCheckout::PARTS" testid="openPauseForm" operation="pausePublicCheckout">Pause checkout</x-button>
                 @else

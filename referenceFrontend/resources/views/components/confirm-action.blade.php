@@ -51,11 +51,11 @@
                 {{ $slot }}
             </div>
             <footer class="mh-modal__actions">
-                <a class="btn btn-link" href="{{ $keepHref }}" data-mh-modal-close>{{ $keepLabel }}</a>
+                <x-button variant="link" :href="$keepHref" data-mh-modal-close>{{ $keepLabel }}</x-button>
                 @if ($actions !== null && trim((string) $actions) !== '')
                     {{ $actions }}
                 @endif
-                <button type="submit" class="btn btn-{{ $tone }}"@if ($confirmShownWhen !== null) data-mh-shown-when="{{ $confirmShownWhen }}"@endif>{{ $confirm }}</button>
+                <x-button :variant="$tone" :data-mh-shown-when="$confirmShownWhen">{{ $confirm }}</x-button>
             </footer>
         </form>
     </div>

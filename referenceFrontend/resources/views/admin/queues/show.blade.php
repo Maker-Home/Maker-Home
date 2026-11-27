@@ -43,9 +43,7 @@
     </x-slot:scripts>
     <x-page-header :title="QueueWords::title($queue, 2)" :back="route('admin.home')" back-label="Needs Attention">
         <x-slot:actions>
-            <x-permitted-action operation="changeQueue" label="List settings" testid="listSettings">
-                <a class="btn btn-outline-secondary" href="{{ route('admin.queues.settings', ['queueKey' => $queue->value]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS }}" data-testid="listSettings">List settings</a>
-            </x-permitted-action>
+            <x-button :href="route('admin.queues.settings', ['queueKey' => $queue->value])" modal :target="\App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS" testid="listSettings" operation="changeQueue">List settings</x-button>
         </x-slot:actions>
     </x-page-header>
 
@@ -173,7 +171,7 @@
                                                 @csrf
                                                 <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Queues\QueueItemForm::name('release', $item->id), $item->etag)" />
                                                 @include('admin.queues.backTo')
-                                                <button type="submit" class="btn btn-secondary">Let it go</button>
+                                                <x-button>Let it go</x-button>
                                             </form>
                                         </div>
                                     @endif

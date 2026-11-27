@@ -242,7 +242,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('/<button type="submit" class="btn btn-sm btn-outline-secondary" data-testid="markActive">/', $html, 'Their own row.');
+        $this->assertMatchesRegularExpression('/<button type="submit" class="btn btn-outline-primary btn-sm" data-testid="markActive">/', $html, 'Their own row.');
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="markNotActive">/', $html, 'Another instructor\'s row.');
     }
 
@@ -254,7 +254,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('/<button type="submit" class="btn btn-sm btn-outline-secondary" data-testid="markNotActive">/', $html);
+        $this->assertMatchesRegularExpression('/<button type="submit" class="btn btn-outline-primary btn-sm" data-testid="markNotActive">/', $html);
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="removeInstructor">/', $html);
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="addInstructor">/', $html);
     }

@@ -52,7 +52,7 @@
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <div class="btn-list">
             <x-permitted-action operation="declareClosure" :when="$declareRefused === null" label="Declare the closure" testid="declareTheClosure" :words="$declareRefused ?? ''"><x-button variant="danger" testid="declareTheClosure">Declare the closure</x-button></x-permitted-action>
-            <button type="submit" class="btn btn-secondary" formaction="{{ route('admin.closures.events') }}">Back</button>
+            <x-button formaction="{{ route('admin.closures.events') }}">Back</x-button>
         </div>
     </form>
 </x-layouts.admin>

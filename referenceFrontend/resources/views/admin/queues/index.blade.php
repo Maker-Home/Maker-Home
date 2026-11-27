@@ -28,7 +28,7 @@
                             @endif
                         </td>
                         <td>@include('admin.queues.posting', ['mode' => $queue->posting->mode])</td>
-                        <td><a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.queues.settings', ['queueKey' => $queueKey]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Queues\ListQueueSettings::LIST }}">Settings<span class="visually-hidden"> of {{ Words::of($queueKey) }}</span></a></td>
+                        <td><x-button small :href="route('admin.queues.settings', ['queueKey' => $queueKey])" :of="'of '.(Words::of($queueKey))" modal :target="\App\Http\Controllers\Admin\Queues\ListQueueSettings::LIST">Settings</x-button></td>
                     @endif
                 </tr>
             @endforeach

@@ -42,7 +42,7 @@
                                 @endforeach
                             @endforeach
                             <input type="hidden" name="{{ DonationLine::PRICE_FIELD }}" value="{{ $price['id'] }}">
-                            <button type="submit" @class(['btn', 'btn-sm', 'mh-btn--soft', 'active' => $line->chosen === $price['id']]) aria-pressed="{{ $line->chosen === $price['id'] ? 'true' : 'false' }}">{{ $price['words'] }}</button>
+                            <x-button variant="soft" small @class(['active' => $line->chosen === $price['id']]) :aria-pressed="$line->chosen === $price['id'] ? 'true' : 'false'">{{ $price['words'] }}</x-button>
                         </form>
                     @endif
                 @endforeach
@@ -68,7 +68,7 @@
                         <div class="d-flex align-items-center gap-2">
                             <input type="text" inputmode="decimal" @class(['form-control', 'is-invalid' => $faulted]) id="{{ $fieldId }}" name="{{ DonationLine::AMOUNT_FIELD }}"
                                    value="{{ $faulted ? $typed : '' }}" required @if ($faulted) aria-describedby="donationLineRefusal" @endif>
-                            <button type="submit" @class(['btn', 'btn-sm', 'mh-btn--soft', 'active' => $line->chosen === $price['id']]) aria-pressed="{{ $line->chosen === $price['id'] ? 'true' : 'false' }}">Add</button>
+                            <x-button variant="soft" small @class(['active' => $line->chosen === $price['id']]) :aria-pressed="$line->chosen === $price['id'] ? 'true' : 'false'">Add</x-button>
                         </div>
                     </form>
                 @endif
@@ -88,7 +88,7 @@
                     <input type="hidden" name="{{ is_array($value) ? $name.'[]' : $name }}" value="{{ $one }}">
                 @endforeach
             @endforeach
-            <button type="submit" class="btn btn-sm btn-link p-0">{{ DonationLine::NONE }}</button>
+            <x-button variant="link" small class="p-0">{{ DonationLine::NONE }}</x-button>
         </form>
     @endif
     @if ($line->refusal !== null)

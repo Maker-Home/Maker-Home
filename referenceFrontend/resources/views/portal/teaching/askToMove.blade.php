@@ -30,7 +30,7 @@
         <x-slot:line>{{ $event->title }}</x-slot:line>
         <x-slot:actions>
             @if ($doubleBooked)
-                <button type="submit" class="btn btn-warning" name="{{ RequestChange::DOUBLE_BOOKING }}" value="1" data-testid="moveAnyway">Move anyway</button>
+                <x-button :name="RequestChange::DOUBLE_BOOKING" value="1" testid="moveAnyway">Move anyway</x-button>
             @endif
         </x-slot:actions>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">

@@ -31,7 +31,7 @@
             <input type="hidden" name="pluginId" value="{{ $run->pluginId }}">
             <input type="hidden" name="sourceReference" value="{{ $sourceReference }}">
             <div class="btn-list">
-                <a class="btn btn-secondary" href="{{ route('admin.plugins.runs.findPerson', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'sourceReference' => $sourceReference]) }}">Choose someone else</a>
+                <x-button :href="route('admin.plugins.runs.findPerson', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'sourceReference' => $sourceReference])">Choose someone else</x-button>
                 <x-button variant="primary">Link to {{ $person->displayName }}</x-button>
             </div>
         </form>

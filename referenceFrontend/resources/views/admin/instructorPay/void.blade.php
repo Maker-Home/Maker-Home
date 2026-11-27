@@ -29,7 +29,7 @@
                 <p class="mb-0" data-testid="paymentVoided">{{ InstructorPaymentWords::voided($payment->void) }}</p>
             </div>
             <footer class="mh-modal__actions">
-                <a class="btn btn-outline-secondary" href="{{ route('admin.instructorPay.paid', $kept) }}" data-mh-modal-close>Close</a>
+                <x-button :href="route('admin.instructorPay.paid', $kept)" data-mh-modal-close>Close</x-button>
             </footer>
         </section>
     @else

@@ -154,9 +154,7 @@
     <div class="mh-roster__aside">
         @if ($offersOnboard)
             @php($opens = ($onboard['onboarded'] ?? false) === true)
-            <x-permitted-action :when="($onboard['permitted'] ?? false) === true" :label="$opens ? 'Open' : 'Onboard'" :testid="$testid.'Onboard'">
-                <a class="btn {{ $opens ? 'btn-outline-secondary' : 'btn-primary' }}" href="{{ $onboard['href'] }}" data-testid="{{ $testid }}Onboard">{{ $opens ? 'Open' : 'Onboard' }}<span class="visually-hidden"> {{ $name }}</span></a>
-            </x-permitted-action>
+            <x-button :variant="$opens ? 'secondary' : 'primary'" :href="$onboard['href']" :of="$name" :testid="$testid.'Onboard'" :when="($onboard['permitted'] ?? false) === true">{{ $opens ? 'Open' : 'Onboard' }}</x-button>
         @endif
         @if ($offersSigning && count($signChoices) > 1)
             <div class="mh-roster__signs" data-testid="{{ $testid }}SigningCodes">
@@ -169,7 +167,7 @@
                             @if (is_string($choice['key'] ?? null) && $choice['key'] !== '')
                                 <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $choice['key'] }}">
                             @endif
-                            <button type="submit" class="btn btn-primary" @if ($loop->first) data-mh-tour-target="signingCode" @endif>Show code to sign {{ $choice['title'] }}<span class="visually-hidden"> for {{ $name }}</span></button>
+                            <x-button variant="primary" :of="'for '.$name" :data-mh-tour-target="$loop->first ? 'signingCode' : null">Show code to sign {{ $choice['title'] }}</x-button>
                         </form>
                     </x-permitted-action>
                 @endforeach

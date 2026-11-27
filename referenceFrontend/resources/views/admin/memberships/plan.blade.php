@@ -14,9 +14,7 @@
         <x-page-header :title="$plan->name" :back="route('admin.plans.index')" back-label="Plans">
             {{ MembershipWords::price($plan->price, $plan->term) }}
             <x-slot:actions>
-                <x-permitted-action operation="listPeople" label="People on this plan" testid="planMemberships">
-                    <a class="btn btn-outline-secondary" href="{{ route('admin.people.index', ['planId' => $plan->id]) }}" data-testid="planMemberships">People on this plan</a>
-                </x-permitted-action>
+                <x-button :href="route('admin.people.index', ['planId' => $plan->id])" testid="planMemberships" operation="listPeople">People on this plan</x-button>
                 <x-button variant="primary" :href="route('admin.plans.edit', ['planId' => $plan->id])" modal :target="\App\Http\Controllers\Admin\Memberships\ShowPlan::PLAN" operation="changePlan" testid="editPlan">Edit</x-button>
             </x-slot:actions>
         </x-page-header>

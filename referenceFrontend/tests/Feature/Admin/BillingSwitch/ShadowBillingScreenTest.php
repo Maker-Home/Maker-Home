@@ -140,7 +140,7 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
         $this->assertStringContainsString('>Day: Jan 1 – Jan 31<', $html);
         $this->assertStringContainsString('>Difference: Charged on another day<', $html);
         $this->assertStringContainsString('href="http://localhost'.self::PAGE.'?from=2030-01-01&amp;until=2030-01-31&amp;differences=day&amp;cursor=nextRows"', $html);
-        $this->assertStringContainsString('href="http://localhost'.self::PAGE.'" data-testid="clearAll"', $html);
+        $this->assertStringContainsString('href="http://localhost'.self::PAGE.'" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $html);
     }
 
     public function test_any_difference_asks_for_every_difference_with_commas_between(): void

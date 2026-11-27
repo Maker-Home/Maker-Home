@@ -35,15 +35,11 @@
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $approveKey }}">
                     <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ApproveChangeRequest::FORM, $asked->etag)" />
                     @if ($doubleBooked)
-                        <x-permitted-action operation="approveEventChangeRequest" label="Approve anyway" testid="approveAnyway">
-                            <button type="submit" class="btn btn-warning" name="{{ EventInput::DOUBLE_BOOKING }}" value="1" data-testid="approveAnyway">Approve anyway</button>
-                        </x-permitted-action>
+                        <x-button :name="EventInput::DOUBLE_BOOKING" value="1" testid="approveAnyway" operation="approveEventChangeRequest">Approve anyway</x-button>
                     @endif
                     <x-button variant="primary" testid="approve" operation="approveEventChangeRequest">Approve</x-button>
                 </form>
-                <x-permitted-action operation="declineEventChangeRequest" label="Decline" testid="decline">
-                    <a class="btn btn-outline-danger" href="{{ route('admin.events.changeRequests.decline', $at) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowChangeRequest::WHOLE }}" data-testid="decline">Decline</a>
-                </x-permitted-action>
+                <x-button variant="danger" :href="route('admin.events.changeRequests.decline', $at)" modal :target="\App\Http\Controllers\Admin\Events\ShowChangeRequest::WHOLE" testid="decline" operation="declineEventChangeRequest">Decline</x-button>
             </x-slot:actions>
         @endif
     </x-page-header>

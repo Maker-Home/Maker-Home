@@ -31,7 +31,7 @@
                     <input type="hidden" name="{{ $wayField }}" value="{{ $way }}">
                     <x-button variant="primary">Confirm</x-button>
                 </form>
-                <a class="btn btn-link" href="{{ route($face->homeRoute()) }}">Cancel</a>
+                <x-button variant="link" :href="route($face->homeRoute())">Cancel</x-button>
             </div>
         </div>
     </div>

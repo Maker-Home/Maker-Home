@@ -58,7 +58,7 @@
                     <div class="invalid-feedback" id="listJoinAddress-error" data-testid="listJoinRefused">{{ $addressFault }}</div>
                 @endif
             </div>
-            <button type="submit" @class(['btn', 'w-100', 'btn-sm' => $plain, 'btn-primary' => ! $plain])>Subscribe</button>
+            <x-button :variant="$plain ? 'secondary' : 'primary'" :small="$plain" class="w-100">Subscribe</x-button>
         </form>
     @endif
 </x-card>

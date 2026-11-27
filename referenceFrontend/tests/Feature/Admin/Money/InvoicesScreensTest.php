@@ -102,7 +102,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('pill-personId', $html);
         $this->assertStringNotContainsString('more-personId', $html);
         $this->assertStringContainsString('<input type="hidden" name="personId" value="'.$payer.'">', self::between($html, '<form method="get"', '</form>'), 'Apply keeps the payer.');
-        $this->assertStringContainsString('href="http://localhost/admin/invoices?personId='.$payer.'" data-testid="clearAll"', $html, 'Clear all keeps the payer.');
+        $this->assertStringContainsString('href="http://localhost/admin/invoices?personId='.$payer.'" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $html, 'Clear all keeps the payer.');
         $this->assertMatchesRegularExpression('#data-testid="payerFilter">\s*Showing the invoices of Sample Payer\.\s*<a href="http://localhost/admin/invoices\?state=open" data-mh-target="listElsewhere listBar listResults">Show everyone.s</a>#', $html);
         $this->assertStringContainsString('href="http://localhost/admin/invoices?overdue=yes&amp;personId='.$payer.'&amp;view=built-in-overdue"', $html, 'A built-in view keeps the payer.');
     }
@@ -369,7 +369,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
 
         $steps = self::between($html, 'data-testid="stepping"', '</nav>');
         $this->assertStringContainsString('aria-label="Back to the list"', $html);
-        $this->assertStringContainsString('<a class="btn btn-outline-secondary" href="http://localhost/admin/invoices" data-testid="back">', $steps);
+        $this->assertStringContainsString('<a class="btn btn-outline-primary" href="http://localhost/admin/invoices" data-testid="back">', $steps);
         $this->assertStringNotContainsString('data-testid="previous"', $steps);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors'), 'An address that is not this list\'s is not read.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.A::id('invoice').'/neighbors'));

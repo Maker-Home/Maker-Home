@@ -74,7 +74,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $html = (string) $this->get(self::card())->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/walkInCodes" id="walkInNewCode" data-mh-target="'.ShowTeachingCard::SCAN.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*</form>#', $html);
-        $this->assertStringContainsString('<button type="submit" form="walkInNewCode" class="btn mh-btn--soft w-100" data-testid="addWalkIn">Add a walk-in</button>', $html);
+        $this->assertStringContainsString('<button type="submit" class="btn mh-btn--soft w-100" form="walkInNewCode" data-testid="addWalkIn">Add a walk-in</button>', $html);
         $this->assertLessThan(strpos($html, 'data-testid="addWalkIn"'), strpos($html, 'id="scanPanel"'), 'Under Scan a code.');
         $this->assertLessThan(strpos($html, 'id="cardRoster"'), strpos($html, 'data-testid="addWalkIn"'));
         $this->assertMatchesRegularExpression('#<script src="/assets/portal/walkIn\.js\?v=\d+" defer></script>#', $html);
@@ -112,7 +112,7 @@ final class TeachingWalkInTest extends PortalTestCase
 
         $this->post(self::card().'/scan', ['credential' => 'MHP1.aCodeRead'])->assertRedirect(self::card());
         $html = (string) $this->get(self::card())->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#data-testid="scanPanelAnswer">.*?This person is not registered for this class\.<span class="d-block mt-2"><button type="submit" form="walkInNewCode" class="btn mh-btn--soft" data-testid="scanWalkIn" data-mh-tour-target="addWalkIn">Add a walk-in</button></span></p>#s', $html);
+        $this->assertMatchesRegularExpression('#data-testid="scanPanelAnswer">.*?This person is not registered for this class\.<span class="d-block mt-2"><button type="submit" class="btn mh-btn--soft" form="walkInNewCode" data-mh-tour-target="addWalkIn" data-testid="scanWalkIn">Add a walk-in</button></span></p>#s', $html);
 
         $this->post(self::card().'/scan', ['credential' => 'MHP1.aCodeRead'])->assertRedirect(self::card());
         $html = (string) $this->get(self::card())->assertOk()->getContent();
@@ -138,8 +138,8 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->assertStringContainsString('<span data-mh-walk-in-failed data-testid="walkInCodeFailed" hidden>The code could not be drawn. Reload the page.</span>', $html);
         $this->assertStringContainsString('<li>They scan this code with their phone.</li>', $html);
         $this->assertStringContainsString('<li>One person, and the people they register with them. The code lasts 10 minutes.</li>', $html);
-        $this->assertStringContainsString('<button type="submit" form="walkInNewCode" class="btn btn-outline-primary" data-testid="codePanelNewCode">New code</button>', $html);
-        $this->assertStringContainsString('<button type="submit" form="walkInClose" class="btn btn-outline-secondary" data-testid="codePanelClose">Close</button>', $html);
+        $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary" form="walkInNewCode" data-testid="codePanelNewCode">New code</button>', $html);
+        $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary" form="walkInClose" data-testid="codePanelClose">Close</button>', $html);
         $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/walkInCode" id="walkInClose" data-mh-target="'.ShowTeachingCard::SCAN.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="_method" value="DELETE">#', $html);
         $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s+data-mh-read-again="'.ShowTeachingCard::READ_AGAIN_SECONDS.'"#', $html, 'The codes read themselves again.');
         $this->assertLessThan(strpos($html, 'data-testid="codePanel"'), strpos($html, 'id="scanPanel"'), 'Under the scan panel.');
@@ -189,7 +189,7 @@ final class TeachingWalkInTest extends PortalTestCase
 
         $html = (string) $this->get(self::card())->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#data-testid="codePanelStatus"><svg.*?</svg>\s*<span class="mh-code__word visually-hidden">Paying:</span>\s*A person is paying\.</p>#s', $html);
-        $this->assertStringContainsString('<button type="submit" form="walkInNewCode" class="btn btn-outline-primary" data-testid="codePanelLetIn">Add another walk-in</button>', $html);
+        $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary" form="walkInNewCode" data-testid="codePanelLetIn">Add another walk-in</button>', $html);
         $this->assertStringNotContainsString('data-mh-walk-in-code=', $html);
         $this->assertMatchesRegularExpression('#<p class="alert alert-warning mb-0" role="status" data-testid="walkInPaying"><svg.*?</svg>\s*A person is paying\.</p>#s', $html);
         $this->assertLessThan(strpos($html, 'id="cardRoster"'), strpos($html, 'data-testid="walkInPaying"'));

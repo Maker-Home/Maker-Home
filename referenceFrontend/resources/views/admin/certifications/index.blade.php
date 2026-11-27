@@ -37,7 +37,7 @@
                 @if ($filtered)
                     <x-empty testid="noCertificationsMatch">
                         No results.
-                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.certifications.index') }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">Show every certification</a></x-slot:action>
+                        <x-slot:action><x-button :href="route('admin.certifications.index')" :target="\App\Support\Admin\Lists\ListBar::TARGET">Show every certification</x-button></x-slot:action>
                     </x-empty>
                 @else
                     <x-empty testid="noCertifications">No certifications yet.</x-empty>

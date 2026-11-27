@@ -158,8 +158,8 @@ final class PeopleListBarTest extends AdminTestCase
         $sortedOnly = (string) $this->get('/admin/people?sort=displayName')->assertOk()->getContent();
         $searched = (string) $this->get('/admin/people?search=ada')->assertOk()->getContent();
 
-        $this->assertStringContainsString('<a class="btn btn-link mh-bar__clear" href="'.self::LIST.'?sort=displayName" data-testid="clearAll" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults">Clear all</a>', $page);
-        $this->assertStringContainsString('href="'.self::LIST.'" data-testid="clearAll"', $searched);
+        $this->assertStringContainsString('<a class="btn btn-link mh-bar__clear" href="'.self::LIST.'?sort=displayName" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll">Clear all</a>', $page);
+        $this->assertStringContainsString('href="'.self::LIST.'" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $searched);
         $this->assertStringNotContainsString('data-testid="clearAll"', $sortedOnly, 'An order alone is kept by Clear all, so there is nothing to clear.');
         $this->assertStringNotContainsString('Clear filters', $page);
     }
@@ -413,8 +413,8 @@ final class PeopleListBarTest extends AdminTestCase
 
         $this->assertSame(['standing' => 'lapsed', 'sort' => '-displayName'], $this->api->callsTo('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors')[0]['query'], 'The neighbors are asked with the list\'s filters and order and no page.');
         $steps = self::part((string) $page->getContent(), 'stepping');
-        $this->assertMatchesRegularExpression('#^<nav class="mh-steps mb-2" aria-label="Step through the list" data-testid="stepping">\s*<span class="btn-group btn-group-sm" role="group">\s*<a class="btn btn-outline-secondary" href="'.preg_quote(e($from), '#').'" data-testid="back"><svg[^>]*icon-tabler-arrow-left.*?</svg>\s*Back</a>#s', $steps, 'Back leads the group, to the address as it stands, its page included.');
-        $this->assertMatchesRegularExpression('#<a class="btn btn-outline-secondary" href="'.preg_quote('http://localhost/admin/people/'.self::THIRD.'?from='.rawurlencode($from), '#').'" rel="prev" title="Previous result" data-testid="previous"><svg[^>]*icon-tabler-chevron-left.*?</svg>\s*<span class="visually-hidden">Previous result: Before Sample</span></a>#s', $steps);
+        $this->assertMatchesRegularExpression('#^<nav class="mh-steps mb-2" aria-label="Step through the list" data-testid="stepping">\s*<span class="btn-group btn-group-sm" role="group">\s*<a class="btn btn-outline-primary" href="'.preg_quote(e($from), '#').'" data-testid="back"><svg[^>]*icon-tabler-arrow-left.*?</svg>\s*Back</a>#s', $steps, 'Back leads the group, to the address as it stands, its page included.');
+        $this->assertMatchesRegularExpression('#<a class="btn btn-outline-primary" href="'.preg_quote('http://localhost/admin/people/'.self::THIRD.'?from='.rawurlencode($from), '#').'" rel="prev" title="Previous result" data-testid="previous"><svg[^>]*icon-tabler-chevron-left.*?</svg>\s*<span class="visually-hidden"> Previous result: Before Sample</span></a>#s', $steps);
         $this->assertMatchesRegularExpression('#<span class="btn btn-outline-secondary disabled" aria-disabled="true" title="Next result" data-testid="next"><svg[^>]*icon-tabler-chevron-right.*?</svg>\s*<span class="visually-hidden">Next result</span></span>\s*</span>\s*<span class="mh-steps__place" data-testid="place">12 of 143</span>#s', $steps, 'At the end Next is drawn disabled, and the place stands beside the group.');
         $this->assertSame(1, substr_count((string) $page->getContent(), 'href="'.e($from).'"'), 'Back is the page\'s one way back to the list.');
         $page->assertDontSee('mh-page-header__back', false);
@@ -499,7 +499,7 @@ final class PeopleListBarTest extends AdminTestCase
     {
         $steps = self::part($html, 'stepping');
         self::assertStringContainsString('aria-label="Back to the list"', $steps);
-        self::assertStringContainsString('<a class="btn btn-outline-secondary" href="'.self::LIST.'" data-testid="back">', $steps);
+        self::assertStringContainsString('<a class="btn btn-outline-primary" href="'.self::LIST.'" data-testid="back">', $steps);
         self::assertSame(1, substr_count($steps, '<a '), 'Back is the one link.');
         foreach (['previous', 'next', 'place'] as $part) {
             self::assertStringNotContainsString('data-testid="'.$part.'"', $steps);

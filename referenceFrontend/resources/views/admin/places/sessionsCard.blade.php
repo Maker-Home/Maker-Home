@@ -46,7 +46,7 @@
         </x-table>
         @if ($sessions['list']->nextCursor !== null)
             <div class="card-footer text-end">
-                <a class="btn btn-outline-secondary" href="{{ route('admin.tools.show', ['placeId' => $place->id, ToolSessions::CURSOR => $sessions['list']->nextCursor]) }}" rel="next" data-mh-target="{{ \App\Http\Controllers\Admin\Places\ToolSessions::PART }}" data-testid="placeSessionsOlder">Older</a>
+                <x-button :href="route('admin.tools.show', ['placeId' => $place->id, ToolSessions::CURSOR => $sessions['list']->nextCursor])" :target="\App\Http\Controllers\Admin\Places\ToolSessions::PART" testid="placeSessionsOlder" rel="next">Older</x-button>
             </div>
         @endif
     @endif

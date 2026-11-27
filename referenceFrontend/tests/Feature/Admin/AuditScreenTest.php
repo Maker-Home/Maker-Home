@@ -132,7 +132,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         $this->assertStringContainsString('<a class="btn btn-link btn-sm text-danger mh-bar__remove" href="http://localhost/admin/audit?type=change" data-mh-bar-remove>Remove filter</a>', $html);
         $this->assertStringNotContainsString('data-testid="more-actorPersonId"', $html, 'A filter set is a pill, no longer under Add filter.');
         $this->assertStringContainsString('href="http://localhost/admin/audit?type=change&amp;actorPersonId='.$actor.'&amp;cursor=nextEntries"', $html, 'The next page keeps the filters.');
-        $this->assertStringContainsString('href="http://localhost/admin/audit" data-testid="clearAll"', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/audit" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $html);
     }
 
     public function test_a_link_from_another_page_opens_the_list_with_its_filter_drawn_as_a_pill(): void
@@ -275,7 +275,7 @@ final class AuditScreenTest extends AdminScreenTestCase
 
         $this->get('/admin/audit')->assertOk()->assertSee('No entries found.')->assertDontSee('Show all entries');
         $this->get('/admin/audit?type=security')->assertOk()->assertSee('No entries found.')
-            ->assertSee('<a class="btn btn-outline-secondary" href="http://localhost/admin/audit" data-mh-target="listBar listResults">Show all entries</a>', false);
+            ->assertSee('<a class="btn btn-outline-primary" href="http://localhost/admin/audit" data-mh-target="listBar listResults">Show all entries</a>', false);
     }
 
     public function test_a_value_pressed_in_a_row_filters_the_list_in_place_with_its_pill(): void

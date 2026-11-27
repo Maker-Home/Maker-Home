@@ -45,7 +45,7 @@
                                 <div class="mb-3" data-testid="listingPicture">
                                     @if ($prepared->picture !== null)
                                         <img class="mh-event-picture mh-event-picture--thumb d-block mb-2" src="{{ $prepared->picture->address }}" width="{{ $prepared->picture->width }}" height="{{ $prepared->picture->height }}" alt="{{ $prepared->title }}" data-testid="listingPictureImage">
-                                        <a class="btn btn-sm btn-outline-secondary" href="{{ $prepared->picture->address }}" download data-testid="listingPictureDownload">Download</a>
+                                        <x-button small :href="$prepared->picture->address" testid="listingPictureDownload" download>Download</x-button>
                                     @else
                                         <p class="text-secondary mb-0" data-testid="listingNoPicture">{{ ListingWords::NO_PICTURE }}</p>
                                     @endif

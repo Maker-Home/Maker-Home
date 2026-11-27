@@ -68,7 +68,7 @@
     <div class="mh-cert__side">
         <p class="{{ $state->classes() }}" data-testid="{{ $testid }}State">{{ $state->word() }}</p>
         @if ($given($href))
-            <a class="btn btn-sm btn-outline-secondary" href="{{ $href }}" data-mh-modal data-mh-page data-testid="{{ $testid }}Details">Details<span class="visually-hidden"> of the next class for {{ $name }}</span></a>
+            <x-button small :href="$href" :of="'of the next class for '.($name)" modal :testid="($testid).'Details'" data-mh-page>Details</x-button>
         @endif
         {{ $actions ?? '' }}
     </div>

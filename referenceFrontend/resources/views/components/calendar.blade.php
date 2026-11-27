@@ -125,7 +125,7 @@
                 @if ($query->isFiltered())
                     <x-empty icon="calendar-event" testid="calendarEmpty">
                         No results.
-                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ $query->everything()->link($page) }}" data-mh-target="{{ \App\Support\Calendar\CalendarShown::WHOLE }}">Show everything</a></x-slot:action>
+                        <x-slot:action><x-button :href="$query->everything()->link($page)" :target="\App\Support\Calendar\CalendarShown::WHOLE">Show everything</x-button></x-slot:action>
                     </x-empty>
                 @else
                     <x-empty icon="calendar-event" testid="calendarEmpty">Nothing is on the calendar yet.</x-empty>

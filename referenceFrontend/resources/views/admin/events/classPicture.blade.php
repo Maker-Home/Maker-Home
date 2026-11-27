@@ -15,8 +15,6 @@
             <img class="mh-event-picture mh-event-picture--thumb mb-2" src="{{ route('admin.courses.picture', ['courseId' => $entry['id'], 'coursePictureId' => $entry['picture']->id]) }}" width="{{ $entry['picture']->width }}" height="{{ $entry['picture']->height }}" alt="{{ $entry['name'] }}" loading="lazy" data-testid="classCoursePicture">
         @endif
         <p class="form-hint mt-0 mb-2" data-testid="classPictureLine">A class's description and picture are its course's. Change them on the course.</p>
-        <x-permitted-action operation="changeCourse" label="Edit the course" testid="editClassCourse" small>
-            <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.courses.edit', ['courseId' => $entry['id']]) }}" data-mh-modal data-mh-page data-testid="editClassCourse">Edit the course</a>
-        </x-permitted-action>
+        <x-button small :href="route('admin.courses.edit', ['courseId' => $entry['id']])" modal testid="editClassCourse" data-mh-page operation="changeCourse">Edit the course</x-button>
     </div>
 @endforeach

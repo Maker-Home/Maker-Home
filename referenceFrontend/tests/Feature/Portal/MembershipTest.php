@@ -115,7 +115,7 @@ final class MembershipTest extends PortalTestCase
         $this->assertStringNotContainsString('<span class="nav-link-title">Membership</span>', self::barOf($page), 'The member\'s menu has no entry of its own for the membership.');
         $page->assertSeeInOrder(['data-testid="membership"', 'data-testid="paymentsOwed"', 'data-testid="paymentsToPay"'], false);
         $page->assertSeeText('Your membership is in good standing.')->assertSeeText('Sample monthly')->assertSeeText('Paid through')->assertSeeText(self::words('+20 days'))
-            ->assertSee('<a class="btn btn-outline-danger" href="http://localhost/portal/membership/cancel" data-testid="cancelMembershipLink">Cancel membership</a>', false)
+            ->assertSee('<a class="btn btn-danger" href="http://localhost/portal/membership/cancel" data-testid="cancelMembershipLink">Cancel membership</a>', false)
             ->assertDontSee('data-testid="keepMembershipForm"', false);
     }
 

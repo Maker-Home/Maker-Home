@@ -45,5 +45,5 @@
         <label class="form-label" for="{{ $id }}Password">Password</label>
         <input type="password" class="form-control" id="{{ $id }}Password" name="password" value="" required autocomplete="current-password">
     </div>
-    <button type="submit" class="btn {{ $soft ? 'mh-btn--soft' : 'btn-primary' }} w-100">Sign in</button>
+    <x-button :variant="$soft ? 'soft' : 'primary'" class="w-100">Sign in</x-button>
 </form>

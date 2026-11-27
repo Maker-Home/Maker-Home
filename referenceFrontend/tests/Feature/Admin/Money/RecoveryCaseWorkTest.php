@@ -182,7 +182,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         }
         $this->assertStringContainsString('No case is in this list.', $html);
         $this->assertStringContainsString('href="'.self::BOARD.'?standing=recovered&amp;type=itemTerm&amp;until=2030-02-07&amp;contacted=no&amp;held=yes&amp;cursor=nextCases"', $html, 'The next page keeps the filters.');
-        $this->assertStringContainsString('href="'.self::BOARD.'" data-testid="clearAll"', $html);
+        $this->assertStringContainsString('href="'.self::BOARD.'" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $html);
     }
 
     public function test_each_built_in_view_is_a_link_and_the_button_names_the_view_open(): void

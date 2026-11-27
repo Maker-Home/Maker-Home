@@ -73,17 +73,13 @@
                         </x-permitted-action>
                     @endif
                 @elseif ($tools)
-                    <x-permitted-action operation="takeToolOutOfService" label="Take out of service" testid="takeOutOfService">
-                        <a class="btn btn-outline-danger" href="{{ route('admin.tools.outOfService', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::WHOLE }}" data-testid="takeOutOfService">Take out of service</a>
-                    </x-permitted-action>
+                    <x-button :href="route('admin.tools.outOfService', ['placeId' => $place->id])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" testid="takeOutOfService" operation="takeToolOutOfService">Take out of service</x-button>
                 @else
-                    <x-permitted-action operation="takeAreaOutOfService" label="Take out of service" testid="takeOutOfService">
-                        <a class="btn btn-outline-danger" href="{{ route('admin.areas.outOfService', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::WHOLE }}" data-testid="takeOutOfService">Take out of service</a>
-                    </x-permitted-action>
+                    <x-button :href="route('admin.areas.outOfService', ['placeId' => $place->id])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" testid="takeOutOfService" operation="takeAreaOutOfService">Take out of service</x-button>
                 @endif
                 @if (! $tools)
                     <x-permitted-action operation="retireArea" :when="$retireWords === null" label="Delete" testid="retirePlace" :words="$retireWords ?? \App\Support\Kit\NoPermission::WORDS">
-                        <a class="btn btn-outline-danger" href="{{ route('admin.areas.retire.confirm', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::WHOLE }}" data-testid="retirePlace">Delete</a>
+                        <x-button variant="danger" :href="route('admin.areas.retire.confirm', ['placeId' => $place->id])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" testid="retirePlace">Delete</x-button>
                     </x-permitted-action>
                 @endif
             </x-slot:actions>

@@ -131,8 +131,8 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->assertSeeInOrderIn($html, [
             '<li>They scan this code with their phone.</li>', '<li>They read Liability agreement and sign it there.</li>', '<li>Once signed, they&#039;re checked in.</li>',
             '<li>For Zed Waiting only. The code lasts 10 minutes.</li>',
-            '<button type="submit" form="signingNewCode" class="btn btn-outline-primary" data-testid="signingCodePanelNewCode">New code</button>',
-            '<button type="submit" form="signingClose" class="btn btn-outline-secondary" data-testid="signingCodePanelClose">Close</button>',
+            '<button type="submit" class="btn btn-outline-primary" form="signingNewCode" data-testid="signingCodePanelNewCode">New code</button>',
+            '<button type="submit" class="btn btn-outline-primary" form="signingClose" data-testid="signingCodePanelClose">Close</button>',
         ]);
         $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($this->requestsAt(), '#').'" id="signingNewCode" data-mh-target="'.ShowTeachingCard::ROSTER.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">#', $html);
         $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/signingCode" id="signingClose" data-mh-target="'.ShowTeachingCard::ROSTER.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="_method" value="DELETE">#', $html);

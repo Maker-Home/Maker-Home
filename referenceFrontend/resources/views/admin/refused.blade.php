@@ -8,5 +8,5 @@
         <h1 class="page-title">{{ $title }}</h1>
     </div>
     <x-refusal :refusal="$refusal" />
-    <a class="btn btn-secondary" href="{{ route('admin.home') }}">Back to the admin home</a>
+    <x-button :href="route('admin.home')">Back to the admin home</x-button>
 </x-layouts.admin>

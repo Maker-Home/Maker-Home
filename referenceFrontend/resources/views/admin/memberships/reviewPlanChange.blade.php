@@ -84,7 +84,7 @@
                     @endif
                     <x-button variant="primary">Confirm</x-button>
                 </form>
-                <a class="btn btn-link" href="{{ route('admin.memberships.show', ['membershipId' => $membership->id]) }}" data-testid="reviewCancel">Cancel</a>
+                <x-button variant="link" :href="route('admin.memberships.show', ['membershipId' => $membership->id])" testid="reviewCancel">Cancel</x-button>
             </div>
         </x-card>
     @endif

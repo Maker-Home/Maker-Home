@@ -17,10 +17,10 @@
             <div class="card-body">
                 <div class="btn-list">
                     <x-button variant="primary" type="button">Save</x-button>
-                    <button type="button" class="btn btn-secondary">Cancel</button>
-                    <button type="button" class="btn btn-success">Approve</button>
-                    <button type="button" class="btn btn-warning">Hold</button>
-                    <button type="button" class="btn btn-info">Details</button>
+                    <x-button type="button">Cancel</x-button>
+                    <x-button type="button">Approve</x-button>
+                    <x-button type="button">Hold</x-button>
+                    <x-button type="button">Details</x-button>
                     <x-button variant="danger" type="button">Remove</x-button>
                     <x-button type="button">Outline</x-button>
                     <x-button variant="primary" type="button" disabled>Not now</x-button>
@@ -242,8 +242,8 @@
 <section class="mh-kit-part" aria-labelledby="homeBandsTitle" data-testid="homeBands">
     <h2 class="mh-kit-part__title" id="homeBandsTitle">The admin's home: shortcuts, what needs attention, numbers</h2>
     <div class="d-flex flex-wrap gap-2 mb-3" data-testid="sampleShortcuts">
-        <a class="btn btn-outline-secondary" href="{{ $here }}"><x-icon name="search" />Find a person</a>
-        <a class="btn btn-outline-secondary" href="{{ $here }}"><x-icon name="calendar-event" />Today's classes</a>
+        <x-button :href="$here" icon="search">Find a person</x-button>
+        <x-button :href="$here" icon="calendar-event">Today's classes</x-button>
     </div>
     <h3 class="h3 mb-3">Needs Attention <span class="badge bg-warning-lt ms-1">2</span></h3>
     <x-tiles label="Sample things that need attention" class="mb-3">
@@ -288,7 +288,7 @@
         <x-empty testid="sampleEmpty">Nobody is over a limit now.</x-empty>
         <x-empty icon="calendar-event" testid="sampleEmptyWithAction">
             No results.
-            <x-slot:action><a class="btn btn-outline-secondary" href="{{ $here }}">Show everything</a></x-slot:action>
+            <x-slot:action><x-button :href="$here">Show everything</x-button></x-slot:action>
         </x-empty>
     </div>
 </section>
@@ -323,7 +323,7 @@
     <div class="d-flex flex-wrap gap-2 mb-3">
         <x-permitted-action :when="true" label="Close" testid="samplePermitted"><x-button variant="primary" :href="$here" testid="samplePermitted">Close</x-button></x-permitted-action>
         <x-permitted-action :when="false" label="Close" testid="sampleNotPermitted"><x-button variant="primary" :href="$here">Close</x-button></x-permitted-action>
-        <x-permitted-action :when="false" label="Remove" testid="sampleNotPermittedSmall" small><a class="btn btn-sm btn-outline-secondary" href="{{ $here }}">Remove</a></x-permitted-action>
+        <x-permitted-action :when="false" label="Remove" testid="sampleNotPermittedSmall" small><x-button small :href="$here">Remove</x-button></x-permitted-action>
     </div>
     <x-menu variant="side" id="sampleNoPermissionMenu" label="Sample menu with an entry the person may not open">
         <x-menu.entry :href="$here" label="People" current />
@@ -354,7 +354,7 @@
                 <td><span class="badge bg-success-lt">Current</span></td>
                 <td>The end of the month</td>
                 <td data-minor>Prefers to be reached by email, in the evening, and not on a weekend.</td>
-                <td><a class="btn btn-sm btn-outline-secondary" href="{{ $here }}">Open</a></td>
+                <td><x-button small :href="$here">Open</x-button></td>
             </tr>
             <tr>
                 <td>Another Sample</td>
@@ -362,7 +362,7 @@
                 <td><span class="badge bg-danger-lt">Lapsed</span></td>
                 <td>Last month</td>
                 <td data-minor></td>
-                <td><a class="btn btn-sm btn-outline-secondary" href="{{ $here }}">Open</a></td>
+                <td><x-button small :href="$here">Open</x-button></td>
             </tr>
         </x-table>
     </div>
@@ -393,7 +393,7 @@
     <x-calendar :events="$events" :busy-times="$busyTimes" :today="$today" id="sampleCalendar" title="Sample calendar" testid="sampleCalendar" views>
         <x-card title="Members pay less" id="sampleMembersCard" level="3">
             <p class="text-secondary">Members take most classes at a lower price.</p>
-            <a class="btn btn-outline-secondary" href="{{ $here }}">Sign in</a>
+            <x-button :href="$here">Sign in</x-button>
         </x-card>
     </x-calendar>
     <x-calendar :today="$today" :query="new \App\Support\Calendar\CalendarQuery()" id="emptyCalendar" title="An empty calendar" testid="emptyCalendar" class="mt-4" />

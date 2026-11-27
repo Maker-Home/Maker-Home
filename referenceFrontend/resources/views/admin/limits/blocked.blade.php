@@ -11,7 +11,7 @@
 <x-layouts.admin title="Blocked IP addresses">
     <x-page-header title="Blocked IP addresses">These IP addresses cannot reach the site.
         <x-slot:actions>
-            <a class="btn btn-outline-secondary" href="{{ route('admin.limits.index') }}">Limits</a>
+            <x-button :href="route('admin.limits.index')">Limits</x-button>
             <x-button variant="danger" :href="route('admin.limits.blockForm')" modal target="blockedList" testid="openBlockForm" operation="blockAddress">Block an IP address</x-button>
         </x-slot:actions>
     </x-page-header>

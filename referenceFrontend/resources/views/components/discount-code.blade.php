@@ -39,7 +39,7 @@
             @endforeach
             <div class="d-flex justify-content-between align-items-center gap-2">
                 <span data-testid="discountCodeApplied">Discount code applied</span>
-                <button type="submit" class="btn mh-btn--soft btn-sm">Remove</button>
+                <x-button variant="soft" small>Remove</x-button>
             </div>
         </form>
     @else
@@ -60,7 +60,7 @@
                 <input type="text" @class(['form-control', 'is-invalid' => $refusal !== null && ! DiscountCodeWords::unsure($refusal)]) id="discountCodeField" name="{{ DiscountCodeWords::FIELD }}"
                        value="{{ $typed }}" maxlength="{{ DiscountCodeWords::MOST_CHARACTERS }}" autocomplete="off" autocapitalize="off" spellcheck="false" required
                        @if ($refusal !== null) aria-describedby="discountCodeRefusal" @endif>
-                <button type="submit" class="btn mh-btn--soft btn-sm">Apply</button>
+                <x-button variant="soft" small>Apply</x-button>
             </div>
         </form>
     @endif

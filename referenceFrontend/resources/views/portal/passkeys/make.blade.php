@@ -28,7 +28,7 @@
                 <input type="hidden" name="answer" value="">
                 <p class="text-danger" role="alert" data-mh-passkey-problem hidden></p>
                 <x-button variant="primary">Create passkey</x-button>
-                <a class="btn btn-link" href="{{ route('portal.security.signIn') }}">Cancel</a>
+                <x-button variant="link" :href="route('portal.security.signIn')">Cancel</x-button>
             </form>
         </div>
     </section>

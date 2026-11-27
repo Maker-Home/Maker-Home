@@ -35,9 +35,7 @@
                         <td>{{ $category->name }}</td>
                         <td>
                             <div class="btn-list">
-                                <x-permitted-action operation="changeEventCategory" label="Rename" testid="renameCategory" small>
-                                    <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.eventCategories.rename', ['eventCategoryId' => $category->id]) }}" data-mh-modal data-mh-target="categoriesList" data-testid="renameCategory">Rename</a>
-                                </x-permitted-action>
+                                <x-button small :href="route('admin.eventCategories.rename', ['eventCategoryId' => $category->id])" modal target="categoriesList" testid="renameCategory" operation="changeEventCategory">Rename</x-button>
                                 <x-permitted-action operation="retireEventCategory" label="Delete" testid="retireCategory" small>
                                     <x-confirm-action :id="'retire-'.$category->id" testid="retireCategory" label="Delete" :title="'Delete '.$category->name.'?'" confirm="Delete the category"
                                                       :action="route('admin.eventCategories.retire', ['eventCategoryId' => $category->id])" method="delete" small target="categoriesList"

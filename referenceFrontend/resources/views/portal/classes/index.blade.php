@@ -64,7 +64,7 @@
                 <x-button variant="primary" :href="$schedule" modal testid="scheduleClass" data-mh-page>Schedule a class</x-button>
             @endif
             @if ($needed !== null)
-                <a class="btn {{ $schedule === null ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ route('portal.teaching.applications.new') }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Classes\ShowClasses::BOARD }}" data-testid="interestedInTeaching">{{ ShowApplyToTeach::TITLE }}</a>
+                <x-button :variant="$schedule === null ? 'primary' : 'secondary'" :href="route('portal.teaching.applications.new')" modal :target="\App\Http\Controllers\Portal\Classes\ShowClasses::BOARD" testid="interestedInTeaching">{{ ShowApplyToTeach::TITLE }}</x-button>
             @endif
         </x-slot:actions>
     </x-page-header>
@@ -145,7 +145,7 @@
                 </x-card>
                 <x-card plain title="Suggest a class" id="suggestClassTitle" testid="suggestClass">
                     <x-slot:actions>
-                        <a class="btn mh-btn--soft" href="{{ $suggest }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Classes\ShowClasses::LISTS }}" data-testid="suggestClassOpen">Suggest a class</a>
+                        <x-button variant="soft" :href="$suggest" modal :target="\App\Http\Controllers\Portal\Classes\ShowClasses::LISTS" testid="suggestClassOpen">Suggest a class</x-button>
                     </x-slot:actions>
                 </x-card>
                 <div id="teachingApplications" class="d-grid gap-3" data-mh-part>

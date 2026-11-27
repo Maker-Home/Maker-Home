@@ -258,7 +258,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
         $this->assertStringContainsString('>Status: Applied<', $html);
         $this->assertStringContainsString('>Deferred steps: Failed<', $html);
         $this->assertStringContainsString('href="http://localhost/admin/system?state=applied&amp;stepsState=failed&amp;cursor=nextMigrations"', $html, 'The next page keeps the filters.');
-        $this->assertStringContainsString('href="http://localhost/admin/system" data-testid="clearAll"', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/system" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $html);
         $views = (string) strstr($html, 'data-testid="views"');
         $at = 0;
         foreach (['state=applied&amp;view=built-in-applied' => 'Applied', 'state=waiting&amp;view=built-in-waiting' => 'Waiting', 'stepsState=failed&amp;view=built-in-steps-failed' => 'Steps failed'] as $query => $name) {

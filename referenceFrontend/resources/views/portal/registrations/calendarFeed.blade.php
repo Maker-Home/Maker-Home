@@ -28,7 +28,7 @@
         <x-slot:actions>
             <form method="post" action="{{ route('portal.registrations.makeCalendarFeedAddress') }}" novalidate data-testid="makeCalendarFeedAddressForm" aria-labelledby="calendarFeedTitle" data-mh-page>
                 @csrf
-                <button type="submit" class="btn mh-btn--soft">Get my calendar address</button>
+                <x-button variant="soft">Get my calendar address</x-button>
             </form>
         </x-slot:actions>
     @endif

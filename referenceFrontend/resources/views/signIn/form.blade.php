@@ -45,7 +45,7 @@
                         @csrf
                         <input type="hidden" name="type" value="signIn">
                         <x-field id="linkAddress" field="address" label="Email address" :value="$linkAddress" required autocomplete="username" autocapitalize="none" spellcheck="false" />
-                        <button type="submit" class="btn btn-secondary w-100">Send me a sign-in link</button>
+                        <x-button class="w-100">Send me a sign-in link</x-button>
                     </form>
                 </div>
             </section>

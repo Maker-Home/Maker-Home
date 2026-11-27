@@ -71,9 +71,7 @@
                 </x-confirm-action>
             </x-permitted-action>
         @endif
-        <x-permitted-action operation="mergePeople|mergePeopleWithSignIn" also="listPeople" label="Merge" testid="merge">
-            <a class="btn btn-outline-secondary" href="{{ route('admin.people.merges.find', ['personId' => $person->id]) }}" data-mh-modal data-mh-page data-testid="merge">Merge</a>
-        </x-permitted-action>
+        <x-button :href="route('admin.people.merges.find', ['personId' => $person->id])" modal testid="merge" data-mh-page operation="mergePeople|mergePeopleWithSignIn" also="listPeople">Merge</x-button>
         @if ($person->secondFactorSetUp === true)
             <x-permitted-action operation="resetSecondFactor" label="Reset second factor" testid="resetSecondFactor">
                 <x-confirm-action id="resetSecondFactor" testid="resetSecondFactor" label="Reset second factor" confirm="Reset"

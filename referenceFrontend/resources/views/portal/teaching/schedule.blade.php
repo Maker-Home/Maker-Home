@@ -34,7 +34,7 @@
                       :back="$back" :action="$action" :refusal="$doubleBooked ? null : $refusal">
             <x-slot:actions>
                 @if ($doubleBooked)
-                    <button type="submit" class="btn btn-warning" name="{{ ScheduleClass::DOUBLE_BOOKING }}" value="1" data-testid="scheduleAnyway">Schedule anyway</button>
+                    <x-button :name="ScheduleClass::DOUBLE_BOOKING" value="1" testid="scheduleAnyway">Schedule anyway</x-button>
                 @endif
             </x-slot:actions>
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">

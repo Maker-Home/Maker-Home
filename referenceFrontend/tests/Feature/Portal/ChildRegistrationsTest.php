@@ -78,7 +78,7 @@ final class ChildRegistrationsTest extends PortalTestCase
         $this->assertStringContainsString('>Attendance: No-show<', $set);
         $this->assertStringContainsString('Nothing in this list.', $set);
         $this->assertSame(['attendance' => 'noShow', 'sort' => '-createdAt', 'limit' => (string) RegistrationsReader::PAGE, 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/people/'.$child.'/eventRegistrations')[1]['query']);
-        $this->assertStringContainsString('href="http://localhost'.$page.'?sort=-createdAt" data-testid="clearAll"', $set, 'Clear all keeps the child, whom the path names, and the order.');
+        $this->assertStringContainsString('href="http://localhost'.$page.'?sort=-createdAt" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $set, 'Clear all keeps the child, whom the path names, and the order.');
         $this->get($page.'?personId='.A::id('other'))->assertStatus(303)->assertRedirect('http://localhost'.$page);
     }
 

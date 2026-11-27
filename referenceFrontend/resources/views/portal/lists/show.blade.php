@@ -51,7 +51,7 @@
                                     @csrf
                                     @method('PUT')
                                     <input type="hidden" name="{{ ChangeMailingList::SUBSCRIBED_FIELD }}" value="{{ $list->subscribed ? '0' : '1' }}">
-                                    <button type="submit" @class(['btn', 'btn-sm', 'btn-outline-danger' => $list->subscribed, 'btn-primary' => ! $list->subscribed])>{{ $list->subscribed ? 'Leave' : 'Join' }}<span class="visually-hidden"> {{ $list->name }}</span></button>
+                                    <x-button :variant="$list->subscribed ? 'secondary' : 'primary'" small :of="$list->name">{{ $list->subscribed ? 'Leave' : 'Join' }}</x-button>
                                 </form>
                             @endif
                         </td>

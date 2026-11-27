@@ -53,7 +53,7 @@ final class CertificationListBarTest extends AdminScreenTestCase
         );
         $this->assertStringContainsString('>Carries permissions: No', self::between($html, 'data-testid="pill-carriesPermissions"', '</details>'));
         $this->assertStringContainsString('data-testid="noCertificationsMatch"', $html);
-        $this->assertStringContainsString('href="'.self::LIST.'" data-testid="clearAll"', $html);
+        $this->assertStringContainsString('href="'.self::LIST.'" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $html);
     }
 
     public function test_apply_redraws_the_bar_and_the_results_in_place(): void

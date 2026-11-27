@@ -64,13 +64,13 @@
             <div class="btn-list mt-3">
                 <x-button variant="primary" :href="route('events', [], false)" testid="joinEvents">See classes and events</x-button>
                 @if ($onRecord)
-                    <a class="btn mh-btn--soft" href="{{ route('portal.home', [], false) }}" data-testid="joinYourHome">Go to your home page</a>
+                    <x-button variant="soft" :href="route('portal.home', [], false)" testid="joinYourHome">Go to your home page</x-button>
                 @endif
             </div>
         </x-card>
         <form method="post" action="{{ route('join.done', ['purchaseId' => $purchase->id], false) }}" class="mt-3" data-testid="joinDoneForm" data-mh-page>
             @csrf
-            <button type="submit" class="btn mh-btn--soft w-100" data-testid="joinDoneButton">Done</button>
+            <x-button variant="soft" testid="joinDoneButton" class="w-100">Done</x-button>
         </form>
     @elseif ($state === PurchaseState::Expired || $state === PurchaseState::Canceled)
         <x-card title="Nothing was charged" id="joinEndedTitle" testid="joinEnded">
@@ -87,7 +87,7 @@
         </x-card>
         <form method="post" action="{{ route('join.done', ['purchaseId' => $purchase->id], false) }}" class="mt-3" data-testid="joinDoneForm" data-mh-page>
             @csrf
-            <button type="submit" class="btn mh-btn--soft w-100" data-testid="joinDoneButton">Done</button>
+            <x-button variant="soft" testid="joinDoneButton" class="w-100">Done</x-button>
         </form>
     @else
         @include('public.join.steps', ['at' => $ready ? JoinSteps::PAY : JoinSteps::SIGN, 'signs' => JoinSteps::purchaseAsks($purchase)])
@@ -146,7 +146,7 @@
                 <form method="post" action="{{ route('join.address', ['purchaseId' => $purchase->id], false) }}" data-testid="joinChangeAddressForm" data-mh-page>
                     @csrf
                     <x-record-tag :etag="RecordTags::forForm(request(), ShowJoining::FORM, $purchase->etag)" />
-                    <button type="submit" class="btn mh-btn--soft" data-testid="joinChangeAddress">Edit</button>
+                    <x-button variant="soft" testid="joinChangeAddress">Edit</x-button>
                 </form>
             </x-card>
         @endif
@@ -176,7 +176,7 @@
                     @endif
                     <x-pay-with :choice="$payChoice" />
                     <p class="form-hint">You type your card on the next page.@if ($purchase->savesMethod) It is then saved, and your renewals are charged to it.@endif</p>
-                    <button type="submit" class="btn btn-primary w-100" @if ($challenge !== null) disabled data-mh-challenge-pay @endif data-testid="joinPayButton">Pay {{ MoneyAmount::shown($due->amount, $due->currency) }}</button>
+                    <x-button variant="primary" testid="joinPayButton" class="w-100" :disabled="$challenge !== null" :data-mh-challenge-pay="$challenge !== null">Pay {{ MoneyAmount::shown($due->amount, $due->currency) }}</x-button>
                 </form>
             @endif
         </x-card>
@@ -184,7 +184,7 @@
             <form method="post" action="{{ route('join.cancellation', ['purchaseId' => $purchase->id], false) }}" class="mt-3" data-testid="joinChooseAnotherForm" data-mh-page>
                 @csrf
                 <x-record-tag :etag="RecordTags::forForm(request(), ShowJoining::FORM, $purchase->etag)" />
-                <button type="submit" class="btn mh-btn--soft w-100" data-testid="joinChooseAnother">Choose another plan</button>
+                <x-button variant="soft" testid="joinChooseAnother" class="w-100">Choose another plan</x-button>
             </form>
         </div>
     @endif

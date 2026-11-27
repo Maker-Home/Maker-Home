@@ -101,7 +101,7 @@ final class QueuesTest extends AdminTestCase
 
         $this->assertSame(['taken' => 'false', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::ITEMS)[0]['query']);
         $page->assertSee('>Taken: No<', false)->assertDontSee('id="queueChips"', false);
-        $page->assertSee('href="http://localhost/admin/queues/guardianMissing" data-testid="clearAll"', false);
+        $page->assertSee('href="http://localhost/admin/queues/guardianMissing" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', false);
         $this->get('/admin/queues/guardianMissing?taken=maybe&queueKey=other')->assertStatus(303)->assertRedirect('http://localhost/admin/queues/guardianMissing');
     }
 

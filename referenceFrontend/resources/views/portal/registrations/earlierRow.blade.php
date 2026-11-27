@@ -37,9 +37,9 @@
             <div class="mt-2" data-testid="earlierAcknowledgeRefused"><x-refusal :refusal="$faults->refusalFor(AcknowledgeChildNoShow::form($registration->id))" /></div>
         @endif
         @if (($appeals[$registration->id]['offered'] ?? false) && $appealCarried !== [])
-            <a class="btn btn-sm btn-outline-secondary mt-1" href="{{ route('portal.noShowAppeal.show', ['eventRegistrationId' => $registration->id, ...$appealCarried]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Registrations\ShowChildRegistrations::LIST }}" data-testid="earlierAppeal">Appeal</a>
+            <x-button small :href="route('portal.noShowAppeal.show', ['eventRegistrationId' => $registration->id, ...$appealCarried])" modal :target="\App\Http\Controllers\Portal\Registrations\ShowChildRegistrations::LIST" testid="earlierAppeal" class="mt-1">Appeal</x-button>
         @elseif ($appeals[$registration->id]['offered'] ?? false)
-            <a class="btn btn-sm btn-outline-secondary mt-1" href="{{ route('portal.noShowAppeal.show', ['eventRegistrationId' => $registration->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Registrations\ShowRegistrations::EARLIER }}" data-testid="earlierAppeal">Appeal</a>
+            <x-button small :href="route('portal.noShowAppeal.show', ['eventRegistrationId' => $registration->id])" modal :target="\App\Http\Controllers\Portal\Registrations\ShowRegistrations::EARLIER" testid="earlierAppeal" class="mt-1">Appeal</x-button>
         @elseif (($appeals[$registration->id]['status'] ?? null) !== null)
             <span class="d-block text-secondary" data-testid="earlierAppealStatus">{{ $appeals[$registration->id]['status'] }}</span>
         @endif

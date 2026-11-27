@@ -15,7 +15,7 @@
             @include('admin.hooks.hookChoices', ['address' => old('address', ''), 'chosen' => array_values(array_filter((array) old('hooks', []), is_string(...))), 'carries' => old('carriesPersonalData') === '1'])
             <p class="text-secondary">The signing secret is shown once, on the next page. You may be asked to confirm it is you.</p>
             <div class="btn-list">
-                <a class="btn btn-link" href="{{ route('admin.webhooks') }}">Cancel</a>
+                <x-button variant="link" :href="route('admin.webhooks')">Cancel</x-button>
                 <x-button variant="primary">Add the webhook</x-button>
             </div>
         </form>

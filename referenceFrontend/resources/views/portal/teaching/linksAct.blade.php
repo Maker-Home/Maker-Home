@@ -9,7 +9,7 @@
 @if ($linksAct !== null)
     <div class="mh-teach__asks" data-testid="linksAct">
         <x-permitted-action :when="$linksAct['allowed']" :label="\App\Http\Controllers\Portal\Teaching\ShowClassLinks::TITLE" testid="classLinks" small>
-            <a class="btn btn-sm btn-outline-secondary" href="{{ $linksAct['address'] }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::LINKS }}" data-testid="classLinks">{{ \App\Http\Controllers\Portal\Teaching\ShowClassLinks::TITLE }}</a>
+            <x-button small :href="$linksAct['address']" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::LINKS" testid="classLinks">{{ \App\Http\Controllers\Portal\Teaching\ShowClassLinks::TITLE }}</x-button>
         </x-permitted-action>
     </div>
 @endif

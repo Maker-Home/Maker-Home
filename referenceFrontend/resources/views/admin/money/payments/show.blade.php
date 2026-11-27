@@ -51,7 +51,7 @@
                 <p>This payment was disputed with the payer's bank, so it is not refunded here. The bank decides where the money goes.</p>
                 <div class="btn-list">
                     @foreach ($disputes as $disputeId)
-                        <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.disputes.show', ['disputeId' => $disputeId]) }}" data-testid="disputeLink">The dispute</a>
+                        <x-button small :href="route('admin.disputes.show', ['disputeId' => $disputeId])" testid="disputeLink">The dispute</x-button>
                     @endforeach
                 </div>
             </div>

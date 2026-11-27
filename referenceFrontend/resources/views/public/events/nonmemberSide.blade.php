@@ -122,12 +122,12 @@
             @if ($side->challenge !== null)
                 <x-challenge :challenge="$side->challenge" />
             @endif
-            <button type="submit" class="btn btn-primary w-100" @if ($side->challenge !== null) disabled data-mh-challenge-pay @endif data-testid="eventPurchaseButton">{{ $side->paid ? NonmemberSide::CONTINUE_PAID : NonmemberSide::CONTINUE_FREE }}</button>
+            <x-button variant="primary" testid="eventPurchaseButton" class="w-100" :disabled="$side->challenge !== null" :data-mh-challenge-pay="$side->challenge !== null">{{ $side->paid ? NonmemberSide::CONTINUE_PAID : NonmemberSide::CONTINUE_FREE }}</x-button>
             <p class="mh-register__after" data-testid="eventPurchaseAfter">{{ $side->paid ? NonmemberSide::AFTER_PAID : NonmemberSide::AFTER_FREE }}</p>
             @if ($side->takesChildren && $side->childRows === 0)
                 <p class="mh-register__after" data-testid="eventChildLine">
                     {{ NonmemberSide::CHILD_LINE }}
-                    <button type="submit" class="btn btn-link p-0 align-baseline" name="{{ StartEventPurchase::MORE_FIELD }}" value="1" data-testid="eventAddChild">{{ NonmemberSide::ADD_CHILD }}</button>
+                    <x-button variant="link" :name="StartEventPurchase::MORE_FIELD" value="1" testid="eventAddChild" class="p-0 align-baseline">{{ NonmemberSide::ADD_CHILD }}</x-button>
                 </p>
             @endif
         </form>
@@ -138,7 +138,7 @@
                 <form method="post" action="{{ route('events.purchaseAddress', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-mh-page data-testid="eventPurchaseChangeAddressForm">
                     @csrf
                     <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), NonmemberSide::HELD_FORM, $side->etag)" />
-                    <button type="submit" class="btn btn-sm mh-btn--soft" data-testid="eventPurchaseChangeAddress">Edit</button>
+                    <x-button variant="soft" small testid="eventPurchaseChangeAddress">Edit</x-button>
                 </form>
             </div>
         @endif
@@ -157,7 +157,7 @@
                                 <span class="badge bg-green-lt" data-testid="eventPurchaseAgreementSigned">Signed</span>
                             @else
                                 <span>{{ $agreement['label'] }}</span>
-                                <a class="btn btn-sm mh-btn--soft" href="{{ $agreement['href'] }}" data-mh-modal data-mh-page>Sign it now</a>
+                                <x-button variant="soft" small :href="$agreement['href']" modal data-mh-page>Sign it now</x-button>
                             @endif
                         </li>
                     @endforeach
@@ -197,7 +197,7 @@
                     @if ($side->challenge !== null)
                         <x-challenge :challenge="$side->challenge" />
                     @endif
-                    <button type="submit" class="btn btn-primary w-100" @if ($side->challenge !== null) disabled data-mh-challenge-pay @endif data-testid="eventPurchasePayButton">Pay {{ $side->total }}</button>
+                    <x-button variant="primary" testid="eventPurchasePayButton" class="w-100" :disabled="$side->challenge !== null" :data-mh-challenge-pay="$side->challenge !== null">Pay {{ $side->total }}</x-button>
                 </form>
             @else
                 <form method="post" action="{{ route('events.purchaseCompletion', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-mh-page data-testid="eventPurchaseFinish">
@@ -211,20 +211,20 @@
         <form method="post" action="{{ route('events.purchaseCancellation', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" class="mt-2" data-mh-page data-testid="eventPurchaseLetGo">
             @csrf
             <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), NonmemberSide::HELD_FORM, $side->etag)" />
-            <button type="submit" class="btn btn-link w-100" data-testid="eventPurchaseLetGoButton">{{ NonmemberSide::LET_GO_BUTTON }}</button>
+            <x-button variant="link" testid="eventPurchaseLetGoButton" class="w-100">{{ NonmemberSide::LET_GO_BUTTON }}</x-button>
         </form>
     @elseif ($side->state === NonmemberSide::PAYING || $side->state === NonmemberSide::UNKNOWN)
         <div data-testid="eventNonmemberWaiting" role="status">
             @if ($side->state === NonmemberSide::PAYING)
                 <p>{{ MemberSide::PAYING_WORDS }}</p>
             @endif
-            <a class="btn mh-btn--soft w-100" href="{{ route('events.event', ['eventId' => $event->id], false) }}" data-testid="eventNonmemberCheckAgain">Check again</a>
+            <x-button variant="soft" :href="route('events.event', ['eventId' => $event->id], false)" testid="eventNonmemberCheckAgain" class="w-100">Check again</x-button>
         </div>
     @elseif ($side->state === NonmemberSide::DONE)
         <p data-testid="eventNonmemberEmail">{{ $side->doneWords() }}</p>
         <form method="post" action="{{ route('events.purchaseDone', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-mh-page data-testid="eventNonmemberAgainForm">
             @csrf
-            <button type="submit" class="btn mh-btn--soft w-100" data-testid="eventNonmemberAgain">{{ NonmemberSide::AGAIN_BUTTON }}</button>
+            <x-button variant="soft" testid="eventNonmemberAgain" class="w-100">{{ NonmemberSide::AGAIN_BUTTON }}</x-button>
         </form>
     @else
         <p data-testid="eventNonmemberUnfulfilled">{{ $side->reason ?? NonmemberSide::UNFULFILLED_WORDS }}</p>
@@ -233,7 +233,7 @@
         @endif
         <form method="post" action="{{ route('events.purchaseDone', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-mh-page data-testid="eventNonmemberDoneForm">
             @csrf
-            <button type="submit" class="btn mh-btn--soft w-100" data-testid="eventNonmemberDoneButton">{{ NonmemberSide::DONE_BUTTON }}</button>
+            <x-button variant="soft" testid="eventNonmemberDoneButton" class="w-100">{{ NonmemberSide::DONE_BUTTON }}</x-button>
         </form>
     @endif
 </x-register.side>

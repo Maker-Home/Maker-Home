@@ -31,10 +31,10 @@
                         <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ChangeActive::FORM, null)" />
                         @method('PATCH')
                         <input type="hidden" name="{{ ChangeActive::ACTIVE }}" value="{{ $course->active ? '0' : '1' }}">
-                        <button type="submit" class="btn btn-sm btn-outline-secondary" data-testid="{{ $course->active ? 'markNotActive' : 'markActive' }}">{{ $course->active ? 'Mark not active' : 'Mark active' }}</button>
+                        <x-button small :testid="$course->active ? 'markNotActive' : 'markActive'">{{ $course->active ? 'Mark not active' : 'Mark active' }}</x-button>
                     </form>
                     <x-permitted-action :when="$course->editable" label="Edit the course" testid="editTaughtCourse" small :words="\App\Http\Controllers\Portal\Teaching\ShowCourseText::ONLY_INSTRUCTORS">
-                        <a class="btn btn-sm btn-outline-secondary" href="{{ $course->edit }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Classes\ShowClasses::BOARD }}" data-testid="editTaughtCourse">Edit the course</a>
+                        <x-button small :href="$course->edit" modal :target="\App\Http\Controllers\Portal\Classes\ShowClasses::BOARD" testid="editTaughtCourse">Edit the course</x-button>
                     </x-permitted-action>
                 </div>
             @endforeach

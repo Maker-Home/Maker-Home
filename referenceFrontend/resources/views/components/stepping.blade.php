@@ -11,15 +11,15 @@
 @props(['steps'])
 <nav {{ $attributes->class(['mh-steps']) }} aria-label="{{ $steps->fromList ? 'Step through the list' : 'Back to the list' }}" data-testid="stepping">
     <span class="btn-group btn-group-sm" role="group">
-        <a class="btn btn-outline-secondary" href="{{ $steps->back }}" data-testid="back"><x-icon name="arrow-left" />Back</a>
+        <x-button :href="$steps->back" icon="arrow-left" testid="back">Back</x-button>
         @if ($steps->fromList)
             @if ($steps->previous !== null)
-                <a class="btn btn-outline-secondary" href="{{ $steps->previous }}" rel="prev" title="Previous result" data-testid="previous"><x-icon name="chevron-left" /><span class="visually-hidden">Previous result: {{ $steps->previousName }}</span></a>
+                <x-button :href="$steps->previous" icon="chevron-left" :of="'Previous result: '.$steps->previousName" testid="previous" rel="prev" title="Previous result"></x-button>
             @else
                 <span class="btn btn-outline-secondary disabled" aria-disabled="true" title="Previous result" data-testid="previous"><x-icon name="chevron-left" /><span class="visually-hidden">Previous result</span></span>
             @endif
             @if ($steps->next !== null)
-                <a class="btn btn-outline-secondary" href="{{ $steps->next }}" rel="next" title="Next result" data-testid="next"><x-icon name="chevron-right" /><span class="visually-hidden">Next result: {{ $steps->nextName }}</span></a>
+                <x-button :href="$steps->next" icon="chevron-right" :of="'Next result: '.$steps->nextName" testid="next" rel="next" title="Next result"></x-button>
             @else
                 <span class="btn btn-outline-secondary disabled" aria-disabled="true" title="Next result" data-testid="next"><x-icon name="chevron-right" /><span class="visually-hidden">Next result</span></span>
             @endif

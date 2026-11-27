@@ -351,7 +351,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->assertStringContainsString('>Task type: hook.deliver<', $html);
         $this->assertStringContainsString('>Status: Failed<', $html);
         $this->assertStringContainsString('href="http://localhost/admin/jobs/queue?state=failed&amp;type=hook.deliver&amp;cursor=nextItems"', $html, 'The next page keeps the filters.');
-        $this->assertStringContainsString('href="http://localhost/admin/jobs/queue" data-testid="clearAll"', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/jobs/queue" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $html);
     }
 
     public function test_the_runs_draw_their_bar_pass_their_filters_and_keep_them_on_the_next_page(): void
@@ -396,7 +396,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $form = self::between($html, '<form method="get" action="http://localhost/admin/jobs/runs"', '</form>');
         $this->assertStringContainsString('<input type="hidden" name="scheduledJobId" value="'.self::SCHEDULED_ID.'">', $form, 'Apply carries it.');
         $this->assertStringNotContainsString('pill-scheduledJobId', $html, 'It has no pill.');
-        $this->assertStringContainsString('href="http://localhost/admin/jobs/runs?scheduledJobId='.self::SCHEDULED_ID.'" data-testid="clearAll"', $html, 'Clear all keeps it.');
+        $this->assertStringContainsString('href="http://localhost/admin/jobs/runs?scheduledJobId='.self::SCHEDULED_ID.'" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $html, 'Clear all keeps it.');
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Failed<', $html, 'A built-in view is open with it set.');
     }
 

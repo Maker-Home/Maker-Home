@@ -159,7 +159,7 @@
                                             </x-confirm-action>
                                         </x-permitted-action>
                                         <x-permitted-action operation="revokeIntegrationKey" label="Revoke key" testid="revokeHardwareKey" small :words="ListHardware::MANAGE_KEYS_NOT_HELD">
-                                            <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.hardware.revokeKey', ['hardwareId' => $piece->id, 'integrationKeyId' => $piece->key->id]) }}" data-mh-modal data-mh-target="hardwareList" data-testid="revokeHardwareKey">Revoke key</a>
+                                            <x-button variant="danger" small :href="route('admin.hardware.revokeKey', ['hardwareId' => $piece->id, 'integrationKeyId' => $piece->key->id])" modal target="hardwareList" testid="revokeHardwareKey">Revoke key</x-button>
                                         </x-permitted-action>
                                     @elseif ($setUp)
                                         {{-- The person may not see the piece's key, so its presses name no key and cannot be pressed. --}}

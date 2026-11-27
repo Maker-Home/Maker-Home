@@ -23,8 +23,8 @@
         Every payment received, the newest first. Open one to refund it or to see what it paid.
         <x-slot:actions>
             <div class="btn-list">
-                <a class="btn btn-outline-secondary" href="{{ route('admin.charges.stuck') }}" data-testid="stuckChargesLink">Stuck charges</a>
-                <a class="btn btn-outline-secondary" href="{{ route('admin.refundOrders.stuck') }}" data-testid="stuckRefundsLink">Stuck refunds</a>
+                <x-button :href="route('admin.charges.stuck')" testid="stuckChargesLink">Stuck charges</x-button>
+                <x-button :href="route('admin.refundOrders.stuck')" testid="stuckRefundsLink">Stuck refunds</x-button>
             </div>
         </x-slot:actions>
     </x-page-header>

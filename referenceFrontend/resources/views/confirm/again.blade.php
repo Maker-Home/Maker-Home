@@ -14,7 +14,7 @@
             @else
                 <x-refusal :refusal="$refusal" />
             @endif
-            <a class="btn btn-secondary" href="{{ route($face->homeRoute()) }}">{{ $face->homeLabel() }}</a>
+            <x-button :href="route($face->homeRoute())">{{ $face->homeLabel() }}</x-button>
         </div>
     </div>
 </x-layouts.face>

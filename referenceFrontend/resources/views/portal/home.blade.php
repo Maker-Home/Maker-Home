@@ -133,7 +133,7 @@
                                         <x-button small>Acknowledge</x-button>
                                     </form>
                                     @if ($noShowAppealOffered)
-                                        <a class="btn btn-sm btn-outline-secondary mt-2" href="{{ route('portal.noShowAppeal.show', ['eventRegistrationId' => $noShowWarning->registrationId, \App\Http\Controllers\Portal\NoShows\NoShowAppealForm::FROM => \App\Http\Controllers\Portal\NoShows\NoShowAppealForm::FROM_HOME]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Home\ShowHome::TO_FINISH }}" data-testid="noShowAppeal">Appeal</a>
+                                        <x-button small :href="route('portal.noShowAppeal.show', ['eventRegistrationId' => $noShowWarning->registrationId, \App\Http\Controllers\Portal\NoShows\NoShowAppealForm::FROM => \App\Http\Controllers\Portal\NoShows\NoShowAppealForm::FROM_HOME])" modal :target="\App\Http\Controllers\Portal\Home\ShowHome::TO_FINISH" testid="noShowAppeal" class="mt-2">Appeal</x-button>
                                     @elseif ($noShowAppealStatus !== null)
                                         <p class="mt-2 mb-0 text-secondary" data-testid="noShowAppealStatus">{{ $noShowAppealStatus }}</p>
                                     @endif

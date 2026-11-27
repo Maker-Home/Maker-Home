@@ -56,7 +56,7 @@
                     <p>Sign in with your password and you come back here to join as yourself. No password yet, or forgot it? Ask for a link to set one, sent to that address.</p>
                     <div class="d-flex flex-wrap gap-2">
                         <x-button variant="primary" :href="$signInHref" testid="joinSignIn">Sign in</x-button>
-                        <a class="btn mh-btn--soft" href="{{ route('signIn.reset', [], false) }}" data-testid="joinForgotPassword">Forgot your password?</a>
+                        <x-button variant="soft" :href="route('signIn.reset', [], false)" testid="joinForgotPassword">Forgot your password?</x-button>
                     </div>
                 </div>
             @elseif ($refusal->knownCode() === RefusalCode::AlreadyMember)

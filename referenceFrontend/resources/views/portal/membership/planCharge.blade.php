@@ -19,7 +19,7 @@
         @if ($waiting)
             <div data-testid="chargeWaiting" role="status">
                 <p>Your payment is being processed. This page updates by itself in a moment. Do not confirm the change again.</p>
-                <a class="btn mh-btn--soft w-100" href="{{ route('portal.membership.planCharge', ['chargeId' => $charge->id]) }}" data-testid="chargeCheckAgain">Check again</a>
+                <x-button variant="soft" :href="route('portal.membership.planCharge', ['chargeId' => $charge->id])" testid="chargeCheckAgain" class="w-100">Check again</x-button>
             </div>
         @elseif ($charge->state === PaymentsChargeState::Succeeded)
             <div class="alert alert-success" role="status" data-testid="chargeSucceeded">{{ $plan === null ? 'Paid. Your plan has changed.' : 'Your plan is now '.$plan.'.' }} Your receipt is on your Billing page.</div>

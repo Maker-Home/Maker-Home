@@ -33,7 +33,7 @@
             </div>
             @if ($closures->nextCursor !== null)
                 <div class="mt-3">
-                    <a class="btn btn-outline-secondary" href="{{ route('admin.closures.index', ['cursor' => $closures->nextCursor]) }}" data-mh-target="closuresList">The next page</a>
+                    <x-button :href="route('admin.closures.index', ['cursor' => $closures->nextCursor])" target="closuresList">The next page</x-button>
                 </div>
             @endif
         @endif

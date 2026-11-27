@@ -61,7 +61,7 @@
             </x-card>
         @endif
         <footer class="mh-modal__actions">
-            <a class="btn btn-link" href="{{ route('admin.certifications.show', ['certificationId' => $certification->id]) }}" data-mh-modal-close>Cancel</a>
+            <x-button variant="link" :href="route('admin.certifications.show', ['certificationId' => $certification->id])" data-mh-modal-close>Cancel</x-button>
         </footer>
     </section>
 </x-layouts.admin>

@@ -39,13 +39,13 @@
                             <form method="post" action="{{ route('admin.sessions.end', ['signInSessionId' => $signInSession->id]) }}" data-mh-sign-out>
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-outline-danger btn-sm">Sign out here<span class="visually-hidden"> on {{ $signInSession->device }}</span></button>
+                                <x-button small :of="'on '.($signInSession->device)">Sign out here</x-button>
                             </form>
                         @else
                             <form method="post" action="{{ route('admin.sessions.end', ['signInSessionId' => $signInSession->id]) }}" data-mh-target="sessionsList">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-outline-danger btn-sm">Sign out<span class="visually-hidden"> on {{ $signInSession->device }}</span></button>
+                                <x-button small :of="'on '.($signInSession->device)">Sign out</x-button>
                             </form>
                         @endif
                     </td>

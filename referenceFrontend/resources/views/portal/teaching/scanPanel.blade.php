@@ -40,7 +40,7 @@
             <video playsinline muted data-mh-scan-video></video>
         @endunless
         @if (($scan['offer'] ?? null) !== null)
-            <x-slot:offer><button type="submit" form="{{ $scan['offer'] }}" class="btn mh-btn--soft" data-testid="scanWalkIn" data-mh-tour-target="addWalkIn">Add a walk-in</button></x-slot:offer>
+            <x-slot:offer><x-button variant="soft" testid="scanWalkIn" form="{{ $scan['offer'] }}" data-mh-tour-target="addWalkIn">Add a walk-in</x-button></x-slot:offer>
         @elseif ($scan['early'] ?? false)
             <x-slot:offer><x-button variant="primary" testid="scanEarly" form="{{ RosterActions::EARLY_FORM }}">Check in</x-button></x-slot:offer>
         @endif

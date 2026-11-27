@@ -71,7 +71,7 @@
                     @if (MembershipChoices::mayChangePlan($membership))
                         <x-button variant="primary" :href="route('portal.membership.changePlan')" testid="changePlanLink">Switch plan</x-button>
                     @endif
-                    <a class="btn btn-outline-danger" href="{{ route('portal.membership.cancelPage') }}" data-testid="cancelMembershipLink">Cancel membership</a>
+                    <x-button variant="danger" :href="route('portal.membership.cancelPage')" testid="cancelMembershipLink">Cancel membership</x-button>
                 </div>
             @endif
         @endif

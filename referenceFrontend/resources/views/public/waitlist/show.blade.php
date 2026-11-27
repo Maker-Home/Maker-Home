@@ -57,7 +57,7 @@
                     @if ($challenge !== null)
                         <x-challenge :challenge="$challenge" />
                     @endif
-                    <button type="submit" class="btn btn-primary w-100" @if ($challenge !== null) disabled data-mh-challenge-pay @endif>{{ WaitlistWords::TAKE }}</button>
+                    <x-button variant="primary" class="w-100" :disabled="$challenge !== null" :data-mh-challenge-pay="$challenge !== null">{{ WaitlistWords::TAKE }}</x-button>
                 </form>
             @endif
             @if ($leave !== null)

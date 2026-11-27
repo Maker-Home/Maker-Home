@@ -31,9 +31,7 @@
             <p>The bank decided for the organization, and the money stays. Nothing is done to the member.</p>
         @endif
         @if ($dispute->paymentId !== null && MoneyWords::disputeStopsRefunds($dispute->state))
-            <x-permitted-action operation="recordOutsideRefund" label="Record a chargeback" testid="recordChargeback" small>
-                <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.payments.outsideRefund', ['paymentId' => $dispute->paymentId]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Disputes\ShowDispute::HEAD }}" data-testid="recordChargeback">Record a chargeback</a>
-            </x-permitted-action>
+            <x-button small :href="route('admin.payments.outsideRefund', ['paymentId' => $dispute->paymentId])" modal :target="\App\Http\Controllers\Admin\Money\Disputes\ShowDispute::HEAD" testid="recordChargeback" operation="recordOutsideRefund">Record a chargeback</x-button>
         @endif
     </div>
     <x-split>

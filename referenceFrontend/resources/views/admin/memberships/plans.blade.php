@@ -18,9 +18,7 @@
             <x-empty testid="noPlans">
                 No plan yet.
                 <x-slot:action>
-                    <x-permitted-action operation="createPlan" label="New plan" testid="newPlanEmpty">
-                        <a class="btn btn-outline-secondary" href="{{ route('admin.plans.create') }}" data-mh-modal data-mh-target="plansList" data-testid="newPlanEmpty">New plan</a>
-                    </x-permitted-action>
+                    <x-button :href="route('admin.plans.create')" modal target="plansList" testid="newPlanEmpty" operation="createPlan">New plan</x-button>
                 </x-slot:action>
             </x-empty>
         @else

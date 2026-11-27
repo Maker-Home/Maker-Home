@@ -184,7 +184,7 @@
                                 </div>
                             @endif
                             <div class="mb-3">
-                                <button type="submit" class="btn btn-outline-secondary" name="{{ DocumentInput::PREVIEW }}" value="1" data-testid="preview">Preview</button>
+                                <x-button :name="DocumentInput::PREVIEW" value="1" testid="preview">Preview</x-button>
                             </div>
                         </div>
                     @endif

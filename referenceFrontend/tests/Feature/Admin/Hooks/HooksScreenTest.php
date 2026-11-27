@@ -389,7 +389,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->assertSame(['state' => 'failed', 'hookName' => 'person.created', 'returnTotalSize' => 'true'], $this->onlyCallTo('GET', '/api/v1/webhookDeliveries')['query']);
         $response->assertSee('>Status: Failed<', false)->assertSee('>What happened: Person created<', false);
         $response->assertSee('href="http://localhost/admin/webhookDeliveries?state=failed&amp;hookName=person.created&amp;cursor=nextDeliveries"', false);
-        $response->assertSee('href="http://localhost/admin/webhookDeliveries" data-testid="clearAll"', false);
+        $response->assertSee('href="http://localhost/admin/webhookDeliveries" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', false);
     }
 
     public function test_the_webhook_a_subscription_sets_is_said_in_a_line_carried_by_apply_and_kept_by_clear_all(): void
@@ -404,7 +404,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $form = self::between($html, '<form method="get" action="http://localhost/admin/webhookDeliveries"', '</form>');
         $this->assertStringContainsString('<input type="hidden" name="webhookSubscriptionId" value="'.self::SUBSCRIPTION_ID.'">', $form, 'Apply carries it.');
         $this->assertStringNotContainsString('pill-webhookSubscriptionId', $html, 'It has no pill.');
-        $this->assertStringContainsString('href="http://localhost/admin/webhookDeliveries?webhookSubscriptionId='.self::SUBSCRIPTION_ID.'" data-testid="clearAll"', $html, 'Clear all keeps it.');
+        $this->assertStringContainsString('href="http://localhost/admin/webhookDeliveries?webhookSubscriptionId='.self::SUBSCRIPTION_ID.'" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $html, 'Clear all keeps it.');
         $this->assertStringContainsString('href="http://localhost/admin/webhookDeliveries?state=waiting&amp;webhookSubscriptionId='.self::SUBSCRIPTION_ID.'&amp;view=built-in-waiting"', $html, 'A built-in view keeps it.');
         $this->assertStringContainsString('No results.', $html);
     }

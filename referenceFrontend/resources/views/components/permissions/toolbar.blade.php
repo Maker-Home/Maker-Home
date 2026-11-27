@@ -16,7 +16,7 @@
                 <span class="form-check-label">Given only</span>
             </label>
         @endif
-        <button type="button" class="btn btn-ghost-secondary btn-sm" aria-pressed="false" data-mh-perms-expand data-testid="{{ $shown->id }}Expand">Expand all</button>
+        <x-button small :testid="($shown->id).'Expand'" type="button" aria-pressed="false" data-mh-perms-expand>Expand all</x-button>
     </div>
     @if ($shown->advanced)
         <details class="mh-perms__advanced" data-mh-perms-advanced data-testid="{{ $shown->id }}Advanced">

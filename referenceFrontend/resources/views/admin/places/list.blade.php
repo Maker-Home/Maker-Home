@@ -16,7 +16,7 @@
     @if ($rows === [] && $kept !== [])
         <x-empty testid="noPlacesMatch">
             No results.
-            <x-slot:action><a class="btn btn-outline-secondary" href="{{ route($routes.'index') }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">Show every {{ strtolower(PlaceWords::noun($type)) }}</a></x-slot:action>
+            <x-slot:action><x-button :href="route($routes.'index')" :target="\App\Support\Admin\Lists\ListBar::TARGET">Show every {{ strtolower(PlaceWords::noun($type)) }}</x-button></x-slot:action>
         </x-empty>
     @elseif ($rows === [])
         <x-empty testid="noPlaces">No {{ strtolower($plural) }} yet. Add the first one, then locate a reader there.</x-empty>
@@ -61,13 +61,9 @@
                                         </x-confirm-action>
                                     </x-permitted-action>
                                 @elseif ($tools)
-                                    <x-permitted-action operation="takeToolOutOfService" label="Take out of service" testid="takeOutOfService" small>
-                                        <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.tools.outOfService', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="placesList" data-testid="takeOutOfService">Take out of service</a>
-                                    </x-permitted-action>
+                                    <x-button small :href="route('admin.tools.outOfService', ['placeId' => $place->id])" modal target="placesList" testid="takeOutOfService" operation="takeToolOutOfService">Take out of service</x-button>
                                 @else
-                                    <x-permitted-action operation="takeAreaOutOfService" label="Take out of service" testid="takeOutOfService" small>
-                                        <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.areas.outOfService', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="placesList" data-testid="takeOutOfService">Take out of service</a>
-                                    </x-permitted-action>
+                                    <x-button small :href="route('admin.areas.outOfService', ['placeId' => $place->id])" modal target="placesList" testid="takeOutOfService" operation="takeAreaOutOfService">Take out of service</x-button>
                                 @endif
                                 @if ($tools)
                                     <x-permitted-action operation="retireTool" label="Delete" testid="retirePlace" small>
@@ -79,7 +75,7 @@
                                 @else
                                     @php($lacking = $retireWords[$place->id] ?? null)
                                     <x-permitted-action operation="retireArea" :when="$lacking === null" label="Delete" testid="retirePlace" small :words="$lacking ?? \App\Support\Kit\NoPermission::WORDS">
-                                        <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.areas.retire.confirm', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="placesList" data-testid="retirePlace">Delete</a>
+                                        <x-button variant="danger" small :href="route('admin.areas.retire.confirm', ['placeId' => $place->id])" modal target="placesList" testid="retirePlace">Delete</x-button>
                                     </x-permitted-action>
                                 @endif
                             </div>

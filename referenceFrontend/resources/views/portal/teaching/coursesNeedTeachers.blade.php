@@ -37,7 +37,7 @@
                                 <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ChangeActive::FORM, null)" />
                                 @method('PATCH')
                                 <input type="hidden" name="{{ ChangeActive::ACTIVE }}" value="1">
-                                <button type="submit" class="btn btn-sm btn-outline-secondary" data-testid="needMarkActive">Mark active</button>
+                                <x-button small testid="needMarkActive">Mark active</x-button>
                             </form>
                         @endif
                     </span>

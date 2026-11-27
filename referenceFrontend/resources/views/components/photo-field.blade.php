@@ -36,7 +36,7 @@
         <video class="img-fluid rounded mb-2" data-mh-camera-video aria-label="What your camera sees" muted playsinline></video>
         <div>
             <x-button variant="primary" small type="button" data-mh-camera-capture>Capture</x-button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-mh-camera-cancel>Cancel</button>
+            <x-button small type="button" data-mh-camera-cancel>Cancel</x-button>
         </div>
     </div>
     <div data-mh-camera-taken hidden>

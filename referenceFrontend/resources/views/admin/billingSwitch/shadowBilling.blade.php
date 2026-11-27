@@ -22,9 +22,7 @@
     <x-page-header :title="ListShadowCharges::TITLE">
         What this system would have charged for each membership the source still bills, beside what the source charged. Nothing is charged here.
         <x-slot:actions>
-            <x-permitted-action operation="readReport" label="Open report" testid="openReport">
-                <a class="btn btn-outline-secondary" href="{{ route('admin.reports.show', ['reportKey' => ListShadowCharges::REPORT]) }}" data-testid="openReport">Open report</a>
-            </x-permitted-action>
+            <x-button :href="route('admin.reports.show', ['reportKey' => ListShadowCharges::REPORT])" testid="openReport" operation="readReport">Open report</x-button>
         </x-slot:actions>
     </x-page-header>
 

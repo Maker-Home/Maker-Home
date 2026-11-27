@@ -8,7 +8,7 @@
     <x-card plain title="Members pay less" id="sketchMembersCard" level="3" testid="sketchMembersCard">
         <p>Members take classes at the member price.</p>
         <x-slot:actions>
-            <a class="btn btn-sm mh-btn--soft" href="{{ $here }}">See membership</a>
+            <x-button variant="soft" small :href="$here">See membership</x-button>
             <a class="btn btn-sm" href="{{ route('signIn.start') }}">Sign in</a>
         </x-slot:actions>
     </x-card>

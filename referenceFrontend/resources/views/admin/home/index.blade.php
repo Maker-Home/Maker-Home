@@ -20,9 +20,11 @@
         <section class="mb-4" aria-label="Shortcuts" data-testid="shortcuts">
             <div class="d-flex flex-wrap gap-2">
                 @foreach ($shortcuts as $shortcut)
-                    <x-permitted-action :operation="$shortcut['operation']" :label="$shortcut['label']" :testid="'shortcut-'.$shortcut['routeName']">
-                        <a class="btn btn-outline-secondary" href="{{ $shortcut['href'] }}" @if ($shortcut['modal']) data-mh-modal data-mh-page @endif data-testid="shortcut-{{ $shortcut['routeName'] }}"><x-icon :name="$shortcut['icon']" />{{ $shortcut['label'] }}</a>
-                    </x-permitted-action>
+                    @if ($shortcut['modal'])
+                        <x-button :href="$shortcut['href']" :icon="$shortcut['icon']" modal :testid="'shortcut-'.$shortcut['routeName']" :operation="$shortcut['operation']" data-mh-page>{{ $shortcut['label'] }}</x-button>
+                    @else
+                        <x-button :href="$shortcut['href']" :icon="$shortcut['icon']" :testid="'shortcut-'.$shortcut['routeName']" :operation="$shortcut['operation']">{{ $shortcut['label'] }}</x-button>
+                    @endif
                 @endforeach
             </div>
         </section>

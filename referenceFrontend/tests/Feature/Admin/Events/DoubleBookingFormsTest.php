@@ -30,9 +30,9 @@ final class DoubleBookingFormsTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/new')->assertOk();
         $this->post('/admin/events', ['idempotencyKey' => self::KEY, ...$typed, 'allowDoubleBooking' => '1'])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
-        $fresh->assertDontSee('Save anyway')->assertDontSee('data-testid="doubleBooking"', false);
+        $fresh->assertDontSee('Book anyway')->assertDontSee('data-testid="doubleBooking"', false);
         $page->assertSee('data-testid="doubleBooking"', false)->assertSee(self::WORDS)->assertSee('value="Safety class one"', false)->assertDontSee('data-testid="refusal"', false);
-        $page->assertSee('name="allowDoubleBooking" value="1"', false)->assertSee('Save anyway');
+        $page->assertSee('name="allowDoubleBooking" value="1"', false)->assertSee('Book anyway');
         $calls = $this->api->callsTo('POST', '/api/v1/events');
         $first = (array) $calls[0]['body'];
         $again = (array) $calls[1]['body'];
@@ -59,8 +59,8 @@ final class DoubleBookingFormsTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
         $this->patch('/admin/events/'.self::EVENT, [...$typed, 'allowDoubleBooking' => '1'])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
-        $fresh->assertDontSee('Save anyway')->assertDontSee('data-testid="doubleBooking"', false);
-        $page->assertSee('data-testid="doubleBooking"', false)->assertSee(self::WORDS)->assertSee('data-testid="saveAnyway">Save anyway</button>', false)->assertDontSee('data-testid="refusal"', false);
+        $fresh->assertDontSee('Book anyway')->assertDontSee('data-testid="doubleBooking"', false);
+        $page->assertSee('data-testid="doubleBooking"', false)->assertSee(self::WORDS)->assertSee('data-testid="saveAnyway">Book anyway</button>', false)->assertDontSee('data-testid="refusal"', false);
         $page->assertSee('value="'.self::typed(self::at('+5 days')).'"', false)->assertSee('Bring gloves.');
         $calls = $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings');
         $this->assertArrayNotHasKey('allowDoubleBooking', (array) $calls[0]['body']);
@@ -91,7 +91,7 @@ final class DoubleBookingFormsTest extends EventsScreenTestCase
             ->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
         $page->assertSee('data-testid="othersSaved">The other changes were saved.</div>', false);
-        $page->assertSee('data-testid="doubleBooking"', false)->assertSee(self::WORDS)->assertSee('data-testid="saveAnyway">Save anyway</button>', false)->assertDontSee('data-testid="refusal"', false);
+        $page->assertSee('data-testid="doubleBooking"', false)->assertSee(self::WORDS)->assertSee('data-testid="saveAnyway">Book anyway</button>', false)->assertDontSee('data-testid="refusal"', false);
         $page->assertSee('value="'.self::typed($meeting['startsAt']).'"', false)->assertDontSee('value="'.self::typed(self::at('+3 days')).'"', false);
         $this->assertMatchesRegularExpression('/name="recurrence\[count\]" value="2"/', (string) $page->getContent(), 'The rule is kept as sent.');
         $this->assertNotSame(self::KEY, $key[1] ?? self::KEY, 'Save anyway sends a key of its own.');

@@ -62,12 +62,12 @@
     </x-slot:scripts>
     <x-page-header :title="$person->displayName" :back="$back" back-label="Onboarding" />
     @if ($fromClass !== null)
-        <a class="btn mh-btn--soft w-100 mb-3" href="{{ $fromClass['href'] }}" data-testid="onboardingBackToClass"><x-icon name="arrow-left" /> {{ $fromClass['words'] }}</a>
+        <x-button variant="soft" :href="$fromClass['href']" icon="arrow-left" testid="onboardingBackToClass" class="w-100 mb-3">{{ $fromClass['words'] }}</x-button>
     @endif
     @if ($openFor !== [])
         <div class="d-flex flex-column gap-2 mb-3" data-testid="onboardingOpenFor">
             @foreach ($openFor as $link)
-                <a class="btn mh-btn--soft w-100" href="{{ $link['href'] }}" data-testid="onboardingOpenForCourse">{{ $link['words'] }}</a>
+                <x-button variant="soft" :href="$link['href']" testid="onboardingOpenForCourse" class="w-100">{{ $link['words'] }}</x-button>
             @endforeach
         </div>
     @endif
@@ -147,9 +147,7 @@
                                        :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS">
                         <div class="d-flex flex-column gap-2">
                             @if ($step['card'] !== null)
-                                <x-permitted-action :when="$step['card']['permitted']" :label="$step['card']['action']" testid="stepCredentialCard">
-                                    <a @class(['btn', 'btn-primary' => $step['mark'] !== \App\Enums\OnboardingMark::Done, 'btn-outline-secondary' => $step['mark'] === \App\Enums\OnboardingMark::Done]) href="{{ $step['card']['href'] }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS }}" data-testid="stepCredentialCard">{{ $step['card']['action'] }}</a>
-                                </x-permitted-action>
+                                <x-button :variant="$step['mark'] === \App\Enums\OnboardingMark::Done ? 'secondary' : 'primary'" :href="$step['card']['href']" modal :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS" testid="stepCredentialCard" :when="$step['card']['permitted']">{{ $step['card']['action'] }}</x-button>
                             @endif
                             @if ($step['scan'] !== null)
                                 <x-permitted-action :when="$step['scan']['permitted']" label="Scan badge" testid="scanPanelButton">
@@ -194,7 +192,7 @@
                                     </form>
                                 </x-permitted-action>
                                 <x-permitted-action :when="$step['permitted']" :label="$step['action']" testid="stepPhotoAction">
-                                    <a class="btn btn-outline-secondary" href="{{ $step['href'] }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::HEAD_AND_STEPS }}" data-testid="stepPhotoAction">{{ $step['action'] }}</a>
+                                    <x-button :href="$step['href']" modal :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::HEAD_AND_STEPS" testid="stepPhotoAction">{{ $step['action'] }}</x-button>
                                 </x-permitted-action>
                             </div>
                         @endif
@@ -216,9 +214,7 @@
                                     </form>
                                 </x-permitted-action>
                             @endif
-                            <x-permitted-action :when="$step['permitted']" label="Edit" :testid="$stepId.'Edit'">
-                                <a @class(['btn', 'btn-outline-secondary' => $step['confirm'] !== null, 'btn-primary' => $step['confirm'] === null]) href="{{ $step['edit'] }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS }}" data-testid="{{ $stepId }}Edit">Edit</a>
-                            </x-permitted-action>
+                            <x-button :variant="$step['confirm'] === null ? 'primary' : 'secondary'" :href="$step['edit']" modal :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS" :testid="$stepId.'Edit'" :when="$step['permitted']">Edit</x-button>
                         </div>
                     </x-onboarding.step>
                 @endif

@@ -123,9 +123,11 @@
                     @if ($open)
                         <div class="card-actions">
                             @php($edit = $agreement ? 'Publish version '.($document->version + 1) : 'Edit')
-                            <x-permitted-action :when="$document->yours->mayChange" :label="$edit" testid="editPage" small>
-                                <a class="btn btn-primary btn-sm" href="{{ route('admin.documents.edit', ['documentId' => $document->id]) }}" @if ($link) data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Documents\ShowDocument::TEXT }}" @endif data-testid="editPage">{{ $edit }}</a>
-                            </x-permitted-action>
+                            @if ($link)
+                                <x-button variant="primary" small :href="route('admin.documents.edit', ['documentId' => $document->id])" modal :target="\App\Http\Controllers\Admin\Documents\ShowDocument::TEXT" testid="editPage" :when="$document->yours->mayChange">{{ $edit }}</x-button>
+                            @else
+                                <x-button variant="primary" small :href="route('admin.documents.edit', ['documentId' => $document->id])" testid="editPage" :when="$document->yours->mayChange">{{ $edit }}</x-button>
+                            @endif
                         </div>
                     @endif
                 </div>

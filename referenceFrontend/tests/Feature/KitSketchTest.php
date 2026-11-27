@@ -80,10 +80,10 @@ final class KitSketchTest extends TestCase
 
     public function test_a_plain_card_holds_its_title_in_its_body_and_a_row_of_small_buttons(): void
     {
-        $view = $this->blade('<x-card plain title="Members pay less" id="plainCard" level="3" testid="plainCard"><p>A sentence.</p><x-slot:actions><a class="btn btn-sm mh-btn--soft" href="/a">A soft one</a></x-slot:actions></x-card>');
+        $view = $this->blade('<x-card plain title="Members pay less" id="plainCard" level="3" testid="plainCard"><p>A sentence.</p><x-slot:actions><a class="btn mh-btn--soft btn-sm" href="/a">A soft one</a></x-slot:actions></x-card>');
 
         $html = (string) $view;
-        $view->assertSeeInOrder(['class="card mh-card mh-card--plain" aria-labelledby="plainCard"', 'data-testid="plainCard"', '<div class="card-body">', '<h3 class="mh-card__title" id="plainCard">Members pay less</h3>', '<p>A sentence.</p>', '<div class="mh-card__actions">', 'class="btn btn-sm mh-btn--soft"'], false);
+        $view->assertSeeInOrder(['class="card mh-card mh-card--plain" aria-labelledby="plainCard"', 'data-testid="plainCard"', '<div class="card-body">', '<h3 class="mh-card__title" id="plainCard">Members pay less</h3>', '<p>A sentence.</p>', '<div class="mh-card__actions">', 'class="btn mh-btn--soft btn-sm"'], false);
         $this->assertStringNotContainsString('card-header', $html);
         $bare = (string) $this->blade('<x-card plain title="Yours" id="bareCard" href="/mine" more="All of them"><p>One.</p></x-card>');
         $this->assertStringNotContainsString('mh-card__actions', $bare);
@@ -223,7 +223,7 @@ final class KitSketchTest extends TestCase
         $this->assertStringContainsString('<p class="mh-eyebrow">Classes and events</p>', $html);
         $this->assertStringContainsString('<a class="btn btn-primary" href="'.route('signIn.start').'" data-testid="signInLink">Sign in</a>', $html);
         $this->assertSeeInOrderIn($html, ['Upcoming', '>List</a>', '>Month</a>', '>Week</a>', 'Everything', 'Sample open evening', 'No sign-up needed', 'Class · 4 Wednesdays', 'Another sample class', '$220', 'members $160', 'Sample class', '3 seats left', 'A full sample class', 'Full', 'Join the waitlist', 'A sample evening', 'One more sample class', 'Needs a sample certification', 'mh-calendar__month', 'Members pay less', 'See membership', 'Hear about new classes', 'Tell me']);
-        $this->assertStringContainsString('class="btn btn-sm mh-btn--soft"', $html);
+        $this->assertStringContainsString('class="btn mh-btn--soft btn-sm"', $html);
         $this->assertStringContainsString('href="/components/sketches/visitorPanel"', $html);
         $this->assertStringContainsString('href="/components/sketches/memberPanel"', $html);
         $this->assertStringContainsString('<button type="button" class="btn btn-sm w-100">Tell me</button>', $html, 'The sample button sends nothing.');

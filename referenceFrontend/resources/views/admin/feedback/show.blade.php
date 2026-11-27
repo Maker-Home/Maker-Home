@@ -38,9 +38,7 @@
                         @csrf
                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $closeKey }}">
                         <x-record-tag :etag="RecordTags::forForm(request(), ShowFeedbackReport::CLOSE_FORM, $report->etag)" />
-                        <x-permitted-action operation="closeFeedbackReport" label="Declined" testid="declineReport">
-                            <button type="submit" class="btn btn-outline-secondary" name="status" value="declined" data-testid="declineReport">Declined</button>
-                        </x-permitted-action>
+                        <x-button name="status" value="declined" testid="declineReport" operation="closeFeedbackReport">Declined</x-button>
                         <x-button variant="primary" name="status" value="done" testid="doneReport" operation="closeFeedbackReport">Done</x-button>
                     </form>
                 @else

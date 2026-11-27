@@ -42,7 +42,7 @@
             <x-empty testid="noRuns">
                 {{ $runState !== null ? 'No results.' : 'No import has run yet.' }}
                 @if ($runState !== null)
-                    <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.plugins.show', ['pluginId' => $plugin->id]) }}" data-mh-target="runChips faultsList runsList">Show all</a></x-slot:action>
+                    <x-slot:action><x-button :href="route('admin.plugins.show', ['pluginId' => $plugin->id])" target="runChips faultsList runsList">Show all</x-button></x-slot:action>
                 @endif
             </x-empty>
         </div>

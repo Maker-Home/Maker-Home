@@ -17,10 +17,8 @@
 <x-layouts.admin title="Limits">
     <x-page-header title="Limits">Who has made too many attempts now, and when each can try again.
         <x-slot:actions>
-            <a class="btn btn-outline-secondary" href="{{ route('admin.limits.blocked') }}">Blocked IP addresses</a>
-            <x-permitted-action operation="listCheckoutAlerts" label="Public checkout" testid="toPublicCheckout">
-                <a class="btn btn-outline-secondary" href="{{ route('admin.limits.checkout') }}" data-testid="toPublicCheckout">Public checkout</a>
-            </x-permitted-action>
+            <x-button :href="route('admin.limits.blocked')">Blocked IP addresses</x-button>
+            <x-button :href="route('admin.limits.checkout')" testid="toPublicCheckout" operation="listCheckoutAlerts">Public checkout</x-button>
         </x-slot:actions>
     </x-page-header>
     <x-chips id="limitChips" data-mh-part label="Show by limit type" :chips="$chips" target="limitChips hitsList" class="mb-3" data-testid="limitFilters" />
@@ -31,7 +29,7 @@
                 <x-empty testid="noHits">
                     Nobody is over a limit now.
                     @if ($rateLimitClass !== null)
-                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.limits.index') }}" data-mh-target="limitChips hitsList">Show all limits</a></x-slot:action>
+                        <x-slot:action><x-button :href="route('admin.limits.index')" target="limitChips hitsList">Show all limits</x-button></x-slot:action>
                     @endif
                 </x-empty>
             </div>

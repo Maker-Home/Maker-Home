@@ -49,7 +49,7 @@
             </x-table>
         </div>
         <footer class="mh-modal__actions">
-            <a class="btn btn-outline-secondary" href="{{ route('admin.instructorPay.paid') }}" data-mh-modal-close>Close</a>
+            <x-button :href="route('admin.instructorPay.paid')" data-mh-modal-close>Close</x-button>
         </footer>
     </section>
 </x-layouts.admin>

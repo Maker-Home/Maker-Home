@@ -69,7 +69,7 @@
                             <x-button variant="primary">Sign out</x-button>
                         </form>
                     @endif
-                    <a class="btn btn-secondary" href="{{ route('signIn.security') }}">Sign-in and security</a>
+                    <x-button :href="route('signIn.security')">Sign-in and security</x-button>
                 </div>
             @endif
         </div>

@@ -46,9 +46,7 @@
                         <td>{{ ProfileFieldWords::values($field) }}</td>
                         <td>
                             <div class="btn-list">
-                                <x-permitted-action operation="changeProfileField" label="Edit" testid="editProfileField" small>
-                                    <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.profileFields.edit', ['profileFieldKey' => $field->key]) }}" data-mh-modal data-mh-target="profileFieldsList" data-testid="editProfileField">Edit</a>
-                                </x-permitted-action>
+                                <x-button small :href="route('admin.profileFields.edit', ['profileFieldKey' => $field->key])" modal target="profileFieldsList" testid="editProfileField" operation="changeProfileField">Edit</x-button>
                                 <x-permitted-action operation="retireProfileField" label="Delete" testid="retireProfileField" small>
                                     <x-confirm-action :id="'retire-'.$field->key" testid="retireProfileField" label="Delete" :title="'Delete '.$field->name.'?'" confirm="Delete the field"
                                                       :action="route('admin.profileFields.retire', ['profileFieldKey' => $field->key])" method="delete" small target="profileFieldsList"

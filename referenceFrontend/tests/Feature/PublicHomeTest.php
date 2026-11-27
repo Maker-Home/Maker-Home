@@ -101,8 +101,8 @@ final class PublicHomeTest extends TestCase
         $response->assertSee('Nothing is on the calendar yet.');
         $response->assertSee('data-testid="membersCard"', false);
         $response->assertSee('Members take classes at the member price.');
-        $response->assertSee('<a class="btn btn-sm mh-btn--soft" href="http://localhost/signIn" data-testid="membersSignIn">Sign in</a>', false);
-        $response->assertSee('<a class="btn btn-sm mh-btn--soft" href="http://localhost/join" data-testid="membersJoin">See membership</a>', false);
+        $response->assertSee('<a class="btn mh-btn--soft btn-sm" href="http://localhost/signIn" data-testid="membersSignIn">Sign in</a>', false);
+        $response->assertSee('<a class="btn mh-btn--soft btn-sm" href="http://localhost/join" data-testid="membersJoin">See membership</a>', false);
         $response->assertDontSee('Hear about new classes');
         $response->assertSee('<a class="btn btn-primary" href="http://localhost/signIn" data-testid="signInLink">Sign in</a>', false);
         $response->assertDontSee('returnTo', false);

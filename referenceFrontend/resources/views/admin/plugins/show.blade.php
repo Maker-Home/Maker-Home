@@ -64,7 +64,7 @@
                             <form method="post" action="{{ route('admin.plugins.test', ['pluginId' => $plugin->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Plugins\ShowPlugin::TEST }}" data-testid="testForm">
                                 @csrf
                                 <input type="hidden" name="idempotencyKey" value="{{ $testKey }}">
-                                <button type="submit" class="btn btn-outline-secondary">Test</button>
+                                <x-button>Test</x-button>
                             </form>
                         </x-permitted-action>
                     @endif

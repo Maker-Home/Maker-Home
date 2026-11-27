@@ -19,7 +19,7 @@
         @if ($waiting)
             <div data-testid="chargeWaiting" role="status">
                 <p>Your payment is being processed. This page updates by itself in a moment. Do not pay again.</p>
-                <a class="btn mh-btn--soft w-100" href="{{ route('portal.store.charge', ['chargeId' => $charge->id] + $from->query()) }}" data-testid="chargeCheckAgain">Check again</a>
+                <x-button variant="soft" :href="route('portal.store.charge', ['chargeId' => $charge->id] + $from->query())" testid="chargeCheckAgain" class="w-100">Check again</x-button>
             </div>
         @else
             <div class="alert alert-danger" role="alert" data-testid="chargeFailed">{{ $failure }} You do not have it yet.</div>

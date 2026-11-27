@@ -107,7 +107,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $page->assertSee('href="http://localhost/admin/discountCodes/'.A::id('code').'/claims?orderReference=ORDER-1&amp;cursor=nextClaims"', false);
         $page->assertSee('>Order: ORDER-1<', false)->assertDontSee('data-testid="claimFilters"', false);
         $page->assertSee('<form method="get" action="http://localhost/admin/discountCodes/'.A::id('code').'/claims"', false);
-        $page->assertSee('href="http://localhost/admin/discountCodes/'.A::id('code').'/claims" data-testid="clearAll"', false);
+        $page->assertSee('href="http://localhost/admin/discountCodes/'.A::id('code').'/claims" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', false);
         $page->assertSee('Discount code SAMPLE-CODE')->assertSee('href="http://localhost/admin/discountCodes/'.A::id('code').'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab', false);
         $page->assertSee('id="tabPanel" data-mh-part', false)->assertSee('id="tab-admin-discountCodes-claims"   aria-current="page" >Claims</a>', false);
     }

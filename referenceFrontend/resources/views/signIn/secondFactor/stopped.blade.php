@@ -15,6 +15,6 @@
         @unless ($ranOut)
             <x-button variant="primary" :href="$tryAgain">Try again</x-button>
         @endunless
-        <a @class(['btn', 'btn-primary' => $ranOut, 'btn-outline-secondary' => ! $ranOut]) href="{{ $startAgain }}">Start again</a>
+        <x-button :variant="$ranOut ? 'primary' : 'secondary'" :href="$startAgain">Start again</x-button>
     </div>
 </x-layouts.public>

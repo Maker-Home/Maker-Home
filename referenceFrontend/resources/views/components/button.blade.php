@@ -2,7 +2,8 @@
     The kit's button (docs/codingStandards.md, Pages): a view writes it, never the markup. Its words are
     the slot, the word of the button table. `variant` is its look, a case of App\Enums\ButtonVariant or its
     value: primary for the one main act of a form or a head, secondary, the default, for any other, and
-    danger only inside a confirm. `small` draws the button of a row or a card's head.
+    danger only inside a confirm, link for an act of text weight inside a sentence or a row, and soft for
+    the buttons of the list bar and its pills. `small` draws the button of a row or a card's head.
 
     With `href` it is a link that looks as a button; without, a button, which sends its form unless a
     `type` is given ("button" for one that only opens or closes something), with `name` and `value` as the
