@@ -19,6 +19,15 @@ use Tests\Support\InPlace;
  */
 final class DocumentLinkScreensTest extends AdminScreenTestCase
 {
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // A document's page lists its versions under its overview, read with it: none here unless a test says.
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('laserVideo').'/versions', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('rules').'/versions', 200, A::list([]));
+    }
+
     /** The permissions of a person who looks after documents. */
     private const array MANAGER = ['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create'];
 
@@ -110,7 +119,7 @@ final class DocumentLinkScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
         $text = InPlace::part($html, 'documentText');
-        $this->assertStringContainsString('>Link</h2>', $text);
+        $this->assertStringContainsString('>Link</h3>', $text);
         $this->assertStringContainsString('data-testid="linkAddress">'.self::ADDRESS.'</p>', $text);
         $this->assertStringContainsString('<a class="btn btn-primary" href="'.self::ADDRESS.'" target="_blank" rel="noopener noreferrer" data-testid="openLink">Open link</a>', $text);
         $this->assertStringContainsString('video.example.org, opens in a new tab', $text);

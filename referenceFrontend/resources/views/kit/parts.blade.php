@@ -299,9 +299,10 @@
     </x-tab-panel>
 </section>
 
-<section class="mh-kit-part" aria-labelledby="recordTabsTitle" data-testid="recordTabs">
-    <h2 class="mh-kit-part__title" id="recordTabsTitle">Tabs for one record</h2>
-    <x-tabs label="Sample record" :parameters="['discountCodeId' => 'sample']" :tabs="['admin.discountCodes.show' => 'Overview', 'admin.discountCodes.claims' => 'Claims']" :flags="['admin.discountCodes.claims' => 'Overdue']" current="admin.discountCodes.show" :pages="['admin.discountCodes.show', 'admin.discountCodes.claims']" />
+<section class="mh-kit-part" aria-labelledby="areaTabsTitle" data-testid="areaTabs">
+    <h2 class="mh-kit-part__title" id="areaTabsTitle">Tabs between the lists of one area</h2>
+    <p class="mh-kit-part__line">Each tab is a separate list, a page of its own, and one that needs attention says so. A record's page has no tabs: it stands in sections.</p>
+    <x-tabs label="Sample area" :tabs="['admin.instructorPay.index' => 'Waiting', 'admin.instructorPay.approved' => 'Approved', 'admin.instructorPay.paid' => 'Paid']" :flags="['admin.instructorPay.index' => 'Overdue']" current="admin.instructorPay.index" :pages="['admin.instructorPay.index', 'admin.instructorPay.approved', 'admin.instructorPay.paid']" />
 </section>
 
 <section class="mh-kit-part" aria-labelledby="steppingTitle" data-testid="steppingParts">

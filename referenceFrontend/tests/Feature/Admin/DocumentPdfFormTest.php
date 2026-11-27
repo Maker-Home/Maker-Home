@@ -24,6 +24,14 @@ use Tests\Support\InPlace;
  */
 final class DocumentPdfFormTest extends AdminScreenTestCase
 {
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // A document's page lists its versions under its overview, read with it: none here unless a test says.
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('kilnForm').'/versions', 200, A::list([]));
+    }
+
     /** The permissions of a person who looks after documents and agreements. */
     private const array MANAGER = ['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create', 'messages.documentSigning.delete', 'messages.documentSigning.edit'];
 
@@ -269,7 +277,7 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, self::agreement());
         $this->api->answer('GET', self::versions(), 200, A::list([self::version(1), self::version(2, ['body' => '', 'bodyFormat' => 'pdf', 'pdf' => ['sizeBytes' => 10, 'sha256' => str_repeat('c', 64)]])]));
 
-        $html = (string) $this->get(self::page().'/versions')->assertOk()->getContent();
+        $html = (string) $this->get(self::page())->assertOk()->getContent();
 
         $this->assertSame(1, substr_count($html, 'data-testid="versionPdf"'));
         $this->assertStringContainsString('Kiln release form <span class="badge bg-secondary-lt" data-testid="versionPdf">PDF</span>', $html);

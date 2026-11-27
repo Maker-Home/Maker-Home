@@ -31,6 +31,16 @@ use Tests\Support\MemoryLogger;
  */
 final class DocumentsScreensTest extends AdminScreenTestCase
 {
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // A document's page lists its versions under its overview, read with it: none here unless a test says.
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page').'/versions', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('lathe').'/versions', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('goneRole').'/versions', 200, A::list([]));
+    }
+
     /** The permissions of a person who looks after documents. */
     private const array MANAGER = ['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create'];
 
@@ -144,7 +154,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
             '/admin/pages?cursor=nextPages' => '/admin/documents?cursor=nextPages',
             '/admin/pages/new' => '/admin/documents/new',
             '/admin/pages/'.A::id('page') => '/admin/documents/'.A::id('page'),
-            '/admin/pages/'.A::id('page').'/versions?cursor=more' => '/admin/documents/'.A::id('page').'/versions?cursor=more',
+            '/admin/pages/'.A::id('page').'/versions/2' => '/admin/documents/'.A::id('page').'/versions/2',
             '/admin/pages/'.A::id('page').'/files/'.A::id('rulesFile') => '/admin/documents/'.A::id('page').'/files/'.A::id('rulesFile'),
             '/admin/search/pages?search=rules' => '/admin/search/documents?search=rules',
             '/portal/pages' => '/portal/documents',
@@ -229,7 +239,8 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         }
         $html = (string) $page->getContent();
         InPlace::assertDisabledIn(InPlace::part($html, 'documentText'), 'editPage');
-        $page->assertSee('href="'.url('/admin/documents/'.A::id('page').'/versions').'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab', false);
+        InPlace::assertDisabledIn(InPlace::part($html, 'documentFiles'), 'addFile');
+        InPlace::assertDisabledIn(InPlace::part($html, 'documentHead'), 'retirePage');
         $this->assertControlsDisabledNotLeftOut('/admin/documents', [PermissionKey::MessagesDocumentView], function (): void {
             $this->api->answer('GET', '/api/v1/documents', 200, A::list([]));
         });
@@ -244,7 +255,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([self::heading('rules', 'Sample shop rules', null)]));
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
 
-        foreach (['/admin/documents', '/admin/documents/'.A::id('page'), '/admin/documents/'.A::id('page').'/edit', '/admin/documents/'.A::id('page').'/versions'] as $path) {
+        foreach (['/admin/documents', '/admin/documents/'.A::id('page'), '/admin/documents/'.A::id('page').'/edit'] as $path) {
             $page = $this->get($path);
 
             self::assertAdminPage($page, 403);
@@ -371,7 +382,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
         $text = InPlace::part($html, 'documentText');
-        $this->assertStringContainsString('>Text</h2>', $text);
+        $this->assertStringContainsString('>Text</h3>', $text);
         $this->assertStringContainsString('<h3 class="mt-3">Before you start', $text);
         $this->assertStringContainsString('&lt;b&gt;bold&lt;/b&gt; <em>all</em>', $text, 'Markup typed shows as text.');
         $file = url('/admin/documents/'.A::id('page').'/files/');
@@ -738,7 +749,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $picture->assertOk()->assertHeader('Content-Type', 'image/png');
     }
 
-    public function test_the_versions_are_listed_first_first_each_a_link_with_who_made_it(): void
+    public function test_the_page_draws_its_overview_and_its_versions_under_its_head_read_together(): void
     {
         $this->signInHolding(self::MANAGER);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
@@ -747,16 +758,58 @@ final class DocumentsScreensTest extends AdminScreenTestCase
             self::version(2, ['madeByPersonId' => null, 'madeByIntegrationKeyId' => A::id('key')]),
         ], 'moreVersions'));
 
-        $page = $this->get('/admin/documents/'.A::id('page').'/versions');
+        $page = $this->get('/admin/documents/'.A::id('page'));
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Versions of Sample shop rules', 'Sample shop rules', 'Add file', 'Overview', 'Versions', 'The document stands at version 3.', 'Version', 'Title', 'Files', 'Made by', 'Saved']);
-        $page->assertSee('href="'.url('/admin/documents/'.A::id('page')).'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab', false)->assertSee('id="tabPanel" data-mh-part', false);
-        $page->assertSeeInOrder(['Version 1', 'Sample shop rules', '1', 'Who made it', 'Version 2', '0', 'An integration key']);
-        $page->assertDontSee('Who could see it');
-        $page->assertSee('href="'.url('/admin/documents/'.A::id('page').'/versions/1').'"', false);
-        $page->assertSee('href="'.url('/admin/people/'.A::id('writer')).'"', false);
-        $page->assertSee('href="'.url('/admin/documents/'.A::id('page').'/versions?cursor=moreVersions').'"', false);
+        $html = (string) $page->getContent();
+        $head = InPlace::part($html, 'documentHead');
+        $this->assertStringContainsString('<a href="#documentOverview" data-mh-record-link="documentOverview">Overview', $head);
+        $this->assertStringContainsString('<a href="#documentVersions" data-mh-record-link="documentVersions">Versions', $head);
+        $this->assertStringNotContainsString('mh-tabs', $html, 'A record\'s page has no tabs.');
+        $page->assertSeeInOrder(['id="documentOverview"', 'data-testid="pageBody"', 'id="documentVersions"', 'The document stands at version 3.', 'Version', 'Title', 'Files', 'Made by', 'Saved'], false);
+        $versions = InPlace::part($html, ShowDocument::VERSIONS);
+        $this->assertStringContainsString('Version 1', $versions);
+        $this->assertStringContainsString('An integration key', $versions);
+        $this->assertStringContainsString('href="'.url('/admin/documents/'.A::id('page').'/versions/1').'"', $versions);
+        $this->assertStringContainsString('href="'.url('/admin/people/'.A::id('writer')).'"', $versions);
+        $this->assertStringContainsString('href="'.url('/admin/documents/'.A::id('page').'?cursor=moreVersions').'" rel="next" data-testid="nextPage" data-mh-target="'.ShowDocument::VERSIONS.'"', $versions);
+        $this->assertSame([['readOrganization', 'readDocument', 'listDocumentVersions']], $this->api->sentTogether, 'The document and its versions are read in one round.');
+    }
+
+    public function test_the_versions_pager_reads_a_later_page_on_the_pages_own_address(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page').'/versions', 200, ['previousCursor' => 'firstVersions'] + A::list([self::version(2)]));
+
+        $page = $this->get('/admin/documents/'.A::id('page').'?cursor=moreVersions');
+
+        self::assertAdminPage($page);
+        $this->assertSame('moreVersions', $this->api->callsTo('GET', '/api/v1/documents/'.A::id('page').'/versions')[0]['query']['cursor'] ?? null);
+        $versions = InPlace::part((string) $page->getContent(), ShowDocument::VERSIONS);
+        $this->assertStringContainsString('href="'.url('/admin/documents/'.A::id('page')).'" data-mh-target="'.ShowDocument::VERSIONS.'"', $versions, 'The pager leads back to the first page.');
+        $this->assertStringContainsString('href="'.url('/admin/documents/'.A::id('page').'?cursor=firstVersions').'" rel="prev"', $versions);
+    }
+
+    public function test_the_versions_tabs_address_is_gone(): void
+    {
+        $this->signInHolding(self::MANAGER);
+
+        $this->get('/admin/documents/'.A::id('page').'/versions')->assertNotFound();
+    }
+
+    public function test_a_refusal_of_the_versions_is_said_in_their_card_and_the_overview_stands(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page').'/versions', 503, A::refusal('unavailable', 'The member system is busy. Try again in a moment.'));
+
+        $page = $this->get('/admin/documents/'.A::id('page'));
+
+        self::assertAdminPage($page);
+        $html = (string) $page->getContent();
+        $this->assertStringContainsString('The member system is busy. Try again in a moment.', InPlace::part($html, ShowDocument::VERSIONS));
+        $this->assertStringContainsString('data-testid="pageBody"', $html);
     }
 
     public function test_a_version_is_read_only_and_says_which_bytes_are_not_kept(): void

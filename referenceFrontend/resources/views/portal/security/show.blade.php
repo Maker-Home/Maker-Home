@@ -12,7 +12,7 @@
     choose. Under the name the form asks what the new token can do: everything, chosen at first, or only
     what is chosen, one select for each area the list gives, in its order, and a box for the admin work;
     an entry the person cannot use now is drawn disabled with why. formFits.js shows the areas only while
-    "Only what you choose" is chosen; with script off they always show. The tab Personal tokens leads to that part.
+    "Only what you choose" is chosen; with script off they always show.
     Each list is a table that stacks on a phone, a page at a time, and a part of the page that its pager
     redraws in place (ShowSecurity::SESSIONS, PHONES and TOKENS), the form that makes a token left out of
     the tokens' part, so what is typed in it stays. A form that signs this browser out is
@@ -41,7 +41,7 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-page-header :title="\App\Http\Controllers\Portal\Security\ShowSecurity::TITLE">
+    <x-page-header :title="\App\Http\Controllers\Portal\Security\ShowSecurity::TITLE" part="tabHead">
         <x-slot:actions>
             <x-confirm-action id="endAll" testid="endAll" label="Sign out everywhere" title="Sign out everywhere?"
                               confirm="Sign out everywhere" keep-label="Stay signed in" :action="route('portal.security.endAll')" method="delete" sign-out>
@@ -50,6 +50,7 @@
         </x-slot:actions>
     </x-page-header>
     @include('portal.security.tabs')
+    <x-tab-panel>
 
     <section id="{{ \App\Http\Controllers\Portal\Security\ShowSecurity::SESSIONS }}" data-mh-part class="card mb-3" aria-labelledby="sessionsTitle" data-testid="signInSessions">
         <div class="card-header"><h2 class="card-title" id="sessionsTitle">Browsers and devices</h2></div>
@@ -211,4 +212,5 @@
             </form>
         </div>
     </section>
+    </x-tab-panel>
 </x-layouts.portal>

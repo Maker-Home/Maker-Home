@@ -6,7 +6,6 @@ namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Security\MakePersonalToken;
 use App\Http\Controllers\Portal\Security\ShowSecurity;
-use App\Http\Controllers\Portal\SignInSecurity\ShowSignInSecurity;
 use App\Services\Admin\Reauthentications;
 use App\Services\Portal\BadgeSignOut;
 use App\Services\SignIn\SessionSignInStore;
@@ -118,18 +117,15 @@ final class SecurityTest extends PortalTestCase
         $sessions = self::tabsOf($this->get('/portal/security'));
         $signIn = self::tabsOf($this->get('/portal/security/signIn'));
 
-        $tab = static fn (string $href, string $label, bool $shown, string $target = ''): string => '#<a href="'.preg_quote($href, '#').'"\s*'.($target !== '' ? 'data-mh-target="'.$target.'"\s*' : '').($shown ? 'aria-current="page"\s*' : '').'>'.$label.'</a>#';
-        $lists = ShowSecurity::LISTS;
-        $card = ShowSignInSecurity::PARTS;
-        $this->assertMatchesRegularExpression($tab('http://localhost/portal/security/signIn', 'How you sign in', false, $card), $sessions);
-        $this->assertMatchesRegularExpression($tab('http://localhost/portal/security', 'Where you are signed in', true, $lists), $sessions);
-        $this->assertMatchesRegularExpression($tab('#tokensTitle', 'Personal access tokens', false), $sessions);
-        $this->assertMatchesRegularExpression($tab('http://localhost/portal/security/signIn', 'How you sign in', true, $card), $signIn);
-        $this->assertMatchesRegularExpression($tab('http://localhost/portal/security', 'Where you are signed in', false, $lists), $signIn);
-        $this->assertMatchesRegularExpression($tab('http://localhost/portal/security#tokensTitle', 'Personal access tokens', false), $signIn);
+        $tab = static fn (string $href, string $label, bool $shown): string => '#<a href="'.preg_quote($href, '#').'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab\s+id="[^"]+"\s*'.($shown ? 'aria-current="page"\s*' : '').'>'.$label.'</a>#';
+        $this->assertMatchesRegularExpression($tab('http://localhost/portal/security/signIn', 'How you sign in', false), $sessions);
+        $this->assertMatchesRegularExpression($tab('http://localhost/portal/security', 'Where you are signed in', true), $sessions);
+        $this->assertMatchesRegularExpression($tab('http://localhost/portal/security/signIn', 'How you sign in', true), $signIn);
+        $this->assertMatchesRegularExpression($tab('http://localhost/portal/security', 'Where you are signed in', false), $signIn);
         $this->assertSame(1, substr_count($sessions, 'aria-current'), 'The page marks one tab.');
         $this->assertSame(1, substr_count($signIn, 'aria-current'), 'The page marks one tab.');
-        $this->assertStringContainsString('<h2 class="card-title" id="tokensTitle">', (string) $this->get('/portal/security')->getContent(), 'The tokens\' tab leads to a part the page holds.');
+        $this->assertStringNotContainsString('#tokensTitle', $sessions.$signIn, 'No tab jumps to a heading of a page.');
+        $this->assertStringNotContainsString('Personal access tokens', $sessions.$signIn);
     }
 
     public function test_each_list_pages_in_place_keeping_the_others_and_its_own_tab_draws_them_all_again(): void
@@ -144,7 +140,7 @@ final class SecurityTest extends PortalTestCase
         $this->assertStringContainsString('data-mh-target="'.ShowSecurity::TOKENS.'">First page</a>', InPlace::part($first, ShowSecurity::TOKENS));
         $this->assertStringNotContainsString('makeTokenForm', InPlace::part($first, ShowSecurity::TOKENS), 'What is typed to make a token stays as the list pages.');
 
-        $parts = InPlace::parts((string) $this->get(html_entity_decode($next), InPlace::read(ShowSecurity::SESSIONS))->assertOk()->getContent(), ShowSecurity::LISTS);
+        $parts = InPlace::parts((string) $this->get(html_entity_decode($next), InPlace::read(ShowSecurity::SESSIONS))->assertOk()->getContent(), ShowSecurity::SESSIONS.' '.ShowSecurity::PHONES.' '.ShowSecurity::TOKENS);
         $this->assertStringContainsString('Firefox on Linux', $parts[ShowSecurity::SESSIONS]);
         $this->assertSame(['cursor' => 'nextSessions'], array_intersect_key($this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/signInSessions')[1]['query'], ['cursor' => true]));
         $this->assertSame('nextTokens', $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/personalTokens')[1]['query']['cursor'] ?? null, 'The other list stays on its page.');
@@ -527,7 +523,7 @@ final class SecurityTest extends PortalTestCase
     private static function tabsOf(TestResponse $response): string
     {
         self::assertPortalPage($response);
-        if (preg_match('#<nav class="mh-tabs" aria-label="Sign-in and security" data-testid="securityTabs">.*?</nav>#s', (string) $response->getContent(), $tabs) !== 1) {
+        if (preg_match('#<nav class="mh-tabs[^"]*"[^>]*data-testid="securityTabs"[^>]*aria-label="Sign-in and security"[^>]*id="tabStrip" data-mh-part\s*>.*?</nav>#s', (string) $response->getContent(), $tabs) !== 1) {
             self::fail('The page draws no strip of tabs.');
         }
         self::assertSame(1, substr_count((string) $response->getContent(), 'data-testid="securityTabs"'), 'The page draws the strip of tabs once.');

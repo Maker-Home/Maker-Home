@@ -33,12 +33,12 @@ final class ListBarRouteParametersTest extends AdminScreenTestCase
     public function test_every_address_the_bar_builds_carries_the_routes_parameters(): void
     {
         $this->signInHolding(['money.discountCode.view', 'money.discountCodeClaim.view']);
-        $list = new ListDeclaration('admin.discountCodes.claims', 'listDiscountCodeClaims', filters: [
+        $list = new ListDeclaration('admin.discountCodes.show', 'listDiscountCodeClaims', filters: [
             ListFilter::record('discountCodeId', 'Discount code', null)->setElsewhere(),
             ListFilter::choice('state', 'Status', ['counts' => 'Counts', 'released' => 'Released'])->shownFromStart(),
             ListFilter::text('orderReference', 'Order'),
         ], views: [new BuiltInView('Released', ['state' => 'released'])], routeParameters: ['discountCodeId']);
-        $at = 'http://localhost/admin/discountCodes/'.self::CODE.'/claims';
+        $at = 'http://localhost/admin/discountCodes/'.self::CODE;
         $bars = app(ListBars::class);
         $query = ListReader::read($list, ['state' => 'counts', 'orderReference' => 'ORDER-1'], ['discountCodeId' => self::CODE]);
 

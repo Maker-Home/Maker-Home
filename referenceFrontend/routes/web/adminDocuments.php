@@ -4,8 +4,8 @@
  * The admin screens for documents (docs/design.md CNT-1 to CNT-4, CNT-7, AGR-1 to AGR-3): every document
  * listed; a document created, read as it stands, and changed by its one Edit, which publishes its text as a
  * new version and sets who can read it and whether it is in the menu; made one that must be signed or no
- * longer, with its terms, and deleted; its files added, saved and removed; and its versions listed and
- * each read. Each form is a page of its own: the page that writes a document's text, New document and the
+ * longer, with its terms, and deleted; its files added, saved and removed; and its versions listed on its
+ * page and each read. Each form is a page of its own: the page that writes a document's text, New document and the
  * Edit of a text, is opened as a page at the full width, and every other form, a link's Edit among them,
  * is opened in a modal from the list or the document's page.
  * App\Providers\AdminDocumentsServiceProvider adds the menu entry. The addresses these screens had under
@@ -23,7 +23,6 @@ use App\Http\Controllers\Admin\Documents\ChangeDocument;
 use App\Http\Controllers\Admin\Documents\ClearDocumentSigning;
 use App\Http\Controllers\Admin\Documents\CreateDocument;
 use App\Http\Controllers\Admin\Documents\ListDocuments;
-use App\Http\Controllers\Admin\Documents\ListDocumentVersions;
 use App\Http\Controllers\Admin\Documents\RemoveDocumentFile;
 use App\Http\Controllers\Admin\Documents\RetireDocument;
 use App\Http\Controllers\Admin\Documents\SetDocumentSigning;
@@ -55,7 +54,6 @@ Route::prefix('admin/documents')->middleware(RequireSignIn::ALIAS)->name('admin.
     Route::post('/{documentId}/files', AddDocumentFile::class)->where('documentId', $id)->name('files.store');
     Route::get('/{documentId}/files/{fileId}', ShowDocumentFile::class)->where(['documentId' => $id, 'fileId' => $id])->name('file');
     Route::delete('/{documentId}/files/{fileId}', RemoveDocumentFile::class)->where(['documentId' => $id, 'fileId' => $id])->name('files.remove');
-    Route::get('/{documentId}/versions', ListDocumentVersions::class)->where('documentId', $id)->name('versions');
     Route::get('/{documentId}/versions/{versionNumber}', ShowDocumentVersion::class)->where(['documentId' => $id, 'versionNumber' => '[1-9][0-9]{0,8}'])->name('version');
 });
 

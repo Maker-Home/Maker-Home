@@ -27,6 +27,14 @@ use Tests\Support\Admin\ContractAnswers as A;
  */
 final class DocumentEditPageTest extends AdminScreenTestCase
 {
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // A document's page lists its versions under its overview, read with it: none here unless a test says.
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page').'/versions', 200, A::list([]));
+    }
+
     /** The permissions of a person who looks after documents. */
     private const array MANAGER = ['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create'];
 

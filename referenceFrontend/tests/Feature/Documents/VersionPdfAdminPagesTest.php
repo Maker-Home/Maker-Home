@@ -16,6 +16,14 @@ use Tests\Support\VersionPdfs;
  */
 final class VersionPdfAdminPagesTest extends AdminScreenTestCase
 {
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // A document's page lists its versions under its overview, read with it: none here unless a test says.
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('pelican').'/versions', 200, A::list([]));
+    }
+
     /** The permissions of a person who looks after documents and agreements. */
     private const array MANAGER = ['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create', 'messages.documentSigning.delete', 'messages.documentSigning.edit'];
 

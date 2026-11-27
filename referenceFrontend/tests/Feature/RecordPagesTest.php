@@ -81,11 +81,7 @@ final class RecordPagesTest extends TestCase
      * @var list<string>
      */
     private const array TABS_NOT_MOVED = [
-        'admin/documents/head.blade.php',
-        'admin/money/discountCodes/head.blade.php',
         'admin/people/head.blade.php',
-        'kit/parts.blade.php',
-        'portal/security/tabs.blade.php',
     ];
 
     /** A view's includes, each by the view's dotted name. */

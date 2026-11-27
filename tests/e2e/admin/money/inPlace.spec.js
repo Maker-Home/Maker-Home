@@ -54,7 +54,8 @@ for (const width of [null, NARROWEST]) {
         await expect(page.getByTestId('summary')).toContainText('A sample discount, edited');
         expect(await notLoaded(page), 'no load of the page').toBe(true);
 
-        await page.getByTestId('endCode').locator('summary').click();
+        await page.getByTestId('more').locator(':scope > summary').click();
+        await page.getByTestId('endCode').getByText('End now', { exact: true }).click();
         await page.getByRole('dialog').getByRole('button', { name: 'End now' }).click();
         await expect(page.getByTestId('notice').filter({ hasText: `The code ${code} is ended.` })).toBeVisible();
         await expect(page.getByTestId('codeStatus')).toHaveText('Ended');

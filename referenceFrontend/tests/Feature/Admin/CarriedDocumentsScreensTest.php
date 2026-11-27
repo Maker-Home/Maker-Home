@@ -42,6 +42,9 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // A document's page lists its versions under its overview, read with it: none here unless a test says.
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page').'/versions', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('saw').'/versions', 200, A::list([]));
         // The course's page is its form, and under it lists its instructors: none here.
         $this->api->fallback('GET', '/api/v1/courses/'.A::id('course').'/instructors', 200, A::list([]));
     }
@@ -323,7 +326,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::STEWARD);
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false]]));
 
-        foreach (['', '/edit', '/versions', '/files/new'] as $path) {
+        foreach (['', '/edit', '/files/new'] as $path) {
             $refused = $this->get('/admin/documents/'.A::id('page').$path);
 
             self::assertAdminPage($refused, 403);
@@ -387,7 +390,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
 
         $head = InPlace::part((string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent(), 'documentHead');
 
-        $this->assertMatchesRegularExpression('#href="'.preg_quote(url($this->certificationPage()), '#').'">.*Table saw</a>#s', $head);
+        $this->assertStringContainsString('href="'.url($this->certificationPage()).'" data-testid="back"', $head);
         $this->assertStringNotContainsString('href="'.url('/admin/documents').'"', $head);
     }
 
@@ -398,7 +401,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
 
         $head = InPlace::part((string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent(), 'documentHead');
 
-        $this->assertMatchesRegularExpression('#href="'.preg_quote(url('/admin/documents'), '#').'">.*Documents</a>#s', $head);
+        $this->assertStringContainsString('href="'.url('/admin/documents').'" data-testid="back"', $head);
     }
 
     public function test_where_it_is_shown_says_what_carries_it_each_a_link_and_nothing_where_nothing_does(): void

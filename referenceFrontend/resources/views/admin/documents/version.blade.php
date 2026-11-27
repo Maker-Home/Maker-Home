@@ -6,7 +6,7 @@
     whose bytes are still kept ($files, by id) is a link that saves it, and its picture is drawn; one whose
     bytes are not kept says so. A version of a document that is a link draws, in place of its text and its
     files, the address it gave the link as text, and Open link, which opens it in a new tab (<x-open-link>).
-    A link leads to the version before.
+    A link leads to the version before, and Back to the versions on the document's page.
 --}}
 @use('App\Http\Controllers\Admin\Documents\DocumentWords')
 @use('App\Support\Admin\MembershipWords')
@@ -15,7 +15,7 @@
     $address = static fn (string $fileId): string => route('admin.documents.file', ['documentId' => $version->documentId, 'fileId' => $fileId]);
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-page-header :title="$title" :back="route('admin.documents.versions', ['documentId' => $version->documentId])" back-label="Versions">
+    <x-page-header :title="$title" :back="route('admin.documents.show', ['documentId' => $version->documentId]).'#documentVersions'" back-label="Versions">
         Saved <x-moment :at="$version->createdAt" />@if ($version->madeByPersonId !== null)
             by <a href="{{ route('admin.people.show', ['personId' => $version->madeByPersonId]) }}">the person who made it</a>.
         @elseif ($version->madeByIntegrationKeyId !== null)

@@ -16,7 +16,7 @@
     button that adds a passkey carries no field, but after a refused registration it carries the name the
     person typed, kept for the next try. Where the request came to an address that is a number, the
     sentence that passkeys do not work there stands beside that button ($numberAddress). No secret and no
-    code is on this page. Every part (ShowSignInSecurity::PARTS) is redrawn in place by the page's own tab.
+    code is on this page. Its tab draws the page again in place, its head, the strip and all under it.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
@@ -32,8 +32,12 @@
     $codesLeft = $factors->unusedRecoveryCodes;
 @endphp
 <x-layouts.portal :title="$shownPage::TITLE">
-    <x-page-header :title="$shownPage::TITLE" />
+    <x-slot:scripts>
+        <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+    </x-slot:scripts>
+    <x-page-header :title="$shownPage::TITLE" part="tabHead" />
     @include('portal.security.tabs')
+    <x-tab-panel>
     <div id="{{ \App\Http\Controllers\Portal\SignInSecurity\ShowSignInSecurity::SET_UP_DUE }}" data-mh-part>
         @if ($factors->setUpDue)
             @if (app(\App\Services\Admin\CurrentPerson::class)->holdsRolePermission())
@@ -169,4 +173,5 @@
             <x-button variant="primary" :href="route('portal.secondFactors.done')" testid="secondFactorsDone">Continue</x-button>
         </div>
     @endif
+    </x-tab-panel>
 </x-layouts.portal>

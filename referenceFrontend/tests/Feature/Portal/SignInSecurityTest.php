@@ -10,6 +10,7 @@ use App\Http\Controllers\Portal\SignInSecurity\ShowSignInSecurity;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\BrowserHandle;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The portal's one page of how a person signs in (App\Http\Controllers\Portal\SignInSecurity\ShowSignInSecurity;
@@ -241,11 +242,10 @@ final class SignInSecurityTest extends SignInSecurityTestCase
 
         $html = (string) $this->get('/portal/security/signIn')->getContent();
 
-        $this->assertMatchesRegularExpression('#data-mh-target="'.ShowSignInSecurity::PARTS.'"\s*aria-current="page"\s*>How you sign in</a>#', $html);
-        $parts = explode(' ', ShowSignInSecurity::PARTS);
-        $this->assertCount(4, $parts);
-        foreach ($parts as $part) {
-            $this->assertMatchesRegularExpression('#id="'.$part.'" data-mh-part#', $html, 'The page draws '.$part.' as a part.');
+        $this->assertMatchesRegularExpression('#data-mh-target="tabHead tabStrip tabPanel" data-mh-tab\s+id="tab-portal-security-signIn"\s*aria-current="page"\s*>How you sign in</a>#', $html);
+        $panel = InPlace::part($html, 'tabPanel');
+        foreach ([ShowSignInSecurity::SET_UP_DUE, ShowSignInSecurity::SIGN_IN, ShowSignInSecurity::SECOND_FACTORS, ShowSignInSecurity::RECOVERY_CODES] as $part) {
+            $this->assertMatchesRegularExpression('#id="'.$part.'" data-mh-part#', $panel, 'The tab draws '.$part.' again.');
         }
         preg_match_all('#<section [^>]*class="card#', $html, $cards);
         preg_match_all('#<section id="[^"]+" data-mh-part class="card#', $html, $partCards);

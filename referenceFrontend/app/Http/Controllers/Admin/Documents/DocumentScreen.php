@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Documents;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Document;
+use App\ApiClient\DocumentVersionList;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\OrganizationTime;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Response;
 
@@ -38,12 +41,16 @@ final readonly class DocumentScreen
      * @param  AdminAnswers  $pages  The refused page.
      * @param  CurrentPerson  $person  The permissions the person's roles give.
      * @param  ApiClient  $api  The document's read.
+     * @param  ApiPool  $pool  The page's reads sent together.
+     * @param  OrganizationTime  $organization  The organization the page's moments are drawn in, read with them.
      * @param  UrlGenerator  $urls  Where a document's page leads back to.
      */
     public function __construct(
         private AdminAnswers $pages,
         private CurrentPerson $person,
         private ApiClient $api,
+        private ApiPool $pool,
+        private OrganizationTime $organization,
         private UrlGenerator $urls,
     ) {}
 
@@ -68,6 +75,32 @@ final readonly class DocumentScreen
     public function opened(string $documentId, string $title): Document|Response
     {
         return $this->read($documentId, $title, $this->unopened($title));
+    }
+
+    /**
+     * One document as its page reads it (readDocument), for a person the screen opens for or one the
+     * document says may change it, as {@see self::opened()} answers, with a page of its versions
+     * (listDocumentVersions) read in the same round, a refusal of that list given as it came. Where the
+     * screen does not open and the person's role could not let them write it, nothing is read.
+     *
+     * @param  string  $documentId  The document's id.
+     * @param  string  $title  The screen's title.
+     * @param  ?string  $cursor  The cursor of the page of the versions; null for the first.
+     * @return array{Document, DocumentVersionList|Refusal}|Response
+     */
+    public function openedWithVersions(string $documentId, string $title, ?string $cursor): array|Response
+    {
+        $unopened = $this->unopened($title);
+        if ($unopened !== null && ! $this->mayWrite()) {
+            return $unopened;
+        }
+        $this->organization->ask();
+        $documentAsked = $this->pool->readDocument($documentId);
+        $versionsAsked = $this->pool->listDocumentVersions($documentId, $cursor, returnTotalSize: true);
+        $this->pool->send();
+        $document = $this->decided($documentAsked->answer(), $title, $unopened);
+
+        return $document instanceof Document ? [$document, $versionsAsked->answer()] : $document;
     }
 
     /**
@@ -146,7 +179,20 @@ final readonly class DocumentScreen
         if ($unopened !== null && ! $this->mayWrite()) {
             return $unopened;
         }
-        $document = $this->api->readDocument($documentId);
+
+        return $this->decided($this->api->readDocument($documentId), $title, $unopened);
+    }
+
+    /**
+     * The document read, where the role opens the screen or the read says the person may change it;
+     * otherwise the refused page, or the page of the API's refusal of the read.
+     *
+     * @param  Document|Refusal  $document  The document's read, as it was answered.
+     * @param  string  $title  The screen's title.
+     * @param  ?Response  $unopened  The role's refused page; null where the role opens the screen.
+     */
+    private function decided(Document|Refusal $document, string $title, ?Response $unopened): Document|Response
+    {
         if ($unopened !== null) {
             if ($document instanceof Document && $document->yours->mayChange) {
                 return $document;

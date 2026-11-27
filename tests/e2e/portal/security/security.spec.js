@@ -41,7 +41,8 @@ test('the pages of sign-in and security share a strip of tabs that leads each to
     await page.getByRole('link', { name: 'Your second factors' }).click();
     await expect(page.getByTestId('secondFactors')).toBeVisible();
     await expect(page.getByTestId('securityTabs').getByRole('link', { name: 'How you sign in' })).toHaveAttribute('aria-current', 'page');
-    await page.getByTestId('securityTabs').getByRole('link', { name: 'Personal access tokens' }).click();
+    await expect(page.getByTestId('securityTabs').getByRole('link', { name: 'Personal access tokens' })).toHaveCount(0);
+    await page.getByTestId('securityTabs').getByRole('link', { name: 'Where you are signed in' }).click();
     await expect(page.getByTestId('personalTokens')).toBeVisible();
 });
 

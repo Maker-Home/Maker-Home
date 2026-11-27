@@ -25,6 +25,15 @@ use Tests\Support\InPlace;
  */
 final class DocumentSigningScreensTest extends AdminScreenTestCase
 {
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // A document's page lists its versions under its overview, read with it: none here unless a test says.
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/versions', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('release').'/versions', 200, A::list([]));
+    }
+
     /** The permissions of a person who looks after documents and agreements. */
     private const array MANAGER = ['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create', 'messages.documentSigning.delete', 'messages.documentSigning.edit'];
 
@@ -164,8 +173,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $audience = InPlace::part($html, 'documentAudience');
         $this->assertStringContainsString('data-testid="audience">Everyone.</p>', $audience);
         $this->assertStringNotContainsString('<a ', $audience, 'Who can read it is set in Edit, where an agreement draws it disabled.');
-        $head = InPlace::part($html, 'documentHead');
-        InPlace::assertDisabledIn($head, 'addFile', ShowDocument::NO_FILES);
+        InPlace::assertDisabledIn(InPlace::part($html, 'documentFiles'), 'addFile', ShowDocument::NO_FILES);
         $this->assertStringContainsString(ShowDocument::NO_FILES, InPlace::part($html, 'documentFiles'));
     }
 
@@ -389,15 +397,15 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
             ->assertSee('name="signAgainBy" value="2030-01-15"', false)->assertSee('Choose a day after today, so that people have time to sign.');
     }
 
-    public function test_the_versions_tab_of_an_agreement_adds_the_day_to_sign_again_by(): void
+    public function test_the_versions_of_an_agreement_add_the_day_to_sign_again_by(): void
     {
         $this->signInHolding(self::MANAGER);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
         $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/versions', 200, A::list([self::version(1), self::version(2, ['signAgainBy' => '2030-02-01'])]));
 
-        $page = $this->get(self::page().'/versions');
+        $page = $this->get(self::page());
 
-        $page->assertSeeInOrder(['Version', 'Title', 'Files', 'Made by', 'Saved', 'Sign again by']);
+        $page->assertSeeInOrder(['id="documentVersions"', 'Version', 'Title', 'Files', 'Made by', 'Saved', 'Sign again by'], false);
         $html = (string) $page->getContent();
         $this->assertStringContainsString('data-testid="versionSignAgainBy" data-label="Sign again by"></td>', $html);
         $this->assertStringContainsString('data-testid="versionSignAgainBy" data-label="Sign again by">1 Feb 2030</td>', $html);

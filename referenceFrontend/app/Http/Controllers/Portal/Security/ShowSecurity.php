@@ -40,9 +40,6 @@ final readonly class ShowSecurity
     /** The list of personal tokens, without the form that makes one, a part of the page that its own pager redraws in place. */
     public const string TOKENS = 'securityTokens';
 
-    /** The three lists, which the page's own tab redraws on their first pages. */
-    public const string LISTS = self::SESSIONS.' '.self::PHONES.' '.self::TOKENS;
-
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose sessions these are.

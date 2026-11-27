@@ -239,34 +239,34 @@ final class KitTest extends TestCase
     public function test_tabs_for_one_record_pass_its_id_to_each_page_and_flag_the_one_that_needs_attention(): void
     {
         $html = (string) $this->blade(
-            '<x-tabs label="Sample record" :parameters="$parameters" :tabs="$tabs" :flags="$flags" current="admin.discountCodes.show" />',
+            '<x-tabs label="Sample record" :parameters="$parameters" :tabs="$tabs" :flags="$flags" current="admin.people.show" />',
             [
-                'parameters' => ['discountCodeId' => 'code-1'],
-                'tabs' => ['admin.discountCodes.show' => 'Overview', 'admin.discountCodes.claims' => 'Claims', 'admin.discountCodes.edit' => 'Edit'],
-                'flags' => ['admin.discountCodes.claims' => 'Over<due>', 'admin.discountCodes.edit' => ''],
+                'parameters' => ['personId' => 'code-1'],
+                'tabs' => ['admin.people.show' => 'Overview', 'admin.people.access' => 'Access', 'admin.people.activity' => 'Activity'],
+                'flags' => ['admin.people.access' => 'Over<due>', 'admin.people.activity' => ''],
             ],
         );
 
         $this->assertStringContainsString('<nav class="mh-tabs" aria-label="Sample record"  id="tabStrip" data-mh-part >', $html);
-        $this->assertStringContainsString('<a href="'.route('admin.discountCodes.show', ['discountCodeId' => 'code-1']).'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-discountCodes-show"   aria-current="page" >Overview</a>', $html);
-        $this->assertStringContainsString('<a href="'.route('admin.discountCodes.claims', ['discountCodeId' => 'code-1']).'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-discountCodes-claims"  >Claims <span class="badge bg-danger-lt ms-1">Over&lt;due&gt;</span></a>', $html);
-        $this->assertStringContainsString('<a href="'.route('admin.discountCodes.edit', ['discountCodeId' => 'code-1']).'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-discountCodes-edit"  >Edit</a>', $html);
+        $this->assertStringContainsString('<a href="'.route('admin.people.show', ['personId' => 'code-1']).'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-people-show"   aria-current="page" >Overview</a>', $html);
+        $this->assertStringContainsString('<a href="'.route('admin.people.access', ['personId' => 'code-1']).'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-people-access"  >Access <span class="badge bg-danger-lt ms-1">Over&lt;due&gt;</span></a>', $html);
+        $this->assertStringContainsString('<a href="'.route('admin.people.activity', ['personId' => 'code-1']).'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-people-activity"  >Activity</a>', $html);
         $this->assertSame(1, substr_count($html, 'aria-current="page"'), 'Only the tab shown is marked.');
         $this->assertSame(1, substr_count($html, 'class="badge'), 'A tab with an empty flag draws no badge.');
     }
 
     public function test_tabs_for_one_record_mark_the_tab_of_the_route_of_the_request(): void
     {
-        $request = Request::create(route('admin.discountCodes.claims', ['discountCodeId' => 'code-1']));
-        $route = app('router')->getRoutes()->getByName('admin.discountCodes.claims');
+        $request = Request::create(route('admin.people.access', ['personId' => 'code-1']));
+        $route = app('router')->getRoutes()->getByName('admin.people.access');
         $this->assertInstanceOf(Route::class, $route);
         $request->setRouteResolver(static fn (): Route => $route);
         $this->app->instance('request', $request);
 
-        $html = (string) $this->blade('<x-tabs label="Sample record" :parameters="[\'discountCodeId\' => \'code-1\']" :tabs="[\'admin.discountCodes.show\' => \'Overview\', \'admin.discountCodes.claims\' => \'Claims\']" />');
+        $html = (string) $this->blade('<x-tabs label="Sample record" :parameters="[\'personId\' => \'code-1\']" :tabs="[\'admin.people.show\' => \'Overview\', \'admin.people.access\' => \'Access\']" />');
 
-        $this->assertStringContainsString('<a href="'.route('admin.discountCodes.show', ['discountCodeId' => 'code-1']).'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-discountCodes-show"  >Overview</a>', $html);
-        $this->assertStringContainsString('<a href="'.route('admin.discountCodes.claims', ['discountCodeId' => 'code-1']).'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-discountCodes-claims"   aria-current="page" >Claims</a>', $html);
+        $this->assertStringContainsString('<a href="'.route('admin.people.show', ['personId' => 'code-1']).'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-people-show"  >Overview</a>', $html);
+        $this->assertStringContainsString('<a href="'.route('admin.people.access', ['personId' => 'code-1']).'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-people-access"   aria-current="page" >Access</a>', $html);
     }
 
     public function test_the_component_page_shows_stepping_opened_from_a_list_and_back_alone_opened_another_way(): void
@@ -499,7 +499,7 @@ final class KitTest extends TestCase
         foreach (['', '/portal', '/admin'] as $face) {
             $response = $this->get('/components'.$face)->assertOk();
 
-            foreach (['componentLayouts', 'menus', 'grid', 'tiles', 'itemTiles', 'split', 'emptyStates', 'tabs', 'recordTabs', 'steppingParts', 'sampleStepsFromList', 'sampleStepsBackAlone', 'stackingTable', 'scrollingTable', 'chips', 'calendars', 'sampleCalendar', 'emptyCalendar', 'filteredCalendar', 'sampleAccountMenu', 'sampleSwitchMember', 'dropdowns', 'sampleDropdown', 'sampleDropdownClosed'] as $testId) {
+            foreach (['componentLayouts', 'menus', 'grid', 'tiles', 'itemTiles', 'split', 'emptyStates', 'tabs', 'areaTabs', 'steppingParts', 'sampleStepsFromList', 'sampleStepsBackAlone', 'stackingTable', 'scrollingTable', 'chips', 'calendars', 'sampleCalendar', 'emptyCalendar', 'filteredCalendar', 'sampleAccountMenu', 'sampleSwitchMember', 'dropdowns', 'sampleDropdown', 'sampleDropdownClosed'] as $testId) {
                 $response->assertSee('data-testid="'.$testId.'"', false);
             }
             $response->assertSee('Nothing is on the calendar yet.');

@@ -49,9 +49,6 @@ final readonly class ShowSignInSecurity
     /** The card of the person's recovery codes, a part of the page. */
     public const string RECOVERY_CODES = 'signInRecoveryCodes';
 
-    /** Every part of the page, which the page's own tab redraws in place. */
-    public const string PARTS = self::SET_UP_DUE.' '.self::SIGN_IN.' '.self::SECOND_FACTORS.' '.self::RECOVERY_CODES;
-
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose sign-in it is.

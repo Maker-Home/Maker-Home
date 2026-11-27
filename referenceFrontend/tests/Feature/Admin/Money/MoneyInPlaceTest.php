@@ -298,6 +298,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->answer('PATCH', $path, 200, B::discountCode('code', ['usesAllowed' => null]));
         $this->api->answer('GET', $path, 200, ['etag' => '"r3a2adc459e2bc2c71ca610d9aaabfe55"', ...B::discountCode('code', ['endedAt' => A::MOMENT]), 'claims' => []]);
         $this->api->answer('GET', $path, 200, ['etag' => '"r6c67224aa28af7ef3f4d8b6ca96df3b9"', ...B::discountCode('code', ['usesAllowed' => null]), 'claims' => []]);
+        $this->api->fallback('GET', $path.'/claims', 200, A::list([]));
 
         $html = $this->pressed('POST', $page.'/end', ['etag' => '"rTestTag"'], ShowDiscountCode::HEAD, $page);
 
@@ -327,20 +328,21 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $page = self::HERE.'/admin/discountCodes/'.A::id('code');
         $this->api->answer('DELETE', '/api/v1/discountCodeClaims/'.A::id('claim'), 200, B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]));
         $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"re74e277e225129d21d8a436c7ea8ce36"', ...B::discountCode('code', ['uses' => 2]), 'claims' => [B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT])]]);
+        $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code').'/claims', 200, A::list([B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT])]));
 
         $html = $this->pressed('POST', $page.'/claims/'.A::id('claim').'/release', ['etag' => '"rTestTag"'], ShowDiscountCode::CLAIMS, $page);
 
         $parts = InPlace::parts($html, ShowDiscountCode::CLAIMS);
-        $this->assertStringContainsString('Released', $parts['claimsList']);
-        $this->assertStringNotContainsString('data-testid="releaseClaim"', $parts['claimsList']);
+        $this->assertStringContainsString('Released', $parts[ListBar::RESULTS]);
+        $this->assertStringNotContainsString('data-testid="releaseClaim"', $parts[ListBar::RESULTS]);
         $this->assertStringContainsString('2 of 10', $parts['codeSummary']);
         $this->assertNotice($html, 'The use is released. It no longer counts against the code&#039;s limits.');
     }
 
-    public function test_releasing_a_claim_on_every_claim_comes_back_to_that_list_as_it_was_and_never_to_another_site(): void
+    public function test_releasing_a_claim_comes_back_to_the_list_of_claims_as_it_was_and_never_to_another_site(): void
     {
         $this->signInHolding(self::TREASURER);
-        $claims = self::HERE.'/admin/discountCodes/'.A::id('code').'/claims';
+        $claims = self::HERE.'/admin/discountCodes/'.A::id('code');
         $action = self::HERE.'/admin/discountCodes/'.A::id('code').'/claims/'.A::id('claim').'/release';
         $this->api->fallback('DELETE', '/api/v1/discountCodeClaims/'.A::id('claim'), 200, B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]));
         $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"r77f07b2b1be54a01401afd32a2269368"', ...B::discountCode('code'), 'claims' => []]);
@@ -352,9 +354,9 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->assertStringContainsString('Released', InPlace::part($html, ListBar::RESULTS));
         $this->assertNotice($html, 'The use is released. It no longer counts against the code&#039;s limits.');
 
-        $this->call('POST', $action, ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ListBar::RESULTS, 'http://elsewhere.example/admin/discountCodes/'.A::id('code').'/claims?orderReference=ORDER-1'))
+        $this->call('POST', $action, ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ListBar::RESULTS, 'http://elsewhere.example/admin/discountCodes/'.A::id('code').'?orderReference=ORDER-1'))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::HERE.'/admin/discountCodes/'.A::id('code'));
-        $this->call('POST', $action, ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ListBar::RESULTS, self::HERE.'/admin/discountCodes/'.A::id('other').'/claims'))
+        $this->call('POST', $action, ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ListBar::RESULTS, self::HERE.'/admin/discountCodes/'.A::id('other')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::HERE.'/admin/discountCodes/'.A::id('code'));
     }
 
