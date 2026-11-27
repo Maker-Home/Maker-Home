@@ -256,8 +256,8 @@ Built: 29 of 37.
 | A package lesson: a SCORM package, uploaded as its file, which reports that the person completed it and, where it has a quiz, whether they passed and the score. A person who leaves comes back to where they were | Next | Asked | ONL-3 | |
 | Lessons are played on a web address of their own, such as `class.` beside the website's, so that a package's code runs apart from the member page and the sign-in | Next | Asked | ONL-4 | |
 | A quiz lesson: a basic quiz written in MakerHome, with questions, choices and a pass mark. The server checks the answers, so the result cannot be made up in the browser | Later | Asked | ONL-7 | |
-| Registration types: an event offers one or several, as Regular and VIP, or a class with one of three kits. Each has its own member's price, nonmember's price and materials fee, and may have a number of its own. A person registers as one, and an event with one type reads as it does today | Launch | Asked | EVT-43, EVT-5 | |
-| Changing the registration type: a person changes by themselves until a time the course sets, or not at all. A dearer type is paid before the change takes effect, and a cheaper one gives the difference back. An admin or the instructor changes it until attendance is handed in | Launch | Asked | EVT-44 | |
+| Pricing levels: an event offers one or several, as Regular and VIP, or a class with one of three kits. Each has its own member's price, nonmember's price and materials fee, and may have a number of its own. A person registers as one, and an event with one level reads as it does today | Launch | Asked | EVT-43, EVT-5 | |
+| Changing the pricing level: a person changes by themselves until a time the course sets, or not at all. A dearer level is paid before the change takes effect, and a cheaper one gives the difference back. An admin or the instructor changes it until attendance is handed in | Launch | Asked | EVT-44 | |
 | A course or an event lists Store items that go with it, and a person's registration, coming or past, has a Store items button that opens the Store kept to them | Launch | Asked | EVT-45, SVC-13 | |
 
 ### Check-in, completion and no-shows

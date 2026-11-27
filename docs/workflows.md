@@ -81,7 +81,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-126 | An instructor asks for a class to be moved or canceled | Instructor, admins |
 | W-127 | An event walk-in: an instructor lets a person in at the door | Instructor, member, nonmember |
 | W-43 | A full class and its waitlist | Member, nonmember |
-| W-134 | Changing the registration type | Member, nonmember, admin, instructor |
+| W-134 | Changing the pricing level | Member, nonmember, admin, instructor |
 | W-44 | Canceling a registration | Member, nonmember |
 | W-92 | The instructor opens the room and the machine for a class | Instructor |
 | W-93 | A nonmember gets in with the code from their confirmation | Nonmember |
@@ -756,12 +756,12 @@ This is built, on the server and on the Access record page, which marks an ask a
 
 ### W-34 Setting up a certification, its course and what it unlocks
 1. Create the certification: name, how long it stays valid, the area it is managed from or none (CERT-1), who may grant it by hand, what permissions it carries, which only a system admin sets (PRM-3, PRM-7, W-132), its requirements, which are what a person must have to be granted it: agreements signed, the ID check, a credential (CERT-15), and whether its expiry or revocation takes a person out of the course's Slack channel, which starts as no. It starts with no requirements.
-2. Create the course that grants it: its description, where what to bring and wear and the materials are written, its picture, the certifications required first, the registration types with their prices and materials fees (EVT-43), the length and the seats that every class of it takes, and the certification its teacher must hold. A course may grant more than one certification. Name a Slack channel for the people who complete it, if it should have one. Choose its roster type, the page its classes' instructors use: Standard roster, where it starts, or Onboarding for the tour (EVT-1).
+2. Create the course that grants it: its description, where what to bring and wear and the materials are written, its picture, the certifications required first, the pricing levels with their prices and materials fees (EVT-43), the length and the seats that every class of it takes, and the certification its teacher must hold. A course may grant more than one certification. Name a Slack channel for the people who complete it, if it should have one. Choose its roster type, the page its classes' instructors use: Standard roster, where it starts, or Onboarding for the tour (EVT-1).
 3. If it expires, name its refresher course.
 4. Attach it to each tool and each area it is for (CERT-2). Who may come into an area follows from that, and nothing more is set for a door. On an area it can also be marked as required, as the building marks the orientation, and it is then granted only to a person who also meets what that area requires (ACC-30).
 5. On the course, and on each tool and area, set the line for each age band: alone, with a guardian present, or not at all. The screen shows who each choice lets in before it is saved. A tool's and an area's lines are set in the group Age rules of its Edit, and its Age rules card shows them (`design.md` AGE-4).
 
-A course's name, description, prices, materials fee, length and seats, as one registration type, are built with the first slice of events (W-39), and its roster type is built. What it requires, what it grants and its pay arrangement come with the rest of phase 3 (EVT-1). Its directory sync is on the course's page, in the card Synced course directory: Sync to {service} opens the Directory sync form with its directory fixed to the course (SLK-12).
+A course's name, description, prices, materials fee, length and seats, as one pricing level, are built with the first slice of events (W-39), and its roster type is built. What it requires, what it grants and its pay arrangement come with the rest of phase 3 (EVT-1). Its directory sync is on the course's page, in the card Synced course directory: Sync to {service} opens the Directory sync form with its directory fixed to the course (SLK-12).
 
 **Needs:** CERT-1, CERT-2, CERT-3, CERT-5, CERT-7, CERT-11, CERT-15, ACC-30, EVT-1, AGE-4, AGE-10, PRM-3, PRM-7, PRM-13, SLK-12.
 
@@ -845,11 +845,11 @@ A certification that carries permissions, and the guards on it, are built on the
 ## Events and classes
 
 ### W-39 Scheduling a class or an event
-1. For a class, pick the course. The class follows its course and shows what the course holds: its name, its text and its picture, who can come, the registration types with their prices and materials fees, the length and the seats are the course's, and are changed on the course. What a class asks a person to sign follows from the place it is held in and from its course's documents (ACC-30). For a general event, start from blank or from a previous one, which fills in what is left out, and state who can come and whether it asks the agreements its place requires.
+1. For a class, pick the course. The class follows its course and shows what the course holds: its name, its text and its picture, who can come, the pricing levels with their prices and materials fees, the length and the seats are the course's, and are changed on the course. What a class asks a person to sign follows from the place it is held in and from its course's documents (ACC-30). For a general event, start from blank or from a previous one, which fills in what is left out, and state who can come and whether it asks the agreements its place requires.
 2. Set its meetings, each with a start and an end. An event with several meetings is a series, registered for as one.
 3. For a general event, give it a picture, which is shown on its page and the calendar and handed to each place it is posted. A class shows its course's picture. Set the place: an area of the hackerspace, online, or elsewhere, which is one line of words for a place that is no area of the hackerspace. Any area that is not retired can be chosen. Whoever manages areas adds one (W-32). Name its categories, one or several, which the calendar filters on.
 4. Say who it is for, everyone or members, and how a person comes: they register here, or they need no registration. An event that needs no registration is a drop-in, and it is free.
-5. Where people register here, set the cancellation deadline and when registration closes. For a general event, set its registration types, each with a member's price, a nonmember's price and any materials fee (EVT-43), and the number of seats as well: a class takes those from its course (step 1). Nothing is free by default: a zero is typed. An event for members has no nonmember's price. The seats count the people who attend, and an instructor never takes one.
+5. Where people register here, set the cancellation deadline and when registration closes. For a general event, set its pricing levels, each with a member's price, a nonmember's price and any materials fee (EVT-43), and the number of seats as well: a class takes those from its course (step 1). Nothing is free by default: a zero is typed. An event for members has no nonmember's price. The seats count the people who attend, and an instructor never takes one.
 6. To repeat the event, choose Repeat under its times, on the form that makes it or in its Edit: daily, weekly on chosen weekdays, monthly by date or by weekday, or yearly, every so many of them, ending on a date, after a count or never. One save makes the repeats, 366 at most, and each is an event of its own. A recurrence that never ends is kept made a number of days ahead, a setting, by a daily job, and what an admin reads of an event says its recurrence (`design.md` EVT-15).
 7. Name the instructor, or instructors. Each must be certified to teach the course (CERT-11). From now on they can see its roster and check people in (W-95). Those on the course's list of instructors edit the course's description and picture (W-94).
 8. Set how people get in. The instructor opens the room and tools with their own badge (W-92). For a pass with the registration (W-93), choose which doors and tools it opens, how long before the start and after the end it works, and for each tool whether an instructor has to be there first. At an outside door a pass waits until an instructor of the class has been let in at the building inside the class's window, unless the class is set otherwise; a member registered for the class waits the same way. For a door, choose whether it stays unlocked by itself, and for how long, up to the organization's limit: nobody is asked anything there meanwhile (`design.md` EVT-39).
@@ -863,7 +863,7 @@ A private use of an area is W-54. The first slice of events builds steps 1 to 6,
 **Needs:** EVT-1, EVT-2, EVT-3, EVT-5, EVT-43, EVT-44, EVT-45, EVT-6, EVT-8, EVT-11, EVT-12, EVT-13, EVT-14, EVT-15, EVT-17, EVT-18, EVT-25, EVT-28, EVT-29, EVT-33, EVT-34, EVT-38, EVT-39, ACC-29, ACC-30, SLK-5, QUE-3.
 
 ### W-40 A member registers
-1. The member opens the event in the portal. The page shows the event's prices and says which of them they pay: the member's. Where the event has several registration types, the page shows each with its description and its prices, and they choose one, for each person they register. A type that is sold out is drawn disabled (EVT-43).
+1. The member opens the event in the portal. The page shows the event's prices and says which of them they pay: the member's. Where the event has several pricing levels, the page shows each with its description and its prices, and they choose one, for each person they register. A level that is sold out is drawn disabled (EVT-43).
 2. Where the place the event is held in requires an agreement and they are not current in it, they are offered to sign it then, on its own page, which brings them back, or later (AGR-5, ACC-30). Where there is a fee they may apply a discount code and add a donation, and the panel shows the total with both before they pay. They confirm. A saved method is charged if there is a fee. A member on a family account ticks who is attending, themselves or not, and pays once for everyone ticked. Each adult signs their own agreements.
 3. They get a confirmation with a calendar entry. It carries no code: on the day the member shows their own badge, at check-in and at the class's doors and tools (W-45).
 
@@ -959,19 +959,19 @@ The event says which way its waiting list works (EVT-31). Where everyone is told
 **Goes wrong:** the message cannot be delivered (the next channel is tried, and the clock still runs so the seat is not stuck); two people confirm in the same moment (one gets the seat, the other is told at once and stays first in line); where everyone is told, two people sign up in the same moment (one gets the seat, and the other is told it is taken and keeps their place).
 **Needs:** EVT-6, EVT-31, NTF-1, NTF-6, REP-10, SEC-32. **Open:** question 47.
 
-### W-134 Changing the registration type
-**Who:** a person who is registered, or whoever registered and paid for them. **Starts when:** they open their registration for an event that has several registration types.
-1. The registration shows its type and, while the event allows a change, Change type. The page shows the other types, the sold-out ones disabled, and says for each what the change costs or gives back.
-2. They choose a type. Where it costs the same, it changes at once.
-3. Where it costs more, they pay the difference, with their saved method or another. The change is made when the payment succeeds, and until then the registration keeps its type.
+### W-134 Changing the pricing level
+**Who:** a person who is registered, or whoever registered and paid for them. **Starts when:** they open their registration for an event that has several pricing levels.
+1. The registration shows its level and, while the event allows a change, Change level. The page shows the other levels, the sold-out ones disabled, and says for each what the change costs or gives back.
+2. They choose a level. Where it costs the same, it changes at once.
+3. Where it costs more, they pay the difference, with their saved method or another. The change is made when the payment succeeds, and until then the registration keeps its level.
 4. Where it costs less, the difference goes back to the method that paid, and what cannot go back that way becomes credit they can spend at once, as at a cancel (W-44).
 5. After the time the course set, or where the course allows no change, the page says so and offers no change.
-6. An admin who manages events changes the type of any registration, and an instructor changes it for a person on their roster from the teacher card, until attendance is handed in. For a dearer type the admin charges the payer's saved method, or the card shows a code that the person scans and pays on their own phone. The person is told of the change and who made it.
+6. An admin who manages events changes the level of any registration, and an instructor changes it for a person on their roster from the teacher card, until attendance is handed in. For a dearer level the admin charges the payer's saved method, or the card shows a code that the person scans and pays on their own phone. The person is told of the change and who made it.
 
 Not built yet.
 
-**Ends with:** a registration of another type, its seat and its materials fee paid at that type's prices, and nothing owed.
-**Goes wrong:** the type wanted sold out before the press (the page is drawn again and says so); a payment for the registration is still going through (the change is refused until it has settled); the payment for a dearer type fails (the registration keeps its type and nothing is charged); a type cannot be given after all, as when its supplies did not arrive (an admin or the instructor moves each person who holds it to another type).
+**Ends with:** a registration of another level, its seat and its materials fee paid at that level's prices, and nothing owed.
+**Goes wrong:** the level wanted sold out before the press (the page is drawn again and says so); a payment for the registration is still going through (the change is refused until it has settled); the payment for a dearer level fails (the registration keeps its level and nothing is charged); a level cannot be given after all, as when its supplies did not arrive (an admin or the instructor moves each person who holds it to another level).
 **Needs:** EVT-44, EVT-43, EVT-7, EVT-40, PAY-10, PAY-17, PAY-19, PAY-24, POR-12. **Open:** question 111.
 
 ### W-44 Canceling a registration
