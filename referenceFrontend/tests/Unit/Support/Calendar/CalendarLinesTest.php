@@ -83,7 +83,7 @@ final class CalendarLinesTest extends TestCase
         $this->assertFalse($line->actionLeads);
         $this->assertSame('/events/'.C::event('priced', '', self::at(1))['id'], $line->href);
         $this->assertSame([self::at(1)->format('Y-m-d')], $line->days);
-        $this->assertSame([], $line->marks);
+        $this->assertSame(['Registration required'], self::marks($line));
     }
 
     public function test_an_event_for_members_answered_short_reads_its_title_and_time_under_for_members_with_no_place_seats_price_or_register(): void
@@ -197,7 +197,7 @@ final class CalendarLinesTest extends TestCase
         $this->assertCount(4, $weekly->days);
         $this->assertSame('3 meetings', $mixed->type);
         $this->assertSame(CalendarTone::Plain, $mixed->typeTone);
-        $this->assertSame(['Sample category'], self::marks($weekly));
+        $this->assertSame(['Sample category', 'Registration required'], self::marks($weekly));
         $this->assertStringNotContainsString('Course', $weekly->type);
     }
 
@@ -219,9 +219,9 @@ final class CalendarLinesTest extends TestCase
         ]));
 
         $this->assertSame('First', $line->type);
-        $this->assertSame(['Second', 'Third', 'Moved', 'Canceled'], self::marks($line));
-        $this->assertSame(CalendarTone::Lacking, $line->marks[2]->tone);
-        $this->assertSame(CalendarTone::Stopped, $line->marks[3]->tone);
+        $this->assertSame(['Second', 'Third', 'Registration required', 'Moved', 'Canceled'], self::marks($line));
+        $this->assertSame(CalendarTone::Lacking, $line->marks[3]->tone);
+        $this->assertSame(CalendarTone::Stopped, $line->marks[4]->tone);
         $this->assertNull($line->seatsWords, 'A canceled event says nothing of its seats.');
     }
 
