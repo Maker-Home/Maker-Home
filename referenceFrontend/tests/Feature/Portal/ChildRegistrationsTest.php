@@ -73,7 +73,7 @@ final class ChildRegistrationsTest extends PortalTestCase
         $bare = (string) $this->get($page)->assertOk()->getContent();
         $set = (string) $this->get($page.'?attendance=noShow&sort=-createdAt')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="pill-attendance".*?<summary class="mh-pill" >Attendance<#s', $bare);
+        $this->assertMatchesRegularExpression('#data-testid="pill-attendance".*?<summary class="btn mh-btn--soft mh-pill">Attendance<#s', $bare);
         $this->assertStringContainsString('data-testid="sort"', $bare);
         $this->assertStringContainsString('>Attendance: No-show<', $set);
         $this->assertStringContainsString('Nothing in this list.', $set);

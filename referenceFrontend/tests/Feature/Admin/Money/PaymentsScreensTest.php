@@ -86,7 +86,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/payments')->assertOk()->getContent();
 
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $html);
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">Views<', $html);
         $this->assertStringContainsString('data-testid="noSavedViews">No saved views yet</p>', $html);
         $this->assertStringNotContainsString('<form method="get"', self::between($html, 'data-testid="listBar"', '<ol class="mh-tour"'), 'With nothing to set, the bar draws no form and no Apply.');
         $this->assertStringNotContainsString('data-testid="exportForm"', $html, 'The payments are not exported from their page.');

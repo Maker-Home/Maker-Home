@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 312 of 365. Partly built: 14. Not started: 39.
+In the whole section, built: 312 of 366. Partly built: 15. Not started: 39.
 
 ### Members and plans
 Built: 30 of 33.
@@ -378,7 +378,7 @@ Built: 8 of 9.
 | Commands typed in Slack: my standing, what can I use, coming classes | Later | Useful | SLK-8 | |
 
 ### Admin screens, queues and reports
-Built: 25 of 25.
+Built: 25 of 26.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -389,6 +389,7 @@ Built: 25 of 25.
 | A Search page for admins: whether search is working, how many records of each type there are and how many its copy holds, and a rebuild of the copy | Launch | Useful | ADM-15 | ✓ |
 | A System status page for admins: which database changes are applied, and when, and which wait, each slow step that runs afterwards with its state, its error and when it last ran, and whether the database is up to date with the code. A step that failed is scheduled again from the page. Applying a change stays a command on the server | Launch | Asked | ADM-17 | ✓ |
 | The person page: one head, and tabs for Overview, Billing, Access, Registrations, Messages and Activity. Every card is read-only and is changed by a form opened from its head | Launch | WA | ADM-2 | ✓ |
+| A record's page is one page: what it shows stands in sections, a head that stays in view links to each, and everything is on it when it opens, so a search of the page finds it. A record with many fields is edited there: the page opens as its form, ready to change, with Save and Discard and a question before changes are left unsaved. A record with few fields keeps Edit and a form over the page. Tabs stand only between separate lists | Launch | Asked | `design.md` section 5.4 | Part: a course's page is built so. A person's, a document's and a discount code's pages still have tabs, and an event still has its Edit |
 | Admin roles hold permissions one by one. A screen shows a row for each of the API's groups, with view, create, edit and delete following the API's paths and methods, and after them a tick for each named act of the row, as Publish, Cancel and Message on Events. Making a record is a create, money included, as correcting an invoice makes an invoice adjustment. The single permissions stand under a row for finer control. A short explanation shows only where a name alone would mislead, behind a small information mark. What the system decides by itself, for a person's own record or an instructor's own class, is on no row and is listed in one closed section, Advanced. Every screen that shows or sets permissions draws them the same way | Launch | Asked | PRM-1, PRM-3, ADM-3 | ✓ |
 | Roles limited to one area, course or list, or given for a time | Launch | Asked | PRM-5, PRM-6 | ✓ |
 | Only a system admin gives, changes or ends a role | Launch | Asked | PRM-7 | ✓ |

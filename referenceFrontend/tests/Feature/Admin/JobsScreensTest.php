@@ -320,20 +320,20 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->assertSame([['returnTotalSize' => 'true'], ['state' => 'failed', 'returnTotalSize' => 'true']], array_map(self::queryOf(...), $this->sent('GET', '/api/v1/jobQueueItems')), 'Nothing narrows the list that its address does not say.');
         $form = self::between($plain, '<form method="get" action="http://localhost/admin/jobs/queue"', '</form>');
         foreach (['state' => 'Status', 'type' => 'Task type'] as $field => $label) {
-            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown, not set.');
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $form, $label.' is shown, not set.');
         }
         $this->assertMatchesRegularExpression('#name="state" value="running"\s*>\s*<span>Running</span>#', $form, 'A status in the words the rows read.');
         $this->assertStringContainsString('>Done</span>', $plain);
         $views = self::between($plain, 'data-testid="views"', '</details>');
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $views);
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">Views<', $views);
         $at = 0;
         foreach (['waiting' => 'Waiting', 'running' => 'Running', 'done' => 'Done', 'failed' => 'Failed'] as $state => $name) {
-            $here = strpos($views, '<a class="mh-bar__choice" href="http://localhost/admin/jobs/queue?state='.$state.'&amp;view=built-in-'.$state.'" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >'.$name.'<span class="mh-bar__builtIn" title="Built-in view.');
+            $here = strpos($views, '<a class="dropdown-item" href="http://localhost/admin/jobs/queue?state='.$state.'&amp;view=built-in-'.$state.'" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">'.$name.'<span class="mh-bar__builtIn" title="Built-in view.');
             $this->assertNotFalse($here, $name);
             $this->assertGreaterThan($at, $here);
             $at = $here;
         }
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Failed<', $failed);
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: Failed<', $failed);
         foreach (['Find a task type', 'Which tasks', 'data-testid="saveAsNewView"', 'data-testid="addFilter"'] as $none) {
             $this->assertStringNotContainsString($none, $plain, 'Nothing of the old filters, no saved views and nothing under Add filter.');
         }
@@ -369,12 +369,12 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->assertMatchesRegularExpression('#data-label="Task">\s*Purge runs\s*</td>#', $html);
         $this->assertStringContainsString('>Status: Failed<', $html);
         $this->assertStringContainsString('>Task: scheduling.purgeRuns<', $html);
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $html, 'A filter beside the status is no built-in view.');
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">Views<', $html, 'A filter beside the status is no built-in view.');
         $at = 0;
         $failed = (string) $this->get('/admin/jobs/runs?state=failed')->assertOk()->getContent();
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Failed<', $failed, 'The failed runs, as a needs-attention item links to them.');
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: Failed<', $failed, 'The failed runs, as a needs-attention item links to them.');
         foreach (['running' => 'Running', 'succeeded' => 'Succeeded', 'failed' => 'Failed'] as $state => $name) {
-            $here = strpos($html, '<a class="mh-bar__choice" href="http://localhost/admin/jobs/runs?state='.$state.'&amp;view=built-in-'.$state.'" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >'.$name.'<span class="mh-bar__builtIn" title="Built-in view.');
+            $here = strpos($html, '<a class="dropdown-item" href="http://localhost/admin/jobs/runs?state='.$state.'&amp;view=built-in-'.$state.'" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">'.$name.'<span class="mh-bar__builtIn" title="Built-in view.');
             $this->assertNotFalse($here, $name);
             $this->assertGreaterThan($at, $here);
             $at = $here;
@@ -397,7 +397,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->assertStringContainsString('<input type="hidden" name="scheduledJobId" value="'.self::SCHEDULED_ID.'">', $form, 'Apply carries it.');
         $this->assertStringNotContainsString('pill-scheduledJobId', $html, 'It has no pill.');
         $this->assertStringContainsString('href="http://localhost/admin/jobs/runs?scheduledJobId='.self::SCHEDULED_ID.'" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $html, 'Clear all keeps it.');
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Failed<', $html, 'A built-in view is open with it set.');
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: Failed<', $html, 'A built-in view is open with it set.');
     }
 
     public function test_an_address_of_the_jobs_lists_the_reader_mends_is_answered_with_a_redirect_before_anything_is_read(): void

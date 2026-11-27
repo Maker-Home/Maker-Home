@@ -78,12 +78,12 @@ test('a course is made in the modal, it is edited with who can come, and it is r
     await page.setViewportSize({ width: 390, height: 800 });
     await expect(page.getByTestId('discard')).toBeHidden();
     await page.getByLabel('Seats').fill('7');
-    await page.getByTestId('more').locator('summary').click();
+    await page.getByTestId('more').locator(':scope > summary').click();
     await page.getByTestId('discardItem').click();
     await expect(page.getByLabel('Seats')).toHaveValue('8');
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.getByTestId('more').locator('summary').click();
+    await page.getByTestId('more').locator(':scope > summary').click();
     await page.getByTestId('retireCourse').getByText('Delete', { exact: true }).click();
     await page.getByRole('button', { name: 'Delete' }).click();
     await expect(page.getByTestId('notice').filter({ hasText: 'The course was deleted.' })).toBeVisible();
@@ -123,7 +123,7 @@ test('a person whose role only views events sees the courses and no way to chang
     await expect(page.getByTestId('newCourse')).toHaveCount(0);
     await openPage(page, `/admin/courses/${course.publicId}`);
     await expect(page.getByTestId('save')).toBeDisabled();
-    await page.getByTestId('more').locator('summary').click();
+    await page.getByTestId('more').locator(':scope > summary').click();
     await expect(page.getByTestId('retireCourse')).toBeDisabled();
     await expect(page.getByTestId('courseWhoCanCome').locator('input').first()).toBeDisabled();
     await expect(page.getByLabel('A nonmember\'s price')).toHaveValue('35.00');

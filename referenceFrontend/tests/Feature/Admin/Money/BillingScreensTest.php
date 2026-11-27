@@ -47,7 +47,7 @@ final class BillingScreensTest extends AdminScreenTestCase
             ->assertSee('href="http://localhost/admin/charges/'.A::id('charge').'"', false)
             ->assertSee('href="http://localhost/admin/billing/runs?cursor=nextRuns"', false);
         $page->assertSee('<p class="text-secondary" data-testid="daysShown">Showing the runs from 1 Jan 2030 to 31 Jan 2030.</p>', false);
-        $this->assertMatchesRegularExpression('#data-testid="pill-from".*?<summary class="mh-pill" >Ran<#s', (string) $page->getContent(), 'Ran is shown, not set.');
+        $this->assertMatchesRegularExpression('#data-testid="pill-from".*?<summary class="btn mh-btn--soft mh-pill">Ran<#s', (string) $page->getContent(), 'Ran is shown, not set.');
         $page->assertSee('<label class="form-label" for="bar-until">To</label>', false)->assertDontSee('data-testid="runFilters"', false);
     }
 
@@ -114,7 +114,7 @@ final class BillingScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Day', 'Payer', 'What falls due', 'Amount', 'The payer', 'Sample Plan dues', 'Membership dues', '$50.00', '$50.00', 'Not shown to you']);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('payer').'/billing"', false)->assertSee('A renewal on hold is not listed here.');
         $page->assertSee('<p class="text-secondary" data-testid="daysShown">Showing what falls due from 1 Jan 2030 to 31 Jan 2030.</p>', false);
-        $this->assertMatchesRegularExpression('#data-testid="pill-from".*?<summary class="mh-pill" >Due<#s', (string) $page->getContent(), 'Due is shown, not set.');
+        $this->assertMatchesRegularExpression('#data-testid="pill-from".*?<summary class="btn mh-btn--soft mh-pill">Due<#s', (string) $page->getContent(), 'Due is shown, not set.');
         $page->assertDontSee('data-testid="renewalFilters"', false)->assertDontSee('data-testid="pager"', false);
     }
 

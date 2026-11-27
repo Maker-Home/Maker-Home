@@ -131,7 +131,8 @@ final class KitTest extends TestCase
             BLADE);
 
         $html = (string) $view;
-        $this->assertStringContainsString('<details class="mh-account" data-testid="accountMenu"', $html);
+        $this->assertStringContainsString('<details class="dropdown mh-dropdown mh-dropdown--end" data-testid="accountMenu">', $html, 'The account menu is the kit\'s dropdown button, its list at its right edge.');
+        $this->assertStringContainsString('<summary class="btn btn-outline-primary mh-account__toggle"><span class="mh-account__mark"', $html);
         $this->assertMatchesRegularExpression('#<span class="mh-account__mark" aria-hidden="true">\s*SP\s*</span>#', $html);
         $view->assertSeeInOrder(['Sample Person', 'someone@example.org', 'Profile', 'Sign-in and security', 'Sign out']);
         $this->assertStringContainsString('href="'.route('signIn.security').'" data-testid="signInAndSecurity"', $html);
@@ -498,7 +499,7 @@ final class KitTest extends TestCase
         foreach (['', '/portal', '/admin'] as $face) {
             $response = $this->get('/components'.$face)->assertOk();
 
-            foreach (['componentLayouts', 'menus', 'grid', 'tiles', 'itemTiles', 'split', 'emptyStates', 'tabs', 'recordTabs', 'steppingParts', 'sampleStepsFromList', 'sampleStepsBackAlone', 'stackingTable', 'scrollingTable', 'chips', 'calendars', 'sampleCalendar', 'emptyCalendar', 'filteredCalendar', 'sampleAccountMenu', 'sampleSwitchMember'] as $testId) {
+            foreach (['componentLayouts', 'menus', 'grid', 'tiles', 'itemTiles', 'split', 'emptyStates', 'tabs', 'recordTabs', 'steppingParts', 'sampleStepsFromList', 'sampleStepsBackAlone', 'stackingTable', 'scrollingTable', 'chips', 'calendars', 'sampleCalendar', 'emptyCalendar', 'filteredCalendar', 'sampleAccountMenu', 'sampleSwitchMember', 'dropdowns', 'sampleDropdown', 'sampleDropdownClosed'] as $testId) {
                 $response->assertSee('data-testid="'.$testId.'"', false);
             }
             $response->assertSee('Nothing is on the calendar yet.');

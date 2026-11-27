@@ -79,7 +79,7 @@ final class ListBarPresetsTest extends AdminScreenTestCase
         $html = (string) $this->get(self::INVOICES)->assertOk()->getContent();
 
         $pill = self::between($html, 'data-testid="pill-raisedFrom"', '</details>');
-        $this->assertStringContainsString('<summary class="mh-pill" >Created<', $pill, 'Unset, it reads its label alone.');
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft mh-pill">Created<', $pill, 'Unset, it reads its label alone.');
         $this->assertMatchesRegularExpression('#value="" data-mh-range-custom\s+checked#', $pill);
         $this->assertMatchesRegularExpression('#data-testid="rangeDays"\s+hidden\s*>#', $pill);
     }
@@ -196,7 +196,7 @@ final class ListBarPresetsTest extends AdminScreenTestCase
         $html = (string) $this->get(self::INVOICES)->assertOk()->getContent();
         $this->assertStringContainsString('href="http://localhost'.self::INVOICES.'?raisedPreset=last7Days&amp;view='.A::id('mine').'"', $html, 'The view opens on the preset.');
         $open = (string) $this->get(self::INVOICES.'?raisedPreset=last7Days')->assertOk()->getContent();
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: This week<', $open);
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: This week<', $open);
 
         $this->api->answer('POST', '/api/v1/savedViews', 201, self::savedView('made', ['raisedPreset' => 'last7Days']));
         $this->post('/admin/listViews', ['name' => 'This week', 'shared' => '1', 'from' => self::INVOICES.'?raisedPreset=last7Days', 'idempotencyKey' => str_repeat('p', 20)])->assertRedirect();

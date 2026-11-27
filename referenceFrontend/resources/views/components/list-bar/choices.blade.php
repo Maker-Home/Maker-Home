@@ -104,11 +104,7 @@
         @endforeach
     </div>
     @if ($pill->find !== null)
-        @if ($pill->find->disabled)
-            <span class="mh-bar__choice mh-bar__choice--disabled" aria-disabled="true" title="{{ \App\Support\Kit\NoPermission::WORDS }}" data-testid="findPerson-{{ $pill->field }}">{{ $pill->find->label }}<span class="visually-hidden">, {{ \App\Support\Kit\NoPermission::WORDS }}</span></span>
-        @else
-            <a class="mh-bar__choice" href="{{ $pill->find->href }}" data-mh-modal data-mh-page data-mh-person-find="{{ $pill->field }}" data-testid="findPerson-{{ $pill->field }}">{{ $pill->find->label }}</a>
-        @endif
+        <x-dropdown.item :when="! $pill->find->disabled" :href="$pill->find->href" modal data-mh-page :data-mh-person-find="$pill->field" :testid="'findPerson-'.$pill->field">{{ $pill->find->label }}</x-dropdown.item>
     @endif
 @else
     <div class="mh-bar__fieldset">

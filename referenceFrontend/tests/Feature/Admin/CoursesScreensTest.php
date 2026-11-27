@@ -550,6 +550,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         self::assertControlDisabled($course, 'retireCourse');
         $inMore = HTMLDocument::createFromString((string) $course->getContent(), LIBXML_NOERROR)->querySelector('[data-testid="more"] [data-testid="retireCourse"]');
         $this->assertSame('BUTTON', $inMore?->tagName, 'Delete is drawn disabled in More, never left out.');
+        $this->assertSame('Delete, '.NoPermission::WORDS, $inMore->textContent, 'The kit\'s sentence stands under its words, a title alone never showing on a line of the list.');
         self::assertControlDisabled($course, 'save');
         $course->assertDontSee('data-testid="discard"', false)->assertDontSee('data-testid="discardItem"', false);
         $course->assertDontSee('data-testid="ageLinesForm"', false)->assertDontSee('/edit"', false);
@@ -680,9 +681,12 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#<span class="mh-record-head__unsaved" role="status" data-mh-record-unsaved(="")? data-testid="unsavedChanges"></span>#', $head, 'The words are written into a live region as a field changes.');
         $moreAt = (int) strpos($head, 'data-testid="more"');
         $more = substr($head, $moreAt, (int) strpos($head, 'data-testid="save"') - $moreAt);
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary btn-sm">More', $more);
+        $this->assertStringContainsString('<details class="dropdown mh-dropdown mh-dropdown--end" data-testid="more">', $head, 'More is the kit\'s dropdown button, its list at its right edge.');
+        $this->assertStringContainsString('<summary class="btn btn-outline-primary btn-sm">More<svg', $more);
+        $this->assertStringContainsString('<summary class="dropdown-item text-danger">Delete</summary>', $more, 'Delete is a line of the list that asks first.');
+        $this->assertLessThan((int) strpos($more, 'data-testid="retireCourse"'), (int) strpos($more, '<hr class="dropdown-divider mh-record-head__narrow">'), 'A divider stands over Delete.');
         $this->assertStringContainsString('data-testid="retireCourse"', $more, 'Delete is in More.');
-        $this->assertMatchesRegularExpression('#<a class="mh-record-head__item mh-record-head__narrow" href="http://localhost/admin/courses/'.A::id('members').'" data-mh-target="'.ShowCourse::WHOLE.'" data-mh-record-discard-item(="")? aria-disabled="true" tabindex="-1" hidden(="")? data-testid="discardItem">Discard changes</a>#', $more, 'On a narrow screen Discard changes is in More, disabled until a field changes.');
+        $this->assertMatchesRegularExpression('#<a class="dropdown-item mh-record-head__narrow" href="http://localhost/admin/courses/'.A::id('members').'" data-mh-target="'.ShowCourse::WHOLE.'" data-mh-record-discard-item(="")? hidden(="")? data-testid="discardItem" aria-disabled="true" tabindex="-1">Discard changes</a>#', $more, 'On a narrow screen Discard changes is in More, disabled until a field changes.');
         $this->assertGreaterThan(0, $moreAt);
         foreach (['courseDetails' => 'Details', 'coursePrices' => 'Prices and seats', 'courseGives' => 'What it gives', 'courseRoster' => 'Roster and documents', 'coursePay' => 'Instructor pay', 'courseClasses' => 'Classes and instructors'] as $id => $words) {
             $this->assertMatchesRegularExpression('#<a href="\#'.$id.'" data-mh-record-link="'.$id.'">'.$words.'<span class="mh-record-head__dot" data-mh-record-dot(="")? hidden(="")?>#', $head);

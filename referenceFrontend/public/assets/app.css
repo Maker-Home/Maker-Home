@@ -807,15 +807,96 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     }
 }
 
-/* ---------- The account menu ---------- */
-
-.mh-account {
+/*
+ * ---------- The kit's dropdown button (components/dropdown.blade.php) ----------
+ * A <details> element whose summary is the kit's button and whose list is the kit's dropdown-menu, its lines
+ * dropdown-item, dropdown-divider and dropdown-header, drawn by the kit's stylesheet. Bootstrap's script,
+ * which shows the list, is not used, so it opens with script off: these rules show the list while the
+ * element is open, under the button at its left or its right edge (`mh-dropdown--end`), no wider than the
+ * screen less a margin, each line free to wrap, and draw no marker of the summary's own.
+ */
+details.mh-dropdown {
     position: relative;
+    display: inline-block;
 }
 
-.mh-account > summary {
-    display: flex;
+details.mh-dropdown > summary {
+    display: inline-flex;
     align-items: center;
+    gap: 0.35rem;
+    list-style: none;
+    cursor: pointer;
+}
+
+details.mh-dropdown > summary::-webkit-details-marker {
+    display: none;
+}
+
+details.mh-dropdown > summary .icon {
+    width: 1rem;
+    height: 1rem;
+}
+
+details.mh-dropdown > .dropdown-menu {
+    top: calc(100% + 0.35rem);
+    left: 0;
+    z-index: 1040;
+    width: max-content;
+    min-width: 12rem;
+    max-width: min(24rem, calc(100vw - 2rem));
+    padding: 0.4rem;
+    border: 1px solid var(--mh-line);
+    border-radius: var(--mh-radius);
+    box-shadow: var(--mh-shadow-drop);
+}
+
+details.mh-dropdown[open] > .dropdown-menu {
+    display: block;
+}
+
+details.mh-dropdown--end > .dropdown-menu {
+    right: 0;
+    left: auto;
+}
+
+details.mh-dropdown .dropdown-item {
+    border-radius: calc(var(--mh-radius) / 2);
+    white-space: normal;
+}
+
+/* The line chosen, as the open view, is ticked. */
+details.mh-dropdown .dropdown-item[aria-current="true"]::before {
+    content: "\2713";
+    margin-right: 0.4rem;
+}
+
+/* A line that applies only later, as Discard changes before a change: muted, and not pressed. */
+details.mh-dropdown .dropdown-item[aria-disabled="true"] {
+    color: var(--tblr-dropdown-link-disabled-color);
+    background: transparent;
+    pointer-events: none;
+}
+
+/* A line the person may not use: muted, with the kit's sentence as a second, small line under its words. */
+.mh-dropdown__words {
+    display: block;
+    font-size: 0.75rem;
+}
+
+/* A line that asks first opens its box (<x-confirm-action item>): in place under it with script off. */
+details.mh-dropdown .mh-confirm-action > summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+details.mh-dropdown .mh-confirm-action > summary::-webkit-details-marker {
+    display: none;
+}
+
+/* ---------- The account menu ---------- */
+
+/* The account menu's button: the person's round mark and their name, in a pill with a line round it. */
+.btn.mh-account__toggle {
     gap: 0.5rem;
     min-height: 2.75rem;
     padding: 0.2rem 0.5rem 0.2rem 0.2rem;
@@ -823,21 +904,15 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     border-radius: 999px;
     background: var(--mh-tint-strong);
     color: var(--tblr-body-color);
-    list-style: none;
-    cursor: pointer;
+    font-weight: 400;
+    box-shadow: none;
 }
 
-.mh-account > summary::-webkit-details-marker {
-    display: none;
-}
-
-.mh-account > summary:hover {
+.btn.mh-account__toggle:hover,
+details[open] > .btn.mh-account__toggle {
+    border-color: var(--mh-line);
     background: var(--tblr-active-bg);
-}
-
-.mh-account > summary > .icon {
-    width: 1rem;
-    height: 1rem;
+    color: var(--tblr-body-color);
 }
 
 .mh-account__mark {
@@ -877,17 +952,8 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     white-space: nowrap;
 }
 
-.mh-account__menu {
-    position: absolute;
-    top: calc(100% + 0.4rem);
-    right: 0;
-    z-index: 1040;
-    width: min(18rem, calc(100vw - 2rem));
-    padding: 0.5rem;
-    background: var(--tblr-bg-surface);
-    border: 1px solid var(--mh-line);
-    border-radius: var(--mh-radius);
-    box-shadow: var(--mh-shadow-drop);
+.mh-account {
+    width: min(18rem, calc(100vw - 3rem));
 }
 
 .mh-account__who {
@@ -1003,44 +1069,27 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     outline-offset: 1px;
 }
 
-.mh-theme-menu {
-    position: relative;
-}
-
-.mh-theme-menu > summary {
-    display: flex;
-    align-items: center;
+/* A visitor's theme menu's button: "Theme" in a pill with a line round it, as the account menu's. */
+.btn.mh-theme-menu__toggle {
     min-height: var(--mh-control-small);
     padding: 0 0.85rem;
     border: 1px solid var(--mh-line);
     border-radius: 999px;
+    background: transparent;
     color: var(--tblr-body-color);
     font-size: 0.875rem;
-    list-style: none;
-    cursor: pointer;
+    font-weight: 400;
+    box-shadow: none;
 }
 
-.mh-theme-menu > summary::-webkit-details-marker {
-    display: none;
-}
-
-.mh-theme-menu > summary:hover {
+.btn.mh-theme-menu__toggle:hover,
+details[open] > .btn.mh-theme-menu__toggle {
+    border-color: var(--mh-line);
     background: var(--tblr-active-bg);
+    color: var(--tblr-body-color);
 }
 
-.mh-theme-menu__list {
-    position: absolute;
-    top: calc(100% + 0.4rem);
-    right: 0;
-    z-index: 1040;
-    padding: 0.25rem;
-    background: var(--tblr-bg-surface);
-    border: 1px solid var(--mh-line);
-    border-radius: var(--mh-radius);
-    box-shadow: var(--mh-shadow-drop);
-}
-
-.mh-theme-menu__list .mh-theme {
+.mh-theme-menu .mh-theme {
     flex-wrap: nowrap;
 }
 
@@ -1745,56 +1794,14 @@ a.mh-icon-tile--badge:hover {
     min-width: 0;
 }
 
-/* On a phone a menu opens under its whole row, from the row's left edge, so it never runs past the screen. */
-.mh-bar__menu {
-    position: static;
-}
-
-.mh-bar__menu > summary {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    list-style: none;
-    cursor: pointer;
-}
-
-.mh-bar__menu > summary::-webkit-details-marker {
-    display: none;
-}
-
-.mh-bar__menu > summary .icon {
-    width: 1rem;
-    height: 1rem;
-}
-
-.mh-bar__list {
-    position: absolute;
-    top: calc(100% + 0.35rem);
-    left: 0;
-    right: 0;
-    z-index: 1040;
-    display: flex;
-    flex-direction: column;
+/* A menu of the bar scrolls inside itself; the range panel holds every preset, so it is as tall as the window allows before it scrolls. */
+.mh-bar__row details.mh-dropdown > .dropdown-menu {
     max-height: 22rem;
     overflow-y: auto;
-    padding: 0.4rem;
-    background: var(--tblr-bg-surface);
-    border: 1px solid var(--mh-line);
-    border-radius: var(--mh-radius);
-    box-shadow: var(--mh-shadow-drop);
 }
 
-/* The range panel holds every preset: it is as tall as the window allows before it scrolls. */
-.mh-bar__list:has(> .mh-bar__range) {
+.mh-bar__row details.mh-dropdown > .dropdown-menu:has(> .mh-bar__range) {
     max-height: min(32rem, calc(100vh - 14rem));
-}
-
-.mh-bar__heading {
-    margin: 0.35rem 0.6rem 0.2rem;
-    color: var(--tblr-secondary);
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-transform: uppercase;
 }
 
 .mh-bar__choice {
@@ -1808,20 +1815,6 @@ a.mh-icon-tile--badge:hover {
     background: var(--tblr-active-bg);
     color: var(--tblr-body-color);
     text-decoration: none;
-}
-
-/* An entry of a bar's menu the person may not use: muted, and not pressed. */
-.mh-bar__choice--disabled,
-.mh-bar__choice--disabled:hover {
-    background: transparent;
-    color: var(--tblr-secondary);
-    cursor: not-allowed;
-}
-
-.mh-bar__choice[aria-current="true"] {
-    background: var(--mh-tint);
-    color: var(--tblr-primary);
-    font-weight: 600;
 }
 
 /* The small gear beside a built-in view in the Views menu; its hover text says what a built-in view is. */
@@ -1865,8 +1858,9 @@ a.mh-icon-tile--badge:hover {
     gap: 0.25rem;
 }
 
-.mh-bar__view > .mh-bar__choice {
+.mh-bar__view > .dropdown-item {
     flex: 1 1 8rem;
+    width: auto;
 }
 
 .mh-bar__view-actions {
@@ -1964,16 +1958,6 @@ a.mh-icon-tile--badge:hover {
     margin: 0;
 }
 
-.mh-bar__choice[aria-current="true"]::before {
-    content: "\2713";
-    margin-right: 0.4rem;
-}
-
-.mh-bar__divider {
-    margin: 0.35rem 0;
-    border-color: var(--mh-line);
-}
-
 .mh-bar__empty,
 .mh-bar__by {
     margin: 0;
@@ -2010,6 +1994,30 @@ a.mh-icon-tile--badge:hover {
     border-style: dashed;
 }
 
+/* A pill that opens its filter is the kit's dropdown button, its look the pill's own. */
+.btn.mh-pill {
+    justify-content: flex-start;
+    background: transparent;
+    font-weight: 400;
+    box-shadow: none;
+}
+
+.btn.mh-pill:hover,
+details[open] > .btn.mh-pill {
+    border-color: var(--mh-line);
+    background: var(--tblr-active-bg);
+    color: var(--tblr-body-color);
+}
+
+.btn.mh-pill--set,
+.btn.mh-pill--set:hover,
+details[open] > .btn.mh-pill--set {
+    border-color: color-mix(in oklab, var(--tblr-primary) 50%, transparent);
+    background: var(--mh-tint);
+    color: var(--tblr-primary);
+    font-weight: 600;
+}
+
 /* A pill whose filter the person may not use: drawn in its place, muted, and not pressed. */
 .mh-pill--disabled,
 .mh-pill--disabled:hover {
@@ -2029,8 +2037,19 @@ a.mh-icon-tile--badge:hover {
 }
 
 /* On a phone each pill is as high as the kit's other controls, and its words are cut short rather than run past the screen. */
+/* On a phone a menu of the bar opens under its whole row, from the row's left edge, so it never runs past the screen. */
 @media (width < 62rem) {
-    .mh-bar__pills > .mh-bar__menu,
+    .mh-bar__row details.mh-dropdown {
+        position: static;
+    }
+
+    .mh-bar__row details.mh-dropdown > .dropdown-menu {
+        right: 0;
+        width: auto;
+        max-width: none;
+    }
+
+    .mh-bar__pills > details.mh-dropdown,
     .mh-bar__pills > .mh-pill {
         min-width: 0;
         max-width: 100%;
@@ -2061,19 +2080,8 @@ a.mh-icon-tile--badge:hover {
 }
 
 @media (min-width: 62rem) {
-    .mh-bar__menu {
-        position: relative;
-    }
-
-    .mh-bar__list {
-        right: auto;
-        width: max-content;
-        min-width: 12rem;
-        max-width: 24rem;
-    }
-
-    .mh-bar__list:has(> .mh-bar__range) {
-        max-width: 32rem;
+    .mh-bar__row details.mh-dropdown > .dropdown-menu:has(> .mh-bar__range) {
+        max-width: min(32rem, calc(100vw - 2rem));
     }
 
     .mh-bar__filters,
@@ -2833,7 +2841,7 @@ a.mh-month__day:hover {
 }
 
 .mh-kit-sample .mh-menu--top .mh-menu__list,
-.mh-kit-sample .mh-account__menu {
+.mh-kit-sample details.mh-dropdown > .dropdown-menu {
     position: static;
     margin-top: 0.35rem;
     box-shadow: none;
@@ -4576,7 +4584,7 @@ dialog.mh-badge-dialog::backdrop {
  * The button, or a step's own form in its place, and More beside it: a quiet button of three dots whose
  * menu of full-width links opens under it, at the row's end.
  */
-.mh-onboarding__action > :first-child:not(.mh-onboarding__more) {
+.mh-onboarding__action > :first-child:not(.mh-dropdown) {
     flex: 1 1 auto;
     min-width: 0;
 }
@@ -4585,41 +4593,25 @@ dialog.mh-badge-dialog::backdrop {
     margin: 0;
 }
 
-.mh-onboarding__more {
-    position: relative;
+.mh-onboarding__action > details.mh-dropdown {
     flex: none;
 }
 
 .mh-onboarding__action .btn.mh-onboarding__more-toggle {
+    justify-content: center;
     width: auto;
     min-width: var(--mh-control);
     padding-inline: 0;
     border: 1px solid var(--mh-line);
-    list-style: none;
+    background: transparent;
+    color: var(--tblr-secondary);
+    box-shadow: none;
 }
 
-.mh-onboarding__more-toggle::-webkit-details-marker {
-    display: none;
-}
-
-.mh-onboarding__more-acts {
-    position: absolute;
-    top: calc(100% + 0.25rem);
-    right: 0;
-    z-index: 10;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    min-width: 14rem;
-    padding: 0.5rem;
-    background: var(--tblr-bg-surface);
-    border: 1px solid var(--mh-line);
-    border-radius: var(--mh-radius-control);
-    box-shadow: var(--tblr-box-shadow-dropdown, 0 0.5rem 1.5rem rgb(0 0 0 / 0.35));
-}
-
-.mh-onboarding__action .mh-onboarding__more-acts .btn {
-    width: 100%;
+.mh-onboarding__action .btn.mh-onboarding__more-toggle:hover {
+    border-color: var(--mh-line);
+    background: var(--tblr-active-bg);
+    color: var(--tblr-body-color);
 }
 
 @media (min-width: 36rem) {
@@ -5836,9 +5828,13 @@ dialog.mh-badge-dialog::backdrop {
 }
 
 /* The mark that stands for the status on a narrow screen, pressed to read it. */
-.mh-record-head__mark {
+.btn.mh-record-head__mark {
+    --tblr-btn-color: var(--tblr-warning);
+    --tblr-btn-hover-color: var(--tblr-warning);
+    --tblr-btn-active-color: var(--tblr-warning);
     display: none;
     flex: none;
+    min-height: 0;
     padding: 0.125rem;
     color: var(--tblr-warning);
     background: none;
@@ -5846,99 +5842,15 @@ dialog.mh-badge-dialog::backdrop {
     border-radius: var(--tblr-border-radius);
 }
 
-.mh-record-head__rule {
-    margin: 0.25rem 0;
-    border-top: 1px solid var(--mh-line);
-}
-
 .mh-record-head__unsaved {
     color: var(--mh-muted);
     font-size: 0.875rem;
 }
 
-.mh-record-head__more {
-    position: relative;
-}
-
-.mh-record-head__more > summary {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    list-style: none;
-    cursor: pointer;
-}
-
-.mh-record-head__more > summary::-webkit-details-marker {
-    display: none;
-}
-
-.mh-record-head__more > summary .icon {
-    width: 1rem;
-    height: 1rem;
-}
-
-.mh-record-head__list {
-    position: absolute;
-    top: calc(100% + 0.35rem);
-    right: 0;
-    z-index: 1040;
-    display: flex;
-    flex-direction: column;
-    width: max-content;
-    min-width: 12rem;
-    max-width: min(20rem, calc(100vw - 2rem));
-    padding: 0.4rem;
-    background: var(--tblr-bg-surface);
-    border: 1px solid var(--mh-line);
-    border-radius: var(--mh-radius);
-    box-shadow: var(--mh-shadow-drop);
-}
-
-/* Each act of the menu is one whole line of it, whether a link, a button or the button that opens a box that asks first. */
-.mh-record-head__list .mh-record-head__item,
-.mh-record-head__list > .btn,
-.mh-record-head__list .mh-confirm-action > summary {
-    display: flex;
-    justify-content: flex-start;
-    width: 100%;
-    padding: 0.45rem 0.6rem;
-    color: var(--tblr-body-color);
-    font-weight: 400;
-    text-align: left;
-    text-decoration: none;
-    background: transparent;
-    border: 0;
-    border-radius: calc(var(--mh-radius) / 2);
-    box-shadow: none;
-}
-
-/* An act that asks first, as Delete, keeps the colour of its box. */
-.mh-record-head__list .mh-confirm-action > summary {
-    color: var(--tblr-danger);
-}
-
-.mh-record-head__list .mh-record-head__item:hover,
-.mh-record-head__list .mh-confirm-action > summary:hover {
-    text-decoration: none;
-    background: var(--tblr-active-bg);
-}
-
-/* An act of the menu the person may not use, or Discard changes before a change: muted, and not pressed. */
-.mh-record-head__list > .btn:disabled,
-.mh-record-head__list .mh-record-head__item[aria-disabled="true"] {
-    color: var(--tblr-secondary);
-    background: transparent;
-    cursor: not-allowed;
-    opacity: 1;
-}
-
-.mh-record-head__list .mh-record-head__item[aria-disabled="true"] {
-    pointer-events: none;
-}
-
+/* Discard changes and the divider under it are lines of More on a narrow screen alone; More holding nothing else is drawn there alone. */
 @media (min-width: 36rem) {
-    .mh-record-head__list .mh-record-head__narrow,
-    .mh-record-head__actions .mh-record-head__more--narrow {
+    .mh-record-head__actions .mh-record-head__narrow,
+    .mh-record-head__actions details.mh-dropdown:has(> .mh-record-head__more--narrow) {
         display: none;
     }
 }
@@ -5952,7 +5864,7 @@ dialog.mh-badge-dialog::backdrop {
         flex-wrap: nowrap;
     }
 
-    .mh-record-head__mark:not([hidden]) {
+    .btn.mh-record-head__mark:not([hidden]) {
         display: inline-flex;
     }
 

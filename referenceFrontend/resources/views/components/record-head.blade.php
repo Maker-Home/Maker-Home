@@ -2,10 +2,10 @@
     The head of a record's page that is its form (a course's page, admin/courses/show.blade.php): it stays
     in view under the site's top bar while the page scrolls. It holds the way back to the list and
     stepping through it (`steps`, <x-stepping>, the page's one way back), the record's title (`title`, the
-    page's h1, under the row of buttons, with `line` beside it for a status where the record has one, which a narrow screen draws as a mark pressed to read it), and on the right of the row More and Save. More is the kit's menu
-    that drops down (a <details> element, which public/assets/menu.js closes on Escape or a press
-    elsewhere) and holds the page's acts on the whole record (`actions`, a slot: Delete), each drawn
-    disabled with the kit's words where the person may not use it. Under the row stand the links to the
+    page's h1, under the row of buttons, with `line` beside it for a status where the record has one, which a narrow screen draws as a mark pressed to read it), and on the right of the row More and Save. More is the kit's
+    dropdown button (<x-dropdown>) and holds the page's acts on the whole record (`actions`, a slot of
+    its lines: Delete, <x-confirm-action item>), each drawn disabled with the kit's words where the
+    person may not use it. Under the row stand the links to the
     page's sections (`sections`, each id => its words), one line that scrolls sideways where it does not
     fit, never two.
 
@@ -47,7 +47,7 @@
             @if ($line !== null && trim((string) $line) !== '')
                 <div class="mh-record-head__name">
                     <h1 class="page-title">{{ $title }}</h1>
-                    <button type="button" class="mh-record-head__mark" data-mh-record-mark aria-expanded="false" aria-controls="{{ $part }}Line" hidden data-testid="statusMark"><x-icon name="alert-circle" /><span class="visually-hidden">Status</span></button>
+                    <x-button type="button" variant="link" class="mh-record-head__mark" data-mh-record-mark aria-expanded="false" :aria-controls="$part.'Line'" hidden testid="statusMark"><x-icon name="alert-circle" /><span class="visually-hidden">Status</span></x-button>
                 </div>
                 <span class="mh-record-head__line" id="{{ $part }}Line">{{ $line }}</span>
             @else
@@ -62,20 +62,17 @@
                 @endif
             @endif
             @if ($acts || $discards)
-                <details @class(['mh-record-head__more', 'mh-record-head__more--narrow' => ! $acts]) data-testid="more">
-                    <summary class="btn btn-outline-secondary btn-sm">More<x-icon name="chevron-down" /></summary>
-                    <div class="mh-record-head__list">
-                        @if ($discards)
-                            <a class="mh-record-head__item mh-record-head__narrow" href="{{ $discard }}" @if ($redraw !== null) data-mh-target="{{ $redraw }}" @endif data-mh-record-discard-item aria-disabled="true" tabindex="-1" hidden data-testid="discardItem">Discard changes</a>
-                        @endif
-                        @if ($acts && $discards)
-                            <div class="mh-record-head__rule mh-record-head__narrow" role="separator"></div>
-                        @endif
-                        @if ($acts)
-                            {{ $actions }}
-                        @endif
-                    </div>
-                </details>
+                <x-dropdown label="More" small align="end" testid="more" :class="$acts ? '' : 'mh-record-head__more--narrow'">
+                    @if ($discards)
+                        <x-dropdown.item :href="$discard" :target="$redraw" class="mh-record-head__narrow" disabled data-mh-record-discard-item hidden testid="discardItem">Discard changes</x-dropdown.item>
+                    @endif
+                    @if ($acts && $discards)
+                        <x-dropdown.divider class="mh-record-head__narrow" />
+                    @endif
+                    @if ($acts)
+                        {{ $actions }}
+                    @endif
+                </x-dropdown>
             @endif
             @if ($form !== null && $saveWhyOff === null)
                 <x-button small variant="primary" :form="$form" :id="$part.'Save'" data-mh-record-save testid="save">Save</x-button>

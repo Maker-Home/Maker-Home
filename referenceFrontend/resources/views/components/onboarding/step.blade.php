@@ -26,7 +26,8 @@
 
     Classes: .mh-onboarding__step, .mh-onboarding__mark, .mh-onboarding__mark--done, .mh-onboarding__body,
     .mh-onboarding__name, .mh-onboarding__line, .mh-onboarding__refusal, .mh-onboarding__action,
-    .mh-onboarding__more, .mh-onboarding__more-toggle, .mh-onboarding__more-acts.
+    .mh-onboarding__more-toggle, the button of the step's More, the kit's dropdown button (<x-dropdown>),
+    whose lines are the acts of `more`.
 --}}
 @props(['id', 'mark', 'title', 'line' => null, 'action' => null, 'href' => null, 'target' => null, 'permitted' => true, 'waitsOn' => null, 'refusal' => null, 'more' => [], 'testid' => 'onboardingStep'])
 @php
@@ -72,14 +73,12 @@
                 </x-permitted-action>
             @endif
             @if ($acts !== [])
-                <details class="mh-onboarding__more" data-testid="{{ $testid }}More">
-                    <summary class="btn btn-ghost-secondary mh-onboarding__more-toggle"><span aria-hidden="true">&hellip;</span><span class="visually-hidden">More</span></summary>
-                    <div class="mh-onboarding__more-acts">
-                        @foreach ($acts as $act)
-                            <x-button :href="$act['href']" :modal="$opens" :target="$opens ? $target : null" :testid="$testid.'More'.$loop->iteration" :when="($act['permitted'] ?? true) === true">{{ $act['words'] }}</x-button>
-                        @endforeach
-                    </div>
-                </details>
+                <x-dropdown label="More" align="end" :testid="$testid.'More'" class="mh-onboarding__more-toggle">
+                    <x-slot:toggle><span aria-hidden="true">&hellip;</span></x-slot:toggle>
+                    @foreach ($acts as $act)
+                        <x-dropdown.item :href="$act['href']" :modal="$opens" :target="$opens ? $target : null" :testid="$testid.'More'.$loop->iteration" :when="($act['permitted'] ?? true) === true">{{ $act['words'] }}</x-dropdown.item>
+                    @endforeach
+                </x-dropdown>
             @endif
         </div>
     @endif

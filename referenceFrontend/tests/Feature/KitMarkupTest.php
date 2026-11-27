@@ -23,6 +23,11 @@ use Tests\TestCase;
  *   (or `<x-record-head>`, the head of a record's page that is its form);
  * - `buttonPlace`: a button of a page that stands outside the page's head, a card, a row, a tab or a
  *   form. Only a page is read for this: a view a page includes stands wherever the page puts it.
+ * - `dropdown`: a menu that drops down from a button, drawn by hand and not by `<x-dropdown>`: a
+ *   `<summary>` of the class btn or mh-pill, or one that holds the chevron icon, whatever its class but a
+ *   card's header that folds its card open in place, and
+ *   the kit's class dropdown-menu anywhere but the search box's results. A script under public/assets that
+ *   writes a class of the menus once drawn by hand ({@see self::MENU_CLASSES_GONE}) fails it too.
  * A component's own view is not read for the markup it is.
  *
  * What breaks a rule today is named in {@see NOT_MOVED}, each list in order. A view named there that now
@@ -51,11 +56,9 @@ final class KitMarkupTest extends TestCase
             'admin/events/show.blade.php',
             'admin/money/paymentSettings/index.blade.php',
             'admin/people/identityChecksCard.blade.php',
-            'admin/settings/show.blade.php',
             'components/badge-dialog.blade.php',
             'components/calendar/event.blade.php',
             'components/confirm-action.blade.php',
-            'components/list-bar.blade.php',
             'components/list-bar/pill.blade.php',
             'components/modal-page.blade.php',
             'components/onboarding/step.blade.php',
@@ -63,12 +66,10 @@ final class KitMarkupTest extends TestCase
             'components/permissions/info.blade.php',
             'components/permissions/row.blade.php',
             'components/permitted-action.blade.php',
-            'components/record-head.blade.php',
             'components/roster/row.blade.php',
             'components/roster/sheet.blade.php',
             'components/stepping.blade.php',
             'components/theme-choice.blade.php',
-            'components/theme-menu.blade.php',
             'components/tour/again.blade.php',
             'components/tour/start.blade.php',
             'devBar/callPart.blade.php',
@@ -223,6 +224,10 @@ final class KitMarkupTest extends TestCase
             'signIn/secondFactor/stopped.blade.php',
             'signIn/signOutNotFinished.blade.php',
         ],
+        // A row of links that unfolds its own fields, a row of <x-repeater>: no list drops from it.
+        'dropdown' => [
+            'events/linkRow.blade.php',
+        ],
         'buttonPlace' => [
             'admin/certifications/find.blade.php',
             'admin/closures/index.blade.php',
@@ -280,13 +285,24 @@ final class KitMarkupTest extends TestCase
      */
     private const array KIT = [
         'notice' => ['components/notices.blade.php'],
-        'button' => ['components/button.blade.php'],
+        'button' => ['components/button.blade.php', 'components/dropdown.blade.php', 'components/dropdown/item.blade.php'],
         'field' => ['components/choices.blade.php', 'components/field.blade.php', 'components/list-bar.blade.php', 'components/list-bar/choices.blade.php', 'components/search-box.blade.php'],
         'badge' => ['components/status.blade.php'],
         'alert' => ['components/alert.blade.php', 'components/refusal.blade.php', 'components/notices.blade.php'],
         'head' => [],
         'buttonPlace' => [],
+        'dropdown' => ['components/confirm-action.blade.php', 'components/dropdown.blade.php', 'components/menu/group.blade.php'],
     ];
+
+    /** The one view, other than the dropdown's own, that draws the kit's class dropdown-menu: the search box's results, no button's list. */
+    private const string SEARCH_RESULTS = 'components/search-box.blade.php';
+
+    /**
+     * The classes of the menus once drawn by hand, which no script writes now.
+     *
+     * @var list<string>
+     */
+    private const array MENU_CLASSES_GONE = ['mh-account__menu', 'mh-bar__divider', 'mh-bar__heading', 'mh-bar__list', 'mh-bar__menu', 'mh-onboarding__more-acts', 'mh-record-head__item', 'mh-record-head__list', 'mh-record-head__more', 'mh-record-head__rule', 'mh-theme-menu__list'];
 
     /** The views and components that draw a done line of their own. */
     private const string NOTICE_DRAWERS = '/@include\(\s*[\'"]admin\.shared\.done[\'"]|<x-admin\.flash\b|<x-admin\.feedback\b|<x-admin-notices\b/';
@@ -322,6 +338,12 @@ final class KitMarkupTest extends TestCase
             $this->assertSame([], array_values(array_diff($found[$rule], $notMoved)), "Each of these breaks the rule {$rule}: draw it through the kit.");
             $this->assertSame([], array_values(array_diff($notMoved, $found[$rule])), "Each of these keeps the rule {$rule} now: take it out of NOT_MOVED.");
         }
+        foreach (glob(public_path('assets/*.js')) ?: [] as $script) {
+            $script = (string) file_get_contents($script);
+            foreach (self::MENU_CLASSES_GONE as $gone) {
+                $this->assertDoesNotMatchRegularExpression('/(?<![\w-])'.preg_quote($gone, '/').'(?![\w-])/', $script, "A script writes {$gone}, a class of a menu once drawn by hand: write the classes of <x-dropdown>.");
+            }
+        }
     }
 
     public function test_the_check_finds_each_thing_drawn_by_hand_and_passes_the_kit(): void
@@ -333,20 +355,25 @@ final class KitMarkupTest extends TestCase
                 <div class="alert alert-info" role="status">{{ $line }}</div>
                 <button type="button" class="btn">Edit</button>
                 <form method="post"><input type="text" name="name"><button>Save</button></form>
+                <details><summary class="btn">More</summary><div class="dropdown-menu"><a class="dropdown-item" href="/">Duplicate</a></div></details>
             </x-layouts.admin>
             BLADE)]);
+        $plainSummary = $this->walk(['bare.blade.php' => '<details><summary>Views<x-icon name="chevron-down" /></summary><div>{{ $list }}</div></details>']);
         $kit = $this->walk(['kit.blade.php' => ViewMarkup::withoutComments(<<<'BLADE'
             <x-layouts.admin title="People">
                 {{-- <button class="btn badge alert">A comment is not read</button> --}}
                 <x-page-header title="People"><x-slot:actions><a class="btn" href="{{ $add->href() }}">New person</a></x-slot:actions></x-page-header>
                 <x-card title="Details" id="details"><x-status tone="success">Active</x-status><x-alert tone="info">A line</x-alert></x-card>
                 <form method="post"><input type="hidden" name="_token"><x-field form="f" field="name" label="Name" /><button>Save</button></form>
+                <x-card title="Record" id="record"><x-dropdown label="More" align="end"><x-dropdown.item :href="$duplicate">Duplicate</x-dropdown.item><x-dropdown.divider /><x-confirm-action item id="d" label="Delete" title="Delete it?" confirm="Delete" :action="$delete" /></x-dropdown></x-card>
+                <details><summary class="card-header">Details</summary><p>{{ $key }}</p></details>
             </x-layouts.admin>
             BLADE)]);
 
-        foreach (['notice', 'button', 'field', 'badge', 'alert', 'head', 'buttonPlace'] as $rule) {
+        foreach (['notice', 'button', 'field', 'badge', 'alert', 'head', 'buttonPlace', 'dropdown'] as $rule) {
             $this->assertSame(['byHand.blade.php'], $byHand[$rule], "The view by hand breaks the rule {$rule}.");
         }
+        $this->assertSame(['bare.blade.php'], $plainSummary['dropdown'], 'A menu written again with a bare summary breaks the rule dropdown by its chevron.');
         $this->assertSame(['button' => ['kit.blade.php']], array_filter($kit), 'A view of the kit breaks only the rule of the button it still draws by hand.');
     }
 
@@ -369,6 +396,7 @@ final class KitMarkupTest extends TestCase
                 'alert' => false,
                 'head' => false,
                 'buttonPlace' => false,
+                'dropdown' => preg_match('/(?<![\w-])dropdown-menu(?![\w-])/', $blade) === 1 && $path !== self::SEARCH_RESULTS,
             ];
             $page = false;
             $formPage = false;
@@ -386,6 +414,7 @@ final class KitMarkupTest extends TestCase
                 $broken['field'] = $broken['field'] || $this->isHandField($tag['name'], $tag['attributes']);
                 $broken['badge'] = $broken['badge'] || in_array('badge', $classes, true);
                 $broken['alert'] = $broken['alert'] || in_array('alert', $classes, true);
+                $broken['dropdown'] = $broken['dropdown'] || ($tag['name'] === 'summary' && $this->isHandMenu($blade, $tag, $classes));
             }
             $page = $page && ! str_starts_with($path, 'components/');
             $broken['head'] = $page && ! $formPage && ! $headed && ! $this->includesHead($blade, $views, 3);
@@ -436,6 +465,28 @@ final class KitMarkupTest extends TestCase
         $type = ViewMarkup::attribute($attributes, 'type');
 
         return $name === 'input' && $type !== null && in_array(strtolower($type['value']), ['submit', 'button', 'reset', 'image'], true);
+    }
+
+    /**
+     * Whether a `<summary>` opens a menu drawn by hand: it is of the class btn or mh-pill, or it holds
+     * the chevron icon, whatever its class, but a card's header (card-header): a card that folds open in
+     * place, under which no list drops.
+     *
+     * @param  string  $blade  The view's source, its comments removed.
+     * @param  array{name: string, attributes: string, closing: bool, selfClosing: bool, start: int, end: int}  $tag  The summary's opening tag.
+     * @param  list<string>  $classes  Its classes.
+     */
+    private function isHandMenu(string $blade, array $tag, array $classes): bool
+    {
+        if (array_intersect(['btn', 'mh-pill'], $classes) !== []) {
+            return true;
+        }
+        if (in_array('card-header', $classes, true)) {
+            return false;
+        }
+        $close = strpos($blade, '</summary>', $tag['end']);
+
+        return str_contains(substr($blade, $tag['end'], $close === false ? null : $close - $tag['end']), 'chevron-down');
     }
 
     /**

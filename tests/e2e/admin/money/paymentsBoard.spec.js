@@ -24,15 +24,15 @@ for (const width of [null, NARROWEST]) {
         }
         await page.getByTestId('paymentsFilter').getByRole('link', { name: 'To recover' }).click();
         await expect(page).toHaveURL(/\/admin\/recoveryCases\?standing=retrying%2CwaitingOnMember%2CwithAdmins&view=built-in-open$/);
-        await expect(page.getByTestId('views').locator('summary')).toHaveText('View: Open');
+        await expect(page.getByTestId('views').locator(':scope > summary')).toHaveText('View: Open');
         await expect(page.getByTestId('recoveryCases')).toBeVisible();
         await checkAccessibility(page);
         await checkNoSidewaysScroll(page);
 
-        await page.getByTestId('views').locator('summary').click();
+        await page.getByTestId('views').locator(':scope > summary').click();
         await page.getByTestId('views').getByRole('link', { name: 'Waiting on member' }).click();
         await expect(page).toHaveURL(/\/admin\/recoveryCases\?standing=waitingOnMember&view=built-in-waiting-on-member$/);
-        await expect(page.getByTestId('views').locator('summary')).toHaveText('View: Waiting on member');
+        await expect(page.getByTestId('views').locator(':scope > summary')).toHaveText('View: Waiting on member');
 
         // Nothing set on the bar is sent until Apply.
         await page.getByTestId('pill-from').locator('summary').click();

@@ -117,7 +117,7 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
 
         $form = self::between($html, '<form method="get" action="http://localhost'.self::PAGE.'"', '</form>');
         foreach (['from' => 'Day', 'differences' => 'Difference'] as $field => $label) {
-            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown, not set.');
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $form, $label.' is shown, not set.');
         }
         $this->assertStringContainsString('<label class="form-label" for="bar-until">To</label>', $form, 'The last day is included.');
         $this->assertMatchesRegularExpression('#name="differences" value="amount,tax,day,notCharged,notExpected"\s*>\s*<span>Any difference</span>#', $form);

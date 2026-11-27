@@ -97,7 +97,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         $this->assertSame([['reportKey' => 'auditTrail', 'mine' => 'false', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/savedViews'), 'query'), 'The page reads the entries and the saved views of their report.');
         $form = self::between($html, '<form method="get" action="http://localhost/admin/audit"', '</form>');
         foreach (['type' => 'Entry type', 'from' => 'When'] as $field => $label) {
-            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown, not set.');
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $form, $label.' is shown, not set.');
         }
         $this->assertLessThan(strpos($form, 'pill-from'), strpos($form, 'pill-type'));
         foreach (['change' => 'Change', 'sensitiveRead' => 'Sensitive details viewed', 'signIn' => 'Sign-in', 'security' => 'Security alert'] as $value => $words) {
@@ -128,7 +128,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/audit?type=change&actorPersonId='.$actor)->assertOk()->getContent();
 
         $this->assertSame([['actorPersonId' => $actor, 'type' => 'change', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/auditEntries'), 'query'));
-        $this->assertMatchesRegularExpression('#data-testid="pill-actorPersonId".*?<summary class="mh-pill mh-pill--set"\s+aria-current="true"\s*>Done by: '.$actor.'<#s', $html);
+        $this->assertMatchesRegularExpression('#data-testid="pill-actorPersonId".*?<summary class="btn mh-btn--soft mh-pill mh-pill--set"\s+aria-current="true"\s*>Done by: '.$actor.'<#s', $html);
         $this->assertStringContainsString('<a class="btn btn-link btn-sm text-danger mh-bar__remove" href="http://localhost/admin/audit?type=change" data-mh-bar-remove>Remove filter</a>', $html);
         $this->assertStringNotContainsString('data-testid="more-actorPersonId"', $html, 'A filter set is a pill, no longer under Add filter.');
         $this->assertStringContainsString('href="http://localhost/admin/audit?type=change&amp;actorPersonId='.$actor.'&amp;cursor=nextEntries"', $html, 'The next page keeps the filters.');
@@ -172,8 +172,8 @@ final class AuditScreenTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/audit')->assertOk()->getContent();
         $open = (string) $this->get('/admin/audit?type=security&from=2030-01-01')->assertOk()->getContent();
 
-        $this->assertStringContainsString('href="http://localhost/admin/audit?type=security&amp;from=2030-01-01&amp;view='.A::id('mine').'" data-mh-target="listBar listResults" >Alerts this year</a>', $html);
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Alerts this year<', $open);
+        $this->assertStringContainsString('href="http://localhost/admin/audit?type=security&amp;from=2030-01-01&amp;view='.A::id('mine').'" data-mh-target="listBar listResults">Alerts this year</a>', $html);
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: Alerts this year<', $open);
     }
 
     public function test_each_built_in_view_is_a_link_and_the_button_names_the_view_open(): void
@@ -185,15 +185,15 @@ final class AuditScreenTest extends AdminScreenTestCase
         $signIns = (string) $this->get('/admin/audit?type=signIn')->assertOk()->getContent();
 
         $views = self::between($plain, 'data-testid="views"', '</details>');
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $views);
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">Views<', $views);
         $at = 0;
-        foreach (['?type=signIn&amp;view=built-in-sign-ins" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >Sign-ins', '?type=security&amp;view=built-in-security-alerts" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >Security alerts', '?type=sensitiveRead&amp;view=built-in-sensitive-details-viewed" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >Sensitive details viewed'] as $view) {
-            $here = strpos($views, '<a class="mh-bar__choice" href="http://localhost/admin/audit'.$view.'<span class="mh-bar__builtIn" title="Built-in view.');
+        foreach (['?type=signIn&amp;view=built-in-sign-ins" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">Sign-ins', '?type=security&amp;view=built-in-security-alerts" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">Security alerts', '?type=sensitiveRead&amp;view=built-in-sensitive-details-viewed" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">Sensitive details viewed'] as $view) {
+            $here = strpos($views, '<a class="dropdown-item" href="http://localhost/admin/audit'.$view.'<span class="mh-bar__builtIn" title="Built-in view.');
             $this->assertNotFalse($here, $view);
             $this->assertGreaterThan($at, $here);
             $at = $here;
         }
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Sign-ins<', $signIns);
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: Sign-ins<', $signIns);
     }
 
     public function test_an_address_the_reader_mends_is_answered_with_a_redirect_before_anything_is_read(): void
@@ -242,7 +242,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/audit')->assertOk()->getContent();
 
         $this->assertStringNotContainsString('data-testid="exportForm"', $html, 'The audit trail is not exported from its page.');
-        $this->assertMatchesRegularExpression('#<a class="mh-bar__choice" href="[^"]+" data-mh-modal data-mh-page data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>#', $html, 'Every person who may open the list keeps views of it.');
+        $this->assertMatchesRegularExpression('#<a class="dropdown-item" href="[^"]+" data-mh-modal data-mh-page data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>#', $html, 'Every person who may open the list keeps views of it.');
         $this->assertControlsDisabledNotLeftOut('/admin/audit', [PermissionKey::SystemAuditEntryView], function (): void {
             $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([self::entry()]));
         });
@@ -330,7 +330,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         $filtered = (string) $this->get('/admin/audit?personalTokenId='.A::id('token'))->assertOk()->getContent();
 
         $this->assertSame(['personalTokenId' => A::id('token'), 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/auditEntries')[1]['query']);
-        $this->assertMatchesRegularExpression('#data-testid="pill-personalTokenId".*?<summary class="mh-pill mh-pill--set"\s+aria-current="true"\s*>Done with the personal access token: '.A::id('token').'<#s', $filtered);
+        $this->assertMatchesRegularExpression('#data-testid="pill-personalTokenId".*?<summary class="btn mh-btn--soft mh-pill mh-pill--set"\s+aria-current="true"\s*>Done with the personal access token: '.A::id('token').'<#s', $filtered);
         $this->assertStringContainsString('<a class="btn btn-link btn-sm text-danger mh-bar__remove" href="http://localhost/admin/audit" data-mh-bar-remove>Remove filter</a>', $filtered);
     }
 

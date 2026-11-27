@@ -268,7 +268,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
         $this->assertSame([['returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/courses'), 'query'), 'Nothing narrows the list that its address does not say.');
         foreach (['needsTeacher' => 'Needs a teacher', 'notMeetingDemand' => 'Not meeting demand'] as $field => $label) {
-            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $html, $label.' is shown, not set.');
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $html, $label.' is shown, not set.');
         }
         foreach (['data-testid="demandFilters"', 'data-testid="views"', 'data-testid="clearAll"'] as $none) {
             $this->assertStringNotContainsString($none, $html);
@@ -475,7 +475,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
         $this->assertSame(['courseId' => self::COURSE, 'status' => 'open', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/instructorApplications')[0]['query']);
         $page->assertDontSee('data-testid="everyCourse"', false)->assertSee('>Status: Open<', false);
-        $this->assertMatchesRegularExpression('#data-testid="pill-courseId".*?<summary class="mh-pill mh-pill--set"#s', (string) $page->getContent(), 'The course the address names is set on its pill.');
+        $this->assertMatchesRegularExpression('#data-testid="pill-courseId".*?<summary class="btn mh-btn--soft mh-pill mh-pill--set"#s', (string) $page->getContent(), 'The course the address names is set on its pill.');
     }
 
     public function test_accept_of_an_application_sends_nothing_but_its_key_and_the_tab_says_who_now_teaches(): void

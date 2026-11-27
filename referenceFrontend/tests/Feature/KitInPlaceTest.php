@@ -297,11 +297,11 @@ final class KitInPlaceTest extends TestCase
         $plain = self::part((string) $this->get(self::PAGE)->getContent(), 'listBar');
         $here = self::part((string) $this->get(self::PAGE.'?status=here')->getContent(), 'listBar');
 
-        $this->assertStringContainsString('<a class="mh-bar__choice" href="'.self::PAGE.'?status=here" data-mh-target="'.ShowInPlaceParts::LIST.'" aria-describedby="listBarBuiltIn">Here<span class="mh-bar__builtIn" title="Built-in view. It comes with the system and can\'t be changed or deleted. To make your own, open it and save it as a new view." data-testid="builtInView"><svg', $plain);
+        $this->assertStringContainsString('<a class="dropdown-item" href="'.self::PAGE.'?status=here" data-mh-target="'.ShowInPlaceParts::LIST.'" aria-describedby="listBarBuiltIn">Here<span class="mh-bar__builtIn" title="Built-in view. It comes with the system and can\'t be changed or deleted. To make your own, open it and save it as a new view." data-testid="builtInView"><svg', $plain);
         $this->assertStringContainsString('icon-tabler-settings', (string) strstr((string) strstr($plain, '>Here<span'), '</a>', true), 'The gear.');
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $plain);
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Here<', $here, 'The view is open while the address is exactly its own.');
-        $this->assertMatchesRegularExpression('#data-mh-tour-target="barApply" data-testid="apply">Apply</button>\s*<details class="mh-bar__menu" data-testid="sort" data-mh-tour-target="barSort" data-mh-pill="" data-field="order" data-label="Sort">\s*<summary class="btn btn-secondary">Sort<.*?</details>\s*</form>#s', $plain, 'Sort stands after Apply, inside the form, in the secondary color.');
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">Views<', $plain);
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: Here<', $here, 'The view is open while the address is exactly its own.');
+        $this->assertMatchesRegularExpression('#data-mh-tour-target="barApply" data-testid="apply">Apply</button>\s*<details class="dropdown mh-dropdown" data-testid="sort" data-mh-tour-target="barSort" data-mh-pill="" data-field="order" data-label="Sort">\s*<summary class="btn mh-btn--soft">Sort<.*?</details>\s*</form>#s', $plain, 'Sort stands after Apply, inside the form, in the secondary color.');
         $this->assertMatchesRegularExpression('#<button type="button" class="btn btn-icon mh-btn--soft mh-tour-help" data-mh-tour-start="" hidden="" aria-label="Take the tour" title="Take the tour" data-testid="tourStart">\?</button>\s*</div>#', $plain, 'The tour\'s "?" button is last in the row.');
     }
 

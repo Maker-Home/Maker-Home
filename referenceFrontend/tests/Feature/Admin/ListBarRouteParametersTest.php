@@ -47,7 +47,7 @@ final class ListBarRouteParametersTest extends AdminScreenTestCase
         $this->assertStringContainsString('<form method="get" action="'.$at.'"', $html);
         $this->assertStringContainsString('href="'.$at.'?state=counts" data-mh-bar-remove>Remove filter</a>', $html);
         $this->assertStringContainsString('href="'.$at.'" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $html);
-        $this->assertStringContainsString('<a class="mh-bar__choice" href="'.$at.'?state=released&amp;view=built-in-released" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >Released<span class="mh-bar__builtIn" title="Built-in view.', $html);
+        $this->assertStringContainsString('<a class="dropdown-item" href="'.$at.'?state=released&amp;view=built-in-released" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">Released<span class="mh-bar__builtIn" title="Built-in view.', $html);
         $this->assertStringNotContainsString('name="discountCodeId"', $html, 'The record has no pill, no line and no hidden field.');
         $this->assertSame($at.'?state=counts&orderReference=ORDER-1', $bars->mended($list, ['state' => 'counts', 'orderReference' => 'ORDER-1', 'bogus' => '1'], $query, null));
         $this->assertNull($bars->mended($list, ['state' => 'counts', 'orderReference' => 'ORDER-1'], $query, null));

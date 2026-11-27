@@ -34,7 +34,7 @@ final class CourseListBarTest extends AdminScreenTestCase
         $form = self::between($html, '<form method="get" action="'.self::LIST.'"', '</form>');
         $this->assertStringContainsString('data-testid="listSearch"', $form);
         foreach (['scheduled' => 'Scheduled', 'needsTeacher' => 'Needs a teacher'] as $field => $label) {
-            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown from the start.');
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $form, $label.' is shown from the start.');
         }
         $this->assertLessThan(strpos($form, 'pill-needsTeacher'), strpos($form, 'pill-scheduled'));
         $more = self::between($form, 'data-testid="addFilter"', 'data-testid="apply"');

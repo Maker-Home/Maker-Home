@@ -307,14 +307,14 @@
             return;
         }
         const pill = document.createElement('details');
-        pill.className = 'mh-bar__menu';
+        pill.className = 'dropdown mh-dropdown';
         pill.setAttribute('data-mh-pill', '');
         pill.setAttribute('data-field', group.getAttribute('data-mh-add') || '');
         pill.setAttribute('data-label', group.getAttribute('data-label') || '');
         const summary = document.createElement('summary');
-        summary.className = 'mh-pill';
+        summary.className = 'btn mh-btn--soft mh-pill';
         const list = document.createElement('div');
-        list.className = 'mh-bar__list';
+        list.className = 'dropdown-menu';
         pill.append(summary, list);
         fields.hidden = false;
         list.append(fields);
@@ -357,18 +357,18 @@
             group.setAttribute('data-label', pill.getAttribute('data-label') || '');
             const pick = document.createElement('button');
             pick.type = 'button';
-            pick.className = 'mh-bar__choice btn btn-link';
+            pick.className = 'dropdown-item';
             pick.setAttribute('data-mh-add-pick', '');
             pick.textContent = pill.getAttribute('data-label') || '';
             group.append(pick);
-            menu.querySelector('.mh-bar__list')?.append(group);
+            menu.querySelector(':scope > .dropdown-menu')?.append(group);
         }
         let fields = pill.querySelector('[data-mh-add-fields]');
         if (!(fields instanceof HTMLElement)) {
             fields = document.createElement('div');
             fields.className = 'mh-bar__fields';
             fields.setAttribute('data-mh-add-fields', '');
-            for (const child of Array.from(pill.querySelector('.mh-bar__list')?.children || [])) {
+            for (const child of Array.from(pill.querySelector(':scope > .dropdown-menu')?.children || [])) {
                 fields.append(child);
             }
         }

@@ -357,7 +357,12 @@
         typed = false;
         busy = false;
         if (opener && opener.isConnected) {
-            opener.focus();
+            // A line of a dropdown button that opened a box sits in a list closed since: its button takes the focus.
+            const dropdown = opener.closest('details.mh-dropdown');
+            const back = dropdown instanceof HTMLDetailsElement && !dropdown.open ? dropdown.querySelector(':scope > summary') : opener;
+            if (back instanceof HTMLElement) {
+                back.focus();
+            }
         }
         opener = null;
         document.dispatchEvent(new CustomEvent('mh:modal-closed'));

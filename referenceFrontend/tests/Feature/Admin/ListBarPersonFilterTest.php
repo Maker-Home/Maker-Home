@@ -60,7 +60,7 @@ final class ListBarPersonFilterTest extends AdminScreenTestCase
 
         $this->assertStringContainsString('>Instructor: Unknown person<', $html);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$alex), 'Nobody who may not see people is read a name.');
-        $this->assertStringContainsString('aria-disabled="true" title="'.NoPermission::WORDS.'" data-testid="findPerson-instructorId">Find a person…', $html, 'Find a person… is drawn disabled for a person who may not list people.');
+        $this->assertStringContainsString('disabled title="'.NoPermission::WORDS.'" data-testid="findPerson-instructorId">Find a person…', $html, 'Find a person… is drawn disabled for a person who may not list people.');
     }
 
     public function test_the_pill_says_unknown_person_where_the_read_of_the_name_is_refused(): void

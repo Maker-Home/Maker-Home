@@ -1,7 +1,8 @@
 {{--
     The account menu, under the person's round mark in the header: who they are, their own pages, their
-    sign-in and security, and signing out (docs/design.md SEC-2, POR-16). It is a <details> element, so it
-    opens with script off; assets/menu.js closes it on Escape or a press elsewhere.
+    sign-in and security, and signing out (docs/design.md SEC-2, POR-16). It is the kit's dropdown button
+    (<x-dropdown>), whose button is the mark, so it opens with script off; assets/menu.js closes it on
+    Escape or a press elsewhere. A class given is added to its button's own, and `open` draws it open.
 
     `name` and `email` are the person as readPerson answers them; a page that reads nothing from the API
     gives neither, and the menu then says "Signed in". `photoVersion` is given where the read of who is
@@ -20,8 +21,8 @@
     $initials = \App\Support\Kit\AccountMark::initials($name);
     $shownName = $name !== null && trim($name) !== '' ? $name : null;
 @endphp
-<details {{ $attributes->class(['mh-account']) }} data-testid="{{ $testid }}" @if ($open) open @endif>
-    <summary>
+<x-dropdown label="Your account" align="end" :testid="$testid" :open="$open" {{ $attributes->class(['mh-account__toggle']) }}>
+    <x-slot:toggle>
         <span class="mh-account__mark" aria-hidden="true">
             @if ($photoVersion !== null)
                 <img class="mh-account__photo" src="{{ route('portal.profile.photo', [\App\Http\Controllers\Portal\Profile\ShowOwnPhoto::VERSION => $photoVersion]) }}" alt="" width="34" height="34" data-testid="accountPhoto">
@@ -32,10 +33,9 @@
             @endif
         </span>
         <span class="mh-account__name">{{ $shownName ?? 'Signed in' }}</span>
-        <span class="visually-hidden">Your account</span>
         <x-icon name="chevron-down" />
-    </summary>
-    <div class="mh-account__menu">
+    </x-slot:toggle>
+    <div class="mh-account">
         <div class="mh-account__who" data-testid="signedIn">
             @if ($shownName !== null)
                 <span class="mh-account__who-name">{{ $shownName }}</span>
@@ -56,4 +56,4 @@
             <x-button icon="logout" class="w-100">Sign out</x-button>
         </form>
     </div>
-</details>
+</x-dropdown>

@@ -134,7 +134,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $this->get('/admin/discountCodes/'.A::id('code').'/claims?orderReference=&bogus=1')->assertStatus(303)->assertRedirect('http://localhost/admin/discountCodes/'.A::id('code').'/claims');
 
         $this->assertSame([['returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', $path), 'query'), 'The mended address is not read.');
-        $this->assertMatchesRegularExpression('#data-testid="pill-orderReference".*?<summary class="mh-pill" >Order<#s', $html);
+        $this->assertMatchesRegularExpression('#data-testid="pill-orderReference".*?<summary class="btn mh-btn--soft mh-pill">Order<#s', $html);
         $this->assertStringNotContainsString('data-testid="clearAll"', $html);
     }
 

@@ -33,7 +33,7 @@ final class DisputesScreensTest extends AdminScreenTestCase
         self::assertMenuOffers($all, 'Disputes');
         $this->assertSame(['returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/disputes')[0]['query']);
         $this->assertSame(['open' => 'true', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/disputes')[1]['query']);
-        $this->assertMatchesRegularExpression('#data-testid="pill-open".*?<summary class="mh-pill" >Open<#s', (string) $all->getContent(), 'Open is on the bar, not set.');
+        $this->assertMatchesRegularExpression('#data-testid="pill-open".*?<summary class="btn mh-btn--soft mh-pill">Open<#s', (string) $all->getContent(), 'Open is on the bar, not set.');
         $all->assertDontSee('data-testid="disputeChips"', false)->assertSeeInOrder(['Sample Payer', 'Lost', 'Not named']);
         $open->assertSee('>Open: Yes<', false)->assertSee('View: Open');
         $open->assertSeeInOrder(['Payer', 'Status', 'Recorded', 'Amount', 'Sample Payer', 'Open', '$50.00']);

@@ -62,7 +62,7 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->assertSame([['reportKey' => 'managedEventList', 'mine' => 'false', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/savedViews'), 'query'), 'The saved views of the list\'s report are read.');
         $form = self::between($html, '<form method="get" action="'.self::LIST.'"', '</form>');
         foreach (['state' => 'Status', 'categoryId' => 'Category', 'from' => 'Meets'] as $field => $label) {
-            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown, not set.');
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $form, $label.' is shown, not set.');
         }
         $this->assertLessThan(strpos($form, 'pill-categoryId'), strpos($form, 'pill-state'));
         $this->assertLessThan(strpos($form, 'pill-from'), strpos($form, 'pill-categoryId'));
@@ -145,10 +145,10 @@ final class EventListBarTest extends EventsScreenTestCase
         $teacher = (string) $this->get('/admin/events?needsTeacher=yes&view=built-in-needs-a-teacher')->assertOk()->getContent();
 
         $views = self::between($plain, 'data-testid="views"', '</details>');
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $views);
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">Views<', $views);
         $at = 0;
         foreach (['?state=draft&amp;view=built-in-drafts">Drafts', '?state=private&amp;view=built-in-private">Private', '?state=canceled&amp;view=built-in-canceled">Canceled', '?needsTeacher=yes&amp;view=built-in-needs-a-teacher">Needs a teacher'] as $view) {
-            $found = strpos($views, '<a class="mh-bar__choice" href="'.self::LIST.str_replace('">', '" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >', $view).'<span class="mh-bar__builtIn" title="Built-in view.');
+            $found = strpos($views, '<a class="dropdown-item" href="'.self::LIST.str_replace('">', '" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">', $view).'<span class="mh-bar__builtIn" title="Built-in view.');
             $this->assertNotFalse($found, $view);
             $this->assertGreaterThan($at, $found, 'In the order declared.');
             $at = $found;
@@ -157,8 +157,8 @@ final class EventListBarTest extends EventsScreenTestCase
             $this->assertStringContainsString($drawn, $plain, 'This list keeps saved views of its report.');
         }
         $this->assertStringNotContainsString('data-testid="exportForm"', $plain, 'No list is exported from its page.');
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Drafts<', $drafts);
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Needs a teacher<', $teacher);
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: Drafts<', $drafts);
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: Needs a teacher<', $teacher);
     }
 
     public function test_an_address_the_reader_mends_is_answered_with_a_redirect_before_anything_is_read(): void

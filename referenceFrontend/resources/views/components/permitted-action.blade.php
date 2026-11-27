@@ -15,15 +15,20 @@
     page names the permission it lacks. `testid` names the
     control in both states, so a test finds it either way; `small` draws the button of a row, and a class
     given is added to the button's own. `icon` names the icon of a tile (.mh-icon-tile): the button is then
-    drawn as that tile, its icon above its label and the words shown under it.
+    drawn as that tile, its icon above its label and the words shown under it. `item` draws it as a line
+    of the kit's dropdown button (<x-dropdown.item>): muted, and the words shown as a second, small line
+    under its label, since the kit's stylesheet takes the pointer off a disabled line and a title alone
+    would never show.
 
         <x-permitted-action operation="closeRecoveryCase" label="Close" testid="close"><button ...>Close</button></x-permitted-action>
 --}}
-@props(['operation' => null, 'also' => null, 'relationships' => [], 'when' => true, 'label', 'testid', 'small' => false, 'icon' => null, 'words' => \App\Support\Kit\NoPermission::WORDS])
+@props(['operation' => null, 'also' => null, 'relationships' => [], 'when' => true, 'label', 'testid', 'small' => false, 'icon' => null, 'item' => false, 'words' => \App\Support\Kit\NoPermission::WORDS])
 @php($mayCall = static fn (string $one): bool => app(\App\Services\Admin\CurrentPerson::class)->mayCallAs($one, $relationships))
 @php($callable = ($operation === null || array_any(explode('|', $operation), $mayCall)) && ($also === null || array_all(explode(',', $also), $mayCall)))
 @if ($when && $callable)
     {{ $slot }}
+@elseif ($item)
+    <button type="button" {{ $attributes->class(['dropdown-item', 'mh-dropdown__off']) }} disabled title="{{ $words }}" data-testid="{{ $testid }}">{{ $label }}<span class="visually-hidden">,</span> <span class="mh-dropdown__words">{{ $words }}</span></button>
 @elseif ($icon !== null)
     <button type="button" {{ $attributes->class(['mh-icon-tile']) }} disabled title="{{ $words }}" data-testid="{{ $testid }}"><x-icon :name="$icon" /><span>{{ $label }}<span class="visually-hidden">,</span></span><span class="mh-icon-tile__words">{{ $words }}</span></button>
 @else

@@ -355,21 +355,21 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->assertSame(['GET /api/v1/organization', 'GET /api/v1/tokens/current', 'GET /api/v1/webhookDeliveries'], $called, 'The page asks for the list and for its frame alone.');
         $form = self::between($plain, '<form method="get" action="http://localhost/admin/webhookDeliveries"', '</form>');
         foreach (['state' => 'Status', 'hookName' => 'What happened'] as $field => $label) {
-            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown, not set.');
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $form, $label.' is shown, not set.');
         }
         $this->assertMatchesRegularExpression('#name="state" value="delivered"\s*>\s*<span>Delivered</span>#', $form);
         $this->assertMatchesRegularExpression('#name="hookName" value="person.created"\s*>\s*<span>Person created</span>#', $form, 'What happened in the words the rows read.');
         $this->assertStringNotContainsString('data-testid="addFilter"', $form, 'Every filter is shown from the start.');
         $views = self::between($plain, 'data-testid="views"', '</details>');
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $views);
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">Views<', $views);
         $at = 0;
-        foreach (['?state=waiting&amp;view=built-in-waiting" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >Waiting', '?state=delivered&amp;view=built-in-delivered" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >Delivered', '?state=failed&amp;view=built-in-failed" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >Failed'] as $view) {
-            $here = strpos($views, '<a class="mh-bar__choice" href="http://localhost/admin/webhookDeliveries'.$view.'<span class="mh-bar__builtIn" title="Built-in view.');
+        foreach (['?state=waiting&amp;view=built-in-waiting" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">Waiting', '?state=delivered&amp;view=built-in-delivered" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">Delivered', '?state=failed&amp;view=built-in-failed" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">Failed'] as $view) {
+            $here = strpos($views, '<a class="dropdown-item" href="http://localhost/admin/webhookDeliveries'.$view.'<span class="mh-bar__builtIn" title="Built-in view.');
             $this->assertNotFalse($here, $view);
             $this->assertGreaterThan($at, $here);
             $at = $here;
         }
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Failed<', $failed);
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: Failed<', $failed);
         foreach (['data-testid="saveAsNewView"', 'data-testid="chips"', 'deliveryFilters', '>Show all<'] as $none) {
             $this->assertStringNotContainsString($none, $plain, 'No saved views, and nothing of the old filters.');
         }
@@ -537,15 +537,15 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->assertSame(['state' => 'refused', 'returnTotalSize' => 'true'], $this->onlyCallTo('GET', '/api/v1/incomingWebhooks')['query']);
         $this->assertSame(['limit' => '200'], $this->onlyCallTo('GET', '/api/v1/plugins')['query'], 'The plugins are read once for the page.');
         $form = self::between($html, '<form method="get" action="http://localhost/admin/incomingWebhooks"', '</form>');
-        $this->assertMatchesRegularExpression('#data-testid="pill-state".*?<summary class="mh-pill mh-pill--set"\s+aria-current="true"\s*>Status: Rejected<#s', $form);
-        $this->assertMatchesRegularExpression('#data-testid="pill-pluginId".*?<summary class="mh-pill" >Plugin<#s', $form, 'Plugin is shown, not set.');
+        $this->assertMatchesRegularExpression('#data-testid="pill-state".*?<summary class="btn mh-btn--soft mh-pill mh-pill--set"\s+aria-current="true"\s*>Status: Rejected<#s', $form);
+        $this->assertMatchesRegularExpression('#data-testid="pill-pluginId".*?<summary class="btn mh-btn--soft mh-pill">Plugin<#s', $form, 'Plugin is shown, not set.');
         $this->assertMatchesRegularExpression('#name="pluginId" value="PluginId00000000000001"\s*>\s*<span>Sample chat</span>#', $form, 'A plugin that receives calls is a choice.');
         $this->assertStringNotContainsString('Sample mailer', $form, 'A plugin with no incoming webhook address is not.');
         $this->assertSeeInOrderOf($html, [self::shown('-5 minutes'), 'Sample chat', 'Rejected'], 'The rows name each plugin from the same read.');
         $views = self::between($html, 'data-testid="views"', '</details>');
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Rejected<', $views);
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: Rejected<', $views);
         foreach (['waiting' => 'Waiting', 'processed' => 'Processed', 'failed' => 'Failed', 'refused' => 'Rejected'] as $state => $name) {
-            $this->assertMatchesRegularExpression('#<a class="mh-bar__choice" href="http://localhost/admin/incomingWebhooks\?state='.$state.'&amp;view=built-in-'.strtolower($name).'" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn"\s+(aria-current="true"\s*)?>'.$name.'<span class="mh-bar__builtIn" title="Built-in view\.#', $views);
+            $this->assertMatchesRegularExpression('#<a class="dropdown-item( active)?" href="http://localhost/admin/incomingWebhooks\?state='.$state.'&amp;view=built-in-'.strtolower($name).'" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn"(\s+aria-current="true")?>'.$name.'<span class="mh-bar__builtIn" title="Built-in view\.#', $views);
         }
         foreach (['incomingFilters', 'data-testid="chips"', '>Show all<', 'data-testid="saveAsNewView"'] as $none) {
             $this->assertStringNotContainsString($none, $html, 'Nothing of the old filters.');

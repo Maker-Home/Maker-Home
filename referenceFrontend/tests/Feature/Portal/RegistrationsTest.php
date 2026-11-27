@@ -210,7 +210,7 @@ final class RegistrationsTest extends PortalTestCase
         $bare = (string) $this->get('/portal/registrations')->assertOk()->getContent();
         $set = (string) $this->get('/portal/registrations?attendance=attended&sort=createdAt')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="pill-attendance".*?<summary class="mh-pill" >Attendance<#s', $bare);
+        $this->assertMatchesRegularExpression('#data-testid="pill-attendance".*?<summary class="btn mh-btn--soft mh-pill">Attendance<#s', $bare);
         $this->assertStringContainsString('data-testid="sort"', $bare);
         $this->assertStringContainsString('>Attendance: Attended<', $set);
         $this->assertStringContainsString('Nothing in this list.', $set);

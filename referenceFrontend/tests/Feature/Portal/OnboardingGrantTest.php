@@ -217,7 +217,7 @@ final class OnboardingGrantTest extends PortalTestCase
         $this->assertStringNotContainsString('data-testid="stepAgreementMark"', $steps);
         $this->assertStringNotContainsString('data-testid="stepCredentialMark"', $steps);
         $this->assertStringContainsString('data-testid="stepIdentityMark"', $steps);
-        $this->assertSame(2, substr_count($steps, '>'.NoPermission::WORDS.'</span>'), 'Each says the caller does not have permission.');
+        $this->assertSame(4, substr_count($steps, '>'.NoPermission::WORDS.'</span>'), 'Each says the caller does not have permission, the acts of a step\'s More under their words.');
         self::assertControlDisabled($page, 'stepAgreementAction');
         self::assertControlDisabled($page, 'stepCredentialCard');
         self::assertControlDisabled($page, 'scanPanelButton');

@@ -57,11 +57,11 @@ final class ListBarTourTest extends AdminTestCase
         $plain = $this->people('/admin/people');
 
         foreach ([
-            'barViews' => '<details class="mh-bar__menu" data-testid="views" data-mh-tour-target="barViews">',
+            'barViews' => '<details class="dropdown mh-dropdown" data-testid="views" data-mh-tour-target="barViews">',
             'barSearch' => '<div class="mh-bar__search" data-testid="listSearch" data-mh-tour-target="barSearch">',
-            'barFilter' => '<details class="mh-bar__menu" data-testid="pill-standing" data-mh-tour-target="barFilter" data-mh-pill',
-            'barAddFilter' => '<details class="mh-bar__menu" data-testid="addFilter" data-mh-tour-target="barAddFilter" data-mh-add-menu>',
-            'barSort' => '<details class="mh-bar__menu" data-testid="sort" data-mh-tour-target="barSort" data-mh-pill',
+            'barFilter' => '<details class="dropdown mh-dropdown" data-testid="pill-standing" data-mh-tour-target="barFilter" data-mh-pill',
+            'barAddFilter' => '<details class="dropdown mh-dropdown" data-testid="addFilter" data-mh-tour-target="barAddFilter" data-mh-add-menu>',
+            'barSort' => '<details class="dropdown mh-dropdown" data-testid="sort" data-mh-tour-target="barSort" data-mh-pill',
             'barApply' => '<button type="submit" class="btn btn-primary" data-mh-tour-target="barApply" data-testid="apply">Apply</button>',
             'barClearAll' => 'data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll">Clear all</a>',
         ] as $target => $control) {

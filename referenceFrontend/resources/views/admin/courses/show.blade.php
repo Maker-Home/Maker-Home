@@ -103,8 +103,8 @@
         </x-slot:line>
         <x-slot:actions>
             @if ($course->retiredAt === null)
-                <x-permitted-action operation="retireCourse" label="Delete" testid="retireCourse">
-                    <x-confirm-action id="retireCourse" testid="retireCourse" label="Delete" title="Delete this course?" confirm="Delete" method="delete"
+                <x-permitted-action item operation="retireCourse" label="Delete" testid="retireCourse">
+                    <x-confirm-action item id="retireCourse" testid="retireCourse" label="Delete" title="Delete this course?" confirm="Delete" method="delete"
                                       :action="route('admin.courses.retire', ['courseId' => $course->id, ...$fromList])" :target="\App\Http\Controllers\Admin\Courses\ShowCourse::WHOLE"
                                       :etag="RecordTags::forForm(request(), \App\Http\Controllers\Admin\Courses\RetireCourse::FORM, $course->etag)">
                         <p class="mb-0">It is kept in the history and can no longer be used. It leaves the list of courses. The classes already created from it keep its name and everything they took from it.</p>

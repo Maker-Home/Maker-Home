@@ -60,7 +60,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $page->assertSee('href="http://localhost/admin/broadcasts/'.A::id('draft').'"', false);
         $page->assertSee('href="http://localhost/admin/broadcasts?cursor=nextBroadcasts"', false);
         $page->assertSee('data-mh-target="'.ListBar::TARGET.'"', false);
-        $this->assertMatchesRegularExpression('#data-testid="pill-status".*?<summary class="mh-pill" >Status<#s', (string) $page->getContent(), 'Status is on the bar, not set.');
+        $this->assertMatchesRegularExpression('#data-testid="pill-status".*?<summary class="btn mh-btn--soft mh-pill">Status<#s', (string) $page->getContent(), 'Status is on the bar, not set.');
         $page->assertDontSee('data-testid="broadcastChips"', false);
         $filtered->assertSee('>Status: Scheduled<', false);
         $filtered->assertSee('No broadcast is in this list.');

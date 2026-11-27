@@ -26,27 +26,27 @@
     while a choice of the form fits it (data-mh-shown-when, public/assets/formFits.js), where a further
     button in `actions`, a slot drawn before it, stands for each other choice; with script off all are
     drawn, as a form's own page draws them (<x-modal-page>'s `saveShownWhen`).
+
+    `item` draws the opening button as a line of the kit's dropdown button (<x-dropdown>), in the danger
+    colour where `tone` is danger; with script off the box opens in place under its line, and with script
+    it is shown in the modal, the focus going back to the dropdown's button when it closes without acting.
+    `form` is the id of a form elsewhere on the page that Confirm sends (its form attribute), for a box
+    whose button sends the fields typed into the form around it: the box then writes no form of its own,
+    so `action`, `method`, `fields`, `target`, `page`, `signOut` and `etag` are those of that form, and
+    `name` and `value` are the pair Confirm sends with it.
 --}}
-@props(['id', 'label', 'title', 'action', 'confirm', 'method' => 'post', 'tone' => 'danger', 'small' => false, 'keep' => null, 'testid' => null, 'fields' => null, 'level' => 2, 'open' => false, 'keepLabel' => 'Cancel', 'signOut' => false, 'opens' => false, 'target' => null, 'page' => false, 'etag' => null, 'confirmShownWhen' => null, 'actions' => null])
+@props(['id', 'label', 'title', 'action' => null, 'confirm', 'method' => 'post', 'tone' => 'danger', 'small' => false, 'keep' => null, 'testid' => null, 'fields' => null, 'level' => 2, 'open' => false, 'keepLabel' => 'Cancel', 'signOut' => false, 'opens' => false, 'target' => null, 'page' => false, 'etag' => null, 'confirmShownWhen' => null, 'actions' => null, 'item' => false, 'form' => null, 'name' => null, 'value' => null])
 @php
     $verb = strtoupper($method);
     $keepHref = $keep ?? request()->getPathInfo();
 @endphp
 <details class="mh-confirm-action" id="{{ $id }}" data-mh-confirm-action @if ($testid !== null) data-testid="{{ $testid }}" @endif @if ($open || $opens) open @endif @if ($opens) data-mh-confirm-action-opens @endif>
-    <summary @class(['btn', 'btn-outline-'.$tone, 'btn-sm' => $small])>{{ $label }}</summary>
+    <summary @class(['btn' => ! $item, 'btn-outline-'.$tone => ! $item, 'btn-sm' => $small && ! $item, 'dropdown-item' => $item, 'text-danger' => $item && $tone === 'danger'])>{{ $label }}</summary>
     <div class="mh-confirm-action__body" data-mh-confirm-action-body data-mh-modal-title-id="{{ $id }}Title">
         <header class="mh-modal__header">
             <h{{ (int) $level }} class="mh-modal__title" id="{{ $id }}Title">{{ $title }}</h{{ (int) $level }}>
         </header>
-        <form class="mh-modal__form" method="post" action="{{ $action }}"@if ($signOut) data-mh-sign-out @elseif ($target !== null) data-mh-target="{{ $target }}" @elseif ($page) data-mh-page @endif>
-            @csrf
-            @if ($etag !== null)
-                <x-record-tag :etag="$etag" />
-            @endif
-            @if ($verb !== 'POST')
-                @method($verb)
-            @endif
-            {{ $fields }}
+        @if ($form !== null)
             <div class="mh-modal__fields">
                 {{ $slot }}
             </div>
@@ -55,8 +55,29 @@
                 @if ($actions !== null && trim((string) $actions) !== '')
                     {{ $actions }}
                 @endif
-                <x-button :variant="$tone" :data-mh-shown-when="$confirmShownWhen">{{ $confirm }}</x-button>
+                <x-button :variant="$tone" :form="$form" :name="$name" :value="$value" :data-mh-shown-when="$confirmShownWhen">{{ $confirm }}</x-button>
             </footer>
-        </form>
+        @else
+            <form class="mh-modal__form" method="post" action="{{ $action }}"@if ($signOut) data-mh-sign-out @elseif ($target !== null) data-mh-target="{{ $target }}" @elseif ($page) data-mh-page @endif>
+                @csrf
+                @if ($etag !== null)
+                    <x-record-tag :etag="$etag" />
+                @endif
+                @if ($verb !== 'POST')
+                    @method($verb)
+                @endif
+                {{ $fields }}
+                <div class="mh-modal__fields">
+                    {{ $slot }}
+                </div>
+                <footer class="mh-modal__actions">
+                    <x-button variant="link" :href="$keepHref" data-mh-modal-close>{{ $keepLabel }}</x-button>
+                    @if ($actions !== null && trim((string) $actions) !== '')
+                        {{ $actions }}
+                    @endif
+                    <x-button :variant="$tone" :data-mh-shown-when="$confirmShownWhen">{{ $confirm }}</x-button>
+                </footer>
+            </form>
+        @endif
     </div>
 </details>

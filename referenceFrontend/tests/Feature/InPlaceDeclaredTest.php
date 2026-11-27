@@ -591,7 +591,8 @@ final class InPlaceDeclaredTest extends TestCase
             }
         }
         foreach (self::tags($markup, 'x-confirm-action') as $tag) {
-            if (! self::namesTarget($tag, 'target') && preg_match('/\s:?(?:page|sign-out)(?=[\s=>\/])/', $tag) !== 1) {
+            // A box given `form` writes no form of its own: the form it sends is read above, as any form is.
+            if (! self::namesTarget($tag, 'target') && preg_match('/\s:?(?:page|sign-out|form)(?=[\s=>\/])/', $tag) !== 1) {
                 $found[] = self::shown($tag);
             }
         }

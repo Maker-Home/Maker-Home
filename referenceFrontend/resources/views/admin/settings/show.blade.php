@@ -18,9 +18,8 @@
     (ShowSetting::PARTS). Each carries the setting's version tag as the page read it
     (App\Support\Admin\RecordTags), outside the fieldset, so a form drawn disabled still names it.
 
-    The box that asks before a value is saved hidden is drawn as <x-confirm-action> draws one, by hand,
-    because its button sends the value typed into the form around it (`form="settingSet"`), where the
-    component would write a form of its own.
+    The box that asks before a value is saved hidden is <x-confirm-action> with `form`: its button sends
+    the value typed into the form around it (`settingSet`), and the box writes no form of its own.
 --}}
 @php
     use App\ApiClient\SettingType;
@@ -121,22 +120,10 @@
                             <x-button variant="primary" testid="saveValue" operation="setSetting">Save</x-button>
                             @if (! $setting->secret && $type === SettingType::Text)
                                 <x-permitted-action operation="setSetting" label="Make secret" testid="secretConfirm">
-                                    <details class="mh-confirm-action" id="secretConfirm" data-mh-confirm-action data-testid="secretConfirm">
-                                        <summary class="btn btn-outline-secondary">Make secret</summary>
-                                        <div class="mh-confirm-action__body" data-mh-confirm-action-body data-mh-modal-title-id="secretConfirmTitle">
-                                            <header class="mh-modal__header">
-                                                <h2 class="mh-modal__title" id="secretConfirmTitle">Make {{ $name }} a secret?</h2>
-                                            </header>
-                                            <div class="mh-modal__fields">
-                                                <p>The value you typed is saved and never shown again, here or anywhere else.</p>
-                                                <p class="mb-0">Every later value is hidden too. Only resetting the setting to its default makes it visible again.</p>
-                                            </div>
-                                            <footer class="mh-modal__actions">
-                                                <x-button variant="link" :href="request()->getPathInfo()" data-mh-modal-close>Go back</x-button>
-                                                <x-button variant="primary" name="secret" value="1" form="settingSet">Make secret</x-button>
-                                            </footer>
-                                        </div>
-                                    </details>
+                                    <x-confirm-action id="secretConfirm" testid="secretConfirm" label="Make secret" :title="'Make '.$name.' a secret?'" confirm="Make secret" tone="primary" keep-label="Go back" form="settingSet" name="secret" value="1">
+                                        <p>The value you typed is saved and never shown again, here or anywhere else.</p>
+                                        <p class="mb-0">Every later value is hidden too. Only resetting the setting to its default makes it visible again.</p>
+                                    </x-confirm-action>
                                 </x-permitted-action>
                             @endif
                         </div>

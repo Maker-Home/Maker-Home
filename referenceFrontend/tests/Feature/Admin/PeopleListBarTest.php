@@ -80,7 +80,7 @@ final class PeopleListBarTest extends AdminTestCase
         $this->assertLessThan(strpos($bar, 'data-testid="apply"'), strpos($bar, 'data-testid="addFilter"'));
         $this->assertLessThan(strpos($bar, 'data-testid="sort"'), strpos($bar, 'data-testid="apply"'));
         $this->assertStringNotContainsString('data-testid="sort"', self::between($bar, 'data-mh-pills>', 'data-testid="apply"'), 'Sort is not among the filters.');
-        $this->assertMatchesRegularExpression('#data-mh-tour-target="barApply" data-testid="apply">Apply</button>\s*<details class="mh-bar__menu" data-testid="sort" data-mh-tour-target="barSort" data-mh-pill data-field="sort" data-label="Sort">\s*<summary class="btn btn-secondary" >Sort<#', $form, 'Sort stands just after Apply, inside the form, in the secondary color.');
+        $this->assertMatchesRegularExpression('#data-mh-tour-target="barApply" data-testid="apply">Apply</button>\s*<details class="dropdown mh-dropdown" data-testid="sort" data-mh-tour-target="barSort" data-mh-pill data-field="sort" data-label="Sort">\s*<summary class="btn mh-btn--soft">Sort<#', $form, 'Sort stands just after Apply, inside the form, in the secondary color.');
         $this->assertStringNotContainsString('data-testid="clearAll"', $page);
         $this->assertStringContainsString('<script src="/assets/listBar.js?v=', $page);
     }
@@ -94,10 +94,10 @@ final class PeopleListBarTest extends AdminTestCase
         $page = (string) $this->get('/admin/people?standing=lapsed&planId=PlanPlanPlanPlanPlan01')->assertOk()->getContent();
 
         foreach (['suspended' => 'Suspended', 'hasSignIn' => 'Can sign in'] as $field => $label) {
-            $this->assertMatchesRegularExpression('#<summary class="mh-pill" >'.$label.'<#', self::menu($page, 'pill-'.$field), $label.' is shown, not set, reading its label alone.');
+            $this->assertMatchesRegularExpression('#<summary class="btn mh-btn--soft mh-pill">'.$label.'<#', self::menu($page, 'pill-'.$field), $label.' is shown, not set, reading its label alone.');
         }
         $standing = self::menu($page, 'pill-standing');
-        $this->assertStringContainsString('<summary class="mh-pill mh-pill--set"  aria-current="true" >Standing: Lapsed', $standing);
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft mh-pill mh-pill--set" aria-current="true">Standing: Lapsed', $standing);
         $this->assertMatchesRegularExpression('#name="standing" value=""\s*>\s*<span>Any</span>.*name="standing" value="good"\s*>\s*<span>Good standing</span>#s', $standing, 'Any first.');
         $this->assertMatchesRegularExpression('#name="standing" value="lapsed"\s*checked>#', $standing);
         $this->assertStringNotContainsString('href=', $standing, 'A choice is a radio of the form, not a link.');
@@ -116,17 +116,17 @@ final class PeopleListBarTest extends AdminTestCase
         $set = (string) $this->get('/admin/people?search=ada&suspended=no&hasComingRegistration=yes&sort=displayName')->assertOk()->getContent();
 
         $more = self::menu($plain, 'addFilter');
-        $this->assertStringContainsString('<summary class="mh-pill mh-pill--add">Add filter', $more);
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft mh-pill mh-pill--add">Add filter', $more);
         foreach (['hasComingRegistration' => 'Registered for a coming class', 'savedMethod' => 'Saved payment method'] as $field => $label) {
             $group = self::between($more, 'data-testid="more-'.$field.'"', '</div>'."\n".'                                            </div>');
             $this->assertStringContainsString('data-mh-add-pick hidden>'.$label.'</button>', $group, 'With script a pick shows the pill.');
-            $this->assertStringContainsString('<p class="mh-bar__heading" data-mh-add-heading>'.$label.'</p>', $group);
+            $this->assertStringContainsString('<div class="dropdown-header" data-mh-add-heading>'.$label.'</div>', $group);
             $this->assertMatchesRegularExpression('#name="'.$field.'" value=""\s*checked>#', $group, 'With script off the filter is set here and sent by Apply.');
             $this->assertStringContainsString('data-mh-bar-remove hidden>Remove filter</button>', $group);
         }
         $this->assertSame(['search' => 'ada', 'suspended' => 'false', 'sort' => 'displayName', 'hasComingRegistration' => 'true', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[1]['query']);
         $coming = self::menu($set, 'pill-hasComingRegistration');
-        $this->assertStringContainsString('<summary class="mh-pill mh-pill--set"  aria-current="true" >Registered for a coming class: Yes', $coming);
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft mh-pill mh-pill--set" aria-current="true">Registered for a coming class: Yes', $coming);
         $this->assertStringContainsString('<a class="btn btn-link btn-sm text-danger mh-bar__remove" href="'.self::LIST.'?search=ada&amp;suspended=no&amp;sort=displayName" data-mh-bar-remove>Remove filter</a>', $coming, 'Without script, Remove filter is the address without it.');
         $this->assertStringNotContainsString('more-hasComingRegistration', $set);
         $this->assertStringContainsString('more-savedMethod', self::menu($set, 'addFilter'));
@@ -172,7 +172,7 @@ final class PeopleListBarTest extends AdminTestCase
 
         $page = (string) $this->get('/admin/people?standing=lapsed&sort=displayName&view=built-in-lapsed')->assertOk()->getContent();
 
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Lapsed<', self::views($page));
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: Lapsed<', self::views($page));
         $this->assertSame(1, substr_count(self::views($page), 'aria-current="true"'));
         $this->assertStringContainsString('<input type="hidden" name="view" value="built-in-lapsed">', self::between($page, '<form method="get"', '</form>'), 'The form carries the built-in view on.');
         $this->assertSame(['standing' => 'lapsed', 'sort' => 'displayName', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
@@ -191,11 +191,11 @@ final class PeopleListBarTest extends AdminTestCase
             $this->assertMatchesRegularExpression('#<button type="button" class="mh-pill mh-pill--disabled" disabled title="'.$words.'" data-testid="pill-'.$field.'"[^>]*>'.$label.'<span class="visually-hidden">, '.$words.'</span></button>#', $page, $label.' is drawn disabled where it stands.');
         }
         foreach (['savedMethod' => 'Saved payment method', 'hasComingRegistration' => 'Registered for a coming class'] as $field => $label) {
-            $this->assertStringContainsString('disabled title="'.$words.'" data-testid="more-'.$field.'">'.$label.'<span class="visually-hidden">, '.$words.'</span></button>', self::menu($page, 'addFilter'), $label.' is drawn disabled under Add filter.');
+            $this->assertStringContainsString('disabled title="'.$words.'" data-testid="more-'.$field.'">'.$label.'<span class="visually-hidden">,</span> <span class="mh-dropdown__words">'.$words.'</span></button>', self::menu($page, 'addFilter'), $label.' is drawn disabled under Add filter.');
         }
         $this->assertStringContainsString('placeholder="Name or email" disabled title="'.$words.'" data-testid="listSearchDisabled">', $page);
         $this->assertSame(6, substr_count(self::menu($page, 'sort'), '<input type="radio" class="form-check-input" disabled>'), 'Each order is drawn disabled.');
-        $this->assertSame(5, substr_count(self::views($page), 'aria-disabled="true" title="'.$words.'" data-testid="builtInViewDisabled"'), 'Each built-in view is drawn disabled.');
+        $this->assertSame(5, substr_count(self::views($page), 'disabled title="'.$words.'" data-testid="builtInViewDisabled"'), 'Each built-in view is drawn disabled.');
         $this->assertDoesNotMatchRegularExpression('#name="(search|standing|planId|suspended|hasSignIn|savedMethod|hasComingRegistration)"|name="sort" value="[^"]#', self::between($page, 'data-testid="listForm"', '</form>'), 'A disabled control belongs to no field of the form.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plans'), 'The choices of a disabled filter are not read.');
         $this->assertSame([['returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', self::PEOPLE), 'query'));
@@ -258,9 +258,9 @@ final class PeopleListBarTest extends AdminTestCase
         $plain = self::menu((string) $this->get('/admin/people')->assertOk()->getContent(), 'addFilter');
         $this->get('/admin/people?registeredForCourseId='.self::COURSE)->assertOk();
 
-        $this->assertStringContainsString('disabled title="'.$words.'" data-testid="more-hasComingRegistration">Registered for a coming class<span class="visually-hidden">, '.$words.'</span></button>', $plain);
-        $this->assertStringContainsString('disabled title="'.$words.'" data-testid="more-completedCourseId">Completed course<span class="visually-hidden">, '.$words.'</span></button>', $plain);
-        $this->assertStringContainsString('disabled title="'.$words.'" data-testid="more-notCompletedCourseId">Did not complete course<span class="visually-hidden">, '.$words.'</span></button>', $plain);
+        $this->assertStringContainsString('disabled title="'.$words.'" data-testid="more-hasComingRegistration">Registered for a coming class<span class="visually-hidden">,</span> <span class="mh-dropdown__words">'.$words.'</span></button>', $plain);
+        $this->assertStringContainsString('disabled title="'.$words.'" data-testid="more-completedCourseId">Completed course<span class="visually-hidden">,</span> <span class="mh-dropdown__words">'.$words.'</span></button>', $plain);
+        $this->assertStringContainsString('disabled title="'.$words.'" data-testid="more-notCompletedCourseId">Did not complete course<span class="visually-hidden">,</span> <span class="mh-dropdown__words">'.$words.'</span></button>', $plain);
         $this->assertMatchesRegularExpression('#name="registeredForCourseId" value=""\s*checked>\s*<span>Any</span>#', self::between($plain, 'data-testid="more-registeredForCourseId"', '</div>'."\n".'                                            </div>'), 'A person who may not see courses is offered Any alone.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/courses'));
         $this->assertSame([['returnTotalSize' => 'true'], ['registeredForCourseId' => self::COURSE, 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', self::PEOPLE), 'query'));
@@ -306,12 +306,12 @@ final class PeopleListBarTest extends AdminTestCase
         $sorted = self::menu((string) $this->get('/admin/people?standing=good&sort=-createdAt')->assertOk()->getContent(), 'sort');
         $plain = self::menu((string) $this->get('/admin/people')->assertOk()->getContent(), 'sort');
 
-        $this->assertStringContainsString('<summary class="btn btn-secondary"  aria-current="true" >Sort: Newest record first', $sorted);
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft" aria-current="true">Sort: Newest record first', $sorted);
         $this->assertMatchesRegularExpression('#name="sort" value=""\s*>\s*<span>Default</span>#', $sorted);
         $this->assertMatchesRegularExpression('#name="sort" value="displayName"\s*>\s*<span>Display name, A to Z</span>#', $sorted);
         $this->assertMatchesRegularExpression('#name="sort" value="-createdAt"\s*checked>\s*<span>Newest record first</span>#', $sorted);
         $this->assertStringNotContainsString('Remove filter', $sorted);
-        $this->assertStringContainsString('<summary class="btn btn-secondary" >Sort<', $plain);
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">Sort<', $plain);
         $this->assertMatchesRegularExpression('#name="sort" value=""\s*checked>#', $plain);
     }
 
@@ -324,15 +324,15 @@ final class PeopleListBarTest extends AdminTestCase
         $lapsed = self::views((string) $this->get('/admin/people?standing=lapsed&cursor=pageTwo')->assertOk()->getContent());
         $sorted = self::views((string) $this->get('/admin/people?standing=lapsed&sort=displayName')->assertOk()->getContent());
 
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Lapsed', $lapsed, 'The page is no part of a view.');
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: Lapsed', $lapsed, 'The page is no part of a view.');
         $this->assertStringNotContainsString('>Built-in views<', $lapsed, 'The built-in views have no heading.');
-        foreach (['?standing=good&amp;view=built-in-good-standing" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >Good standing', '?standing=grace&amp;view=built-in-in-grace" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >In grace', '?standing=lapsed&amp;view=built-in-lapsed" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn"  aria-current="true" >Lapsed', '?suspended=yes&amp;view=built-in-suspended" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >Suspended', '?hasSignIn=no&amp;view=built-in-no-sign-in" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >No sign-in'] as $view) {
-            $this->assertStringContainsString('<a class="mh-bar__choice" href="'.self::LIST.$view.'<span class="mh-bar__builtIn" title="Built-in view.', $lapsed);
+        foreach (['?standing=good&amp;view=built-in-good-standing" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">Good standing', '?standing=grace&amp;view=built-in-in-grace" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">In grace', '?standing=lapsed&amp;view=built-in-lapsed" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" aria-current="true">Lapsed', '?suspended=yes&amp;view=built-in-suspended" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">Suspended', '?hasSignIn=no&amp;view=built-in-no-sign-in" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">No sign-in'] as $view) {
+            $this->assertStringContainsString('<a class="dropdown-item'.(str_contains($view, 'aria-current') ? ' active' : '').'" href="'.self::LIST.$view.'<span class="mh-bar__builtIn" title="Built-in view.', $lapsed);
         }
         $this->assertSame(5, substr_count($lapsed, 'data-testid="builtInView"'), 'Each built-in view carries the gear.');
         $this->assertMatchesRegularExpression('#>Good standing<span class="mh-bar__builtIn" title="Built-in view\. It comes with the system and can&\#039;t be changed or deleted\. To make your own, open it and save it as a new view\." data-testid="builtInView"><svg aria-hidden="true" focusable="false"[^>]*icon-tabler-settings.*?</svg>\s*<span class="visually-hidden">Built-in view</span></span></a>#s', $lapsed, 'A small gear, with its hover text and the words a screen reader reads.');
         $this->assertStringContainsString('<p class="visually-hidden" id="listBarBuiltIn">Built-in view. It comes with the system and can&#039;t be changed or deleted. To make your own, open it and save it as a new view.</p>', $lapsed, 'A screen reader reads the hover text as each built-in view\'s description.');
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $sorted, 'An order beside the view is another list.');
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">Views<', $sorted, 'An order beside the view is another list.');
         $this->assertStringNotContainsString('aria-current', $sorted);
     }
 
@@ -357,7 +357,7 @@ final class PeopleListBarTest extends AdminTestCase
         $bar = self::part((string) $response->getContent(), 'bar');
 
         $this->assertSame(substr_count($bar, '<details '), substr_count($bar, '<summary'), 'Each menu opens with its summary.');
-        $this->assertSame(7, substr_count($bar, '<details class="mh-bar__menu"'), 'Views, the four pills, Sort and Add filter.');
+        $this->assertSame(7, substr_count($bar, '<details class="dropdown mh-dropdown"'), 'Views, the four pills, Sort and Add filter.');
         $form = self::between($bar, '<form method="get"', '</form>');
         $this->assertSame(substr_count($form, '<input type="radio"'), substr_count($bar, '<input type="radio"'), 'Every radio is the form\'s, so Apply sends it.');
         self::assertNothingInline($response);
@@ -375,7 +375,7 @@ final class PeopleListBarTest extends AdminTestCase
             $this->assertMatchesRegularExpression('#<div class="mh-bar__filters">\s*<div class="mh-bar__pills" role="group"#', $bar, 'The pills stand in the bar, not behind a link.');
             $pills = self::between($bar, '<div class="mh-bar__pills"', '<button type="submit"');
             $this->assertStringContainsString('data-testid="pill-standing"', $pills);
-            $this->assertStringContainsString('<details class="mh-bar__menu" data-testid="addFilter"', $pills, 'Add filter stands with the pills.');
+            $this->assertStringContainsString('<details class="dropdown mh-dropdown" data-testid="addFilter"', $pills, 'Add filter stands with the pills.');
             $this->assertStringNotContainsString('filtersOpen', $bar, 'No link opens the filters.');
             $this->assertStringNotContainsString('#listBarFilters', $bar);
         }
@@ -576,7 +576,7 @@ final class PeopleListBarTest extends AdminTestCase
      */
     private static function menu(string $html, string $testId): string
     {
-        self::assertSame(1, preg_match('#<details class="mh-bar__menu" data-testid="'.preg_quote($testId, '#').'"[^>]*>.*?</details>#s', $html, $found), 'The bar draws '.$testId.'.');
+        self::assertSame(1, preg_match('#<details class="dropdown mh-dropdown" data-testid="'.preg_quote($testId, '#').'"[^>]*>.*?</details>#s', $html, $found), 'The bar draws '.$testId.'.');
 
         return $found[0] ?? '';
     }
@@ -588,7 +588,7 @@ final class PeopleListBarTest extends AdminTestCase
      */
     private static function views(string $html): string
     {
-        return self::between($html, '<details class="mh-bar__menu" data-testid="views" data-mh-tour-target="barViews">', '<form method="get"');
+        return self::between($html, '<details class="dropdown mh-dropdown" data-testid="views" data-mh-tour-target="barViews">', '<form method="get"');
     }
 
     /**

@@ -139,7 +139,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $this->get('/admin/instructorPay?personId='.A::id('instructor').'&eventId='.A::id('weld'))->assertOk()->assertSee('Nothing in this list waits for approval.');
 
         foreach (['personId' => 'Instructor', 'eventId' => 'Class'] as $field => $label) {
-            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $bare, $label.' is on the bar from the start.');
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $bare, $label.' is on the bar from the start.');
         }
         $this->assertSame(['personId' => A::id('instructor'), 'eventId' => A::id('weld'), 'status' => 'waiting', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LIST)[1]['query']);
     }

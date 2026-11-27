@@ -262,7 +262,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
         $views = (string) strstr($html, 'data-testid="views"');
         $at = 0;
         foreach (['state=applied&amp;view=built-in-applied' => 'Applied', 'state=waiting&amp;view=built-in-waiting' => 'Waiting', 'stepsState=failed&amp;view=built-in-steps-failed' => 'Steps failed'] as $query => $name) {
-            $here = strpos($views, 'href="http://localhost/admin/system?'.$query.'" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >'.$name.'<span class="mh-bar__builtIn" title="Built-in view.');
+            $here = strpos($views, 'href="http://localhost/admin/system?'.$query.'" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">'.$name.'<span class="mh-bar__builtIn" title="Built-in view.');
             $this->assertNotFalse($here, $name);
             $this->assertGreaterThan($at, $here);
             $at = $here;

@@ -159,6 +159,37 @@
     </div>
 </section>
 
+<section class="mh-kit-part" aria-labelledby="dropdownTitle" data-testid="dropdowns">
+    <h2 class="mh-kit-part__title" id="dropdownTitle">The dropdown button</h2>
+    <p class="mh-kit-part__line">A button that opens a list under it. It opens with script off, and closes on Escape or a press outside it. A line the person may not use says why under its words.</p>
+    <div class="mh-kit-samples">
+        <div class="mh-kit-sample">
+            <h3 class="mh-kit-sample__title">Open</h3>
+            <x-dropdown label="More" small testid="sampleDropdown" open>
+                <x-dropdown.header>This record</x-dropdown.header>
+                <x-dropdown.item :href="$here" current testid="sampleDropdownCurrent">Open view</x-dropdown.item>
+                <x-dropdown.item :href="$here" icon="calendar-event" testid="sampleDropdownLink">Duplicate</x-dropdown.item>
+                <form method="get" action="{{ $here }}">
+                    <x-dropdown.item name="sample" value="1" testid="sampleDropdownButton">Send again</x-dropdown.item>
+                </form>
+                <x-dropdown.item :when="false" testid="sampleDropdownDisabled">Merge</x-dropdown.item>
+                <x-dropdown.divider />
+                <x-confirm-action item id="sampleDropdownConfirm" testid="sampleDropdownConfirm" label="Delete" title="Delete this record?" confirm="Delete" :action="$here" :level="4" page>
+                    <p class="mb-0">It is kept in the history and leaves its list.</p>
+                </x-confirm-action>
+            </x-dropdown>
+        </div>
+        <div class="mh-kit-sample">
+            <h3 class="mh-kit-sample__title">Closed, at the end of its row</h3>
+            <div class="mh-kit-sample__row">
+                <x-dropdown label="More" small align="end" testid="sampleDropdownClosed">
+                    <x-dropdown.item :href="$here">Duplicate</x-dropdown.item>
+                </x-dropdown>
+            </div>
+        </div>
+    </div>
+</section>
+
 <section class="mh-kit-part" aria-labelledby="gridTitle" data-testid="grid">
     <h2 class="mh-kit-part__title" id="gridTitle">Cards in columns</h2>
     <p class="mh-kit-part__line">One column on a phone, two at 1024 pixels, three at 1440, four at 1920 in the admin area.</p>

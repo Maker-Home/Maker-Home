@@ -30,7 +30,7 @@ final class CertificationListBarTest extends AdminScreenTestCase
         $form = self::between($html, '<form method="get" action="'.self::LIST.'"', '</form>');
         $this->assertStringContainsString('data-testid="listSearch"', $form);
         foreach (['requiredToEnter' => 'Required to enter', 'carriesPermissions' => 'Carries permissions'] as $field => $label) {
-            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown from the start.');
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $form, $label.' is shown from the start.');
         }
         $this->assertLessThan(strpos($form, 'pill-carriesPermissions'), strpos($form, 'pill-requiredToEnter'));
         $this->assertStringNotContainsString('requiresIdentityCheck', $form, 'No filter on an ID check.');

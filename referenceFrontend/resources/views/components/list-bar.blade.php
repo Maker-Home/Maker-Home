@@ -71,64 +71,61 @@
 <div {{ $attributes->class(['mh-bar']) }} data-testid="listBar" id="{{ \App\Support\Admin\Lists\ListBar::PART }}" data-mh-part data-mh-list-bar>
     <div class="mh-bar__row">
         @if ($bar->views !== [] || $bar->saved !== [] || $bar->saveAsNew !== null)
-            <details class="mh-bar__menu" data-testid="views" data-mh-tour-target="barViews">
-                <summary class="btn btn-outline-secondary">{{ $bar->viewButton }}<x-icon name="chevron-down" /></summary>
-                <div class="mh-bar__list">
+            <x-dropdown :label="$bar->viewButton" variant="soft" testid="views" data-mh-tour-target="barViews">
+                @if ($bar->views !== [])
+                    <p class="visually-hidden" id="listBarBuiltIn">{{ $builtIn }}</p>
+                @endif
+                @foreach ($bar->views as $view)
+                    @if ($view->disabled)
+                        <x-dropdown.item :when="false" testid="builtInViewDisabled">{{ $view->label }}</x-dropdown.item>
+                    @else
+                        <x-dropdown.item :href="$view->href" :target="$target" :current="$view->current" aria-describedby="listBarBuiltIn">{{ $view->label }}<span class="mh-bar__builtIn" title="{{ $builtIn }}" data-testid="builtInView"><x-icon name="settings" /><span class="visually-hidden">Built-in view</span></span></x-dropdown.item>
+                    @endif
+                @endforeach
+                @if ($bar->saveAsNew !== null)
                     @if ($bar->views !== [])
-                        <p class="visually-hidden" id="listBarBuiltIn">{{ $builtIn }}</p>
+                        <x-dropdown.divider />
                     @endif
-                    @foreach ($bar->views as $view)
-                        @if ($view->disabled)
-                            <span class="mh-bar__choice mh-bar__choice--disabled" aria-disabled="true" title="{{ $words }}" data-testid="builtInViewDisabled">{{ $view->label }}<span class="visually-hidden">, {{ $words }}</span></span>
-                        @else
-                            <a class="mh-bar__choice" href="{{ $view->href }}" data-mh-target="{{ $target }}" aria-describedby="listBarBuiltIn" @if ($view->current) aria-current="true" @endif>{{ $view->label }}<span class="mh-bar__builtIn" title="{{ $builtIn }}" data-testid="builtInView"><x-icon name="settings" /><span class="visually-hidden">Built-in view</span></span></a>
-                        @endif
-                    @endforeach
-                    @if ($bar->saveAsNew !== null)
-                        @if ($bar->views !== [])
-                            <hr class="mh-bar__divider">
-                        @endif
-                        @forelse ($bar->saved as $view)
-                            <div class="mh-bar__view" data-testid="view-{{ $view->id }}">
-                                <a class="mh-bar__choice" href="{{ $view->href }}" data-mh-target="{{ $target }}" @if ($view->current) aria-current="true" @endif>{{ $view->label }}</a>
-                                @if ($view->mine)
-                                    <div class="mh-bar__view-actions">
-                                        <form method="post" action="{{ $view->share }}" data-testid="shareView" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::PART }}">
-                                            @csrf
-                                            @method('PATCH')
-                                            <input type="hidden" name="{{ \App\Http\Controllers\Admin\Lists\ShareListView::SHARED }}" value="{{ $view->shared ? '0' : '1' }}">
-                                            <input type="hidden" name="{{ $from }}" value="{{ $bar->address }}">
-                                            <input type="hidden" name="{{ \App\Http\Controllers\Admin\Lists\ListViewForms::VIEW_FIELD }}" value="{{ $view->id }}">
-                                            <x-record-tag :etag="$viewTag($view->id, $view->etag)" />
-                                            <x-button variant="link" small>{{ $view->shared ? 'Unshare' : 'Share' }}</x-button>
-                                        </form>
-                                        <x-confirm-action :id="'deleteView-'.$view->id" testid="deleteView" small label="×" title="Delete this view?" confirm="Delete" :action="$view->delete" method="delete" :keep="$bar->address" :level="3" :target="\App\Support\Admin\Lists\ListBar::PART" :etag="$viewTag($view->id, $view->etag)">
-                                            <x-slot:fields><input type="hidden" name="{{ $from }}" value="{{ $bar->address }}"><input type="hidden" name="{{ \App\Http\Controllers\Admin\Lists\ListViewForms::VIEW_FIELD }}" value="{{ $view->id }}"></x-slot:fields>
-                                            <p class="mb-0">{{ $view->label }}</p>
-                                        </x-confirm-action>
-                                    </div>
-                                @else
-                                    <span class="mh-bar__by text-secondary">{{ $view->by === null ? 'Shared' : 'Shared by '.$view->by }}</span>
-                                @endif
-                            </div>
-                        @empty
-                            <p class="mh-bar__empty text-secondary" data-testid="noSavedViews">No saved views yet</p>
-                        @endforelse
-                        <hr class="mh-bar__divider">
-                        @if ($bar->saveView !== null)
-                            <form method="post" action="{{ $bar->saveView }}" data-testid="saveView" data-mh-bar-save data-mh-page>
-                                @csrf
-                                @method('PATCH')
-                                <input type="hidden" name="{{ $from }}" value="{{ $bar->address }}">
-                                <input type="hidden" name="{{ \App\Http\Controllers\Admin\Lists\ListViewForms::VIEW_FIELD }}" value="{{ $bar->openView }}">
-                                <x-record-tag :etag="$viewTag($bar->openView ?? '', $bar->saveViewEtag)" />
-                                <x-button variant="link" class="mh-bar__choice">Save</x-button>
-                            </form>
-                        @endif
-                        <a class="mh-bar__choice" href="{{ $bar->saveAsNew }}" data-mh-modal data-mh-page data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>
+                    @forelse ($bar->saved as $view)
+                        <div class="mh-bar__view" data-testid="view-{{ $view->id }}">
+                            <x-dropdown.item :href="$view->href" :target="$target" :current="$view->current">{{ $view->label }}</x-dropdown.item>
+                            @if ($view->mine)
+                                <div class="mh-bar__view-actions">
+                                    <form method="post" action="{{ $view->share }}" data-testid="shareView" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::PART }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="{{ \App\Http\Controllers\Admin\Lists\ShareListView::SHARED }}" value="{{ $view->shared ? '0' : '1' }}">
+                                        <input type="hidden" name="{{ $from }}" value="{{ $bar->address }}">
+                                        <input type="hidden" name="{{ \App\Http\Controllers\Admin\Lists\ListViewForms::VIEW_FIELD }}" value="{{ $view->id }}">
+                                        <x-record-tag :etag="$viewTag($view->id, $view->etag)" />
+                                        <x-button variant="link" small>{{ $view->shared ? 'Unshare' : 'Share' }}</x-button>
+                                    </form>
+                                    <x-confirm-action :id="'deleteView-'.$view->id" testid="deleteView" small label="×" title="Delete this view?" confirm="Delete" :action="$view->delete" method="delete" :keep="$bar->address" :level="3" :target="\App\Support\Admin\Lists\ListBar::PART" :etag="$viewTag($view->id, $view->etag)">
+                                        <x-slot:fields><input type="hidden" name="{{ $from }}" value="{{ $bar->address }}"><input type="hidden" name="{{ \App\Http\Controllers\Admin\Lists\ListViewForms::VIEW_FIELD }}" value="{{ $view->id }}"></x-slot:fields>
+                                        <p class="mb-0">{{ $view->label }}</p>
+                                    </x-confirm-action>
+                                </div>
+                            @else
+                                <span class="mh-bar__by text-secondary">{{ $view->by === null ? 'Shared' : 'Shared by '.$view->by }}</span>
+                            @endif
+                        </div>
+                    @empty
+                        <p class="mh-bar__empty text-secondary" data-testid="noSavedViews">No saved views yet</p>
+                    @endforelse
+                    <x-dropdown.divider />
+                    @if ($bar->saveView !== null)
+                        <form method="post" action="{{ $bar->saveView }}" data-testid="saveView" data-mh-bar-save data-mh-page>
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="{{ $from }}" value="{{ $bar->address }}">
+                            <input type="hidden" name="{{ \App\Http\Controllers\Admin\Lists\ListViewForms::VIEW_FIELD }}" value="{{ $bar->openView }}">
+                            <x-record-tag :etag="$viewTag($bar->openView ?? '', $bar->saveViewEtag)" />
+                            <x-dropdown.item>Save</x-dropdown.item>
+                        </form>
                     @endif
-                </div>
-            </details>
+                    <x-dropdown.item :href="$bar->saveAsNew" modal data-mh-page data-mh-bar-save testid="saveAsNewView">Save as new view…</x-dropdown.item>
+                @endif
+            </x-dropdown>
         @endif
         @if ($bar->search !== null || $bar->pills !== [] || $bar->more !== [] || $bar->sort !== null)
             <form method="get" action="{{ $bar->action }}" class="mh-bar__main" id="{{ $form }}" role="search" aria-label="Filter the {{ strtolower($label) }}" data-testid="listForm" data-mh-target="{{ $target }}" data-mh-address="{{ $bar->address }}">
@@ -157,26 +154,23 @@
                             @endforeach
                             @php($addable = array_filter($bar->more, static fn ($pill): bool => ! $pill->disabled))
                             @if ($bar->more !== [] || array_filter($bar->pills, static fn ($pill): bool => $pill->removable && ! $pill->disabled) !== [])
-                                <details class="mh-bar__menu" data-testid="addFilter" data-mh-tour-target="barAddFilter" data-mh-add-menu>
-                                    <summary class="mh-pill mh-pill--add">Add filter<x-icon name="chevron-down" /></summary>
-                                    <div class="mh-bar__list">
+                                <x-dropdown label="Add filter" variant="soft" class="mh-pill mh-pill--add" testid="addFilter" data-mh-tour-target="barAddFilter" data-mh-add-menu>
                                         <p class="mh-bar__empty text-secondary" data-mh-add-empty @if ($addable !== []) hidden @endif>All filters added</p>
                                         @foreach ($bar->more as $pill)
                                             @if ($pill->disabled)
-                                                <button type="button" class="mh-bar__choice btn btn-link" disabled title="{{ $pill->reason ?? $words }}" data-testid="more-{{ $pill->field }}">{{ $pill->label }}<span class="visually-hidden">, {{ $pill->reason ?? $words }}</span></button>
+                                                <x-dropdown.item :when="false" :words="$pill->reason ?? $words" :testid="'more-'.$pill->field">{{ $pill->label }}</x-dropdown.item>
                                                 @continue
                                             @endif
                                             <div class="mh-bar__group" data-testid="more-{{ $pill->field }}" data-mh-add="{{ $pill->field }}" data-label="{{ $pill->label }}">
-                                                <x-button variant="link" class="mh-bar__choice" type="button" data-mh-add-pick hidden>{{ $pill->label }}</x-button>
-                                                <p class="mh-bar__heading" data-mh-add-heading>{{ $pill->label }}</p>
+                                                <x-dropdown.item type="button" data-mh-add-pick hidden>{{ $pill->label }}</x-dropdown.item>
+                                                <x-dropdown.header data-mh-add-heading>{{ $pill->label }}</x-dropdown.header>
                                                 <div class="mh-bar__fields" data-mh-add-fields>
                                                     <x-list-bar.choices :pill="$pill" />
                                                     <x-button variant="link" small class="text-danger mh-bar__remove" type="button" data-mh-bar-remove hidden>Remove filter</x-button>
                                                 </div>
                                             </div>
                                         @endforeach
-                                    </div>
-                                </details>
+                                </x-dropdown>
                             @endif
                         </div>
                     </div>

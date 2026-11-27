@@ -86,7 +86,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         $form = self::between($html, '<form method="get" action="http://localhost/admin/accessRecords"', '</form>');
         $at = 0;
         foreach (['checkedAtFrom' => 'When', 'allowed' => 'Allowed', 'reason' => 'Reason', 'action' => 'Action'] as $field => $label) {
-            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown, not set.');
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $form, $label.' is shown, not set.');
             $this->assertGreaterThan($at, (int) strpos($form, 'pill-'.$field), 'In the order the list declares.');
             $at = (int) strpos($form, 'pill-'.$field);
         }
@@ -131,7 +131,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         $html = (string) $this->get('/admin/accessRecords?allowed=no&reason=outOfService&personId='.self::PERSON)->assertOk()->getContent();
 
         $this->assertSame(['personId' => self::PERSON, 'allowed' => 'false', 'reason' => 'outOfService', 'returnTotalSize' => 'true'], $this->onlyCallTo('GET', self::PATH)['query']);
-        $this->assertMatchesRegularExpression('#data-testid="pill-personId".*?<summary class="mh-pill mh-pill--set"\s+aria-current="true"\s*>Person: '.self::PERSON.'<#s', $html);
+        $this->assertMatchesRegularExpression('#data-testid="pill-personId".*?<summary class="btn mh-btn--soft mh-pill mh-pill--set"\s+aria-current="true"\s*>Person: '.self::PERSON.'<#s', $html);
         $this->assertStringContainsString('>Allowed: No<', $html);
         $this->assertStringContainsString('>Reason: Out of service<', $html);
         $this->assertStringNotContainsString('data-testid="more-personId"', $html, 'A filter set is a pill, no longer under Add filter.');

@@ -518,7 +518,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
         $response->assertDontSee('type="checkbox" name="secret"', false);
         $html = (string) $response->getContent();
-        $this->assertMatchesRegularExpression('#<form [^>]*id="settingSet"[^>]*>.*<details class="mh-confirm-action" id="secretConfirm" data-mh-confirm-action data-testid="secretConfirm">\s*<summary class="btn btn-outline-secondary">Make secret</summary>.*</details>.*</form>#s', $html, 'The box that asks first is inside the form, so it works with script off.');
+        $this->assertMatchesRegularExpression('#<form [^>]*id="settingSet"[^>]*>.*<details class="mh-confirm-action" id="secretConfirm" data-mh-confirm-action\s+data-testid="secretConfirm"\s*>\s*<summary class="btn btn-outline-primary">Make secret</summary>.*<button type="submit" class="btn btn-primary" name="secret" value="1" form="settingSet">Make secret</button>.*</details>.*</form>#s', $html, 'The box that asks first is inside the form, so it works with script off.');
         $response->assertSee('<button type="submit" class="btn btn-primary" name="secret" value="1" form="settingSet">Make secret</button>', false);
         $response->assertSee('Make Organization name a secret?')->assertSee('never shown again')->assertSee('Only resetting the setting to its default makes it visible again.');
         $response->assertSee('data-mh-modal-close>Go back</a>', false);

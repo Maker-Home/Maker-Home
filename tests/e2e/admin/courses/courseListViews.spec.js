@@ -20,23 +20,23 @@ test.describe('with script', () => {
 
         await openPage(page, '/admin/courses?needsMoreInstructors=yes');
         const views = page.getByTestId('views');
-        await views.locator('summary').click();
+        await views.locator(':scope > summary').click();
         await views.getByRole('link', { name: 'Save as new view…' }).click();
         const form = page.getByTestId('modalDialog');
         await form.getByLabel('Name').fill(name);
         await form.getByRole('button', { name: 'Save' }).click();
 
         await expect(page).toHaveURL(/\/admin\/courses\?needsMoreInstructors=yes&view=[A-Za-z0-9]+$/);
-        await expect(page.getByTestId('views').locator('summary')).toHaveText(`View: ${name}`);
+        await expect(page.getByTestId('views').locator(':scope > summary')).toHaveText(`View: ${name}`);
         await checkNoSidewaysScroll(page);
         await checkAccessibility(page);
 
         await openPage(page, '/admin/courses');
-        await expect(page.getByTestId('views').locator('summary')).toHaveText('Views');
-        await page.getByTestId('views').locator('summary').click();
+        await expect(page.getByTestId('views').locator(':scope > summary')).toHaveText('Views');
+        await page.getByTestId('views').locator(':scope > summary').click();
         await page.getByTestId('views').getByRole('link', { name }).click();
         await expect(page).toHaveURL(/\/admin\/courses\?needsMoreInstructors=yes&view=[A-Za-z0-9]+$/);
-        await expect(page.getByTestId('views').locator('summary')).toHaveText(`View: ${name}`);
+        await expect(page.getByTestId('views').locator(':scope > summary')).toHaveText(`View: ${name}`);
         await expect(page.getByTestId('pill-needsMoreInstructors').locator('summary')).toHaveText('Needs more instructors: Yes');
         await checkNoSidewaysScroll(page);
     });

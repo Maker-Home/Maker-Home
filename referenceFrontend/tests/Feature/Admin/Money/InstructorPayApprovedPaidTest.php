@@ -306,7 +306,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
         $page = $this->get('/admin/instructorPay/paid?personId='.A::id('instructor').'&paidFrom=2030-01-01&paidUntil=2030-01-31');
 
         foreach (['personId' => 'Instructor', 'paidFrom' => 'Paid'] as $field => $label) {
-            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', (string) $bare->getContent(), $label.' is on the bar from the start.');
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', (string) $bare->getContent(), $label.' is on the bar from the start.');
         }
         $page->assertSee('data-testid="pill-personId"', false)->assertSee('>Paid: ', false)->assertDontSee('data-testid="instructorFilter"', false)->assertDontSee('Show every payment');
         $page->assertSee('href="http://localhost/admin/instructorPay/paid?personId='.A::id('instructor').'&amp;paidFrom=2030-01-01&amp;paidUntil=2030-01-31&amp;cursor=more"', false);

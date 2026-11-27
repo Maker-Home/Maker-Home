@@ -139,10 +139,10 @@ test('an area held for a private use is on the admins\' list, on no public page,
     // The list's bar: the built-in view Private is one press from Views, and the event's page steps
     // through that list and comes back to it with Back.
     await openAdminPage(page, '/admin/events');
-    await page.getByTestId('views').locator('summary').click();
+    await page.getByTestId('views').locator(':scope > summary').click();
     await page.getByTestId('views').getByRole('link', { name: 'Private' }).click();
     await expect(page).toHaveURL(/\/admin\/events\?state=private&view=built-in-private$/);
-    await expect(page.getByTestId('views').locator('summary')).toHaveText('View: Private');
+    await expect(page.getByTestId('views').locator(':scope > summary')).toHaveText('View: Private');
     await expect(page.getByTestId('events').getByRole('link', { name: title })).toHaveCount(1);
     await page.getByTestId('events').getByRole('link', { name: title }).click();
     await expect(page.getByTestId('place')).toHaveText(/^\d+ of \d+$/);

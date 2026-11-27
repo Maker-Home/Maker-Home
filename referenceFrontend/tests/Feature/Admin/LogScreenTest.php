@@ -55,7 +55,7 @@ final class LogScreenTest extends SystemScreenTestCase
         $form = self::between($html, '<form method="get" action="http://localhost/admin/log"', '</form>');
         $at = 0;
         foreach (['from' => 'When', 'level' => 'Level', 'requestId' => 'Request id', 'personId' => 'Done by'] as $field => $label) {
-            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown, not set.');
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $form, $label.' is shown, not set.');
             $this->assertGreaterThan($at, (int) strpos($form, 'pill-'.$field), 'In the order the list declares.');
             $at = (int) strpos($form, 'pill-'.$field);
         }
@@ -82,7 +82,7 @@ final class LogScreenTest extends SystemScreenTestCase
         $this->assertStringContainsString('>When: Jan 1, 2001 – Jan 31, 2001<', $html);
         $this->assertStringContainsString('>Level: Error and above<', $html);
         $this->assertStringContainsString('>Done by: '.self::PERSON_ID.'<', $html);
-        $this->assertMatchesRegularExpression('#data-testid="pill-id".*?<summary class="mh-pill mh-pill--set"\s+aria-current="true"\s*>Line id: Line000000000000000000001<#s', $html, 'A filter added under Add filter is drawn as its pill.');
+        $this->assertMatchesRegularExpression('#data-testid="pill-id".*?<summary class="btn mh-btn--soft mh-pill mh-pill--set"\s+aria-current="true"\s*>Line id: Line000000000000000000001<#s', $html, 'A filter added under Add filter is drawn as its pill.');
         $this->assertStringContainsString('href="http://localhost/admin/log?from=2001-01-01&amp;to=2001-02-01&amp;level=error&amp;personId='.self::PERSON_ID.'&amp;id=Line000000000000000000001&amp;cursor=more"', $html, 'The next page keeps the filters.');
         $this->assertStringContainsString('href="http://localhost/admin/log" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $html);
     }

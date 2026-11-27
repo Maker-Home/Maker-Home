@@ -1,16 +1,15 @@
-// What a list that drops down from the header does with script (docs/design.md SEC-18; the kit's menu,
-// resources/views/components/menu.blade.php, account-menu.blade.php, theme-menu.blade.php and
-// list-bar.blade.php, record-head.blade.php). A group of the menu along the top of a wide screen, the account
-// menu, a visitor's theme menu, each menu of a list's bar and the More of a record's head are each a
-// <details> element, which opens and closes with script off; this only closes one when it is left: on
-// Escape, which gives the focus back to its heading, on a press anywhere outside it, and when another
-// opens. A group down the side, or in the
-// phone's sheet, opens in place and is left as it is. It loads nothing and keeps nothing.
+// What a list that drops down does with script (docs/design.md SEC-18; the kit's dropdown button,
+// resources/views/components/dropdown.blade.php, and the site's menu, menu/group.blade.php). The kit's
+// dropdown button, which draws every menu that drops down from a button, and a group of the menu along the
+// top of a wide screen are each a <details> element, which opens and closes with script off; this only
+// closes one when it is left: on Escape, which gives the focus back to its button, on a press anywhere
+// outside it, and when another opens. A group down the side, or in the phone's sheet, opens in place and
+// is left as it is. It loads nothing and keeps nothing.
 'use strict';
 
 (() => {
-    /** The lists that drop down: the account menu, the theme menu, a list bar's menus and a record head's More always, a group of the top menu on a wide screen. */
-    const DROPPING = 'details.mh-account, details.mh-theme-menu, details.mh-bar__menu, details.mh-record-head__more, .mh-menu--top details.mh-menu__group';
+    /** The lists that drop down: the kit's dropdown button always, a group of the top menu on a wide screen. */
+    const DROPPING = 'details.mh-dropdown, .mh-menu--top details.mh-menu__group';
 
     /** The width from which the top menu stands in the header, as the stylesheet has it. */
     const WIDE = window.matchMedia('(min-width: 62rem)');

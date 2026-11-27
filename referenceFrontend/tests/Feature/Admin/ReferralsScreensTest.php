@@ -78,9 +78,9 @@ final class ReferralsScreensTest extends AdminScreenTestCase
         $this->assertSame(['returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/referrals')[1]['query']);
         $bar = InPlace::part($html, ListBar::PART);
         $this->assertStringContainsString('>Status: Pending<', $bar);
-        $this->assertMatchesRegularExpression('#data-testid="pill-referrerId".*?<summary class="mh-pill mh-pill--set" aria-current="true">Referrer: #s', $bar, 'The member a person\'s page set is on its pill.');
+        $this->assertMatchesRegularExpression('#data-testid="pill-referrerId".*?<summary class="btn mh-btn--soft mh-pill mh-pill--set" aria-current="true">Referrer: #s', $bar, 'The member a person\'s page set is on its pill.');
         foreach (['status' => 'Status', 'referrerId' => 'Referrer', 'referredId' => 'Referred person'] as $field => $label) {
-            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $bare, $label.' is on the bar from the start.');
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $bare, $label.' is on the bar from the start.');
         }
         foreach (['referralStatuses', 'referrerFilter', 'everyReferral'] as $gone) {
             $this->assertStringNotContainsString('data-testid="'.$gone.'"', $html.$bare);

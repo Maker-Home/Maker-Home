@@ -72,7 +72,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#data-testid="pill-readsPersonalData".*?>Can see personal data: Yes<#s', $form, 'A chosen filter is drawn as its pill, set.');
         $this->assertMatchesRegularExpression('#data-testid="pill-outlivesMaker".*?>Maker can no longer back it: No<#s', $form);
         foreach (['revoked' => 'Revoked', 'quiet' => 'Stopped checking in'] as $field => $label) {
-            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown, not set.');
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $form, $label.' is shown, not set.');
         }
         $this->assertStringNotContainsString('data-testid="keyFilters"', $html, 'The bar stands in place of the old links.');
         $page->assertDontSee('<select', false);

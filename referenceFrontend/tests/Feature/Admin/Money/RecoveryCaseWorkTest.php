@@ -95,7 +95,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertDontSee('<span class="nav-link-title">Payments board</span>', false);
         $this->assertSame(['standing' => self::OPEN, 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/recoveryCases')[0]['query']);
-        $page->assertSee('<summary class="btn btn-outline-secondary">View: Open<', false)->assertSee('>Status: Open<', false);
+        $page->assertSee('<summary class="btn mh-btn--soft">View: Open<', false)->assertSee('>Status: Open<', false);
         $page->assertSeeInOrder(['Payer', 'For', 'Owed', 'Days overdue', 'Status', 'Last message', 'Link opened', 'Last contact', 'Next step']);
         $page->assertSeeInOrder(['Sample Payer', 'Sample Plan dues', '$50.00', '12', 'With admins', 'Contact the payer, 22 Jan 2030', 'Log a contact', 'Send a reminder']);
         $page->assertSeeInOrder(['On hold', 'Payment expected, 25 Jan 2030']);
@@ -156,7 +156,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $form = self::between($html, '<form method="get" action="'.self::BOARD.'"', '</form>');
         $at = 0;
         foreach (['standing' => 'Status', 'type' => 'Type', 'from' => 'First due', 'contacted' => 'Contact logged', 'held' => 'On hold'] as $field => $label) {
-            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown, not set.');
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $form, $label.' is shown, not set.');
             $this->assertGreaterThan($at, strpos($form, 'pill-'.$field));
             $at = (int) strpos($form, 'pill-'.$field);
         }
@@ -194,18 +194,18 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $waiting = (string) $this->get('/admin/recoveryCases?standing=waitingOnMember')->assertOk()->getContent();
 
         $views = self::between($plain, 'data-testid="views"', '</details>');
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $views);
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">Views<', $views);
         $at = 0;
-        foreach (['?standing=retrying%2CwaitingOnMember%2CwithAdmins&amp;view=built-in-open" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >Open', '?standing=withAdmins&amp;view=built-in-with-admins" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >With admins', '?standing=waitingOnMember&amp;view=built-in-waiting-on-member" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >Waiting on member', '?standing=retrying&amp;view=built-in-retrying" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >Retrying', '?standing=recovered&amp;view=built-in-recovered" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >Recovered', '?standing=ended&amp;view=built-in-ended" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >Ended'] as $view) {
-            $here = strpos($views, '<a class="mh-bar__choice" href="'.self::BOARD.$view.'<span class="mh-bar__builtIn" title="Built-in view.');
+        foreach (['?standing=retrying%2CwaitingOnMember%2CwithAdmins&amp;view=built-in-open" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">Open', '?standing=withAdmins&amp;view=built-in-with-admins" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">With admins', '?standing=waitingOnMember&amp;view=built-in-waiting-on-member" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">Waiting on member', '?standing=retrying&amp;view=built-in-retrying" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">Retrying', '?standing=recovered&amp;view=built-in-recovered" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">Recovered', '?standing=ended&amp;view=built-in-ended" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">Ended'] as $view) {
+            $here = strpos($views, '<a class="dropdown-item" href="'.self::BOARD.$view.'<span class="mh-bar__builtIn" title="Built-in view.');
             $this->assertNotFalse($here, $view);
             $this->assertGreaterThan($at, $here, 'In the order declared.');
             $at = $here;
         }
-        foreach (['mh-bar__divider', 'saveAsNewView', 'Export'] as $none) {
+        foreach (['dropdown-divider', 'saveAsNewView', 'Export'] as $none) {
             $this->assertStringNotContainsString($none, $plain, 'The board has no saved views and no Export.');
         }
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Waiting on member<', $waiting);
+        $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: Waiting on member<', $waiting);
     }
 
     public function test_filters_and_views_are_drawn_disabled_for_a_person_not_shown_their_fields(): void

@@ -90,10 +90,10 @@ final class KitOnboardingTest extends TestCase
 
         $this->assertSeeInOrderIn($html, [
             '<a class="btn btn-primary" href="/code" data-mh-modal data-mh-target="onboardingSteps" data-testid="onboardingStepAction">Show code to sign</a>',
-            '<details class="mh-onboarding__more" data-testid="onboardingStepMore">',
-            '<span aria-hidden="true">&hellip;</span><span class="visually-hidden">More</span></summary>',
-            '<a class="btn btn-outline-primary" href="/email" data-mh-modal data-mh-target="onboardingSteps" data-testid="onboardingStepMore1">Email the link</a>',
-            'disabled title="'.NoPermission::WORDS.'" data-testid="onboardingStepMore2">Record paper signature',
+            '<details class="dropdown mh-dropdown mh-dropdown--end" data-testid="onboardingStepMore">',
+            '<summary class="btn btn-outline-primary mh-onboarding__more-toggle"><span aria-hidden="true">&hellip;</span><span class="visually-hidden">More</span></summary>',
+            '<a class="dropdown-item" href="/email" data-mh-modal data-mh-target="onboardingSteps" data-testid="onboardingStepMore1">Email the link</a>',
+            '<button type="button" class="dropdown-item mh-dropdown__off" disabled title="'.NoPermission::WORDS.'" data-testid="onboardingStepMore2">Record paper signature<span class="visually-hidden">,</span> <span class="mh-dropdown__words">'.NoPermission::WORDS.'</span></button>',
         ]);
         $this->assertStringNotContainsString('href="/paper"', $html);
         $this->get('/components/onboarding')->assertOk()->assertSee('data-testid="sampleStepSigningMore"', false);
