@@ -23,6 +23,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-122 | Paying with a card that is not saved | Payer |
 | W-9 | Changing plan | Member |
 | W-11 | Canceling and leaving | Member, admins |
+| W-137 | A student or an educator gets the lower price | Member, nonmember, admin |
 | W-12 | A lapsed member comes back | Former member |
 | W-13 | Admins assign a membership | Admins |
 | W-124 | An admin ends a membership | Admins |
@@ -321,6 +322,18 @@ The member's own cancel in the portal is built. An admin ending a membership is 
 
 **Ends with:** a clean departure and a person record that keeps its history.
 **Needs:** MEM-9, SVC-8, SLK-4.
+
+### W-137 A student or an educator gets the lower price
+**Who:** a person with a student ID or an educator's ID, and whoever checks IDs. **Starts when:** the person shows the document, at the desk, at orientation or at a class.
+1. The person who checks IDs opens the person's page and records the proof: which one, and the day it runs out. Nothing of the document is kept.
+2. From then on the person sees the lower price wherever a discount for that proof applies, with its name: on a class's page as they register, and on their membership's next charge. They type no code.
+3. A set time before the proof runs out the person is told, so that they show the document again. Where they do not, the next term is charged at the plan's price and a class at its own.
+
+Not built yet.
+
+**Ends with:** a lower price given to the people it is meant for, by a record that says until when.
+**Goes wrong:** a proof was recorded by mistake (whoever records one ends it, with a reason; what was already paid stands); a code is typed as well (the one that takes more off applies, and not both).
+**Needs:** MEM-23, PAY-17, EVT-43, MEM-3, NTF-1.
 
 ### W-12 A lapsed member comes back
 **Who:** a former member. **Starts when:** they tap the link in a come-back message or sign in.

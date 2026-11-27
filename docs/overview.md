@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 310 of 361. Partly built: 13. Not started: 38.
+In the whole section, built: 310 of 362. Partly built: 13. Not started: 39.
 
 ### Members and plans
 Built: 30 of 33.
@@ -100,7 +100,7 @@ Built: 10 of 11.
 | An item says whether the Store shows it. One that is not shown is sold only with a course or an event that lists it, so some items are for the public, some for members and some only with a class | Launch | Asked | SVC-13 | ✓ |
 
 ### Payments
-Built: 27 of 28.
+Built: 27 of 29.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -130,6 +130,7 @@ Built: 27 of 28.
 | Plain file export for accounting | Launch | WA | PAY-15 | ✓ |
 | Direct export to the accounting package, QuickBooks Online first | Next | Hand | PAY-15 | |
 | Discount codes | Launch | WA | PAY-17 | ✓ |
+| A lower price for a student or an educator, on a membership and on a class: whoever checks IDs records a proof on the person with the day it runs out, and a discount limited to its holders applies by itself, with no code typed | Launch | Asked | MEM-23, PAY-17 | |
 | A free month of membership | Launch | Asked | PAY-73 | ✓ |
 | Donations taken by the member system: a donate page, buttons there for small set amounts toward a named purpose, such as snacks for the space, and a line at checkout, with receipts; a recurring one is stopped signed in, and a giver with no sign-in is sent the link to set one up; register donations read in | Launch | Asked | PAY-18 | ✓ |
 
