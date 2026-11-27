@@ -28,6 +28,7 @@ use App\Support\Admin\AdminMenu;
 use App\Support\Admin\Home\HomeShortcuts;
 use App\Support\Api\OperationPermission;
 use Illuminate\Routing\Router;
+use PHPUnit\Framework\Attributes\Group;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionNamedType;
@@ -50,7 +51,11 @@ use Tests\TestCase;
  *   the route is a page, a form of that page sends to a route whose controller does. Its `also` names
  *   only calls the control makes too. A link is not followed a page further.
  * - Every entry of the admin menu names a read its page makes.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class ControlsFollowOperationsTest extends TestCase
 {
     /** The folders whose code names permission keys as data: the screens that show and set permissions. */

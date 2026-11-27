@@ -37,7 +37,11 @@ use Tests\Support\Permissions\Holders\HolderWorldTestCase;
  * `scopeExcludes`.
  *
  * It loads the whole sample set and asks every operation some thirty times, so it is in the group slow.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 #[Group('slow')]
 final class NarrowedTokenReachTest extends HolderWorldTestCase
 {

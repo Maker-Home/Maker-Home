@@ -6,6 +6,7 @@ namespace Tests\Feature\Audit;
 
 use App\Services\Audit\MigrationWindow;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Audit\AuditedLink;
 use Tests\Support\Audit\AuditedModelCensus;
 use Tests\Support\Audit\AuditedNote;
@@ -17,7 +18,11 @@ use Tests\TestCase;
 
 /**
  * Every record model declares the audit class of every column of its table (docs/design.md AUD-9).
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class AuditedModelCensusTest extends TestCase
 {
     #[\Override]

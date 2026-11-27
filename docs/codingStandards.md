@@ -630,6 +630,7 @@ mh test stage                  The test that brings a real browser stage up and 
 mh test phpunit integration --group races   The tests of two requests sent at once. Left out of the default runs
 mh test phpunit integration --group longRun The tests that take long. Left out of the default runs
 mh test phpunit integration --group slow    The tests that take more than two seconds each. Left out of the default runs, run before a landing
+mh test rules                  The rule tests of both applications, each with its time. Run before every landing
 mh test sandbox                The outside systems' sandboxes. Run on purpose, never as part of a gate
 mh lint                        The formatter, the code checker, the standards test and the check of the dependencies, on demand
 mh lint --fix                  The same, with the formatter rewriting the files
@@ -641,7 +642,7 @@ mh lint dependencies           The check of the dependencies alone
 
 - Whatever follows `mh test phpunit`, or its suite word, goes to PHPUnit unchanged: `mh test phpunit unit --filter PublicIdTest`.
 - A change runs the tests scaled to it: the classes it touched and what depends on them.
-- The full suites run once a night against the main branch as committed, in a tree of their own. A failure there is traced to its first bad commit before it is fixed.
+- **The rule tests are a group of their own, `rules`.** A rule test holds one rule over the whole contract or the whole code: every operation, route, list, record, job, template or class of the frontend. A test of one feature is not one, though it reads the contract. A rule test that takes more than two seconds is in the group `slow` as well. `mh test rules` runs the group in both applications, whatever other group a test is in, each test class as a run of its own, and prints each one's time. It ends with one line, "mh test rules: all hold.", or the names of those that failed. The rule tests run before every change is landed, with `mh lint`.
 
 ### Unit and integration tests (PHPUnit)
 - **Two suites.** `server/tests/Unit` tests one class with its collaborators faked. `server/tests/Feature` runs real classes together against a real database, with outside systems faked. It is the integration suite: the folder has Laravel's name, and the command's word stays `integration`.

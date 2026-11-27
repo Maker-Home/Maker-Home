@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use Illuminate\View\Compilers\BladeCompiler;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -14,7 +15,11 @@ use Tests\TestCase;
  * read is the text of the pages and every string a page can show. A string that is a name of code (a
  * field, a key, a route's part, such as `kind` or `place.kind`) is not a word a person reads, and nor is
  * a name read after `$`, `->`, `::`, `.` or `[`, or a query's name before `=`.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class WordsTest extends TestCase
 {
     /** The word a person never reads, and its plural, on its own and in any case. */

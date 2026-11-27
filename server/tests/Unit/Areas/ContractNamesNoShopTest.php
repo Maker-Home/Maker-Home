@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Areas;
 
 use App\Services\Contract\ContractFiles;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -12,7 +13,11 @@ use Tests\TestCase;
  * tag, schema, property, parameter, permission or type of limit says shop, and the area's own shape names
  * the area it is inside and what it takes from above. The committed file is read, which other tests hold
  * to what the code generates.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class ContractNamesNoShopTest extends TestCase
 {
     public function test_no_name_in_the_contract_says_shop(): void

@@ -33,7 +33,11 @@ use Tests\Feature\Reports\ReportsTestCase;
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class ListFilterRefusalsTest extends ReportsTestCase
 {
     /** The lists that leave out before paging every row a filter could tell of, by operation, with the reason. */

@@ -21,6 +21,7 @@ use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\TokenChoice;
 use Illuminate\Routing\Route;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Api\KeyCensus;
 use Tests\Support\Api\RouteWalk;
 use Tests\Support\Includes\SampleInclude;
@@ -34,7 +35,11 @@ use Tests\TestCase;
  * The census accounts for: the operations, under `/api/v1`, each of which the walk holds to its
  * declarations; Passport's two addresses, `GET /oauth/authorize` and `POST /oauth/token`; and the
  * sign-in pages under `/signIn`, each named.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class RouteWalkTest extends TestCase
 {
     /** The sign-in pages, each by its method and path (routes/signIn/pages.php and secondFactor.php). */

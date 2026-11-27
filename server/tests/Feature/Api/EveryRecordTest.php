@@ -31,6 +31,7 @@ use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route as Routes;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Api\AllOrNoRecordsPermissionAnswer;
@@ -48,7 +49,11 @@ use Tests\Support\FakeActorContext;
  * that refuses every record, and answers none. A permission a holding may be limited for is asked for
  * every record as well, unless the operation's own code asks each record. Every operation built is held
  * to the rule, with no list of them kept here, so an operation added edits nothing.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class EveryRecordTest extends ApiTestCase
 {
     /** The tests of the website directory's operations, skipped while it is switched off until its form is decided again (DIR-1 to DIR-5). */

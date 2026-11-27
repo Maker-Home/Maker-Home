@@ -18,7 +18,9 @@ namespace App\Console\Front;
  * the account at the terminal as an artisan command is, since a test runs commands that record them
  * (OPS-31). `go` runs `go vet` and then `go test` over each Go program's folder, on this machine and
  * never in a container, stopping at the first failure. `e2e` hands over to the browser stage, and `all`
- * runs PHPUnit, then the Go tests, then the browser tests, stopping at the first failure.
+ * runs PHPUnit, then the Go tests, then the browser tests, stopping at the first failure. `rules` runs the
+ * rule tests, the group `rules` of both projects, each test class as a run of its own, says each one's
+ * time, and ends with one line: that all hold, or which failed.
  */
 final readonly class TestCommand
 {
@@ -33,6 +35,14 @@ final readonly class TestCommand
 
     /** The Go commands run in each Go program's folder, in order. */
     private const array GO_COMMANDS = [['go', 'vet', './...'], ['go', 'test', './...']];
+
+    /**
+     * What chooses the rule tests: the group `rules`, whatever other group a test is in. Naming a group to
+     * leave out replaces the groups a project's configuration leaves out, `slow` among them, so only the two
+     * whose tests need what a rule test never has are named: the outside systems' test systems and a
+     * browser stage.
+     */
+    private const array RULES = ['--group', 'rules', '--exclude-group', 'sandbox', '--exclude-group', 'stage'];
 
     /**
      * @param  Workplace  $workplace  Where PHPUnit runs.
@@ -63,6 +73,7 @@ final readonly class TestCommand
             'sandbox' => $this->runSuites(['--group', 'sandbox', ...$rest], false),
             'stage' => $this->runSuites(['--group', 'stage', ...$rest], false),
             'go' => $this->go(),
+            'rules' => $this->rules(),
             'e2e' => $this->browser($rest),
             'all' => $this->all(),
             default => $this->usage($command),
@@ -200,6 +211,75 @@ final readonly class TestCommand
     }
 
     /**
+     * The rule tests of each project, each test class run alone and timed, every one run whatever an
+     * earlier one did, then one line that says whether all hold.
+     *
+     * @return int Success when every rule test holds, Error otherwise.
+     */
+    private function rules(): int
+    {
+        $failed = [];
+        $ran = 0;
+        foreach (self::PROJECTS as $project) {
+            if (! is_file($this->workplace->root.'/'.$project.'/phpunit.xml')) {
+                continue;
+            }
+            $this->bringPackagesUpToDate($project);
+            $files = $this->ruleTestFiles($project);
+            if ($files === null) {
+                $failed[] = "{$project} (its rule tests could not be listed)";
+
+                continue;
+            }
+            $environment = $project === 'server' ? $this->workplace->operator() : [];
+            foreach ($files as $file) {
+                $this->terminal->line("Rule test {$project}/{$file}");
+                $began = hrtime(true);
+                $exit = $this->workplace->run(['php', 'vendor/bin/phpunit', '--no-progress', ...self::RULES, $file], $project, $environment);
+                $seconds = (hrtime(true) - $began) / 1e9;
+                $ran++;
+                $this->terminal->line(sprintf('%s/%s: %s in %.1fs', $project, $file, $exit === 0 ? 'holds' : 'failed', $seconds));
+                if ($exit !== 0) {
+                    $failed[] = "{$project}/{$file}";
+                }
+            }
+        }
+        if ($failed !== []) {
+            $this->terminal->line('mh test rules: failed: '.implode(', ', $failed).'.');
+
+            return ExitCode::Error->value;
+        }
+        if ($ran === 0) {
+            $this->terminal->line('mh test rules: no project has a rule test.');
+
+            return ExitCode::Error->value;
+        }
+        $this->terminal->line('mh test rules: all hold.');
+
+        return ExitCode::Success->value;
+    }
+
+    /**
+     * The files of a project's rule tests, from its own folder, as PHPUnit lists them; null where PHPUnit
+     * could not list them, whose words are then said.
+     *
+     * @param  string  $project  The project's folder.
+     * @return ?list<string>
+     */
+    private function ruleTestFiles(string $project): ?array
+    {
+        $listing = $this->workplace->capture(['php', 'vendor/bin/phpunit', '--list-test-files', ...self::RULES], $project);
+        if ($listing->exitCode !== 0) {
+            $this->terminal->error(trim($listing->output));
+
+            return null;
+        }
+        preg_match_all('#^ - .*?/(tests/\S+\.php)$#m', $listing->output, $matches);
+
+        return $matches[1];
+    }
+
+    /**
      * PHPUnit without coverage, then the Go tests, then the browser tests.
      */
     private function all(): int
@@ -300,7 +380,7 @@ final readonly class TestCommand
             $this->terminal->error("mh test: there is no test command '{$given}'.");
         }
         $this->terminal->line('mh test phpunit [unit|integration] [PHPUnit arguments]');
-        $this->terminal->line('mh test go | mh test sandbox | mh test stage | mh test e2e [project] | mh test all');
+        $this->terminal->line('mh test go | mh test rules | mh test sandbox | mh test stage | mh test e2e [project] | mh test all');
 
         return $given === null ? ExitCode::Success->value : ExitCode::Error->value;
     }

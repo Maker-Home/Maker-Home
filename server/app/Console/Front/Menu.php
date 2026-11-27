@@ -24,6 +24,7 @@ final readonly class Menu
         'test phpunit unit' => 'The unit suite',
         'test phpunit integration' => 'The integration suite, against a database of its own',
         'test go' => 'The Go programs\' vet and tests, the reader\'s and the wall display\'s',
+        'test rules' => 'The rule tests of both applications, each with its time; run before every landing',
         'test e2e' => 'The browser tests',
         'test all' => 'PHPUnit, then the Go tests, then the browser tests; stops at the first failure',
         'test sandbox' => 'The tests that call the outside systems\' own test systems; run on purpose only',

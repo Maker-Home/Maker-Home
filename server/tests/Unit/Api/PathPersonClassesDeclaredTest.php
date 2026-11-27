@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\RecurringItems\TakeItem;
 use App\Services\Ledger\PayerSight;
 use App\Support\Api\OperationDeclarations;
 use Illuminate\Routing\Router;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Feature\Permissions\PathPersonClassesAskedTest;
 use Tests\TestCase;
 
@@ -38,7 +39,11 @@ use Tests\TestCase;
  * that asks either is named below with what it does with the answer, so a new one fails until it is read and
  * named. A class asked through a service is held by {@see PathPersonClassesAskedTest}, which asks the server as a
  * caller who holds what the route declares, and compares the refusal for a real person with the one for none.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class PathPersonClassesDeclaredTest extends TestCase
 {
     /**

@@ -9,6 +9,7 @@ use App\Support\Api\PathRecords;
 use App\Support\PublicId;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -17,7 +18,11 @@ use Tests\TestCase;
  * nothing is answered not found to whoever reached its parent, while every other parameter is judged as a first
  * record. The table below is the one statement of which parameters are parts; every parameter a route names is
  * in it, read through the resolver its part registered, so a resolver added later is held to it.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class PathResolversPartOfTest extends TestCase
 {
     /**

@@ -9,6 +9,7 @@ use App\Services\Contract\ContractFiles;
 use App\Services\Contract\ContractGenerator;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Process;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 use Tests\Unit\Contract\Samples\SampleSketches;
 
@@ -16,7 +17,11 @@ use Tests\Unit\Contract\Samples\SampleSketches;
  * The reference frontend's client is generated from the contract (docs/design.md API-1, R45): the
  * committed files are what the generator writes, each obeys the standards' typing rules, and the client
  * calls each operation through its transport and reads its answer as typed values.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class ClientGeneratorTest extends TestCase
 {
     public function test_the_committed_client_is_what_the_contract_generates(): void

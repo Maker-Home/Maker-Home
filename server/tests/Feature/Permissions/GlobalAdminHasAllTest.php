@@ -36,7 +36,11 @@ use Tests\Support\Permissions\SwitchedRolePowers;
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class GlobalAdminHasAllTest extends PermissionsTestCase
 {
     public function test_a_global_admin_holds_every_permission_a_role_can_give_through_a_role_that_lists_no_other(): void

@@ -10,6 +10,7 @@ use App\Services\Contract\ContractGenerator;
 use App\Support\Contract\BreakingChange;
 use App\Support\Contract\ContractFrame;
 use Illuminate\Routing\Router;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -18,7 +19,11 @@ use Tests\TestCase;
  * not made weaker until a release accepts it. Until the first release there is nothing to hold it
  * to; that a release was made is read from `ContractFiles::RELEASED`, so a released file deleted fails
  * here and never reads as never released.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class ReleasedContractTest extends TestCase
 {
     public function test_the_code_breaks_no_client_of_the_released_contract(): void

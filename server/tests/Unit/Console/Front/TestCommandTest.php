@@ -163,6 +163,47 @@ final class TestCommandTest extends TestCase
         $this->assertArrayHasKey('test stage', Menu::FRONT_COMMANDS);
     }
 
+    public function test_rules_runs_each_rule_test_of_both_projects_alone_and_says_all_hold(): void
+    {
+        mkdir($this->checkout.'/referenceFrontend');
+        touch($this->checkout.'/referenceFrontend/phpunit.xml');
+        $processes = new RecordingProcessRunner([], [
+            $this->fileListing($this->checkout.'/server/tests/Unit/Api/RouteWalkTest.php', $this->checkout.'/server/tests/Feature/Api/EveryListTest.php'),
+            $this->fileListing($this->checkout.'/referenceFrontend/tests/Feature/WordsTest.php'),
+        ]);
+        $terminal = new MemoryTerminal;
+
+        $exit = $this->command($processes, new FixedHostFacts(['pdo_pgsql', ...Workplace::FRONTEND_EXTENSIONS], environment: ['MH_ENVIRONMENT' => 'local']), $terminal)->run(['rules']);
+
+        $this->assertSame(0, $exit);
+        $choose = '--group rules --exclude-group sandbox --exclude-group stage';
+        $this->assertSame([
+            "php vendor/bin/phpunit --list-test-files {$choose}",
+            "php vendor/bin/phpunit --no-progress {$choose} tests/Unit/Api/RouteWalkTest.php",
+            "php vendor/bin/phpunit --no-progress {$choose} tests/Feature/Api/EveryListTest.php",
+            "php vendor/bin/phpunit --list-test-files {$choose}",
+            "php vendor/bin/phpunit --no-progress {$choose} tests/Feature/WordsTest.php",
+        ], $processes->commandLines());
+        $this->assertSame($this->checkout.'/referenceFrontend', $processes->runs()[4]['workingDirectory']);
+        $this->assertMatchesRegularExpression('#^server/tests/Feature/Api/EveryListTest\.php: holds in \d+\.\ds$#m', $terminal->output());
+        $this->assertStringEndsWith("mh test rules: all hold.\n", $terminal->output());
+    }
+
+    public function test_rules_runs_every_rule_test_after_one_fails_and_names_those_that_failed(): void
+    {
+        $processes = new RecordingProcessRunner([1, 0, 2], [
+            $this->fileListing('/srv/makerhome/server/tests/Feature/Permissions/RefusalRuleTest.php', '/srv/makerhome/server/tests/Unit/Api/RouteWalkTest.php', '/srv/makerhome/server/tests/Feature/Api/EveryListTest.php'),
+        ]);
+        $terminal = new MemoryTerminal;
+
+        $exit = $this->command($processes, new FixedHostFacts(['pdo_pgsql']), $terminal)->run(['rules']);
+
+        $this->assertSame(1, $exit);
+        $this->assertCount(4, $processes->runs());
+        $this->assertStringEndsWith("mh test rules: failed: server/tests/Feature/Permissions/RefusalRuleTest.php, server/tests/Feature/Api/EveryListTest.php.\n", $terminal->output());
+        $this->assertArrayHasKey('test rules', Menu::FRONT_COMMANDS);
+    }
+
     public function test_the_default_run_leaves_the_stage_group_out(): void
     {
         $configuration = simplexml_load_file(dirname(__DIR__, 4).'/phpunit.xml');
@@ -439,6 +480,16 @@ final class TestCommandTest extends TestCase
     private function listing(string ...$tests): ProcessOutput
     {
         return new ProcessOutput(0, "PHPUnit 13.\n\nAvailable tests:\n".implode('', array_map(static fn (string $test): string => " - {$test}\n", $tests)));
+    }
+
+    /**
+     * What `phpunit --list-test-files` prints for the given files.
+     *
+     * @param  string  ...$files  Each file's path, as PHPUnit prints it.
+     */
+    private function fileListing(string ...$files): ProcessOutput
+    {
+        return new ProcessOutput(0, "PHPUnit 13.\n\nAvailable test files:\n".implode('', array_map(static fn (string $file): string => " - {$file}\n", $files)));
     }
 
     /**

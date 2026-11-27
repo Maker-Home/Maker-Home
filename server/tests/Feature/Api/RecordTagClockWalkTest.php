@@ -41,7 +41,11 @@ use Tests\Support\Database\ClassDatabaseOfItsOwn;
  * shrinks.
  *
  * It takes seconds, so it is in the group slow, which the default run leaves out and a landing runs.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 #[Group('slow')]
 final class RecordTagClockWalkTest extends ApiTestCase
 {

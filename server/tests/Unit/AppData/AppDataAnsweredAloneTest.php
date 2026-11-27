@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\AppData;
 
 use App\Services\Contract\ContractFiles;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -12,7 +13,11 @@ use Tests\TestCase;
  * operation's answer and no other schema carries the schema `appData`, so no read of a person, list or
  * include can grow to give it. The committed file is read, which other tests hold to what the code
  * generates.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class AppDataAnsweredAloneTest extends TestCase
 {
     /** The reference to the schema. */

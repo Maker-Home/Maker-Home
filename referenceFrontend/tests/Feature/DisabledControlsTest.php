@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\ApiClient\PermissionKey;
 use Illuminate\View\Compilers\BladeCompiler;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -21,7 +22,11 @@ use Tests\TestCase;
  *   person holds a permission, or several joined by `&&` or `||`, with no state of a record joined in.
  * - No page asks a permission the read of who is calling never lists: one that no role and no standing
  *   gives, only a relationship to one record, so that it is held by nobody the page asks of.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class DisabledControlsTest extends TestCase
 {
     /** @var ?array<string, string> The permissions the read of who is calling never lists, once read ({@see neverListed()}). */

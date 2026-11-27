@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Support\Admin\Home\HomeShortcuts;
 use App\Support\Admin\Lists\ListBar;
 use Illuminate\Routing\Router;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -57,7 +58,11 @@ use Tests\TestCase;
  * Every view and every script is held to each check, with no exemption. SECRET_SAMPLES names the kit's
  * samples of a form that is a page by its secret and still names a target, which the kit's page draws so
  * a walk in a browser can see the script leave it to the browser, with how many it draws.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class InPlaceDeclaredTest extends TestCase
 {
     /** @var array<string, list<string>> The forms and boxes that register, pay, give money back or end a charge, by view, each by its test id. */

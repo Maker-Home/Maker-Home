@@ -40,7 +40,11 @@ use Tests\Support\Permissions\Holders\HolderWorldTestCase;
  * last test is skipped, naming it.
  *
  * It loads the whole sample set and asks every such operation a few times, so it is in the group slow.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 #[Group('slow')]
 final class BuiltInRuleTest extends HolderWorldTestCase
 {

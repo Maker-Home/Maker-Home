@@ -24,7 +24,11 @@ use Tests\Support\Roles\GivesPermissions;
  * gives for it.
  *
  * It calls every operation of the API a few times on the whole sample set, so it is in the group slow.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 #[Group('slow')]
 final class OperationPermissionTest extends HolderWorldTestCase
 {

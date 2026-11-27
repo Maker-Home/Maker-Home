@@ -13,6 +13,7 @@ use App\Support\Api\RecordTag;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\OutgoingWebhooks;
 use Illuminate\Routing\Router;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -21,7 +22,11 @@ use Tests\TestCase;
  * or a word edited by hand fails it. So is the map of the records the reads answer, which the version tags
  * read in place of the routes (API-26). Its words are written for a caller, so none names a table the server
  * keeps its working state in (D169, API-9).
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class CommittedContractTest extends TestCase
 {
     public function test_the_committed_contract_is_what_the_code_generates(): void

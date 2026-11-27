@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use Illuminate\Routing\Router;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\RecordTagWalk;
 use Tests\TestCase;
 
@@ -18,7 +19,11 @@ use Tests\TestCase;
  * (tests/Support/NotYetTagged/<Area>.php, each a class whose `FORMS` lists each form as its template's path
  * and the route it is sent to). The table only shrinks: a row whose form now carries the tag, or that names
  * no such form, fails, so it is taken out in the change that moves the form.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class RecordTagsDeclaredTest extends TestCase
 {
     /** @var ?array{faults: list<string>, callers: list<string>} The walk of the frontend's classes, made once for the class's tests. */

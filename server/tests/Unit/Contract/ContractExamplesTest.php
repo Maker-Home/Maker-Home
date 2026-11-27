@@ -9,6 +9,7 @@ use App\Services\Contract\ContractGenerator;
 use App\Services\Contract\SchemaValidator;
 use App\Support\Contract\ContractFrame;
 use Illuminate\Routing\Router;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 use Tests\Unit\Contract\Samples\SampleSketches;
 
@@ -16,7 +17,11 @@ use Tests\Unit\Contract\Samples\SampleSketches;
  * The samples the contract shows are bodies its schemas take (docs/design.md API-9, API-1): every
  * example the code declares, on a form request, a resource class or the frame, passes the schema it is
  * written on, and holds placeholder values only.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class ContractExamplesTest extends TestCase
 {
     public function test_every_example_is_a_body_its_schema_takes_and_holds_placeholders_only(): void

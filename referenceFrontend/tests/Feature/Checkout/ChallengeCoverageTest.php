@@ -7,6 +7,7 @@ namespace Tests\Feature\Checkout;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -17,7 +18,11 @@ use Tests\TestCase;
  * for themselves, whom the guard never asks a check of, which the table below says of each. An operation
  * that takes the answer and is in neither table fails here, so a new one is drawn before it ships, and so
  * does a press that starts a purchase's checkout through the shared start and is open to a visitor.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class ChallengeCoverageTest extends TestCase
 {
     /**

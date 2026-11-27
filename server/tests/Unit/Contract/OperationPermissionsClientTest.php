@@ -7,6 +7,7 @@ namespace Tests\Unit\Contract;
 use App\Services\Contract\ClientGenerator;
 use App\Services\Contract\ContractFiles;
 use Illuminate\Support\Facades\Process;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -14,7 +15,11 @@ use Tests\TestCase;
  * it holds every operation of the committed contract and no other, and each row says what the
  * contract's `x-permission`, `x-builtIn` and `x-alsoAsks` say. The client is read in a process of its
  * own, since its classes are the frontend's.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class OperationPermissionsClientTest extends TestCase
 {
     public function test_the_client_holds_the_permission_of_every_operation_as_the_contract_states_it(): void

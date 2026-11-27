@@ -10,6 +10,7 @@ use App\Enums\Catalogue\Verb;
 use App\Support\Permissions\RoutePermission;
 use App\Support\Permissions\StartingRoles;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Standards\PathFailure;
 use Tests\Support\Standards\PathRoute;
 use Tests\Support\Standards\PathRule;
@@ -23,7 +24,11 @@ use Tests\TestCase;
  * certification or a device's preset. The grid every screen draws (ADM-3) is the generated catalogue's: each row a
  * group of its area's in the API's order, every permission a role can be given in one cell or on one tick of its
  * own row, and the starting roles' cells and ticks those of PRM-3's table in the design, read from the design itself.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class PermissionRuleTest extends TestCase
 {
     /** The three keys that are no resource and action. */

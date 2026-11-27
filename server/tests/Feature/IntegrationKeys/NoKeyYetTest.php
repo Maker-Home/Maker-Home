@@ -9,6 +9,7 @@ use App\Http\Middleware\NoKeyYet;
 use App\Support\Api\OperationDeclarations;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Api\KeyCensus;
 
 /**
@@ -18,7 +19,11 @@ use Tests\Support\Api\KeyCensus;
  * read from the census's table, so a row taken out is a call no longer made here. While the table holds
  * none, the step is given by hand, first, to one operation a key holds the permission of, so the step itself
  * is still proved.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class NoKeyYetTest extends IntegrationKeysTestCase
 {
     public function test_a_key_alone_holding_each_operations_permission_is_answered_no_credential_and_nothing_is_written(): void

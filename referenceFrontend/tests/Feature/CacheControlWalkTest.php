@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\MemorySignInStore;
 use Tests\TestCase;
@@ -21,7 +22,11 @@ use Tests\TestCase;
  * to a session that holds what a person typed is never without `private` or `no-store` and never public.
  * The admin area is told by the route's name, so a route under /admin that is not named `admin.*` fails
  * here.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class CacheControlWalkTest extends TestCase
 {
     /**

@@ -8,6 +8,7 @@ use App\Contracts\Reports\ListReport;
 use App\Contracts\Reports\SortedReport;
 use App\Enums\Catalogue\Permission;
 use App\Services\Reports\ReportDefinitions;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Each list's report declares what its list's filters and orders ask (docs/design.md REP-3, API-5,
@@ -15,7 +16,11 @@ use App\Services\Reports\ReportDefinitions;
  * the permission the list's own query field says shows its field in the committed contract
  * (`x-shownWith`, any one of several enough), so a run, a saved view and a schedule are refused what the
  * list refuses. Every report of a list is held to it, by the list it stands for.
+ *
+ * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
+ * runs before every change is landed.
  */
+#[Group('rules')]
 final class ListReportDeclarationsTest extends ReportsTestCase
 {
     /** The list operation each list's report stands for, by the report's key. */
