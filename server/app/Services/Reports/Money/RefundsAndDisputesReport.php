@@ -219,16 +219,16 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition, RowPe
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
     {
-        $sums = ['refunded' => [], 'disputed' => []];
+        $amounts = ['refunded' => [], 'disputed' => []];
         foreach ($this->found($query) as $row) {
             foreach (['refunded', 'disputed'] as $column) {
                 if ($row[$column] instanceof Money) {
-                    $sums[$column][$row[$column]->currency] = ($sums[$column][$row[$column]->currency] ?? 0) + $row[$column]->amount;
+                    $amounts[$column][] = $row[$column];
                 }
             }
         }
 
-        return array_map(static fn (array $byCurrency): array => MoneyReportWords::totals($byCurrency), $sums);
+        return array_map(static fn (array $ofColumn): array => MoneyReportWords::added($ofColumn), $amounts);
     }
 
     /**

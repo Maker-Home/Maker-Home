@@ -629,7 +629,7 @@ final readonly class SquareReading
             return null;
         }
 
-        return new Money(SquareTerms::share($whole->amount, array_column($tenders, 1), $place), $whole->currency);
+        return SquareTerms::share($whole, array_column($tenders, 1), $place);
     }
 
     /**

@@ -177,10 +177,12 @@ final readonly class ShadowBillingReport implements ReportDefinition
         $charged = [];
         foreach ($this->comparison->compare() as $charge) {
             if ($charge->expected !== null && self::within($query, $charge->expected->onDay)) {
-                $expected[$charge->expected->total->currency] = ($expected[$charge->expected->total->currency] ?? 0) + $charge->expected->total->amount;
+                $total = $charge->expected->total;
+                $expected[$total->currency] = ($expected[$total->currency] ?? new Money(0, $total->currency))->plus($total);
             }
             if ($charge->charged !== null && self::within($query, $charge->charged->raisedOn)) {
-                $charged[$charge->charged->total->currency] = ($charged[$charge->charged->total->currency] ?? 0) + $charge->charged->total->amount;
+                $total = $charge->charged->total;
+                $charged[$total->currency] = ($charged[$total->currency] ?? new Money(0, $total->currency))->plus($total);
             }
         }
 
@@ -197,13 +199,13 @@ final readonly class ShadowBillingReport implements ReportDefinition
     #[\Override]
     public function rows(ReportQuery $query, int $limit): array
     {
-        /** @var array<string, array{day: string, currency: string, expectedCount: int, expectedTotal: int, chargedCount: int, chargedTotal: int}> $days */
+        /** @var array<string, array{day: string, currency: string, expectedCount: int, expectedTotal: Money, chargedCount: int, chargedTotal: Money}> $days */
         $days = [];
         $add = static function (string $day, Money $total, string $count, string $sum) use (&$days): void {
             $key = $day.' '.$total->currency;
-            $days[$key] ??= ['day' => $day, 'currency' => $total->currency, 'expectedCount' => 0, 'expectedTotal' => 0, 'chargedCount' => 0, 'chargedTotal' => 0];
+            $days[$key] ??= ['day' => $day, 'currency' => $total->currency, 'expectedCount' => 0, 'expectedTotal' => new Money(0, $total->currency), 'chargedCount' => 0, 'chargedTotal' => new Money(0, $total->currency)];
             $days[$key][$count]++;
-            $days[$key][$sum] += $total->amount;
+            $days[$key][$sum] = $days[$key][$sum]->plus($total);
         };
         foreach ($this->comparison->compare() as $charge) {
             self::tally($query, $charge, $add);
@@ -214,9 +216,9 @@ final readonly class ShadowBillingReport implements ReportDefinition
             $rows[] = new ReportRowValues(null, [
                 'day' => $day['day'],
                 'expectedCount' => $day['expectedCount'],
-                'expectedTotal' => new Money($day['expectedTotal'], $day['currency']),
+                'expectedTotal' => $day['expectedTotal'],
                 'chargedCount' => $day['chargedCount'],
-                'chargedTotal' => new Money($day['chargedTotal'], $day['currency']),
+                'chargedTotal' => $day['chargedTotal'],
             ]);
             if (count($rows) > $limit) {
                 break;
@@ -255,19 +257,15 @@ final readonly class ShadowBillingReport implements ReportDefinition
     }
 
     /**
-     * Amounts by currency, as money, in the order of their currencies.
+     * Amounts by currency, in the order of their currencies.
      *
-     * @param  array<string, int>  $byCurrency  The amounts.
+     * @param  array<string, Money>  $byCurrency  The amounts.
      * @return list<Money>
      */
     private static function amounts(array $byCurrency): array
     {
         ksort($byCurrency);
-        $amounts = [];
-        foreach ($byCurrency as $currency => $amount) {
-            $amounts[] = new Money($amount, (string) $currency);
-        }
 
-        return $amounts;
+        return array_values($byCurrency);
     }
 }

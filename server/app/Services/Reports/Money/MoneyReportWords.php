@@ -165,4 +165,21 @@ final class MoneyReportWords
 
         return $totals;
     }
+
+    /**
+     * Amounts added together, each currency apart, in the order of the currencies.
+     *
+     * @param  iterable<Money>  $amounts  The amounts, of any currencies.
+     * @return list<Money>
+     */
+    public static function added(iterable $amounts): array
+    {
+        $byCurrency = [];
+        foreach ($amounts as $amount) {
+            $byCurrency[$amount->currency] = ($byCurrency[$amount->currency] ?? new Money(0, $amount->currency))->plus($amount);
+        }
+        ksort($byCurrency);
+
+        return array_values($byCurrency);
+    }
 }

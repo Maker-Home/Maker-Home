@@ -10,6 +10,7 @@ use App\Http\Requests\Certifications\CertificationFields;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Items\IncludedUnitInput;
 use App\Support\Items\ItemPriceInput;
+use App\Support\Memberships\Money;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -27,9 +28,6 @@ final class ItemFields
 
     /** The most prices one item may be offered at. */
     public const int MOST_PRICES = 20;
-
-    /** The highest price of one term, in minor units. */
-    public const int MOST_MINOR_UNITS = 100_000_000_000;
 
     /** The longest grace, in seconds: a year. */
     public const int MOST_GRACE_SECONDS = 31_536_000;
@@ -69,7 +67,7 @@ final class ItemFields
             'prices' => [$required ? 'required' : 'sometimes', 'list', 'min:1', 'max:'.self::MOST_PRICES],
             'prices.*' => ['array'],
             'prices.*.term' => ['required', Rule::enum(ItemPriceTerm::class)],
-            'prices.*.price' => ['present', 'nullable', 'integer:strict', 'min:0', 'max:'.self::MOST_MINOR_UNITS],
+            'prices.*.price' => ['present', 'nullable', 'integer:strict', 'min:0', 'max:'.Money::LARGEST],
         ];
     }
 

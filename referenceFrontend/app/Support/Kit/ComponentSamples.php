@@ -46,14 +46,23 @@ final readonly class ComponentSamples
     }
 
     /**
-     * A sample amount as the public pages write a price, in the currency readOrganization answers, or in
-     * dollars, as the sketches were drawn, where it cannot be read.
+     * The currency the samples' amounts are in: the organization's, as readOrganization answers it, or the
+     * refusal of the page where it cannot be read, since no page names a currency to fall back on.
+     */
+    public function currency(): string|ShownRefusal
+    {
+        return $this->organization->currency();
+    }
+
+    /**
+     * A sample amount as the public pages write a price.
      *
      * @param  int  $minorUnits  The amount in minor units.
+     * @param  string  $currency  Its currency, the organization's ({@see currency()}).
      */
-    public function amount(int $minorUnits): string
+    public function amount(int $minorUnits, string $currency): string
     {
-        return MoneyAmount::shown($minorUnits, $this->organization->organization()->currency ?? 'USD');
+        return MoneyAmount::shown($minorUnits, $currency);
     }
 
     /**
@@ -101,11 +110,11 @@ final readonly class ComponentSamples
      * Two sample items of the Store for the item tile: one with a picture and numbered units, offered at
      * two prices, and a donation with none, whose giver chooses the amount.
      *
+     * @param  string  $currency  The currency of their prices, the organization's ({@see currency()}).
      * @return list<Item>
      */
-    public function items(): array
+    public function items(string $currency): array
     {
-        $currency = $this->organization->organization()->currency ?? 'USD';
         $at = $this->today();
         $price = static fn (string $id, ItemPriceTerm $term, ?int $amount): ItemPrice => new ItemPrice($id, self::sampleTag($id), $term, $amount === null ? null : new Money($amount, $currency), true, null, null);
 
@@ -135,20 +144,21 @@ final readonly class ComponentSamples
      *
      * @param  string  $visitorPanel  The address of the panel as a visitor sees it.
      * @param  string  $memberPanel  The address of the panel as a member sees it.
+     * @param  string  $currency  The currency of their prices, the organization's ({@see currency()}).
      * @return list<CalendarEvent>
      */
-    public function sketchEvents(string $visitorPanel, string $memberPanel): array
+    public function sketchEvents(string $visitorPanel, string $memberPanel, string $currency): array
     {
         $today = $this->today()->setTime(0, 0);
         $at = static fn (int $days, int $hour, int $minute): \DateTimeImmutable => $today->modify('+'.$days.' days')->setTime($hour, $minute);
 
         return [
             new CalendarEvent($visitorPanel, 'Drop-in', CalendarTone::Open, 'Sample open evening', $at(3, 19, 0), $at(3, 22, 0), 'Room one', 'No sign-up needed', CalendarSeats::NoSignUp, 'Free', null, 'Details', false),
-            new CalendarEvent($memberPanel, 'Class · 4 Wednesdays', CalendarTone::Teaching, 'Another sample class', $at(4, 18, 30), $at(4, 21, 0), 'Room two', '5 seats left', CalendarSeats::Plenty, $this->amount(22000), 'members '.$this->amount(16000), 'Register', true, asks: ['16 and over']),
-            new CalendarEvent($visitorPanel, 'Sample category', CalendarTone::Teaching, 'Sample class', $at(7, 10, 0), $at(7, 13, 0), 'Room one', '3 seats left', CalendarSeats::Few, $this->amount(4000), 'members free', 'Register', true, asks: ['Grants a sample certification']),
-            new CalendarEvent($visitorPanel, 'Class', CalendarTone::Teaching, 'A full sample class', $at(7, 14, 0), $at(7, 16, 30), 'Room three', 'Full', CalendarSeats::Full, $this->amount(6000), 'members '.$this->amount(3500), 'Join the waitlist', false),
+            new CalendarEvent($memberPanel, 'Class · 4 Wednesdays', CalendarTone::Teaching, 'Another sample class', $at(4, 18, 30), $at(4, 21, 0), 'Room two', '5 seats left', CalendarSeats::Plenty, $this->amount(22000, $currency), 'members '.$this->amount(16000, $currency), 'Register', true, asks: ['16 and over']),
+            new CalendarEvent($visitorPanel, 'Sample category', CalendarTone::Teaching, 'Sample class', $at(7, 10, 0), $at(7, 13, 0), 'Room one', '3 seats left', CalendarSeats::Few, $this->amount(4000, $currency), 'members free', 'Register', true, asks: ['Grants a sample certification']),
+            new CalendarEvent($visitorPanel, 'Class', CalendarTone::Teaching, 'A full sample class', $at(7, 14, 0), $at(7, 16, 30), 'Room three', 'Full', CalendarSeats::Full, $this->amount(6000, $currency), 'members '.$this->amount(3500, $currency), 'Join the waitlist', false),
             new CalendarEvent($visitorPanel, 'Sample category', CalendarTone::Plain, 'A sample evening', $at(8, 14, 0), $at(8, 16, 0), 'Room two', '12 seats left', CalendarSeats::Plenty, 'Free', null, 'Register', true),
-            new CalendarEvent($visitorPanel, 'Sample category', CalendarTone::Teaching, 'One more sample class', $at(14, 13, 0), $at(14, 16, 0), 'Room one', '8 seats left', CalendarSeats::Plenty, $this->amount(5500), 'members '.$this->amount(4000), 'Register', true, lacks: ['Needs a sample certification']),
+            new CalendarEvent($visitorPanel, 'Sample category', CalendarTone::Teaching, 'One more sample class', $at(14, 13, 0), $at(14, 16, 0), 'Room one', '8 seats left', CalendarSeats::Plenty, $this->amount(5500, $currency), 'members '.$this->amount(4000, $currency), 'Register', true, lacks: ['Needs a sample certification']),
         ];
     }
 

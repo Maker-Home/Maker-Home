@@ -70,12 +70,12 @@ final readonly class PricedLine
      */
     public function beforeTax(): Money
     {
-        $amount = $this->item->amount->amount;
+        $amount = $this->item->amount;
         foreach ($this->adjustments as $adjustment) {
-            $amount += $adjustment->amount->amount;
+            $amount = $amount->plus($adjustment->amount);
         }
 
-        return new Money($amount, $this->item->amount->currency);
+        return $amount;
     }
 
     /**
@@ -83,12 +83,12 @@ final readonly class PricedLine
      */
     public function tax(): Money
     {
-        $amount = 0;
+        $amount = new Money(0, $this->item->amount->currency);
         foreach ($this->taxes as $tax) {
-            $amount += $tax->amount->amount;
+            $amount = $amount->plus($tax->amount);
         }
 
-        return new Money($amount, $this->item->amount->currency);
+        return $amount;
     }
 
     /**
@@ -96,6 +96,6 @@ final readonly class PricedLine
      */
     public function total(): Money
     {
-        return new Money($this->beforeTax()->amount + $this->tax()->amount, $this->item->amount->currency);
+        return $this->beforeTax()->plus($this->tax());
     }
 }

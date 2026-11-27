@@ -4,22 +4,32 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
+use App\Contracts\Pricing\PriceQuotes;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Events\Event;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
+use App\Models\Ledger\Payment;
 use App\Models\Ledger\PaymentAllocation;
+use App\Models\Ledger\Refund;
 use App\Models\Ledger\RefundLine;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\PaymentReports\RefundOrderLine;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Ledger\Ledger;
+use App\Services\Pricing\PricingQuotes;
 use App\Services\Registrations\RegistrationReader;
+use App\Services\Registrations\Registrations;
 use App\Support\EventGround\EventTermsSettings;
+use App\Support\Ledger\NewRefund;
+use App\Support\Ledger\RefundPart;
 use App\Support\Memberships\Money;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\PricingFixture;
+use Database\Fixtures\RegistrationFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -126,6 +136,58 @@ final class CancelShareRoundedUpTest extends RegistrationsTestCase
         $this->assertOrderAddsUp($person, $cardBack, null);
         $this->assertSame($creditBack, (int) $this->stored(Credit::class)->where('payer_person_id', $person->id)->whereNotNull('given_back_of_line_id')->sum('amount'));
         $this->assertLessThanOrEqual($rounded($byCard) + $rounded($byCredit) + 2, $cardBack + $creditBack, 'At most a unit a source above each line rounded down.');
+    }
+
+    public function test_equal_lines_give_the_unit_left_over_to_the_line_made_first(): void
+    {
+        $this->settings->set(EventTermsSettings::REFUND_AFTER_DEADLINE, self::SHARE);
+        $person = $this->member();
+        $registration = $this->registrations->registered($this->soonWithFee(self::FEE, self::FEE), $person)->registrations[0];
+        $this->work();
+        [, $as] = $this->signedIn(person: $person);
+
+        $this->cancel($registration, $as)->assertStatus(200)->assertJsonPath('givenBack.amount', self::FEE);
+
+        $order = $this->stored(RefundOrder::class)->where('person_id', $person->id)->sole();
+        $this->assertSame([501, 500], $this->stored(RefundOrderLine::class)->where('refund_order_id', $order->id)->orderBy('invoice_line_id')->pluck('amount')->all(), 'Half of 10.01 twice is 5.00 and 5.00, and the unit over goes to the line of the lower row key.');
+        $this->assertOrderAddsUp($person, self::FEE, [self::FEE, self::FEE]);
+    }
+
+    public function test_a_taxed_seat_refunded_in_part_by_hand_gives_back_its_share_of_what_is_left_its_tax_and_price_adding_up(): void
+    {
+        $this->settings->set(EventTermsSettings::REFUND_AFTER_DEADLINE, self::SHARE);
+        // The price quote of the server, with its tax table, in place of the base's stand-in; 7.5 percent on the seat.
+        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        foreach ([Registrations::class, RegistrationFixture::class] as $holdsQuotes) {
+            $this->app->forgetInstance($holdsQuotes);
+        }
+        $this->registrations = $this->app->make(RegistrationFixture::class);
+        $this->app->make(PricingFixture::class)->taxClass(['Sample sales tax' => 75000], [InvoiceLineType::ClassSeat]);
+        $person = $this->member();
+        $registration = $this->registrations->registered($this->soonWithFee(self::SEAT, 0), $person)->registrations[0];
+        $this->work();
+        $seat = $this->app->make(RegistrationReader::class)->linesOf($registration)[0];
+        $paid = $this->stored(PaymentAllocation::class)->where('invoice_line_id', $seat->id)->sole();
+        $this->assertSame(self::SEAT + 188, $paid->amount, 'The seat and its tax of 7.5 percent, 1.88, were paid.');
+        $payment = $this->stored(Payment::class)->whereKey($paid->payment_id)->sole();
+        $byHand = DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->refund(new NewRefund($payment, 'by-hand-'.$this->unknownId()->value, 'A sample part refund.', [new RefundPart($seat, 1001)])));
+        $this->assertInstanceOf(Refund::class, $byHand);
+        $left = self::SEAT + 188 - 1001;
+        [, $as] = $this->signedIn(person: $person);
+
+        $this->cancel($registration, $as)->assertStatus(200)->assertJsonPath('givenBack.amount', intdiv($left * self::SHARE + 99, 100));
+
+        $order = $this->stored(RefundOrder::class)->where('person_id', $person->id)->sole();
+        $line = $this->stored(RefundOrderLine::class)->where('refund_order_id', $order->id)->sole();
+        $this->assertSame(intdiv($left * self::SHARE + 99, 100), $line->amount, 'The share of what was left of the seat, rounded up.');
+        $this->assertLessThanOrEqual($left, $line->amount, 'No more than was left of the seat.');
+        $this->work();
+        $given = $this->stored(RefundLine::class)->where('invoice_line_id', $seat->id)->where('refund_id', '!=', $byHand->id)->get();
+        $this->assertSame($line->amount, (int) $given->sum('amount'), 'Its tax and its price add up to the order\'s line.');
+        $this->assertCount(2, $given, 'A row of the tax and a row of the price.');
+        $total = self::SEAT + 188;
+        $taxBack = intdiv((1001 + $line->amount) * 188 * 2 + $total, 2 * $total);
+        $this->assertSame($taxBack, (int) $this->stored(RefundLine::class)->where('invoice_line_id', $seat->id)->whereNotNull('invoice_line_tax_id')->sum('amount'), 'The two refunds give back the tax\'s share of all they gave back, rounded half up.');
     }
 
     /**

@@ -10,6 +10,7 @@ use App\ApiClient\EventType;
 use App\ApiClient\PayShare;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
+use App\Support\Api\ShownRefusal;
 use App\Support\Kit\NoPermission;
 
 /**
@@ -93,13 +94,20 @@ final readonly class InstructorPayGroup
      */
     private function group(array $drawn, array $shares, ?bool $fromCourse, bool $once, string $operation): array
     {
+        // Where the organization's currency cannot be read the group is drawn disabled, saying so, and none of it is sent.
+        $currency = $this->organization->currency();
+
         return [
             'drawn' => $drawn,
             'shares' => $shares,
             'fromCourse' => $fromCourse,
             'signature' => PayArrangementInput::drawnSignature($drawn, $shares, $fromCourse === true),
-            'currency' => $this->organization->organization()->currency ?? 'USD',
-            'whyOff' => $this->access->mayCall($operation) ? null : NoPermission::WORDS,
+            'currency' => $currency instanceof ShownRefusal ? '' : $currency,
+            'whyOff' => match (true) {
+                ! $this->access->mayCall($operation) => NoPermission::WORDS,
+                $currency instanceof ShownRefusal => $currency->message,
+                default => null,
+            },
             'once' => $once,
         ];
     }

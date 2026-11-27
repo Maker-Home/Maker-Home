@@ -121,7 +121,7 @@ final readonly class EventWalkInCodeAnswers
             event: $answer,
             price: $price,
             creditApplied: $credit,
-            amountDue: $price === null || $credit === null ? null : new MoneyAnswer($price->amount - $credit->amount, $price->currency),
+            amountDue: $price === null || $credit === null ? null : MoneyAnswer::of(new Money($price->amount, $price->currency)->minus(new Money($credit->amount, $credit->currency))),
         );
     }
 

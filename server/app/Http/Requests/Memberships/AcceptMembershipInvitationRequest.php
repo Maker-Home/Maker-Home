@@ -37,7 +37,7 @@ final class AcceptMembershipInvitationRequest extends ApiRequest
         return [
             'dateOfBirth' => $this->dateOfBirthRules('sometimes'),
             'refundAmount' => ['sometimes', 'array', 'min:1'],
-            'refundAmount.amount' => ['required_with:refundAmount', 'integer:strict', 'min:0', 'max:'.LedgerFields::MOST_MINOR_UNITS],
+            'refundAmount.amount' => ['required_with:refundAmount', 'integer:strict', 'min:0', 'max:'.Money::LARGEST],
             'refundAmount.currency' => ['required_with:refundAmount', 'string', LedgerFields::CURRENCY_PATTERN],
         ];
     }

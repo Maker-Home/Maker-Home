@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
+use App\ApiClient\Money;
+
 /**
  * An amount of money as every page shows it and as a form takes it. Shown, an amount is written in the
  * standard form for its currency: the currency's symbol, a comma between thousands and the currency's own
@@ -11,7 +13,8 @@ namespace App\Support\Admin;
  * the amount (`1,000.00 CHF`, `2,500 JPY`). This is the one formatter of the frontend for an amount a
  * person reads. In a form's field, an amount is its whole units with the currency's decimals and nothing
  * else (`1000.00`). The API counts every amount in minor units (docs/codingStandards.md, API). How many
- * minor units make a whole is ISO 4217's: two for most currencies, and the exceptions are listed here.
+ * minor units make a whole is ISO 4217's: two for most currencies, and the exceptions are listed here, a
+ * copy of the server's table, which is the one truth; a test of the server holds the two the same.
  * Text is turned into minor units by its digits alone, never through a float, so no amount is rounded on
  * its way to the API.
  */
@@ -93,5 +96,23 @@ final class MoneyAmount
         }
 
         return (int) ($parts[1].str_pad($parts[2] ?? '', $decimals, '0'));
+    }
+
+    /**
+     * One amount less another of the same currency: the frontend's one subtraction of money, for a figure
+     * a page shows that its answer does not give.
+     *
+     * @param  Money  $amount  The amount.
+     * @param  Money  $taken  What is taken from it.
+     *
+     * @throws \InvalidArgumentException When the two are of different currencies.
+     */
+    public static function less(Money $amount, Money $taken): Money
+    {
+        if ($amount->currency !== $taken->currency) {
+            throw new \InvalidArgumentException("Money is worked in one currency, and {$taken->currency} is not {$amount->currency}.");
+        }
+
+        return new Money($amount->amount - $taken->amount, $amount->currency);
     }
 }

@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Requests\RecurringItems;
 
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\Items\ItemFields;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Memberships\Money;
 
 /**
  * The input of asking what a take would charge (docs/design.md SVC-2, SVC-3, PAY-18, POR-20): the price
@@ -48,7 +48,7 @@ final class PreviewItemTakeRequest extends ApiRequest
     {
         return [
             'itemPriceId' => ['required', 'string', PlanFields::ID_PATTERN],
-            'amount' => ['sometimes', 'integer:strict', 'min:1', 'max:'.ItemFields::MOST_MINOR_UNITS],
+            'amount' => ['sometimes', 'integer:strict', 'min:1', 'max:'.Money::LARGEST],
         ];
     }
 

@@ -62,7 +62,8 @@ final readonly class MoneyForms
     }
 
     /**
-     * The currency the form's amounts are typed in, as the page that drew the form wrote it.
+     * The currency the form's amounts are typed in, as the page that drew the form wrote it. A form that
+     * names none names no currency here either, and the API refuses its amounts: no currency is assumed.
      *
      * @param  Request  $request  The form.
      */
@@ -70,7 +71,7 @@ final readonly class MoneyForms
     {
         $currency = strtoupper(FormInput::text($request, self::CURRENCY));
 
-        return preg_match('/^[A-Z]{3}$/', $currency) === 1 ? $currency : 'USD';
+        return preg_match('/^[A-Z]{3}$/', $currency) === 1 ? $currency : '';
     }
 
     /**

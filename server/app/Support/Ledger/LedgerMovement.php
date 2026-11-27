@@ -8,6 +8,7 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerMovementSource;
 use App\Enums\ReadIn\OutsideSaleChannel;
 use App\Services\Ledger\LedgerPeriods;
+use App\Support\Memberships\Money;
 
 /**
  * One amount moved into or out of one account of the money reports on one day (docs/design.md REP-1,
@@ -112,10 +113,26 @@ final readonly class LedgerMovement
     }
 
     /**
+     * What it adds to what was received, as an amount of its currency.
+     */
+    public function amountReceived(): Money
+    {
+        return new Money($this->received, $this->currency);
+    }
+
+    /**
+     * What a refund gave back of it, as an amount of its currency.
+     */
+    public function amountGivenBack(): Money
+    {
+        return new Money($this->givenBack, $this->currency);
+    }
+
+    /**
      * What it adds to the account's net: what it adds to what was received less what was given back.
      */
-    public function net(): int
+    public function net(): Money
     {
-        return $this->received - $this->givenBack;
+        return $this->amountReceived()->minus($this->amountGivenBack());
     }
 }

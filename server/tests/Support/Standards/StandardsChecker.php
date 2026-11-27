@@ -121,6 +121,15 @@ use PhpParser\PrettyPrinter\Standard;
  * - `verbName`: every case of the catalogue of verbs, `App\Enums\Catalogue\Verb`, keeps the rule of a verb's
  *   name ({@see VerbNames}): lowerCamelCase, none of the prepositions as a word of its own but in the three it
  *   names, and no standard method's word first.
+ * - `moneyArithmetic`: arithmetic on money is `Money`'s (docs/codingStandards.md, Database and data). It
+ *   reads the code of both apps and the plugins, the tests apart, but for the ground and the formatters
+ *   ({@see MoneyArithmeticAllowlist::GROUND}), and finds three things. By what it touches, anywhere: a `*`,
+ *   `/` or `%`, or a call of `intdiv`, `round`, `floor`, `ceil`, `fdiv` or `number_format`, with an
+ *   operand that reads a property named `amount`. By what it makes, anywhere: `new Money(` whose first
+ *   argument holds an arithmetic operator, and a `+` or `-` beside `->amount->amount`. By where it is, in
+ *   the money parts ({@see MoneyArithmeticAllowlist::PARTS}): any division, remainder or rounding call. A
+ *   division in a money part that is not of money is passed by its function's name, each with its reason
+ *   ({@see MoneyArithmeticAllowlist::NOT_MONEY}). A sum of integer columns is no finding.
  * - `stoppedClock`: a test never returns to the machine's own time. The base of the tests that boot the
  *   server, `Tests\TestCase`, overrides `travelBack()` to return to the moment the test began, the clock
  *   stopped there, and takes that moment before its own set-up, so a base case that stops the clock
@@ -298,6 +307,9 @@ final class StandardsChecker
             }
             if (! in_array($relative, self::PAGERS, true)) {
                 array_push($findings, ...self::cursorPaginations($statements, $relative));
+            }
+            if (MoneyArithmeticAllowlist::reads($relative)) {
+                array_push($findings, ...self::moneyArithmetic($statements, $relative));
             }
             if ((str_starts_with($relative, 'server/app/') || str_starts_with($relative, 'server/plugins/')) && ! str_starts_with($relative, self::SHARED_PAGERS)) {
                 array_push($findings, ...self::cursors($statements, $relative));
@@ -795,6 +807,124 @@ final class StandardsChecker
         $name = $expression->name->toString();
 
         return $name === 'nextCursor' || $name === 'previousCursor' ? [$name, $expression->var] : null;
+    }
+
+    /**
+     * Each place in a file's functions where money is worked outside `Money`: the rule `moneyArithmetic`.
+     * Code outside any function is read as the function `-`.
+     *
+     * @param  array<Node\Stmt>  $statements  The parsed file, its names resolved.
+     * @param  string  $relative  Its path from the repository's root.
+     * @return list<Finding>
+     */
+    private static function moneyArithmetic(array $statements, string $relative): array
+    {
+        $findings = [];
+        $inPart = MoneyArithmeticAllowlist::inPart($relative);
+        $finder = new NodeFinder;
+        $printer = new Standard;
+        $functions = [];
+        foreach ($finder->findInstanceOf($statements, Node\Stmt\ClassLike::class) as $class) {
+            foreach ($class->getMethods() as $method) {
+                $functions[((string) $class->name).'::'.$method->name->toString()] = $method->stmts ?? [];
+            }
+        }
+        foreach ($finder->findInstanceOf($statements, Node\Stmt\Function_::class) as $function) {
+            $functions[$function->name->toString()] = $function->stmts;
+        }
+        foreach ($functions as $name => $body) {
+            $passed = MoneyArithmeticAllowlist::isNotMoney($relative, $name);
+            foreach ($finder->find($body, static fn (Node $node): bool => true) as $node) {
+                $problem = self::moneyProblem($node, $inPart && ! $passed);
+                if ($problem !== null) {
+                    $findings[] = new Finding($relative, $name, 'moneyArithmetic', $problem.': '.$printer->prettyPrintExpr($node instanceof Node\Expr ? $node : new Node\Scalar\String_('')).'; work it with Money\'s operations');
+                }
+            }
+        }
+
+        return $findings;
+    }
+
+    /**
+     * What one node does to money outside `Money`, or null when it does nothing of the sort.
+     *
+     * @param  Node  $node  The node.
+     * @param  bool  $inPart  Whether the node is in a money part, outside the list of divisions that are not of money.
+     */
+    private static function moneyProblem(Node $node, bool $inPart): ?string
+    {
+        $divides = $node instanceof Node\Expr\BinaryOp\Div || $node instanceof Node\Expr\BinaryOp\Mod
+            || $node instanceof Node\Expr\AssignOp\Div || $node instanceof Node\Expr\AssignOp\Mod;
+        $multiplies = $divides || $node instanceof Node\Expr\BinaryOp\Mul || $node instanceof Node\Expr\AssignOp\Mul;
+        $rounds = $node instanceof Node\Expr\FuncCall && $node->name instanceof Node\Name
+            && in_array(strtolower($node->name->toString()), ['intdiv', 'round', 'floor', 'ceil', 'fdiv', 'number_format'], true);
+        if (($multiplies || $rounds) && self::readsAmount($node)) {
+            return 'a product, a division or a rounding of an amount';
+        }
+        if ($node instanceof Node\Expr\New_ && $node->class instanceof Node\Name && in_array($node->class->toString(), ['App\Support\Memberships\Money', 'App\Http\Resources\Memberships\Money'], true)
+            && isset($node->args[0]) && $node->args[0] instanceof Node\Arg && self::holdsArithmetic($node->args[0]->value)) {
+            return 'an amount made by arithmetic';
+        }
+        $adds = $node instanceof Node\Expr\BinaryOp\Plus || $node instanceof Node\Expr\BinaryOp\Minus
+            || $node instanceof Node\Expr\AssignOp\Plus || $node instanceof Node\Expr\AssignOp\Minus;
+        if ($adds && self::besideMoneyAmount($node)) {
+            return 'a sum or a difference of a Money\'s amount';
+        }
+        if ($inPart && ($divides || $rounds)) {
+            return 'a division or a rounding in a money part';
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether an operator's operands or a call's arguments read a property named `amount`.
+     *
+     * @param  Node  $node  The operator or the call.
+     */
+    private static function readsAmount(Node $node): bool
+    {
+        $operands = match (true) {
+            $node instanceof Node\Expr\BinaryOp => [$node->left, $node->right],
+            $node instanceof Node\Expr\AssignOp => [$node->var, $node->expr],
+            $node instanceof Node\Expr\FuncCall => array_map(static fn (Node $arg): Node => $arg, $node->args),
+            default => [],
+        };
+
+        return (new NodeFinder)->findFirst($operands, static fn (Node $found): bool => ($found instanceof Node\Expr\PropertyFetch || $found instanceof Node\Expr\NullsafePropertyFetch)
+            && $found->name instanceof Node\Identifier && $found->name->toString() === 'amount') !== null;
+    }
+
+    /**
+     * Whether an expression holds an arithmetic operator: `+`, `-`, `*`, `/`, `%` or a minus sign.
+     *
+     * @param  Node\Expr  $expression  The expression.
+     */
+    private static function holdsArithmetic(Node\Expr $expression): bool
+    {
+        return (new NodeFinder)->findFirst([$expression], static fn (Node $found): bool => $found instanceof Node\Expr\UnaryMinus
+            || $found instanceof Node\Expr\BinaryOp\Plus || $found instanceof Node\Expr\BinaryOp\Minus || $found instanceof Node\Expr\BinaryOp\Mul
+            || $found instanceof Node\Expr\BinaryOp\Div || $found instanceof Node\Expr\BinaryOp\Mod) !== null;
+    }
+
+    /**
+     * Whether either side of a `+` or a `-` is a Money's amount read through its holder, `->amount->amount`.
+     *
+     * @param  Node\Expr\BinaryOp|Node\Expr\AssignOp  $node  The sum or the difference.
+     */
+    private static function besideMoneyAmount(Node\Expr\BinaryOp|Node\Expr\AssignOp $node): bool
+    {
+        $sides = $node instanceof Node\Expr\BinaryOp ? [$node->left, $node->right] : [$node->var, $node->expr];
+        foreach ($sides as $side) {
+            if (($side instanceof Node\Expr\PropertyFetch || $side instanceof Node\Expr\NullsafePropertyFetch)
+                && $side->name instanceof Node\Identifier && $side->name->toString() === 'amount'
+                && ($side->var instanceof Node\Expr\PropertyFetch || $side->var instanceof Node\Expr\NullsafePropertyFetch)
+                && $side->var->name instanceof Node\Identifier && $side->var->name->toString() === 'amount') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

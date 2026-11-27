@@ -281,17 +281,15 @@ final readonly class EventActivityReport implements ReportDefinition
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
     {
-        $amount = 0;
-        $currency = null;
+        $total = null;
         foreach ($this->found($query) as $row) {
             $income = $row->cells[self::INCOME] ?? null;
             if ($income instanceof Money) {
-                $amount += $income->amount;
-                $currency = $income->currency;
+                $total = $total === null ? $income : $total->plus($income);
             }
         }
 
-        return $currency === null ? [] : [self::INCOME => [new Money($amount, $currency)]];
+        return $total === null ? [] : [self::INCOME => [$total]];
     }
 
     /**

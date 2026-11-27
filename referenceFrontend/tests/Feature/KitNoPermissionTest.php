@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\ApiClient\ApiTransport;
 use App\Http\Controllers\Admin\ClassDemand\ClassDemandTabs;
 use App\Http\Controllers\Admin\People\ShowEditDetails;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Kit\NoPermission;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
@@ -86,6 +89,7 @@ final class KitNoPermissionTest extends TestCase
 
     public function test_the_component_page_shows_each_part_for_a_person_without_the_permission(): void
     {
+        $this->app->instance(ApiTransport::class, (new ScriptedApi)->always('GET', '/api/v1/organization', 200, A::organization()));
         $html = (string) $this->get('/components')->assertOk()->getContent();
         $this->assertSame(1, preg_match('#<section class="mh-kit-part" aria-labelledby="noPermissionTitle" data-testid="noPermission">(.*?)</section>#s', $html, $found));
         $part = $found[1] ?? '';

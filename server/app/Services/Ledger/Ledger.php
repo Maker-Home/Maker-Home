@@ -1364,7 +1364,7 @@ final readonly class Ledger
      * invoice's lines give back of it in all, tax included.
      *
      * @param  NewInvoice  $invoice  The invoice.
-     * @return array<int, array{line: InvoiceLine, amount: int}>
+     * @return array<int, array{line: InvoiceLine, amount: Money}>
      *
      * @throws \LogicException When a line names a line that is not on file.
      */
@@ -1379,7 +1379,8 @@ final readonly class Ledger
             if ($line === null) {
                 throw new \LogicException('A line that gives back part of a charge names a line on file.');
             }
-            $given[$line->id] = ['line' => $line, 'amount' => ($given[$line->id]['amount'] ?? 0) - $priced->total()->amount];
+            $back = $priced->total()->negated();
+            $given[$line->id] = ['line' => $line, 'amount' => isset($given[$line->id]) ? $given[$line->id]['amount']->plus($back) : $back];
         }
 
         return $given;
@@ -1391,7 +1392,7 @@ final readonly class Ledger
      * (PAY-16, R645); null where each line can take what is given back of it. Read under the lock of every
      * payer of those lines.
      *
-     * @param  array<int, array{line: InvoiceLine, amount: int}>  $givenBack  Each line with what is given back of it.
+     * @param  array<int, array{line: InvoiceLine, amount: Money}>  $givenBack  Each line with what is given back of it.
      * @param  Person  $payer  The invoice's payer.
      */
     private function givingBackRefusal(array $givenBack, Person $payer): ?Refusal
@@ -1405,8 +1406,8 @@ final readonly class Ledger
                 return new Refusal(RefusalCode::RefundUnderWay, 'A refund of the line this gives back part of is on its way at the payment company, so it is not raised now. Try again once the refund is settled.', 'A refund confirmed and not yet settled holds part of the line; giving back part of it now could give the same money back twice.');
             }
             $standing = max(0, $figures[$key]->standing());
-            if ($amount > $standing) {
-                $this->log->warning('A line that gives back part of a charge was refused for more than the charge still stands at', ['payerPersonId' => $payer->public_id, 'lineId' => $line->public_id, 'givenBack' => $amount, 'standing' => $standing]);
+            if ($amount->amount > $standing) {
+                $this->log->warning('A line that gives back part of a charge was refused for more than the charge still stands at', ['payerPersonId' => $payer->public_id, 'lineId' => $line->public_id, 'givenBack' => $amount->amount, 'standing' => $standing]);
 
                 return new Refusal(RefusalCode::RefundTooLarge, 'That gives back more than is left of the line it gives back part of.', "The line {$line->public_id} still stands at {$standing}.");
             }
@@ -1543,7 +1544,7 @@ final readonly class Ledger
         $before = $this->paidInFullOf($payment->lines);
         $short = $payment->restAwaitsDecision ? $this->shortOf($payment) : null;
         $paid = $this->allocate($payment->lines, $payment->amount->amount, ['payment_id' => $row->id], $payment->upTo);
-        $rest = $payment->amount->amount - $paid;
+        $rest = $payment->amount->minus(new Money($paid, $payment->amount->currency))->amount;
         if ($rest > 0) {
             $reason = match (true) {
                 ! $payment->restAwaitsDecision => 'Paid beyond what was owed.',
@@ -2241,18 +2242,19 @@ final readonly class Ledger
         $earlier = RefundLine::query()->where('invoice_line_id', $line->id)->where('refund_id', '!=', $refund->id)->get();
         $figures = $this->reader->figures([$line->id])[$line->id];
         $creditedTaxes = $this->creditedTaxes($line);
-        $givenBack = (int) $earlier->sum('amount') + $figures->credited + $amount->amount;
-        $price = $amount->amount;
+        $givenBack = new Money((int) $earlier->sum('amount'), $amount->currency)->plus(new Money($figures->credited, $amount->currency))->plus($amount);
+        $price = $amount;
         foreach ($taxes as $tax) {
-            $before = (int) $earlier->where('invoice_line_tax_id', $tax->id)->sum('amount') + ($creditedTaxes[$tax->name] ?? 0);
-            $back = max(0, RefundShares::share(new Money($givenBack, $amount->currency), $tax->amount, $total)->amount - $before);
-            $price -= $back;
-            if ($back > 0) {
-                $this->create(new RefundLine, ['refund_id' => $refund->id, 'invoice_line_id' => $line->id, 'invoice_line_tax_id' => $tax->id, 'amount' => $back]);
+            $before = new Money((int) $earlier->where('invoice_line_tax_id', $tax->id)->sum('amount'), $amount->currency)->plus(new Money($creditedTaxes[$tax->name] ?? 0, $amount->currency));
+            $back = RefundShares::share($givenBack, $tax->amount, $total)->minus($before);
+            if ($back->amount <= 0) {
+                continue;
             }
+            $price = $price->minus($back);
+            $this->create(new RefundLine, ['refund_id' => $refund->id, 'invoice_line_id' => $line->id, 'invoice_line_tax_id' => $tax->id, 'amount' => $back->amount]);
         }
-        if ($price > 0) {
-            $this->create(new RefundLine, ['refund_id' => $refund->id, 'invoice_line_id' => $line->id, 'invoice_line_tax_id' => null, 'amount' => $price]);
+        if ($price->amount > 0) {
+            $this->create(new RefundLine, ['refund_id' => $refund->id, 'invoice_line_id' => $line->id, 'invoice_line_tax_id' => null, 'amount' => $price->amount]);
         }
     }
 

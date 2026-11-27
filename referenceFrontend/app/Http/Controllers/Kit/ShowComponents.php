@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Kit;
 
+use App\Support\Api\ShownRefusal;
 use App\Support\Kit\ComponentSamples;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Response;
 
 /**
  * The component page: each part of the Tabler kit the frontend uses, and each part of the frontend's
@@ -39,15 +41,20 @@ final readonly class ShowComponents
      *
      * @param  ?string  $face  `portal` or `admin`; null for the public face.
      */
-    public function __invoke(?string $face = null): View
+    public function __invoke(?string $face = null): View|Response
     {
+        $currency = $this->samples->currency();
+        if ($currency instanceof ShownRefusal) {
+            return new Response($this->views->make('errors.5xx')->render(), Response::HTTP_SERVICE_UNAVAILABLE);
+        }
+
         return $this->views->make('kit.components', [
             'face' => $face ?? 'public',
             'refusal' => $this->samples->refusal(),
             'today' => $this->samples->today(),
             'events' => $this->samples->events($this->urls->route('kit.components', [], false)),
             'busyTimes' => $this->samples->busyTimes(),
-            'items' => $this->samples->items(),
+            'items' => $this->samples->items($currency),
             'itemPicture' => $this->samples->itemPicture(),
         ]);
     }

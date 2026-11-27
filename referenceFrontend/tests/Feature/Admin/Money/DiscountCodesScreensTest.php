@@ -6,6 +6,7 @@ namespace Tests\Feature\Admin\Money;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Money\DiscountCodes\DiscountCodeClaimList;
+use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListRegistry;
 use Tests\Feature\Admin\AdminScreenTestCase;
@@ -184,6 +185,16 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $this->assertSame(['code' => 'sample-code', 'words' => 'Sample discount', 'lineType' => 'membershipTerm', 'amountOff' => ['amount' => 1000, 'currency' => 'USD'],
             'usesAllowed' => 10, 'usesPerPerson' => null, 'startsOn' => M::DAY, 'endsOn' => null], $this->api->callsTo('POST', '/api/v1/discountCodes')[0]['body']);
         $this->assertSame('The code SAMPLE-CODE is created.', session('admin.done'));
+    }
+
+    public function test_where_the_organizations_currency_cannot_be_read_the_form_is_refused_and_no_currency_is_assumed(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->forgetAnswers();
+        $this->api->answer('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId, self::TREASURER, self::ACCOUNT_NAME, self::ACCOUNT_ADDRESS));
+        $this->api->answer('GET', '/api/v1/organization', 503, A::refusal('unavailable', 'Later.'));
+
+        $this->get('/admin/discountCodes/new')->assertStatus(503)->assertSee(OrganizationTime::NO_CURRENCY)->assertDontSee('data-testid="createCodeForm"', false);
     }
 
     public function test_a_code_with_a_share_off_sends_millionths_and_a_code_taken_is_refused_in_the_apis_words(): void

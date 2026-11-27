@@ -23,6 +23,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\MemoryLogger;
 use Tests\Support\ScriptedApi;
 use Tests\TestCase;
@@ -66,6 +67,8 @@ final class PagesTest extends TestCase
     {
         if ($signedIn) {
             $this->signIn();
+        } elseif (str_starts_with($path, '/components')) {
+            $this->organizationForTheKit();
         }
 
         $response = $this->get($path);
@@ -111,6 +114,8 @@ final class PagesTest extends TestCase
     {
         if ($signedIn) {
             $this->signIn();
+        } elseif (str_starts_with($path, '/components')) {
+            $this->organizationForTheKit();
         }
 
         $html = (string) $this->get($path)->assertOk()->getContent();
@@ -321,6 +326,7 @@ final class PagesTest extends TestCase
 
     public function test_the_component_page_shows_each_component_in_each_face(): void
     {
+        $this->organizationForTheKit();
         foreach (['' => 'publicNavigation', '/portal' => 'portalNavigation', '/admin' => 'adminNavigation'] as $face => $navigation) {
             $response = $this->get('/components'.$face)->assertOk();
 
@@ -425,6 +431,14 @@ final class PagesTest extends TestCase
             ->always('GET', '/api/v1/announcements', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
             ->always('GET', '/api/v1/events', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->app->instance(ApiTransport::class, $api);
+    }
+
+    /**
+     * Answer the organization, whose currency the kit's samples are priced in, and nothing else.
+     */
+    private function organizationForTheKit(): void
+    {
+        $this->app->instance(ApiTransport::class, (new ScriptedApi)->always('GET', '/api/v1/organization', 200, A::organization()));
     }
 
     /**

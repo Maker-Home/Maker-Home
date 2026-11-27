@@ -31,7 +31,7 @@ final class CorrectInstructorEarningRequest extends ApiRequest
     {
         return [
             'amount' => ['required', 'array'],
-            'amount.amount' => ['required', 'integer:strict', 'min:0', 'max:'.LedgerFields::MOST_MINOR_UNITS],
+            'amount.amount' => ['required', 'integer:strict', 'min:0', 'max:'.Money::LARGEST],
             'amount.currency' => ['required', 'string', LedgerFields::CURRENCY_PATTERN],
             'reason' => ['required', 'string', 'min:1', 'max:'.LedgerFields::MOST_WORDS],
         ];

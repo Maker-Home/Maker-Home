@@ -21,9 +21,6 @@ use Illuminate\Validation\Validator;
  */
 final class PayArrangementFields
 {
-    /** The highest amount, in minor units. */
-    public const int MOST_MINOR_UNITS = 100_000_000;
-
     /** What the type says. */
     public const string TYPE_WORDS = 'How the instructors are paid. Each type takes the fields it needs and no other, or the call is refused with malformed naming the field: flat takes amount and per; hourly takes amount and hours; perAttendee takes amount; feePercent takes percent and materialsFeeCounts; none takes nothing.';
 
@@ -64,7 +61,7 @@ final class PayArrangementFields
         return [
             'type' => ['required', Rule::enum(PayArrangementType::class)],
             'amount' => ['sometimes', 'array', 'min:1'],
-            'amount.amount' => ['required_with:amount', 'integer:strict', 'min:0', 'max:'.self::MOST_MINOR_UNITS],
+            'amount.amount' => ['required_with:amount', 'integer:strict', 'min:0', 'max:'.Money::LARGEST],
             'amount.currency' => ['required_with:amount', 'string', PlanFields::CURRENCY_PATTERN],
             'per' => ['sometimes', Rule::enum(FlatPayPer::class)],
             'hours' => ['sometimes', Rule::enum(PaidHours::class)],

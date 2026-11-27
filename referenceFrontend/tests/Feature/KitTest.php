@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\ApiClient\ApiTransport;
 use App\Enums\CalendarSeats;
 use App\Enums\CalendarShow;
 use App\Enums\CalendarTone;
@@ -14,6 +15,8 @@ use App\Support\Calendar\CalendarQuery;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
@@ -24,6 +27,14 @@ use Tests\TestCase;
  */
 final class KitTest extends TestCase
 {
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // The kit's pages read the organization, whose currency the samples are priced in.
+        $this->app->instance(ApiTransport::class, (new ScriptedApi)->always('GET', '/api/v1/organization', 200, A::organization()));
+    }
+
     /**
      * Now, as the calendar is drawn in it.
      */
@@ -516,6 +527,16 @@ final class KitTest extends TestCase
         }
         $this->assertMatchesRegularExpression('#<nav class="mh-menu mh-menu--side"#', (string) $this->get('/components/shell/admin')->getContent());
         $this->get('/components/shell/other')->assertNotFound();
+    }
+
+    public function test_where_the_organizations_currency_cannot_be_read_the_kits_pages_with_amounts_are_refused(): void
+    {
+        $this->app->instance(ApiTransport::class, (new ScriptedApi)->always('GET', '/api/v1/organization', 503, A::refusal('unavailable', 'Later.')));
+
+        foreach (['/components', '/components/shell/public', '/components/sketches/visitorHome'] as $path) {
+            $this->get($path)->assertStatus(503)->assertSee('data-testid="errorPage"', false)->assertDontSee('$40.00');
+            $this->asANewRequest();
+        }
     }
 
     public function test_the_kits_shell_page_does_not_exist_in_production(): void

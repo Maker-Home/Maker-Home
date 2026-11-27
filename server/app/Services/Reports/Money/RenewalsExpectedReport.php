@@ -206,12 +206,7 @@ final readonly class RenewalsExpectedReport implements ReportDefinition
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
     {
-        $sums = [];
-        foreach ($this->expected($query) as $renewal) {
-            $sums[$renewal->listTotal->currency] = ($sums[$renewal->listTotal->currency] ?? 0) + $renewal->listTotal->amount;
-        }
-
-        return ['listTotal' => MoneyReportWords::totals($sums)];
+        return ['listTotal' => MoneyReportWords::added(array_map(static fn (ExpectedRenewal $renewal): Money => $renewal->listTotal, $this->expected($query)))];
     }
 
     /**

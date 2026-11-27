@@ -789,29 +789,30 @@ final readonly class LedgerReader
     {
         $currency = $this->currency();
         $today = $this->days->today();
-        $owed = 0;
-        $overdue = 0;
+        $owed = new Money(0, $currency);
+        $overdue = new Money(0, $currency);
         $lines = $this->connections->connection()->table('invoice_lines')->select('invoice_lines.id')
             ->join('invoices', 'invoices.id', '=', 'invoice_lines.invoice_id')->whereRaw(PresentPayer::ofInvoice().' = ?', [$payer->id]);
         foreach (FiguresQuery::invoiceFigures($this->connections->connection(), $lines)->whereRaw(PresentPayer::ofInvoice().' = ?', [$payer->id])->get() as $row) {
-            $owing = (int) $row->owed;
-            $owed += $owing;
+            $owing = new Money((int) $row->owed, $currency);
+            $owed = $owed->plus($owing);
             if ((string) $row->due_on < $today) {
-                $overdue += $owing;
+                $overdue = $overdue->plus($owing);
             }
         }
         $credits = Credit::query()->where('payer_person_id', $payer->id);
         $spendable = $this->spendable(clone $credits);
         $awaiting = (clone $credits)->where('awaiting_decision', true)->whereNotIn('id', CreditRelease::query()->select('credit_id'));
-        $given = (int) (clone $spendable)->sum('amount');
-        $held = (int) (clone $awaiting)->sum('amount') - (int) RefundCredit::query()->whereIn('credit_id', (clone $awaiting)->select('id'))->sum('amount');
-        $used = (int) PaymentAllocation::query()->whereIn('credit_id', (clone $credits)->select('id'))->sum('amount');
-        $takenBack = (int) RefundCredit::query()->whereIn('credit_id', (clone $spendable)->select('id'))->sum('amount');
-        $paidOut = (int) CreditPayoutOrder::query()->where('payer_person_id', $payer->id)
-            ->whereIn('id', CreditPayout::query()->select('credit_payout_order_id'))->sum('amount');
-        $onItsWay = array_sum($this->underWay->creditsHeld(array_values(array_map(static fn (mixed $key): int => (int) $key, (clone $spendable)->pluck('id')->all()))));
+        $sum = static fn (int $sum): Money => new Money($sum, $currency);
+        $given = $sum((int) (clone $spendable)->sum('amount'));
+        $held = $sum((int) (clone $awaiting)->sum('amount'))->minus($sum((int) RefundCredit::query()->whereIn('credit_id', (clone $awaiting)->select('id'))->sum('amount')));
+        $used = $sum((int) PaymentAllocation::query()->whereIn('credit_id', (clone $credits)->select('id'))->sum('amount'));
+        $takenBack = $sum((int) RefundCredit::query()->whereIn('credit_id', (clone $spendable)->select('id'))->sum('amount'));
+        $paidOut = $sum((int) CreditPayoutOrder::query()->where('payer_person_id', $payer->id)
+            ->whereIn('id', CreditPayout::query()->select('credit_payout_order_id'))->sum('amount'));
+        $onItsWay = $sum(array_sum($this->underWay->creditsHeld(array_values(array_map(static fn (mixed $key): int => (int) $key, (clone $spendable)->pluck('id')->all())))));
 
-        return new PayerBalance(new Money($owed, $currency), new Money($overdue, $currency), new Money($given - $used - $takenBack - $paidOut - $onItsWay, $currency), new Money($held, $currency));
+        return new PayerBalance($owed, $overdue, $given->minus($used)->minus($takenBack)->minus($paidOut)->minus($onItsWay), $held);
     }
 
     /**

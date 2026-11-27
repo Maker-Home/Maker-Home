@@ -151,16 +151,16 @@ final readonly class Reconciliation
         $reconciled = [];
         foreach ($payouts as $payout) {
             $unmatched = [];
-            $onLedger = 0;
+            $onLedger = new Money(0, $payout->currency);
             foreach ($charges[$payout->id] ?? [] as $reference) {
                 $found = $matched[$payout->plugin_id][$reference] ?? null;
                 if ($found === null) {
                     $unmatched[] = $reference;
                 } elseif ($found->currency === $payout->currency) {
-                    $onLedger += $found->amount;
+                    $onLedger = $onLedger->plus(new Money($found->amount, $found->currency));
                 }
             }
-            $reconciled[] = new ReconciledPayout($payout, $this->days->dayOf($payout->paid_out_at), $plugins[$payout->plugin_id]->name, $unmatched, count($charges[$payout->id] ?? []), $onLedger);
+            $reconciled[] = new ReconciledPayout($payout, $this->days->dayOf($payout->paid_out_at), $plugins[$payout->plugin_id]->name, $unmatched, count($charges[$payout->id] ?? []), $onLedger->amount);
         }
 
         return $reconciled;

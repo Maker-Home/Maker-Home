@@ -6,11 +6,11 @@ namespace App\Http\Requests\Purchases;
 
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Checkouts\StartCheckoutRequest;
-use App\Http\Requests\Items\ItemFields;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
+use App\Support\Memberships\Money;
 use App\Support\Purchases\PurchaseReplacement;
 
 /**
@@ -44,7 +44,7 @@ final class StartItemPurchaseRequest extends ApiRequest
     {
         return [
             'itemPriceId' => ['required', 'string', PlanFields::ID_PATTERN],
-            'amount' => ['sometimes', 'integer:strict', 'min:1', 'max:'.ItemFields::MOST_MINOR_UNITS],
+            'amount' => ['sometimes', 'integer:strict', 'min:1', 'max:'.Money::LARGEST],
             'name' => ['sometimes', 'string', 'min:1', 'max:200'],
             'email' => ['sometimes', 'string', 'email', 'max:254'],
             'replacementFor' => ['sometimes', 'array', 'min:1'],

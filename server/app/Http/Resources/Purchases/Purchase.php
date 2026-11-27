@@ -10,6 +10,7 @@ use App\Enums\Purchases\PurchaseType;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Pricing\PricingQuote;
 use App\Support\Contract\Derived;
+use App\Support\Memberships\Money as MoneyValue;
 use App\Support\PublicId;
 use App\Support\Purchases\PurchaseView;
 
@@ -100,7 +101,7 @@ final readonly class Purchase
             $view->paymentUnderWay,
             $view->refund === null ? null : PurchaseRefund::of($view->refund),
             new Money($view->creditApplied, $purchase->currency),
-            new Money($price->total->amount - $view->creditApplied, $purchase->currency),
+            Money::of(new MoneyValue($price->total->amount, $purchase->currency)->minus(new MoneyValue($view->creditApplied, $purchase->currency))),
         );
     }
 }

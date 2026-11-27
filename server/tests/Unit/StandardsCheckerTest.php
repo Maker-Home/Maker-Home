@@ -809,6 +809,59 @@ final class StandardsCheckerTest extends TestCase
         $this->assertSame([], $this->rules('server/database/fixtures/Samples/Sample.php', $code));
     }
 
+    public function test_money_worked_outside_money_is_found_by_what_it_touches_what_it_makes_and_where_it_is(): void
+    {
+        $code = static fn (string $namespace, string $class, string $body): string => <<<PHP
+            <?php
+            declare(strict_types=1);
+            namespace {$namespace};
+            use App\\Support\\Memberships\\Money;
+            final class {$class}
+            {
+                /**
+                 * A sample.
+                 *
+                 * @param  Money  \$one  An amount.
+                 * @param  Money  \$other  Another.
+                 * @param  object  \$holder  What holds an amount.
+                 * @param  int  \$count  A count.
+                 */
+                public function work(Money \$one, Money \$other, object \$holder, int \$count): mixed
+                {
+                    return {$body};
+                }
+            }
+            PHP;
+        $elsewhere = static fn (string $body): array => ['server/app/Services/Events/Sample.php', $code('App\\Services\\Events', 'Sample', $body)];
+        $inPart = static fn (string $body): array => ['server/app/Services/Ledger/Sample.php', $code('App\\Services\\Ledger', 'Sample', $body)];
+        $found = [
+            'a product of an amount' => $elsewhere('$one->amount * 2'),
+            'a rounding of an amount' => $elsewhere('intdiv($holder->amount, $count)'),
+            'an amount made by a difference' => $elsewhere('new Money($one->amount - $other->amount, $one->currency)'),
+            'an amount made by a minus sign' => $elsewhere('new Money(-$one->amount, $one->currency)'),
+            'a sum beside a held amount' => $elsewhere('$holder->amount->amount + $count'),
+            'a division in a money part' => $inPart('intdiv($count, 7)'),
+            'a rounding in a money part' => $inPart('round($count / 3)'),
+            'the frontend\'s difference of held amounts' => ['referenceFrontend/app/Support/Sample.php', $code('App\\Support', 'Sample', '$holder->amount->amount - $holder->refunded->amount')],
+        ];
+        foreach ($found as $case => [$relative, $sample]) {
+            $this->assertContains('moneyArithmetic', $this->rules($relative, $sample), $case);
+        }
+        $passed = [
+            'a count divided elsewhere' => $elsewhere('intdiv($count, 60)'),
+            'Money\'s own operations' => $inPart('$one->plus($other)->minus($one)->negated()'),
+            'a sum of integers' => $inPart('$count + $holder->total - 1'),
+            'a division on the list of those not of money' => ['server/app/Support/Billing/BillingDay.php', str_replace('function work(', 'function monthsAfter(', $code('App\\Support\\Billing', 'BillingDay', 'intdiv($count, 12)'))],
+            'the ground of money' => ['server/app/Support/Money/Allocation.php', $code('App\\Support\\Money', 'Allocation', 'new Money(intdiv($one->amount * $count, 7), $one->currency)')],
+            'a test' => ['server/tests/Unit/SampleTest.php', $code('Tests\\Unit', 'SampleTest', '$one->amount * 2')],
+        ];
+        foreach ($passed as $case => [$relative, $sample]) {
+            $this->assertNotContains('moneyArithmetic', $this->rules($relative, $sample), $case);
+        }
+        $this->assertContains('moneyArithmetic', $this->rules('server/app/Support/Billing/BillingDay.php', str_replace('function work(', 'function monthsAfter(', $code('App\\Support\\Billing', 'BillingDay', '$one->amount * 2'))), 'The list passes a division in a money part, not an amount worked.');
+        $this->assertContains('moneyArithmetic', $this->rules('server/app/Support/Billing/BillingDay.php', $code('App\\Support\\Billing', 'BillingDay', 'intdiv($count, 12)')), 'The list passes the function it names alone.');
+    }
+
     public function test_a_call_of_cursor_paginate_is_found_everywhere_but_the_two_pagers(): void
     {
         $code = <<<'PHP'

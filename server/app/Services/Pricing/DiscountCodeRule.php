@@ -91,7 +91,7 @@ final readonly class DiscountCodeRule implements PriceRule
             return PriceVerdict::denied(PriceDenialReason::CurrencyRefused, 'The code takes off an amount in another currency from the line\'s.');
         }
 
-        return PriceVerdict::priced($off === 0 ? [] : [new PriceAdjustment(new Money(-$off, $item->amount->currency), $code->words, self::NAME)]);
+        return PriceVerdict::priced($off === 0 ? [] : [new PriceAdjustment(new Money($off, $item->amount->currency)->negated(), $code->words, self::NAME)]);
     }
 
     /**
@@ -140,11 +140,25 @@ final readonly class DiscountCodeRule implements PriceRule
         }
         $prices = array_map(static fn (DueItem $each): int => $each->amount->amount, $applies);
         $facts = array_map(static fn (DueItem $each): string => $each->type->value."\n".$each->forId."\n".($each->taxClassKey ?? ''), $applies);
-        // The largest line first, then by the line's own facts, then by position: a fact of the lines, so
-        // that their order in the request changes nothing.
+
+        return self::shares($amount, $prices, $facts)[$position]->amount;
+    }
+
+    /**
+     * An amount off divided among the lines it applies to (PAY-17): by their prices, no line given more
+     * than its price, and the units left over to the largest line first, then by the line's own facts, then
+     * by position. The order is a fact of the lines, so that their order in the request changes nothing.
+     *
+     * @param  Money  $amount  The amount off.
+     * @param  array<int, int>  $prices  Each line's price, in minor units, by position.
+     * @param  array<int, string>  $facts  Each line's facts by position: its type, what it is for and its tax class.
+     * @return array<int, Money> Each line's share, by position.
+     */
+    public static function shares(Money $amount, array $prices, array $facts): array
+    {
         $order = array_keys($prices);
         usort($order, static fn (int $one, int $other): int => [$prices[$other], $facts[$one], $one] <=> [$prices[$one], $facts[$other], $other]);
 
-        return Allocation::of($amount, $prices, $order, $prices)[$position]->amount;
+        return Allocation::of($amount, $prices, $order, $prices);
     }
 }

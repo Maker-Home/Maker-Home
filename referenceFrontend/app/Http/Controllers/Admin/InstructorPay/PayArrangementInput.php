@@ -114,7 +114,8 @@ final readonly class PayArrangementInput
         }
         $text = static fn (string $field): string => is_string($group[$field] ?? null) ? $group[$field] : '';
         $typedCurrency = strtoupper($text(MoneyForms::CURRENCY));
-        $currency = preg_match('/^[A-Z]{3}$/', $typedCurrency) === 1 ? $typedCurrency : 'USD';
+        // A group that names no currency names none here either, and the API refuses its amount.
+        $currency = preg_match('/^[A-Z]{3}$/', $typedCurrency) === 1 ? $typedCurrency : '';
         $faults = [];
         $type = PayArrangementType::tryFrom($text('type'));
         $typeName = $type->value ?? '';

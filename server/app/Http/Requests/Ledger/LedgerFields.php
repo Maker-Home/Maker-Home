@@ -27,9 +27,6 @@ final class LedgerFields
     /** The formats a moment is accepted in: ISO 8601 with an offset or `Z`, whole seconds, milliseconds or microseconds. */
     public const string MOMENT_FORMATS = 'date_format:Y-m-d\TH:i:sP,Y-m-d\TH:i:sp,Y-m-d\TH:i:s.vP,Y-m-d\TH:i:s.vp,Y-m-d\TH:i:s.uP,Y-m-d\TH:i:s.up';
 
-    /** The most minor units one amount may hold: a billion units of a currency of two decimals. */
-    public const int MOST_MINOR_UNITS = 100_000_000_000;
-
     /** The most characters of a reason or a note. */
     public const int MOST_WORDS = 500;
 
@@ -46,7 +43,7 @@ final class LedgerFields
     {
         return [
             $field => ['required', 'array'],
-            $field.'.amount' => ['required', 'integer:strict', 'min:1', 'max:'.self::MOST_MINOR_UNITS],
+            $field.'.amount' => ['required', 'integer:strict', 'min:1', 'max:'.Money::LARGEST],
             $field.'.currency' => ['required', 'string', self::CURRENCY_PATTERN],
         ];
     }
@@ -72,7 +69,7 @@ final class LedgerFields
             'lines' => ['sometimes', 'list', 'min:1', 'max:'.self::MOST_REFUND_LINES],
             'lines.*' => ['array'],
             'lines.*.lineId' => ['required', 'string', self::ID_PATTERN],
-            'lines.*.amount' => ['required', 'integer:strict', 'min:1', 'max:'.self::MOST_MINOR_UNITS],
+            'lines.*.amount' => ['required', 'integer:strict', 'min:1', 'max:'.Money::LARGEST],
         ];
     }
 

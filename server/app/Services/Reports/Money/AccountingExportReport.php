@@ -226,12 +226,7 @@ final readonly class AccountingExportReport implements DownloadableReport, RowPe
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
     {
-        $byCurrency = [];
-        foreach ($this->periods->movements($query->from, $query->to) as $movement) {
-            $byCurrency[$movement->currency] = ($byCurrency[$movement->currency] ?? 0) + $movement->net();
-        }
-
-        return ['amount' => MoneyReportWords::totals($byCurrency)];
+        return ['amount' => MoneyReportWords::added(array_map(static fn (LedgerMovement $movement): Money => $movement->net(), $this->periods->movements($query->from, $query->to)))];
     }
 
     /**
@@ -244,7 +239,7 @@ final readonly class AccountingExportReport implements DownloadableReport, RowPe
     #[\Override]
     public function rows(ReportQuery $query, int $limit): array
     {
-        $movements = array_slice(array_values(array_filter($this->periods->movements($query->from, $query->to), static fn (LedgerMovement $movement): bool => $movement->net() !== 0)), 0, $limit + 1);
+        $movements = array_slice(array_values(array_filter($this->periods->movements($query->from, $query->to), static fn (LedgerMovement $movement): bool => ! $movement->net()->isZero())), 0, $limit + 1);
         $people = Person::query()->whereIn('id', array_values(array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->payerKey, $movements))))->get()->keyBy('id');
         $sales = OutsideSale::query()->whereIn('id', array_values(array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->outsideSaleKey, $movements))))->get()->keyBy('id');
         $payments = Payment::query()->whereIn('id', array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->paymentKey, $movements)))->get()->keyBy('id');
@@ -291,7 +286,7 @@ final readonly class AccountingExportReport implements DownloadableReport, RowPe
                 'invoice' => $movement->invoiceKey === null ? null : $invoices->get($movement->invoiceKey)?->public_id,
                 'account' => MoneyReportWords::account($movement),
                 'words' => $movement->words,
-                'amount' => new Money($movement->net(), $movement->currency),
+                'amount' => $movement->net(),
             ]);
         }
 
@@ -320,7 +315,7 @@ final readonly class AccountingExportReport implements DownloadableReport, RowPe
             'invoice' => null,
             'account' => MoneyReportWords::account($movement),
             'words' => $movement->words,
-            'amount' => new Money($movement->net(), $movement->currency),
+            'amount' => $movement->net(),
         ], shownWith: MoneyReportWords::shownWith($movement));
     }
 

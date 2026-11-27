@@ -120,32 +120,37 @@ final readonly class ShadowComparison
         }
         $lines = InvoiceLine::query()->whereIn('invoice_id', $invoices->modelKeys())->get(['id', 'invoice_id']);
         $figures = $this->ledger->figures(array_map(static fn (InvoiceLine $line): int => $line->id, array_values($lines->all())));
+        $currencies = [];
+        foreach ($invoices as $invoice) {
+            $currencies[$invoice->id] = $invoice->currency;
+        }
         $sums = [];
         foreach ($lines as $line) {
             $own = $figures[$line->id] ?? null;
             if ($own === null) {
                 continue;
             }
-            $sum = $sums[$line->invoice_id] ?? ['total' => 0, 'tax' => 0, 'paid' => 0];
+            $currency = $currencies[$line->invoice_id];
+            $sum = $sums[$line->invoice_id] ?? self::nothing($currency);
             $sums[$line->invoice_id] = [
-                'total' => $sum['total'] + $own->total,
-                'tax' => $sum['tax'] + $own->tax,
-                'paid' => $sum['paid'] + ($own->total > 0 ? $own->paid : 0),
+                'total' => $sum['total']->plus(new Money($own->total, $currency)),
+                'tax' => $sum['tax']->plus(new Money($own->tax, $currency)),
+                'paid' => $own->total > 0 ? $sum['paid']->plus(new Money($own->paid, $currency)) : $sum['paid'],
             ];
         }
         $renewals = [];
         foreach ($invoices as $invoice) {
-            $sum = $sums[$invoice->id] ?? ['total' => 0, 'tax' => 0, 'paid' => 0];
+            $sum = $sums[$invoice->id] ?? self::nothing($invoice->currency);
             $payer = $invoice->getAttribute('present_payer');
             $renewals[] = new SourceRenewal(
                 $invoice->id,
                 $invoice->public_id,
                 is_numeric($payer) ? (int) $payer : $invoice->payer_person_id,
                 $this->days->dayOf($invoice->raised_at),
-                new Money($sum['total'] - $sum['tax'], $invoice->currency),
-                new Money($sum['tax'], $invoice->currency),
-                new Money($sum['total'], $invoice->currency),
-                new Money($sum['paid'], $invoice->currency),
+                $sum['total']->minus($sum['tax']),
+                $sum['tax'],
+                $sum['total'],
+                $sum['paid'],
             );
         }
 
@@ -281,5 +286,16 @@ final readonly class ShadowComparison
         $end = new \DateTimeImmutable($to.' 12:00', new \DateTimeZone('UTC'));
 
         return (int) round(($end->getTimestamp() - $start->getTimestamp()) / 86400);
+    }
+
+    /**
+     * An invoice's figures before any line is added: nothing of each, in its currency.
+     *
+     * @param  string  $currency  The invoice's currency.
+     * @return array{total: Money, tax: Money, paid: Money}
+     */
+    private static function nothing(string $currency): array
+    {
+        return ['total' => new Money(0, $currency), 'tax' => new Money(0, $currency), 'paid' => new Money(0, $currency)];
     }
 }

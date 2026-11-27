@@ -78,7 +78,7 @@ final readonly class PricingQuotes implements PriceQuotes
                 }
                 $adjustments = [...$adjustments, ...$verdict->adjustments];
             }
-            $beforeTax = new Money($item->amount->amount + array_sum(array_map(static fn (PriceAdjustment $adjustment): int => $adjustment->amount->amount, $adjustments)), $item->amount->currency);
+            $beforeTax = array_reduce($adjustments, static fn (Money $sum, PriceAdjustment $adjustment): Money => $sum->plus($adjustment->amount), $item->amount);
             $taxes = [];
             $classKey = null;
             foreach ($this->rules->taxRules as $rule) {

@@ -70,7 +70,7 @@ final readonly class MembershipPlanChangePreview
             $preview->effectiveOn,
             $free ? new PricingQuote([], $nothing, $nothing, $nothing) : PricingQuote::of($preview->lines),
             $preview->atTermEnd,
-            $preview->refundTo === null ? null : new PlanChangeRefund(Money::of(new MoneyValue(-$preview->dueNow(), $preview->renewalPrice->currency)), $preview->refundTo, Money::of(new MoneyValue($preview->refundAmount, $preview->renewalPrice->currency))),
+            $preview->refundTo === null ? null : new PlanChangeRefund(Money::of(new MoneyValue($preview->dueNow(), $preview->renewalPrice->currency)->negated()), $preview->refundTo, Money::of(new MoneyValue($preview->refundAmount, $preview->renewalPrice->currency))),
             $preview->renewalOn,
             Money::of($preview->renewalPrice),
             Money::of(new MoneyValue($preview->creditApplied, $preview->renewalPrice->currency)),

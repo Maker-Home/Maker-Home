@@ -43,9 +43,6 @@ final class CourseFields
     /** A description: plain text, whose only control characters are tabs and line endings. */
     public const string DESCRIPTION_PATTERN = 'regex:/^[^\x00-\x08\x0B\x0C\x0E-\x1F\x7F]*$/';
 
-    /** The highest price, in minor units. */
-    public const int MOST_MINOR_UNITS = 100_000_000;
-
     /** The longest length of a meeting, in seconds: a day. */
     public const int MOST_LENGTH_SECONDS = 86_400;
 

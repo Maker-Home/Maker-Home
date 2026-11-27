@@ -178,14 +178,14 @@ final readonly class IncomeByItemReport implements WholeReport
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
     {
-        $sums = ['received' => [], 'refunded' => [], 'net' => []];
+        $amounts = ['received' => [], 'refunded' => [], 'net' => []];
         foreach ($this->byItem($query) as $group) {
-            $sums['received'][$group['currency']] = ($sums['received'][$group['currency']] ?? 0) + $group['received'];
-            $sums['refunded'][$group['currency']] = ($sums['refunded'][$group['currency']] ?? 0) + $group['refunded'];
-            $sums['net'][$group['currency']] = ($sums['net'][$group['currency']] ?? 0) + $group['received'] - $group['refunded'];
+            $amounts['received'][] = $group['received'];
+            $amounts['refunded'][] = $group['refunded'];
+            $amounts['net'][] = $group['received']->minus($group['refunded']);
         }
 
-        return array_map(static fn (array $byCurrency): array => MoneyReportWords::totals($byCurrency), $sums);
+        return array_map(static fn (array $ofColumn): array => MoneyReportWords::added($ofColumn), $amounts);
     }
 
     /**
@@ -202,9 +202,9 @@ final readonly class IncomeByItemReport implements WholeReport
         foreach ($this->byItem($query) as $group) {
             $rows[] = new ReportRowValues(null, [
                 'item' => $group['name'],
-                'received' => new Money($group['received'], $group['currency']),
-                'refunded' => new Money($group['refunded'], $group['currency']),
-                'net' => new Money($group['received'] - $group['refunded'], $group['currency']),
+                'received' => $group['received'],
+                'refunded' => $group['refunded'],
+                'net' => $group['received']->minus($group['refunded']),
             ]);
             if (count($rows) > $limit) {
                 break;
@@ -220,7 +220,7 @@ final readonly class IncomeByItemReport implements WholeReport
      * lines, the holdings, the items).
      *
      * @param  ReportQuery  $query  The period.
-     * @return list<array{name: string, currency: string, received: int, refunded: int}>
+     * @return list<array{name: string, received: Money, refunded: Money}>
      */
     private function byItem(ReportQuery $query): array
     {
@@ -253,12 +253,12 @@ final readonly class IncomeByItemReport implements WholeReport
                 continue;
             }
             $key = $item->id."\0".$movement->currency;
-            $groups[$key] ??= ['item' => $item->id, 'name' => $item->name, 'currency' => $movement->currency, 'received' => 0, 'refunded' => 0];
-            $groups[$key]['received'] += $movement->received;
-            $groups[$key]['refunded'] += $movement->givenBack;
+            $groups[$key] ??= ['item' => $item->id, 'name' => $item->name, 'currency' => $movement->currency, 'received' => new Money(0, $movement->currency), 'refunded' => new Money(0, $movement->currency)];
+            $groups[$key]['received'] = $groups[$key]['received']->plus($movement->amountReceived());
+            $groups[$key]['refunded'] = $groups[$key]['refunded']->plus($movement->amountGivenBack());
         }
         usort($groups, static fn (array $one, array $other): int => [$one['name'], $one['item'], $one['currency']] <=> [$other['name'], $other['item'], $other['currency']]);
 
-        return array_map(static fn (array $group): array => ['name' => $group['name'], 'currency' => $group['currency'], 'received' => $group['received'], 'refunded' => $group['refunded']], $groups);
+        return array_map(static fn (array $group): array => ['name' => $group['name'], 'received' => $group['received'], 'refunded' => $group['refunded']], $groups);
     }
 }

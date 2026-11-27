@@ -230,7 +230,7 @@ final readonly class BillingAccounts
                         ...array_map(static fn (DueItem $item): BillingDueThing => BillingDueThing::of($item, isset($byInvoice[$item->forId]), []), $found['due']),
                         ...array_map(static fn (array $held): BillingDueThing => BillingDueThing::of($held['item'], isset($byInvoice[$held['item']->forId]), $held['reasons']), $found['held']),
                     ],
-                    new Money(array_sum(array_map(static fn (DueItem $item): int => $item->freeMonthReason === null ? $item->amount->amount : 0, $found['due'])), $currency),
+                    array_reduce($found['due'], static fn (Money $sum, DueItem $item): Money => $item->freeMonthReason === null ? $sum->plus($item->amount) : $sum, new Money(0, $currency)),
                 );
             }
         }
@@ -324,8 +324,8 @@ final readonly class BillingAccounts
             return null;
         }
         $currency = $this->ledger->currency();
-        $tax = array_sum(array_map(static fn (PricedLine $line): int => $line->tax()->amount, $priced));
-        $total = array_sum(array_map(static fn (PricedLine $line): int => $line->total()->amount, $priced));
+        $tax = array_reduce($priced, static fn (Money $sum, PricedLine $line): Money => $sum->plus($line->tax()), new Money(0, $currency));
+        $total = array_reduce($priced, static fn (Money $sum, PricedLine $line): Money => $sum->plus($line->total()), new Money(0, $currency));
 
         return new BillingNextCharge(
             $dueOn,
@@ -341,9 +341,9 @@ final readonly class BillingAccounts
                 $line->item->term?->startsOn,
                 $line->item->term?->endsOn,
             ), $priced),
-            MoneyAnswer::of(new Money($tax, $currency)),
+            MoneyAnswer::of($tax),
             self::taxesByName($priced, $currency),
-            MoneyAnswer::of(new Money($total, $currency)),
+            MoneyAnswer::of($total),
         );
     }
 
@@ -360,12 +360,12 @@ final readonly class BillingAccounts
         $amounts = [];
         foreach ($priced as $line) {
             foreach ($line->taxes as $tax) {
-                $amounts[$tax->name] = ($amounts[$tax->name] ?? 0) + $tax->amount->amount;
+                $amounts[$tax->name] = ($amounts[$tax->name] ?? new Money(0, $currency))->plus($tax->amount);
             }
         }
         $taxes = [];
         foreach ($amounts as $name => $amount) {
-            $taxes[] = new BillingChargeTax((string) $name, MoneyAnswer::of(new Money($amount, $currency)));
+            $taxes[] = new BillingChargeTax((string) $name, MoneyAnswer::of($amount));
         }
 
         return $taxes;

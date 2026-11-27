@@ -37,7 +37,7 @@ final class SetPurchaseDonationRequest extends ApiRequest
             'secret' => ['required', 'string', 'max:'.PurchaseSecretRequest::SECRET_MAX_LENGTH],
             'itemPriceId' => ['required', 'string', PlanFields::ID_PATTERN],
             'amount' => ['sometimes', 'array', 'min:1'],
-            'amount.amount' => ['required_with:amount', 'integer:strict', 'min:1', 'max:'.LedgerFields::MOST_MINOR_UNITS],
+            'amount.amount' => ['required_with:amount', 'integer:strict', 'min:1', 'max:'.Money::LARGEST],
             'amount.currency' => ['required_with:amount', 'string', LedgerFields::CURRENCY_PATTERN],
         ];
     }

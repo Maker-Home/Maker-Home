@@ -45,6 +45,9 @@ final class OrganizationTime implements PooledReader
     /** What the pages call the organization when the API does not say. */
     public const string NO_NAME = 'MakerHome';
 
+    /** What a page says where the organization's currency cannot be read. */
+    public const string NO_CURRENCY = 'Amounts can\'t be shown now. Try again in a few minutes.';
+
     /** The forms a typed moment takes, as a `datetime-local` field sends it, to the minute or the second, each with how it is written back. */
     private const array TYPED_FORMATS = ['!Y-m-d\TH:i' => 'Y-m-d\TH:i', '!Y-m-d\TH:i:s' => 'Y-m-d\TH:i:s'];
 
@@ -126,6 +129,19 @@ final class OrganizationTime implements PooledReader
         $organization = $this->organization();
 
         return $organization !== null && $shownName === $this->name() ? $organization->logo : null;
+    }
+
+    /**
+     * The organization's currency, as readOrganization answers it: every amount a page shows of the
+     * organization's own, and every amount a form takes in it, is in this currency. No page names a currency
+     * to fall back on (docs/codingStandards.md, Database and data), so where it cannot be read the page is
+     * refused with the refusal this answers.
+     */
+    public function currency(): string|ShownRefusal
+    {
+        $currency = $this->organization()?->currency;
+
+        return is_string($currency) && preg_match('/^[A-Z]{3}$/', $currency) === 1 ? $currency : new ShownRefusal(RefusalCode::Unavailable->value, self::NO_CURRENCY);
     }
 
     /**

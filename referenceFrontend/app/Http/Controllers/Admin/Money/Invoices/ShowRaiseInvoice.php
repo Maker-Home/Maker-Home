@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -53,10 +54,14 @@ final readonly class ShowRaiseInvoice
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', 'Create an invoice');
         }
+        $currency = $this->time->currency();
+        if ($currency instanceof ShownRefusal) {
+            return $this->pages->shownRefusedPage($currency, 'Create an invoice');
+        }
 
         return new Response($this->views->make('admin.money.invoices.raise', [
             'person' => $person,
-            'currency' => $this->time->organization()->currency ?? 'USD',
+            'currency' => $currency,
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
         ])->render());
     }

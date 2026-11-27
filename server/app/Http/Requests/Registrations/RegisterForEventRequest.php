@@ -86,7 +86,7 @@ final class RegisterForEventRequest extends ApiRequest
             self::DONATION => ['sometimes', 'array', 'min:1'],
             self::DONATION.'.itemPriceId' => ['required_with:'.self::DONATION, 'string', PlanFields::ID_PATTERN],
             self::DONATION.'.amount' => ['sometimes', 'array', 'min:1'],
-            self::DONATION.'.amount.amount' => ['required_with:'.self::DONATION.'.amount', 'integer:strict', 'min:1', 'max:'.LedgerFields::MOST_MINOR_UNITS],
+            self::DONATION.'.amount.amount' => ['required_with:'.self::DONATION.'.amount', 'integer:strict', 'min:1', 'max:'.Money::LARGEST],
             self::DONATION.'.amount.currency' => ['required_with:'.self::DONATION.'.amount', 'string', LedgerFields::CURRENCY_PATTERN],
         ];
     }

@@ -10,7 +10,6 @@ use App\Contracts\Pricing\PriceVerdict;
 use App\Services\Memberships\FreeMonthService;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\PriceAdjustment;
-use App\Support\Memberships\Money;
 
 /**
  * The price rule of a free month (docs/design.md PAY-73): a membership's term that a free month covers, as
@@ -48,7 +47,7 @@ final readonly class FreeMonthRule implements PriceRule
             return PriceVerdict::priced();
         }
 
-        return PriceVerdict::priced([new PriceAdjustment(new Money(-$item->amount->amount, $item->amount->currency), self::wordsOf($item->freeMonthReason), self::NAME)]);
+        return PriceVerdict::priced([new PriceAdjustment($item->amount->negated(), self::wordsOf($item->freeMonthReason), self::NAME)]);
     }
 
     /**

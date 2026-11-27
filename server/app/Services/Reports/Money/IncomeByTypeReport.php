@@ -194,14 +194,14 @@ final readonly class IncomeByTypeReport implements ReportDefinition, RowPermissi
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
     {
-        $sums = ['received' => [], 'refunded' => [], 'net' => []];
+        $amounts = ['received' => [], 'refunded' => [], 'net' => []];
         foreach ($this->periods->movements($query->from, $query->to) as $movement) {
-            $sums['received'][$movement->currency] = ($sums['received'][$movement->currency] ?? 0) + $movement->received;
-            $sums['refunded'][$movement->currency] = ($sums['refunded'][$movement->currency] ?? 0) + $movement->givenBack;
-            $sums['net'][$movement->currency] = ($sums['net'][$movement->currency] ?? 0) + $movement->net();
+            $amounts['received'][] = $movement->amountReceived();
+            $amounts['refunded'][] = $movement->amountGivenBack();
+            $amounts['net'][] = $movement->net();
         }
 
-        return array_map(static fn (array $byCurrency): array => MoneyReportWords::totals($byCurrency), $sums);
+        return array_map(static fn (array $ofColumn): array => MoneyReportWords::added($ofColumn), $amounts);
     }
 
     /**
@@ -219,9 +219,9 @@ final readonly class IncomeByTypeReport implements ReportDefinition, RowPermissi
         foreach ($this->periods->movements($query->from, $query->to) as $movement) {
             $month = substr($movement->day, 0, 7);
             $key = implode("\0", [$month, $movement->currency, ...MoneyReportWords::accountOrder($movement)]);
-            $groups[$key] ??= ['month' => $month, 'currency' => $movement->currency, 'account' => MoneyReportWords::account($movement), 'shownWith' => MoneyReportWords::shownWith($movement), 'received' => 0, 'refunded' => 0];
-            $groups[$key]['received'] += $movement->received;
-            $groups[$key]['refunded'] += $movement->givenBack;
+            $groups[$key] ??= ['month' => $month, 'currency' => $movement->currency, 'account' => MoneyReportWords::account($movement), 'shownWith' => MoneyReportWords::shownWith($movement), 'received' => new Money(0, $movement->currency), 'refunded' => new Money(0, $movement->currency)];
+            $groups[$key]['received'] = $groups[$key]['received']->plus($movement->amountReceived());
+            $groups[$key]['refunded'] = $groups[$key]['refunded']->plus($movement->amountGivenBack());
         }
         ksort($groups, SORT_STRING);
         $rows = [];
@@ -229,9 +229,9 @@ final readonly class IncomeByTypeReport implements ReportDefinition, RowPermissi
             $rows[] = new ReportRowValues(null, [
                 'month' => $group['month'],
                 'account' => $group['account'],
-                'received' => new Money($group['received'], $group['currency']),
-                'refunded' => new Money($group['refunded'], $group['currency']),
-                'net' => new Money($group['received'] - $group['refunded'], $group['currency']),
+                'received' => $group['received'],
+                'refunded' => $group['refunded'],
+                'net' => $group['received']->minus($group['refunded']),
             ], shownWith: $group['shownWith']);
             if (count($rows) > $limit) {
                 break;

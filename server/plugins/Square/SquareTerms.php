@@ -15,6 +15,7 @@ use App\Enums\Integrations\PaymentOutcome;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 use App\Support\Money\Currencies;
+use App\Support\Money\Rounding;
 use Square\Exceptions\SquareApiException;
 use Square\Types\Card as SquareCard;
 use Square\Types\Currency;
@@ -160,14 +161,14 @@ final class SquareTerms
 
     /**
      * One part of a whole shared among several by their weights, in whole minor units: each part but the
-     * last is its weight's share rounded down, and the last is what is left, so the parts add up to the
-     * whole exactly. With no weight above nothing, the last takes it all.
+     * last is its weight's share rounded toward nothing, and the last is what is left, so the parts add up
+     * to the whole exactly. With no weight above nothing, the last takes it all.
      *
-     * @param  int  $whole  The whole, such as an order's tax, in minor units.
+     * @param  Money  $whole  The whole, such as an order's tax.
      * @param  list<int>  $weights  The weights, such as each payment's amount, in their order.
      * @param  int  $at  The place of the part asked for in that order.
      */
-    public static function share(int $whole, array $weights, int $at): int
+    public static function share(Money $whole, array $weights, int $at): Money
     {
         $last = count($weights) - 1;
         $sum = array_sum(array_map(static fn (int $weight): int => max(0, $weight), $weights));
@@ -175,18 +176,20 @@ final class SquareTerms
             throw new \LogicException('A share is asked of a place among the weights.');
         }
         if ($sum === 0) {
-            return $at === $last ? $whole : 0;
+            return $at === $last ? $whole : new Money(0, $whole->currency);
         }
-        $part = static fn (int $place): int => intdiv($whole * max(0, $weights[$place]), $sum);
+        // Toward nothing: down for a whole above nothing, up for one below it.
+        $rounding = $whole->amount < 0 ? Rounding::Ceiling : Rounding::Floor;
+        $part = static fn (int $place): Money => $whole->fraction(max(0, $weights[$place]), $sum, $rounding);
         if ($at < $last) {
             return $part($at);
         }
-        $given = 0;
+        $left = $whole;
         for ($place = 0; $place < $last; $place++) {
-            $given += $part($place);
+            $left = $left->minus($part($place));
         }
 
-        return $whole - $given;
+        return $left;
     }
 
     /**

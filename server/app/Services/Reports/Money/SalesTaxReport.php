@@ -212,16 +212,16 @@ final readonly class SalesTaxReport implements ReportDefinition, RowPermissionRe
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
     {
-        $sums = ['sales' => [], 'salesRefunded' => [], 'taxCollected' => [], 'taxRefunded' => []];
+        $amounts = ['sales' => [], 'salesRefunded' => [], 'taxCollected' => [], 'taxRefunded' => []];
         foreach ($this->groups($query) as $group) {
-            foreach (array_keys($sums) as $column) {
+            foreach (array_keys($amounts) as $column) {
                 if ($group[$column] !== null) {
-                    $sums[$column][$group['currency']] = ($sums[$column][$group['currency']] ?? 0) + $group[$column];
+                    $amounts[$column][] = $group[$column];
                 }
             }
         }
 
-        return array_map(static fn (array $byCurrency): array => MoneyReportWords::totals($byCurrency), $sums);
+        return array_map(static fn (array $ofColumn): array => MoneyReportWords::added($ofColumn), $amounts);
     }
 
     /**
@@ -239,16 +239,15 @@ final readonly class SalesTaxReport implements ReportDefinition, RowPermissionRe
         $names = TaxClass::query()->pluck('name', 'key')->all();
         $rows = [];
         foreach ($groups as $group) {
-            $money = static fn (?int $amount): ?Money => $amount === null ? null : new Money($amount, $group['currency']);
             $rows[] = new ReportRowValues(null, [
                 'taxClass' => $group['tax'] !== null ? null : ($group['outside'] ? ($group['invoice'] ? MoneyReportWords::OUTSIDE_INVOICE_SALES : MoneyReportWords::OUTSIDE_SALES) : ($group['class'] === null ? 'No class' : (string) ($names[$group['class']] ?? $group['class']))),
                 'taxable' => $group['taxable'],
-                'sales' => $money($group['sales']),
-                'salesRefunded' => $money($group['salesRefunded']),
+                'sales' => $group['sales'],
+                'salesRefunded' => $group['salesRefunded'],
                 'tax' => $group['tax'],
                 'rate' => $group['rate'] === null ? null : MoneyReportWords::rate($group['rate']),
-                'taxCollected' => $money($group['taxCollected']),
-                'taxRefunded' => $money($group['taxRefunded']),
+                'taxCollected' => $group['taxCollected'],
+                'taxRefunded' => $group['taxRefunded'],
             ], shownWith: $group['outside'] ? Permission::MoneyOutsideSaleView : null);
             if (count($rows) > $limit) {
                 break;
@@ -265,7 +264,7 @@ final readonly class SalesTaxReport implements ReportDefinition, RowPermissionRe
      * a register before the invoices paid elsewhere. Credit is no sale.
      *
      * @param  ReportQuery  $query  The period.
-     * @return list<array{currency: string, outside: bool, invoice: bool, class: ?string, taxable: ?bool, tax: ?string, rate: ?int, sales: ?int, salesRefunded: ?int, taxCollected: ?int, taxRefunded: ?int}>
+     * @return list<array{currency: string, outside: bool, invoice: bool, class: ?string, taxable: ?bool, tax: ?string, rate: ?int, sales: ?Money, salesRefunded: ?Money, taxCollected: ?Money, taxRefunded: ?Money}>
      */
     private function groups(ReportQuery $query): array
     {
@@ -276,19 +275,20 @@ final readonly class SalesTaxReport implements ReportDefinition, RowPermissionRe
             }
             $outside = $movement->isOutside();
             $invoice = $movement->isOutsideInvoice();
+            $nothing = new Money(0, $movement->currency);
             if ($movement->isTax()) {
                 $key = implode("\0", ['1', $movement->currency, $outside ? ($invoice ? '2' : '1') : '0', (string) $movement->taxName, sprintf('%010d', (int) $movement->rateMillionths)]);
-                $groups[$key] ??= ['currency' => $movement->currency, 'outside' => $outside, 'invoice' => $invoice, 'class' => null, 'taxable' => null, 'tax' => $outside ? ($invoice ? self::OUTSIDE_INVOICE_TAX : self::OUTSIDE_TAX) : $movement->taxName, 'rate' => $movement->rateMillionths, 'sales' => null, 'salesRefunded' => null, 'taxCollected' => 0, 'taxRefunded' => 0];
-                $groups[$key]['taxCollected'] += $movement->received;
-                $groups[$key]['taxRefunded'] += $movement->givenBack;
+                $groups[$key] ??= ['currency' => $movement->currency, 'outside' => $outside, 'invoice' => $invoice, 'class' => null, 'taxable' => null, 'tax' => $outside ? ($invoice ? self::OUTSIDE_INVOICE_TAX : self::OUTSIDE_TAX) : $movement->taxName, 'rate' => $movement->rateMillionths, 'sales' => null, 'salesRefunded' => null, 'taxCollected' => $nothing, 'taxRefunded' => $nothing];
+                $groups[$key]['taxCollected'] = ($groups[$key]['taxCollected'] ?? $nothing)->plus($movement->amountReceived());
+                $groups[$key]['taxRefunded'] = ($groups[$key]['taxRefunded'] ?? $nothing)->plus($movement->amountGivenBack());
 
                 continue;
             }
             $taxed = $movement->lineTaxed && ! ($outside && $movement->type !== null);
             $key = implode("\0", ['0', $movement->currency, $outside ? ($invoice ? '3' : '2') : ($movement->taxClassKey === null ? '1' : '0'), (string) $movement->taxClassKey, $taxed ? '0' : '1']);
-            $groups[$key] ??= ['currency' => $movement->currency, 'outside' => $outside, 'invoice' => $invoice, 'class' => $movement->taxClassKey, 'taxable' => $taxed, 'tax' => null, 'rate' => null, 'sales' => 0, 'salesRefunded' => 0, 'taxCollected' => null, 'taxRefunded' => null];
-            $groups[$key]['sales'] += $movement->received;
-            $groups[$key]['salesRefunded'] += $movement->givenBack;
+            $groups[$key] ??= ['currency' => $movement->currency, 'outside' => $outside, 'invoice' => $invoice, 'class' => $movement->taxClassKey, 'taxable' => $taxed, 'tax' => null, 'rate' => null, 'sales' => $nothing, 'salesRefunded' => $nothing, 'taxCollected' => null, 'taxRefunded' => null];
+            $groups[$key]['sales'] = ($groups[$key]['sales'] ?? $nothing)->plus($movement->amountReceived());
+            $groups[$key]['salesRefunded'] = ($groups[$key]['salesRefunded'] ?? $nothing)->plus($movement->amountGivenBack());
         }
         ksort($groups, SORT_STRING);
 

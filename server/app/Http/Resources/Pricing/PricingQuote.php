@@ -6,6 +6,7 @@ namespace App\Http\Resources\Pricing;
 
 use App\Http\Resources\Memberships\Money;
 use App\Support\Ledger\PricedLine;
+use App\Support\Memberships\Money as MoneyValue;
 
 /**
  * A price quote, as the API gives it (docs/design.md PAY-68, PAY-70): the priced lines, and the price
@@ -35,12 +36,12 @@ final readonly class PricingQuote
     public static function of(array $lines): self
     {
         $currency = $lines[0]->item->amount->currency;
-        [$beforeTax, $tax] = [0, 0];
+        [$beforeTax, $tax] = [new MoneyValue(0, $currency), new MoneyValue(0, $currency)];
         foreach ($lines as $line) {
-            $beforeTax += $line->beforeTax()->amount;
-            $tax += $line->tax()->amount;
+            $beforeTax = $beforeTax->plus($line->beforeTax());
+            $tax = $tax->plus($line->tax());
         }
 
-        return new self(array_map(PricingQuoteLine::of(...), $lines), new Money($beforeTax, $currency), new Money($tax, $currency), new Money($beforeTax + $tax, $currency));
+        return new self(array_map(PricingQuoteLine::of(...), $lines), Money::of($beforeTax), Money::of($tax), Money::of($beforeTax->plus($tax)));
     }
 }

@@ -728,7 +728,7 @@ final readonly class RecurringItems
         // The amount shown first, so a renewal shown free that would now charge is told its price. A caller
         // who may not charge is held to the price before the payer's credit, which no read shows them, so
         // the refusal tells them nothing of that credit.
-        $refusal = ShownTotal::refusal($shown, $charges ? $line->total()->amount - ($notAllowed === null ? $credit : 0) : 0, $line->total()->currency);
+        $refusal = ShownTotal::refusal($shown, $charges ? $line->total()->minus(new Money($notAllowed === null ? $credit : 0, $line->total()->currency))->amount : 0, $line->total()->currency);
         if ($refusal !== null) {
             throw new TakeRefused($refusal);
         }

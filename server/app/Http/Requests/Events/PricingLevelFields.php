@@ -33,9 +33,6 @@ final readonly class PricingLevelFields
     /** The most registrations a level may be limited to. */
     public const int MOST_LIMIT = 10_000;
 
-    /** The highest price, in minor units. */
-    public const int MOST_MINOR_UNITS = 100_000_000;
-
     /** One line: no control character at all. */
     public const string LINE_PATTERN = 'regex:/^[^\x00-\x1F\x7F]*$/';
 
@@ -88,7 +85,7 @@ final readonly class PricingLevelFields
         foreach (['memberPrice', 'nonmemberPrice', 'materialsFee'] as $price) {
             $field = self::FIELD.'.*.'.$price;
             $rules[$field] = ['sometimes', 'nullable', 'array', 'min:1'];
-            $rules[$field.'.amount'] = ['required_with:'.$field, 'integer:strict', 'min:0', 'max:'.self::MOST_MINOR_UNITS];
+            $rules[$field.'.amount'] = ['required_with:'.$field, 'integer:strict', 'min:0', 'max:'.Money::LARGEST];
             $rules[$field.'.currency'] = ['required_with:'.$field, 'string', EventFields::CURRENCY_PATTERN];
         }
 

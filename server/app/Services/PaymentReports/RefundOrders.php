@@ -301,7 +301,7 @@ final readonly class RefundOrders
                 // What the payment left awaiting a decision goes back first, so a line that was given keeps its
                 // money; only the rest is spread over the lines. A credit to spend is the payer's (PAY-10).
                 $fromCredit = min($amount->amount, $this->creditLeftOf($payment));
-                $parts = $fromCredit < $amount->amount ? $this->spread($payment, $amount->amount - $fromCredit) : [];
+                $parts = $fromCredit < $amount->amount ? $this->spread($payment, $amount->minus(new Money($fromCredit, $amount->currency))->amount) : [];
             } else {
                 $fromCredit = $this->paidLines($payment) === [] ? $amount->amount : 0;
                 $parts = $fromCredit > $this->creditLeftOf($payment) ? self::tooLarge() : $this->named($payment, $lines);

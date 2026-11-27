@@ -12,6 +12,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\MoneyAmount;
 use App\Support\Admin\MoneyWords;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -95,7 +96,9 @@ final readonly class ShowPayment
      */
     public static function leftToGiveBack(LedgerPayment $payment): Money
     {
-        return new Money(max(0, $payment->amount->amount - $payment->refunded->amount), $payment->amount->currency);
+        $left = MoneyAmount::less($payment->amount, $payment->refunded);
+
+        return $left->amount > 0 ? $left : new Money(0, $left->currency);
     }
 
     /**

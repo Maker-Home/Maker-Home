@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\DiscountCodes;
 
+use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\Money\OrganizationDays;
 use App\Services\Admin\OrganizationTime;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -23,11 +25,13 @@ final readonly class ShowCreateDiscountCode
     /**
      * @param  OrganizationTime  $organization  The currency amounts are typed in.
      * @param  OrganizationDays  $days  Today, the first day offered.
+     * @param  AdminAnswers  $pages  The page where the organization's currency cannot be read.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private OrganizationTime $organization,
         private OrganizationDays $days,
+        private AdminAnswers $pages,
         private Factory $views,
     ) {}
 
@@ -36,8 +40,13 @@ final readonly class ShowCreateDiscountCode
      */
     public function __invoke(): Response
     {
+        $currency = $this->organization->currency();
+        if ($currency instanceof ShownRefusal) {
+            return $this->pages->shownRefusedPage($currency, 'Create a discount code');
+        }
+
         return new Response($this->views->make('admin.money.discountCodes.create', [
-            'currency' => $this->organization->organization()->currency ?? 'USD',
+            'currency' => $currency,
             'today' => $this->days->today(),
         ])->render());
     }

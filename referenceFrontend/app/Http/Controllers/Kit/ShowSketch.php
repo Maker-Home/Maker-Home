@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Kit;
 
 use App\Enums\KitSketch;
+use App\Support\Api\ShownRefusal;
 use App\Support\Kit\ComponentSamples;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Response;
 
 /**
  * One approved sketch drawn whole from the kit's parts, with placeholder words
@@ -40,8 +42,13 @@ final readonly class ShowSketch
      *
      * @param  string  $sketch  `visitorHome`, `visitorPanel`, `memberPanel`, `memberHome` or `badge` (App\Enums\KitSketch), as the route allows.
      */
-    public function __invoke(string $sketch): View
+    public function __invoke(string $sketch): View|Response
     {
+        $currency = $this->samples->currency();
+        if ($currency instanceof ShownRefusal) {
+            return new Response($this->views->make('errors.5xx')->render(), Response::HTTP_SERVICE_UNAVAILABLE);
+        }
+
         $shown = KitSketch::from($sketch);
         $address = fn (KitSketch $page): string => $this->urls->route('kit.sketch', ['sketch' => $page->value], false);
 
@@ -52,9 +59,9 @@ final readonly class ShowSketch
             'here' => $address($shown),
             'memberHome' => $address(KitSketch::MemberHome),
             'badgePage' => $address(KitSketch::Badge),
-            'events' => $this->samples->sketchEvents($address(KitSketch::VisitorPanel), $address(KitSketch::MemberPanel)),
-            'nonmemberPrice' => $this->samples->amount(4000),
-            'memberPrice' => $this->samples->amount(16000),
+            'events' => $this->samples->sketchEvents($address(KitSketch::VisitorPanel), $address(KitSketch::MemberPanel), $currency),
+            'nonmemberPrice' => $this->samples->amount(4000, $currency),
+            'memberPrice' => $this->samples->amount(16000, $currency),
         ]);
     }
 }

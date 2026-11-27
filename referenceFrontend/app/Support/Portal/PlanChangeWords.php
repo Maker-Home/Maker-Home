@@ -6,12 +6,12 @@ namespace App\Support\Portal;
 
 use App\ApiClient\MembershipPlanChange;
 use App\ApiClient\MembershipPlanChangePreview;
-use App\ApiClient\Money;
 use App\ApiClient\PlanChangeDirection;
 use App\ApiClient\PlanChangeRefundTo;
 use App\ApiClient\PlanChangeState;
 use App\ApiClient\PlanChangeTimeframe;
 use App\Support\Admin\MembershipWords;
+use App\Support\Admin\MoneyAmount;
 use App\Support\Payments\AmountShown;
 
 /**
@@ -108,9 +108,9 @@ final class PlanChangeWords
             return 'Now, with '.MembershipWords::money($back->amount).' left as the payer\'s credit';
         }
         $refund = 'Now, with a refund of '.MembershipWords::money($back->refundAmount).' to the payment method that paid';
-        $credit = $back->amount->amount - $back->refundAmount->amount;
+        $credit = MoneyAmount::less($back->amount, $back->refundAmount);
 
-        return $credit > 0 ? $refund.' and '.MembershipWords::money(new Money($credit, $back->amount->currency)).' left as the payer\'s credit' : $refund;
+        return $credit->amount > 0 ? $refund.' and '.MembershipWords::money($credit).' left as the payer\'s credit' : $refund;
     }
 
     /**

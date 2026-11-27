@@ -369,21 +369,21 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
                     continue;
                 }
                 $key = $account."\0".($row->shownWith->value ?? '');
-                $nets[$net->currency][$key] ??= ['account' => $account, 'shownWith' => $row->shownWith, 'amounts' => [0, 0]];
-                $nets[$net->currency][$key]['amounts'][$period] += $net->amount;
+                $nets[$net->currency][$key] ??= ['account' => $account, 'shownWith' => $row->shownWith, 'amounts' => [new Money(0, $net->currency), new Money(0, $net->currency)]];
+                $nets[$net->currency][$key]['amounts'][$period] = $nets[$net->currency][$key]['amounts'][$period]->plus($net);
             }
         }
         ksort($nets, SORT_STRING);
         $rows = [];
         foreach ($nets as $currency => $accounts) {
-            $total = [0, 0];
+            $total = [new Money(0, $currency), new Money(0, $currency)];
             $totalShownWith = null;
             foreach ($accounts as ['account' => $account, 'shownWith' => $shownWith, 'amounts' => $amounts]) {
-                array_push($rows, ...self::line(self::INCOME, $account, 'amount', new Money($amounts[0], $currency), new Money($amounts[1], $currency), $shownWith ?? Permission::MoneyPaymentView));
-                $total = [$total[0] + $amounts[0], $total[1] + $amounts[1]];
+                array_push($rows, ...self::line(self::INCOME, $account, 'amount', $amounts[0], $amounts[1], $shownWith ?? Permission::MoneyPaymentView));
+                $total = [$total[0]->plus($amounts[0]), $total[1]->plus($amounts[1])];
                 $totalShownWith ??= $shownWith;
             }
-            array_push($rows, ...self::line(self::INCOME, 'Total', 'amount', new Money($total[0], $currency), new Money($total[1], $currency), $totalShownWith));
+            array_push($rows, ...self::line(self::INCOME, 'Total', 'amount', $total[0], $total[1], $totalShownWith));
         }
 
         return $rows;

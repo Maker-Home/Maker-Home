@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Money;
 
+use App\Services\Pricing\DiscountCodeRule;
 use App\Support\Memberships\Money;
 use App\Support\Money\Allocation;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * An amount off shared across lines by {@see Allocation}, as a discount code's rule asks it (docs/design.md
+ * An amount off shared across lines by the discount code's rule, {@see DiscountCodeRule::shares()}, through {@see Allocation} (docs/design.md
  * PAY-17; the plan's decision 15): each line's price its weight and its limit, the largest line first, then
  * by the lines' own facts, then by position; so in proportion to their prices, the odd minor units to the
  * largest line, and never past a line's price.
@@ -60,7 +61,7 @@ final class AmountOffAllocationTest extends TestCase
     }
 
     /**
-     * Share an amount across lines as the discount code's rule does.
+     * Share an amount across lines by the discount code's rule.
      *
      * @param  int  $amount  The amount off, in minor units.
      * @param  array<int, int>  $prices  Each line's price by position.
@@ -69,9 +70,6 @@ final class AmountOffAllocationTest extends TestCase
      */
     private function shared(int $amount, array $prices, array $facts): array
     {
-        $order = array_keys($prices);
-        usort($order, static fn (int $one, int $other): int => [$prices[$other], $facts[$one] ?? '', $one] <=> [$prices[$one], $facts[$other] ?? '', $other]);
-
-        return array_map(static fn (Money $share): int => $share->amount, Allocation::of(new Money($amount, 'USD'), $prices, $order, $prices));
+        return array_map(static fn (Money $share): int => $share->amount, DiscountCodeRule::shares(new Money($amount, 'USD'), $prices, $facts + array_fill_keys(array_keys($prices), '')));
     }
 }

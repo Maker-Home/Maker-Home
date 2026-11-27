@@ -222,13 +222,12 @@ final readonly class RecurringItemListReport implements ListReport
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
     {
-        $byCurrency = [];
+        $amounts = [];
         foreach ($this->holdings($query) as $view) {
-            $amount = $view->amount();
-            $byCurrency[$amount->currency] = ($byCurrency[$amount->currency] ?? 0) + $amount->amount;
+            $amounts[] = $view->amount();
         }
 
-        return ['amount' => MoneyReportWords::totals($byCurrency)];
+        return ['amount' => MoneyReportWords::added($amounts)];
     }
 
     /**

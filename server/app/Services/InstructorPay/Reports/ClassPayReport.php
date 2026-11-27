@@ -227,13 +227,13 @@ final readonly class ClassPayReport implements WholeReport
         foreach ($events as $event) {
             $byCurrency = $earned[$event->id] ?? [$currency => 0];
             $sameCurrency = array_keys($byCurrency) === [$currency];
-            $took = $tookIn[$event->id] ?? 0;
+            $took = new Money($tookIn[$event->id] ?? 0, $currency);
             $rows[] = new ReportRowValues(null, [
                 'class' => $names[$event->id][0],
                 'course' => $names[$event->id][1],
-                'tookIn' => new Money($took, $currency),
+                'tookIn' => $took,
                 'earned' => $sameCurrency ? new Money($byCurrency[$currency], $currency) : null,
-                'left' => $sameCurrency ? new Money($took - $byCurrency[$currency], $currency) : null,
+                'left' => $sameCurrency ? $took->minus(new Money($byCurrency[$currency], $currency)) : null,
             ]);
         }
 

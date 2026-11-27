@@ -41,10 +41,8 @@ final readonly class PaymentSettlement
         if (! PaymentFields::isCompanyRecordId($companyReference)) {
             throw new PluginNonsense('A payout names the payment company\'s own id for it.');
         }
-        $returnedAmount = $returned === null ? 0 : $returned->amount;
-        $adjustedAmount = $adjustments === null ? 0 : $adjustments->amount;
         $currencies = array_unique(array_map(static fn (Money $money): string => $money->currency, array_filter([$gross, $fees, $net, $returned, $adjustments])));
-        if (count($currencies) !== 1 || $gross->amount - $returnedAmount - $fees->amount + $adjustedAmount !== $net->amount
+        if (count($currencies) !== 1 || ! self::addsUp($gross, $fees, $net, $returned, $adjustments)
             || ! PaymentFields::isAmount($gross) || ! PaymentFields::isAmount($fees) || ($returned !== null && ! PaymentFields::isAmount($returned))
             || preg_match('/^[A-Z]{3}\z/', $net->currency) !== 1) {
             throw new PluginNonsense('A payout is in one currency, and pays out what its charges came to, less what it took back and its fees, with its adjustments.');
@@ -53,6 +51,26 @@ final readonly class PaymentSettlement
             if (! PaymentFields::isCompanyRecordId($charge)) {
                 throw new PluginNonsense('A payout names each charge it carried by the payment company\'s own id.');
             }
+        }
+    }
+
+    /**
+     * Whether what was paid out is what the charges came to, less what was taken back and the fees, with
+     * the adjustments. The amounts are of one currency; a sum too large for an integer does not add up.
+     *
+     * @param  Money  $gross  What the charges came to.
+     * @param  Money  $fees  What the company kept.
+     * @param  Money  $net  What it paid out.
+     * @param  ?Money  $returned  What it took back, null for nothing.
+     * @param  ?Money  $adjustments  Its other changes, null for none.
+     */
+    private static function addsUp(Money $gross, Money $fees, Money $net, ?Money $returned, ?Money $adjustments): bool
+    {
+        $nothing = new Money(0, $gross->currency);
+        try {
+            return $gross->minus($returned ?? $nothing)->minus($fees)->plus($adjustments ?? $nothing)->compareTo($net) === 0;
+        } catch (\InvalidArgumentException) {
+            return false;
         }
     }
 }

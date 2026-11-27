@@ -147,7 +147,7 @@ final readonly class InstructorEarnings
             $theirs = InstructorEarning::query()->where('event_id', $event->id)->where('person_id', $earning->person_id);
             $total = (int) (clone $theirs)->sum('amount');
             $waiting = array_values(array_map(intval(...), (clone $theirs)->whereNotIn('id', InstructorEarningApproval::query()->select('instructor_earning_id'))->orderBy('id')->pluck('id')->all()));
-            $correction = InstructorEarning::line($earning->person_id, $event, InstructorEarningType::Correction, new Money($figure->amount - $total, $figure->currency), null, $earning, $reason, $this->keyColumns->columns($by, 'instructor_earnings', 'made'));
+            $correction = InstructorEarning::line($earning->person_id, $event, InstructorEarningType::Correction, $figure->minus(new Money($total, $figure->currency)), null, $earning, $reason, $this->keyColumns->columns($by, 'instructor_earnings', 'made'));
             $correction->save();
             foreach ([...$waiting, $correction->id] as $key) {
                 new InstructorEarningApproval(['instructor_earning_id' => $key, ...$this->approvedBy($by)])->save();
@@ -299,7 +299,7 @@ final readonly class InstructorEarnings
         $sentences = [];
         $fees = $type === PayArrangementType::FeePercent ? $now->feesCollected - $before->feesCollected : 0;
         if ($fees < 0) {
-            $sentences[] = 'A refund of '.LedgerAmounts::words(new Money(-$fees, $currency)).' came after this was set.';
+            $sentences[] = 'A refund of '.LedgerAmounts::words(new Money($fees, $currency)->negated()).' came after this was set.';
         } elseif ($fees > 0) {
             $sentences[] = 'A payment of '.LedgerAmounts::words(new Money($fees, $currency)).' came after this was set.';
         }

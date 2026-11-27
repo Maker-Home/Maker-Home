@@ -423,7 +423,7 @@ final readonly class PayPalReading
             return null;
         }
 
-        return str_starts_with((string) $amount['value'], '-') ? new Money(-$money->amount, $money->currency) : $money;
+        return str_starts_with((string) $amount['value'], '-') ? $money->negated() : $money;
     }
 
     /**

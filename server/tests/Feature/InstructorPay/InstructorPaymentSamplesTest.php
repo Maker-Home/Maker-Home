@@ -14,8 +14,9 @@ use Database\Fixtures\Samples\SampleSize;
 
 /**
  * The sample set's chapter of what instructors were paid (docs/design.md INS-6): the first line of the set's
- * own class is paid by transfer, and of another sample instructor's lines the first is paid by check and the
- * second approved and left owed, so each status shows; a second load pays nothing.
+ * own class is paid by transfer, and of another sample instructor's lines the first is paid by check, the
+ * second approved and left owed, the third and fourth paid by check and by transfer, each on a payment of its
+ * own, and the fifth left waiting, so each status shows; a second load pays nothing.
  */
 final class InstructorPaymentSamplesTest extends InstructorPaymentsTestCase
 {
@@ -25,7 +26,7 @@ final class InstructorPaymentSamplesTest extends InstructorPaymentsTestCase
         $other = $this->people->withSignIn();
         [, $own] = $this->taughtLine($teacher);
         $theirs = [];
-        foreach ([1000, 2000, 3000] as $fee) {
+        foreach ([1000, 2000, 3000, 4000, 5000] as $fee) {
             [, $theirs[]] = $this->taughtLine($other, $fee, approved: false);
         }
         $context = new SampleContext(SampleSize::whole(), new \DateTimeImmutable, new \DateTimeImmutable);
@@ -33,7 +34,7 @@ final class InstructorPaymentSamplesTest extends InstructorPaymentsTestCase
         $context->admin = $this->people->withSignIn();
         $chapter = $this->app->make(InstructorPaymentSamples::class);
 
-        $this->assertSame(2, $chapter->catchUp($context));
+        $this->assertSame(4, $chapter->catchUp($context), 'The set\'s own line, and the other instructor\'s first, third and fourth.');
         $this->assertSame(0, $chapter->catchUp($context), 'A second load pays nothing.');
 
         $byTransfer = $this->instructorPaymentOf($own);
@@ -42,7 +43,10 @@ final class InstructorPaymentSamplesTest extends InstructorPaymentsTestCase
         $this->assertNotNull($byCheck);
         $this->assertSame([LedgerOutsideMethod::Transfer, LedgerOutsideMethod::Check], [$byTransfer->method, $byCheck->method]);
         $this->assertSame([$context->admin->id, $context->admin->id], [$byTransfer->recorded_by_person_id, $byCheck->recorded_by_person_id]);
-        $this->assertSame(['paid', 'approved', 'waiting'], array_map(fn (InstructorEarning $line): string => (string) $this->readLine($line)['status'], $theirs));
+        $later = [$this->instructorPaymentOf($theirs[2]), $this->instructorPaymentOf($theirs[3])];
+        $this->assertSame([LedgerOutsideMethod::Check, LedgerOutsideMethod::Transfer], array_map(static fn (?InstructorPayment $payment): ?LedgerOutsideMethod => $payment?->method, $later), 'The third and fourth are paid by check and then by transfer, each on a payment of its own.');
+        $this->assertNotSame($byCheck->id, $later[0]?->id);
+        $this->assertSame(['paid', 'approved', 'paid', 'paid', 'waiting'], array_map(fn (InstructorEarning $line): string => (string) $this->readLine($line)['status'], $theirs));
     }
 
     /**

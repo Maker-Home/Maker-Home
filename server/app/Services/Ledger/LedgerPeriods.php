@@ -622,7 +622,7 @@ final readonly class LedgerPeriods
                 $byTax = [];
                 $price = $moved - $before;
                 foreach ($lineTaxes as $tax) {
-                    $part = $total === 0 ? 0 : RefundShares::share(new Money(min($moved, $total), $currency), abs($tax->amount), $total)->amount - RefundShares::share(new Money(min($before, $total), $currency), abs($tax->amount), $total)->amount;
+                    $part = $total === 0 ? 0 : RefundShares::share(new Money(min($moved, $total), $currency), abs($tax->amount), $total)->minus(RefundShares::share(new Money(min($before, $total), $currency), abs($tax->amount), $total))->amount;
                     $byTax[$tax->id] = $part;
                     $price -= $part;
                 }

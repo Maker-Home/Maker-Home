@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Pricing;
 
 use App\Http\Resources\Memberships\Money;
+use App\Support\Memberships\Money as MoneyValue;
 
 /**
  * A price quote asked alone, as the API gives it (docs/design.md PAY-68, PAY-70, PAY-32): the priced lines,
@@ -41,7 +42,8 @@ final readonly class PricingQuoteWithCredit
     public static function of(PricingQuote $quote, int $credit): self
     {
         $currency = $quote->total->currency;
+        $applied = new MoneyValue($credit, $currency);
 
-        return new self($quote->lines, $quote->beforeTax, $quote->tax, $quote->total, new Money($credit, $currency), new Money($quote->total->amount - $credit, $currency));
+        return new self($quote->lines, $quote->beforeTax, $quote->tax, $quote->total, Money::of($applied), Money::of(new MoneyValue($quote->total->amount, $currency)->minus($applied)));
     }
 }
