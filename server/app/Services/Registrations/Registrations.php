@@ -53,6 +53,8 @@ use App\Support\Ledger\PayerNoLongerStands;
 use App\Support\Ledger\PricedLine;
 use App\Support\Ledger\ShownTotal;
 use App\Support\Memberships\Money;
+use App\Support\Money\Allocation;
+use App\Support\Money\Rounding;
 use App\Support\Payments\ChargeOrder;
 use App\Support\Pricing\ClaimingOrder;
 use App\Support\Refusal;
@@ -1132,12 +1134,9 @@ final readonly class Registrations
         $left = $this->refunds->leftOf($payment);
         $back = [];
         $total = 0;
-        foreach ($lines as $line) {
-            $amount = intdiv(($left[$line->id] ?? 0) * $percent, 100);
-            if ($amount > 0) {
-                $back[] = ['lineId' => $line->public_id, 'amount' => $amount];
-                $total += $amount;
-            }
+        foreach ($this->shareOfLeft($lines, $left, $percent, $payment->currency) as $lineKey => $amount) {
+            $back[] = ['lineId' => $lines[$lineKey]->public_id, 'amount' => $amount];
+            $total += $amount;
         }
         if ($total <= 0) {
             return null;
@@ -1160,7 +1159,7 @@ final readonly class Registrations
 
     /**
      * Give back the share of a person's own cancel (EVT-7, PAY-10): of each source that paid the
-     * registration's lines, the share of what it has left of each line, rounded down. Each payment's share is
+     * registration's lines, the share of all it has left of them, worked once and rounded up ({@see self::shareOfLeft()}). Each payment's share is
      * ordered back to the method that paid and confirmed by the person who cancels, in a savepoint of its own,
      * an order whose money becomes credit where it fails later. Where the refunds part refuses it because the
      * money cannot go back there (a payment made outside, a plugin that is gone or off, a company that gives
@@ -1201,12 +1200,9 @@ final readonly class Registrations
         foreach ($payments as $payment) {
             $back = [];
             $total = 0;
-            foreach ($lines as $line) {
-                $amount = intdiv(($left[$payment->id][$line->id] ?? 0) * $percent, 100);
-                if ($amount > 0) {
-                    $back[] = ['line' => $line, 'amount' => $amount];
-                    $total += $amount;
-                }
+            foreach ($this->shareOfLeft($lines, $left[$payment->id] ?? [], $percent, $payment->currency) as $lineKey => $amount) {
+                $back[] = ['line' => $lines[$lineKey], 'amount' => $amount];
+                $total += $amount;
             }
             if ($total <= 0) {
                 continue;
@@ -1247,15 +1243,46 @@ final readonly class Registrations
         }
         foreach ($spent as $payerKey => $ofLines) {
             $credit = Credit::query()->whereKey($newest[$payerKey])->firstOrFail();
-            foreach ($lines as $line) {
-                $amount = intdiv(max(0, $ofLines[$line->id] ?? 0) * $percent, 100);
-                if ($amount > 0) {
-                    $this->creditBack($registration, $line, $amount, $credit);
-                }
+            foreach ($this->shareOfLeft($lines, $ofLines, $percent, $credit->currency) as $lineKey => $amount) {
+                $this->creditBack($registration, $lines[$lineKey], $amount, $credit);
             }
         }
 
         return $first;
+    }
+
+    /**
+     * The event's share of what one source has left of a registration's lines (EVT-7): worked once, on all
+     * the source has left of the lines together, rounded up to the minor unit in the member's favor (PAY-38),
+     * and divided among the lines by what each has left, so that the parts add up to it and no line gives
+     * back more than it has left. The units left over by the division go first to the line with the most
+     * left, and between lines with as much left, to the line made first.
+     *
+     * @param  list<InvoiceLine>  $lines  The registration's lines.
+     * @param  array<int, int>  $left  What the source has left of each line, in minor units, by the line's row key.
+     * @param  int  $percent  The share, in whole percent, from 0 to 100.
+     * @param  string  $currency  The source's currency.
+     * @return array<int, int> What goes back of each line given anything, in minor units, by the line's
+     *                         position in the lines, in their order.
+     */
+    private function shareOfLeft(array $lines, array $left, int $percent, string $currency): array
+    {
+        $weights = [];
+        foreach ($lines as $position => $line) {
+            $weights[$position] = max(0, $left[$line->id] ?? 0);
+        }
+        $all = new Money(array_sum($weights), $currency);
+        $share = $all->fraction($percent, 100, Rounding::Ceiling);
+        $order = array_keys($weights);
+        usort($order, static fn (int $one, int $other): int => [$weights[$other], $lines[$one]->id] <=> [$weights[$one], $lines[$other]->id]);
+        $back = [];
+        foreach (Allocation::of($share, $weights, $order, $weights) as $position => $part) {
+            if ($part->amount > 0) {
+                $back[$position] = $part->amount;
+            }
+        }
+
+        return $back;
     }
 
     /**
