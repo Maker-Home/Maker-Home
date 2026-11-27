@@ -153,10 +153,14 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $response->assertSee('A key that can only send mail.');
         $response->assertSee('https://server.mh.test/api/v1/plugins/'.self::PLUGIN_ID.'/incomingWebhooks');
         $response->assertSee('Bounce reports')->assertDontSee('message.bounced')->assertDontSee('bounceReports<', false);
-        $response->assertSee('name="settings[senderAddress]" value="sender@example.org"', false);
-        $response->assertSee('name="settings[apiKey]" value=""', false);
-        $response->assertSee('Saved. It is never shown again. Type a new one to replace it, or leave this empty to keep it.');
-        $response->assertSee('<label class="form-label" for="setting0">Sender address</label>', false);
+        $response->assertSeeInOrder(['Sender address', 'sender@example.org', 'Api key', 'Set'])->assertDontSee('name="settings[', false);
+        $response->assertSee('href="http://localhost/admin/plugins/'.self::PLUGIN_ID.'/settings/edit" data-testid="editSettings">Edit</a>', false);
+        $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
+        $edit = $this->get('/admin/plugins/'.self::PLUGIN_ID.'/settings/edit');
+        $edit->assertOk()->assertSee('name="settings[senderAddress]" value="sender@example.org"', false);
+        $edit->assertSee('name="settings[apiKey]" value=""', false)->assertDontSee('data-mh-modal-body', false)->assertSee('data-mh-page', false);
+        $edit->assertSee('Saved. It is never shown again. Type a new one to replace it, or leave this empty to keep it.');
+        $edit->assertSee('<label class="form-label" for="setting0">Sender address</label>', false);
         $response->assertSeeInOrder([self::shown('-1 day'), 'Timed out', 'Messages, self test', 'The outside system did not answer in time.', 'request-1']);
         $response->assertSee('href="http://localhost/admin/plugins/'.self::PLUGIN_ID.'?cursor=faultsCursor"', false);
         $response->assertSee('data-testid="switchOffForm"', false)->assertSee('data-testid="testForm"', false);
@@ -231,8 +235,8 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $page = $this->get('/admin/plugins/'.self::PLUGIN_ID);
         $list = $this->get('/admin/plugins');
 
-        $page->assertOk()->assertSee('data-testid="settingsForm"', false)
-            ->assertSeeInOrder(['data-testid="pluginDevMode"', '<strong>Dev mode:</strong> Every call goes to the company&#039;s sandbox.', 'data-testid="settingsForm"'], false)->assertDontSee('test account')
+        $page->assertOk()->assertSee('data-testid="settingsRead"', false)
+            ->assertSeeInOrder(['data-testid="pluginDevMode"', '<strong>Dev mode:</strong> Every call goes to the company&#039;s sandbox.', 'data-testid="settingsRead"'], false)->assertDontSee('test account')
             ->assertSee('data-key="batchSize"', false)->assertDontSee('data-key="sandbox"', false)->assertDontSee('No dev mode');
         $list->assertOk()->assertSeeInOrder(['data-testid="pluginSiteUse"', 'Dev mode'], false)->assertDontSee('No dev mode');
     }
@@ -264,7 +268,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $page = $this->get('/admin/plugins/'.self::PLUGIN_ID);
         $list = $this->get('/admin/plugins');
 
-        $page->assertOk()->assertSeeInOrder(['data-testid="pluginDevMode"', '<strong>Dev mode:</strong> '.$words, 'data-testid="settingsForm"', 'data-key="sandbox"'], false)->assertDontSee('test account');
+        $page->assertOk()->assertSeeInOrder(['data-testid="pluginDevMode"', '<strong>Dev mode:</strong> '.$words, 'data-testid="settingsRead"', 'data-key="sandbox"'], false)->assertDontSee('test account');
         $list->assertOk()->assertSeeInOrder(['data-testid="pluginSiteUse"', 'Dev mode'], false);
     }
 
@@ -274,7 +278,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
-        $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk()->assertDontSee('pluginSiteUse', false)->assertDontSee('pluginDevMode', false)->assertSeeInOrder(['data-testid="settingsForm"', 'Sandbox'], false);
+        $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk()->assertDontSee('pluginSiteUse', false)->assertDontSee('pluginDevMode', false)->assertSeeInOrder(['data-testid="settingsRead"', 'Sandbox'], false);
     }
 
     public function test_a_setting_the_site_decides_is_never_sent_even_if_a_form_carries_it(): void
@@ -297,7 +301,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $response->assertOk()->assertDontSee('data-testid="pluginUnfit"', false)->assertDontSee('data-testid="unfitReason"', false);
     }
 
-    public function test_a_person_who_may_only_look_is_drawn_the_form_and_the_actions_disabled(): void
+    public function test_a_person_who_may_only_look_is_drawn_the_settings_read_only_and_edit_and_the_actions_disabled(): void
     {
         $this->holding(PermissionKey::SystemPluginView);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
@@ -306,11 +310,10 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID);
         $html = (string) $response->getContent();
 
-        $response->assertOk()->assertSee('data-testid="settingsForm"', false)->assertDontSee('a secret, set');
-        $this->assertMatchesRegularExpression('/<fieldset\s+disabled>/', $html);
-        $this->assertDoesNotMatchRegularExpression('/<input type="password"[^>]*value="[^"]/', $html);
+        $response->assertOk()->assertSee('data-testid="settingsRead"', false)->assertDontSee('a secret, set');
+        $this->assertDoesNotMatchRegularExpression('/<input type="password"/', $html);
         $this->assertDoesNotMatchRegularExpression('/<(form|details) [^>]*data-testid="(testForm|switchOffForm)"/', $html);
-        foreach (['saveSettings', 'switchOffForm', 'testForm'] as $control) {
+        foreach (['editSettings', 'switchOffForm', 'testForm'] as $control) {
             $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="'.$control.'">/', $html);
         }
     }
@@ -354,7 +357,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 200, $unset);
 
-        $page = $this->get('/admin/plugins/'.self::PLUGIN_ID);
+        $page = $this->get('/admin/plugins/'.self::PLUGIN_ID.'/settings/edit');
         $this->api->answer('GET', self::PLUGIN_PATH, 200, $unset);
         $this->patch('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['accountId' => '271828', 'sandbox' => '1'], 'drawn' => ['accountId' => '', 'sandbox' => '']]);
 
@@ -367,9 +370,8 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['settings' => self::unsetSettings()]));
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
-        $response = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
+        $response = $this->get('/admin/plugins/'.self::PLUGIN_ID.'/settings/edit')->assertOk();
 
         $page = (string) $response->getContent();
         $this->assertMatchesRegularExpression('#<input type="number"\s+step="1"\s+class="form-control" id="setting0" name="settings\[accountId\]" value=""#', $page);
@@ -383,7 +385,6 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->assertMatchesRegularExpression('#<input type="number"\s+step="any"\s+class="form-control" id="setting2" name="settings\[rate\]"#', $page);
         $response->assertSee('type="url"', false)->assertSee('The account at the source.')->assertSee('Whether calls go to the sandbox.');
         $response->assertSee('name="settings[apiKey]" value="" autocomplete="new-password"', false)->assertSee('name="clear[apiKey]" value="1"', false);
-        $response->assertSee('<code data-testid="pluginId">'.self::PLUGIN_ID.'</code>', false);
         self::assertAnAdminPage($response);
     }
 
@@ -483,12 +484,12 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 400, self::refusal('malformed', 'Some settings need another look.', ['settings.senderAddress' => 'This is not an email address.']));
 
         $this->patch('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['senderAddress' => 'not an address', 'apiKey' => 'typed secret'], 'drawn' => self::DRAWN])
-            ->assertRedirect('http://localhost/admin/plugins/'.self::PLUGIN_ID)
+            ->assertRedirect('http://localhost/admin/plugins/'.self::PLUGIN_ID.'/settings/edit')
             ->assertSessionHas('_old_input', ['settings' => ['senderAddress' => 'not an address'], 'etag' => self::TAG]);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
-        $page = $this->get('/admin/plugins/'.self::PLUGIN_ID);
+        $page = $this->get('/admin/plugins/'.self::PLUGIN_ID.'/settings/edit');
 
         $page->assertSee('Some settings need another look.')->assertSee('This is not an email address.');
         $page->assertSee('class="form-control is-invalid" id="setting0" name="settings[senderAddress]" value="not an address"', false);
@@ -691,7 +692,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->assertSame([], $this->api->callsTo('POST', self::PLUGIN_PATH.'/enable'));
     }
 
-    public function test_disable_goes_with_the_tag_the_page_was_drawn_with_and_redraws_the_settings_with_the_plugins_new_tag(): void
+    public function test_disable_goes_with_the_tag_the_page_was_drawn_with_and_redraws_the_head_with_the_plugins_new_tag(): void
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginSettingEdit);
         $page = 'http://localhost/admin/plugins/'.self::PLUGIN_ID;
@@ -708,10 +709,10 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $parts = InPlace::parts((string) $this->get($page, InPlace::read(ShowPlugin::STATE))->assertOk()->getContent(), ShowPlugin::STATE);
 
         $this->assertStringContainsString('name="etag" value="'.e($drawn).'"', $first['pluginHead']);
-        $this->assertStringContainsString('name="etag" value="'.e($drawn).'"', $first['pluginSettings']);
+
         $this->assertSame($drawn, $this->api->callsTo('POST', self::PLUGIN_PATH.'/disable')[0]['headers']['If-Match'] ?? null);
         $this->assertStringContainsString('name="etag" value="'.e($after).'"', $parts['pluginHead']);
-        $this->assertStringContainsString('name="etag" value="'.e($after).'"', $parts['pluginSettings'], 'The settings are redrawn with the tag the change gave the plugin.');
+        $this->assertStringContainsString('data-testid="settingsRead"', $parts['pluginSettings'], 'The settings are redrawn with the plugin.');
     }
 
     public function test_a_change_of_state_made_since_the_page_was_drawn_is_drawn_in_place_in_the_servers_words(): void

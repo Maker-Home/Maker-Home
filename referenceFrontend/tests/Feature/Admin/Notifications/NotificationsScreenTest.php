@@ -100,20 +100,22 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
     public function test_one_notification_shows_each_version_with_the_channels_that_carry_it_a_preview_and_a_test(): void
     {
         $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
-        $this->api->answer('GET', self::PATH, 200, self::notification());
+        $this->api->always('GET', self::PATH, 200, self::notification());
 
         $response = $this->get('/admin/notifications/'.self::KEY);
+        $form = $this->get('/admin/notifications/'.self::KEY.'/edit')->assertOk();
 
         $response->assertOk();
         self::assertAnAdminPage($response);
-        $response->assertSeeInOrder(['Long version', 'Sent by email.', 'Short version', 'Sent by chat direct message.']);
-        $response->assertSee('name="longVersion[subject]" value="Your membership has lapsed"', false);
-        $response->assertSee('Hello {name}, your membership lapsed on {lapsedOn}.');
-        $response->assertDontSee('name="shortVersion[subject]"', false);
-        $response->assertSee('name="previewVersion" value="long"', false)->assertSee('name="previewVersion" value="short"', false);
+        $response->assertSeeInOrder(['Long version', 'Sent by email.', 'Subject', 'Your membership has lapsed', 'Message', 'Hello {name}, your membership lapsed on {lapsedOn}.', 'Short version', 'Sent by chat direct message.']);
+        $response->assertDontSee('name="longVersion[subject]"', false);
         $response->assertSee('Send a test of the long version')->assertSee('Send a test of the short version');
-        $response->assertDontSee('name="channel"', false);
         $response->assertDontSee('data-testid="sharedPlaces"', false);
+        $form->assertSeeInOrder(['data-mh-modal-body', 'Edit the text', 'Long version', 'Short version', 'Cancel', 'Save'], false);
+        $form->assertSee('name="longVersion[subject]" value="Your membership has lapsed"', false);
+        $form->assertDontSee('name="shortVersion[subject]"', false);
+        $form->assertSee('name="previewVersion" value="long"', false)->assertSee('name="previewVersion" value="short"', false);
+        $form->assertDontSee('name="channel"', false);
     }
 
     public function test_a_notification_by_email_alone_shows_the_long_version_alone(): void
@@ -121,12 +123,13 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
         $emailOnly = self::notification(['channels' => ['email']]);
         unset($emailOnly['shortVersion']);
-        $this->api->answer('GET', self::PATH, 200, $emailOnly);
+        $this->api->always('GET', self::PATH, 200, $emailOnly);
 
         $response = $this->get('/admin/notifications/'.self::KEY);
 
         $response->assertOk()->assertSee('Long version')->assertDontSee('Short version');
-        $response->assertDontSee('name="shortVersion[body]"', false)->assertDontSee('Send a test of the short version');
+        $response->assertDontSee('Send a test of the short version');
+        $this->get('/admin/notifications/'.self::KEY.'/edit')->assertOk()->assertDontSee('name="shortVersion[body]"', false);
     }
 
     public function test_a_channel_the_frontend_does_not_know_is_named_as_its_text(): void
@@ -142,21 +145,22 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $response->assertOk();
         $response->assertSee('Email, Chat direct message, pager');
         $response->assertSee('Sent by chat direct message and pager.');
-        $response->assertSee('name="shortVersion[body]"', false);
     }
 
     public function test_a_person_who_may_only_read_sees_the_wording_in_a_disabled_form_and_each_act_disabled(): void
     {
         $this->holding(PermissionKey::MessagesNotificationView);
-        $this->api->answer('GET', self::PATH, 200, self::notification());
+        $this->api->always('GET', self::PATH, 200, self::notification());
 
         $response = $this->get('/admin/notifications/'.self::KEY);
+        $form = $this->get('/admin/notifications/'.self::KEY.'/edit')->assertOk();
 
         $response->assertOk()->assertSee('Your membership has lapsed')->assertSeeInOrder(['Short version', 'Sent by chat direct message.', 'Your membership lapsed.']);
         $page = HTMLDocument::createFromString((string) $response->getContent(), LIBXML_NOERROR);
-        $this->assertNotNull($page->querySelector('form[data-testid="wordingForm"] > fieldset[disabled]'), 'The text is drawn in a disabled form.');
-        foreach (['sendTest-long', 'sendTest-short', 'preview-long', 'preview-short', 'saveText'] as $testid) {
-            $control = $page->querySelector('[data-testid="'.$testid.'"]');
+        $formPage = HTMLDocument::createFromString((string) $form->getContent(), LIBXML_NOERROR);
+        $this->assertNotNull($formPage->querySelector('form[data-testid="wordingForm"] fieldset[disabled]'), 'The text is drawn in a disabled form.');
+        foreach (['editText' => $page, 'sendTest-long' => $page, 'sendTest-short' => $page, 'preview-long' => $formPage, 'preview-short' => $formPage, 'modalSave' => $formPage] as $testid => $drawnOn) {
+            $control = $drawnOn->querySelector('[data-testid="'.$testid.'"]');
             $this->assertNotNull($control, $testid.' is drawn.');
             $this->assertSame('BUTTON', $control->tagName);
             $this->assertTrue($control->hasAttribute('disabled'), $testid.' is disabled.');
@@ -193,7 +197,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
         $this->api->answer('GET', self::PATH, 200, self::notification());
-        $page = $this->get('/admin/notifications/'.self::KEY)->assertOk();
+        $page = $this->get('/admin/notifications/'.self::KEY.'/edit')->assertOk();
         $page->assertSee('name="drawn[longVersion][subject]" value="Your membership has lapsed"', false);
         $page->assertSee('name="drawn[shortVersion][body]" value="Your membership lapsed."', false)->assertDontSee('name="drawn[shortVersion][subject]"', false);
         self::assertAnAdminPage($page);
@@ -244,6 +248,8 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->get('/admin/notifications/'.self::KEY)
             ->assertSee('data-testid="sharedPlaces"', false)
             ->assertSee('Sent by chat channel.')->assertDontSee('Long version')
+            ->assertSee('A chat service: sampleChannel');
+        $this->get('/admin/notifications/'.self::KEY.'/edit')
             ->assertSee('name="places[0][place]" value="sampleChannel"', false)
             ->assertDontSee('name="places[1][place]"', false)->assertSee('value="add places" formnovalidate data-mh-repeater-add>+ Add channel</button>', false)->assertDontSee('Leave a row empty')
             ->assertSee('name="drawn[placeCount]" value="1"', false)->assertSee('name="drawn[places][0][place]" value="sampleChannel"', false);
@@ -265,10 +271,10 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
         $this->post('/admin/notifications/'.self::KEY.'/wording', ['etag' => $older, 'shortVersion' => ['body' => 'A class was published.'],
             'places' => [['pluginId' => 'ChatPluginId0000000001', 'place' => 'anotherChannel']], 'mhRepeater' => 'add places'])
-            ->assertRedirect('http://localhost/admin/notifications/'.self::KEY);
+            ->assertRedirect('http://localhost/admin/notifications/'.self::KEY.'/edit');
 
         $this->assertSame([], $this->api->callsTo('PATCH', self::PATH), 'Add saves nothing.');
-        $page = $this->get('/admin/notifications/'.self::KEY)->assertOk()->assertDontSee('data-testid="refusal"', false);
+        $page = $this->get('/admin/notifications/'.self::KEY.'/edit')->assertOk()->assertDontSee('data-testid="refusal"', false);
         $page->assertSee('name="places[0][place]" value="anotherChannel"', false)->assertSee('name="places[1][place]" value=""', false);
         $page->assertSee('<input type="hidden" name="etag" value="'.e($older).'">', false);
     }
@@ -283,9 +289,9 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
             'etag' => self::TAG,
             'longVersion' => ['subject' => 'Your membership has lapsed', 'body' => 'Your membership has lapsed.'],
             'shortVersion' => ['body' => 'Hello {unknown}, typed and not saved.'],
-        ])->assertRedirect('http://localhost/admin/notifications/'.self::KEY);
+        ])->assertRedirect('http://localhost/admin/notifications/'.self::KEY.'/edit');
 
-        $page = $this->get('/admin/notifications/'.self::KEY);
+        $page = $this->get('/admin/notifications/'.self::KEY.'/edit');
 
         $sent = $this->onlyCallTo('PATCH', self::PATH)['body'];
         $this->assertIsArray($sent);
@@ -302,7 +308,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('PATCH', self::PATH, 400, self::refusal('malformed', 'The wording needs another look.', ['longVersion' => 'The notification has no long version.']));
 
         $this->post('/admin/notifications/'.self::KEY.'/wording', ['longVersion' => ['subject' => 'Changed', 'body' => 'Changed.'], 'etag' => self::TAG]);
-        $page = $this->get('/admin/notifications/'.self::KEY);
+        $page = $this->get('/admin/notifications/'.self::KEY.'/edit');
 
         $page->assertSee('class="form-control is-invalid" id="body0"', false)->assertSee('The notification has no long version.');
     }
@@ -318,8 +324,8 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
             'etag' => self::TAG,
             'shortVersion' => ['body' => 'A class was published.'],
             'places' => [['pluginId' => '', 'place' => ''], ['pluginId' => 'ChatPluginId0000000001', 'place' => 'noSuchChannel']],
-        ])->assertRedirect('http://localhost/admin/notifications/'.self::KEY);
-        $page = $this->get('/admin/notifications/'.self::KEY);
+        ])->assertRedirect('http://localhost/admin/notifications/'.self::KEY.'/edit');
+        $page = $this->get('/admin/notifications/'.self::KEY.'/edit');
 
         $page->assertSee('There is no such place.')->assertSee('class="form-control is-invalid" id="placeName1" name="places[1][place]" value="noSuchChannel"', false);
         $page->assertSee('<option value="ChatPluginId0000000001" selected>Sample chat</option>', false);
@@ -356,11 +362,11 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
             'previewVersion' => 'long',
             'longVersion' => ['subject' => 'Unsaved subject', 'body' => 'Hello {name}, unsaved.'],
             'shortVersion' => ['body' => 'Typed beside it.'],
-        ])->assertRedirect('http://localhost/admin/notifications/'.self::KEY.'#preview');
+        ])->assertRedirect('http://localhost/admin/notifications/'.self::KEY.'/edit#preview');
         $this->assertSame(['version' => 'long', 'longVersion' => ['subject' => 'Unsaved subject', 'body' => 'Hello {name}, unsaved.']], $this->onlyCallTo('POST', self::PATH.'/preview')['body']);
         $this->api->answer('GET', self::PATH, 200, self::notification());
 
-        $page = $this->get('/admin/notifications/'.self::KEY);
+        $page = $this->get('/admin/notifications/'.self::KEY.'/edit');
 
         $page->assertSee('data-testid="preview"', false)->assertSee('Preview of the long version');
         $page->assertSee('Hello Sample Person, &lt;b&gt;unsaved&lt;/b&gt;.', false);
@@ -377,7 +383,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->assertSame(['version' => 'short', 'shortVersion' => ['body' => 'Lapsed, {name}.']], $this->onlyCallTo('POST', self::PATH.'/preview')['body']);
         $this->api->answer('GET', self::PATH, 200, self::notification());
 
-        $this->get('/admin/notifications/'.self::KEY)->assertSee('Preview of the short version')->assertSee('Lapsed, Sample Person.');
+        $this->get('/admin/notifications/'.self::KEY.'/edit')->assertSee('Preview of the short version')->assertSee('Lapsed, Sample Person.');
         $this->post('/admin/notifications/'.self::KEY.'/previews', ['previewVersion' => 'chatDirectMessage'])->assertSessionHas('admin.refusal');
         $this->assertCount(1, $this->api->callsTo('POST', self::PATH.'/preview'), 'A version the frontend does not know is not asked for.');
     }
@@ -443,7 +449,19 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->assertCount(2, $this->api->callsTo('POST', self::PATH.'/sendTest'));
     }
 
-    public function test_save_in_place_redraws_the_text_with_the_refusal_inside_it_and_then_says_it_was_saved(): void
+    public function test_edit_stands_in_the_head_and_opens_the_one_form_in_the_modal(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit);
+        $this->api->always('GET', self::PATH, 200, self::notification());
+
+        $html = (string) $this->get('/admin/notifications/'.self::KEY)->assertOk()->getContent();
+
+        $this->assertStringContainsString('href="http://localhost/admin/notifications/'.self::KEY.'/edit" data-mh-modal data-mh-target="'.ShowNotification::WORDING.'" data-testid="editText">Edit</a>', $html);
+        $this->assertStringNotContainsString('data-testid="wordingForm"', $html, 'The page draws the text read-only.');
+        $this->assertStringContainsString('data-mh-modal-width="full"', (string) $this->get('/admin/notifications/'.self::KEY.'/edit')->assertOk()->getContent());
+    }
+
+    public function test_saving_from_the_modal_draws_a_refusal_in_the_form_and_a_save_redraws_the_text_with_the_notice(): void
     {
         $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
         $page = 'http://localhost/admin/notifications/'.self::KEY;
@@ -452,21 +470,21 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('PATCH', self::PATH, 200, self::notification());
         $typed = ['shortVersion' => ['body' => 'Hello {unknown}.']];
 
-        $this->call('POST', '/admin/notifications/'.self::KEY.'/wording', [...$typed, 'etag' => self::TAG], [], [], InPlace::pressed(ShowNotification::WORDING, $page))
-            ->assertRedirect($page);
-        $refused = InPlace::parts((string) $this->get($page, InPlace::read(ShowNotification::WORDING))->assertOk()->getContent(), ShowNotification::WORDING);
-        $this->call('POST', '/admin/notifications/'.self::KEY.'/wording', [...$typed, 'etag' => self::TAG], [], [], InPlace::pressed(ShowNotification::WORDING, $page))
+        $this->call('POST', '/admin/notifications/'.self::KEY.'/wording', [...$typed, 'etag' => self::TAG], [], [], InPlace::fromModal($page))
+            ->assertRedirect($page.'/edit');
+        $refused = (string) $this->get($page.'/edit')->assertOk()->getContent();
+        $this->call('POST', '/admin/notifications/'.self::KEY.'/wording', [...$typed, 'etag' => self::TAG], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $saved = (string) $this->get($page, InPlace::read(ShowNotification::WORDING))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#The wording needs another look\..*data-testid="wordingForm"#s', $refused['notificationWording'], 'The refusal stands above the form, in its card.');
-        $this->assertStringContainsString('class="form-control is-invalid" id="body1"', $refused['notificationWording']);
-        $this->assertStringContainsString('Hello {unknown}.', $refused['notificationWording']);
+        $this->assertMatchesRegularExpression('#The wording needs another look\..*data-testid="wordingForm"#s', $refused, 'The refusal stands above the form.');
+        $this->assertStringContainsString('class="form-control is-invalid" id="body1"', $refused);
+        $this->assertStringContainsString('Hello {unknown}.', $refused);
         $this->assertStringContainsString('data-mh-notice data-testid="done">The notification was saved.</div>', $saved);
-        $this->assertStringNotContainsString('is-invalid', InPlace::part($saved, 'notificationWording'));
+        $this->assertStringContainsString('data-testid="wordingRead"', InPlace::part($saved, 'notificationWording'));
     }
 
-    public function test_a_save_goes_with_the_tag_the_form_was_drawn_with_and_a_change_made_since_is_drawn_in_its_card_with_the_notification_as_it_stands(): void
+    public function test_a_save_goes_with_the_tag_the_form_was_drawn_with_and_a_change_made_since_is_drawn_in_the_form_with_the_notification_as_it_stands(): void
     {
         $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
         $page = 'http://localhost/admin/notifications/'.self::KEY;
@@ -477,38 +495,40 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('PATCH', self::PATH, 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
         $this->api->always('GET', self::PATH, 200, $since);
 
-        $drawn = (string) $this->get($page)->assertOk()->getContent();
-        $this->call('POST', '/admin/notifications/'.self::KEY.'/wording', ['etag' => self::TAG, 'shortVersion' => ['body' => 'My words.'], 'drawn' => ['shortVersion' => ['body' => 'Your membership lapsed.']]], [], [], InPlace::pressed(ShowNotification::WORDING, $page))
-            ->assertRedirect($page);
-        $card = InPlace::parts((string) $this->get($page, InPlace::read(ShowNotification::WORDING))->assertOk()->getContent(), ShowNotification::WORDING)['notificationWording'];
+        $drawn = (string) $this->get($page.'/edit')->assertOk()->getContent();
+        $this->call('POST', '/admin/notifications/'.self::KEY.'/wording', ['etag' => self::TAG, 'shortVersion' => ['body' => 'My words.'], 'drawn' => ['shortVersion' => ['body' => 'Your membership lapsed.']]], [], [], InPlace::fromModal($page))
+            ->assertRedirect($page.'/edit');
+        $form = (string) $this->get($page.'/edit')->assertOk()->getContent();
 
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG).'">', $drawn);
         $this->assertSame(self::TAG, $this->api->callsTo('PATCH', self::PATH)[0]['headers']['If-Match'] ?? null);
-        $this->assertStringContainsString('Someone changed this since you opened it. Open it again and make your change there.', $card);
-        $this->assertStringContainsString('My words.', $card, 'What was typed is put back.');
-        $this->assertStringContainsString('name="drawn[shortVersion][body]" value="Changed by another admin."', $card, 'The form is drawn from the notification as it now stands.');
-        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG).'">', $card, 'The form keeps the tag it was sent with.');
+        $this->assertStringContainsString('Someone changed this since you opened it. Open it again and make your change there.', $form);
+        $this->assertStringContainsString('My words.', $form, 'What was typed is put back.');
+        $this->assertStringContainsString('name="drawn[shortVersion][body]" value="Changed by another admin."', $form, 'The form is drawn from the notification as it now stands.');
+        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG).'">', $form, 'The form keeps the tag it was sent with.');
     }
 
-    public function test_a_preview_in_place_draws_the_preview_as_a_part_that_scrolls_into_view(): void
+    public function test_a_preview_from_the_modal_draws_the_form_again_with_the_preview_that_scrolls_into_view(): void
     {
         $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
         $page = 'http://localhost/admin/notifications/'.self::KEY;
         $this->api->always('GET', self::PATH, 200, self::notification());
         $this->api->answer('POST', self::PATH.'/preview', 200, ['version' => 'short', 'body' => 'Lapsed, Sample Person.']);
 
-        $empty = InPlace::part((string) $this->get($page)->assertOk()->getContent(), 'notificationPreview');
-        $this->call('POST', '/admin/notifications/'.self::KEY.'/previews', ['previewVersion' => 'short', 'shortVersion' => ['body' => 'Lapsed, {name}.']], [], [], InPlace::pressed(ShowNotification::WORDING, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page.'#preview');
-        $parts = InPlace::parts((string) $this->get($page, InPlace::read(ShowNotification::WORDING))->assertOk()->getContent(), ShowNotification::WORDING);
+        $empty = (string) $this->get($page.'/edit')->assertOk()->getContent();
+        $this->call('POST', '/admin/notifications/'.self::KEY.'/previews', ['previewVersion' => 'short', 'shortVersion' => ['body' => 'Lapsed, {name}.']], [], [], InPlace::fromModal($page))
+            ->assertRedirect($page.'/edit#preview');
+        $form = (string) $this->get($page.'/edit')->assertOk()->getContent();
 
-        $this->assertStringNotContainsString('data-testid="preview"', $empty, 'The part is drawn empty where there is no preview.');
-        $this->assertStringContainsString('data-mh-reveal="" data-testid="preview"', $parts['notificationPreview']);
-        $this->assertStringContainsString('Lapsed, Sample Person.', $parts['notificationPreview']);
-        $this->assertStringContainsString('Lapsed, {name}.', $parts['notificationWording']);
+        $this->assertStringNotContainsString('data-testid="preview"', $empty, 'There is no preview before one is asked.');
+        $this->assertStringContainsString('data-mh-reveal data-testid="preview"', $form);
+        $this->assertStringContainsString('Lapsed, Sample Person.', $form);
+        $this->assertStringContainsString('Lapsed, {name}.', $form);
+        $this->assertStringContainsString('formaction="http://localhost/admin/notifications/'.self::KEY.'/previews"', $form);
+        $this->assertSame([], $this->api->callsTo('PATCH', self::PATH));
     }
 
-    public function test_a_person_who_may_not_manage_is_drawn_the_test_and_save_disabled_inside_their_parts(): void
+    public function test_a_person_who_may_not_manage_is_drawn_the_test_and_edit_disabled_inside_their_parts(): void
     {
         $this->holding(PermissionKey::MessagesNotificationView);
         $this->api->answer('GET', self::PATH, 200, self::notification());
@@ -516,7 +536,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $html = (string) $this->get('/admin/notifications/'.self::KEY)->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="'.preg_quote(NoPermission::WORDS, '/').'" data-testid="sendTest-long">/', InPlace::part($html, ShowNotification::TEST));
-        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="'.preg_quote(NoPermission::WORDS, '/').'" data-testid="saveText">/', InPlace::part($html, 'notificationWording'));
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="'.preg_quote(NoPermission::WORDS, '/').'" data-testid="editText">/', $html);
     }
 
     public function test_a_notification_the_api_does_not_find_is_its_refusal(): void

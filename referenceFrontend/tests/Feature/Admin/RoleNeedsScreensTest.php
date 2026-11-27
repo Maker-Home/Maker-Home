@@ -44,12 +44,13 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, self::role('steward', 'Shop steward', ['laser' => 'Laser cutter', 'wood' => 'Wood shop']));
+        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, self::role('steward', 'Shop steward', ['laser' => 'Laser cutter', 'wood' => 'Wood shop']));
         $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, self::role('steward', 'Shop steward'));
 
-        $needs = $this->get('/admin/roles/'.$roleId);
+        $this->get('/admin/roles/'.$roleId)->assertSee('data-testid="roleNeedsLine">Needs: Laser cutter, Wood shop.</p>', false);
+        $needs = $this->get('/admin/roles/'.$roleId.'/edit');
 
         self::assertAdminPage($needs);
-        $needs->assertSee('data-testid="roleNeedsLine">Needs: Laser cutter, Wood shop.</p>', false);
         $needs->assertSee('value="'.A::id('laser').'" checked', false);
         $this->assertMatchesRegularExpression('#<fieldset disabled>.*data-testid="roleNeeds"#s', (string) $needs->getContent(), 'The ticks stand in the form drawn disabled.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/certifications'), 'A person who may not change the role is offered no certification.');

@@ -19,12 +19,13 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/store/{itemId}/pictures`: add a picture to an item, after the ones it has (docs/design.md
- * SVC-1, `addItemPicture`), from the card Pictures on the item's page. Its bytes go to the API as they
+ * SVC-1, `addItemPicture`), from its form ({@see ShowAddItemPicture}), which Add picture on the item's
+ * card Pictures opens in a modal. Its bytes go to the API as they
  * came, as a person's photo does, and the API reads their type from them and refuses a file that is no
  * picture it takes, one too large, or a seventh, in its own words; the frontend keeps nothing of it. The
  * form carries the idempotency key its page drew, so a second press adds it once. Back to the item's page,
- * which says so, or shows the refusal in the card; of what was sent only the key is put back, since a file
- * cannot be, so a press after an unsure answer sends the same key.
+ * which says so, or to the form, drawn again with the refusal; of what was sent only the key is put back,
+ * since a file cannot be, so a press after an unsure answer sends the same key.
  */
 final readonly class AddItemPicture
 {
@@ -39,7 +40,7 @@ final readonly class AddItemPicture
      * @param  IdempotencyKeys  $keys  A fresh key, where the form sent none.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  AdminFeedback  $feedback  The sentence or the refusal for the page.
-     * @param  UrlGenerator  $urls  The item's page.
+     * @param  UrlGenerator  $urls  The item's page and the form's.
      * @param  FileUploads  $uploads  The picture, as it arrived.
      */
     public function __construct(
@@ -60,16 +61,17 @@ final readonly class AddItemPicture
     public function __invoke(Request $request, string $itemId): RedirectResponse
     {
         $back = $this->urls->route('admin.store.show', ['itemId' => $itemId]);
+        $form = $this->urls->route('admin.store.pictures.new', ['itemId' => $itemId]);
         $key = FormInput::filled($request, IdempotencyKeys::FIELD) ?? $this->keys->forForm($request, self::FORM);
         $file = $request->files->get(self::FILE_FIELD);
         $upload = $this->uploads->read($file, 'Choose a picture to add.');
         if ($upload->fault !== null) {
             return $this->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, $upload->fault,
-                'The picture form carried no file that was uploaded whole.', [], null, null, null, null, null, null, null, null, null, null, null, null)), $key, $back);
+                'The picture form carried no file that was uploaded whole.', [], null, null, null, null, null, null, null, null, null, null, null, null)), $key, $form);
         }
         $added = $this->api->addItemPicture($itemId, $upload->bytes, $key);
         if ($added instanceof Refusal) {
-            return $this->refused($request, $added, $key, $back);
+            return $this->refused($request, $added, $key, $form);
         }
         $this->feedback->done('The picture was added.');
 
@@ -77,12 +79,12 @@ final readonly class AddItemPicture
     }
 
     /**
-     * Back to the item's page, with the refusal in the card and the key put back.
+     * Back to the form, with the refusal and the key put back.
      *
      * @param  Request  $request  The form.
      * @param  Refusal  $refusal  The refusal.
      * @param  string  $key  The idempotency key the press sent.
-     * @param  string  $back  The item's page.
+     * @param  string  $back  The form's page.
      */
     private function refused(Request $request, Refusal $refusal, string $key, string $back): RedirectResponse
     {

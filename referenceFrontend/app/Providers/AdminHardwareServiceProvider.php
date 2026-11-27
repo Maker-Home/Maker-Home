@@ -40,7 +40,7 @@ final class AdminHardwareServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        View::composer(['admin.hardware.index', 'admin.hardware.edit', 'admin.hardware.update', 'admin.hardware.updateAll'], static function (BladeView $view): void {
+        View::composer(['admin.hardware.index', 'admin.hardware.edit', 'admin.hardware.update', 'admin.hardware.updateAll', 'admin.hardware.uploadRelease'], static function (BladeView $view): void {
             $view->with('faults', FormFaults::fromSession(app(Session::class)));
         });
     }

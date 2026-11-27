@@ -32,15 +32,20 @@ final class InstructorsScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsCourseInstructorView, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView);
         $this->scriptEvent([self::named('avery', 'Avery Example')]);
+        $this->scriptEvent([self::named('avery', 'Avery Example')]);
         $this->api->answer('GET', self::COURSE_LIST, 200, A::list([['etag' => '"r445ce4a572a9be669bc2395f20415663"', 'person' => A::personSummary('avery', 'Avery Example'), 'active' => true], ['etag' => '"rb503266f8d13b65ea9ec4150e02e54cb"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => false]]));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
+        $choose = $this->get('/admin/events/'.self::EVENT.'/instructors/choose')->assertOk();
 
-        $page->assertSeeInOrder(['Meetings', 'Instructors', 'Avery Example', 'Add an instructor', 'Blake Example', 'Add', 'Location']);
+        $page->assertSeeInOrder(['Meetings', 'Instructors', 'Add instructor', 'Avery Example', 'Location']);
+        $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'/instructors/choose" data-mh-modal data-mh-target="'.ShowEvent::INSTRUCTORS.'" data-testid="addInstructor">Add instructor</a>', false);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('avery').'"', false);
         $page->assertSee('action="http://localhost/admin/events/'.self::EVENT.'/instructors/'.A::id('avery').'"', false)->assertSee('data-testid="removeInstructor"', false);
-        $page->assertSee('<option value="'.A::id('blake').'">', false)->assertDontSee('<option value="'.A::id('avery').'">', false);
-        $page->assertDontSee('data-testid="noInstructors"', false)->assertDontSee('data-testid="findInstructor"', false);
+        $page->assertDontSee('<select', false)->assertDontSee('data-testid="noInstructors"', false);
+        $this->assertCount(1, $this->api->callsTo('GET', self::COURSE_LIST), 'The event\'s page reads no course instructors; the form does.');
+        $choose->assertSeeInOrder(['data-mh-modal-body', 'Add an instructor', 'Instructor', '<option value="'.A::id('blake').'"', 'Cancel', 'Add'], false);
+        $choose->assertSee('name="'.AddEventInstructor::FROM.'" value="'.AddEventInstructor::FROM_CHOICE.'"', false)->assertDontSee('<option value="'.A::id('avery').'"', false);
     }
 
     public function test_an_instructor_no_longer_certified_to_teach_the_course_is_said_so_and_kept_with_nothing_disabled(): void
@@ -61,10 +66,16 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsCourseInstructorView, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptEvent([]);
 
-        $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
+        $this->scriptEvent([]);
+        $this->api->answer('GET', self::COURSE_LIST, 200, A::list([]));
 
-        $page->assertSee('No instructors yet')->assertDontSee('data-testid="addChosenInstructor"', false);
-        $page->assertSee('href="http://localhost/admin/courses/'.self::COURSE.'" data-testid="courseInstructors">Course instructors</a>', false);
+        $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
+        $choose = $this->get('/admin/events/'.self::EVENT.'/instructors/choose')->assertOk();
+
+        $page->assertSee('No instructors yet')->assertSee('data-testid="addInstructor"', false);
+        $choose->assertSee('href="http://localhost/admin/courses/'.self::COURSE.'" data-testid="courseInstructors">Course instructors</a>', false)->assertDontSee('<select', false);
+        $choose->assertSee('Every instructor of the course is on this class already.');
+        $choose->assertSee('disabled title="Every instructor of the course is on this class already." data-testid="modalSave">Add<', false);
     }
 
     public function test_adding_from_the_choice_sends_the_whole_list_with_the_person_after_those_named(): void
@@ -86,8 +97,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('casey', 'Casey Example')]));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
-        $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'/instructors/new" data-mh-modal data-mh-target="'.ShowEvent::INSTRUCTORS.'" data-testid="findInstructor">Add an instructor</a>', false);
-        $page->assertDontSee('data-testid="addInstructor"', false);
+        $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'/instructors/new" data-mh-modal data-mh-target="'.ShowEvent::INSTRUCTORS.'" data-testid="addInstructor">Add instructor</a>', false);
         $this->assertSame([], $this->api->callsTo('GET', self::COURSE_LIST));
 
         $found = $this->get('/admin/events/'.self::EVENT.'/instructors/new?find=casey')->assertOk();
@@ -141,6 +151,29 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $this->get('/admin/events/'.self::EVENT)->assertSeeInOrder(['Instructors', 'data-testid="instructorsRefused"', 'This person is not an instructor of the course.', 'No instructors yet'], false);
     }
 
+    public function test_add_instructor_of_a_class_opens_its_form_in_a_modal_whose_save_redraws_the_card_and_whose_refusal_draws_the_form_again(): void
+    {
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsCourseInstructorView, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $page = 'http://localhost/admin/events/'.self::EVENT;
+        $sent = ['etag' => self::EVENT_TAG, AddEventInstructor::PERSON => A::id('blake'), AddEventInstructor::FROM => AddEventInstructor::FROM_CHOICE];
+        $this->scriptEvent([]);
+        $this->api->answer('PUT', self::SET, 422, self::refused('notCourseInstructor', 'This person is not an instructor of the course.', ['personIds.0' => 'notCourseInstructor']));
+        $this->scriptEvent([]);
+        $this->api->answer('GET', self::COURSE_LIST, 200, A::list([['etag' => '"rb503266f8d13b65ea9ec4150e02e54cb"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
+        $this->scriptEvent([]);
+        $this->api->answer('PUT', self::SET, 200, self::managed([], ['instructors' => [self::named('blake', 'Blake Example')]]));
+        $this->scriptEvent([self::named('blake', 'Blake Example')]);
+
+        $this->call('POST', $page.'/instructors', $sent, [], [], InPlace::fromModal($page))->assertRedirect($page.'/instructors/choose');
+        $refused = (string) $this->get($page.'/instructors/choose')->assertOk()->getContent();
+        $this->call('POST', $page.'/instructors', $sent, [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $html = (string) $this->get($page, InPlace::read(ShowEvent::INSTRUCTORS))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#data-mh-modal-refusal.*This person is not an instructor of the course\..*addInstructorChoice#s', $refused);
+        $this->assertStringContainsString('Blake Example', InPlace::part($html, 'eventInstructors'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.AddEventInstructor::DONE.'</div>', $html);
+    }
+
     public function test_with_eight_named_no_add_is_drawn(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsCourseInstructorView, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
@@ -149,7 +182,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
         $this->assertSame(8, substr_count((string) $page->getContent(), 'data-testid="removeInstructor"'));
-        $page->assertDontSee('data-testid="addInstructor"', false)->assertDontSee('Add an instructor');
+        $page->assertDontSee('data-testid="addInstructor"', false)->assertDontSee('Add instructor');
         $this->assertSame([], $this->api->callsTo('GET', self::COURSE_LIST));
     }
 
@@ -163,7 +196,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
-        $page->assertSee('Avery Example')->assertDontSee('data-testid="removeInstructor"', false)->assertDontSee('Add an instructor');
+        $page->assertSee('Avery Example')->assertDontSee('data-testid="removeInstructor"', false)->assertDontSee('Add instructor');
     }
 
     public function test_an_admin_who_may_not_manage_the_event_sees_the_names_with_remove_and_add_disabled(): void
@@ -175,7 +208,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
 
         $page->assertSee('Avery Example')->assertDontSee('admin/people/'.A::id('avery'), false);
         self::assertControlDisabled($page, 'removeInstructor');
-        self::assertControlDisabled($page, 'addChosenInstructor');
+        self::assertControlDisabled($page, 'addInstructor');
         $page->assertDontSee('/instructors/'.A::id('avery').'"', false)->assertDontSee('<select', false);
         $this->assertSame([], $this->api->callsTo('GET', self::COURSE_LIST));
     }
@@ -187,7 +220,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
-        self::assertControlDisabled($page, 'findInstructor');
+        self::assertControlDisabled($page, 'addInstructor');
         $page->assertDontSee('/instructors/new', false);
     }
 

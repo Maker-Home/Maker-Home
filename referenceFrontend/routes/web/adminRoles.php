@@ -53,6 +53,7 @@ Route::prefix('admin/roles')->middleware(RequireSignIn::ALIAS)->name('admin.role
     Route::patch('/people/{personId}/{givenRoleId}', ChangeGivenRole::class)->where(['personId' => $id, 'givenRoleId' => $id])->name('changeGiven');
     Route::delete('/people/{personId}/{givenRoleId}', EndGivenRole::class)->where(['personId' => $id, 'givenRoleId' => $id])->name('endGiven');
     Route::get('/{roleId}', ShowRole::class)->where('roleId', $id)->name('show');
+    Route::get('/{roleId}/edit', [ShowRole::class, 'edit'])->where('roleId', $id)->name('edit');
     Route::post('/{roleId}/review', ReviewRoleChange::class)->where('roleId', $id)->name('review');
     Route::patch('/{roleId}', ChangeRole::class)->where('roleId', $id)->name('change');
     Route::delete('/{roleId}', RetireRole::class)->where('roleId', $id)->name('retire');

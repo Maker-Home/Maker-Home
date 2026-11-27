@@ -13,25 +13,21 @@
     waitlist. Under the units, for an item with numbered units and a person the item's answer gives its
     included units, what plans, roles and certifications include its units, or that none does (IncludedWords::itemLine). Edit, and Add a unit and each unit's Edit (for an item with numbered units), each open its form
     in a modal. The card Pictures shows the item's pictures small, in order, each with Make first (but the
-    first), which carries the item's version tag as it was read (App\Support\Admin\RecordTags), and Remove behind its "are you sure", and the form Add a picture, which sends $pictureKey once,
-    with its limits under the field and a refusal of the file in the API's words. Its field is a picture
-    field (App\Enums\PictureField, public/assets/camera.js, which this page loads, with
-    public/assets/formFits.js, which Edit's form shows and hides its fields by): a chosen picture longer
-    than the kit draws one, or larger in bytes than the API takes, is made smaller in the browser before it
-    is sent. Each of these is drawn
-    disabled, with the kit's sentence, for a person who may not make the call it makes; the picture form's field inside a disabled
-    fieldset where $mayAddPicture is false. On a
+    first), which carries the item's version tag as it was read (App\Support\Admin\RecordTags), and Remove behind its "are you sure", and
+    Add picture in the card's head, which opens the form that adds one in a modal (admin.store.addPicture;
+    this page loads public/assets/camera.js for its picture field, and public/assets/formFits.js, which
+    Edit's form shows and hides its fields by). Each of these is drawn
+    disabled, with the kit's sentence, for a person who may not make the call it makes. On a
     phone each table is a stack of blocks.
 
     Every press acts in place (public/assets/parts.js), with its sentence as the notice: Edit's save redraws
     the header with the description and the line of what includes its units (ShowItem::EDITED); Add a unit's and a unit's Edit redraw the units (itemUnits),
-    drawn empty where the item has none; Make first, Remove and Add a picture redraw the pictures
-    (itemPictures), with a refusal inside them. Remove keeps its "are you sure".
+    drawn empty where the item has none; Make first, Remove and Add picture's save redraw the pictures
+    (itemPictures), with the refusal of Make first or Remove inside them. Remove keeps its "are you sure".
 --}}
 @use('App\Enums\PictureField')
 @use('App\Http\Controllers\Admin\Store\AddItemPicture')
 @use('App\Support\Admin\IncludedWords')
-@use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\ItemWords')
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\StoreWords')
@@ -64,6 +60,9 @@
     </div>
     <div class="d-grid gap-3 mh-item-cards">
         <x-card title="Pictures" id="picturesTitle" part="itemPictures" testid="pictures">
+            <x-slot:actions>
+                <x-button small :href="route('admin.store.pictures.new', ['itemId' => $item->id])" modal target="itemPictures" operation="addItemPicture" testid="addPicture">Add picture</x-button>
+            </x-slot:actions>
             @if ($faults->refusalFor(AddItemPicture::FORM) !== null)
                 <x-refusal :refusal="$faults->refusalFor(AddItemPicture::FORM)" />
             @endif
@@ -96,22 +95,6 @@
                     @endforeach
                 </ol>
             @endif
-            <form method="post" action="{{ route('admin.store.pictures.add', ['itemId' => $item->id]) }}" enctype="multipart/form-data" data-mh-file-not-arrived="{{ $notArrived }}" class="mt-3" data-testid="addPicture" data-mh-target="itemPictures">
-                @csrf
-                <fieldset {{ $mayAddPicture ? '' : 'disabled' }}>
-                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $pictureKey }}">
-                    <label class="form-label" for="item-picture">Picture</label>
-                    <div class="d-flex flex-wrap gap-2">
-                        <input type="file" @class(['form-control', 'w-auto', 'is-invalid' => $faults->refusalFor(AddItemPicture::FORM) !== null]) id="item-picture" name="{{ AddItemPicture::FILE_FIELD }}"
-                               accept="image/jpeg,image/png,image/webp" aria-describedby="item-picture-hint" required data-testid="pictureFile"
-                               data-mh-picture data-mh-picture-bytes="{{ PictureField::ItemPicture->mostBytes() }}" data-mh-picture-side="{{ PictureField::ItemPicture->longestSide() }}">
-                        <x-permitted-action operation="addItemPicture" label="Add a picture" testid="addPictureSubmit">
-                            <button type="submit" class="btn btn-primary" data-testid="addPictureSubmit">Add a picture</button>
-                        </x-permitted-action>
-                    </div>
-                    <div class="form-hint" id="item-picture-hint">JPEG, PNG or WebP, up to 10 MB. Shown to everyone who can see the item.</div>
-                </fieldset>
-            </form>
         </x-card>
         <div id="itemUnits" data-mh-part>
             @if ($units !== null)

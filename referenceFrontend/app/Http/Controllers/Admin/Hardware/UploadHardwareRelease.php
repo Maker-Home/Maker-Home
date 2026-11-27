@@ -19,17 +19,18 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/hardware/releases`: Upload, in the card Releases on the Hardware page (docs/design.md
- * HW-15): send a program for a type that takes releases at the version typed, with `uploadHardwareRelease`,
- * its bytes as the body of the call as they came, and back to the Hardware page, which says so or draws
- * the refusal in the card, in the server's words. The type, the version and the file are checked for being
+ * `POST /admin/hardware/releases`: Upload, on the form Add release opens from the card Releases of the
+ * Hardware page ({@see ShowUploadHardwareRelease}, docs/design.md HW-15): send a program for a type that
+ * takes releases at the version typed, with `uploadHardwareRelease`, its bytes as the body of the call as
+ * they came, and back to the Hardware page, which says so, or to the form, which draws the refusal in the
+ * server's words. The type, the version and the file are checked for being
  * there and nothing more: the server decides the rest. Uploading asks a recent reauthentication, so the
  * person may first confirm it is them; a file is kept in no session, so the form that waited for the
  * dialog comes back without it, and the person is asked to choose it again.
  */
 final readonly class UploadHardwareRelease
 {
-    /** The form's name on the Hardware page. */
+    /** The form's name, as its refusal names it. */
     public const string FORM = 'releaseUpload';
 
     /** The field of the type. */
@@ -44,9 +45,9 @@ final readonly class UploadHardwareRelease
     /**
      * @param  ApiClient  $api  The API.
      * @param  FileUploads  $uploads  The program, as it arrived.
-     * @param  FormOutcome  $outcome  Back to the Hardware page, or on to the dialog that confirms it is you.
+     * @param  FormOutcome  $outcome  Back to the Hardware page or the form, or on to the dialog that confirms it is you.
      * @param  AdminFeedback  $feedback  A refusal before the API is asked.
-     * @param  UrlGenerator  $urls  The Hardware page.
+     * @param  UrlGenerator  $urls  The Hardware page and the form's own.
      */
     public function __construct(
         private ApiClient $api,
@@ -63,7 +64,8 @@ final readonly class UploadHardwareRelease
      */
     public function __invoke(Request $request): RedirectResponse
     {
-        $back = $this->urls->route('admin.hardware.index');
+        $page = $this->urls->route('admin.hardware.index');
+        $back = $this->urls->route('admin.hardware.releases.new');
         $type = HardwareType::tryFrom(FormInput::filled($request, self::TYPE_FIELD) ?? '');
         $version = FormInput::filled($request, self::VERSION_FIELD);
         $upload = $this->uploads->read($request->files->get(self::FILE_FIELD), Reauthentications::wasResumed($request)
@@ -83,15 +85,16 @@ final readonly class UploadHardwareRelease
             return $this->outcome->refused($request, $uploaded, 'uploadHardwareRelease', self::FORM, $back, ['hardwareType' => $type->value, 'releaseVersion' => $version]);
         }
 
-        return $this->outcome->done($request, $back, 'Release '.$uploaded->version.' was uploaded.');
+        return $this->outcome->done($request, $page, 'Release '.$uploaded->version.' was uploaded.');
     }
 
     /**
-     * Back to the Hardware page with a refusal made here, in the card, and the type and version put back.
+     * Back to the form's own page ({@see ShowUploadHardwareRelease}) with a refusal made here, and the type
+     * and version put back.
      *
      * @param  Request  $request  The form.
      * @param  ShownRefusal  $refusal  What is wrong.
-     * @param  string  $back  The Hardware page.
+     * @param  string  $back  The form's own page.
      */
     private function refused(Request $request, ShownRefusal $refusal, string $back): RedirectResponse
     {

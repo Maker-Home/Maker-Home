@@ -17,10 +17,10 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * What the Instructors card of an event's page draws (docs/design.md EVT-11, CERT-11): the people who
  * teach it, in the order the server answers them, and which of the card's controls the admin may use.
  * The controls are never drawn on a canceled event (`open`), and the page draws each disabled for an admin
- * who may not call `setEventInstructors`. Add is drawn while fewer than eight are named (`room`): for a
- * class, a choice among its course's instructors (listCourseInstructors) who are not named on it yet,
- * read only for an admin who may make both calls; for an event with no course, the page that finds a
- * person. A name is a link to the person's page where the admin may call `readPerson` (`links`), and
+ * who may not call `setEventInstructors`. Add instructor stands in the card's head while fewer than eight
+ * are named (`room`), and opens its form in a modal: for a class, a choice among its course's instructors
+ * who are not named on it yet ({@see offered()}, read by the form alone); for an event with no course,
+ * the page that finds a person. A name is a link to the person's page where the admin may call `readPerson` (`links`), and
  * plain words otherwise.
  */
 final readonly class EventInstructorCard
@@ -46,10 +46,10 @@ final readonly class EventInstructorCard
     ) {}
 
     /**
-     * The card's facts. `offered` is empty where nothing is chosen from it.
+     * The card's facts.
      *
      * @param  CalendarEvent  $event  The event, as readEvent answered it.
-     * @return array{names: list<CalendarInstructor>, open: bool, room: bool, offered: list<PersonSummary>, links: array<string, string>}
+     * @return array{names: list<CalendarInstructor>, open: bool, room: bool, links: array<string, string>}
      */
     public function of(CalendarEvent $event): array
     {
@@ -67,20 +67,26 @@ final readonly class EventInstructorCard
             'names' => $names,
             'open' => $open,
             'room' => $room,
-            'offered' => $room && $this->access->mayCall('setEventInstructors') && $this->access->mayCall('listCourseInstructors') && $event->course !== null ? $this->offered($event->course->id, $names) : [],
             'links' => $links,
         ];
     }
 
     /**
-     * The course's instructors who are not named on the class yet; none where the list is refused.
+     * What the form that adds an instructor to a class offers ({@see ShowChooseEventInstructor}): the
+     * course's instructors who are not named on the class yet; none where the class has no room, the
+     * person may not set its instructors or list its course's, or the list is refused.
      *
-     * @param  string  $courseId  The class's course.
-     * @param  list<CalendarInstructor>  $names  Who the class names now.
+     * @param  CalendarEvent  $event  The class, as readEvent answered it.
      * @return list<PersonSummary>
      */
-    private function offered(string $courseId, array $names): array
+    public function offered(CalendarEvent $event): array
     {
+        $names = $event->instructors ?? [];
+        if ($event->course === null || $event->cancellation !== null || count($names) >= self::MOST
+            || ! $this->access->mayCall('setEventInstructors') || ! $this->access->mayCall('listCourseInstructors')) {
+            return [];
+        }
+        $courseId = $event->course->id;
         $listed = $this->api->listCourseInstructors($courseId, null, self::PAGE);
         if ($listed instanceof Refusal) {
             return [];

@@ -354,7 +354,7 @@ final class ProfileTest extends PortalTestCase
         $form->assertSee('value="other@example.org"', false);
     }
 
-    public function test_remove_sends_the_messages_to_the_sign_in_address_again_in_place(): void
+    public function test_remove_asks_first_and_sends_the_messages_to_the_sign_in_address_again_in_place(): void
     {
         $this->signInAsMember(['email' => 'other@example.org', 'emailConfirmed' => true]);
         $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId));
@@ -363,7 +363,7 @@ final class ProfileTest extends PortalTestCase
         $this->call('DELETE', '/portal/profile/messageEmail', ['etag' => self::MEMBER_TAG], [], [], InPlace::pressed('profileDetails', url('/portal/profile')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/profile');
 
-        $this->assertStringContainsString('<form method="post" action="http://localhost/portal/profile/messageEmail" data-mh-target="profileDetails" data-testid="removeMessageEmail">', $form);
+        $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="removeMessageEmail" data-mh-confirm-action="" data-testid="removeMessageEmail">\s*<summary class="btn btn-outline-danger btn-sm">Remove</summary>.*Remove other@example\.org\?.*<form class="mh-modal__form" method="post" action="http://localhost/portal/profile/messageEmail" data-mh-target="profileDetails">#s', $form, 'Remove asks first, in its box.');
         $this->assertStringContainsString('name="_method" value="DELETE"', $form);
         $this->assertSame(['email' => null], $this->api->callsTo('PATCH', '/api/v1/people/'.$this->personId)[0]['body']);
         $this->drawAfresh();

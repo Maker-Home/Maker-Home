@@ -97,15 +97,17 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_a_subscription_is_drawn_its_deliveries_removing_and_its_form_disabled_for_a_person_who_may_only_look(): void
     {
         $this->holding(PermissionKey::SystemWebhookSubscriptionView);
-        $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
+        $this->api->always('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
 
         $html = (string) $this->get('/admin/webhooks/'.self::SUBSCRIPTION_ID)->assertOk()->getContent();
+        $form = (string) $this->get('/admin/webhooks/'.self::SUBSCRIPTION_ID.'/edit')->assertOk()->getContent();
 
-        foreach (['subscriptionDeliveries', 'removeSubscriptionForm', 'saveSubscription'] as $control) {
+        foreach (['editSubscription', 'subscriptionDeliveries', 'removeSubscriptionForm'] as $control) {
             $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="'.$control.'">/', $html);
         }
-        $this->assertMatchesRegularExpression('/<fieldset\s+disabled>/', $html);
-        $this->assertStringContainsString('value="person.created" checked', $html);
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="modalSave">/', $form);
+        $this->assertMatchesRegularExpression('/<fieldset\s+disabled>/', $form);
+        $this->assertStringContainsString('value="person.created" checked', $form);
     }
 
     public function test_the_api_refusing_the_list_is_shown_in_its_words(): void
@@ -160,16 +162,17 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemWebhookSubscriptionView, PermissionKey::SystemWebhookSubscriptionCreate, PermissionKey::SystemWebhookSubscriptionDelete, PermissionKey::SystemWebhookSubscriptionEdit);
         $drawn = '"ra5cd3fe860148521a1e8d7519b71cfd9"';
         $page = 'http://localhost/admin/webhooks/'.self::SUBSCRIPTION_ID;
+        $form = $page.'/edit';
         $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
         $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
         $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
         $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription(['etag' => '"r0000000000000000000000000000beef"', 'address' => 'https://moved.example.org/in']));
 
-        $this->get($page)->assertOk()->assertSee('<input type="hidden" name="etag" value="'.e($drawn).'">', false);
-        $this->from($page)->patch($page, ['etag' => $drawn, 'address' => 'https://typed.example.org/in', 'hooks' => ['person.created', 'membership.lapsed']])->assertRedirect($page);
+        $this->get($form)->assertOk()->assertSee('<input type="hidden" name="etag" value="'.e($drawn).'">', false);
+        $this->from($form)->patch($page, ['etag' => $drawn, 'address' => 'https://typed.example.org/in', 'hooks' => ['person.created', 'membership.lapsed']])->assertRedirect($form);
 
         $this->assertSame($drawn, $this->api->callsTo('PATCH', self::SUBSCRIPTION_PATH)[0]['headers']['If-Match'] ?? null);
-        $again = $this->get($page)->assertOk();
+        $again = $this->get($form)->assertOk();
         $again->assertSee('Someone changed this since you opened it. Open it again and make your change there.');
         $again->assertSee('name="drawn[address]" value="https://moved.example.org/in"', false)->assertSee('value="https://typed.example.org/in"', false);
         $again->assertSee('<input type="hidden" name="etag" value="'.e($drawn).'">', false);
@@ -182,8 +185,8 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 422, self::refusal('exportPermissionNeeded', 'Carrying personal data needs the permission to export it.', ['carriesPersonalData' => 'You may not export personal data.']));
 
         $this->patch('/admin/webhooks/'.self::SUBSCRIPTION_ID, ['etag' => self::TAG, 'address' => 'https://hooks.example.org/in', 'hooks' => ['membership.lapsed'], 'carriesPersonalData' => '1'])
-            ->assertRedirect('http://localhost/admin/webhooks/'.self::SUBSCRIPTION_ID);
-        $page = $this->get('/admin/webhooks/'.self::SUBSCRIPTION_ID);
+            ->assertRedirect('http://localhost/admin/webhooks/'.self::SUBSCRIPTION_ID.'/edit');
+        $page = $this->get('/admin/webhooks/'.self::SUBSCRIPTION_ID.'/edit');
 
         $page->assertSee('You may not export personal data.');
         $page->assertSee('value="membership.lapsed" checked', false)->assertDontSee('value="person.created" checked', false);
@@ -218,7 +221,9 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         self::assertAnAdminPage($response);
         $response->assertSeeInOrder(['Told about', '<li>Person created</li>', '<li>Membership lapsed</li>'], false);
         $response->assertDontSee('>person.created<', false);
-        $response->assertSee('value="person.created" checked', false);
+        $response->assertSeeInOrder(['URL', 'https://hooks.example.org/in', 'Told about', 'Personal data', 'Not included'], false);
+        $this->assertMatchesRegularExpression('#<a class="btn btn-primary" data-mh-page="data-mh-page" href="http://localhost/admin/webhooks/'.self::SUBSCRIPTION_ID.'/edit" data-mh-modal data-testid="editSubscription">Edit</a>#', (string) $response->getContent());
+        $response->assertDontSee('name="address"', false);
         $response->assertSee('data-testid="removeSubscriptionForm"', false);
         $response->assertSee('href="http://localhost/admin/webhookDeliveries?webhookSubscriptionId='.self::SUBSCRIPTION_ID.'"', false);
     }
@@ -230,11 +235,14 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
         $one = (string) $this->get('/admin/webhooks/'.self::SUBSCRIPTION_ID)->assertOk()->getContent();
         $new = (string) $this->get('/admin/webhooks/new')->assertOk()->getContent();
+        $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
+        $form = (string) $this->get('/admin/webhooks/'.self::SUBSCRIPTION_ID.'/edit')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<form [^>]*data-mh-shown-once data-testid="changeSubscriptionForm"#', $one);
+        $this->assertMatchesRegularExpression('#<form [^>]*data-mh-shown-once data-testid="changeSubscriptionForm"#', $form);
+        $this->assertStringContainsString('data-mh-modal-body', $form, 'The form is a form\'s own page, which Edit opens in the modal.');
         $this->assertMatchesRegularExpression('#<form [^>]*data-mh-shown-once data-testid="newSubscriptionForm"#', $new);
         $this->assertMatchesRegularExpression('#action="http://localhost/admin/webhooks/'.self::SUBSCRIPTION_ID.'" data-mh-page\s*>#', $one);
-        $this->assertStringNotContainsString('data-mh-target', $one.$new);
+        $this->assertStringNotContainsString('data-mh-target', $one.$new.$form);
     }
 
     public function test_a_subscription_the_api_does_not_find_is_its_refusal(): void
@@ -278,7 +286,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemWebhookSubscriptionView, PermissionKey::SystemWebhookSubscriptionCreate, PermissionKey::SystemWebhookSubscriptionDelete, PermissionKey::SystemWebhookSubscriptionEdit);
         $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
-        $page = $this->get('/admin/webhooks/'.self::SUBSCRIPTION_ID);
+        $page = $this->get('/admin/webhooks/'.self::SUBSCRIPTION_ID.'/edit');
         $page->assertSee('name="drawn[address]" value="https://hooks.example.org/in"', false)->assertSee('name="drawn[carriesPersonalData]" value="0"', false);
         preg_match('#name="drawn\[hooks\]" value="([^"]*)"#', (string) $page->getContent(), $hooks);
         $this->assertSame('person.created membership.lapsed', $hooks[1] ?? null);
@@ -301,8 +309,8 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 403, self::reauthenticationNeeded());
         $this->reauthenticationAddressAnswered();
 
-        $this->from('/admin/webhooks/'.self::SUBSCRIPTION_ID)->patch('/admin/webhooks/'.self::SUBSCRIPTION_ID, ['etag' => self::TAG, 'address' => 'https://hooks.example.org/in', 'hooks' => ['person.created'], 'carriesPersonalData' => '1'])
-            ->assertRedirect('/admin/webhooks/'.self::SUBSCRIPTION_ID);
+        $this->from('/admin/webhooks/'.self::SUBSCRIPTION_ID.'/edit')->patch('/admin/webhooks/'.self::SUBSCRIPTION_ID, ['etag' => self::TAG, 'address' => 'https://hooks.example.org/in', 'hooks' => ['person.created'], 'carriesPersonalData' => '1'])
+            ->assertRedirect('/admin/webhooks/'.self::SUBSCRIPTION_ID.'/edit');
         $state = $this->askedState();
         $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription()]);
 

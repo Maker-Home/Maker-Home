@@ -18,4 +18,16 @@ enum ButtonVariant: string
 
     /** The act that confirms what cannot be undone, inside <x-confirm-action>. */
     case Danger = 'danger';
+
+    /**
+     * The kit's class of the colour a button of this variant is drawn in, beside `btn`.
+     */
+    public function colour(): string
+    {
+        return match ($this) {
+            self::Primary => 'btn-primary',
+            self::Secondary => 'btn-outline-primary',
+            self::Danger => 'btn-danger',
+        };
+    }
 }

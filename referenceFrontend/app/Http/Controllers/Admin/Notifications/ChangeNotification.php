@@ -40,9 +40,10 @@ use Illuminate\Http\Response;
  * sent (`sharedPlaces.1.place`), so it is renamed to the row of the form it came from (`places.2.place`)
  * before the page marks it, and what was typed is put back into the form. What is sent goes with the
  * notification's version tag the form was drawn with ({@see RecordTags}), so a notification changed since
- * is refused in the server's words and nothing is saved. A press of "+ Add channel" or a row's Remove
- * sent with script off saves nothing and draws the page again with one row more or one row less
- * ({@see FormOutcome::rowsChanged()}).
+ * is refused in the server's words and nothing is saved, the form's own page ({@see ShowNotificationForm})
+ * drawn again with what was typed; saved, back to the notification's page, which says so. A press of
+ * "+ Add channel" or a row's Remove sent with script off saves nothing and draws the form again with one
+ * row more or one row less ({@see FormOutcome::rowsChanged()}).
  */
 final readonly class ChangeNotification
 {
@@ -80,7 +81,8 @@ final readonly class ChangeNotification
             return $this->answers->unreadable($notification, 'readNotification', 'Notification');
         }
         $page = $this->urls->route('admin.notifications.show', ['notificationKey' => $notificationKey]);
-        $rows = $this->outcome->rowsChanged($request, self::FORM, $page);
+        $form = $this->urls->route('admin.notifications.edit', ['notificationKey' => $notificationKey]);
+        $rows = $this->outcome->rowsChanged($request, self::FORM, $form);
         if ($rows !== null) {
             return $rows;
         }
@@ -103,14 +105,14 @@ final readonly class ChangeNotification
         $etag = RecordTags::sent($request);
         $typed = [...self::typed($wording), 'places' => self::placeRows($sentPlaces), RecordTags::FIELD => $etag ?? ''];
         if ($etag === null) {
-            return $this->answers->untagged('changeNotification', $page, $typed);
+            return $this->answers->untagged('changeNotification', $form, $typed);
         }
         $answer = $this->api->changeNotification($notificationKey, $body, $etag);
 
         return $this->answers->settle(
             $answer instanceof Refusal ? self::fieldsOfTheForm($answer, array_keys(self::placeRows($sentPlaces))) : $answer,
             'changeNotification',
-            $page,
+            $answer instanceof Refusal ? $form : $page,
             'The notification was saved.',
             new ReauthenticationFor(['notificationKey' => $notificationKey], $request),
             $typed,

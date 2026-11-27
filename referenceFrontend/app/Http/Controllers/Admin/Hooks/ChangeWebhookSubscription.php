@@ -30,8 +30,9 @@ use Illuminate\Http\Response;
  * what was sent differs from that, never because another admin changed the subscription since the page
  * was drawn. A field the form drew no value for is compared with the subscription as it stands. A new
  * address gets a new signing secret,
- * which the page shows this once, as when the subscription was added. Refused, the form comes back with
- * the address, the hooks and the personal-data tick as they were sent.
+ * which the page shows this once, as when the subscription was added. Saved otherwise, back to the
+ * subscription's page, which says so. Refused, the form's own page ({@see ShowWebhookSubscriptionForm})
+ * comes back with the address, the hooks and the personal-data tick as they were sent.
  */
 final readonly class ChangeWebhookSubscription
 {
@@ -65,6 +66,7 @@ final readonly class ChangeWebhookSubscription
             return $this->answers->unreadable($current, 'readWebhookSubscription', 'Outgoing webhook');
         }
         $page = $this->urls->route('admin.webhooks.show', ['webhookSubscriptionId' => $webhookSubscriptionId]);
+        $form = $this->urls->route('admin.webhooks.edit', ['webhookSubscriptionId' => $webhookSubscriptionId]);
         $address = FormInput::sent($request, 'address') ?? $current->address;
         $hookNames = FormInput::values($request, 'hooks');
         $carriesPersonalData = FormInput::ticked($request, 'carriesPersonalData');
@@ -72,7 +74,7 @@ final readonly class ChangeWebhookSubscription
         $etag = RecordTags::sent($request);
         $typed = ['address' => $address, 'hooks' => $hookNames, 'carriesPersonalData' => $carriesPersonalData ? '1' : '0', RecordTags::FIELD => $etag ?? ''];
         if ($etag === null) {
-            return $this->answers->untagged('changeWebhookSubscription', $page, $typed);
+            return $this->answers->untagged('changeWebhookSubscription', $form, $typed);
         }
         $body = self::changes(self::drawnOrCurrent($current, $drawn), $address, $hookNames, $carriesPersonalData);
         if ($body === null) {
@@ -156,7 +158,7 @@ final readonly class ChangeWebhookSubscription
     {
         $page = $urls->route('admin.webhooks.show', ['webhookSubscriptionId' => $webhookSubscriptionId]);
         if ($answer instanceof Refusal) {
-            return $answers->settle($answer, 'changeWebhookSubscription', $page, '', $reauthentication, $typed);
+            return $answers->settle($answer, 'changeWebhookSubscription', $urls->route('admin.webhooks.edit', ['webhookSubscriptionId' => $webhookSubscriptionId]), '', $reauthentication, $typed);
         }
         if ($answer->signingSecret !== null) {
             return $views->make('admin.hooks.secret', [

@@ -35,9 +35,12 @@ final class MembershipPeopleTest extends AdminTestCase
 
         $page->assertSeeText('People on this plan (2 of 4)')->assertSeeText('Robin Example')->assertSeeText('Added')
             ->assertSeeText('Comes in with the person who pays until they set up their own sign-in.')
-            ->assertSee('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/people"', false)
+            ->assertSee('href="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/people/new" data-mh-modal data-mh-target="'.PlanPeoplePages::PART.'" data-testid="addPerson">Add a person</a>', false)
             ->assertSee('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/people/'.self::CHILD.'/setUpLinks"', false);
         self::assertEveryFormCarriesTheToken($page);
+        $this->get('/admin/memberships/'.self::MEMBERSHIP.'/people/new')->assertOk()
+            ->assertSee('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/people"', false)
+            ->assertSee('href="http://localhost/admin/memberships/'.self::MEMBERSHIP.'" data-mh-modal-close', false);
     }
 
     public function test_a_press_of_the_card_acts_in_place_on_the_membership_s_page(): void

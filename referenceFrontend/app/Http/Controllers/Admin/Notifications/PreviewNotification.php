@@ -24,8 +24,10 @@ use Illuminate\Http\Request;
 /**
  * Previews one version of a notification (docs/design.md NTF-1, D201), by `previewNotification`: the
  * wording form's button for a version sends that version's wording as it stands in the form, saved or
- * not, and the page shows what would be sent. Nothing is sent and nothing is stored; the wording typed is
- * put back in the form.
+ * not, and the form's own page ({@see ShowNotificationForm}) is drawn again with the wording typed and what
+ * would be sent under it. Nothing is sent and nothing is stored. The form is marked sent back, so it keeps
+ * the version tag it was sent with and, opened in a modal, is drawn again there
+ * (App\Http\Middleware\AnswerModal).
  */
 final readonly class PreviewNotification
 {
@@ -50,7 +52,7 @@ final readonly class PreviewNotification
      */
     public function __invoke(Request $request, string $notificationKey): RedirectResponse
     {
-        $page = $this->urls->route('admin.notifications.show', ['notificationKey' => $notificationKey]);
+        $page = $this->urls->route('admin.notifications.edit', ['notificationKey' => $notificationKey]);
         $version = WordingVersion::tryFrom(FormInput::sent($request, 'previewVersion') ?? '');
         if ($version === null) {
             return $this->answers->back(new ShownRefusal(RefusalCode::Malformed->value, 'Choose the version to preview.'), $page);
@@ -72,6 +74,7 @@ final readonly class PreviewNotification
             'body' => $answer->body,
         ]);
         $this->answers->keepTyped($kept);
+        $this->feedback->sentBack(ChangeNotification::FORM);
 
         return new RedirectResponse($page.'#preview', 303);
     }

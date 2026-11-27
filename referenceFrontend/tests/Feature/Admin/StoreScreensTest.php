@@ -1011,7 +1011,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString(A::id('pic2'), $html);
     }
 
-    public function test_an_items_page_shows_its_pictures_in_order_with_make_first_remove_and_the_form_that_adds_one(): void
+    public function test_an_items_page_shows_its_pictures_in_order_with_make_first_remove_and_add_picture_in_the_cards_head(): void
     {
         $this->signInHolding(['members.item.create', 'members.item.edit']);
         $toteId = A::id('tote');
@@ -1019,18 +1019,35 @@ final class StoreScreensTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/store/'.$toteId);
         $html = (string) $page->getContent();
+        $card = InPlace::part($html, 'itemPictures');
 
         self::assertStoreWords($page);
-        $page->assertSeeInOrder(['Pictures', A::id('pic1'), 'Remove picture 1?', A::id('pic2'), 'Make first', 'Remove picture 2?', A::id('pic3'), 'Make first', 'Remove picture 3?',
-            'Picture', 'type="file"', 'accept="image/jpeg,image/png,image/webp"', 'Add a picture', 'JPEG, PNG or WebP, up to 10 MB. Shown to everyone who can see the item.'], false);
+        $page->assertSeeInOrder(['Pictures', 'Add picture', A::id('pic1'), 'Remove picture 1?', A::id('pic2'), 'Make first', 'Remove picture 2?', A::id('pic3'), 'Make first', 'Remove picture 3?'], false);
+        $this->assertMatchesRegularExpression('#<div class="card-header">.*<div class="card-actions">.*href="'.preg_quote(url('/admin/store/'.$toteId.'/pictures/new'), '#').'" data-mh-modal(="")? data-mh-target="itemPictures" data-testid="addPicture">Add picture</a>#s', $card);
+        $this->assertStringNotContainsString('type="file"', $card, 'No form stands open on the card.');
         $this->assertSame(2, substr_count($html, 'data-testid="makeFirst"'), 'The first picture offers no Make first.');
         $this->assertSame(3, substr_count($html, 'data-testid="removePicture"'));
         $this->assertStringContainsString('action="'.url('/admin/store/'.$toteId.'/pictures/'.A::id('pic2').'/first').'"', $html);
         $this->assertStringContainsString('action="'.url('/admin/store/'.$toteId.'/pictures/'.A::id('pic3')).'"', $html);
-        $this->assertStringContainsString('enctype="multipart/form-data"', $html);
-        $this->assertMatchesRegularExpression('#name="idempotencyKey" value="[0-9a-f]{32}"#', $html);
         $this->assertStringContainsString('src="'.url('/store/pictures/'.$toteId.'/'.A::id('pic2')).'" width="400" height="300" alt="Picture 2"', $html);
         $this->assertStringNotContainsString('src="'.url('/admin/store/'), $html);
+    }
+
+    public function test_the_form_that_adds_a_picture_is_a_page_of_its_own_with_its_field_its_limits_and_its_key(): void
+    {
+        $this->signInHolding(['members.item.create', 'members.item.edit']);
+        $toteId = A::id('tote');
+
+        $page = $this->get('/admin/store/'.$toteId.'/pictures/new')->assertOk();
+        $html = (string) $page->getContent();
+
+        $page->assertSeeInOrder(['data-mh-modal-body', 'Add a picture', 'enctype="multipart/form-data"', 'Picture', 'type="file"', 'accept="image/jpeg,image/png,image/webp"',
+            'data-mh-picture', 'JPEG, PNG or WebP, up to 10 MB. Shown to everyone who can see the item.', 'Cancel', 'Add picture'], false);
+        $this->assertStringContainsString('action="'.url('/admin/store/'.$toteId.'/pictures').'"', $html);
+        $this->assertStringContainsString('href="'.url('/admin/store/'.$toteId).'" data-mh-modal-close', $html);
+        $this->assertMatchesRegularExpression('#name="idempotencyKey" value="[0-9a-f]{32}"#', $html);
+        $this->assertStringContainsString('/assets/camera.js', $html);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/items/'.$toteId), 'The form reads nothing of the item.');
     }
 
     public function test_an_item_with_no_pictures_says_so_and_a_person_who_may_not_manage_items_is_drawn_the_pictures_presses_disabled(): void
@@ -1043,10 +1060,9 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/items/'.$toteId.'/units', 200, A::list([]));
 
         $page = $this->get('/admin/store/'.$toteId)->assertSee(A::id('pic2'), false);
-        foreach (['makeFirst', 'removePicture', 'addPictureSubmit'] as $control) {
+        foreach (['makeFirst', 'removePicture', 'addPicture'] as $control) {
             AdminTestCase::assertControlDisabled($page, $control);
         }
-        $this->assertMatchesRegularExpression('/data-testid="addPicture" data-mh-target="itemPictures">\s*<input[^>]*name="_token"[^>]*>\s*<fieldset disabled>/', (string) $page->getContent(), 'The picture field is drawn inside a disabled fieldset.');
         $this->get('/admin/store/'.$toteId)->assertSeeInOrder(['Pictures', 'No pictures yet.']);
     }
 
@@ -1068,28 +1084,26 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertSame('The picture was added.', session('admin.done'));
     }
 
-    public function test_a_picture_refused_is_shown_in_the_servers_words_on_the_items_page(): void
+    public function test_a_picture_refused_is_shown_in_the_servers_words_on_its_form(): void
     {
         $this->signInHolding(['members.item.create', 'members.item.edit']);
         $toteId = A::id('tote');
-        $this->api->answer('POST', '/api/v1/items/'.$toteId.'/pictures', 422, A::refusal('fileRefused', 'That file is not a picture we can use.'));
+        $form = '/admin/store/'.$toteId.'/pictures/new';
+        $this->api->answer('POST', '/api/v1/items/'.$toteId.'/pictures', 422, A::refusal('fileRefused', 'That file is not a picture we can use.', ['picture' => 'That file is not a picture we can use.']));
         $this->api->answer('POST', '/api/v1/items/'.$toteId.'/pictures', 422, A::refusal('itemPictureLimitReached', 'An item has six pictures at most. Remove one first.'));
-        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage bin'));
-        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage bin'));
 
         $this->assertBackWithRefusal($this->post('/admin/store/'.$toteId.'/pictures', ['idempotencyKey' => str_repeat('ab', 16), 'picture' => UploadedFile::fake()->createWithContent('a.png', 'not a picture')]),
-            '/admin/store/'.$toteId, 'That file is not a picture we can use.', 'item-picture');
-        $this->assertBackWithRefusal($this->post('/admin/store/'.$toteId.'/pictures', ['idempotencyKey' => str_repeat('cd', 16), 'picture' => UploadedFile::fake()->createWithContent('b.png', "\x89PNG\r\n\x1a\nseventh")]),
-            '/admin/store/'.$toteId, 'An item has six pictures at most. Remove one first.');
+            $form, 'That file is not a picture we can use.', 'item-picture');
+        $this->post('/admin/store/'.$toteId.'/pictures', ['idempotencyKey' => str_repeat('cd', 16), 'picture' => UploadedFile::fake()->createWithContent('b.png', "\x89PNG\r\n\x1a\nseventh")])->assertRedirect($form);
+        $this->get($form)->assertSee('An item has six pictures at most. Remove one first.');
     }
 
     public function test_a_form_with_no_file_is_refused_and_nothing_is_sent(): void
     {
         $this->signInHolding(['members.item.create', 'members.item.edit']);
         $toteId = A::id('tote');
-        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage bin'));
 
-        $this->assertBackWithRefusal($this->post('/admin/store/'.$toteId.'/pictures', ['idempotencyKey' => str_repeat('ab', 16)]), '/admin/store/'.$toteId, 'Choose a picture to add.');
+        $this->assertBackWithRefusal($this->post('/admin/store/'.$toteId.'/pictures', ['idempotencyKey' => str_repeat('ab', 16)]), '/admin/store/'.$toteId.'/pictures/new', 'Choose a picture to add.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/items/'.$toteId.'/pictures'));
     }
 
@@ -1264,7 +1278,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertCount(2, $this->api->callsTo('POST', '/api/v1/recurringItems/'.$id.'/end'));
     }
 
-    public function test_the_pictures_act_in_place_and_their_refusal_is_drawn_in_them(): void
+    public function test_the_pictures_act_in_place_and_add_pictures_save_redraws_them_from_the_modal(): void
     {
         $this->signInHolding(['members.item.create', 'members.item.edit']);
         $toteId = A::id('tote');
@@ -1276,7 +1290,8 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', '/api/v1/items/'.$toteId.'/pictures/'.A::id('pic1'), 204);
         $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage bin', ['pictures' => [self::picture('pic2')]]));
         $this->api->answer('POST', '/api/v1/items/'.$toteId.'/pictures', 422, A::refusal('itemPictureLimitReached', 'An item has six pictures at most. Remove one first.'));
-        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage bin', ['pictures' => [self::picture('pic2')]]));
+        $this->api->answer('POST', '/api/v1/items/'.$toteId.'/pictures', 201, self::picture('pic3'));
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage bin', ['pictures' => [self::picture('pic2'), self::picture('pic3')]]));
 
         $this->call('PUT', '/admin/store/'.$toteId.'/pictures/'.A::id('pic2').'/first', ['etag' => self::TAG], [], [], InPlace::pressed('itemPictures', $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
@@ -1284,16 +1299,21 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->call('DELETE', '/admin/store/'.$toteId.'/pictures/'.A::id('pic1'), [], [], [], InPlace::pressed('itemPictures', $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $removed = (string) $this->get($page, InPlace::read('itemPictures'))->getContent();
-        $this->call('POST', '/admin/store/'.$toteId.'/pictures', ['idempotencyKey' => str_repeat('cd', 16)], [], ['picture' => UploadedFile::fake()->createWithContent('b.png', "\x89PNG\r\n\x1a\nseventh")], InPlace::pressed('itemPictures', $page))
-            ->assertRedirect($page);
-        $refused = InPlace::part((string) $this->get($page, InPlace::read('itemPictures'))->getContent(), 'itemPictures');
+        $this->call('POST', '/admin/store/'.$toteId.'/pictures', ['idempotencyKey' => str_repeat('cd', 16)], [], ['picture' => UploadedFile::fake()->createWithContent('b.png', "\x89PNG\r\n\x1a\nseventh")], InPlace::fromModal($page))
+            ->assertRedirect($page.'/pictures/new');
+        $refused = (string) $this->get($page.'/pictures/new')->getContent();
+        $this->call('POST', '/admin/store/'.$toteId.'/pictures', ['idempotencyKey' => str_repeat('ef', 16)], [], ['picture' => UploadedFile::fake()->createWithContent('c.png', "\x89PNG\r\n\x1a\nthird")], InPlace::fromModal($page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $added = (string) $this->get($page, InPlace::read('itemPictures'))->getContent();
 
         $this->assertStringContainsString('data-testid="makeFirst" data-mh-target="itemPictures"', InPlace::part($first, 'itemPictures'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">The picture is now first.</div>', $first);
         $this->assertSame(1, substr_count(InPlace::part($removed, 'itemPictures'), 'data-testid="pictureEntry"'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">The picture was removed.</div>', $removed);
-        $this->assertMatchesRegularExpression('#An item has six pictures at most\. Remove one first\..*data-testid="addPicture" data-mh-target="itemPictures"#s', $refused);
-        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/items/'.$toteId.'/pictures'));
+        $this->assertMatchesRegularExpression('#data-mh-modal-refusal.*An item has six pictures at most\. Remove one first\..*type="file"#s', $refused, 'A refusal draws the form again, in the modal, with the server\'s words.');
+        $this->assertSame(2, substr_count(InPlace::part($added, 'itemPictures'), 'data-testid="pictureEntry"'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The picture was added.</div>', $added);
+        $this->assertCount(2, $this->api->callsTo('POST', '/api/v1/items/'.$toteId.'/pictures'));
     }
 
     public function test_an_item_assigned_from_a_persons_page_closes_into_their_recurring_card_redrawn(): void

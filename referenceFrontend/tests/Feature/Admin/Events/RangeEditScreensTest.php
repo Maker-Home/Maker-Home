@@ -90,9 +90,11 @@ final class RangeEditScreensTest extends EventsScreenTestCase
 
         $edit = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
         $card = $this->get('/admin/events/'.self::EVENT)->assertOk();
+        $add = $this->get('/admin/events/'.self::EVENT.'/instructors/choose')->assertOk();
 
         $edit->assertDontSee('name="range"', false)->assertSee('<button type="submit" class="btn btn-primary">Save the changes</button>', false);
-        $card->assertDontSee('name="range"', false)->assertSee('data-testid="addChosenInstructor">Add</button>', false)->assertDontSee('Remove from');
+        $card->assertDontSee('name="range"', false)->assertDontSee('Remove from');
+        $add->assertDontSee('name="range"', false)->assertSee('<button type="submit" class="btn btn-primary">Add</button>', false);
     }
 
     public function test_add_and_remove_of_an_instructor_of_a_run_carry_the_choice_and_send_this_events_list_with_it(): void
@@ -104,14 +106,14 @@ final class RangeEditScreensTest extends EventsScreenTestCase
         $this->api->fallback('PUT', self::SET, 200, $event);
 
         $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
+        $add = (string) $this->get('/admin/events/'.self::EVENT.'/instructors/choose')->assertOk()->getContent();
         $this->post('/admin/events/'.self::EVENT.'/instructors', ['etag' => self::EVENT_TAG, AddEventInstructor::PERSON => A::id('blake'), 'range' => 'thisAndFollowing'])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
         $this->delete('/admin/events/'.self::EVENT.'/instructors/'.A::id('avery'), ['etag' => self::EVENT_TAG, 'range' => 'thisAndFollowing'])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
-        $add = self::between($html, 'data-testid="addInstructor"', '</form>');
         $this->assertStringContainsString('data-testid="rangeChoice"', $add);
         $this->assertMatchesRegularExpression('#data-testid="range-allEvents" title="Nothing left to change">\s*<input[^>]*value="allEvents"\s+disabled>#', $add);
-        $this->assertStringContainsString('data-testid="addChosenInstructor" data-mh-shown-when="range:thisEvent">Add</button>', $add);
-        $this->assertStringContainsString('name="range" value="thisAndFollowing" data-mh-shown-when="range:thisAndFollowing" data-testid="addRange-thisAndFollowing">Save 3 events</button>', $add);
+        $this->assertStringContainsString('<button type="submit" class="btn btn-primary" data-mh-shown-when="range:thisEvent">Add</button>', $add);
+        $this->assertStringContainsString('<button type="submit" class="btn btn-primary" data-mh-shown-when="range:thisAndFollowing" name="range" value="thisAndFollowing" data-testid="addRange-thisAndFollowing">Save 3 events</button>', $add);
         $this->assertStringNotContainsString('addRange-allEvents', $add);
         $remove = self::between($html, 'data-testid="removeInstructor"', '</details>');
         $this->assertStringContainsString('data-testid="rangeChoice"', $remove);
@@ -137,6 +139,7 @@ final class RangeEditScreensTest extends EventsScreenTestCase
 
         $edit = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk()->getContent();
         $card = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
+        $choose = (string) $this->get('/admin/events/'.self::EVENT.'/instructors/choose')->assertOk()->getContent();
         $found = (string) $this->get('/admin/events/'.self::EVENT.'/instructors/new?find=ex')->assertOk()->getContent();
         $this->patch('/admin/events/'.self::EVENT, [...self::DRAWN, 'type' => 'class', 'drawn' => self::DRAWN, 'etag' => self::EVENT_TAG, 'note' => 'Bring gloves.', 'range' => 'thisAndFollowing']);
         $this->post('/admin/events/'.self::EVENT.'/instructors', ['etag' => self::EVENT_TAG, AddEventInstructor::PERSON => A::id('blake'), 'range' => 'allEvents']);
@@ -145,7 +148,7 @@ final class RangeEditScreensTest extends EventsScreenTestCase
         $this->assertStringContainsString('data-mh-shown-when="range:thisEvent">Save</button>', $edit);
         $this->assertStringContainsString('name="range" value="thisAndFollowing" data-mh-shown-when="range:thisAndFollowing" data-testid="saveRange-thisAndFollowing">Save 3 events</button>', $edit);
         $this->assertLessThan(strpos($edit, 'data-testid="saveRange-thisAndFollowing"'), strpos($edit, 'data-testid="range-thisAndFollowing"'), 'The button comes after the choice, so its range is the one sent.');
-        $add = self::between($card, 'data-testid="addInstructor"', '</form>');
+        $add = self::between($choose, 'data-mh-modal-body', '</form>');
         $this->assertMatchesRegularExpression($thisEvent, $add);
         $this->assertStringContainsString('data-mh-shown-when="range:thisEvent">Add</button>', $add);
         $remove = self::between($card, 'data-testid="removeInstructor"', '</details>');
@@ -186,7 +189,7 @@ final class RangeEditScreensTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
         self::assertControlDisabled($page, 'removeInstructor');
-        self::assertControlDisabled($page, 'addChosenInstructor');
+        self::assertControlDisabled($page, 'addInstructor');
         $page->assertDontSee('Remove from')->assertDontSee('data-testid="addRange-', false);
     }
 

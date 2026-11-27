@@ -24,6 +24,7 @@ use App\Http\Controllers\Admin\Hardware\ShowRevokeHardwareKey;
 use App\Http\Controllers\Admin\Hardware\ShowStartDemonstration;
 use App\Http\Controllers\Admin\Hardware\ShowUpdateAllHardware;
 use App\Http\Controllers\Admin\Hardware\ShowUpdateHardware;
+use App\Http\Controllers\Admin\Hardware\ShowUploadHardwareRelease;
 use App\Http\Controllers\Admin\Hardware\StartDemonstration;
 use App\Http\Controllers\Admin\Hardware\UpdateAllHardware;
 use App\Http\Controllers\Admin\Hardware\UpdateHardware;
@@ -37,6 +38,7 @@ Route::prefix('admin/hardware')->middleware(RequireSignIn::ALIAS)->name('admin.h
     Route::get('/', ListHardware::class)->name('index');
     Route::get('/new', ShowAddHardware::class)->name('new');
     Route::post('/', AddHardware::class)->name('add');
+    Route::get('/releases/new', ShowUploadHardwareRelease::class)->name('releases.new');
     Route::post('/releases', UploadHardwareRelease::class)->name('upload');
     Route::delete('/releases/{hardwareReleaseId}', DeleteHardwareRelease::class)->where('hardwareReleaseId', $id)->name('deleteRelease');
     Route::get('/updates', ShowUpdateAllHardware::class)->name('updateAll');

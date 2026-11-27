@@ -76,7 +76,8 @@ final class PlanPeopleTest extends PortalTestCase
         $page->assertSeeText('People on this plan (3 of 4)')->assertSeeText('Robin Example')->assertSeeText('Under 16')->assertSeeText('Link sent')
             ->assertSeeText('Comes in with you until they set up their own sign-in.')
             ->assertSeeText('Sam Example')->assertSeeText('18 and over')->assertSeeText('Invited')
-            ->assertSeeText('Add a person')->assertSee('>16 to 17</option>', false)
+            ->assertSee('href="http://localhost/portal/memberships/'.A::id('membershipgood').'/people/new" data-mh-modal data-mh-target="'.PlanPeoplePages::PART.'" data-testid="addPerson">Add a person</a>', false)
+            ->assertDontSee('id="addPerson-ageBand"', false)
             ->assertSee('action="http://localhost/portal/memberships/'.A::id('membershipgood').'/people/'.A::id('child').'/remove"', false)
             ->assertSee('action="http://localhost/portal/memberships/'.A::id('membershipgood').'/invitations/'.A::id('invitation').'/remove"', false);
         $this->assertSame(2, substr_count((string) $page->getContent(), '>Send again</button>'));
@@ -84,13 +85,15 @@ final class PlanPeopleTest extends PortalTestCase
         $page->assertSee('name="legalName" value="Sam Example"', false)->assertSeeText('Remove the invitation to Sam Example?');
     }
 
-    public function test_add_a_person_asks_one_legal_name_and_no_first_or_last_name(): void
+    public function test_add_a_person_is_a_form_of_its_own_that_asks_one_legal_name_an_email_and_an_age_group(): void
     {
         $this->signInAsMember([], [self::family()]);
-        $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
 
-        $page = $this->get('/portal/payments')->assertOk();
+        $page = $this->get('/portal/memberships/'.A::id('membershipgood').'/people/new')->assertOk();
 
+        $page->assertSeeInOrder(['data-mh-modal-body', 'Add a person', 'Legal name', 'Email', 'Age group', '>16 to 17</option>', 'Cancel', 'Add'], false);
+        $page->assertSee('action="http://localhost/portal/memberships/'.A::id('membershipgood').'/people"', false)->assertSee('href="http://localhost/portal/payments" data-mh-modal-close', false);
+        $this->assertMatchesRegularExpression('#name="idempotencyKey" value="[0-9a-f]{32}"#', (string) $page->getContent());
         $page->assertSee('id="planPeople-legalName" name="legalName"', false)->assertSee('maxlength="'.PersonNames::MAX_LENGTH.'"', false)
             ->assertSeeText('Legal name')->assertSeeText('As their government ID shows it.')
             ->assertDontSee('name="firstName"', false)->assertDontSee('name="lastName"', false)
@@ -146,21 +149,20 @@ final class PlanPeopleTest extends PortalTestCase
         $this->assertSame(['legalName' => 'Sam Example', 'ageBand' => 18, 'email' => 'sam@example.org'], $calls[1]['body'], 'Send again carries the legal name.');
     }
 
-    public function test_a_plan_that_is_full_is_shown_above_the_form_with_what_was_typed(): void
+    public function test_a_plan_that_is_full_is_shown_on_the_form_drawn_again_in_the_modal_with_what_was_typed(): void
     {
         $this->signInAsMember([], [self::family()]);
         $this->api->answer('POST', self::people(), 409, A::refusal('householdFull', 'This plan has no place for another person. Take someone off, or change to a plan that covers more people.'));
+        $form = 'http://localhost/portal/memberships/'.A::id('membershipgood').'/people/new';
 
-        $this->call('POST', '/portal/memberships/'.A::id('membershipgood').'/people', ['legalName' => 'Lee Example', 'email' => '', 'ageBand' => '16'], [], [], InPlace::pressed(PlanPeoplePages::PART, url('/portal/payments')))
-            ->assertRedirect('http://localhost/portal/payments');
+        $this->call('POST', '/portal/memberships/'.A::id('membershipgood').'/people', ['legalName' => 'Lee Example', 'email' => '', 'ageBand' => '16'], [], [], InPlace::fromModal(url('/portal/payments')))
+            ->assertRedirect($form);
         $this->signInAsMember([], [self::family()]);
-        $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
 
-        $html = (string) $this->get('/portal/payments', InPlace::read(PlanPeoplePages::PART))->assertOk()->getContent();
-        $card = InPlace::part($html, PlanPeoplePages::PART);
-        $this->assertStringContainsString('This plan has no place for another person.', $card);
-        $this->assertStringContainsString('value="Lee Example"', $card);
-        $this->assertMatchesRegularExpression('#value="16" selected#', $card);
+        $html = (string) $this->get($form)->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#data-mh-modal-refusal.*This plan has no place for another person\.#s', $html);
+        $this->assertStringContainsString('value="Lee Example"', $html);
+        $this->assertMatchesRegularExpression('#value="16" selected#', $html);
     }
 
     public function test_send_again_remove_and_removing_an_invitation_each_send_their_operation(): void
@@ -183,10 +185,11 @@ final class PlanPeopleTest extends PortalTestCase
 
     public function test_each_form_carries_a_key_of_its_own_and_an_unsure_refusal_gives_its_key_back_to_that_form_alone(): void
     {
-        $forms = ['sendAgainForm', 'inviteAgainForm', 'addPersonForm'];
+        $forms = ['sendAgainForm', 'inviteAgainForm'];
         $this->signInAsMember([], [self::family()]);
         $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
         $first = self::keysOf((string) $this->get('/portal/payments')->assertOk()->getContent(), $forms);
+        $first += self::keysOf((string) $this->get('/portal/memberships/'.A::id('membershipgood').'/people/new')->assertOk()->getContent(), ['addPersonForm']);
         $this->assertCount(3, array_unique($first), 'Three forms, three keys.');
 
         $this->api->answer('POST', self::people().'/'.A::id('child').'/sendSetUpLink', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
@@ -195,7 +198,7 @@ final class PlanPeopleTest extends PortalTestCase
         $this->signInAsMember([], [self::family()]);
         $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
         $html = (string) $this->get('/portal/payments')->assertOk()->getContent();
-        $again = self::keysOf($html, $forms);
+        $again = self::keysOf($html, $forms) + self::keysOf((string) $this->get('/portal/memberships/'.A::id('membershipgood').'/people/new')->assertOk()->getContent(), ['addPersonForm']);
 
         $this->assertSame($first['sendAgainForm'], $again['sendAgainForm'], 'The form refused gets its key back.');
         $this->assertNotContains($first['sendAgainForm'], [$again['inviteAgainForm'], $again['addPersonForm']], 'No other form carries it.');
@@ -222,7 +225,7 @@ final class PlanPeopleTest extends PortalTestCase
             $this->api->answer('DELETE', $person, 200, self::family());
             $this->api->answer('DELETE', '/api/v1/membershipInvitations/'.A::id('invitation'), 204, null);
 
-            $this->call('POST', $address, [...$fields, 'etag' => '"rTestTag"'], [], [], InPlace::pressed(PlanPeoplePages::PART, url('/portal/payments')))
+            $this->call('POST', $address, [...$fields, 'etag' => '"rTestTag"'], [], [], $press === 'Add a person' ? InPlace::fromModal(url('/portal/payments')) : InPlace::pressed(PlanPeoplePages::PART, url('/portal/payments')))
                 ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/payments'));
             $this->drawAfresh();
             $this->signInAsMember([], [$press === 'Add a person' ? $added : self::family()]);

@@ -23,6 +23,7 @@ use App\Http\Controllers\Admin\Hooks\ShowNewWebhookSubscription;
 use App\Http\Controllers\Admin\Hooks\ShowWebhookDeliveries;
 use App\Http\Controllers\Admin\Hooks\ShowWebhookDelivery;
 use App\Http\Controllers\Admin\Hooks\ShowWebhookSubscription;
+use App\Http\Controllers\Admin\Hooks\ShowWebhookSubscriptionForm;
 use App\Http\Controllers\Admin\Hooks\ShowWebhookSubscriptions;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
@@ -32,6 +33,7 @@ Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(
     Route::get('/webhooks/new', ShowNewWebhookSubscription::class)->name('webhooks.new');
     Route::post('/webhooks', AddWebhookSubscription::class)->name('webhooks.add');
     Route::get('/webhooks/{webhookSubscriptionId}', ShowWebhookSubscription::class)->name('webhooks.show');
+    Route::get('/webhooks/{webhookSubscriptionId}/edit', ShowWebhookSubscriptionForm::class)->name('webhooks.edit');
     Route::patch('/webhooks/{webhookSubscriptionId}', ChangeWebhookSubscription::class)->name('webhooks.change');
     Route::delete('/webhooks/{webhookSubscriptionId}', RemoveWebhookSubscription::class)->name('webhooks.remove');
 

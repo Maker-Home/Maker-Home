@@ -286,11 +286,14 @@ final class RolesModalTest extends AdminScreenTestCase
         self::assertControlDisabled($list, 'giveARole');
         $list->assertDontSee('href="http://localhost/admin/roles/people"', false);
         $role = $this->get('/admin/roles/'.$roleId)->assertOk();
+        $script();
+        $edit = $this->get('/admin/roles/'.$roleId.'/edit')->assertOk();
 
         self::assertControlDisabled($role, 'retireRole');
-        self::assertControlDisabled($role, 'reviewRoleChange');
-        $this->assertMatchesRegularExpression('#data-testid="roleForm" id="roleForm">\s*<input type="hidden" name="_token"[^>]*>\s*<fieldset disabled>#', (string) $role->getContent(), 'The role is drawn in a disabled form.');
-        $boxes = self::permissionBoxes((string) $role->getContent());
+        self::assertControlDisabled($role, 'editRole');
+        self::assertControlDisabled($edit, 'reviewRoleChange');
+        $this->assertMatchesRegularExpression('#data-testid="roleForm" id="roleForm">\s*<input type="hidden" name="_token"[^>]*>\s*<fieldset disabled>#', (string) $edit->getContent(), 'The role is drawn in a disabled form.');
+        $boxes = self::permissionBoxes((string) $edit->getContent());
         $this->assertTrue($boxes['money.payment.view']['checked']);
         $this->assertTrue($boxes['members.secondFactor.reset']['checked']);
         $role->assertSee('Nobody has this role.');

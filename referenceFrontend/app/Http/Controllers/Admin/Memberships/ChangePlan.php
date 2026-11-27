@@ -15,7 +15,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/plans/{planId}`: save a plan's one Edit (docs/design.md MEM-3, ACC-16) in one changePlan call,
+ * `POST /admin/plans/{planId}`: save a plan's one Edit (docs/design.md MEM-3, ACC-16) in one changePlan call, and
+ * back to the plan's page, which says so,
  * sending only what was typed otherwise than the form was drawn with; a form sent with nothing changed calls
  * nothing. The operation asks no reauthentication. The call carries:
  *
@@ -28,7 +29,7 @@ use Illuminate\Http\Request;
  *   was sent, is drawn beside the row it came from ({@see HoursInput::byRow()}).
  *
  * A number, a term or a day that cannot be sent is refused before anything is sent. A refusal of any part
- * changes nothing, and comes back to the form in the server's words, with what was typed, the tag that was
+ * changes nothing, and comes back to the form's own page ({@see ShowPlan::edit()}) in the server's words, with what was typed, the tag that was
  * sent and the values as drawn ({@see RecordTags::keptFromSending()}), so a press again over a change made
  * meanwhile is refused. A press of "+ Add hours" or a row's Remove sent with script off saves nothing and draws
  * the form again with one row more or one row less ({@see FormOutcome::rowsChanged()}).
@@ -56,7 +57,8 @@ final readonly class ChangePlan
      */
     public function __invoke(Request $request, string $planId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.plans.show', ['planId' => $planId]);
+        $page = $this->urls->route('admin.plans.show', ['planId' => $planId]);
+        $backTo = $this->urls->route('admin.plans.edit', ['planId' => $planId]);
         $rows = $this->outcome->rowsChanged($request, CreatePlan::FORM, $backTo);
         if ($rows !== null) {
             return $rows;
@@ -72,7 +74,7 @@ final readonly class ChangePlan
         }
         $body = PlanLimitsInput::changeWithLimits($change, $areas, $hours);
         if ($body === null) {
-            return $this->outcome->done($request, $backTo, 'Nothing was changed.');
+            return $this->outcome->done($request, $page, 'Nothing was changed.');
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
@@ -83,6 +85,6 @@ final readonly class ChangePlan
             return $this->outcome->refused($request, $hours === null ? $plan : HoursInput::byRow($plan, $hours['rows']), 'changePlan', CreatePlan::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'The plan was changed.');
+        return $this->outcome->done($request, $page, 'The plan was changed.');
     }
 }

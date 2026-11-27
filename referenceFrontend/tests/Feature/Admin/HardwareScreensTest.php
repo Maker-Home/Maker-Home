@@ -578,7 +578,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         }
     }
 
-    public function test_the_releases_card_stands_under_the_list_with_its_upload_form_in_one_row_and_each_release_with_delete(): void
+    public function test_the_releases_card_stands_under_the_list_with_add_release_in_its_head_and_each_release_with_delete(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.edit', 'access.hardwareRelease.delete']);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
@@ -589,13 +589,18 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->assertLessThan(strpos($page, 'id="'.ListHardware::RELEASES.'"'), strpos($page, 'id="'.ListHardware::LIST.'"'), 'The card stands under the list.');
         $card = InPlace::part($page, ListHardware::RELEASES);
         $this->assertStringNotContainsString('data-mh-read-again', $card, 'No read redraws the card, so a file chosen stays.');
-        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/admin/hardware/releases" enctype="multipart/form-data" data-mh-file-not-arrived="[^"]+" data-mh-target="'.ListHardware::RELEASE_PARTS.'" data-testid="uploadRelease">#', $card);
-        $form = HTMLDocument::createFromString($card, LIBXML_NOERROR);
+        $this->assertStringContainsString('href="http://localhost/admin/hardware/releases/new" data-mh-modal="" data-mh-target="'.ListHardware::RELEASE_PARTS.'" data-testid="addRelease">Add release</a>', $card);
+        $this->assertStringNotContainsString('data-testid="uploadRelease"', $card, 'No form stands open on the card.');
+        $html = (string) $this->get('/admin/hardware/releases/new')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="http://localhost/admin/hardware/releases" enctype="multipart/form-data" data-mh-file-not-arrived="[^"]+" data-testid="uploadRelease">#', $html);
+        $form = HTMLDocument::createFromString($html, LIBXML_NOERROR);
         $this->assertSame(['reader'], array_map(static fn (Element $option): string => $option->getAttribute('value') ?? '', iterator_to_array($form->querySelectorAll('#releaseType option'))), 'Type offers only the types that take releases.');
         $this->assertSame('file', $form->querySelector('#releaseFile')?->getAttribute('type'));
         $this->assertSame('0.4.0', $form->querySelector('#releaseVersion')?->getAttribute('placeholder'));
-        $this->assertStringContainsString('A corrected program takes a new version.', $card);
-        $this->assertSame(['Type', 'File', 'Version', 'Upload'], array_map(static fn (Element $label): string => trim($label->textContent ?? ''), [...iterator_to_array($form->querySelectorAll('form label')), $form->querySelector('[data-testid="uploadReleaseSubmit"]') ?? throw new \LogicException('Upload is drawn.')]));
+        $this->assertStringContainsString('A corrected program takes a new version.', $html);
+        $this->assertSame(['Type', 'File', 'Version'], array_map(static fn (Element $label): string => trim($label->textContent ?? ''), iterator_to_array($form->querySelectorAll('form[data-testid="uploadRelease"] label'))));
+        $this->assertStringContainsString('data-mh-modal-body', $html, 'The form is a form\'s own page, which Add release opens in the modal.');
+        $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-primary">Upload</button>#', $html);
         $this->assertSeeInOrderIn($card, ['Version', 'Type', 'Size', 'Uploaded', 'Uploaded by', '0.5.0', 'Installed', 'Reader', '4.2 MB', app(OrganizationTime::class)->show(new \DateTimeImmutable($this->at('-2 days'))), 'Sample Admin', 'Delete release 0.5.0?', '0.4.0', 'Reader', 'An API key', 'Delete release 0.4.0?']);
         $this->assertSame(1, substr_count($card, 'Installed'), 'Only the release a reader runs is marked.');
         $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="http://localhost/admin/hardware/releases/'.A::id('r4').'" data-mh-target="'.ListHardware::RELEASE_PARTS.'"\s*>#', $card, 'Delete asks its question and redraws the card, the list and the head.');
@@ -626,7 +631,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $bytes = "\x7fELF\x02\x01\x01program";
         $this->api->answer('PUT', '/api/v1/hardwareTypes/reader/releases/0.5.0', 200, $this->release('r5', '0.5.0'));
 
-        $this->call('POST', '/admin/hardware/releases', ['type' => 'reader', 'version' => '0.5.0'], [], ['program' => UploadedFile::fake()->createWithContent('makerhome-reader', $bytes)], InPlace::pressed(ListHardware::RELEASE_PARTS, 'http://localhost/admin/hardware'))
+        $this->call('POST', '/admin/hardware/releases', ['type' => 'reader', 'version' => '0.5.0'], [], ['program' => UploadedFile::fake()->createWithContent('makerhome-reader', $bytes)], InPlace::fromModal('http://localhost/admin/hardware'))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
 
         $sent = $this->api->callsTo('PUT', '/api/v1/hardwareTypes/reader/releases/0.5.0');
@@ -641,20 +646,20 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('0.5.0', $parts[ListHardware::RELEASES]);
     }
 
-    public function test_a_refused_upload_is_said_in_the_card_with_its_type_and_version_kept_and_one_with_no_file_sends_nothing(): void
+    public function test_a_refused_upload_is_drawn_again_in_the_form_with_its_type_and_version_kept_and_one_with_no_file_sends_nothing(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.edit', 'access.hardwareRelease.delete']);
         $this->api->answer('PUT', '/api/v1/hardwareTypes/reader/releases/0.5.0', 422, A::refusal('fileRefused', 'That file is not a program this hardware runs.'));
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
 
-        $this->call('POST', '/admin/hardware/releases', ['type' => 'reader', 'version' => '0.5.0'], [], ['program' => UploadedFile::fake()->createWithContent('notes.txt', 'not a program')], InPlace::pressed(ListHardware::RELEASE_PARTS, 'http://localhost/admin/hardware'))
-            ->assertRedirect('/admin/hardware');
-        $card = InPlace::part((string) $this->get('/admin/hardware', InPlace::read(ListHardware::RELEASE_PARTS))->assertOk()->getContent(), ListHardware::RELEASES);
+        $this->call('POST', '/admin/hardware/releases', ['type' => 'reader', 'version' => '0.5.0'], [], ['program' => UploadedFile::fake()->createWithContent('notes.txt', 'not a program')], InPlace::fromModal('http://localhost/admin/hardware'))
+            ->assertRedirect('/admin/hardware/releases/new');
+        $form = (string) $this->get('/admin/hardware/releases/new')->assertOk()->getContent();
 
-        $this->assertStringContainsString('That file is not a program this hardware runs.', $card);
-        $this->assertStringContainsString('value="0.5.0"', $card, 'The version typed is put back.');
-        $this->post('/admin/hardware/releases', ['type' => 'reader', 'version' => '0.6.0'])->assertRedirect('/admin/hardware');
-        $this->assertStringContainsString('Choose the program to upload.', InPlace::part((string) $this->get('/admin/hardware')->getContent(), ListHardware::RELEASES));
+        $this->assertStringContainsString('That file is not a program this hardware runs.', $form);
+        $this->assertStringContainsString('value="0.5.0"', $form, 'The version typed is put back.');
+        $this->post('/admin/hardware/releases', ['type' => 'reader', 'version' => '0.6.0'])->assertRedirect('/admin/hardware/releases/new');
+        $this->assertStringContainsString('Choose the program to upload.', (string) $this->get('/admin/hardware/releases/new')->getContent());
         $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/hardwareTypes/reader/releases/0.6.0') + $this->api->callsTo('PUT', '/api/v1/hardwareTypes/reader/releases/0.5.0'), 'Nothing is sent without a file.');
     }
 
@@ -818,10 +823,13 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/hardware')->assertOk();
 
-        foreach (['uploadReleaseSubmit', 'deleteRelease', 'updateHardware', 'updateAll'] as $testid) {
+        foreach (['deleteRelease', 'updateHardware', 'updateAll'] as $testid) {
             self::assertDisabledWith($page, $testid, ListHardware::MANAGE_NOT_HELD);
         }
-        $page->assertSee('<fieldset disabled>', false);
+        self::assertDisabledWith($page, 'addRelease', NoPermission::WORDS);
+        $form = $this->get('/admin/hardware/releases/new')->assertOk();
+        self::assertDisabledWith($form, 'modalSave', ListHardware::MANAGE_NOT_HELD);
+        $form->assertSee('<fieldset disabled>', false);
     }
 
     public function test_a_read_of_the_list_redraws_the_version_and_status_columns_and_the_head_with_update_all(): void

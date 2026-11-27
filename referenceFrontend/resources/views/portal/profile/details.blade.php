@@ -14,8 +14,8 @@
     since it asks for the password ($changeEmail). Under it either the link Send messages to a different
     address, which opens its form in the modal (portal.profile.messageEmail), or, where they set one, the
     line Email for messages, marked Not confirmed with where the messages go meanwhile until its link is
-    opened, with Change, the same modal, and Remove, which acts in place with the record's tag
-    ($removeEtag), its refusal drawn in this card. While the old member system keeps the details, the link,
+    opened, with Change, the same modal, and Remove, which asks first (<x-confirm-action>) and then acts in
+    place with the record's tag ($removeEtag), its refusal drawn in this card. While the old member system keeps the details, the link,
     Change and Remove are drawn disabled with the reason. A child's line, and that of a person with no
     sign-in, is the address set for their messages, changed on the form of the details.
 --}}
@@ -80,12 +80,10 @@
                         <a class="btn btn-outline-primary btn-sm" href="{{ $messageForm }}" data-mh-modal data-mh-target="profileDetails" data-testid="changeMessageEmail">Change</a>
                     </x-permitted-action>
                     <x-permitted-action :when="! $kept" label="Remove" testid="removeMessageEmail" small :words="EmailLines::KEPT_ELSEWHERE">
-                        <form method="post" action="{{ route('portal.profile.messageEmail.remove') }}" data-mh-target="profileDetails" data-testid="removeMessageEmail">
-                            @csrf
-                            @method('DELETE')
-                            <x-record-tag :etag="$removeEtag" />
-                            <button type="submit" class="btn btn-outline-danger btn-sm">Remove</button>
-                        </form>
+                        <x-confirm-action id="removeMessageEmail" testid="removeMessageEmail" label="Remove" :title="'Remove '.$forMessages.'?'" confirm="Remove" method="delete" small
+                                          :action="route('portal.profile.messageEmail.remove')" target="profileDetails" :etag="$removeEtag">
+                            <p class="mb-0">Your messages go to the address you sign in with again. To use this address for messages later, add it again and confirm it.</p>
+                        </x-confirm-action>
                     </x-permitted-action>
                 </div>
             </dd>

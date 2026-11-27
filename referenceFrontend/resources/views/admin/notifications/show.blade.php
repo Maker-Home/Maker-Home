@@ -1,30 +1,22 @@
 {{--
     One notification (App\Http\Controllers\Admin\Notifications\ShowNotification): what it is, its long and
-    its short version, each with the channels that carry it and a preview, its shared places, and a test
-    of each version sent to the person alone. It is a detail page: what the notification is, and the
-    test, stand in the side column, which comes first on a phone; the wording is the main column. The
-    notification and its trigger are named in words, as the catalogue names them; its key is shown once,
-    under what it is, as the name it is found by. Where the person may neither change nor preview it
-    ($mayWriteText), the form is drawn inside a disabled fieldset; Save, each Preview and each test are
-    drawn disabled where the person may not make its call (changeNotification, previewNotification,
-    sendNotificationTest).
+    its short version read-only, each with the channels that carry it, its shared places, and a test of
+    each version sent to the person alone. It is a detail page: what the notification is, and the test,
+    stand in the side column, which comes first on a phone; the text is the main column. The notification
+    and its trigger are named in words, as the catalogue names them; its key is shown once, under what it
+    is, as the name it is found by. A shared place names its chat service by the plugin's name where the
+    person may list them ($transports), and as a chat service otherwise.
 
-    Each press acts in place: a test redraws its card (ShowNotification::TEST), Save and each Preview the
-    text's card and the preview (ShowNotification::WORDING). A refusal of a test is drawn in the test's
-    card ($testRefusal), and one of the text in the text's card ($refusal); the preview is always drawn as
-    a part, empty where there is none, and a preview shown scrolls into view (data-mh-reveal). The text's form
-    carries the notification's version tag as the page read it (App\Support\Admin\RecordTags), or after a
-    press of Add or Remove with script off the tag it was sent with. Its chat channels are the places
-    saved, or one empty row where there are none, with Remove on each and "+ Add channel" under them
-    (<x-repeater>, admin.notifications.placeRow).
+    Edit in the page's head opens the one form that changes the text and the places
+    (admin.notifications.edit, with its previews) in a modal; its save redraws the text's card
+    (ShowNotification::WORDING). A test acts in place and redraws its card (ShowNotification::TEST), with a
+    refusal of it drawn there ($testRefusal). Edit and each test are drawn disabled where the person may
+    not make its call (changeNotification or previewNotification, sendNotificationTest).
 --}}
 @php
     use App\ApiClient\WordingVersion;
     use App\Support\Admin\IntegrationWords;
     use App\Support\Admin\NotificationVersions;
-    use App\Http\Controllers\Admin\Notifications\ChangeNotification;
-    // The form was sent back to add or remove a row (App\Support\Kit\Repeater), so it keeps the tag it was sent with.
-    $sentBack = session(\App\Services\Admin\AdminFeedback::SENT_BACK) === ChangeNotification::FORM;
     // Each version the notification has: its wording as saved, the subject only in the long one.
     $versions = [];
     if ($notification->longVersion !== null) {
@@ -34,6 +26,15 @@
         $versions[] = ['version' => WordingVersion::Short, 'subject' => null, 'body' => $notification->shortVersion->body, 'channels' => $notification->shortVersion->channels];
     }
     $places = $notification->sharedPlaces;
+    $placeName = static function (string $pluginId) use ($transports): string {
+        foreach ($transports ?? [] as $transport) {
+            if ($transport->id === $pluginId) {
+                return $transport->name;
+            }
+        }
+
+        return 'A chat service';
+    };
     // Dotted parts in words, each but the first in small letters, as the catalogue writes them.
     $spoken = static fn (string $key, string $between): string => ucfirst(implode($between, array_map(
         static fn (string $part): string => mb_strtolower(\App\Support\Admin\Words::of($part)),
@@ -43,7 +44,11 @@
     $trigger = $notification->hook === null ? '—' : $spoken(is_string($notification->hook) ? $notification->hook : $notification->hook->value, ' ');
 @endphp
 <x-layouts.admin :title="$title">
-    <x-page-header :title="$title" :back="route('admin.notifications')" back-label="Notifications" />
+    <x-page-header :title="$title" :back="route('admin.notifications')" back-label="Notifications">
+        <x-slot:actions>
+            <x-button variant="primary" :href="route('admin.notifications.edit', ['notificationKey' => $notification->key])" modal :target="\App\Http\Controllers\Admin\Notifications\ShowNotification::WORDING" operation="changeNotification|previewNotification" testid="editText">Edit</x-button>
+        </x-slot:actions>
+    </x-page-header>
 
 
     <x-split>
@@ -93,106 +98,35 @@
             @endif
         </x-slot:side>
 
-            <section class="card" id="notificationWording" data-mh-part aria-labelledby="wordingTitle">
-                <div class="card-header"><h2 class="card-title" id="wordingTitle">Text</h2></div>
-                <div class="card-body">
-                    @if ($refusal !== null)
-                        <x-refusal :refusal="$refusal" />
-                    @endif
-                    <form method="post" action="{{ route('admin.notifications.change', ['notificationKey' => $notification->key]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Notifications\ShowNotification::WORDING }}" data-testid="wordingForm" novalidate>
-                        @csrf
-                        <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), $sentBack ? ChangeNotification::FORM : null, $notification->etag)" />
-                        <fieldset {{ $mayWriteText ? '' : 'disabled' }}>
-                            @foreach ($versions as $shown)
-                                @php
-                                    $field = NotificationVersions::field($shown['version']);
-                                    $hasSubject = $shown['version'] === WordingVersion::Long;
-                                    $subjectField = $field.'.subject';
-                                    $bodyField = $field.'.body';
-                                    $subjectAtFault = $refusal !== null && $refusal->concerns($subjectField);
-                                    $bodyAtFault = $refusal !== null && ($refusal->concerns($bodyField) || $refusal->concerns($field));
-                                    $bodyMessage = $refusal?->fields[$bodyField] ?? $refusal?->fields[$field] ?? null;
-                                @endphp
-                                <fieldset class="mb-4" data-testid="version">
-                                    <legend class="h4">{{ NotificationVersions::name($shown['version']) }}</legend>
-                                    <p class="form-hint" id="carriedBy{{ $loop->index }}">{{ NotificationVersions::carriedBy($shown['channels']) }}</p>
-                                    @if ($hasSubject)
-                                        <input type="hidden" name="drawn[{{ $field }}][subject]" value="{{ $shown['subject'] ?? '' }}">
-                                    @endif
-                                    <input type="hidden" name="drawn[{{ $field }}][body]" value="{{ $shown['body'] }}">
-                                    @if ($hasSubject)
-                                        <div class="mb-2">
-                                            <label class="form-label" for="subject{{ $loop->index }}">Subject</label>
-                                            <input type="text" @class(['form-control', 'is-invalid' => $subjectAtFault]) id="subject{{ $loop->index }}" name="{{ $field }}[subject]" value="{{ old($subjectField, $shown['subject'] ?? '') }}" @if ($subjectAtFault) aria-invalid="true" aria-describedby="subject{{ $loop->index }}Error" @endif>
-                                            @if ($subjectAtFault)
-                                                <div class="invalid-feedback" id="subject{{ $loop->index }}Error">{{ $refusal->fields[$subjectField] }}</div>
-                                            @endif
-                                        </div>
-                                    @endif
-                                    <div class="mb-2">
-                                        <label class="form-label" for="body{{ $loop->index }}">Message</label>
-                                        <textarea @class(['form-control', 'is-invalid' => $bodyAtFault]) id="body{{ $loop->index }}" name="{{ $field }}[body]" rows="6" aria-describedby="carriedBy{{ $loop->index }}{{ $bodyAtFault ? ' body'.$loop->index.'Error' : '' }}" @if ($bodyAtFault) aria-invalid="true" @endif>{{ old($bodyField, $shown['body']) }}</textarea>
-                                        @if ($bodyAtFault)
-                                            <div class="invalid-feedback" id="body{{ $loop->index }}Error">{{ $bodyMessage }}</div>
-                                        @endif
-                                    </div>
-                                    <x-permitted-action operation="previewNotification" :label="'Preview the '.mb_strtolower(NotificationVersions::name($shown['version']))" :testid="'preview-'.$shown['version']->value">
-                                        <button type="submit" class="btn btn-outline-primary" formaction="{{ route('admin.notifications.preview', ['notificationKey' => $notification->key]) }}" name="previewVersion" value="{{ $shown['version']->value }}" data-testid="preview-{{ $shown['version']->value }}">Preview the {{ mb_strtolower(NotificationVersions::name($shown['version'])) }}</button>
-                                    </x-permitted-action>
-                                </fieldset>
+        <x-card title="Text" id="wordingTitle" part="notificationWording" testid="wordingRead">
+            @foreach ($versions as $shown)
+                <section class="mb-4" data-testid="version">
+                    <h3 class="h4">{{ NotificationVersions::name($shown['version']) }}</h3>
+                    <p class="text-secondary">{{ NotificationVersions::carriedBy($shown['channels']) }}</p>
+                    <dl class="mb-0">
+                        @if ($shown['version'] === WordingVersion::Long)
+                            <dt>Subject</dt>
+                            <dd data-testid="subject">{{ $shown['subject'] ?? '' }}</dd>
+                        @endif
+                        <dt>Message</dt>
+                        <dd class="mb-0"><pre class="mb-0" tabindex="0" data-testid="body">{{ $shown['body'] }}</pre></dd>
+                    </dl>
+                </section>
+            @endforeach
+            @if ($showPlaces)
+                <section data-testid="sharedPlaces">
+                    <h3 class="h4">Chat channels it is sent to</h3>
+                    @if ($places === [])
+                        <p class="text-secondary mb-0">None.</p>
+                    @else
+                        <ul class="mb-0 ps-3">
+                            @foreach ($places as $savedPlace)
+                                <li data-testid="sharedPlace">{{ $placeName($savedPlace->pluginId) }}: {{ $savedPlace->place }}</li>
                             @endforeach
-
-                            @if ($showPlaces)
-                                <fieldset class="mb-4" data-testid="sharedPlaces">
-                                    <legend class="h4">Chat channels it is sent to</legend>
-                                    <p class="form-hint">A message with personal details cannot go to a channel.</p>
-                                    <input type="hidden" name="drawn[placeCount]" value="{{ count($places) }}">
-                                    @foreach ($places as $drawnRow => $drawnPlace)
-                                        <input type="hidden" name="drawn[places][{{ $drawnRow }}][pluginId]" value="{{ $drawnPlace->pluginId }}">
-                                        <input type="hidden" name="drawn[places][{{ $drawnRow }}][place]" value="{{ $drawnPlace->place }}">
-                                    @endforeach
-                                    @php
-                                        // The places saved, or the rows the form sent back.
-                                        $sentRows = old('places');
-                                        $placeRows = [];
-                                        if (is_array($sentRows)) {
-                                            foreach ($sentRows as $at => $sentRow) {
-                                                $sentRow = is_array($sentRow) ? $sentRow : [];
-                                                $placeRows[(int) $at] = ['pluginId' => is_string($sentRow['pluginId'] ?? null) ? $sentRow['pluginId'] : '', 'place' => is_string($sentRow['place'] ?? null) ? $sentRow['place'] : ''];
-                                            }
-                                        } else {
-                                            foreach ($places as $savedPlace) {
-                                                $placeRows[] = ['pluginId' => $savedPlace->pluginId, 'place' => $savedPlace->place];
-                                            }
-                                        }
-                                    @endphp
-                                    <x-repeater name="places" thing="channel" :rows="$placeRows" :blank="['pluginId' => '', 'place' => '']" row="admin.notifications.placeRow"
-                                                :with="['transports' => $transports, 'refusal' => $refusal]" />
-                                </fieldset>
-                            @endif
-
-                            <p class="text-secondary">You may be asked to confirm it is you.</p>
-                            <x-permitted-action operation="changeNotification" label="Save the text" testid="saveText">
-                                <button type="submit" class="btn btn-primary" data-testid="saveText">Save the text</button>
-                            </x-permitted-action>
-                        </fieldset>
-                    </form>
-                </div>
-            </section>
-
-            <div id="notificationPreview" data-mh-part>
-                @if ($preview !== null)
-                    <section class="card mt-3" id="preview" aria-labelledby="previewTitle" data-mh-reveal data-testid="preview">
-                        <div class="card-header"><h2 class="card-title" id="previewTitle">Preview of the {{ mb_strtolower($preview['version'] ?? '') }}</h2></div>
-                        <div class="card-body">
-                            <p class="text-secondary">As it would be sent. Nothing was sent and nothing was saved.</p>
-                            @if (($preview['subject'] ?? null) !== null)
-                                <p><strong>{{ $preview['subject'] }}</strong></p>
-                            @endif
-                            <pre class="mb-0" tabindex="0">{{ $preview['body'] ?? '' }}</pre>
-                        </div>
-                    </section>
-                @endif
-            </div>
+                        </ul>
+                    @endif
+                </section>
+            @endif
+        </x-card>
     </x-split>
 </x-layouts.admin>

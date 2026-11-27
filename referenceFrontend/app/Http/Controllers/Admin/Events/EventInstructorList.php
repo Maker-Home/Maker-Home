@@ -47,10 +47,12 @@ final readonly class EventInstructorList
      * @param  string  $eventId  The event's id.
      * @param  \Closure(list<string>): list<string>  $change  The list of people's ids as it is to be, from the list as it stands.
      * @param  string  $done  What was done, for the person.
+     * @param  ?string  $refusedTo  The form's own page, where a refusal is drawn beside the form that sent it; null for the event's page.
      */
-    public function change(Request $request, string $eventId, \Closure $change, string $done): RedirectResponse
+    public function change(Request $request, string $eventId, \Closure $change, string $done, ?string $refusedTo = null): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.events.show', ['eventId' => $eventId]);
+        $page = $this->urls->route('admin.events.show', ['eventId' => $eventId]);
+        $backTo = $refusedTo ?? $page;
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'setEventInstructors', EventInstructorCard::FORM, $backTo);
@@ -69,6 +71,6 @@ final readonly class EventInstructorList
             return $this->outcome->refused($request, $set, 'setEventInstructors', EventInstructorCard::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, $done);
+        return $this->outcome->done($request, $page, $done);
     }
 }

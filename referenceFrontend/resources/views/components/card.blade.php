@@ -4,7 +4,9 @@
     leaves out the body's padding, for a table or a list that runs to the card's edges. `level` is the
     title's heading level, 2 unless the card stands under another heading of the page's. `part` makes the
     card a part of its page that a press redraws in place (public/assets/parts.js): the card is drawn with
-    that id and marked data-mh-part, and nothing more is drawn where none is given.
+    that id and marked data-mh-part, and nothing more is drawn where none is given. `actions`, a slot, is
+    what stands in the card's head beside its title: Add *thing*, which opens the form for a thing attached
+    to the record in the modal (docs/codingStandards.md, Pages), drawn only where it holds something.
 
     `plain` draws the card the public and the member's pages stand beside the calendar: the title inside
     the body with no rule under it, the slot (a sentence in it is drawn muted), and `actions`, a slot for
@@ -37,6 +39,9 @@
             <{{ $heading }} class="card-title" id="{{ $id }}">{{ $title }}</{{ $heading }}>
             @if ($href !== null)
                 <a class="mh-card__more" href="{{ $href }}">{{ $more }}<x-icon name="chevron-right" /></a>
+            @endif
+            @if ($hasActions)
+                <div class="card-actions">{{ $actions }}</div>
             @endif
         </div>
         @if ($flush)

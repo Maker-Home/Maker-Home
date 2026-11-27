@@ -12,16 +12,18 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\PlanPeoplePages;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
  * `POST /portal/memberships/{membershipId}/people`, and the admin's `POST /admin/memberships/{membershipId}/people`:
- * Add a person, or Send again beside an invited adult (docs/design.md MEM-2, D271, `addMembershipPerson`). A child
+ * Add a person, from its form ({@see ShowAddMembershipPerson}), or Send again beside an invited adult (docs/design.md MEM-2, D271, `addMembershipPerson`). A child
  * is on the plan at once; an adult is sent an invitation, and one sent before goes again with a new time. The
  * form sends its key once, so the same press made twice adds one person. The API asks an admin for a recent
- * reauthentication, so the first answer may draw the dialog that confirms it is you. Back to the page it came
- * from, which says what was done, or shows the API's refusal above the form with what was typed. Send again names
+ * reauthentication, so the first answer may draw the dialog that confirms it is you. Back to the page the card
+ * stands on, which says what was done; a refusal of Add a person draws its form again with the API's words
+ * and what was typed, and a refusal of Send again is shown on the card. Send again names
  * its invitation ({@see PlanPeoplePages::INVITATION_FIELD}), so its refusal, and the key kept after an unsure
  * one, are its own and not Add a person's.
  */
@@ -34,11 +36,13 @@ final readonly class AddMembershipPerson
      * @param  ApiClient  $api  The API.
      * @param  PlanPeoplePages  $pages  The page it came from.
      * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  UrlGenerator  $urls  The form that adds a person, for its refusal.
      */
     public function __construct(
         private ApiClient $api,
         private PlanPeoplePages $pages,
         private FormOutcome $outcome,
+        private UrlGenerator $urls,
     ) {}
 
     /**
@@ -50,6 +54,9 @@ final readonly class AddMembershipPerson
     public function __invoke(Request $request, string $membershipId): RedirectResponse
     {
         $backTo = $this->pages->backTo($request, $membershipId);
+        $form = PlanPeoplePages::addForm($request);
+        // The card's own Send again of an invitation is refused on the card; the form that adds a person, drawn again.
+        $refusedTo = $form === PlanPeoplePages::FORM ? $this->urls->route((PlanPeoplePages::own($request) ? 'portal.membership' : 'admin.memberships').'.people.new', ['membershipId' => $membershipId]) : $backTo;
         $name = trim((string) $request->string('legalName'));
         $email = trim((string) $request->string('email'));
         $band = $request->input('ageBand');
@@ -57,7 +64,7 @@ final readonly class AddMembershipPerson
         $key = $request->input(IdempotencyKeys::FIELD);
         $added = $this->api->addMembershipPerson($membershipId, $body, is_string($key) && preg_match('/^[0-9a-f]{32}$/', $key) === 1 ? $key : null);
         if ($added instanceof Refusal) {
-            return $this->outcome->refused($request, $added, 'addMembershipPerson', PlanPeoplePages::addForm($request), $backTo, ['membershipId' => $membershipId]);
+            return $this->outcome->refused($request, $added, 'addMembershipPerson', $form, $refusedTo, ['membershipId' => $membershipId]);
         }
         $invited = $email !== '' && in_array(strtolower($email), array_map(static fn (MembershipInvitation $invitation): string => strtolower($invitation->email), $added->invitations ?? []), true);
         $done = match (true) {

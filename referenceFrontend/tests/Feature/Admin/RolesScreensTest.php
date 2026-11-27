@@ -116,24 +116,32 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->assertFalse($boxes['events.event.cancel']['checked']);
     }
 
-    public function test_a_role_shows_its_form_with_its_permissions_ticked_and_who_holds_it(): void
+    public function test_a_role_shows_its_permissions_read_only_and_who_holds_it_and_edit_leads_to_its_form(): void
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $roleId = A::id('front');
         $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Employee', ['members.person.view', 'events.event.publish']));
         $this->scriptCatalogue([A::role('front', 'Employee', ['members.person.view']), A::role('board', 'Board member', ['events.event.publish'])]);
         $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee', lastUsedAt: '2030-01-10T12:00:00Z')]));
+        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Employee', ['members.person.view', 'events.event.publish']));
+        $this->scriptCatalogue([A::role('front', 'Employee', ['members.person.view']), A::role('board', 'Board member', ['events.event.publish'])]);
 
         $page = $this->get('/admin/roles/'.$roleId);
+        $edit = $this->get('/admin/roles/'.$roleId.'/edit');
 
         self::assertAdminPage($page);
-        $boxes = self::permissionBoxes((string) $page->getContent());
+        self::assertAdminPage($edit);
+        $page->assertSee('data-testid="roleName">Employee</dd>', false)->assertDontSee('data-testid="roleForm"', false)->assertDontSee('name="permissions[]"', false);
+        $page->assertSee('href="http://localhost/admin/roles/'.$roleId.'/edit" data-testid="editRole">Edit</a>', false);
+        $page->assertSee('data-testid="rolePermissions-events-event-publishAside"><span class="badge bg-secondary-lt" data-testid="roleChip">Board member</span>', false);
+        $boxes = self::permissionBoxes((string) $edit->getContent());
         $this->assertTrue($boxes['members.person.view']['checked']);
         $this->assertTrue($boxes['events.event.publish']['checked']);
         $this->assertFalse($boxes['events.event.cancel']['checked']);
-        $page->assertSee('value="Employee"', false);
-        $page->assertSee('data-testid="rolePermissions-events-event-publishAside"><span class="badge bg-secondary-lt" data-testid="roleChip">Board member</span>', false);
-        $page->assertDontSee('data-testid="rolePermissions-members-person-viewAside"', false);
+        $edit->assertSee('value="Employee"', false);
+        $edit->assertSee('data-testid="rolePermissions-events-event-publishAside"><span class="badge bg-secondary-lt" data-testid="roleChip">Board member</span>', false);
+        $edit->assertDontSee('data-testid="rolePermissions-members-person-viewAside"', false);
+        $edit->assertSee('href="http://localhost/admin/roles/'.$roleId.'"', false);
         $page->assertSee('Sample Holder')->assertSee('10 Jan 2030, 12:00 UTC');
         $page->assertSee('data-testid="retireRole"', false)->assertSee('<summary class="btn btn-outline-danger">Delete the role</summary>', false);
         $this->assertSame($roleId, $this->api->callsTo('GET', '/api/v1/givenRoles')[0]['query']['roleId']);
@@ -412,7 +420,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $sent = $this->api->callsTo('PATCH', '/api/v1/roles/'.$roleId)[0]['body'];
         $this->assertIsArray($sent);
         $this->assertSame([], $sent['permissions'] ?? null);
-        $page = $this->get('/admin/roles/'.$roleId);
+        $page = $this->get('/admin/roles/'.$roleId.'/edit');
         $page->assertSee('A role needs a name.');
         $this->assertFalse(self::permissionBoxes((string) $page->getContent())['members.secondFactor.reset']['checked']);
     }
@@ -425,7 +433,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->scriptCatalogue();
         $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
 
-        $page = $this->get('/admin/roles/'.$roleId);
+        $page = $this->get('/admin/roles/'.$roleId.'/edit');
 
         $boxes = self::permissionBoxes((string) $page->getContent());
         $this->assertTrue($boxes['system.globalAdmin']['checked']);
@@ -463,11 +471,11 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->scriptCatalogue();
         $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
 
-        $page = $this->get('/admin/roles/'.$roleId);
+        $page = $this->get('/admin/roles/'.$roleId.'/edit');
 
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
-        $this->assertMatchesRegularExpression('/<form method="post" action="http:\/\/localhost\/admin\/roles\/'.$roleId.'\/review"[^>]*id="roleForm">/', $html);
+        $this->assertMatchesRegularExpression('/<form method="post" action="http:\/\/localhost\/admin\/roles\/'.$roleId.'\/review"[^>]*data-mh-page[^>]*id="roleForm">/', $html);
         $this->assertStringContainsString('<button type="submit" class="btn btn-primary" data-testid="reviewRoleChange">Review the change</button>', $html);
         $this->assertStringNotContainsString('confirmRoleChange', $html);
         $this->assertStringNotContainsString('name="_method" value="PATCH"', $html);

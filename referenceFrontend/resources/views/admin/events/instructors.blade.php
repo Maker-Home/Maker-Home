@@ -4,24 +4,23 @@
     server answers them, a link to their page where the card gives one, with Remove behind a box that
     asks first; "No instructors yet" for none. Beside each instructor the event names among those not
     certified to teach its course now ($event->instructorsNotCertified, CERT-11), it says so; the class
-    keeps them, and nothing is disabled for it. While fewer than eight are named, Add an instructor: for a
-    class, a choice among its course's instructors not named on it yet and Add, or, where none is left to
-    offer, a link to the course's page; for an event with no course, the page that finds a person, opened
-    in a modal whose Add redraws the card. The controls are never drawn on a canceled event, and are drawn disabled, with the kit's
+    keeps them, and nothing is disabled for it. While fewer than eight are named, Add instructor stands in
+    the card's head and opens in a modal, for a class, the form that chooses among its course's instructors
+    not named on it yet (admin/events/chooseInstructor.blade.php), and for an event with no course, the page
+    that finds a person; the save of either redraws the card. The controls are never drawn on a canceled event, and are drawn disabled, with the kit's
     sentence, for an admin who may not call setEventInstructors. A refusal of a change is drawn at the card in the
-    server's words. Every form carries the event's version tag. Every form works with script off. The card is the part #eventInstructors, and Add
+    server's words. Remove's form carries the event's version tag. Every form works with script off. The card is the part #eventInstructors, and Add
     and Remove redraw it with how the instructors are paid (ShowEvent::INSTRUCTORS).
 
-    For an event of a run, Add and Remove's "are you sure" each first ask which events take the change
+    For an event of a run, Remove's "are you sure" first asks which events take the change
     (admin/events/rangeChoice.blade.php, EVT-15): This event, This and following events or All events. The
-    button alone carries the count the read answered ($event->ranges): "Add" or "Save 4 events", "Remove"
+    button alone carries the count the read answered ($event->ranges): "Remove"
     or "Remove from 4 events", following the choice by data-mh-shown-when, and a button of a range sends
     that range itself. This event is offered and chosen on an event that is over too, since a change of
     instructors acts on it. This event's list, with the person added or taken off, is then set on each
     event of the choice.
 --}}
 @use('App\ApiClient\EventRange')
-@use('App\Http\Controllers\Admin\Events\AddEventInstructor')
 @use('App\Http\Controllers\Admin\Events\EventInput')
 @use('App\Http\Controllers\Admin\Events\EventInstructorCard')
 @use('App\Support\Admin\RecordTags')
@@ -34,11 +33,9 @@
 <section id="eventInstructors" data-mh-part class="card mt-3" aria-labelledby="eventInstructorsTitle" data-testid="instructors">
     <div class="card-header">
         <h2 class="card-title" id="eventInstructorsTitle">Instructors</h2>
-        @if ($instructors['room'] && $event->course === null)
+        @if ($instructors['room'])
             <div class="card-actions">
-                <x-permitted-action operation="setEventInstructors" label="Add an instructor" testid="findInstructor" small>
-                    <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.events.instructors.find', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::INSTRUCTORS }}" data-testid="findInstructor">Add an instructor</a>
-                </x-permitted-action>
+                <x-button small :href="$event->course === null ? route('admin.events.instructors.find', ['eventId' => $event->id]) : route('admin.events.instructors.choose', ['eventId' => $event->id])" modal :target="\App\Http\Controllers\Admin\Events\ShowEvent::INSTRUCTORS" operation="setEventInstructors" testid="addInstructor">Add instructor</x-button>
             </div>
         @endif
     </div>
@@ -82,34 +79,5 @@
                 </tr>
             @endforeach
         </x-table>
-    @endif
-    @if ($instructors['room'] && $event->course !== null)
-        <div class="card-footer" data-testid="addInstructor">
-            <x-permitted-action operation="setEventInstructors" label="Add an instructor" testid="addChosenInstructor">
-                @if ($instructors['offered'] === [])
-                    <a href="{{ route('admin.courses.show', ['courseId' => $event->course->id]) }}" data-testid="courseInstructors">Course instructors</a>
-                @else
-                    <form method="post" action="{{ route('admin.events.instructors.add', ['eventId' => $event->id]) }}" class="m-0" data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::INSTRUCTORS }}">
-                        @csrf
-                        <x-record-tag :etag="RecordTags::forForm(request(), EventInstructorCard::FORM, $event->etag)" />
-                        @if ($runRanges !== null)
-                            @include('admin.events.rangeChoice', ['form' => EventInstructorCard::FORM.'Add', 'ranges' => $runRanges, 'nothingLeft' => 'Nothing left to change', 'thisEventOpen' => true])
-                        @endif
-                        <label class="form-label" for="addInstructorChoice">Add an instructor</label>
-                        <div class="input-group">
-                            <select class="form-select" id="addInstructorChoice" name="{{ AddEventInstructor::PERSON }}">
-                                @foreach ($instructors['offered'] as $person)
-                                    <option value="{{ $person->id }}">{{ $person->name }}</option>
-                                @endforeach
-                            </select>
-                            <button type="submit" class="btn btn-outline-primary" data-testid="addChosenInstructor"@if ($runRanges !== null) data-mh-shown-when="range:{{ EventRange::ThisEvent->value }}"@endif>Add</button>
-                            @foreach ($rangeCounts as $range => $rangeCount)
-                                <button type="submit" class="btn btn-outline-primary" name="{{ EventInput::RANGE }}" value="{{ $range }}" data-mh-shown-when="range:{{ $range }}" data-testid="addRange-{{ $range }}">Save {{ $events($rangeCount->events) }}</button>
-                            @endforeach
-                        </div>
-                    </form>
-                @endif
-            </x-permitted-action>
-        </div>
     @endif
 </section>

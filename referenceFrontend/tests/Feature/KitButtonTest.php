@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Enums\ButtonVariant;
+use App\Support\Kit\NoPermission;
+use Tests\TestCase;
+
+/**
+ * The kit's button (`<x-button>`, docs/codingStandards.md, Pages): a link or a button in the look of its
+ * variant, with the marks of the modal and the parts it redraws, and drawn disabled with the kit's one
+ * sentence where the person may not make its call.
+ */
+final class KitButtonTest extends TestCase
+{
+    public function test_a_link_is_drawn_in_its_variants_look_with_the_marks_it_is_given(): void
+    {
+        $html = trim((string) $this->blade('<x-button variant="primary" href="/admin/plans/1/edit" modal target="planPart" testid="editPlan">Edit</x-button>'));
+
+        $this->assertMatchesRegularExpression('#^<a class="btn btn-primary" href="/admin/plans/1/edit"\s*data-mh-modal\s+data-mh-target="planPart"\s+data-testid="editPlan"\s*>Edit</a>$#', $html);
+    }
+
+    public function test_a_button_sends_its_form_with_its_pair_small_and_in_the_secondary_look_by_default(): void
+    {
+        $html = trim((string) $this->blade('<x-button small name="range" value="all" of="picture 2" testid="remove">Remove</x-button>'));
+
+        $this->assertMatchesRegularExpression('#^<button type="submit" class="btn btn-outline-primary btn-sm"\s*name="range"\s+value="all"\s+data-testid="remove"\s*>Remove<span class="visually-hidden"> picture 2</span></button>$#', $html);
+        $this->assertStringContainsString('type="button"', (string) $this->blade('<x-button type="button">Close</x-button>'), 'A type given stands in place of submit.');
+        $this->assertStringContainsString('class="btn btn-danger"', (string) $this->blade('<x-button :variant="$variant">Delete</x-button>', ['variant' => ButtonVariant::Danger]));
+    }
+
+    public function test_a_button_the_person_may_not_press_is_drawn_disabled_with_the_sentence(): void
+    {
+        $words = NoPermission::WORDS;
+
+        $this->assertSame(
+            '<button type="button" class="btn btn-outline-secondary btn-sm" disabled title="'.$words.'" data-testid="addPicture">Add picture<span class="visually-hidden">, '.$words.'</span></button>',
+            trim((string) $this->blade('<x-button href="/add" small :when="false" testid="addPicture">Add picture</x-button>')),
+        );
+        $this->assertStringContainsString('disabled', (string) $this->blade('<x-button href="/edit" operation="changePlan" testid="editPlan">Edit</x-button>'), 'A person who may not make the call is shown it disabled.');
+    }
+}

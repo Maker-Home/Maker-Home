@@ -1,0 +1,37 @@
+{{--
+    The kit's button (docs/codingStandards.md, Pages): a view writes it, never the markup. Its words are
+    the slot, the word of the button table. `variant` is its look, a case of App\Enums\ButtonVariant or its
+    value: primary for the one main act of a form or a head, secondary, the default, for any other, and
+    danger only inside a confirm. `small` draws the button of a row or a card's head.
+
+    With `href` it is a link that looks as a button; without, a button, which sends its form unless a
+    `type` is given ("button" for one that only opens or closes something), with `name` and `value` as the
+    pair it sends. `icon` names an icon of the kit drawn before the words. `of` is words only a screen
+    reader hears after the slot, which say what the button acts on where a row or a list holds several
+    alike ("picture 2"). `modal` marks a link that opens its form's own page in the modal
+    (data-mh-modal, public/assets/modal.js), and `target` names the parts of the page its answer redraws
+    (data-mh-target, public/assets/parts.js). `testid` names it for the tests, in both states below. Any
+    other attribute is written on the element, and a class given is added to its own.
+
+    `operation`, `also`, `relationships` and `when` are those of <x-permitted-action>, which this is drawn
+    inside: where the person may not make the call the button makes, or the page's own condition does not
+    hold, it is drawn disabled with the kit's one sentence in its place, never left out.
+
+        <x-button variant="primary" :href="route('admin.plans.edit', ['planId' => $plan->id])" modal target="planPart" operation="changePlan" testid="editPlan">Edit</x-button>
+--}}
+@props(['variant' => \App\Enums\ButtonVariant::Secondary, 'small' => false, 'href' => null, 'name' => null, 'value' => null, 'icon' => null, 'of' => null, 'modal' => false, 'target' => null, 'testid' => null, 'operation' => null, 'also' => null, 'relationships' => [], 'when' => true])
+@php
+    $look = $variant instanceof \App\Enums\ButtonVariant ? $variant : \App\Enums\ButtonVariant::from($variant);
+    $own = $attributes->class(['btn', $look->colour(), 'btn-sm' => $small]);
+    $marks = ($name !== null ? ' name="'.e($name).'"' : '')
+        .($value !== null ? ' value="'.e($value).'"' : '')
+        .($modal ? ' data-mh-modal' : '')
+        .($target !== null ? ' data-mh-target="'.e($target).'"' : '');
+@endphp
+<x-permitted-action :operation="$operation" :also="$also" :relationships="$relationships" :when="$when" :label="trim(strip_tags((string) $slot))" :testid="$testid" :small="$small">
+@if ($href !== null)
+<a {{ $own }} href="{{ $href }}"{!! $marks !!}@if ($testid !== null) data-testid="{{ $testid }}"@endif>@if ($icon !== null)<x-icon :name="$icon" /> @endif{{ $slot }}@if ($of !== null)<span class="visually-hidden"> {{ $of }}</span>@endif</a>
+@else
+<button {{ $own->merge(['type' => 'submit']) }}{!! $marks !!}@if ($testid !== null) data-testid="{{ $testid }}"@endif>@if ($icon !== null)<x-icon :name="$icon" /> @endif{{ $slot }}@if ($of !== null)<span class="visually-hidden"> {{ $of }}</span>@endif</button>
+@endif
+</x-permitted-action>

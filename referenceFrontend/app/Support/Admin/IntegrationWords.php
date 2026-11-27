@@ -11,10 +11,13 @@ use App\ApiClient\HookName;
 use App\ApiClient\ImportRunState;
 use App\ApiClient\IncomingWebhookState;
 use App\ApiClient\PluginFaultType;
+use App\ApiClient\PluginSetting;
 use App\ApiClient\PluginSettings;
+use App\ApiClient\PluginSettingType;
 use App\ApiClient\PluginState;
 use App\ApiClient\Timing;
 use App\ApiClient\WebhookDeliveryState;
+use App\Http\Controllers\Admin\Plugins\ChangePluginSettings;
 
 /**
  * The words the plugins, hooks, notifications and imports screens show for the catalogues' values,
@@ -242,6 +245,29 @@ final readonly class IntegrationWords
         }
 
         return $capability === Capability::ImportSourceInterface ? 'It only reads, and changes nothing at the outside system.' : null;
+    }
+
+    /**
+     * A plugin's setting as its page shows it, read-only: a key (a secret setting) only as Set or Not set,
+     * since it is never shown; a yes or no as Yes or No; anything else as it was set; Not set where it
+     * holds nothing.
+     *
+     * @param  PluginSetting  $setting  The setting, as the plugin's answer gives it.
+     */
+    public static function settingValue(PluginSetting $setting): string
+    {
+        if ($setting->secret) {
+            return $setting->isSet ? 'Set' : 'Not set';
+        }
+        $value = $setting->value;
+        if ($value === null || $value === '') {
+            return 'Not set';
+        }
+        if (is_bool($value) || ChangePluginSettings::fieldType($setting) === PluginSettingType::Boolean) {
+            return in_array($value, [true, 1, '1', 'true'], true) ? 'Yes' : 'No';
+        }
+
+        return (string) $value;
     }
 
     /**

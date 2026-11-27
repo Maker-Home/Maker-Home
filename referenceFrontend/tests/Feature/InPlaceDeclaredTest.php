@@ -21,7 +21,8 @@ use Tests\TestCase;
  *   data-mh-passkey, is a page by that mark. A form inside a modal's body (<x-modal-page>, or an element
  *   marked data-mh-modal-body, where a step marked data-mh-step stands) is the modal's, since the link
  *   that opens the modal names its parts; a form outside it is not, whatever the view draws besides.
- * - Every link marked data-mh-modal names the parts of the page under the modal, or is marked a page. A
+ * - Every link marked data-mh-modal names the parts of the page under the modal, or is marked a page, and
+ *   so does every `<x-button>` given `modal`, by its `target`. A
  *   kit part that draws such a link where it is given a target (MODAL_LINK_PARTS) is read where it is
  *   drawn, and a target it is given must be one the check can read. A part of PRESS_PARTS may name the
  *   target the page gives it on such a link too, as many as MODAL_LINKS_BY_PROPERTY says.
@@ -77,7 +78,7 @@ final class InPlaceDeclaredTest extends TestCase
     ];
 
     /** @var list<string> The views whose form or link is declared by the properties of the kit part each draws, read where the part is drawn. */
-    private const array DRAWN_BY_PROPERTIES = ['resources/views/components/calendar/event.blade.php', 'resources/views/components/calendar/month.blade.php', 'resources/views/components/confirm-action.blade.php', 'resources/views/components/onboarding/step.blade.php'];
+    private const array DRAWN_BY_PROPERTIES = ['resources/views/components/calendar/event.blade.php', 'resources/views/components/calendar/month.blade.php', 'resources/views/components/button.blade.php', 'resources/views/components/confirm-action.blade.php', 'resources/views/components/onboarding/step.blade.php'];
 
     /** @var list<string> The kit parts whose presses take the target the page gives the part, which is then read where the part is drawn. */
     private const array PRESS_PARTS = ['x-recurring', 'x-discount-code', 'x-donation-line'];
@@ -487,6 +488,7 @@ final class InPlaceDeclaredTest extends TestCase
             <x-confirm-action id="end" label="End" title="End it?" confirm="End it" :action="$end" :target="$parts"><p>Sure?</p></x-confirm-action>
             <x-onboarding.step id="step" mark="toDo" title="Step" action="Do it" :href="$form" :target="$parts" />
             <x-recurring from="store" />
+            <x-button :href="$edit" modal>Edit</x-button>
             BLADE;
         $declared = <<<'BLADE'
             <form method="post" action="{{ $row->checkIn }}" @if ($row->late) class="late" @endif data-mh-target="cardRoster cardFacts">@csrf</form>
@@ -503,10 +505,12 @@ final class InPlaceDeclaredTest extends TestCase
             <x-onboarding.step id="step" mark="toDo" title="Step" action="Do it" :href="$form" target="cardFacts" />
             <x-onboarding.step id="other" mark="toDo" title="Other" action="Open it" :href="$page" />
             <x-recurring from="store" target="recurringList" />
+            <x-button :href="$edit" modal target="cardFacts">Edit</x-button>
+            <x-button :href="$page">Open</x-button>
             BLADE;
 
         $this->assertCount(6, self::undeclaredPresses($undeclared), 'A form with no target, a box with none, a step outside a modal\'s body, a target the check cannot read, and a part of boxes given none.');
-        $this->assertCount(2, self::undeclaredModalLinks($undeclared), 'A link with no target, and a kit part given a target the check cannot read.');
+        $this->assertCount(3, self::undeclaredModalLinks($undeclared), 'A link with no target, a kit part given a target the check cannot read, and a button to a modal with no target.');
         $this->assertSame([], self::undeclaredPresses($declared), 'A target, a page, a secret, a GET and a modal\'s page are each declared.');
         $this->assertSame([], self::undeclaredModalLinks($declared));
     }
@@ -614,6 +618,11 @@ final class InPlaceDeclaredTest extends TestCase
         $markup = self::markup($source);
         foreach (self::tags($markup, 'a') as $tag) {
             if (preg_match('/\sdata-mh-modal(?=[\s>])/', $tag) === 1 && ! self::namesTarget($tag, 'data-mh-target') && preg_match('/\sdata-mh-page\b/', $tag) !== 1) {
+                $found[] = self::shown($tag);
+            }
+        }
+        foreach (self::tags($markup, 'x-button') as $tag) {
+            if (preg_match('/\s:?modal(?=[\s>=\/])/', $tag) === 1 && ! self::namesTarget($tag, 'target') && preg_match('/\sdata-mh-page\b/', $tag) !== 1) {
                 $found[] = self::shown($tag);
             }
         }

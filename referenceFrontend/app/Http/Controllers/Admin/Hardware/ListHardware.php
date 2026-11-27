@@ -121,7 +121,6 @@ final readonly class ListHardware
             'releases' => $releases instanceof Refusal ? $this->refusals->forPerson($releases, 'listHardwareReleases') : $releases,
             'updateAllOffered' => ! $releases instanceof Refusal && array_filter($releases, static fn (HardwareRelease $release): bool => $release->inUse) !== [],
             'now' => $this->clock->now(),
-            'mayUpload' => $this->access->mayCall('uploadHardwareRelease'),
             'buildingNetworkEmpty' => $this->buildingNetworkEmpty($hardware),
             'readAgain' => self::READ_AGAIN_SECONDS,
         ])->render());

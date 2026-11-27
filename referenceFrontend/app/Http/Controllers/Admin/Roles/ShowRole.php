@@ -19,17 +19,20 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/roles/{roleId}`: one role, in the form that changes it, with the first of who holds it and
- * their total, and See all, which leads to Who has which role kept to the role (docs/design.md PRM-3, PRM-8,
- * ADM-1), and the way to retire it. Who holds it is also what the dialog that sends
- * a change shows, so the person sees whose powers the change reaches before it is saved. An answer the
- * page cannot read is shown as the refusal `unexpected`, never as an error page. The form draws the role's
- * permissions with the permissions component, with Advanced and, at the right of each opened permission,
- * the other roles that hold it. The form and retiring are offered to a holder of the global admin
- * permission alone, which changing and retiring ask (PRM-7); anyone else reads the role's permissions in
- * the disabled form. It says which certifications the
- * role needs, and the form offers those in use (PRM-7); for anyone else the disabled form ticks what it
- * needs and reads no certification.
+ * `GET /admin/roles/{roleId}`: one role, read-only, with the first of who holds it and their total, and
+ * See all, which leads to Who has which role kept to the role (docs/design.md PRM-3, PRM-8, ADM-1), and in
+ * its head Edit and the way to retire it. Who holds it is also what the step that reviews a change
+ * shows, so the person sees whose powers the change reaches before it is saved. An answer the page cannot
+ * read is shown as the refusal `unexpected`, never as an error page. The page shows what the role's form
+ * holds, in its order: its name, its permissions in the permissions component, read-only, with Advanced
+ * and, at the right of each opened permission, the other roles that hold it, and the certifications it
+ * needs. Edit and retiring are offered to a holder of the global admin permission alone, which changing and
+ * retiring ask (PRM-7), and drawn disabled for anyone else.
+ *
+ * `GET /admin/roles/{roleId}/edit` ({@see edit()}) is the form that changes it, a page of its own, since
+ * its save is a step of a flow: it leads to the review of the change ({@see ReviewRoleChange}). The form
+ * offers the certifications in use (PRM-7); for a person who may not change roles it is drawn disabled,
+ * ticks what the role needs and reads no certification.
  */
 final readonly class ShowRole
 {
@@ -87,6 +90,34 @@ final readonly class ShowRole
             'grid' => $grid,
             'chips' => RoleForm::chips($roles, $role->id, $grid->keys()),
             'holders' => $holders,
+        ])->render());
+    }
+
+    /**
+     * The page that changes the role: its one form, whose save is a step of a flow (the review of the
+     * change), so it is a page of its own and never a modal.
+     *
+     * @param  string  $roleId  The role's id.
+     */
+    public function edit(string $roleId): Response
+    {
+        $role = $this->api->readRole($roleId);
+        if ($role instanceof Refusal) {
+            return $this->answers->refusedPage($role, 'readRole', 'Edit the role');
+        }
+        $grid = $this->catalogue->grid();
+        if ($grid instanceof Refusal) {
+            return $this->answers->refusedPage($grid, 'listPermissions', 'Edit '.$role->name);
+        }
+        $roles = $this->catalogue->roles();
+        if ($roles instanceof Refusal) {
+            return $this->answers->refusedPage($roles, 'listRoles', 'Edit '.$role->name);
+        }
+
+        return new Response($this->views->make('admin.roles.edit', [
+            'role' => $role,
+            'grid' => $grid,
+            'chips' => RoleForm::chips($roles, $role->id, $grid->keys()),
             'needChoices' => $this->person->mayCall('changeRole') ? $this->needs->read($role->needsCertifications) : RoleNeeds::choices(null, $role->needsCertifications),
             'mayChange' => $this->person->mayCall('changeRole'),
         ])->render());

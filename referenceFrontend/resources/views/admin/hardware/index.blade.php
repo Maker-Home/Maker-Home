@@ -38,12 +38,12 @@
     part (ListHardware::HEAD) that the list names, so each read of the list redraws Update all beside Add
     hardware: it opens the same form for every piece, and is drawn disabled with "Update one reader first"
     while $updateAllOffered says no piece states it runs any release on file. The card Releases under the
-    list ($releases, a list of HardwareRelease or the refusal of its read) is a part of its own that no read
-    redraws, so a file chosen in its form stays: the form to upload one in a row, Type offering only the
-    types that take releases, and the table of releases on file, each with Delete behind its "are you
-    sure". Each press in the card redraws the card, the list and the head, and its refusal is drawn in the
-    card. Upload, Delete, Update and Update all are drawn disabled with ListHardware::MANAGE_NOT_HELD
-    where the person may not make the call each makes; $mayUpload says whether the upload's fields are open.
+    list ($releases, a list of HardwareRelease or the refusal of its read) is a part of its own: Add release
+    in its head opens the form that uploads one (admin.hardware.uploadRelease) in a modal, and under it the
+    table of releases on file, each with Delete behind its "are you sure". An upload and a Delete each
+    redraw the card, the list and the head, and a Delete's refusal is drawn in the card. Add release is
+    drawn disabled with the kit's sentence, and Delete, Update and Update all with
+    ListHardware::MANAGE_NOT_HELD, where the person may not make the call each makes.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\ApiClient\HardwareState')
@@ -209,43 +209,12 @@
             @endif
         </x-card>
     </div>
-    @php($uploadRefused = $faults->refusalFor(UploadHardwareRelease::FORM))
     @php($deleteRefused = $faults->refusalFor(DeleteHardwareRelease::FORM))
-    @php($chosenType = $uploadRefused !== null ? (string) old(UploadHardwareRelease::TYPE_FIELD, '') : '')
     <x-card title="Releases" id="releasesTitle" part="hardwareReleases" flush testid="releases">
+        <x-slot:actions>
+            <x-button small :href="route('admin.hardware.releases.new')" modal :target="\App\Http\Controllers\Admin\Hardware\ListHardware::RELEASE_PARTS" operation="uploadHardwareRelease" testid="addRelease">Add release</x-button>
+        </x-slot:actions>
         <div class="card-body">
-            <form method="post" action="{{ route('admin.hardware.upload') }}" enctype="multipart/form-data" data-mh-file-not-arrived="{{ app(\App\Support\Kit\FileUploads::class)->notArrived() }}" data-mh-target="hardwareReleases hardwareList hardwareHead" data-testid="uploadRelease">
-                @csrf
-                @if ($uploadRefused !== null)
-                    <x-refusal :refusal="$uploadRefused" />
-                @endif
-                <fieldset {{ $mayUpload ? '' : 'disabled' }}>
-                    <div class="row g-2 align-items-end">
-                        <div class="col-sm-auto">
-                            <label class="form-label" for="releaseType">Type</label>
-                            <select @class(['form-select', 'is-invalid' => $uploadRefused?->concerns(UploadHardwareRelease::TYPE_FIELD)]) id="releaseType" name="{{ UploadHardwareRelease::TYPE_FIELD }}" data-testid="releaseType">
-                                @foreach (HardwareWords::releaseTypes() as $type)
-                                    <option value="{{ $type->value }}" @selected($chosenType === $type->value)>{{ HardwareWords::type($type) }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-sm">
-                            <label class="form-label" for="releaseFile">File</label>
-                            <input type="file" @class(['form-control', 'is-invalid' => $uploadRefused?->concerns(UploadHardwareRelease::FILE_FIELD)]) id="releaseFile" name="{{ UploadHardwareRelease::FILE_FIELD }}" required aria-describedby="releaseHint" data-testid="releaseFile">
-                        </div>
-                        <div class="col-sm-auto">
-                            <label class="form-label" for="releaseVersion">Version</label>
-                            <input type="text" @class(['form-control', 'is-invalid' => $uploadRefused?->concerns(UploadHardwareRelease::VERSION_FIELD)]) id="releaseVersion" name="{{ UploadHardwareRelease::VERSION_FIELD }}" value="{{ $uploadRefused !== null ? old(UploadHardwareRelease::VERSION_FIELD, '') : '' }}" placeholder="0.4.0" maxlength="32" required autocomplete="off" data-testid="releaseVersion">
-                        </div>
-                        <div class="col-sm-auto">
-                            <x-permitted-action operation="uploadHardwareRelease" label="Upload" testid="uploadReleaseSubmit" :words="ListHardware::MANAGE_NOT_HELD">
-                                <button type="submit" class="btn btn-primary" data-testid="uploadReleaseSubmit">Upload</button>
-                            </x-permitted-action>
-                        </div>
-                    </div>
-                    <div class="form-hint" id="releaseHint">A corrected program takes a new version. You may be asked to confirm it is you.</div>
-                </fieldset>
-            </form>
             @if ($deleteRefused !== null)
                 <div class="mt-3"><x-refusal :refusal="$deleteRefused" /></div>
             @endif

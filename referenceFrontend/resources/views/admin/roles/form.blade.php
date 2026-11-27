@@ -1,5 +1,5 @@
 {{--
-    The form that changes a role, on the role's own page (docs/design.md PRM-3, PRM-7): the role's fields
+    The form that changes a role, on the page that changes it (admin.roles.edit, docs/design.md PRM-3, PRM-7): the role's fields
     (admin.roles.fields), sent to the step that shows the change beside the role as stored and who it
     reaches, and saved from there. It stays on the page and is never a modal, since that step is a page
     of its own, which the dialog that confirms it is you is drawn over. Included with $role, $grid, $chips, $needChoices and

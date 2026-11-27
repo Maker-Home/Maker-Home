@@ -562,7 +562,8 @@
     };
 
     /**
-     * Send a form of the dialog and read the answer.
+     * Send a form of the dialog and read the answer: to the address the pressed button names where it
+     * names one (formaction, as a Preview beside Save does), else the form's.
      *
      * @param {HTMLFormElement} form The form.
      * @param {HTMLElement|null} submitter The button pressed.
@@ -584,7 +585,7 @@
         const multipart = form.enctype === 'multipart/form-data';
         let answer;
         try {
-            answer = await fetch(actionOf(form), {
+            answer = await fetch(submitter instanceof HTMLButtonElement && submitter.hasAttribute('formaction') ? submitter.formAction : actionOf(form), {
                 method: 'POST',
                 headers: { [MODAL_HEADER]: '1', Accept: 'text/html' },
                 body: multipart ? data : new URLSearchParams(data),

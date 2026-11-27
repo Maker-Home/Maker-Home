@@ -1,17 +1,15 @@
 {{--
-    One outgoing webhook subscription (App\Http\Controllers\Admin\Hooks\ShowWebhookSubscription). Its
-    actions lead, in the page's header: its deliveries, and removing it behind an "are you sure". Beside
-    the main column what it is sent, each event in words with its name; in the main column the form that
-    changes it. Its deliveries, Remove it and the form's submit are each drawn disabled, with the kit's
-    sentence, for a person who may not make its call, and the form's fields inside a fieldset disabled
-    where $mayChange says they may not change the webhook. The
-    form is a page's part and not a modal: a new address answers with the page that shows its new signing
-    secret once, so the form is marked shown once (data-mh-shown-once) and is sent as a page of its own.
-    Remove it goes on to the list, a page of its own.
+    One outgoing webhook subscription (App\Http\Controllers\Admin\Hooks\ShowWebhookSubscription), read-only:
+    what its form holds, in its order (its URL, the events it is told of, each in words, and whether it
+    carries personal data), then when it was added, changed and last delivered. In the page's header: Edit,
+    which opens the one form that changes it (admin.hooks.subscriptionEdit) in a modal, its deliveries, and
+    Remove it behind an "are you sure". The form's answer may show a new signing secret once, so it is
+    always sent as a page of its own, and Edit is marked a page (data-mh-page): nothing of this page is
+    redrawn in place. Remove it goes on to the list, a page of its own. Each is drawn disabled, with the
+    kit's sentence, for a person who may not make its call.
 --}}
 @php
     use App\Support\Admin\IntegrationWords;
-    $hookNames = array_map(IntegrationWords::hookName(...), $subscription->hooks);
 @endphp
 <x-notices.from every-refusal />
 <x-layouts.admin title="Outgoing webhook">
@@ -22,6 +20,7 @@
             <span class="badge bg-secondary-lt">No personal data: record ids and field names only</span>
         @endif
         <x-slot:actions>
+            <x-button variant="primary" :href="route('admin.webhooks.edit', ['webhookSubscriptionId' => $subscription->id])" modal data-mh-page operation="changeWebhookSubscription" testid="editSubscription">Edit</x-button>
             <x-permitted-action operation="listWebhookDeliveries" label="Its deliveries" testid="subscriptionDeliveries">
                 <a class="btn btn-outline-primary" href="{{ route('admin.webhookDeliveries', ['webhookSubscriptionId' => $subscription->id]) }}" data-testid="subscriptionDeliveries">Its deliveries</a>
             </x-permitted-action>
@@ -35,43 +34,26 @@
     </x-page-header>
 
 
-    <x-split>
-        <x-slot:side>
-            <x-card title="What it is sent" id="aboutTitle">
-                <dl class="mb-0" data-testid="subscriptionFacts">
-                    <dt>Told about</dt>
-                    <dd>
-                        <ul class="mb-0 ps-3">
-                            @foreach ($subscription->hooks as $hook)
-                                <li>{{ IntegrationWords::hook($hook) }}</li>
-                            @endforeach
-                        </ul>
-                    </dd>
-                    <dt>Added</dt>
-                    <dd><x-moment :at="$subscription->createdAt" /></dd>
-                    <dt>Changed</dt>
-                    <dd><x-moment :at="$subscription->updatedAt" /></dd>
-                    <dt>Last delivered</dt>
-                    <dd class="mb-0"><x-moment :at="$subscription->lastDeliveredAt" /></dd>
-                </dl>
-            </x-card>
-        </x-slot:side>
-        <x-card title="Edit" id="changeTitle">
-            <form method="post" action="{{ route('admin.webhooks.change', ['webhookSubscriptionId' => $subscription->id]) }}" data-mh-shown-once data-testid="changeSubscriptionForm" novalidate>
-                @csrf
-                @method('PATCH')
-                <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $subscription->etag)" />
-                <fieldset {{ $mayChange ? '' : 'disabled' }}>
-                    <input type="hidden" name="drawn[address]" value="{{ $subscription->address }}">
-                    <input type="hidden" name="drawn[hooks]" value="{{ implode(' ', $hookNames) }}">
-                    <input type="hidden" name="drawn[carriesPersonalData]" value="{{ $subscription->carriesPersonalData ? '1' : '0' }}">
-                    @include('admin.hooks.hookChoices', ['address' => old('address', $subscription->address), 'chosen' => array_values(array_filter((array) old('hooks', $hookNames), is_string(...))), 'carries' => old('carriesPersonalData', $subscription->carriesPersonalData ? '1' : '0') === '1'])
-                    <p class="text-secondary">A new URL gets a new signing secret, shown once. You may be asked to confirm it is you.</p>
-                    <x-permitted-action operation="changeWebhookSubscription" label="Save the webhook" testid="saveSubscription">
-                        <button type="submit" class="btn btn-primary" data-testid="saveSubscription">Save the webhook</button>
-                    </x-permitted-action>
-                </fieldset>
-            </form>
-        </x-card>
-    </x-split>
+    <x-card title="Webhook" id="subscriptionTitle" testid="subscriptionRead">
+        <dl class="mb-0" data-testid="subscriptionFacts">
+            <dt>URL</dt>
+            <dd class="text-break" data-testid="subscriptionAddress">{{ $subscription->address }}</dd>
+            <dt>Told about</dt>
+            <dd>
+                <ul class="mb-0 ps-3">
+                    @foreach ($subscription->hooks as $hook)
+                        <li>{{ IntegrationWords::hook($hook) }}</li>
+                    @endforeach
+                </ul>
+            </dd>
+            <dt>Personal data</dt>
+            <dd data-testid="subscriptionPersonalData">{{ $subscription->carriesPersonalData ? 'Included' : 'Not included: record ids and field names only' }}</dd>
+            <dt>Added</dt>
+            <dd><x-moment :at="$subscription->createdAt" /></dd>
+            <dt>Changed</dt>
+            <dd><x-moment :at="$subscription->updatedAt" /></dd>
+            <dt>Last delivered</dt>
+            <dd class="mb-0"><x-moment :at="$subscription->lastDeliveredAt" /></dd>
+        </dl>
+    </x-card>
 </x-layouts.admin>

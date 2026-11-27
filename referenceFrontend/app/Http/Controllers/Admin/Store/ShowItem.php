@@ -16,7 +16,6 @@ use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListQuery;
@@ -31,7 +30,8 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/store/{itemId}`: one item of the Store (docs/design.md SVC-1, SVC-4, SVC-6, SVC-12, POR-20)
  * with its cards. Pictures: its pictures in order, from the item's own answer, each small with Make first
- * and Remove, and the form that adds one; each picture is fetched by the
+ * and Remove, and Add picture in the card's head, which opens its form ({@see ShowAddItemPicture}) in a
+ * modal; each picture is fetched by the
  * browser. Units, for an item with numbered units and a person who may see them: a page of its
  * units, retired ones among them (listItemUnits), by its own cursor ({@see UNITS_CURSOR}), each with its
  * number, where it is, whether it is free, held or retired, and who holds a held one, which is the
@@ -63,7 +63,6 @@ final readonly class ShowItem
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  A card's refusal as a person reads it.
-     * @param  IdempotencyKeys  $keys  The key the form that adds a picture sends.
      * @param  Factory  $views  Blade.
      * @param  ItemRecurringList  $recurringList  The list of the item's recurring items.
      * @param  ListRegistry  $lists  The registered lists, that one among them.
@@ -74,7 +73,6 @@ final readonly class ShowItem
         private CurrentPerson $access,
         private AdminAnswers $pages,
         private RefusalsForPeople $refusals,
-        private IdempotencyKeys $keys,
         private Factory $views,
         private ItemRecurringList $recurringList,
         private ListRegistry $lists,
@@ -130,8 +128,6 @@ final readonly class ShowItem
             'kept' => $query === null ? [] : [ItemRecurringList::PARAMETER => $itemId, ...$query->withoutPage()],
             'holders' => is_array($every) ? self::holders($every) : [],
             'waitlist' => $waitlist,
-            'mayAddPicture' => $this->access->mayCall('addItemPicture'),
-            'pictureKey' => $this->keys->forForm($request, AddItemPicture::FORM),
         ])->render());
     }
 

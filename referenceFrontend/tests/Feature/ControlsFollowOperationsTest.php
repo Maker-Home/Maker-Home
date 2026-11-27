@@ -113,6 +113,7 @@ final class ControlsFollowOperationsTest extends TestCase
         'admin/people/head.blade.php#merge' => MergePeople::class,
         'admin/roles/form.blade.php#reviewRoleChange' => [ChangeRole::class, CreateRole::class],
         'admin/roles/index.blade.php#giveARole' => GiveRole::class,
+        'admin/roles/show.blade.php#editRole' => ChangeRole::class,
     ];
 
     /**
@@ -397,6 +398,7 @@ final class ControlsFollowOperationsTest extends TestCase
         $this->assertContains('suspendPerson', $this->routeCalls('admin.people.suspend'));
         $this->assertNotContains('reinstatePerson', $this->routeCalls('admin.people.suspend'));
         $this->assertSame([['operation="suspendPerson" label="Suspend" testid="suspend"', 'x', 0]], self::permittedActions('<x-permitted-action operation="suspendPerson" label="Suspend" testid="suspend">x</x-permitted-action>'));
+        $this->assertSame([[':href="route(\'admin.people.suspend\')" operation="suspendPerson"', ' :href="route(\'admin.people.suspend\')" operation="suspendPerson"Suspend', 0]], self::permittedActions('<x-button :href="route(\'admin.people.suspend\')" operation="suspendPerson">Suspend</x-button><x-button href="/back">Back</x-button>'));
         $this->assertSame(['admin.people.suspend'], self::routesOf('<button>Suspend</button>', '<form method="post" action="{{ route(\'admin.people.suspend\') }}"><x-permitted-action>', 70));
     }
 
@@ -462,7 +464,10 @@ final class ControlsFollowOperationsTest extends TestCase
     }
 
     /**
-     * The `<x-permitted-action>` parts of a template, each as its attributes and its slot.
+     * The `<x-permitted-action>` parts of a template, each as its attributes and its slot, and the
+     * `<x-button>` parts that are drawn disabled as it draws them (an `operation`, `also`, `relationships`
+     * or `when` of their own), each as its attributes and, as the slot, its attributes with its words, since
+     * its address is an attribute; all in the order they stand.
      *
      * @param  string  $text  The template.
      * @return list<array{0: string, 1: string, 2: int}> Each with where it starts.
@@ -470,8 +475,16 @@ final class ControlsFollowOperationsTest extends TestCase
     private static function permittedActions(string $text): array
     {
         preg_match_all('/<x-permitted-action\b((?:[^>"]|"[^"]*")*?)(?:\/>|>(.*?)<\/x-permitted-action>)/s', $text, $parts, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+        $found = array_map(static fn (array $part): array => [trim($part[1][0]), ($part[2][0] ?? ''), $part[0][1]], $parts);
+        preg_match_all('/<x-button\b((?:[^>"]|"[^"]*")*?)(?:\/>|>(.*?)<\/x-button>)/s', $text, $buttons, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+        foreach ($buttons as $button) {
+            if (preg_match('/(?<![\w-])(?::?operation|:?also|:?relationships|:when)=/', $button[1][0]) === 1) {
+                $found[] = [trim($button[1][0]), $button[1][0].($button[2][0] ?? ''), $button[0][1]];
+            }
+        }
+        usort($found, static fn (array $one, array $other): int => $one[2] <=> $other[2]);
 
-        return array_map(static fn (array $part): array => [trim($part[1][0]), ($part[2][0] ?? ''), $part[0][1]], $parts);
+        return $found;
     }
 
     /**

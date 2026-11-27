@@ -9,6 +9,7 @@ use App\ApiClient\ChangePluginSettingsRequest;
 use App\ApiClient\Plugin;
 use App\ApiClient\PluginSetting;
 use App\ApiClient\PluginSettingType;
+use App\ApiClient\Refusal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
@@ -69,13 +70,14 @@ final readonly class ChangePluginSettings
             return $this->answers->unreadable($plugin, 'readPlugin', 'Plugin');
         }
         $page = $this->urls->route('admin.plugins.show', ['pluginId' => $pluginId]);
+        $form = $this->urls->route('admin.plugins.settings.edit', ['pluginId' => $pluginId]);
         $typed = FormInput::named($request, 'settings');
         $cleared = array_keys(array_filter(FormInput::named($request, 'clear'), static fn (string $tick): bool => $tick === '1'));
         $changes = self::changes($plugin, $typed, FormInput::named($request, 'drawn'), $cleared);
         $etag = RecordTags::sent($request);
         $kept = ['settings' => self::withoutSecrets($plugin, $typed), RecordTags::FIELD => $etag ?? ''];
         if ($etag === null) {
-            return $this->answers->untagged('changePluginSettings', $page, $kept);
+            return $this->answers->untagged('changePluginSettings', $form, $kept);
         }
         if ($changes === []) {
             $this->feedback->done('Nothing was changed.');
@@ -83,10 +85,17 @@ final readonly class ChangePluginSettings
             return new RedirectResponse($page, 303);
         }
 
+        $changed = $this->api->changePluginSettings($pluginId, new ChangePluginSettingsRequest($changes), $etag);
+        if (! $changed instanceof Refusal) {
+            $this->feedback->done('The settings were saved.');
+
+            return new RedirectResponse($page, 303);
+        }
+
         return $this->answers->settle(
-            $this->api->changePluginSettings($pluginId, new ChangePluginSettingsRequest($changes), $etag),
+            $changed,
             'changePluginSettings',
-            $page,
+            $form,
             'The settings were saved.',
             new ReauthenticationFor(['pluginId' => $pluginId], $request),
             $kept,
