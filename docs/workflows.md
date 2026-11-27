@@ -973,7 +973,7 @@ Built, but for paying the difference with the saved method (step 3, and the admi
 
 **Ends with:** a registration of another level, its seat and its materials fee paid at that level's prices, and nothing owed.
 **Goes wrong:** the level wanted sold out before the press (the page is drawn again and says so); a payment for the registration is still going through (the change is refused until it has settled); the payment for a dearer level fails (the registration keeps its level and nothing is charged); a level cannot be given after all, as when its supplies did not arrive (an admin or the instructor moves each person who holds it to another level).
-**Needs:** EVT-44, EVT-43, EVT-7, EVT-40, PAY-10, PAY-17, PAY-19, PAY-24, POR-12. **Open:** question 111.
+**Needs:** EVT-44, EVT-43, EVT-7, EVT-40, PAY-10, PAY-17, PAY-19, PAY-24, POR-12.
 
 ### W-136 A person messages their instructor
 **Who:** a person registered for a class, or whoever registered them. **Starts when:** they have a question for whoever teaches it.
@@ -990,7 +990,7 @@ Not built yet.
 ### W-44 Canceling a registration
 1. The person cancels from the event's panel or from the list of their registrations, or from the link in their confirmation that manages the registration. The page shows what will be given back under the event's policy.
 2. They confirm. The seat is let go at once, what is still owed for it is voided, and the refund is made to the method the payment came from. Where it cannot go back, because they paid in cash, by check, by a payment recorded by hand or with credit, or the payment company refunds only whole charges, the cancel still goes through: what could not go back shows on their Billing as credit they can spend at once, and the treasurer pays it out by hand if they ask for the money instead. A refund that fails later becomes credit the same way. The page says what is being refunded and what was added to their credit (`design.md` EVT-7). The seat goes to the waitlist, and the instructor's roster updates. Where a later registration of theirs rests on this one, the page says before they confirm that it is canceled too, and both are (W-125).
-3. After the deadline, canceling is still possible until the event starts. It gives back the event's share, or nothing, and the page says so. It will count as a no-show (W-47).
+3. After the deadline, canceling is still possible until the event starts. It gives back the event's share, or nothing, and the page says so. It will count as a no-show (W-47). Where the course keeps the materials fee after its time for changing the pricing level, a cancel after that time gives back nothing of the materials fee, and the page says so (EVT-7).
 4. Once the event has started, the page says that it is too late to cancel and offers no Cancel. An admin who manages events cancels a registration at any time.
 
 Canceling from the panel and from the list of a person's registrations is built, with the refund (`design.md` EVT-7). The link in a confirmation is built, for a registration that a nonmember's purchase made, with the page it opens: that page shows the registration, and cancels it behind a box that first says what is given back, or says that it is too late (`design.md` EVT-4). The waitlist is built, with its pages for a member, and the page that the link in its message opens for a person who joined without signing in, where they take or decline an offered seat or leave the list (W-43). The credit for a refund that cannot go back is built. The roster and the count as a no-show are not built yet.

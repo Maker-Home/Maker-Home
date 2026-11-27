@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 308 of 360. Partly built: 13. Not started: 39.
+In the whole section, built: 308 of 361. Partly built: 13. Not started: 40.
 
 ### Members and plans
 Built: 30 of 33.
@@ -217,7 +217,7 @@ Built: 27 of 36.
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
 
 ### Events and classes
-Built: 29 of 39.
+Built: 29 of 40.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -258,6 +258,7 @@ Built: 29 of 39.
 | A quiz lesson: a basic quiz written in MakerHome, with questions, choices and a pass mark. The server checks the answers, so the result cannot be made up in the browser | Later | Asked | ONL-7 | |
 | Pricing levels: an event offers one or several, as Regular and VIP, or a class with one of three kits. Each has its own member's price, nonmember's price and materials fee, and may have a number of its own, and a level with a number has a waitlist of its own. A person registers as one, and an event with one level reads as it does today | Launch | Asked | EVT-43, EVT-5 || Part: built, but for a visitor who is not signed in joining the waiting list of a sold-out level while another level still has seats, and a tax class for each level on the forms that make a course or an event, which their Edit sets |
 | Changing the pricing level: a person changes by themselves until a time the course sets, or not at all. A dearer level is paid before the change takes effect, and a cheaper one gives the difference back. An admin or the instructor changes it until attendance is handed in | Launch | Asked | EVT-44 | Part: built on the server and on My registrations, an admin's list of who is registered and the teacher card, with the code the person scans to pay. Missing: paying the difference with the saved card, by the member or by an admin |
+| A course or an event may keep the materials fee when a person cancels after its time for changing the pricing level, since the supplies are bought by then. Off unless set | Launch | Asked | EVT-7 | |
 | A course or an event lists Store items that go with it, and a person's registration, coming or past, has a Store items button that opens the Store kept to them | Launch | Asked | EVT-45, SVC-13 | |
 | An event held in more than one area: each meeting names its areas and the part of the meeting it is held in each, and an area is held, and checked for a double booking, only for its own part | Launch | Asked | EVT-25 | |
 | A registered person messages the class's instructors from their registration. Each instructor gets it on the channels they chose, answers from the roster, and neither is given the other's address | Launch | Asked | EVT-46 | |
