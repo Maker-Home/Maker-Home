@@ -66,9 +66,9 @@
                         </td>
                         <td>
                             @if ($schedule->outlivedMaker)
-                                <span class="badge bg-warning-lt" data-testid="notSending">Not sending: its maker can no longer send it</span>
+                                <x-status tone="warning" data-testid="notSending">Not sending: its maker can no longer send it</x-status>
                             @else
-                                <span class="badge bg-success-lt">Active</span>
+                                <x-status tone="success">Active</x-status>
                             @endif
                         </td>
                         <td>

@@ -23,7 +23,7 @@
                         <dt>Until</dt>
                         <dd><x-moment :at="$closure->endsAt" /></dd>
                         <dt>Status</dt>
-                        <dd><span class="badge {{ ClosureWords::stateBadge($closure->state) }}" data-testid="state">{{ ClosureWords::state($closure->state) }}</span></dd>
+                        <dd><x-status :tone="ClosureWords::stateTone($closure->state)" data-testid="state">{{ ClosureWords::state($closure->state) }}</x-status></dd>
                         <dt>Reason</dt>
                         <dd data-testid="reason">{{ $closure->reason }}</dd>
                         @if ($closure->declaredBy !== null)
@@ -67,7 +67,7 @@
                             <tr data-testid="periodEvent">
                                 <td><a href="{{ route('admin.events.show', ['eventId' => $event->id()]) }}">{{ $event->title() }}</a></td>
                                 <td><x-moment :at="$event->meeting->startsAt" /></td>
-                                <td><span class="badge {{ EventWords::stateBadge($event->event->state) }}">{{ EventWords::state($event->event->state) }}</span></td>
+                                <td><x-status :tone="EventWords::stateTone($event->event->state)">{{ EventWords::state($event->event->state) }}</x-status></td>
                             </tr>
                         @endforeach
                     </x-table>

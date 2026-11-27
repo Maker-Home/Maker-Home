@@ -33,11 +33,11 @@
             <x-refusal :refusal="$refusal" />
         @endif
         @if (! $state->setUp)
-            <div class="alert alert-secondary" role="status" data-testid="searchState">Not set up. This server has no search engine set up, so nothing can be searched.</div>
+            <x-alert tone="neutral" data-testid="searchState">Not set up. This server has no search engine set up, so nothing can be searched.</x-alert>
         @elseif ($state->working)
-            <div class="alert alert-success" role="status" data-testid="searchState">Working. The search engine answers.</div>
+            <x-alert tone="success" data-testid="searchState">Working. The search engine answers.</x-alert>
         @else
-            <div class="alert alert-danger" role="status" data-testid="searchState">Not working. The search engine does not answer right now.</div>
+            <x-alert tone="danger" role="status" data-testid="searchState">Not working. The search engine does not answer right now.</x-alert>
         @endif
         @if ($state->rebuilding)
             <p data-testid="rebuilding">The search index is being brought up to date now.</p>

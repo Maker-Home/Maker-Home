@@ -51,7 +51,7 @@
                             @if (PlanPeopleWords::isChild($person->ageBand, $bands))
                                 <span class="text-secondary">{{ PlanPeopleWords::group($person->ageBand, $bands) }}</span>
                             @endif
-                            <span class="badge bg-secondary-lt" data-testid="planPersonStatus">{{ PlanPeopleWords::personStatus($person) }}</span>
+                            <x-status tone="neutral" data-testid="planPersonStatus">{{ PlanPeopleWords::personStatus($person) }}</x-status>
                         </div>
                         @if (PlanPeopleWords::isChild($person->ageBand, $bands) && $person->state !== MembershipPersonState::SignedIn)
                             <p class="text-secondary small mb-1" data-testid="planPersonComesIn">{{ PlanPeopleWords::comesIn($planPeople['own']) }}</p>
@@ -85,7 +85,7 @@
                             @if (PlanPeopleWords::isChild($invitation->ageBand, $bands))
                                 <span class="text-secondary">{{ PlanPeopleWords::group($invitation->ageBand, $bands) }}</span>
                             @endif
-                            <span class="badge bg-secondary-lt" data-testid="planInvitationStatus">{{ PlanPeopleWords::invitationStatus($invitation) }}</span>
+                            <x-status tone="neutral" data-testid="planInvitationStatus">{{ PlanPeopleWords::invitationStatus($invitation) }}</x-status>
                             <span class="text-secondary small">{{ $invitation->email }}</span>
                         </div>
                         <div class="d-flex flex-wrap align-items-end gap-2 mt-1">

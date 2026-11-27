@@ -14,7 +14,7 @@
         @endif
     </span>
     @if ($row['onboarded'])
-        <span class="badge bg-success-lt" data-testid="personOnboarded">Onboarded</span>
+        <x-status tone="success" data-testid="personOnboarded">Onboarded</x-status>
     @endif
     <x-button :href="$row['open']" :of="$row['name']" testid="personOpen">Open</x-button>
 </li>

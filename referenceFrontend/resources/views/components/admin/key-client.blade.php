@@ -8,7 +8,7 @@
 @if ($key->firstParty || $key->clientId !== null)
     <span data-testid="keyClient">
         @if ($key->firstParty)
-            <span class="badge bg-warning-lt" data-testid="keySignsPeopleIn">Signs people in</span>
+            <x-status tone="warning" data-testid="keySignsPeopleIn">Signs people in</x-status>
         @endif
         @if ($key->clientId !== null)
             for

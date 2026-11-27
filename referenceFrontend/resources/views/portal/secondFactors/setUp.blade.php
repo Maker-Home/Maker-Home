@@ -22,7 +22,7 @@
                 <p><img class="img-fluid" src="{{ $qrCode }}" alt="QR code to scan with your authenticator app" data-testid="authenticatorQr"></p>
                 <label class="form-label" for="authenticatorSecret">Setup key</label>
                 <input type="text" class="form-control font-monospace mb-2" id="authenticatorSecret" value="{{ $secret }}" readonly autocomplete="off" spellcheck="false" data-testid="authenticatorSecret">
-                <div class="alert alert-warning" role="status">Keep this setup key to yourself. It is shown only once. Enter a code from the app by {{ $moments->show($expiresAt) }} to finish.</div>
+                <x-alert tone="warning">Keep this setup key to yourself. It is shown only once. Enter a code from the app by {{ $moments->show($expiresAt) }} to finish.</x-alert>
             @else
                 <p data-testid="secretShownOnce">The setup key was shown only once. Type the code your app shows now. If you did not add the key to your app, <a href="{{ route('portal.security.signIn') }}">start again</a>.</p>
             @endif

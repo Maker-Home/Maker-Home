@@ -22,7 +22,7 @@
                 <x-button variant="soft" :href="route('portal.store.charge', ['chargeId' => $charge->id] + $from->query())" testid="chargeCheckAgain" class="w-100">Check again</x-button>
             </div>
         @else
-            <div class="alert alert-danger" role="alert" data-testid="chargeFailed">{{ $failure }} You do not have it yet.</div>
+            <x-alert tone="danger" data-testid="chargeFailed">{{ $failure }} You do not have it yet.</x-alert>
             <x-button variant="primary" :href="route($from->route())" class="w-100">{{ $from->backLabel() }}</x-button>
         @endif
     </x-card>

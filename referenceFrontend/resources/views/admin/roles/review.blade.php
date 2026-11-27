@@ -23,14 +23,14 @@
                             <tr @if ($name !== $role->name) data-testid="changedName" @endif>
                                 <th scope="row">Name</th>
                                 <td>{{ $role->name }}</td>
-                                <td>{{ $name }} @if ($name !== $role->name) <span class="badge bg-warning-lt">Changed</span>@endif</td>
+                                <td>{{ $name }} @if ($name !== $role->name) <x-status tone="warning">Changed</x-status>@endif</td>
                             </tr>
                             @if ($needsAfter !== null)
                                 @php($needsChanged = array_diff($needsNow, $needsAfter) !== [] || array_diff($needsAfter, $needsNow) !== [])
                                 <tr @if ($needsChanged) data-testid="changedNeeds" @endif>
                                     <th scope="row">Needs</th>
                                     <td>{{ $needsNow === [] ? 'Nothing' : implode(', ', $needsNow) }}</td>
-                                    <td>{{ $needsAfter === [] ? 'Nothing' : implode(', ', $needsAfter) }} @if ($needsChanged) <span class="badge bg-warning-lt">Changed</span>@endif</td>
+                                    <td>{{ $needsAfter === [] ? 'Nothing' : implode(', ', $needsAfter) }} @if ($needsChanged) <x-status tone="warning">Changed</x-status>@endif</td>
                                 </tr>
                             @endif
                         </tbody>

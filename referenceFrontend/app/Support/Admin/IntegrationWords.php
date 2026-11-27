@@ -17,6 +17,7 @@ use App\ApiClient\PluginSettingType;
 use App\ApiClient\PluginState;
 use App\ApiClient\Timing;
 use App\ApiClient\WebhookDeliveryState;
+use App\Enums\Tone;
 use App\Http\Controllers\Admin\Plugins\ChangePluginSettings;
 
 /**
@@ -271,15 +272,15 @@ final readonly class IntegrationWords
     }
 
     /**
-     * The badge class of a plugin's state.
+     * The tone of a plugin's state.
      *
      * @param  PluginState|string  $state  The state.
      */
-    public static function pluginStateBadge(PluginState|string $state): string
+    public static function pluginStateTone(PluginState|string $state): Tone
     {
         return match ($state) {
-            PluginState::InUse => 'bg-success-lt',
-            default => 'bg-secondary-lt',
+            PluginState::InUse => Tone::Success,
+            default => Tone::Neutral,
         };
     }
 
@@ -428,16 +429,16 @@ final readonly class IntegrationWords
     }
 
     /**
-     * The badge class of a state that is done well, done badly or not done yet.
+     * The tone of a state that is done well, done badly or not done yet.
      *
      * @param  WebhookDeliveryState|IncomingWebhookState|ImportRunState|string  $state  The state.
      */
-    public static function stateBadge(WebhookDeliveryState|IncomingWebhookState|ImportRunState|string $state): string
+    public static function stateTone(WebhookDeliveryState|IncomingWebhookState|ImportRunState|string $state): Tone
     {
         return match ($state) {
-            WebhookDeliveryState::Delivered, IncomingWebhookState::Processed, ImportRunState::Finished => 'bg-success-lt',
-            WebhookDeliveryState::Failed, IncomingWebhookState::Failed, IncomingWebhookState::Refused, ImportRunState::Failed => 'bg-danger-lt',
-            default => 'bg-secondary-lt',
+            WebhookDeliveryState::Delivered, IncomingWebhookState::Processed, ImportRunState::Finished => Tone::Success,
+            WebhookDeliveryState::Failed, IncomingWebhookState::Failed, IncomingWebhookState::Refused, ImportRunState::Failed => Tone::Danger,
+            default => Tone::Neutral,
         };
     }
 

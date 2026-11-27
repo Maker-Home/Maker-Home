@@ -182,7 +182,7 @@
                             <tr data-testid="payerRecurringItem">
                                 <td><a href="{{ route('admin.store.recurring', ['recurringItemId' => $holding->id]) }}">{{ $holding->item->name }}</a></td>
                                 <td>{{ $holding->unit !== null ? ItemWords::unit($holding->unit) : '—' }}</td>
-                                <td><span class="badge {{ ItemWords::stateBadge($holding->state) }}">{{ ItemWords::state($holding->state) }}</span></td>
+                                <td><x-status :tone="ItemWords::stateTone($holding->state)">{{ ItemWords::state($holding->state) }}</x-status></td>
                                 <td>{{ MembershipWords::day($holding->paidThrough) }}</td>
                             </tr>
                         @endforeach
@@ -211,9 +211,9 @@
                                 <td>{{ MoneyWords::money($invoice->total) }}</td>
                                 <td>{{ MoneyWords::money($invoice->owed) }}</td>
                                 <td>
-                                    <span class="{{ MoneyWords::invoiceBadge($invoice->state) }}">{{ MoneyWords::invoiceState($invoice->state) }}</span>
+                                    <x-status :tone="MoneyWords::invoiceTone($invoice->state)">{{ MoneyWords::invoiceState($invoice->state) }}</x-status>
                                     @if ($invoice->overdue)
-                                        <span class="badge bg-danger-lt" data-testid="invoiceOverdue">Overdue</span>
+                                        <x-status tone="danger" data-testid="invoiceOverdue">Overdue</x-status>
                                     @endif
                                 </td>
                             </tr>
@@ -241,7 +241,7 @@
                                 <td>
                                     <a href="{{ route('admin.payments.show', ['paymentId' => $payment->id]) }}">{{ $payment->reference }}</a>
                                     @if ($payment->awaitingDecision)
-                                        <span class="badge bg-warning-lt ms-1" data-testid="awaitingDecision">Waiting for a decision</span>
+                                        <x-status tone="warning" class="ms-1" data-testid="awaitingDecision">Waiting for a decision</x-status>
                                     @endif
                                     @if ($payment->payerLegalName !== null)<span class="d-block text-secondary" data-testid="billedTo">Billed to {{ $payment->payerLegalName }}</span>@endif
                                 </td>
@@ -272,7 +272,7 @@
                                 <tr data-testid="payerFailedPayment">
                                     <td><a href="{{ route('admin.recoveryCases.show', ['recoveryCaseId' => $case->id]) }}">{{ $case->words }}</a></td>
                                     <td>{{ MoneyWords::money($case->owed) }}</td>
-                                    <td><span class="{{ BillingWords::caseBadge($case->standing) }}">{{ BillingWords::caseStanding($case->standing) }}</span></td>
+                                    <td><x-status :tone="BillingWords::caseTone($case->standing)">{{ BillingWords::caseStanding($case->standing) }}</x-status></td>
                                 </tr>
                             @endforeach
                         </x-table>

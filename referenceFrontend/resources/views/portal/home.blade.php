@@ -62,7 +62,7 @@
     </x-slot:scripts>
     <h1 class="visually-hidden" data-testid="pageTitle">Home</h1>
     @if ($blockedUntil !== null)
-        <div class="alert alert-warning" role="status" data-testid="registrationBlocked">You can't register for classes until {{ $blockedUntil }}. The classes you're registered for are still yours.</div>
+        <x-alert tone="warning" data-testid="registrationBlocked">You can't register for classes until {{ $blockedUntil }}. The classes you're registered for are still yours.</x-alert>
     @endif
     @include('announcements.card', ['announcements' => $announcements])
 

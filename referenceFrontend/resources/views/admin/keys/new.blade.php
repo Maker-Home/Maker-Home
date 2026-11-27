@@ -51,9 +51,9 @@
         @if ($mark !== null)
             <fieldset class="mb-3" aria-describedby="keyMarkWarning keyClientError" data-testid="keyMark">
                 <legend class="form-label">Signing people in</legend>
-                <div class="alert alert-warning" role="note" id="keyMarkWarning" data-testid="keyMarkWarning">
+                <x-alert tone="warning" role="note" id="keyMarkWarning" data-testid="keyMarkWarning">
                     This is for a site that shows its own sign-in page. That site sees every password and code people type there. Tick it only for a site you run yourselves.
-                </div>
+                </x-alert>
                 @if ($clients !== [])
                     <p class="mb-2">To let this key sign people in, tick "{{ $mark->words }}" under System, then choose the app.</p>
                     <x-field field="clientId" id="keyClient" label="The app it is for" type="select" hint="Choose an app only if you ticked it. The key works for that app only, and that cannot be changed. Removing the app revokes the key." :error="$refused?->fields['clientId'] ?? null">

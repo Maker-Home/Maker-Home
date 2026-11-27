@@ -29,13 +29,6 @@
 @use('App\Http\Controllers\Hardware\Tablet\ShowTabletClass')
 @use('App\Services\Events\RosterActions')
 @use('App\Support\Hardware\TabletWords')
-@php
-    $alert = $answer === null ? null : match ($answer['tone']) {
-        ScanTone::Accepted => 'alert-success',
-        ScanTone::Warning => 'alert-warning',
-        ScanTone::Refused => 'alert-danger',
-    };
-@endphp
 <x-layouts.page :title="TabletWords::SIGN_AN_AGREEMENT" :site-name="$siteName" width="reading" kiosk>
     @if ($takesSignatures)
         <x-slot:scripts>
@@ -55,9 +48,9 @@
 
         <div id="tabletAnswer" data-mh-part @if ($answer !== null) data-mh-good-for="{{ $answer['seconds'] }}" @endif aria-live="polite" data-testid="tabletAnswer">
             @if ($answer !== null)
-                <div class="alert {{ $alert }} mb-3" data-testid="tabletAnswerLine">
+                <x-alert :tone="$answer['tone']->tone()" class="mb-3" data-testid="tabletAnswerLine">
                     <p class="h2 mb-0"><x-icon :name="$answer['tone']->icon()" /> <span class="visually-hidden">{{ $answer['tone']->word() }}:</span> {{ $answer['words'] }}</p>
-                </div>
+                </x-alert>
             @endif
         </div>
         <template data-mh-stale-for="tabletAnswer"></template>

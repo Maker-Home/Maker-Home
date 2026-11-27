@@ -54,19 +54,15 @@
         <section class="card" aria-labelledby="alertsTitle" data-testid="alerts">
             <div class="card-header"><h2 class="card-title" id="alertsTitle">Alerts and badges</h2></div>
             <div class="card-body">
-                <div class="alert alert-success" role="status">The membership was saved.</div>
-                <div class="alert alert-info" role="status">The badge is ready to be picked up.</div>
-                <div class="alert alert-warning" role="status">The payment is due in three days.</div>
-                <div class="alert alert-danger" role="alert">The card was declined.</div>
+                <x-alert tone="success">The membership was saved.</x-alert>
+                <x-alert tone="info">The badge is ready to be picked up.</x-alert>
+                <x-alert tone="warning">The payment is due in three days.</x-alert>
+                <x-alert tone="danger">The card was declined.</x-alert>
                 <div class="d-flex flex-wrap gap-2">
-                    <span class="badge bg-success text-success-fg">Current</span>
-                    <span class="badge bg-warning text-warning-fg">Due</span>
-                    <span class="badge bg-info text-info-fg">New</span>
-                    <span class="badge bg-danger text-danger-fg">Lapsed</span>
-                    <span class="badge bg-success-lt">Current</span>
-                    <span class="badge bg-warning-lt">Due</span>
-                    <span class="badge bg-info-lt">New</span>
-                    <span class="badge bg-danger-lt">Lapsed</span>
+                    <x-status tone="success">Current</x-status>
+                    <x-status tone="warning">Due</x-status>
+                    <x-status tone="info">New</x-status>
+                    <x-status tone="danger">Lapsed</x-status>
                 </div>
             </div>
         </section>
@@ -89,13 +85,13 @@
                         <tr>
                             <td>Sample Person</td>
                             <td>First plan</td>
-                            <td><span class="badge bg-success-lt">Current</span></td>
+                            <td><x-status tone="success">Current</x-status></td>
                             <td>The end of the month</td>
                         </tr>
                         <tr>
                             <td>Another Sample</td>
                             <td>Second plan</td>
-                            <td><span class="badge bg-danger-lt">Lapsed</span></td>
+                            <td><x-status tone="danger">Lapsed</x-status></td>
                             <td>Last month</td>
                         </tr>
                     </tbody>
@@ -238,7 +234,7 @@
             <x-card title="Summary" id="sampleSummary" level="3">
                 <dl class="mb-0">
                     <dt>Standing</dt>
-                    <dd><span class="badge bg-success-lt">Current</span></dd>
+                    <dd><x-status tone="success">Current</x-status></dd>
                     <dt>Plan</dt>
                     <dd class="mb-0">First plan</dd>
                 </dl>
@@ -319,7 +315,7 @@
             <tr>
                 <td>Sample Person</td>
                 <td>First plan</td>
-                <td><span class="badge bg-success-lt">Current</span></td>
+                <td><x-status tone="success">Current</x-status></td>
                 <td>The end of the month</td>
                 <td data-minor>Prefers to be reached by email, in the evening, and not on a weekend.</td>
                 <td><x-button small :href="$here">Open</x-button></td>
@@ -327,7 +323,7 @@
             <tr>
                 <td>Another Sample</td>
                 <td>Second plan</td>
-                <td><span class="badge bg-danger-lt">Lapsed</span></td>
+                <td><x-status tone="danger">Lapsed</x-status></td>
                 <td>Last month</td>
                 <td data-minor></td>
                 <td><x-button small :href="$here">Open</x-button></td>

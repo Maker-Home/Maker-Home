@@ -10,6 +10,7 @@ use App\ApiClient\CheckoutGuardReach;
 use App\ApiClient\CheckoutGuardSource;
 use App\ApiClient\CheckoutGuardState;
 use App\ApiClient\CheckoutState;
+use App\Enums\Tone;
 
 /**
  * The words the public checkout page writes for what the checkout guard's operations answer
@@ -35,17 +36,17 @@ final readonly class CheckoutGuardWords
     }
 
     /**
-     * The kit's badge class for a state: green for open, amber for a challenge, red for paused.
+     * The tone of a state's status: green for open, amber for a challenge, red for paused.
      *
      * @param  CheckoutGuardState|string  $state  The state, or a value the client does not know.
      */
-    public static function stateBadge(CheckoutGuardState|string $state): string
+    public static function stateTone(CheckoutGuardState|string $state): Tone
     {
         return match ($state) {
-            CheckoutGuardState::Open => 'bg-success-lt',
-            CheckoutGuardState::Challenged => 'bg-warning-lt',
-            CheckoutGuardState::Paused => 'bg-danger-lt',
-            default => 'bg-secondary-lt',
+            CheckoutGuardState::Open => Tone::Success,
+            CheckoutGuardState::Challenged => Tone::Warning,
+            CheckoutGuardState::Paused => Tone::Danger,
+            default => Tone::Neutral,
         };
     }
 

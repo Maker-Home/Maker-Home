@@ -21,9 +21,9 @@
                     <div class="flex-fill">
                         <span class="d-block fw-bold">{{ $course->name }}</span>
                         @if ($course->active)
-                            <span class="badge bg-success-lt" data-testid="courseActive">Active</span>
+                            <x-status tone="success" data-testid="courseActive">Active</x-status>
                         @else
-                            <span class="badge bg-secondary-lt" data-testid="courseNotActive">Not active</span>
+                            <x-status tone="neutral" data-testid="courseNotActive">Not active</x-status>
                         @endif
                     </div>
                     <form method="post" action="{{ $course->change }}" data-mh-target="{{ \App\Http\Controllers\Portal\Classes\ShowClasses::BOARD }}">

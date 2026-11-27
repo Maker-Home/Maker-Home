@@ -26,7 +26,7 @@
             @include('admin.roles.permissionsChange', ['grid' => $grid, 'gained' => $preview->gained, 'lost' => $preview->lost])
         </div>
         @if ($sent->dropped !== [])
-            <div class="alert alert-warning" data-testid="certificationPermissionsDropped">
+            <x-alert tone="warning" data-testid="certificationPermissionsDropped">
                 <p class="mb-1">Not kept, since they can't be limited to {{ $sent->within === \App\ApiClient\GivenWithin::Course ? 'a course' : 'an area' }}:</p>
                 <ul class="mb-0">
                     @foreach ($sent->dropped as $key)
@@ -35,7 +35,7 @@
                         @endif
                     @endforeach
                 </ul>
-            </div>
+            </x-alert>
         @endif
         <h3 class="h4">After saving</h3>
         <p data-testid="certificationPermissionsAfter">{{ PowerWords::certification($grid, $sent->permissions, $sent->within) }}</p>

@@ -48,7 +48,7 @@
                             <td><span class="text-secondary" aria-disabled="true" title="Its files are missing, so it has no page.">{{ $plugin->name }}</span></td>
                             <td><span class="text-secondary">—</span></td>
                             <td colspan="2" data-testid="pluginFilesMissing">
-                                <span class="badge bg-danger-lt">Files missing</span>
+                                <x-status tone="danger">Files missing</x-status>
                                 <span class="text-secondary">Its files are missing, so it is not used. Disable it, or put its files back.</span>
                                 <x-permitted-action operation="disablePlugin" label="Disable" testid="switchOffForm">
                                     <x-confirm-action :id="'switchOff'.$plugin->id" testid="switchOffForm" label="Disable" :title="'Disable '.$plugin->name.'?'" confirm="Disable" :action="route('admin.plugins.disable', ['pluginId' => $plugin->id])" target="pluginChips pluginsList"
@@ -67,12 +67,12 @@
                             @if ($settings === null)
                                 <span class="text-secondary">—</span>
                             @elseif ($settings->fits)
-                                <span class="badge {{ IntegrationWords::pluginStateBadge($settings->state) }}">{{ IntegrationWords::pluginState($settings->state) }}</span>
+                                <x-status :tone="IntegrationWords::pluginStateTone($settings->state)">{{ IntegrationWords::pluginState($settings->state) }}</x-status>
                                 @if (IntegrationWords::siteUse($settings) !== null)
-                                    <span class="badge bg-info-lt" data-testid="pluginSiteUse">{{ IntegrationWords::siteUse($settings) }}</span>
+                                    <x-status tone="info" data-testid="pluginSiteUse">{{ IntegrationWords::siteUse($settings) }}</x-status>
                                 @endif
                             @else
-                                <span class="badge bg-danger-lt" data-testid="pluginUnfit" title="{{ $settings->unfitReason }}">{{ IntegrationWords::notUsed($settings) }}</span>
+                                <x-status tone="danger" data-testid="pluginUnfit" title="{{ $settings->unfitReason }}">{{ IntegrationWords::notUsed($settings) }}</x-status>
                             @endif
                         </td>
                         <td>

@@ -7,6 +7,7 @@ namespace App\Support\Admin;
 use App\ApiClient\MigrationState;
 use App\ApiClient\MigrationStepsState;
 use App\ApiClient\MigrationStepState;
+use App\Enums\Tone;
 
 /**
  * The words of the System status page (docs/design.md ADM-17): where a migration stands, how its
@@ -65,18 +66,18 @@ final class SystemWords
     }
 
     /**
-     * The badge's colour of a state, by its value: green for done, red for failed or cut off, blue for
+     * The tone of a state, by its value: success for done, danger for failed or cut off, info for
      * running, grey for waiting.
      *
      * @param  \BackedEnum|string  $state  The state, as the API answers it.
      */
-    public static function badge(\BackedEnum|string $state): string
+    public static function tone(\BackedEnum|string $state): Tone
     {
         return match (is_string($state) ? $state : (string) $state->value) {
-            'applied', 'succeeded' => 'bg-success-lt',
-            'failed', 'interrupted' => 'bg-danger-lt',
-            'running' => 'bg-info-lt',
-            default => 'bg-secondary-lt',
+            'applied', 'succeeded' => Tone::Success,
+            'failed', 'interrupted' => Tone::Danger,
+            'running' => Tone::Info,
+            default => Tone::Neutral,
         };
     }
 

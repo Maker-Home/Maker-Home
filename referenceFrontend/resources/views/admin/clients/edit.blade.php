@@ -15,14 +15,14 @@
                   :refusal="$refused" :etag="$etag">
         <x-slot:line>{{ $client->name }}. You may be asked to confirm it is you.</x-slot:line>
         @if ($ownClient)
-            <div class="alert alert-warning" role="note" data-testid="ownClientAddresses">
+            <x-alert tone="warning" role="note" data-testid="ownClientAddresses">
                 <p>This is the site you are using now. Keep these redirect URIs, or nobody can sign in here, you included:</p>
                 <ul class="mb-0">
                     @foreach ($ownAddresses as $address)
                         <li><code>{{ $address }}</code></li>
                     @endforeach
                 </ul>
-            </div>
+            </x-alert>
         @endif
         @include('admin.clients.form', ['client' => $client, 'refused' => $refused])
     </x-modal-page>

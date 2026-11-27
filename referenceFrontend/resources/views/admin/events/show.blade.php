@@ -142,10 +142,10 @@
     </x-page-header>
 
     @if ($pictureNotSaved !== null)
-        <div class="alert alert-danger" role="alert" data-mh-notice data-testid="pictureNotSaved">{{ $pictureNotSaved }}</div>
+        <x-alert tone="danger" data-mh-notice data-testid="pictureNotSaved">{{ $pictureNotSaved }}</x-alert>
     @endif
     @if ($taxClassesNotSaved !== null)
-        <div class="alert alert-danger" role="alert" data-mh-notice data-testid="taxClassesNotSaved">{{ $taxClassesNotSaved }}</div>
+        <x-alert tone="danger" data-mh-notice data-testid="taxClassesNotSaved">{{ $taxClassesNotSaved }}</x-alert>
     @endif
     <div id="eventBody" data-mh-part>
         @if ($publishRefusal !== null)
@@ -155,26 +155,24 @@
             <div data-testid="cancelRefused"><x-refusal :refusal="$cancelRefusal" /></div>
         @endif
         @if ($event->cancellation !== null)
-            <div class="alert alert-danger" role="status" data-testid="canceled">
-                <h2 class="alert-title h4">Canceled</h2>
+            <x-alert tone="danger" title="Canceled" role="status" data-testid="canceled">
                 <p class="mb-1">{{ $event->cancellation->reason }}</p>
                 <p class="mb-0 text-secondary">Canceled <x-moment :at="$event->cancellation->canceledAt" />.</p>
-            </div>
+            </x-alert>
         @endif
         @if ($event->move !== null)
-            <div class="alert alert-warning" role="status" data-testid="moved">
-                <h2 class="alert-title h4">Moved after it was published</h2>
+            <x-alert tone="warning" title="Moved after it was published" data-testid="moved">
                 <p class="mb-1">{{ $event->move->reason }}</p>
                 <p class="mb-0 text-secondary">Moved <x-moment :at="$event->move->movedAt" />.</p>
-            </div>
+            </x-alert>
         @endif
         @if ($event->pendingChangeRequest !== null && ChangeRequestWords::anInstructors($event->pendingChangeRequest->type) !== null)
-            <div class="alert alert-info" role="status" data-testid="changeRequestPending">
+            <x-alert tone="info" data-testid="changeRequestPending">
                 <a href="{{ route('admin.events.changeRequests.show', ['eventId' => $event->id, 'eventChangeRequestId' => $event->pendingChangeRequest->id]) }}">{{ ChangeRequestWords::anInstructors($event->pendingChangeRequest->type) }}</a>
-            </div>
+            </x-alert>
         @endif
         @if ($event->over && $event->cancellation === null)
-            <div class="alert alert-info" role="status" data-testid="over">Its last meeting has ended.</div>
+            <x-alert tone="info" data-testid="over">Its last meeting has ended.</x-alert>
         @endif
 
         <x-split>
@@ -206,7 +204,7 @@
                     </div>
                     <dl class="mb-0">
                         <dt>Status</dt>
-                        <dd><span class="badge {{ EventWords::stateBadge($event->state) }}" data-testid="state">{{ EventWords::state($event->state) }}</span></dd>
+                        <dd><x-status :tone="EventWords::stateTone($event->state)" data-testid="state">{{ EventWords::state($event->state) }}</x-status></dd>
                         <dt>Who it is for</dt>
                         <dd data-testid="audience">{{ $event->private ? EventWords::PRIVATE : EventWords::audience($event->whoCanCome->audience) }}</dd>
                         @if ($event->course !== null)

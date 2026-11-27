@@ -33,7 +33,7 @@
                 <div class="mh-order-row" data-testid="documentChoice" data-mh-order-row data-mh-order-title="{{ $row['title'] }}">
                     <label class="form-check mh-order-row__choice">
                         <input @class(['form-check-input', 'is-invalid' => $fault !== null]) type="checkbox" name="{{ CarriedDocuments::FIELD }}[]" data-mh-order-tick value="{{ $row['id'] }}" @checked($row['chosen'])>
-                        <span class="form-check-label">{{ $row['title'] }}@if ($row['mustBeSigned']) <span class="badge bg-warning-lt ms-1">Must be signed</span>@endif</span>
+                        <span class="form-check-label">{{ $row['title'] }}@if ($row['mustBeSigned']) <x-status tone="warning" class="ms-1">Must be signed</x-status>@endif</span>
                         @if ($fault !== null)
                             <span class="invalid-feedback d-block">{{ $fault }}</span>
                         @endif

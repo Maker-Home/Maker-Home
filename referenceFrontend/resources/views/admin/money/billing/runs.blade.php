@@ -46,7 +46,7 @@
                                     <span class="text-secondary">Not shown to you</span>
                                 @endif
                             </td>
-                            <td><span class="{{ BillingWords::runBadge($run->outcome) }}" data-testid="runOutcome">{{ BillingWords::runOutcome($run->outcome) }}</span></td>
+                            <td><x-status :tone="BillingWords::runTone($run->outcome)" data-testid="runOutcome">{{ BillingWords::runOutcome($run->outcome) }}</x-status></td>
                             <td>{{ $run->words }}</td>
                             <td>
                                 @if ($run->invoiceId !== null)

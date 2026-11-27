@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\BillingSwitch;
 
 use App\ApiClient\ShadowCharge;
 use App\ApiClient\ShadowChargeDifference;
+use App\Enums\Tone;
 use App\Support\Admin\Words;
 
 /**
@@ -34,16 +35,16 @@ final class ShadowChargeWords
     }
 
     /**
-     * The badge's classes for a difference: red where one side charged and the other did not, yellow where
+     * The tone of a difference's status: red where one side charged and the other did not, yellow where
      * both charged and differ.
      *
      * @param  ShadowChargeDifference|string  $difference  The difference.
      */
-    public static function badge(ShadowChargeDifference|string $difference): string
+    public static function tone(ShadowChargeDifference|string $difference): Tone
     {
-        return 'badge '.match ($difference) {
-            ShadowChargeDifference::NotCharged, ShadowChargeDifference::NotExpected => 'bg-danger-lt',
-            default => 'bg-warning-lt',
+        return match ($difference) {
+            ShadowChargeDifference::NotCharged, ShadowChargeDifference::NotExpected => Tone::Danger,
+            default => Tone::Warning,
         };
     }
 

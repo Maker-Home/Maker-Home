@@ -72,7 +72,7 @@
             <dd class="col-12 col-sm-7" data-testid="detailsEmailForMessages">
                 <span class="text-break">{{ $forMessages }}</span>
                 @if (EmailLines::waits($person))
-                    <span class="badge bg-warning-lt" data-testid="emailNotConfirmed">{{ EmailLines::NOT_CONFIRMED }}</span>
+                    <x-status tone="warning" data-testid="emailNotConfirmed">{{ EmailLines::NOT_CONFIRMED }}</x-status>
                     <div class="text-secondary" data-testid="emailWaiting">{{ EmailLines::waiting($person->signInAddress ?? '', $forMessages) }}</div>
                 @endif
                 <div class="d-flex flex-wrap gap-2 mt-1">

@@ -15,7 +15,7 @@
     <h2 class="mh-kit-part__title" id="modalTitle">Adding and editing in a modal</h2>
     <p class="mh-kit-part__line">A form's own page, shown over the page it was opened from. With JavaScript disabled the button opens the page itself.</p>
     @if ($sampleDone !== null)
-        <div class="alert alert-success" role="status" data-testid="done">{{ $sampleDone }}</div>
+        <x-alert tone="success" data-testid="done">{{ $sampleDone }}</x-alert>
     @endif
     <div class="btn-list mb-3">
         <x-button variant="primary" :href="route('kit.modal')" modal testid="openSampleForm" data-mh-page>Open a sample form</x-button>

@@ -7,6 +7,7 @@ namespace App\Support\Admin;
 use App\ApiClient\Money;
 use App\ApiClient\PlanTerm;
 use App\ApiClient\Standing;
+use App\Enums\Tone;
 
 /**
  * A plan and a membership in the words a treasurer would use, as the admin screens show them: what a plan
@@ -162,19 +163,18 @@ final class MembershipWords
     }
 
     /**
-     * The kit's colour for a standing's badge: green while it counts, amber where it needs a look, red
+     * The tone of a standing's status: green while it counts, amber where it needs a look, red
      * where it has stopped, grey where it is set aside.
      *
      * @param  Standing|string  $standing  The standing the API derives.
-     * @return string The badge's class.
      */
-    public static function standingBadge(Standing|string $standing): string
+    public static function standingTone(Standing|string $standing): Tone
     {
         return match ($standing) {
-            Standing::Good => 'badge bg-success-lt',
-            Standing::Grace, Standing::Pending => 'badge bg-warning-lt',
-            Standing::Lapsed, Standing::Suspended => 'badge bg-danger-lt',
-            default => 'badge bg-secondary-lt',
+            Standing::Good => Tone::Success,
+            Standing::Grace, Standing::Pending => Tone::Warning,
+            Standing::Lapsed, Standing::Suspended => Tone::Danger,
+            default => Tone::Neutral,
         };
     }
 }

@@ -30,7 +30,7 @@
                     </span>
                     <span class="d-flex flex-column align-items-end gap-2">
                         @if ($course->waiting)
-                            <span class="badge bg-warning-lt" data-testid="applicationWaiting">{{ CourseNeedingTeachers::WAITING }}</span>
+                            <x-status tone="warning" data-testid="applicationWaiting">{{ CourseNeedingTeachers::WAITING }}</x-status>
                         @elseif ($course->markActive !== null)
                             <form method="post" action="{{ $course->markActive }}" data-mh-target="{{ \App\Http\Controllers\Portal\Classes\ShowClasses::BOARD }}">
                                 @csrf

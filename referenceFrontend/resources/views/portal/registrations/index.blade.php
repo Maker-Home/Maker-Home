@@ -80,7 +80,7 @@
                         @if ($row['paying'])
                             <p class="mb-0" data-testid="comingPaying">{{ MemberSide::PAYING_WORDS }}</p>
                         @else
-                            <p class="mb-2"><span class="badge bg-success-lt">{{ RegistrationsReader::stateWords(\App\ApiClient\RegistrationState::Confirmed) }}</span></p>
+                            <p class="mb-2"><x-status tone="success">{{ RegistrationsReader::stateWords(\App\ApiClient\RegistrationState::Confirmed) }}</x-status></p>
                             @if (($row['level'] ?? null) !== null)
                                 <p class="mb-2">
                                     @if ($row['levelChangeOpen'])

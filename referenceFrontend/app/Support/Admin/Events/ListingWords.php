@@ -7,6 +7,7 @@ namespace App\Support\Admin\Events;
 use App\ApiClient\EventListing;
 use App\ApiClient\EventListingDue;
 use App\ApiClient\EventListingStatus;
+use App\Enums\Tone;
 use App\Support\Admin\Words;
 
 /**
@@ -84,13 +85,13 @@ final class ListingWords
      *
      * @param  EventListing  $listing  The listing.
      */
-    public static function statusBadge(EventListing $listing): string
+    public static function statusTone(EventListing $listing): Tone
     {
         return match ($listing->status) {
-            EventListingStatus::Posted => 'bg-success-lt',
-            EventListingStatus::Failed => 'bg-danger-lt',
-            EventListingStatus::Waiting => 'bg-warning-lt',
-            default => 'bg-secondary-lt',
+            EventListingStatus::Posted => Tone::Success,
+            EventListingStatus::Failed => Tone::Danger,
+            EventListingStatus::Waiting => Tone::Warning,
+            default => Tone::Neutral,
         };
     }
 

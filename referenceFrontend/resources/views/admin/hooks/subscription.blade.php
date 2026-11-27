@@ -15,9 +15,9 @@
 <x-layouts.admin title="Outgoing webhook">
     <x-page-header :title="$subscription->address" :back="route('admin.webhooks')" back-label="Outgoing webhooks" class="text-break">
         @if ($subscription->carriesPersonalData)
-            <span class="badge bg-warning-lt">Includes personal data</span>
+            <x-status tone="warning">Includes personal data</x-status>
         @else
-            <span class="badge bg-secondary-lt">No personal data: record ids and field names only</span>
+            <x-status tone="neutral">No personal data: record ids and field names only</x-status>
         @endif
         <x-slot:actions>
             <x-button variant="primary" :href="route('admin.webhooks.edit', ['webhookSubscriptionId' => $subscription->id])" modal data-mh-page operation="changeWebhookSubscription" testid="editSubscription">Edit</x-button>

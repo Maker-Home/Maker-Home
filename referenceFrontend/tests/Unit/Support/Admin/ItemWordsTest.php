@@ -10,6 +10,7 @@ use App\ApiClient\ItemTakenBy;
 use App\ApiClient\ItemUnit;
 use App\ApiClient\RecurringItem;
 use App\ApiClient\RecurringItemState;
+use App\Enums\Tone;
 use App\Support\Admin\ItemWords;
 use App\Support\Admin\MembershipWords;
 use PHPUnit\Framework\TestCase;
@@ -37,7 +38,7 @@ final class ItemWordsTest extends TestCase
         }
         $this->assertSame('Payment late', ItemWords::state(RecurringItemState::Grace));
         $this->assertSame('On hold', ItemWords::state('onHold'));
-        $this->assertSame('bg-danger-lt', ItemWords::stateBadge(RecurringItemState::Expired));
+        $this->assertSame(Tone::Danger, ItemWords::stateTone(RecurringItemState::Expired));
     }
 
     public function test_free_units_are_counted_only_for_an_item_with_numbered_units(): void

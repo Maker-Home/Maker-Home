@@ -52,7 +52,7 @@
                                     @if ($row['paying'])
                                         <p class="mb-0">{{ MemberSide::PAYING_WORDS }}</p>
                                     @else
-                                        <p class="mb-0"><span class="badge bg-success-lt">{{ RegistrationsReader::stateWords(\App\ApiClient\RegistrationState::Confirmed) }}</span></p>
+                                        <p class="mb-0"><x-status tone="success">{{ RegistrationsReader::stateWords(\App\ApiClient\RegistrationState::Confirmed) }}</x-status></p>
                                     @endif
                                 </li>
                             @endforeach

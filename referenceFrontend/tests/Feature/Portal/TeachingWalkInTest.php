@@ -191,7 +191,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#data-testid="codePanelStatus"><svg.*?</svg>\s*<span class="mh-code__word visually-hidden">Paying:</span>\s*A person is paying\.</p>#s', $html);
         $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary" form="walkInNewCode" data-testid="codePanelLetIn">Add another walk-in</button>', $html);
         $this->assertStringNotContainsString('data-mh-walk-in-code=', $html);
-        $this->assertMatchesRegularExpression('#<p class="alert alert-warning mb-0" role="status" data-testid="walkInPaying"><svg.*?</svg>\s*A person is paying\.</p>#s', $html);
+        $this->assertMatchesRegularExpression('#<div class="alert alert-warning mb-0" role="status" data-testid="walkInPaying"><svg.*?</svg>\s*A person is paying\.</div>#s', $html);
         $this->assertLessThan(strpos($html, 'id="cardRoster"'), strpos($html, 'data-testid="walkInPaying"'));
         $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s+data-mh-read-again="'.ShowTeachingCard::READ_AGAIN_SECONDS.'"#', $html, 'The codes read themselves again.');
     }
@@ -258,7 +258,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->scriptCodes([$this->code('second', 'paying', $other), $this->code('first', 'paying', $other), $this->code('old', 'used', $other)]);
 
         $html = (string) $this->get(self::card())->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#data-testid="walkInPaying"><svg.*?</svg>\s*2 people are paying\.</p>#s', $html);
+        $this->assertMatchesRegularExpression('#data-testid="walkInPaying"><svg.*?</svg>\s*2 people are paying\.</div>#s', $html);
         $this->assertStringNotContainsString('data-testid="codePanel"', $html, 'None of them is this person\'s.');
         $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s+data-mh-read-again="'.ShowTeachingCard::READ_AGAIN_SECONDS.'"#', $html, 'The codes read themselves again.');
     }

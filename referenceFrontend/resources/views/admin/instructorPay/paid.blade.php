@@ -37,7 +37,7 @@
                                 <td>
                                     <a href="{{ route('admin.instructorPay.payments.show', ['instructorPaymentId' => $payment->id]) }}" data-mh-modal data-mh-target="paidList" data-testid="paidOn">{{ MembershipWords::day($payment->paidOn) }}</a>
                                     @if ($payment->void !== null)
-                                        <span class="badge bg-secondary-lt ms-1" data-testid="voided">Voided</span>
+                                        <x-status tone="neutral" class="ms-1" data-testid="voided">Voided</x-status>
                                     @endif
                                 </td>
                                 <td>{{ MoneyWords::outsideMethod($payment->method) }}</td>

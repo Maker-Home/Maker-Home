@@ -17,7 +17,7 @@
 <div id="searchResults" class="d-flex flex-column gap-3" data-mh-search-results data-testid="searchResults">
     @if ($refusal !== null)
         @if ($unavailable)
-            <div class="alert alert-warning mb-0" role="status" data-testid="searchUnavailable">{{ $refusal->message }}</div>
+            <x-alert tone="warning" class="mb-0" data-testid="searchUnavailable">{{ $refusal->message }}</x-alert>
         @else
             <x-refusal :refusal="$refusal" />
         @endif

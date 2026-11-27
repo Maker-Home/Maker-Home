@@ -62,7 +62,7 @@
                                 <td>{{ MoneyWords::lineType($case->type) }}</td>
                                 <td>{{ MoneyWords::money($case->owed) }}</td>
                                 <td>{{ BillingWords::cause($case->cause) }}</td>
-                                <td><span class="{{ BillingWords::caseBadge($case->standing) }}">{{ BillingWords::caseStanding($case->standing) }}</span></td>
+                                <td><x-status :tone="BillingWords::caseTone($case->standing)">{{ BillingWords::caseStanding($case->standing) }}</x-status></td>
                             </tr>
                         @endforeach
                     </x-table>

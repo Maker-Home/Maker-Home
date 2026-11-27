@@ -30,7 +30,7 @@
                   :action="route('admin.payments.orderRefund', ['paymentId' => $payment->id])" :refusal="$faults->refusalFor($form)">
         <x-slot:line>Refunded to {{ $payment->payer->name }}, through the payment company that charged it. Nothing is refunded yet: the next page names the amount and the person, and you confirm it there.</x-slot:line>
         @if ($itemGone)
-            <div class="alert alert-warning" role="status" data-testid="itemGone">{{ RefundOfItem::GONE }}</div>
+            <x-alert tone="warning" data-testid="itemGone">{{ RefundOfItem::GONE }}</x-alert>
         @endif
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $upTo->currency }}">

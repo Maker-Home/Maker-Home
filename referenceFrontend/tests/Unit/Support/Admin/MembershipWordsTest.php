@@ -7,6 +7,7 @@ namespace Tests\Unit\Support\Admin;
 use App\ApiClient\Money;
 use App\ApiClient\PlanTerm;
 use App\ApiClient\Standing;
+use App\Enums\Tone;
 use App\Support\Admin\MembershipWords;
 use PHPUnit\Framework\TestCase;
 
@@ -57,11 +58,11 @@ final class MembershipWordsTest extends TestCase
     {
         $this->assertSame('Anyone', MembershipWords::soldTo(true));
         $this->assertSame('Assigned by an admin', MembershipWords::soldTo(false));
-        $this->assertSame(['Good standing', 'badge bg-success-lt'], [MembershipWords::standing(Standing::Good), MembershipWords::standingBadge(Standing::Good)]);
-        $this->assertSame(['Payment late (grace period)', 'badge bg-warning-lt'], [MembershipWords::standing(Standing::Grace), MembershipWords::standingBadge(Standing::Grace)]);
-        $this->assertSame(['Not started', 'badge bg-warning-lt'], [MembershipWords::standing(Standing::Pending), MembershipWords::standingBadge(Standing::Pending)]);
-        $this->assertSame(['Lapsed', 'badge bg-danger-lt'], [MembershipWords::standing(Standing::Lapsed), MembershipWords::standingBadge(Standing::Lapsed)]);
-        $this->assertSame(['Ended', 'badge bg-secondary-lt'], [MembershipWords::standing(Standing::Ended), MembershipWords::standingBadge(Standing::Ended)]);
-        $this->assertSame(['On hold', 'badge bg-secondary-lt'], [MembershipWords::standing('onHold'), MembershipWords::standingBadge('onHold')]);
+        $this->assertSame(['Good standing', Tone::Success], [MembershipWords::standing(Standing::Good), MembershipWords::standingTone(Standing::Good)]);
+        $this->assertSame(['Payment late (grace period)', Tone::Warning], [MembershipWords::standing(Standing::Grace), MembershipWords::standingTone(Standing::Grace)]);
+        $this->assertSame(['Not started', Tone::Warning], [MembershipWords::standing(Standing::Pending), MembershipWords::standingTone(Standing::Pending)]);
+        $this->assertSame(['Lapsed', Tone::Danger], [MembershipWords::standing(Standing::Lapsed), MembershipWords::standingTone(Standing::Lapsed)]);
+        $this->assertSame(['Ended', Tone::Neutral], [MembershipWords::standing(Standing::Ended), MembershipWords::standingTone(Standing::Ended)]);
+        $this->assertSame(['On hold', Tone::Neutral], [MembershipWords::standing('onHold'), MembershipWords::standingTone('onHold')]);
     }
 }

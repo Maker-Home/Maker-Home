@@ -54,7 +54,7 @@
                                 <td>
                                     <a href="{{ route('admin.payments.show', ['paymentId' => $payment->id]) }}" data-testid="paymentLink">{{ $payment->reference }}</a>
                                     @if ($payment->awaitingDecision)
-                                        <span class="badge bg-warning-lt ms-1" data-testid="awaitingDecision">Waiting for a decision</span>
+                                        <x-status tone="warning" class="ms-1" data-testid="awaitingDecision">Waiting for a decision</x-status>
                                     @endif
                                 </td>
                                 <td>{{ $payment->payer->name }}</td>

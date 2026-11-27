@@ -100,7 +100,7 @@
         <x-slot:line>{{ $document === null ? ($certification !== null ? 'For '.$certification->name.'. It is kept as version 1, not in the menu, and added last to its documents. Its files are added from its page once it is created.' : 'It is kept as version 1. A text\'s files are added from its page once it is created.') : ($agreement ? 'It takes effect immediately, and people sign it from then on.' : 'A change of its title or its '.($link ? 'web address' : 'text').' is kept as version '.($document->version + 1).'. Every earlier version is kept.') }}</x-slot:line>
         <div data-testid="documentFormFields">
             @if ($othersSaved)
-                <div class="alert alert-info" role="status" data-testid="othersSaved">{{ $othersSaved }}</div>
+                <x-alert tone="info" data-testid="othersSaved">{{ $othersSaved }}</x-alert>
             @endif
             @if ($document !== null && in_array($faults->refusalFor($form)?->knownCode(), [\App\ApiClient\RefusalCode::ChangedSinceRead, \App\ApiClient\RefusalCode::IfMatchNeeded], true))
                 <p class="mb-3"><a href="{{ route('admin.documents.show', ['documentId' => $document->id]) }}" target="_blank" rel="noopener" data-testid="openCurrentVersion">Open the current version</a></p>
@@ -137,7 +137,7 @@
                     @if ($page)
                         <div data-mh-shown-when="{{ DocumentInput::BODY_TYPE }}:{{ DocumentInput::TEXT }}" data-testid="documentText">
                             @if ($olderFormat)
-                                <div class="alert alert-info" role="status" data-testid="olderFormat">{{ DocumentForm::OLDER_FORMAT }}</div>
+                                <x-alert tone="info" data-testid="olderFormat">{{ DocumentForm::OLDER_FORMAT }}</x-alert>
                             @endif
                             <div class="mb-3">
                                 <label class="form-label" id="{{ $bodyId }}-label" for="{{ $bodyId }}">Text</label>

@@ -36,8 +36,7 @@
 
     <x-tab-panel>
         @if ($looksLike !== [])
-            <div class="alert alert-warning" role="status" data-testid="looksLike">
-                <h2 class="alert-title h4">This person looks like someone already on record</h2>
+            <x-alert tone="warning" title="This person looks like someone already on record" data-testid="looksLike">
                 <ul class="mb-0">
                     @foreach ($looksLike as $other)
                         <li>
@@ -46,7 +45,7 @@
                         </li>
                     @endforeach
                 </ul>
-            </div>
+            </x-alert>
         @endif
 
         <x-split>

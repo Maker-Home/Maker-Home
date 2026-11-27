@@ -73,10 +73,10 @@
     </x-slot:scripts>
     <x-page-header :title="$course->name" :back="route('admin.courses.index')" back-label="Courses" id="courseHead" data-mh-part>
         @if ($course->retiredAt !== null)
-            <span class="badge bg-secondary-lt" data-testid="retired">Deleted</span> It is offered to no new class. The classes created from it keep its name.
+            <x-status tone="neutral" data-testid="retired">Deleted</x-status> It is offered to no new class. The classes created from it keep its name.
         @else
             @if ($course->needsMoreInstructors)
-                <span class="badge bg-warning-lt" data-testid="needsMoreInstructors">Needs more instructors</span>
+                <x-status tone="warning" data-testid="needsMoreInstructors">Needs more instructors</x-status>
             @endif
             What it is, who can attend, its prices, its duration and its seats apply to every class of it, those on the calendar included. A person already registered keeps their seat and what they paid.
         @endif
@@ -98,10 +98,10 @@
         </x-slot:actions>
     </x-page-header>
     @if ($pictureNotSaved !== null)
-        <div class="alert alert-danger" role="alert" data-mh-notice data-testid="pictureNotSaved">{{ $pictureNotSaved }}</div>
+        <x-alert tone="danger" data-mh-notice data-testid="pictureNotSaved">{{ $pictureNotSaved }}</x-alert>
     @endif
     @if ($taxClassesNotSaved !== null)
-        <div class="alert alert-danger" role="alert" data-mh-notice data-testid="taxClassesNotSaved">{{ $taxClassesNotSaved }}</div>
+        <x-alert tone="danger" data-mh-notice data-testid="taxClassesNotSaved">{{ $taxClassesNotSaved }}</x-alert>
     @endif
     <div id="courseBody" data-mh-part>
         @include('admin.shared.formRefusal', ['form' => 'retire'])
@@ -195,9 +195,9 @@
                                 </td>
                                 <td>
                                     @if ($row->active)
-                                        <span class="badge bg-success-lt" data-testid="instructorActive">Active</span>
+                                        <x-status tone="success" data-testid="instructorActive">Active</x-status>
                                     @else
-                                        <span class="badge bg-secondary-lt" data-testid="instructorNotActive">Not active</span>
+                                        <x-status tone="neutral" data-testid="instructorNotActive">Not active</x-status>
                                     @endif
                                 </td>
                                 <td>

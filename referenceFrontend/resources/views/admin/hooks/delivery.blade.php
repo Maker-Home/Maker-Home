@@ -12,7 +12,7 @@
 <x-layouts.admin title="Webhook delivery">
     <div id="deliveryHead" data-mh-part>
         <x-page-header :title="IntegrationWords::hook($delivery->hookName)" :back="route('admin.webhookDeliveries')" back-label="Webhook deliveries">
-            <span class="badge {{ IntegrationWords::stateBadge($delivery->state) }}" data-testid="deliveryState">{{ IntegrationWords::deliveryState($delivery->state) }}</span>
+            <x-status :tone="IntegrationWords::stateTone($delivery->state)" data-testid="deliveryState">{{ IntegrationWords::deliveryState($delivery->state) }}</x-status>
             <x-slot:actions>
                 <x-permitted-action operation="replayWebhookDelivery" label="Resend" testid="replayForm">
                     <form method="post" action="{{ route('admin.webhookDeliveries.replay', ['webhookDeliveryId' => $delivery->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Hooks\ShowWebhookDelivery::PARTS }}" data-testid="replayForm">

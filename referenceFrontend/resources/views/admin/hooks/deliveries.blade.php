@@ -51,7 +51,7 @@
                         @foreach ($items as $delivery)
                             <tr data-testid="delivery">
                                 <td><a href="{{ route('admin.webhookDeliveries.show', ['webhookDeliveryId' => $delivery->id]) }}">{{ IntegrationWords::hook($delivery->hookName) }}</a></td>
-                                <td><span class="badge {{ IntegrationWords::stateBadge($delivery->state) }}">{{ IntegrationWords::deliveryState($delivery->state) }}</span></td>
+                                <td><x-status :tone="IntegrationWords::stateTone($delivery->state)">{{ IntegrationWords::deliveryState($delivery->state) }}</x-status></td>
                                 <td>{{ $delivery->attempts }}</td>
                                 <td><x-moment :at="$delivery->lastAttemptAt" /></td>
                                 <td>{{ IntegrationWords::reply($delivery->lastStatus) }}</td>

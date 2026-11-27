@@ -32,7 +32,7 @@
                             <td><a href="{{ route('admin.announcements.show', ['announcementId' => $announcement->id]) }}" data-testid="announcementLink">{{ $announcement->title }}</a></td>
                             <td data-testid="announcementStarts"><x-moment :at="$announcement->startsAt" /></td>
                             <td data-testid="announcementEnds"><x-moment :at="$announcement->endsAt" /></td>
-                            <td><span class="{{ AnnouncementWords::badge($announcement->status) }}" data-testid="announcementStatus">{{ AnnouncementWords::status($announcement->status) }}</span></td>
+                            <td><x-status :tone="AnnouncementWords::tone($announcement->status)" data-testid="announcementStatus">{{ AnnouncementWords::status($announcement->status) }}</x-status></td>
                         </tr>
                     @endforeach
                 </x-table>

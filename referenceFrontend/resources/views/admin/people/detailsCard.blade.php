@@ -66,12 +66,12 @@
                         {{ $line['address'] ?? '—' }}
                         @if ($line['set'])
                             @if ($person->email !== null && $person->emailConfirmed === true)
-                                <span class="badge bg-success-lt" data-testid="emailConfirmed">Confirmed</span>
+                                <x-status tone="success" data-testid="emailConfirmed">Confirmed</x-status>
                             @elseif ($person->email !== null && $person->emailConfirmed === false)
-                                <span class="badge bg-warning-lt" data-testid="emailNotConfirmed">Not confirmed</span>
+                                <x-status tone="warning" data-testid="emailNotConfirmed">Not confirmed</x-status>
                             @endif
                             @if ($imported)
-                                <span class="badge bg-secondary-lt" data-testid="imported">Imported</span>
+                                <x-status tone="neutral" data-testid="imported">Imported</x-status>
                             @endif
                             @if ($person->email !== null && $person->emailConfirmed === false)
                                 <div class="mt-2">
@@ -91,7 +91,7 @@
                 <dd data-testid="phone">
                     {{ $person->phone ?? '—' }}
                     @if ($imported)
-                        <span class="badge bg-secondary-lt">Imported</span>
+                        <x-status tone="neutral">Imported</x-status>
                     @endif
                 </dd>
                 <dt>Address</dt>
@@ -110,7 +110,7 @@
                 <dd data-testid="dateOfBirth">
                     {{ MembershipWords::day($person->dateOfBirth) }}
                     @if ($imported)
-                        <span class="badge bg-secondary-lt">Imported</span>
+                        <x-status tone="neutral">Imported</x-status>
                     @endif
                 </dd>
             @endif

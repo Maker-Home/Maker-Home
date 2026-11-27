@@ -23,7 +23,7 @@
         <x-page-header :title="$title" :back="$back" :back-label="$backLabel" title-id="childAgreementTitle" />
         <p data-testid="childAgreementFor">For {{ $childName }}. {{ $childName }} signs, and a parent or guardian signs.</p>
         @if ($signed && $signedBy !== null)
-            <div class="alert alert-success" role="status" data-testid="childAgreementSigned">{{ $signedBy }}</div>
+            <x-alert tone="success" data-testid="childAgreementSigned">{{ $signedBy }}</x-alert>
         @elseif ($signedBy !== null)
             <p data-testid="minorSignedBy">{{ $signedBy }}</p>
         @endif

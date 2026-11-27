@@ -39,9 +39,9 @@
                     <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="{{ $point->pluginId !== null ? 'chatAccount' : 'channel' }}">
                         <span>{{ $point->pluginId !== null ? ($point->pluginName ?? 'Chat') : $channelWords($point->channel) }}: {{ $point->address }}</span>
                         @if ($point->working)
-                            <span class="badge bg-success-lt">Working</span>
+                            <x-status tone="success">Working</x-status>
                         @else
-                            <span class="badge bg-danger-lt">Not working{{ $point->notWorkingReason !== null ? ': '.$reasonWords($point->notWorkingReason) : '' }}</span>
+                            <x-status tone="danger">Not working{{ $point->notWorkingReason !== null ? ': '.$reasonWords($point->notWorkingReason) : '' }}</x-status>
                         @endif
                         @if ($point->tiedBy instanceof TiedBy)
                             <span class="text-secondary small" data-testid="tiedBy">{{ match ($point->tiedBy) { TiedBy::Hand => 'Linked by an admin', TiedBy::Match => 'Matched by email', TiedBy::Import => 'Imported' } }}</span>

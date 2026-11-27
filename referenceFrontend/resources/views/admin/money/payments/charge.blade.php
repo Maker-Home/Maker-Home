@@ -20,7 +20,7 @@
 <x-layouts.admin :title="'Charge of '.$amount">
     <div id="chargeHead" data-mh-part>
         <x-page-header :title="'Charge of '.$amount.' to '.$whose">
-            <span @class(['badge', 'bg-success-lt' => $charge->state === PaymentsChargeState::Succeeded, 'bg-danger-lt' => $charge->state === PaymentsChargeState::Failed, 'bg-warning-lt' => MoneyWords::chargeWaits($charge->state), 'bg-secondary-lt' => $charge->state === PaymentsChargeState::Dropped || is_string($charge->state)]) data-testid="chargeState">{{ MoneyWords::chargeState($charge->state) }}</span>
+            <x-status :tone="MoneyWords::chargeTone($charge->state)" data-testid="chargeState">{{ MoneyWords::chargeState($charge->state) }}</x-status>
             @if ($needsSettling)
                 <x-slot:actions>
                     <x-button :href="route('admin.charges.settle', ['chargeId' => $charge->id])" modal :target="\App\Http\Controllers\Admin\Money\Payments\ShowCharge::HEAD" testid="settleCharge" operation="settleChargeByHand">Settle manually</x-button>
@@ -30,26 +30,26 @@
     </div>
     <div id="chargeActs" data-mh-part>
         @if ($charge->payer === null)
-            <div class="alert alert-info" role="status" data-testid="noPayer">
+            <x-alert tone="info" data-testid="noPayer">
                 No person is on this charge yet. It is for {{ $charge->description }}, bought by someone who is not on record: they are added once the charge succeeds. Settled as charged, what they bought is given; settled as not charged, the purchase expires and frees what it held.
-            </div>
+            </x-alert>
         @endif
         @if ($charge->reportedOutcome !== null)
-            <div class="alert alert-danger" role="alert" data-testid="reportedOutcome">
+            <x-alert tone="danger" data-testid="reportedOutcome">
                 {{ MoneyWords::reported($charge->reportedOutcome, false) }} Look at the payment company's own records, then settle it manually.
-            </div>
+            </x-alert>
         @endif
         @if (MoneyWords::chargeWaits($charge->state))
-            <div class="alert alert-info" role="status" data-testid="chargeWaits">
+            <x-alert tone="info" data-testid="chargeWaits">
                 The payment company has not answered yet. Nothing needs charging again. <a href="{{ route('admin.charges.show', ['chargeId' => $charge->id]) }}">Check again</a>
                 @if ($charge->stuck)
                     <div class="mt-1" data-testid="stuck">It has waited longer than it should. Look at the payment company's own records, then settle it manually.</div>
                 @endif
-            </div>
+            </x-alert>
         @elseif ($charge->state === PaymentsChargeState::Failed && $charge->failureReason !== null)
-            <div class="alert alert-danger" role="status" data-testid="failure">Nothing was charged. {{ MoneyWords::failure($charge->failureReason) }}</div>
+            <x-alert tone="danger" role="status" data-testid="failure">Nothing was charged. {{ MoneyWords::failure($charge->failureReason) }}</x-alert>
         @elseif ($charge->state === PaymentsChargeState::Dropped)
-            <div class="alert alert-secondary" role="status" data-testid="dropped">Nothing was charged, and it will not be sent: what it was for no longer needs it.</div>
+            <x-alert tone="neutral" data-testid="dropped">Nothing was charged, and it will not be sent: what it was for no longer needs it.</x-alert>
         @endif
     </div>
     <div id="chargeFacts" data-mh-part>

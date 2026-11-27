@@ -140,7 +140,7 @@
                 </div>
             @elseif ($result === null)
                 <div class="card-body">
-                    <div class="alert alert-danger mb-0" role="alert" data-testid="runFailed">The report could not be run. Run it again, or narrow it.</div>
+                    <x-alert tone="danger" class="mb-0" data-testid="runFailed">The report could not be run. Run it again, or narrow it.</x-alert>
                 </div>
             @else
                 @include('admin.reports.result', ['result' => $result, 'run' => $run, 'holdsPersonalData' => $report->holdsPersonalData])

@@ -13,7 +13,7 @@
     $paymentProblemCases = $paymentProblems->open();
 @endphp
 @if ($paymentProblemCases !== null)
-    <div class="alert alert-danger" role="status" data-testid="paymentProblem">
+    <x-alert tone="danger" role="status" data-testid="paymentProblem">
         <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
             @foreach ($paymentProblemCases->items as $paymentProblemCase)
                 <li class="d-flex flex-wrap align-items-center justify-content-between gap-2" data-testid="paymentProblemCase">
@@ -30,5 +30,5 @@
                 <li data-testid="paymentProblemMore">You have more payments due.</li>
             @endif
         </ul>
-    </div>
+    </x-alert>
 @endif

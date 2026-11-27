@@ -9,9 +9,9 @@
     <div class="page-header d-print-none">
         <h1 class="page-title">Sign in</h1>
     </div>
-    <div class="alert alert-warning" role="alert" data-testid="signInRefused" data-refusal="{{ $refusal->value }}">
+    <x-alert tone="warning" role="alert" data-testid="signInRefused" data-refusal="{{ $refusal->value }}">
         {{ $refusal->message() }}
-    </div>
+    </x-alert>
     @if ($refusal === \App\Enums\SignInRefusal::KeyMayNotSignIn)
         <section class="card mb-3" aria-labelledby="keyStepTitle" data-testid="keyMayNotSignIn">
             <div class="card-header"><h2 class="card-title" id="keyStepTitle">For the site's admin</h2></div>

@@ -7,6 +7,7 @@ namespace Tests\Unit\Support\Admin;
 use App\ApiClient\Capability;
 use App\ApiClient\PluginFaultType;
 use App\ApiClient\PluginState;
+use App\Enums\Tone;
 use App\Support\Admin\IntegrationWords;
 use PHPUnit\Framework\TestCase;
 
@@ -19,7 +20,7 @@ final class IntegrationWordsTest extends TestCase
     public function test_each_status_has_its_word_its_meaning_and_its_sentence_once_changed(): void
     {
         $this->assertSame(['On', 'Off'], array_map(IntegrationWords::pluginState(...), PluginState::cases()));
-        $this->assertSame(['bg-success-lt', 'bg-secondary-lt'], array_map(IntegrationWords::pluginStateBadge(...), PluginState::cases()));
+        $this->assertSame([Tone::Success, Tone::Neutral], array_map(IntegrationWords::pluginStateTone(...), PluginState::cases()));
         $this->assertSame(['The plugin is now on.', 'The plugin is now off.'], array_map(IntegrationWords::pluginStateDone(...), PluginState::cases()));
         $this->assertSame('It stops at once: nothing is sent to it and it takes no calls. Its settings and records are kept.', IntegrationWords::pluginStateMeaning(PluginState::Off));
     }

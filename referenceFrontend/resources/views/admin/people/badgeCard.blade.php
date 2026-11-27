@@ -26,7 +26,7 @@
                         <td>@if ($phone->lastUsedAt !== null)<x-moment :at="$phone->lastUsedAt" />@else Never @endif</td>
                         <td>
                             @if ($phone->revokedAt === null)
-                                <span class="badge bg-success-lt">Working</span>
+                                <x-status tone="success">Working</x-status>
                             @else
                                 Revoked <x-moment :at="$phone->revokedAt" />
                             @endif

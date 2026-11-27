@@ -47,17 +47,17 @@
     </div>
     <div id="paymentActs" data-mh-part>
         @if ($disputes !== [])
-            <div class="alert alert-warning" role="status" data-testid="disputed">
+            <x-alert tone="warning" data-testid="disputed">
                 <p>This payment was disputed with the payer's bank, so it is not refunded here. The bank decides where the money goes.</p>
                 <div class="btn-list">
                     @foreach ($disputes as $disputeId)
                         <x-button small :href="route('admin.disputes.show', ['disputeId' => $disputeId])" testid="disputeLink">The dispute</x-button>
                     @endforeach
                 </div>
-            </div>
+            </x-alert>
         @endif
         @if ($payment->awaitingDecision)
-            <div class="alert alert-warning" role="status" data-testid="awaitingDecision">
+            <x-alert tone="warning" data-testid="awaitingDecision">
                 <h2 class="h3">Waiting for your decision</h2>
                 <p>{{ MoneyWords::money($payment->leftAsCredit) }} of this payment could not be applied to anything. It can be neither spent nor paid out until you decide: refund it to where it came from, or keep it as credit {{ $payment->payer->name }} can spend.</p>
                 @if ($payment->purchase !== null)
@@ -83,7 +83,7 @@
                         </x-confirm-action>
                     </x-permitted-action>
                 </div>
-            </div>
+            </x-alert>
         @endif
         @if ($asksCompanyReference)
             <x-card title="Refund from here" id="companyReferenceTitle" testid="companyReference">
@@ -130,7 +130,7 @@
                             <dt>Charge</dt><dd><a href="{{ route('admin.charges.show', ['chargeId' => $payment->chargeId]) }}" data-testid="chargeLink">The charge</a></dd>
                         @endif
                         @if ($payment->dispute !== null)
-                            <dt>Dispute</dt><dd><a href="{{ route('admin.disputes.show', ['disputeId' => $payment->dispute->id]) }}" data-testid="disputeOfCharge">The dispute</a> <span class="{{ MoneyWords::disputeBadge($payment->dispute->state) }}" data-testid="disputeState">{{ MoneyWords::disputeState($payment->dispute->state) }}</span></dd>
+                            <dt>Dispute</dt><dd><a href="{{ route('admin.disputes.show', ['disputeId' => $payment->dispute->id]) }}" data-testid="disputeOfCharge">The dispute</a> <x-status :tone="MoneyWords::disputeTone($payment->dispute->state)" data-testid="disputeState">{{ MoneyWords::disputeState($payment->dispute->state) }}</x-status></dd>
                         @endif
                         <dt>Refunded</dt><dd data-testid="refunded">{{ MoneyWords::money($payment->refunded) }}</dd>
                         <dt>Left to refund</dt><dd data-testid="left">{{ MoneyWords::money($left) }}</dd>
@@ -179,7 +179,7 @@
                             <tr data-testid="refundWaitingRow">
                                 <td><a href="{{ route('admin.refundOrders.show', ['refundOrderId' => $order->id]) }}" data-testid="refundOrderLink"><x-moment :at="$order->orderedAt" /></a></td>
                                 <td data-testid="refundWaitingAmount">{{ MoneyWords::money($order->amount) }}</td>
-                                <td><span class="badge bg-warning-lt">{{ MoneyWords::refundState($order->state) }}</span></td>
+                                <td><x-status tone="warning">{{ MoneyWords::refundState($order->state) }}</x-status></td>
                             </tr>
                         @endforeach
                     </x-table>

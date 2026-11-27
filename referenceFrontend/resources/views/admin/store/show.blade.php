@@ -26,6 +26,7 @@
     (itemPictures), with the refusal of Make first or Remove inside them. Remove keeps its "are you sure".
 --}}
 @use('App\Enums\PictureField')
+@use('App\Enums\Tone')
 @use('App\Http\Controllers\Admin\Store\AddItemPicture')
 @use('App\Support\Admin\IncludedWords')
 @use('App\Support\Admin\ItemWords')
@@ -106,7 +107,7 @@
                                 <tr data-testid="unitRow">
                                     <td><a href="{{ route('admin.store.unit', ['itemUnitId' => $unit->id]) }}" data-testid="unitNumber">{{ $unit->number }}</a></td>
                                     <td>{{ $unit->location }}</td>
-                                    <td><span @class(['badge', 'bg-success-lt' => ItemWords::unitState($unit) === 'Free', 'bg-info-lt' => ItemWords::unitState($unit) === 'Held', 'bg-secondary-lt' => ItemWords::unitState($unit) === 'Deleted']) data-testid="unitStatus">{{ ItemWords::unitState($unit) }}</span></td>
+                                    <td><x-status :tone="match (ItemWords::unitState($unit)) { 'Free' => Tone::Success, 'Held' => Tone::Info, default => Tone::Neutral }" data-testid="unitStatus">{{ ItemWords::unitState($unit) }}</x-status></td>
                                     <td>
                                         @if ($holder !== null)
                                             <a href="{{ route('admin.store.recurring', ['recurringItemId' => $holder->id]) }}" data-testid="unitHolder">{{ $holder->holder->name }}</a>
@@ -161,7 +162,7 @@
                                     <td>{{ $one->unit !== null ? ItemWords::unit($one->unit) : '—' }}</td>
                                     <td>{{ MembershipWords::money($one->amount) }}</td>
                                     <td>{{ StoreWords::recurringTerm($one->term) }}</td>
-                                    <td><span class="badge {{ ItemWords::stateBadge($one->state) }}">{{ ItemWords::state($one->state) }}</span></td>
+                                    <td><x-status :tone="ItemWords::stateTone($one->state)">{{ ItemWords::state($one->state) }}</x-status></td>
                                     <td>{{ MembershipWords::day($one->paidThrough) }}</td>
                                 </tr>
                             @endforeach

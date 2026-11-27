@@ -16,6 +16,7 @@
     and the next class to its page where $classLinks has its (ClassDemandLinks), and is plain words where
     not.
 --}}
+@use('App\Enums\Tone')
 @use('App\Http\Controllers\Admin\ClassDemand\ClassDemandWords')
 @use('App\Http\Controllers\Admin\ClassDemand\ExpiringDemand')
 <x-layouts.admin title="Class demand">
@@ -85,14 +86,14 @@
                                 <td data-testid="demandStatus">
                                     @foreach (ClassDemandWords::status($course->demand) as $status)
                                         <div>
-                                            <span @class(['badge', 'bg-warning-lt' => $status === ClassDemandWords::NEEDS_TEACHER, 'bg-danger-lt' => $status !== ClassDemandWords::NEEDS_TEACHER])>{{ $status }}</span>
+                                            <x-status :tone="$status === ClassDemandWords::NEEDS_TEACHER ? Tone::Warning : Tone::Danger">{{ $status }}</x-status>
                                             @if ($status === ClassDemandWords::NOT_MEETING_DEMAND && $course->demand !== null)
                                                 <span class="text-secondary">{{ ClassDemandWords::waitingReason($course->demand) }}</span>
                                             @endif
                                         </div>
                                     @endforeach
                                     @if ($course->needsMoreInstructors)
-                                        <div><span class="badge bg-warning-lt">{{ ClassDemandWords::NEEDS_INSTRUCTORS }}</span></div>
+                                        <div><x-status tone="warning">{{ ClassDemandWords::NEEDS_INSTRUCTORS }}</x-status></div>
                                     @endif
                                 </td>
                                 <td>

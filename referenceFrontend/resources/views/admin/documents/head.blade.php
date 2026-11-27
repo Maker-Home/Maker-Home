@@ -16,7 +16,7 @@
 <div id="documentHead" data-mh-part>
     <x-page-header :title="$document->title" :back="$back['href']" :back-label="$back['label']">
         @if ($document->retiredAt !== null)
-            <span class="badge bg-secondary-lt" data-testid="retired">Deleted</span> Nobody is shown it. It and its versions are kept.
+            <x-status tone="neutral" data-testid="retired">Deleted</x-status> Nobody is shown it. It and its versions are kept.
         @endif
         <x-slot:actions>
             @if ($document->retiredAt === null)

@@ -28,7 +28,7 @@
                         <tr data-testid="feedbackRow">
                             <td><a href="{{ route('admin.feedback.show', ['feedbackReportId' => $report->id]) }}" data-testid="feedbackMessage">{{ FeedbackWords::excerpt($report->message) }}</a></td>
                             <td data-testid="feedbackType">{{ FeedbackWords::type($report->type) }}</td>
-                            <td><span class="{{ FeedbackWords::statusBadge($report->status) }}" data-testid="feedbackStatus">{{ FeedbackWords::status($report->status) }}</span></td>
+                            <td><x-status :tone="FeedbackWords::statusTone($report->status)" data-testid="feedbackStatus">{{ FeedbackWords::status($report->status) }}</x-status></td>
                             <td class="text-break" data-testid="feedbackPage">{{ $report->title ?? $report->url }}</td>
                             <td data-testid="feedbackSender">
                                 @if ($report->sender !== null)

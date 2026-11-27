@@ -100,16 +100,16 @@
                                     <div data-testid="hardwareSession">{{ $session }}</div>
                                 @endif
                                 @if ($piece->unlockedUntil !== null)
-                                    <div><span class="badge bg-warning-lt" data-testid="hardwareUnlocked">{{ \App\Support\Admin\AccessRecordWords::unlockedUntil($piece->unlockedUntil, $moments->zone()) }}</span></div>
+                                    <div><x-status tone="warning" data-testid="hardwareUnlocked">{{ \App\Support\Admin\AccessRecordWords::unlockedUntil($piece->unlockedUntil, $moments->zone()) }}</x-status></div>
                                 @endif
                                 @if (! $piece->inService)
-                                    <div data-testid="hardwareOutOfService"><span class="badge bg-danger-lt">Out of service</span> {{ $piece->outOfServiceReason }}</div>
+                                    <div data-testid="hardwareOutOfService"><x-status tone="danger">Out of service</x-status> {{ $piece->outOfServiceReason }}</div>
                                 @endif
                                 @if ($lastSeen !== null)
                                     <div class="form-hint" data-testid="hardwareLastSeen">{{ $lastSeen }}</div>
                                 @endif
                                 @foreach ($piece->faults as $fault)
-                                    <div data-testid="hardwareFault"><span class="badge bg-danger-lt">Fault</span> <span title="{{ HardwareWords::oneLine($fault->text) }}">{{ HardwareWords::faultShown($fault->text) }}</span></div>
+                                    <div data-testid="hardwareFault"><x-status tone="danger">Fault</x-status> <span title="{{ HardwareWords::oneLine($fault->text) }}">{{ HardwareWords::faultShown($fault->text) }}</span></div>
                                 @endforeach
                             </td>
                             <td data-testid="hardwareKey">
@@ -123,9 +123,9 @@
                                 @endif
                             </td>
                             <td data-testid="hardwareVersion">{{ HardwareWords::version($piece) }}@if ($piece->release !== null)
-                                    <div data-testid="hardwareUpdatePending"><span class="badge bg-info-lt">Update pending</span> To {{ $piece->release->version }}, ordered {{ $moments->show($piece->release->orderedAt) }}</div>
+                                    <div data-testid="hardwareUpdatePending"><x-status tone="info">Update pending</x-status> To {{ $piece->release->version }}, ordered {{ $moments->show($piece->release->orderedAt) }}</div>
                                 @elseif ($piece->releaseNotTaken !== null)
-                                    <div data-testid="hardwareUpdateNotTaken"><span class="badge bg-warning-lt">Update to {{ $piece->releaseNotTaken->version }} not taken</span>@if ($piece->releaseNotTaken->fault !== null)
+                                    <div data-testid="hardwareUpdateNotTaken"><x-status tone="warning">Update to {{ $piece->releaseNotTaken->version }} not taken</x-status>@if ($piece->releaseNotTaken->fault !== null)
                                         <div class="form-hint" title="{{ HardwareWords::oneLine($piece->releaseNotTaken->fault) }}">{{ HardwareWords::faultShown($piece->releaseNotTaken->fault) }}</div>
                                     @endif</div>
                                 @endif</td>
@@ -134,7 +134,7 @@
                                 @if ($piece->demonstration === null)
                                     None
                                 @else
-                                    <span class="badge bg-danger-lt" data-testid="hardwareInDemonstration">In a demonstration</span>
+                                    <x-status tone="danger" data-testid="hardwareInDemonstration">In a demonstration</x-status>
                                     {{ ReaderDemonstrations::titleOf($piece->demonstration->name) }}, until {{ $moments->show($piece->demonstration->endsAt) }}.
                                     <div class="form-hint">It lets nobody in until the demonstration ends.</div>
                                 @endif
@@ -223,7 +223,7 @@
             <x-table label="Releases" :headings="['Version', 'Type', 'Size', 'Uploaded', 'Uploaded by']" actions>
                 @foreach ($releases as $release)
                     <tr data-testid="releaseRow">
-                        <td data-testid="releaseVersionShown">{{ $release->version }}@if ($release->inUse) <span class="badge bg-success-lt" title="A reader runs this version now">Installed</span>@endif</td>
+                        <td data-testid="releaseVersionShown">{{ $release->version }}@if ($release->inUse) <x-status tone="success" title="A reader runs this version now">Installed</x-status>@endif</td>
                         <td>{{ HardwareWords::type($release->type) }}</td>
                         <td>{{ SystemWords::size($release->sizeBytes) }}</td>
                         <td>{{ $moments->show($release->createdAt) }}</td>

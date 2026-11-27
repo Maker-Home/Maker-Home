@@ -11,6 +11,7 @@
     reauthentication of loads the page with the dialog that confirms it is you, as before.
 --}}
 @use('App\ApiClient\LedgerPayoutOrderState')
+@use('App\Enums\Tone')
 @use('App\Http\Controllers\Admin\Money\Accounts\ShowPayoutOrder')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MoneyWords')
@@ -20,12 +21,12 @@
 <x-layouts.admin :title="'Payout of '.$amount">
     <div id="payoutHead" data-mh-part>
         <x-page-header :title="'Payout of '.$amount.' to '.$order->payer->name" :back="route('admin.accounts.show', ['personId' => $order->payer->id])" back-label="Their account">
-            <span @class(['badge', 'bg-warning-lt' => $order->state === LedgerPayoutOrderState::Waiting, 'bg-success-lt' => $order->state === LedgerPayoutOrderState::Confirmed, 'bg-secondary-lt' => $order->state !== LedgerPayoutOrderState::Waiting && $order->state !== LedgerPayoutOrderState::Confirmed]) data-testid="payoutState">{{ MoneyWords::payoutState($order->state) }}</span>
+            <x-status :tone="match ($order->state) { LedgerPayoutOrderState::Waiting => Tone::Warning, LedgerPayoutOrderState::Confirmed => Tone::Success, default => Tone::Neutral }" data-testid="payoutState">{{ MoneyWords::payoutState($order->state) }}</x-status>
         </x-page-header>
     </div>
     <div id="payoutActs" data-mh-part>
         @if ($order->state === LedgerPayoutOrderState::Waiting)
-            <div class="alert alert-info" role="status" data-testid="confirmation">
+            <x-alert tone="info" data-testid="confirmation">
                 <h2 class="h3">Nothing has been spent yet</h2>
                 <p>Hand {{ $amount }} to {{ $order->payer->name }} by {{ lcfirst(MoneyWords::outsideMethod($order->method)) }}, then confirm it. Their credit is spent by that amount. You may be asked to confirm it is you.</p>
                 @include('admin.shared.formRefusal', ['form' => ShowPayoutOrder::CONFIRM_FORM])
@@ -38,9 +39,9 @@
                         <p class="text-secondary">Confirm only once the money has been handed over. It cannot be undone here.</p>
                     </x-confirm-action>
                 </x-permitted-action>
-            </div>
+            </x-alert>
         @elseif ($order->state === LedgerPayoutOrderState::Lapsed)
-            <div class="alert alert-warning" role="status" data-testid="lapsed">This payout was never confirmed and is now too old to confirm. Nothing was spent. Order it again from <a href="{{ route('admin.accounts.show', ['personId' => $order->payer->id]) }}">their account</a>.</div>
+            <x-alert tone="warning" data-testid="lapsed">This payout was never confirmed and is now too old to confirm. Nothing was spent. Order it again from <a href="{{ route('admin.accounts.show', ['personId' => $order->payer->id]) }}">their account</a>.</x-alert>
         @endif
     </div>
     <x-card title="Summary" id="summaryTitle" part="payoutFacts" testid="summary">

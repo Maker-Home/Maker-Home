@@ -10,6 +10,7 @@ use App\ApiClient\CheckoutGuardReach;
 use App\ApiClient\CheckoutGuardSource;
 use App\ApiClient\CheckoutGuardState;
 use App\ApiClient\CheckoutState;
+use App\Enums\Tone;
 use App\Support\Admin\CheckoutGuardWords;
 use PHPUnit\Framework\TestCase;
 
@@ -24,7 +25,7 @@ final class CheckoutGuardWordsTest extends TestCase
     {
         foreach (CheckoutGuardState::cases() as $state) {
             $this->assertNotSame($state->value, CheckoutGuardWords::state($state));
-            $this->assertNotSame('bg-secondary-lt', CheckoutGuardWords::stateBadge($state));
+            $this->assertNotSame(Tone::Neutral, CheckoutGuardWords::stateTone($state));
         }
         foreach (CheckoutGuardSource::cases() as $source) {
             $this->assertNotSame($source->value, CheckoutGuardWords::source($source));
@@ -36,7 +37,7 @@ final class CheckoutGuardWordsTest extends TestCase
         $this->assertSame('All public forms', CheckoutGuardWords::source(CheckoutGuardSource::AllTogether));
         $this->assertSame('Pause limit', CheckoutGuardWords::reached(CheckoutGuardReach::PauseNumber));
         $this->assertSame('Held back', CheckoutGuardWords::state('heldBack'));
-        $this->assertSame('bg-secondary-lt', CheckoutGuardWords::stateBadge('heldBack'));
+        $this->assertSame(Tone::Neutral, CheckoutGuardWords::stateTone('heldBack'));
         $this->assertSame('Phone number', CheckoutGuardWords::source('phoneNumber'));
         $this->assertSame('Night number', CheckoutGuardWords::reached('nightNumber'));
     }

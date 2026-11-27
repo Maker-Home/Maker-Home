@@ -11,7 +11,6 @@
     offers nothing. Approve and Decline's save act in place: each redraws the head, with its actions, and
     everything under it (ShowChangeRequest::WHOLE), Approve's refusal drawn under the head.
 --}}
-@use('App\ApiClient\EventChangeRequestState')
 @use('App\ApiClient\RefusalCode')
 @use('App\Http\Controllers\Admin\Events\ApproveChangeRequest')
 @use('App\Http\Controllers\Admin\Events\EventInput')
@@ -51,15 +50,14 @@
         @include('admin.events.doubleBooking', ['refusal' => $refusal])
 
         @if (! $pending)
-            <div @class(['alert', 'alert-success' => $asked->state === EventChangeRequestState::Approved, 'alert-danger' => $asked->state === EventChangeRequestState::Declined, 'alert-secondary' => $asked->state !== EventChangeRequestState::Approved && $asked->state !== EventChangeRequestState::Declined]) role="status" data-testid="requestDecided">
-                <h2 class="alert-title h4">{{ ChangeRequestWords::state($asked->state) }}</h2>
+            <x-alert :tone="ChangeRequestWords::stateTone($asked->state)" :title="ChangeRequestWords::state($asked->state)" role="status" data-testid="requestDecided">
                 <p class="mb-0">
                     @if ($asked->decidedBy !== null)By {{ $asked->decidedBy->name }}, @endif<x-moment :at="$asked->decidedAt" />
                 </p>
                 @if ($asked->declineReason !== null)
                     <p class="mb-0 mt-1" data-testid="declineReason">{{ $asked->declineReason }}</p>
                 @endif
-            </div>
+            </x-alert>
         @endif
 
         <x-split>

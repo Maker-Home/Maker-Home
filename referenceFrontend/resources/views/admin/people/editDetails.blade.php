@@ -49,7 +49,7 @@
                   :refusal="$fileOnly ? null : $refusal" :etag="$etag">
         <x-slot:line>{{ $person->displayName }}</x-slot:line>
         @if ($othersSaved)
-            <div class="alert alert-info" role="status" data-testid="othersSaved">{{ $othersSaved }}</div>
+            <x-alert tone="info" data-testid="othersSaved">{{ $othersSaved }}</x-alert>
         @endif
         @if ($person->legalName !== null)
             @if (! $imported)

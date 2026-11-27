@@ -29,11 +29,11 @@
         </td>
         <td>
             @if ($claim->counts)
-                <span class="badge bg-info-lt">Counts</span>
+                <x-status tone="info">Counts</x-status>
             @elseif ($claim->releasedAt !== null)
-                <span class="badge bg-secondary-lt">Released</span> <x-moment :at="$claim->releasedAt" />
+                <x-status tone="neutral">Released</x-status> <x-moment :at="$claim->releasedAt" />
             @else
-                <span class="badge bg-secondary-lt">Does not count</span>
+                <x-status tone="neutral">Does not count</x-status>
             @endif
         </td>
         <td>

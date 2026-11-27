@@ -22,7 +22,7 @@
     <section class="card" aria-labelledby="secretTitle" data-testid="shownOnce">
         <div class="card-header"><h2 class="card-title" id="secretTitle">Copy the key now</h2></div>
         <div class="card-body">
-            <div class="alert alert-warning" role="status">It is shown this once and never again.</div>
+            <x-alert tone="warning">It is shown this once and never again.</x-alert>
             <p class="mb-2">Hold this up to the device's scanner, or type the key and the address on the device.</p>
             <p><img class="mh-set-up-qr" src="data:image/svg+xml;base64,{{ base64_encode($made->qrCode) }}" alt="The key and the server's address as a QR code, to hold up to the device's scanner" data-testid="keyQr"></p>
             <div class="mb-3">

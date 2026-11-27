@@ -6,6 +6,7 @@ namespace App\Support\Events;
 
 use App\ApiClient\EventChangeRequestState;
 use App\ApiClient\EventChangeRequestType;
+use App\Enums\Tone;
 use App\Support\Admin\Words;
 
 /**
@@ -92,6 +93,21 @@ final class ChangeRequestWords
             EventChangeRequestState::Declined => 'Declined',
             EventChangeRequestState::Withdrawn => 'Withdrawn',
             null => Words::of($state),
+        };
+    }
+
+    /**
+     * The tone of a decided request: success where it was approved, danger where it was declined, neutral
+     * for the rest.
+     *
+     * @param  EventChangeRequestState|string  $state  The state, as the server answered it.
+     */
+    public static function stateTone(EventChangeRequestState|string $state): Tone
+    {
+        return match ($state) {
+            EventChangeRequestState::Approved => Tone::Success,
+            EventChangeRequestState::Declined => Tone::Danger,
+            default => Tone::Neutral,
         };
     }
 

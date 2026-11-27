@@ -43,4 +43,16 @@ enum ScanTone: string
             self::Refused => 'Not accepted',
         };
     }
+
+    /**
+     * The tone the answer is drawn in, as an alert of the kit (<x-alert>).
+     */
+    public function tone(): Tone
+    {
+        return match ($this) {
+            self::Accepted => Tone::Success,
+            self::Warning => Tone::Warning,
+            self::Refused => Tone::Danger,
+        };
+    }
 }

@@ -51,9 +51,9 @@
                             <td data-testid="invoiceTotal">{{ MoneyWords::money($invoice->total) }}</td>
                             <td data-testid="invoiceOwed">{{ MoneyWords::money($invoice->owed) }}</td>
                             <td>
-                                <span class="{{ MoneyWords::invoiceBadge($invoice->state) }}">{{ MoneyWords::invoiceState($invoice->state) }}</span>
+                                <x-status :tone="MoneyWords::invoiceTone($invoice->state)">{{ MoneyWords::invoiceState($invoice->state) }}</x-status>
                                 @if ($invoice->overdue)
-                                    <span class="badge bg-danger-lt" data-testid="overdue">Overdue</span>
+                                    <x-status tone="danger" data-testid="overdue">Overdue</x-status>
                                 @endif
                             </td>
                         </tr>

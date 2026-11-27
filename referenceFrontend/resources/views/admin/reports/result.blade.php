@@ -34,7 +34,7 @@
 <div class="card-body">
     <p class="mb-0" data-testid="rowCount">{{ $result->rowCount === 1 ? '1 row' : number_format($result->rowCount).' rows' }}</p>
     @if ($result->truncated)
-        <div class="alert alert-warning mt-2 mb-0" role="status" data-testid="runTruncated">This run found more rows than one run keeps, so not every row is shown. Narrow the report to see every row.</div>
+        <x-alert tone="warning" class="mt-2 mb-0" data-testid="runTruncated">This run found more rows than one run keeps, so not every row is shown. Narrow the report to see every row.</x-alert>
     @endif
 </div>
 @if ($result->rows === [])

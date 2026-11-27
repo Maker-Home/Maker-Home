@@ -77,18 +77,18 @@
                             <td>
                                 @if ($unlocked)
                                     @php([$before, $after] = AccessRecordWords::unlockAnswer($record->event !== null, $record->unlockedUntil, $zone))
-                                    <span class="badge bg-warning-lt" data-testid="accessRecordUnlock">{{ AccessRecordWords::action($record->action) }}</span>
+                                    <x-status tone="warning" data-testid="accessRecordUnlock">{{ AccessRecordWords::action($record->action) }}</x-status>
                                     <span data-testid="accessRecordUnlockAnswer">{{ $before }}@if ($record->event !== null)<a href="{{ route('admin.events.show', ['eventId' => $record->event->id]) }}">{{ $record->event->title }}</a>@endif{{ $after }}</span>
                                 @elseif ($record->allowed)
-                                    <span class="badge bg-success-lt">Allowed</span>
+                                    <x-status tone="success">Allowed</x-status>
                                 @elseif ($record->reason === \App\ApiClient\AccessReason::SessionEnded)
                                     {{-- A scan off ends a session at a tool: nobody was refused. --}}
-                                    <span class="badge bg-secondary-lt">Ended</span>
+                                    <x-status tone="neutral">Ended</x-status>
                                 @else
-                                    <span class="badge bg-danger-lt">Refused</span>
+                                    <x-status tone="danger">Refused</x-status>
                                 @endif
                                 @if ($asked)
-                                    <span class="badge bg-secondary-lt" data-testid="accessRecordAsk">{{ AccessRecordWords::action($record->action) }}</span>
+                                    <x-status tone="neutral" data-testid="accessRecordAsk">{{ AccessRecordWords::action($record->action) }}</x-status>
                                 @endif
                             </td>
                             <td>{{ $reason === '' ? '—' : $reason }}</td>

@@ -52,7 +52,7 @@
                 <tr data-testid="run">
                     <td><a href="{{ route('admin.plugins.runs.show', ['pluginId' => $plugin->id, 'importRunId' => $run->id]) }}">@if ($run->startedAt !== null)<x-moment :at="$run->startedAt" />@else Not started yet @endif</a></td>
                     <td>{{ $run->dryRun ? 'Dry run' : 'Real run' }}{{ $run->personId !== null ? ', one person' : '' }}</td>
-                    <td><span class="badge {{ IntegrationWords::stateBadge($run->state) }}">{{ IntegrationWords::importState($run->state) }}</span>@if ($run->failure !== null)<div class="text-danger" data-testid="runFailure">{{ $run->failure }}</div>@endif</td>
+                    <td><x-status :tone="IntegrationWords::stateTone($run->state)">{{ IntegrationWords::importState($run->state) }}</x-status>@if ($run->failure !== null)<div class="text-danger" data-testid="runFailure">{{ $run->failure }}</div>@endif</td>
                     <td><x-moment :at="$run->finishedAt" /></td>
                     <td data-testid="runCounts">{{ ShowImportRun::whatItDid($run) }}</td>
                     <td>{{ $run->unplacedCount }}</td>

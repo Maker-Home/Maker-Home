@@ -29,8 +29,7 @@
         </x-page-header>
     </div>
     @if ($ownClient)
-        <div class="alert alert-warning" role="note" data-testid="ownClient">
-            <h2 class="alert-title h4">This is the site you are using now</h2>
+        <x-alert tone="warning" title="This is the site you are using now" role="note" data-testid="ownClient">
             <p>Everyone signs in to this site through it. Removing it revokes this site's key, so every page here stops, for you and everyone else, until a system admin registers the site again on the server. The install guide says how. Removing one of the redirect URIs below stops signing in at that URL.</p>
             <p class="mb-0">The redirect URIs this site uses:</p>
             <ul class="mb-0">
@@ -38,7 +37,7 @@
                     <li><code>{{ $address }}</code></li>
                 @endforeach
             </ul>
-        </div>
+        </x-alert>
     @endif
     <x-split>
         <x-slot:side>

@@ -13,6 +13,7 @@
     part of this one; the page loads public/assets/formFits.js for that form's Requirements. On a phone the
     table is a stack of blocks.
 --}}
+@use('App\Enums\Tone')
 @use('App\Http\Controllers\Admin\Certifications\ListCertifications')
 @use('App\Support\Admin\CertificationWords')
 @php
@@ -50,7 +51,7 @@
                             <td>{{ CertificationWords::managedFrom($certification) }}</td>
                             <td>{{ CertificationWords::validity($certification->validityDays) }}</td>
                             <td>{{ $certification->grantedByHand ? 'Yes' : 'No' }}</td>
-                            <td data-testid="certificationStatus"><span @class(['badge', 'bg-success-lt' => $certification->retiredAt === null, 'bg-secondary-lt' => $certification->retiredAt !== null])>{{ $certification->retiredAt === null ? 'Active' : 'Deleted' }}</span></td>
+                            <td data-testid="certificationStatus"><x-status :tone="$certification->retiredAt === null ? Tone::Success : Tone::Neutral">{{ $certification->retiredAt === null ? 'Active' : 'Deleted' }}</x-status></td>
                         </tr>
                     @endforeach
                 </x-table>

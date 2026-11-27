@@ -7,15 +7,7 @@
     $refusal is the form's refusal (App\Support\Api\ShownRefusal), or null.
 --}}
 @if ($refusal !== null && $refusal->knownCode() === \App\ApiClient\RefusalCode::AreaClash)
-    <div class="alert alert-warning" role="alert" data-testid="doubleBooking">
-        <div class="d-flex">
-            <div class="me-2">
-                <x-icon name="alert-triangle" />
-            </div>
-            <div>
-                <h2 class="alert-title h4">Double booking</h2>
-                <p class="mb-0">{{ $refusal->fields !== [] ? implode(' ', array_values($refusal->fields)) : $refusal->message }}</p>
-            </div>
-        </div>
-    </div>
+    <x-alert tone="warning" icon="alert-triangle" title="Double booking" role="alert" data-testid="doubleBooking">
+        <p class="mb-0">{{ $refusal->fields !== [] ? implode(' ', array_values($refusal->fields)) : $refusal->message }}</p>
+    </x-alert>
 @endif

@@ -20,7 +20,7 @@
                         <td><a href="{{ route('admin.refundOrders.show', ['refundOrderId' => $order->id]) }}" data-testid="refundOrderLink"><x-moment :at="$order->orderedAt" /></a></td>
                         <td>{{ $order->payer->name }}</td>
                         <td data-testid="refundOrderAmount">{{ MoneyWords::money($order->amount) }}</td>
-                        <td><span class="badge bg-warning-lt">{{ MoneyWords::refundState($order->state) }}</span></td>
+                        <td><x-status tone="warning">{{ MoneyWords::refundState($order->state) }}</x-status></td>
                     </tr>
                 @endforeach
             </x-table>

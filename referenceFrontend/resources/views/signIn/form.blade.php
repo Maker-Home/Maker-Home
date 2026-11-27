@@ -30,7 +30,7 @@
                 <div class="card-header"><h2 class="card-title" id="withLinkTitle">With a link sent to your email</h2></div>
                 <div class="card-body">
                     @if ($linkRefusal !== null)
-                        <div class="alert alert-danger" role="alert" data-testid="signInLinkError" data-code="{{ $linkRefusal->code }}">
+                        <x-alert tone="danger" data-testid="signInLinkError" data-code="{{ $linkRefusal->code }}">
                             <h3 class="alert-title h4">{{ $linkRefusal->message }}</h3>
                             @if ($linkFieldWords !== [])
                                 <ul class="mb-0">
@@ -39,7 +39,7 @@
                                     @endforeach
                                 </ul>
                             @endif
-                        </div>
+                        </x-alert>
                     @endif
                     <form method="post" action="/signIn/linkRequest" data-mh-page>
                         @csrf

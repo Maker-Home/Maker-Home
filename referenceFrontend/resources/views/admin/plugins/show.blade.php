@@ -29,12 +29,12 @@
         <x-page-header :title="$plugin->name" :back="route('admin.plugins')" back-label="Plugins">
             @if ($settings !== null)
                 @if ($settings->fits)
-                    <span class="badge {{ IntegrationWords::pluginStateBadge($settings->state) }}" data-testid="pluginState">{{ IntegrationWords::pluginState($settings->state) }}</span>
+                    <x-status :tone="IntegrationWords::pluginStateTone($settings->state)" data-testid="pluginState">{{ IntegrationWords::pluginState($settings->state) }}</x-status>
                     @if (IntegrationWords::siteUse($settings) !== null)
-                        <span class="badge bg-info-lt" data-testid="pluginSiteUse">{{ IntegrationWords::siteUse($settings) }}</span>
+                        <x-status tone="info" data-testid="pluginSiteUse">{{ IntegrationWords::siteUse($settings) }}</x-status>
                     @endif
                 @else
-                    <span class="badge bg-danger-lt" data-testid="pluginUnfit">{{ IntegrationWords::notUsed($settings, true) }}</span>
+                    <x-status tone="danger" data-testid="pluginUnfit">{{ IntegrationWords::notUsed($settings, true) }}</x-status>
                 @endif
             @else
                 <span class="text-secondary">{{ IntegrationWords::capability($plugin->capability) }}</span>
@@ -76,7 +76,7 @@
 
     <div id="pluginUnfit" data-mh-part>
         @if ($settings !== null && ! $settings->fits)
-            <div class="alert alert-warning" role="status" data-testid="unfitReason">This plugin is not being used here. {{ $settings->unfitReason ?? 'The server gives no reason.' }}</div>
+            <x-alert tone="warning" data-testid="unfitReason">This plugin is not being used here. {{ $settings->unfitReason ?? 'The server gives no reason.' }}</x-alert>
         @endif
     </div>
 

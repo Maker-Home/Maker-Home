@@ -40,7 +40,7 @@
 <x-layouts.admin title="Membership">
     <div id="membershipHead" data-mh-part>
         <x-page-header :title="$membership->plan->name" :back="route('admin.people.show', ['personId' => $membership->person->id])" :back-label="$membership->person->name">
-            <span class="{{ MembershipWords::standingBadge($membership->standing) }}">{{ MembershipWords::standing($membership->standing) }}</span>
+            <x-status :tone="MembershipWords::standingTone($membership->standing)">{{ MembershipWords::standing($membership->standing) }}</x-status>
             <x-slot:actions>
                 @if ($planChangeable)
                     <x-permitted-action operation="changeMembershipPlan" :relationships="$relationships" label="Switch plan" testid="changePlanLink">
@@ -65,7 +65,7 @@
     </div>
     <div id="membershipState" data-mh-part>
         @if ($membership->pendingPlanChange !== null)
-            <div class="alert alert-info" role="status" data-testid="planChange">
+            <x-alert tone="info" data-testid="planChange">
                 <p @class(['mb-0' => ! $planChangeCancelable]) data-testid="planChangeWords">{{ PlanChangeWords::waiting($membership->pendingPlanChange, false) }}</p>
                 @include('admin.shared.formRefusal', ['form' => CancelPlanChange::FORM])
                 @if ($planChangeCancelable)
@@ -76,10 +76,10 @@
                         </form>
                     </x-permitted-action>
                 @endif
-            </div>
+            </x-alert>
         @endif
         @if (MembershipChoices::isCanceled($membership))
-            <div class="alert alert-info" role="status" data-testid="canceled">
+            <x-alert tone="info" data-testid="canceled">
                 <p @class(['mb-0' => ! $keepable]) data-testid="canceledWords">Canceled: it ends on {{ MembershipWords::day($membership->endsOn) }}, and it is not charged again.</p>
                 @include('admin.shared.formRefusal', ['form' => CancelMembership::FORM])
                 @if ($keepable)
@@ -91,10 +91,10 @@
                         </form>
                     </x-permitted-action>
                 @endif
-            </div>
+            </x-alert>
         @endif
         @if ($heldFor !== null)
-            <div class="alert alert-warning" role="status" data-testid="renewalHold">
+            <x-alert tone="warning" data-testid="renewalHold">
                 <p data-testid="renewalHoldWords">{{ $heldFor === RenewalHoldReason::TermRefunded ? 'Renewal is on hold: the last term was refunded.' : 'Renewal is on hold: the last term was voided.' }}</p>
                 @include('admin.shared.formRefusal', ['form' => ResumeRenewal::FORM])
                 <div class="d-flex flex-wrap gap-2">
@@ -111,12 +111,12 @@
                         </x-permitted-action>
                     @endif
                 </div>
-            </div>
+            </x-alert>
         @endif
         @if ($membership->inChargeElsewhere)
-            <div class="alert alert-info" role="status" data-testid="inChargeElsewhere">
+            <x-alert tone="info" data-testid="inChargeElsewhere">
                 This membership's dates and standing are managed in the system you are importing from. Change them there.
-            </div>
+            </x-alert>
         @endif
     </div>
     <x-split>

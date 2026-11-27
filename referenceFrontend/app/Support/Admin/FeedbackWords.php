@@ -8,6 +8,7 @@ use App\ApiClient\FeedbackCaptureSurface;
 use App\ApiClient\FeedbackErrorType;
 use App\ApiClient\FeedbackStatus;
 use App\ApiClient\FeedbackType;
+use App\Enums\Tone;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 
@@ -61,17 +62,16 @@ final class FeedbackWords
     }
 
     /**
-     * The kit's colour for a status's badge: blue while new, green once done, grey once declined.
+     * The tone of a status: info while new, green once done, grey once declined.
      *
      * @param  FeedbackStatus|string  $status  The status.
-     * @return string The badge's class.
      */
-    public static function statusBadge(FeedbackStatus|string $status): string
+    public static function statusTone(FeedbackStatus|string $status): Tone
     {
         return match ($status) {
-            FeedbackStatus::New => 'badge bg-blue-lt',
-            FeedbackStatus::Done => 'badge bg-success-lt',
-            default => 'badge bg-secondary-lt',
+            FeedbackStatus::New => Tone::Info,
+            FeedbackStatus::Done => Tone::Success,
+            default => Tone::Neutral,
         };
     }
 

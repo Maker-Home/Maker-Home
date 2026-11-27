@@ -30,7 +30,7 @@
                         <td>{{ $code->lineType !== null ? MoneyWords::lineType($code->lineType) : 'Any but a donation' }}</td>
                         <td>{{ $code->uses }}{{ $code->usesAllowed !== null ? ' of '.$code->usesAllowed : '' }}</td>
                         <td>{{ MembershipWords::day($code->startsOn) }} to {{ MembershipWords::day($code->endsOn, 'no end') }}</td>
-                        <td><span class="{{ BillingWords::codeBadge($status) }}">{{ $status }}</span></td>
+                        <td><x-status :tone="BillingWords::codeTone($status)">{{ $status }}</x-status></td>
                     </tr>
                 @endforeach
             </x-table>

@@ -32,7 +32,7 @@
                     <div class="list-group-item" id="listing-{{ $place }}" data-testid="eventListing">
                         <div class="d-flex flex-wrap align-items-center gap-2">
                             <span class="fw-medium" data-testid="listingPlace">{{ $listing->publisher->name }}</span>
-                            <span class="badge {{ ListingWords::statusBadge($listing) }}" data-testid="listingStatus">{{ ListingWords::status($listing) }}</span>
+                            <x-status :tone="ListingWords::statusTone($listing)" data-testid="listingStatus">{{ ListingWords::status($listing) }}</x-status>
                             @if ($view !== null)
                                 <a class="ms-auto" href="{{ $view }}" target="_blank" rel="noopener noreferrer" data-testid="listingView">View</a>
                             @endif

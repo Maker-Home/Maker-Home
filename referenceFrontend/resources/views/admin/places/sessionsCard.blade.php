@@ -34,7 +34,7 @@
                     <td><x-moment :at="$session->startedAt" /></td>
                     <td data-testid="placeSessionEnded">
                         @if ($session->open)
-                            <span class="badge bg-success-lt">In use</span>
+                            <x-status tone="success">In use</x-status>
                         @else
                             <x-moment :at="$session->endedAt" />
                         @endif

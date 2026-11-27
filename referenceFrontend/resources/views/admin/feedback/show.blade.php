@@ -31,7 +31,7 @@
 <x-layouts.admin :title="$title">
     <div id="reportHead" data-mh-part>
         <x-page-header :title="$title" :back="route(FeedbackList::ROUTE)" back-label="Feedback">
-            <span class="{{ FeedbackWords::statusBadge($report->status) }}" data-testid="reportStatus">{{ FeedbackWords::status($report->status) }}</span>
+            <x-status :tone="FeedbackWords::statusTone($report->status)" data-testid="reportStatus">{{ FeedbackWords::status($report->status) }}</x-status>
             <x-slot:actions>
                 @if ($isNew)
                     <form method="post" action="{{ route('admin.feedback.close', ['feedbackReportId' => $report->id]) }}" class="d-inline-flex gap-2" data-testid="closeForm" data-mh-target="{{ \App\Http\Controllers\Admin\Feedback\ShowFeedbackReport::PARTS }}">

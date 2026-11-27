@@ -28,7 +28,7 @@
     $endsOnAtFault = $thisRow && $refusal?->concerns($endsOnField) === true;
 @endphp
 @if ($record->settled)
-    <span class="badge bg-success-lt" data-testid="unplacedSettled">{{ $record->gone ? 'Resolved' : 'Linked by an admin' }}</span>
+    <x-status tone="success" data-testid="unplacedSettled">{{ $record->gone ? 'Resolved' : 'Linked by an admin' }}</x-status>
     @if ($record->personId !== null)
         <a href="{{ route('admin.people.show', ['personId' => $record->personId]) }}">The person</a>
         @if (! $record->gone && $record->type === ImportLineType::People->value)

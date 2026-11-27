@@ -9,6 +9,7 @@ use App\ApiClient\PersonNoShow;
 use App\ApiClient\RegistrationBlock;
 use App\ApiClient\RegistrationBlockStatus;
 use App\ApiClient\RegistrationNoShow;
+use App\Enums\Tone;
 
 /**
  * A block from registering for missed classes, and the no-shows behind it, in the words the admin's pages
@@ -39,14 +40,14 @@ final class NoShowWords
         'withdrawn' => 'Withdrawn',
     ];
 
-    /** @var array<string, string> Each status's badge, by its value. */
-    private const array BADGES = [
-        'pending' => 'bg-warning-lt',
-        'active' => 'bg-danger-lt',
+    /** @var array<string, Tone> Each status's tone, by its value. */
+    private const array TONES = [
+        'pending' => Tone::Warning,
+        'active' => Tone::Danger,
     ];
 
-    /** The badge of a status with no colour of its own. */
-    private const string PLAIN_BADGE = 'bg-secondary-lt';
+    /** The tone of a status with no colour of its own. */
+    private const Tone PLAIN_TONE = Tone::Neutral;
 
     /**
      * Every status in words, by its value, in the order a choice offers them.
@@ -93,15 +94,15 @@ final class NoShowWords
     }
 
     /**
-     * The kit's badge class of a block's status.
+     * The tone of a block's status.
      *
      * @param  RegistrationBlockStatus|string  $status  The status, or the text of one this client does not know.
      */
-    public static function badge(RegistrationBlockStatus|string $status): string
+    public static function tone(RegistrationBlockStatus|string $status): Tone
     {
         $value = $status instanceof RegistrationBlockStatus ? $status->value : $status;
 
-        return 'badge '.(self::BADGES[$value] ?? self::PLAIN_BADGE);
+        return self::TONES[$value] ?? self::PLAIN_TONE;
     }
 
     /**

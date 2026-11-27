@@ -64,7 +64,7 @@
                     @foreach ($referrals->items as $referral)
                         <tr data-testid="referralRow">
                             <td>{{ MembershipWords::day($referral->joinedOn) }}</td>
-                            <td><span class="{{ ReferralWords::statusBadge($referral->status) }}" data-testid="referralStatus">{{ ReferralWords::status($referral->status) }}</span></td>
+                            <td><x-status :tone="ReferralWords::statusTone($referral->status)" data-testid="referralStatus">{{ ReferralWords::status($referral->status) }}</x-status></td>
                         </tr>
                     @endforeach
                 </x-table>

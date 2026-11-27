@@ -11,6 +11,7 @@
     The line that says a filter was set from another page is a part (ListBar::ELSEWHERE), and its link
     that drops the filter redraws it in place with the list's bar and results.
 --}}
+@use('App\Enums\Tone')
 @use('App\Support\Admin\JobWords')
 @php
     $rows = $runs !== null ? $runs->items : [];
@@ -41,7 +42,7 @@
                             @php($runStatus = is_string($run->state) ? $run->state : $run->state->value)
                             <tr data-testid="run">
                                 <td>@include('admin.jobs.name', ['jobKey' => $run->job])</td>
-                                <td><span @class(['badge', 'bg-success-lt' => $runStatus === 'succeeded', 'bg-danger-lt' => $runStatus === 'failed', 'bg-info-lt' => $runStatus === 'running'])>{{ JobWords::runState($run->state) }}</span></td>
+                                <td><x-status :tone="match ($runStatus) { 'succeeded' => Tone::Success, 'failed' => Tone::Danger, 'running' => Tone::Info, default => Tone::Neutral }">{{ JobWords::runState($run->state) }}</x-status></td>
                                 <td><x-moment :at="$run->startedAt" /></td>
                                 <td><x-moment :at="$run->endedAt" /></td>
                             </tr>

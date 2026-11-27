@@ -56,7 +56,7 @@
         @endif
         @if ($anyway)
             <div @class(['mh-modal__refusal' => $refusalReplaced]) @if ($refusalReplaced) data-mh-modal-refusal tabindex="-1" @endif data-mh-shown-when="certificationId:{{ $anywayFor }}">
-                <div class="alert alert-warning" role="alert" data-testid="unmetRequirements">
+                <x-alert tone="warning" role="alert" data-testid="unmetRequirements">
                     @if ($missing !== null)
                         <h2 class="alert-title h4">{{ ucfirst($named) }} doesn't have everything {{ $anywayName }} requires.</h2>
                         <ul>
@@ -69,7 +69,7 @@
                         <p>Grant anyway grants it without them, and the grant records what was missing.</p>
                     @endif
                     <p class="mb-0" data-testid="anywayFor">This warning is about {{ $anywayName }} alone. Another certification is granted only where {{ $named }} has what it requires.</p>
-                </div>
+                </x-alert>
             </div>
             @if ($offered)
                 <input type="hidden" name="{{ GrantCertification::OVERRIDE }}" value="{{ $anywayFor }}">

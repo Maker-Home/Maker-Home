@@ -55,12 +55,12 @@
                             <td><x-moment :at="$heading->changedAt" /></td>
                             <td data-testid="pageStatus">
                                 @if ($heading->retiredAt !== null)
-                                    <span class="badge bg-secondary-lt">Deleted</span>
+                                    <x-status tone="neutral">Deleted</x-status>
                                 @elseif ($heading->audienceInUse === false)
-                                    <span class="badge bg-warning-lt">Shown to nobody</span>
+                                    <x-status tone="warning">Shown to nobody</x-status>
                                     <div class="text-secondary small">The plan, role or certification it is for is gone. Change who can read it.</div>
                                 @else
-                                    <span class="badge bg-success-lt">Shown</span>
+                                    <x-status tone="success">Shown</x-status>
                                 @endif
                             </td>
                         </tr>

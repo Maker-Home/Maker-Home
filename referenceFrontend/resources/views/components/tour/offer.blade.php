@@ -12,13 +12,13 @@
 --}}
 @props(['tour', 'href'])
 @inject('toursTaken', 'App\Services\Tours\ToursTaken')
-<div {{ $attributes->class(['alert', 'alert-info', 'mh-tour-offer']) }} hidden data-mh-tour-offer="{{ $tour->name }}" data-mh-tour-version="{{ $tour->version }}" data-mh-tour-taken="{{ $toursTaken->version($tour->name) ?? 'unknown' }}" data-testid="tourOffer">
+<x-alert tone="info" {{ $attributes->class(['mh-tour-offer']) }} hidden data-mh-tour-offer="{{ $tour->name }}" data-mh-tour-version="{{ $tour->version }}" data-mh-tour-taken="{{ $toursTaken->version($tour->name) ?? 'unknown' }}" data-testid="tourOffer">
     <p class="mh-tour-offer__line">{{ $slot }}</p>
     <div class="mh-tour-offer__actions">
         <x-button variant="primary" :href="$href" testid="tourOfferTake">Take the tour</x-button>
         <x-button variant="soft" testid="tourOfferDismiss" type="button" data-mh-tour-dismiss>Not now</x-button>
     </div>
-</div>
+</x-alert>
 @once('tourScript')
     <script src="/assets/tour.js?v={{ (int) filemtime(public_path('assets/tour.js')) }}" defer></script>
 @endonce

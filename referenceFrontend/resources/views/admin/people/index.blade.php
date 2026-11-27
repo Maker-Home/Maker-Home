@@ -67,7 +67,7 @@
                             <td>
                                 <a href="{{ route('admin.people.show', ['personId' => $listed->id, ...$bar->from]) }}">{{ $listed->displayName }}</a>
                                 @if ($listed->suspended === true)
-                                    <span class="badge bg-danger-lt ms-1">Suspended</span>
+                                    <x-status tone="danger" class="ms-1">Suspended</x-status>
                                 @endif
                             </td>
                             @isset($columns['legalName'])

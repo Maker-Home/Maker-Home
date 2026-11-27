@@ -23,14 +23,14 @@
     <section data-mh-modal-body data-mh-modal-title-id="agreementTitle" aria-labelledby="agreementTitle" data-testid="agreementPage">
         <x-page-header :title="$title" :back="$back" :back-label="$backLabel" title-id="agreementTitle" />
         @if ($signedOn !== null)
-            <div class="alert alert-success" role="status" data-testid="agreementSigned">You signed it on {{ $signedOn }}. It is kept on your profile.</div>
+            <x-alert tone="success" data-testid="agreementSigned">You signed it on {{ $signedOn }}. It is kept on your profile.</x-alert>
         @elseif ($signAhead !== null)
             <p data-testid="agreementSignAhead">{{ $signAhead['signedOn'] === null ? 'You signed an earlier version.' : 'You signed an earlier version on '.$signAhead['signedOn'].'.' }} Sign this one by {{ $signAhead['by'] }}.</p>
         @else
             <p data-testid="agreementOnce">You sign it once. It is kept on your profile and counts for every class and event.</p>
         @endif
         @if ($minor && $ownSigned)
-            <div class="alert alert-info" role="status" data-testid="agreementOwnSigned">{{ \App\Http\Controllers\Portal\Agreements\ShowSignAgreement::OWN_SIGNED }}</div>
+            <x-alert tone="info" data-testid="agreementOwnSigned">{{ \App\Http\Controllers\Portal\Agreements\ShowSignAgreement::OWN_SIGNED }}</x-alert>
         @elseif ($minor && $signedOn === null)
             <p data-testid="agreementGuardianToo">{{ \App\Http\Controllers\Portal\Agreements\ShowSignAgreement::GUARDIAN_TOO }}</p>
         @endif

@@ -45,7 +45,7 @@
                         </td>
                         <td>
                             @if ($card->unassignedAt === null)
-                                <span class="badge bg-success-lt">Current</span>
+                                <x-status tone="success">Current</x-status>
                             @else
                                 Unassigned <x-moment :at="$card->unassignedAt" />
                             @endif

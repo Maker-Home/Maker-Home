@@ -36,7 +36,7 @@
                         @endphp
                         <tr data-testid="disputeRow">
                             <td><a href="{{ route('admin.disputes.show', ['disputeId' => $dispute->id]) }}" data-testid="disputeLink">{{ $dispute->payer->name }}</a></td>
-                            <td><span class="{{ MoneyWords::disputeBadge($dispute->state) }}">{{ MoneyWords::disputeState($dispute->state) }}</span></td>
+                            <td><x-status :tone="MoneyWords::disputeTone($dispute->state)">{{ MoneyWords::disputeState($dispute->state) }}</x-status></td>
                             <td><x-moment :at="$dispute->recordedAt" /></td>
                             <td data-testid="disputeAmount">{{ $named !== null ? MoneyWords::money($named) : 'Not named' }}</td>
                         </tr>

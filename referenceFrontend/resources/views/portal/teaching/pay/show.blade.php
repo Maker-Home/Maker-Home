@@ -130,7 +130,7 @@
             <x-table label="Payments to you" :headings="['Date paid', 'Method', 'Reference', 'Amount']">
                 @foreach ($payments->items as $payment)
                     <tr data-testid="payPayment">
-                        <td>{{ MembershipWords::day($payment->paidOn) }}@if ($payment->void !== null) <span class="badge bg-secondary-lt ms-1" data-testid="paymentVoided">Voided</span>@endif</td>
+                        <td>{{ MembershipWords::day($payment->paidOn) }}@if ($payment->void !== null) <x-status tone="neutral" class="ms-1" data-testid="paymentVoided">Voided</x-status>@endif</td>
                         <td>{{ MoneyWords::outsideMethod($payment->method) }}</td>
                         <td>{{ $payment->reference ?? '—' }}</td>
                         <td data-testid="paymentAmount">{{ InstructorPaymentWords::amount($payment) }}</td>

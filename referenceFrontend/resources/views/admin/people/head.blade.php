@@ -33,13 +33,13 @@
 <div id="personHead" data-mh-part>
 <x-page-header :title="$person->displayName">
     @if ($person->legalName !== null && $person->legalName !== $person->displayName)
-        <span class="d-block" data-testid="legalNameLine">Legal name: {{ $person->legalName }}@if ($person->legalNameLocked === true) <span class="badge bg-success-lt" data-testid="legalNameChecked">ID checked</span>@endif</span>
+        <span class="d-block" data-testid="legalNameLine">Legal name: {{ $person->legalName }}@if ($person->legalNameLocked === true) <x-status tone="success" data-testid="legalNameChecked">ID checked</x-status>@endif</span>
     @endif
     @if ($person->standing !== null)
         @include('admin.people.standing', ['standing' => $person->standing])
     @endif
     @if ($person->suspended === true)
-        <span class="badge bg-danger-lt" data-testid="suspendedBadge">Suspended</span>
+        <x-status tone="danger" data-testid="suspendedBadge">Suspended</x-status>
     @endif
     @if ($person->plan !== null)
         <span data-testid="planLine">{{ $person->plan->name }}@if ($paidThrough !== null), paid through {{ $paidThrough }}@endif</span>

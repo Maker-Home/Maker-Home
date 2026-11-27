@@ -8,6 +8,7 @@
     run it started (ShowPerson::IMPORT), its refusal in the card.
 --}}
 @use('App\ApiClient\ImportRunState')
+@use('App\Enums\Tone')
 @use('App\Support\Admin\Words')
 @use('App\Support\Api\ShownRefusal')
 @php
@@ -32,7 +33,7 @@
             @if ($refreshRun instanceof ShownRefusal)
                 <x-refusal :refusal="$refreshRun" />
             @elseif ($refreshRun !== null)
-                <div @class(['alert', 'alert-danger' => $refreshRun->state === ImportRunState::Failed, 'alert-info' => $refreshRun->state !== ImportRunState::Failed]) role="status" data-testid="refreshRun">
+                <x-alert :tone="$refreshRun->state === ImportRunState::Failed ? Tone::Danger : Tone::Info" role="status" data-testid="refreshRun">
                     @switch ($refreshRun->state)
                         @case (ImportRunState::Waiting)
                             Waiting to start.
@@ -49,7 +50,7 @@
                         @default
                             {{ Words::of($refreshRun->state) }}.
                     @endswitch
-                </div>
+                </x-alert>
             @endif
             <dl class="mb-0">
                 @if ($imported)

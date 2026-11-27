@@ -83,7 +83,7 @@
             @if ($person->standing !== null)
                 @include('admin.people.standing', ['standing' => $person->standing])
             @else
-                <span class="badge bg-secondary-lt" data-testid="standingBadge">No membership</span>
+                <x-status tone="neutral" data-testid="standingBadge">No membership</x-status>
             @endif
         </div>
     </div>

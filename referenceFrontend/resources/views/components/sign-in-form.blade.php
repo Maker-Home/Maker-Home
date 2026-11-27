@@ -21,7 +21,7 @@
     $fieldWords = $refusal === null ? [] : array_values(array_unique(array_filter($refusal->fields, static fn (string $words): bool => $words !== $refusal->message)));
 @endphp
 @if ($refusal !== null)
-    <div class="alert alert-danger" role="alert" data-testid="signInError" data-code="{{ $refusal->code }}">
+    <x-alert tone="danger" data-testid="signInError" data-code="{{ $refusal->code }}">
         <{{ $heading }} class="alert-title h4">{{ $refusal->message }}</{{ $heading }}>
         @if ($fieldWords !== [])
             <ul class="mb-0">
@@ -30,7 +30,7 @@
                 @endforeach
             </ul>
         @endif
-    </div>
+    </x-alert>
 @endif
 <form method="post" action="{{ route('signIn.password') }}"@if ($testid !== null) data-testid="{{ $testid }}"@endif>
     @csrf

@@ -20,7 +20,7 @@
     <section data-mh-modal-body data-mh-modal-title-id="purchaseAgreementTitle" aria-labelledby="purchaseAgreementTitle" data-testid="purchaseAgreementPage">
         <x-page-header :title="$title" :back="$back" :back-label="$backLabel" title-id="purchaseAgreementTitle" />
         @if ($signed)
-            <div class="alert alert-success" role="status" data-testid="purchaseAgreementSigned">This is signed {{ $forWhom }}.</div>
+            <x-alert tone="success" data-testid="purchaseAgreementSigned">This is signed {{ $forWhom }}.</x-alert>
         @elseif ($forChild)
             <p data-testid="purchaseAgreementFor">You sign this {{ $forWhom }}, as their parent or guardian.</p>
         @else

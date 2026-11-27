@@ -8,6 +8,7 @@ use App\ApiClient\ReferralDetail;
 use App\ApiClient\ReferralReward;
 use App\ApiClient\ReferralRewardType;
 use App\ApiClient\ReferralStatus;
+use App\Enums\Tone;
 
 /**
  * A referral in the words its pages show (docs/design.md REF-1 to REF-4): where it stands, as a short label
@@ -33,17 +34,16 @@ final class ReferralWords
     }
 
     /**
-     * The kit's colour for a status's badge: amber while it waits, green once rewarded, grey where it earned nothing.
+     * The tone of a status: amber while it waits, green once rewarded, grey where it earned nothing.
      *
      * @param  ReferralStatus|string  $status  The status the API derives.
-     * @return string The badge's class.
      */
-    public static function statusBadge(ReferralStatus|string $status): string
+    public static function statusTone(ReferralStatus|string $status): Tone
     {
         return match ($status) {
-            ReferralStatus::Pending => 'badge bg-warning-lt',
-            ReferralStatus::Rewarded => 'badge bg-success-lt',
-            default => 'badge bg-secondary-lt',
+            ReferralStatus::Pending => Tone::Warning,
+            ReferralStatus::Rewarded => Tone::Success,
+            default => Tone::Neutral,
         };
     }
 

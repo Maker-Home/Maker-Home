@@ -19,6 +19,7 @@ use App\ApiClient\RecurrenceFrequency;
 use App\ApiClient\RepeatEventRequestRecurrence;
 use App\ApiClient\WaitlistMode;
 use App\ApiClient\WhoCanComeLine;
+use App\Enums\Tone;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Admin\Words;
 
@@ -48,17 +49,17 @@ final class EventWords
     }
 
     /**
-     * The kit's colour for a state's badge.
+     * The tone of a state's status.
      *
      * @param  EventState|string  $state  The state the API answered.
      */
-    public static function stateBadge(EventState|string $state): string
+    public static function stateTone(EventState|string $state): Tone
     {
         return match ($state) {
-            EventState::Published => 'bg-success-lt',
-            EventState::Draft => 'bg-warning-lt',
-            EventState::Canceled => 'bg-danger-lt',
-            default => 'bg-secondary-lt',
+            EventState::Published => Tone::Success,
+            EventState::Draft => Tone::Warning,
+            EventState::Canceled => Tone::Danger,
+            default => Tone::Neutral,
         };
     }
 

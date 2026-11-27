@@ -10,7 +10,7 @@
 @elseif ($place->inService)
     In service
 @else
-    <span class="badge bg-danger-lt">Out of service</span>@if ($place->outOfServiceFrom !== null) because {{ $place->outOfServiceFrom->name }} is @endif
+    <x-status tone="danger">Out of service</x-status>@if ($place->outOfServiceFrom !== null) because {{ $place->outOfServiceFrom->name }} is @endif
     <div>{{ $place->outOfServiceReason }}</div>
     @if ($place->outOfServiceSince !== null)
         <div class="form-hint">Since {{ $moments->show($place->outOfServiceSince) }}.@if ($long ?? false) Every scan here is refused until it is returned to service.@endif</div>

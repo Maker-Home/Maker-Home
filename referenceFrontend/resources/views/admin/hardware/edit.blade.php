@@ -44,7 +44,7 @@
                   :refusal="$refused" :etag="$etag">
         <x-slot:line>Its key does not change. Changing its location or what it reads may ask you to confirm it is you.</x-slot:line>
         @if ($othersSaved)
-            <div class="alert alert-info" role="status" data-testid="othersSaved">{{ $othersSaved }}</div>
+            <x-alert tone="info" data-testid="othersSaved">{{ $othersSaved }}</x-alert>
         @endif
         <input type="hidden" name="{{ ChangeHardware::DRAWN_NAME }}" value="{{ $piece->name }}">
         <input type="hidden" name="{{ ChangeHardware::DRAWN_LOCATION }}" value="{{ $location }}">

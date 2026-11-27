@@ -28,7 +28,7 @@
                   :back="$back" :action="$action" :refusal="$partly ? null : $refusal" :etag="$etag"
                   :line="$own ? null : 'For '.$person->displayName">
         @if ($partly)
-            <div class="alert alert-info" role="status" data-testid="notSaved">{{ $notSaved }}</div>
+            <x-alert tone="info" data-testid="notSaved">{{ $notSaved }}</x-alert>
         @endif
         @include('portal.profile.detailsFields')
         @if ($own)

@@ -17,7 +17,7 @@
             @foreach ($classTime['rows'] as $row)
                 <tr data-testid="classTimeRow">
                     <td>{{ $row['day'] }}</td>
-                    <td>{{ $row['instructor'] }} @if ($row['corrected'])<span class="badge bg-info-lt" data-testid="classTimeCorrected">Corrected</span>@endif</td>
+                    <td>{{ $row['instructor'] }} @if ($row['corrected'])<x-status tone="info" data-testid="classTimeCorrected">Corrected</x-status>@endif</td>
                     <td>{{ $row['scheduled'] }}</td>
                     <td>{{ $row['started'] }}</td>
                     <td>{{ $row['ended'] }}</td>

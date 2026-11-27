@@ -11,6 +11,7 @@ use App\ApiClient\AnnouncementStatus;
 use App\ApiClient\AnnouncementWebsiteVisibility;
 use App\ApiClient\PersistentPlaceState;
 use App\ApiClient\PersistentPlaceWait;
+use App\Enums\Tone;
 use App\Support\Admin\Words;
 
 /**
@@ -62,13 +63,13 @@ final class AnnouncementWords
     }
 
     /**
-     * The badge's classes for a status.
+     * The tone of a status.
      *
      * @param  AnnouncementStatus|string  $status  The status.
      */
-    public static function badge(AnnouncementStatus|string $status): string
+    public static function tone(AnnouncementStatus|string $status): Tone
     {
-        return $status === AnnouncementStatus::Current ? 'badge bg-success-lt' : 'badge bg-secondary-lt';
+        return $status === AnnouncementStatus::Current ? Tone::Success : Tone::Neutral;
     }
 
     /**
@@ -120,21 +121,21 @@ final class AnnouncementWords
     }
 
     /**
-     * The badge's classes for where an announcement stands at a persistent place: shown green, failed red,
+     * The tone of the status for where an announcement stands at a persistent place: shown green, failed red,
      * changed by someone yellow, the rest grey.
      *
      * @param  AnnouncementPersistentPlace  $place  The place.
      */
-    public static function persistentPlaceBadge(AnnouncementPersistentPlace $place): string
+    public static function persistentPlaceTone(AnnouncementPersistentPlace $place): Tone
     {
         if ($place->changedInBetween) {
-            return 'badge bg-warning-lt';
+            return Tone::Warning;
         }
 
         return match ($place->state) {
-            PersistentPlaceState::Shown => 'badge bg-success-lt',
-            PersistentPlaceState::Failed => 'badge bg-danger-lt',
-            default => 'badge bg-secondary-lt',
+            PersistentPlaceState::Shown => Tone::Success,
+            PersistentPlaceState::Failed => Tone::Danger,
+            default => Tone::Neutral,
         };
     }
 

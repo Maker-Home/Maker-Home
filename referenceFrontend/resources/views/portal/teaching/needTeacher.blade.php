@@ -20,12 +20,12 @@
                     <div class="flex-fill">
                         <span class="d-block fw-bold">{{ $need->title }}</span>
                         @if ($need->requested)
-                            <span class="badge bg-warning-lt" data-testid="needRequested">Requested</span>
+                            <x-status tone="warning" data-testid="needRequested">Requested</x-status>
                         @else
-                            <span class="badge bg-secondary-lt" data-testid="needScheduled">Scheduled</span>
+                            <x-status tone="neutral" data-testid="needScheduled">Scheduled</x-status>
                         @endif
                         @if ($need->withdraw !== null)
-                            <span class="badge bg-success-lt" data-testid="youOffered">You offered</span>
+                            <x-status tone="success" data-testid="youOffered">You offered</x-status>
                         @endif
                         <span class="d-block text-secondary" data-testid="needLine">{{ $need->line }}</span>
                     </div>

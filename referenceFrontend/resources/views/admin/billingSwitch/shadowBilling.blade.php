@@ -11,6 +11,7 @@
     source charged, with tax as its own amount, and how the two differ. A row with nothing expected, or
     nothing charged yet, says so. On a phone the table is a stack of blocks.
 --}}
+@use('App\Enums\Tone')
 @use('App\Http\Controllers\Admin\BillingSwitch\ListShadowCharges')
 @use('App\Http\Controllers\Admin\BillingSwitch\ShadowChargeWords')
 @use('App\Support\Admin\MembershipWords')
@@ -66,9 +67,9 @@
                             </td>
                             <td data-testid="shadowDifference">
                                 @forelse ($row->differences as $difference)
-                                    <span class="{{ ShadowChargeWords::badge($difference) }}">{{ ShadowChargeWords::difference($difference) }}</span>
+                                    <x-status :tone="ShadowChargeWords::tone($difference)">{{ ShadowChargeWords::difference($difference) }}</x-status>
                                 @empty
-                                    <span class="badge {{ $row->charged === null ? 'bg-secondary-lt' : 'bg-success-lt' }}">{{ ShadowChargeWords::noDifference($row) }}</span>
+                                    <x-status :tone="$row->charged === null ? Tone::Neutral : Tone::Success">{{ ShadowChargeWords::noDifference($row) }}</x-status>
                                 @endforelse
                             </td>
                         </tr>

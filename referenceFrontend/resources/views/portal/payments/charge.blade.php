@@ -20,10 +20,10 @@
                 <x-button variant="soft" :href="route('portal.payments.charge', ['chargeId' => $charge->id])" testid="chargeCheckAgain" class="w-100">Check again</x-button>
             </div>
         @elseif ($charge->state === PaymentsChargeState::Succeeded)
-            <div class="alert alert-success" role="status" data-testid="chargeSucceeded">Paid. Thank you. Your receipt is on your Billing page.</div>
+            <x-alert tone="success" data-testid="chargeSucceeded">Paid. Thank you. Your receipt is on your Billing page.</x-alert>
             <x-button variant="primary" :href="route('portal.payments')" class="w-100">Back to Billing</x-button>
         @else
-            <div class="alert alert-danger" role="alert" data-testid="chargeFailed">{{ $charge->state === PaymentsChargeState::Failed ? CheckoutWords::failed($charge->failureReason) : CheckoutWords::NOT_TAKEN }}</div>
+            <x-alert tone="danger" data-testid="chargeFailed">{{ $charge->state === PaymentsChargeState::Failed ? CheckoutWords::failed($charge->failureReason) : CheckoutWords::NOT_TAKEN }}</x-alert>
             <x-button variant="primary" :href="route('portal.payments')" class="w-100">Back to Billing, to pay another way</x-button>
         @endif
     </x-card>

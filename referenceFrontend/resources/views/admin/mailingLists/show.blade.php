@@ -43,7 +43,7 @@
             </x-slot:actions>
         </x-page-header>
         @if ($imported)
-            <div class="alert alert-info" role="note" data-testid="mailingListImported">The import keeps this list. Nothing is sent to it until it is taken over.</div>
+            <x-alert tone="info" role="note" data-testid="mailingListImported">The import keeps this list. Nothing is sent to it until it is taken over.</x-alert>
         @endif
     </div>
     <x-split>

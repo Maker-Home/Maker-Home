@@ -57,9 +57,9 @@
                                 <td>{{ MoneyWords::money($case->owed) }}</td>
                                 <td>{{ RecoveryWords::daysOverdue($case->dueOn, $today) }}</td>
                                 <td>
-                                    <span class="{{ BillingWords::caseBadge($case->standing) }}">{{ BillingWords::caseStanding($case->standing) }}</span>
+                                    <x-status :tone="BillingWords::caseTone($case->standing)">{{ BillingWords::caseStanding($case->standing) }}</x-status>
                                     @if ($case->hold !== null)
-                                        <span class="badge bg-info-lt" data-testid="onHold">On hold</span>
+                                        <x-status tone="info" data-testid="onHold">On hold</x-status>
                                     @endif
                                 </td>
                                 <td>@if ($case->lastMessageAt !== null)<x-moment :at="$case->lastMessageAt" />@else None @endif</td>

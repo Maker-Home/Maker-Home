@@ -124,7 +124,7 @@
                 <tr data-testid="blockHistoryRow">
                     <td>{{ NoShowWords::day($listed->startsAt, $zone) }}</td>
                     <td>{{ NoShowWords::day($listed->endsAt, $zone) }}</td>
-                    <td><span class="{{ NoShowWords::badge($listed->status) }}">{{ NoShowWords::status($listed->status) }}</span></td>
+                    <td><x-status :tone="NoShowWords::tone($listed->status)">{{ NoShowWords::status($listed->status) }}</x-status></td>
                     <td>{{ $listed->days ?? '—' }}</td>
                     <td>{{ $listed->decidedBy?->name ?? '—' }}</td>
                     <td>{{ NoShowWords::reason($listed) }}</td>

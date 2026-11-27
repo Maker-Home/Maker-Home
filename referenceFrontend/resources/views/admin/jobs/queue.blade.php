@@ -15,6 +15,7 @@
     not on this page.
 --}}
 @php
+    use App\Enums\Tone;
     use App\Support\Admin\JobWords;
     use App\Support\Admin\Lists\ListDeclaration;
     use App\Support\Admin\Words;
@@ -43,7 +44,7 @@
                             @php($itemState = is_string($item->state) ? $item->state : $item->state->value)
                             <tr data-testid="queueItem" data-id="{{ $item->id }}">
                                 <td>{{ Words::of($item->type) }}</td>
-                                <td><span @class(['badge', 'bg-success-lt' => $itemState === 'done', 'bg-danger-lt' => $itemState === 'failed', 'bg-info-lt' => $itemState === 'running', 'bg-secondary-lt' => $itemState === 'waiting'])>{{ JobWords::queueState($item->state) }}</span></td>
+                                <td><x-status :tone="match ($itemState) { 'done' => Tone::Success, 'failed' => Tone::Danger, 'running' => Tone::Info, default => Tone::Neutral }">{{ JobWords::queueState($item->state) }}</x-status></td>
                                 <td>{{ $item->attempts }}</td>
                                 <td data-minor><x-moment :at="$item->nextAttemptAt" /></td>
                                 <td>{{ $item->lastError ?? '—' }}</td>

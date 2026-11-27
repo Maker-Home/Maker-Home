@@ -12,7 +12,7 @@
 @php($status = BillingWords::codeStatus($code, $today))
 <div id="codeHead" data-mh-part>
     <x-page-header :title="'Discount code '.$code->code" :back="route('admin.discountCodes.index')" back-label="Discount codes">
-        <span class="{{ BillingWords::codeBadge($status) }}" data-testid="codeStatus">{{ $status }}</span>
+        <x-status :tone="BillingWords::codeTone($status)" data-testid="codeStatus">{{ $status }}</x-status>
         <x-slot:actions>
             <div class="btn-list">
                 <x-button :href="route('admin.discountCodes.edit', ['discountCodeId' => $code->id])" modal :target="\App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode::HEAD" testid="editCode" operation="changeDiscountCode">Edit</x-button>

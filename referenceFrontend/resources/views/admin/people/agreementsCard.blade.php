@@ -18,6 +18,7 @@
 @use('App\ApiClient\AccessCredentialType')
 @use('App\ApiClient\AgreementSignature')
 @use('App\ApiClient\AgreementSigningPlace')
+@use('App\Enums\Tone')
 @use('App\Http\Controllers\Admin\People\RecordPaperSignature')
 @use('App\Support\Admin\IncludeStatus')
 @use('App\Support\Admin\Words')
@@ -67,13 +68,13 @@
                             <td>{{ $loop->first ? $agreement->title : '' }}</td>
                             <td>
                                 @if ($loop->first)
-                                    <span @class(['badge', 'bg-success-lt' => $agreement->current, 'bg-warning-lt' => ! $agreement->current])>{{ $agreement->current ? 'Current' : 'Not current' }}</span>
+                                    <x-status :tone="$agreement->current ? Tone::Success : Tone::Warning">{{ $agreement->current ? 'Current' : 'Not current' }}</x-status>
                                     @if (\App\Support\Portal\MinorSignatures::sentence($agreement, $personName) !== null)
                                         <div class="small" data-testid="minorSignedBy">{{ \App\Support\Portal\MinorSignatures::sentence($agreement, $personName) }}</div>
                                     @endif
                                 @endif
                                 @if ($signature->voided)
-                                    <span class="badge bg-secondary-lt" data-testid="signatureVoided">Not counted</span>
+                                    <x-status tone="neutral" data-testid="signatureVoided">Not counted</x-status>
                                 @endif
                             </td>
                             <td>{{ $signature->versionNumber }}</td>
@@ -92,7 +93,7 @@
                     @empty
                         <tr data-testid="notSigned">
                             <td>{{ $agreement->title }}</td>
-                            <td><span class="badge bg-warning-lt">Not signed</span></td>
+                            <td><x-status tone="warning">Not signed</x-status></td>
                             <td>—</td>
                             <td>—</td>
                             <td>—</td>

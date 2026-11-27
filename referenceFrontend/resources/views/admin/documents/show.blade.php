@@ -64,7 +64,7 @@
                     <div class="card-body">
                         <p @class(['mb-0' => $document->audienceInUse !== false]) data-testid="audience">{{ $agreement ? 'Everyone.' : DocumentWords::audience($document->audience, $names) }}</p>
                         @if ($document->audienceInUse === false)
-                            <span class="badge bg-warning-lt" data-testid="shownToNobody">Shown to nobody</span>
+                            <x-status tone="warning" data-testid="shownToNobody">Shown to nobody</x-status>
                             <div class="text-secondary small">The plan, role or certification it is for is gone. Choose who can read it in Edit.</div>
                         @endif
                     </div>

@@ -26,7 +26,7 @@
                             <td><a href="{{ route('admin.closures.show', ['closureId' => $closure->id]) }}"><x-moment :at="$closure->startsAt" /></a></td>
                             <td><x-moment :at="$closure->endsAt" /></td>
                             <td>{{ $closure->reason }}</td>
-                            <td><span class="badge {{ ClosureWords::stateBadge($closure->state) }}">{{ ClosureWords::state($closure->state) }}</span></td>
+                            <td><x-status :tone="ClosureWords::stateTone($closure->state)">{{ ClosureWords::state($closure->state) }}</x-status></td>
                         </tr>
                     @endforeach
                 </x-table>

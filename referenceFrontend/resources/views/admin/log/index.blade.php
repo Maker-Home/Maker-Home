@@ -12,6 +12,7 @@
     audit trail" leads to what the same request changed.
 --}}
 @php
+    use App\Enums\Tone;
     use App\Support\Admin\Words;
 
     $items = $entries !== null ? $entries->items : [];
@@ -37,7 +38,7 @@
                         @php $entryLevel = is_string($entry->level) ? $entry->level : $entry->level->value; @endphp
                         <tr data-testid="logEntry">
                             <td><a href="{{ route('admin.log', ['id' => $entry->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}"><x-moment :at="$entry->at" /><span class="visually-hidden">, this line alone</span></a></td>
-                            <td><span @class(['badge', 'bg-danger-lt' => $entryLevel === 'error', 'bg-warning-lt' => $entryLevel === 'warning', 'bg-info-lt' => $entryLevel === 'info', 'bg-secondary-lt' => $entryLevel === 'debug'])>{{ Words::of($entry->level) }}</span></td>
+                            <td><x-status :tone="match ($entryLevel) { 'error' => Tone::Danger, 'warning' => Tone::Warning, 'info' => Tone::Info, default => Tone::Neutral }">{{ Words::of($entry->level) }}</x-status></td>
                             <td>{{ $entry->message }}</td>
                             <td>
                                 @if ($entry->context === [])

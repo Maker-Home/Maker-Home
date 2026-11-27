@@ -14,6 +14,7 @@ use App\Enums\CodePanelState;
 use App\Enums\PageArea;
 use App\Enums\PageWidth;
 use App\Enums\ScanTone;
+use App\Enums\Tone;
 use PHPUnit\Framework\TestCase;
 
 final class KitEnumsTest extends TestCase
@@ -52,11 +53,19 @@ final class KitEnumsTest extends TestCase
         $this->assertSame('badge bg-warning-lt', CalendarTone::Lacking->classes());
     }
 
+    public function test_each_tone_of_a_status_and_an_alert_has_its_own_colour_and_only_a_fault_interrupts(): void
+    {
+        $this->assertSame(['bg-success-lt', 'bg-warning-lt', 'bg-danger-lt', 'bg-info-lt', 'bg-secondary-lt'], array_map(static fn (Tone $tone): string => $tone->statusColour(), Tone::cases()));
+        $this->assertSame(['alert-success', 'alert-warning', 'alert-danger', 'alert-info', 'alert-secondary'], array_map(static fn (Tone $tone): string => $tone->alertColour(), Tone::cases()));
+        $this->assertSame(['status', 'status', 'alert', 'status', 'status'], array_map(static fn (Tone $tone): string => $tone->alertRole(), Tone::cases()));
+    }
+
     public function test_each_tone_of_a_scans_answer_has_its_own_icon_and_its_own_word(): void
     {
         $this->assertSame(['accepted', 'warning', 'refused'], array_map(static fn (ScanTone $tone): string => $tone->value, ScanTone::cases()));
         $this->assertSame(['circle-check', 'alert-triangle', 'circle-x'], array_map(static fn (ScanTone $tone): string => $tone->icon(), ScanTone::cases()));
         $this->assertSame(['Accepted', 'Warning', 'Not accepted'], array_map(static fn (ScanTone $tone): string => $tone->word(), ScanTone::cases()));
+        $this->assertSame([Tone::Success, Tone::Warning, Tone::Danger], array_map(static fn (ScanTone $tone): Tone => $tone->tone(), ScanTone::cases()));
         foreach (ScanTone::cases() as $tone) {
             $this->assertFileExists(dirname(__DIR__, 3).'/resources/icons/'.$tone->icon().'.svg');
         }

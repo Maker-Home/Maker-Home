@@ -9,6 +9,7 @@ use App\ApiClient\PersonSummary;
 use App\ApiClient\ShadowCharge;
 use App\ApiClient\ShadowChargeCharged;
 use App\ApiClient\ShadowChargeDifference;
+use App\Enums\Tone;
 use App\Http\Controllers\Admin\BillingSwitch\ShadowChargeWords;
 use PHPUnit\Framework\TestCase;
 
@@ -29,10 +30,10 @@ final class ShadowChargeWordsTest extends TestCase
 
     public function test_a_side_that_charged_alone_is_red_and_two_that_differ_are_yellow(): void
     {
-        $this->assertSame('badge bg-danger-lt', ShadowChargeWords::badge(ShadowChargeDifference::NotCharged));
-        $this->assertSame('badge bg-danger-lt', ShadowChargeWords::badge(ShadowChargeDifference::NotExpected));
-        $this->assertSame('badge bg-warning-lt', ShadowChargeWords::badge(ShadowChargeDifference::Amount));
-        $this->assertSame('badge bg-warning-lt', ShadowChargeWords::badge('lateFee'));
+        $this->assertSame(Tone::Danger, ShadowChargeWords::tone(ShadowChargeDifference::NotCharged));
+        $this->assertSame(Tone::Danger, ShadowChargeWords::tone(ShadowChargeDifference::NotExpected));
+        $this->assertSame(Tone::Warning, ShadowChargeWords::tone(ShadowChargeDifference::Amount));
+        $this->assertSame(Tone::Warning, ShadowChargeWords::tone('lateFee'));
     }
 
     public function test_a_row_with_no_difference_matches_where_the_source_charged_and_has_none_yet_where_it_has_not(): void

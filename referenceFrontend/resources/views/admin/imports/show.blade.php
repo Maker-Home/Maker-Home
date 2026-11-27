@@ -20,9 +20,9 @@
 <x-layouts.admin title="Import run">
     <x-page-header :title="($run->dryRun ? 'A dry run' : 'A real run').($run->personId !== null ? ' for one person' : '')" :back="route('admin.plugins.show', ['pluginId' => $run->pluginId])" :back-label="$sourceName ?? 'The import plugin'">
         @if ($run->dryRun)
-            <span class="badge bg-info-lt me-1" data-testid="dryRun">A dry run changes nothing</span>
+            <x-status tone="info" class="me-1" data-testid="dryRun">A dry run changes nothing</x-status>
         @endif
-        <span class="badge {{ IntegrationWords::stateBadge($run->state) }}" data-testid="runState">{{ IntegrationWords::importState($run->state) }}</span>
+        <x-status :tone="IntegrationWords::stateTone($run->state)" data-testid="runState">{{ IntegrationWords::importState($run->state) }}</x-status>
         @if ($realRunReady)
             <x-slot:actions>
                 <x-permitted-action operation="startImportRun" label="Start the real run" testid="realRunForm">
@@ -37,10 +37,9 @@
 
 
     @if ($run->failure !== null)
-        <div class="alert alert-danger" role="alert" data-testid="runFailure">
-            <h2 class="alert-title h4">The run failed</h2>
+        <x-alert tone="danger" title="The run failed" data-testid="runFailure">
             <p class="mb-0">{{ $run->failure }}</p>
-        </div>
+        </x-alert>
     @endif
 
     <x-split>
@@ -87,7 +86,7 @@
                             <td>{{ $row->here }}</td>
                             <td>
                                 @if ($row->here === $row->source)
-                                    <span class="badge bg-success-lt">None</span>
+                                    <x-status tone="success">None</x-status>
                                 @else
                                     <span class="badge bg-warning-lt">{{ $row->here - $row->source }}</span>
                                 @endif

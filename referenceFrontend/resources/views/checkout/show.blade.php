@@ -79,17 +79,17 @@
                             <p class="text-secondary mb-0 d-none" data-mh-checkout-loading>The payment fields are loading.</p>
                         </div>
                         <noscript>
-                            <div class="alert alert-warning" role="alert" data-testid="checkoutNoScript">
+                            <x-alert tone="warning" role="alert" data-testid="checkoutNoScript">
                                 <p>The payment fields need JavaScript enabled in this browser. Nothing was charged. Enable JavaScript and try again, or go back.</p>
                                 <x-button variant="primary" :href="$page">Try again</x-button>
                                 <x-button variant="soft" :href="$kept->backTo">{{ $kept->backLabel }}</x-button>
-                            </div>
+                            </x-alert>
                         </noscript>
-                        <div class="alert alert-warning d-none" role="alert" data-mh-checkout-stuck data-testid="checkoutStuck">
+                        <x-alert tone="warning" class="d-none" role="alert" data-mh-checkout-stuck data-testid="checkoutStuck">
                             <p>The payment fields did not load. Nothing was charged. Try again, or go back.</p>
                             <x-button variant="primary" :href="$page" testid="checkoutStuckAgain">Try again</x-button>
                             <x-button variant="soft" :href="$kept->backTo" testid="checkoutStuckBack">{{ $kept->backLabel }}</x-button>
-                        </div>
+                        </x-alert>
                         <p class="text-danger d-none" role="alert" data-mh-checkout-problem data-testid="checkoutProblem"></p>
                         <x-button variant="primary" testid="checkoutPay" class="w-100 d-none" data-mh-checkout-pay>{{ $savesOnly ? 'Add' : 'Pay '.MoneyAmount::shown($checkout->amount->amount, $checkout->amount->currency) }}</x-button>
                     </form>
@@ -110,12 +110,12 @@
                     <x-button variant="soft" :href="$page" testid="checkoutCheckAgain" class="w-100">Check again</x-button>
                 </div>
             @elseif ($state === CheckoutsState::Succeeded)
-                <div class="alert alert-success" role="status" data-testid="checkoutSucceeded">
+                <x-alert tone="success" data-testid="checkoutSucceeded">
                     {{ $savesOnly ? 'Your card is saved. Nothing was charged. Your renewals are charged to it from now on.' : 'Paid. Thank you. Your receipt is on your Billing page.' }}
-                </div>
+                </x-alert>
                 <x-button variant="primary" :href="$kept->backTo" testid="checkoutBack" class="w-100">{{ $kept->backLabel }}</x-button>
             @elseif ($state === CheckoutsState::Failed)
-                <div class="alert alert-danger" role="alert" data-testid="checkoutFailed">{{ CheckoutWords::failed($checkout->failureReason) }}@if ($savesOnly) Nothing was saved.@endif</div>
+                <x-alert tone="danger" data-testid="checkoutFailed">{{ CheckoutWords::failed($checkout->failureReason) }}@if ($savesOnly) Nothing was saved.@endif</x-alert>
                 <form method="post" action="{{ route('checkout.retries', ['checkoutId' => $kept->id], false) }}" data-testid="checkoutRetryForm" data-mh-page>
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
@@ -125,10 +125,10 @@
                     <x-button variant="primary" testid="checkoutRetry" class="w-100" :disabled="$challenge !== null" :data-mh-challenge-pay="$challenge !== null">Try again</x-button>
                 </form>
             @elseif ($state === CheckoutsState::Expired)
-                <div class="alert alert-danger" role="alert" data-testid="checkoutExpired">{{ $savesOnly ? 'This expired before your card was saved, and nothing was saved. Go back and start it again.' : 'This payment expired before it was finished, and nothing was charged. Go back and start it again.' }}</div>
+                <x-alert tone="danger" data-testid="checkoutExpired">{{ $savesOnly ? 'This expired before your card was saved, and nothing was saved. Go back and start it again.' : 'This payment expired before it was finished, and nothing was charged. Go back and start it again.' }}</x-alert>
                 <x-button variant="primary" :href="$kept->backTo" testid="checkoutBack" class="w-100">{{ $kept->backLabel }}</x-button>
             @else
-                <div class="alert alert-danger" role="alert" data-testid="checkoutDropped">{{ CheckoutWords::NOT_TAKEN }}</div>
+                <x-alert tone="danger" data-testid="checkoutDropped">{{ CheckoutWords::NOT_TAKEN }}</x-alert>
                 <x-button variant="primary" :href="$kept->backTo" testid="checkoutBack" class="w-100">{{ $kept->backLabel }}</x-button>
             @endif
         @endif

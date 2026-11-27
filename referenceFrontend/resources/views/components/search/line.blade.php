@@ -25,7 +25,7 @@
         <span class="mh-search__head">
             <span class="mh-search__title">{{ \App\Support\Search\MarkedPieces::html($line->title) }}</span>
             @if ($past !== null)
-                <span class="badge bg-secondary-lt" data-testid="searchLinePast">{{ $past }}</span>
+                <x-status tone="neutral" data-testid="searchLinePast">{{ $past }}</x-status>
             @endif
         </span>
         @if ($line->detail !== null)

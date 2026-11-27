@@ -66,7 +66,7 @@
                   :refusal="$refused" :etag="$etag" :save-disabled="$ownOff ? NoPermission::WORDS : null">
         <x-slot:line>Name it the way people here call it, so they know where to go.@if ($place !== null && $whyOff === null) Changing its age rules{{ $tools ? '' : ' or its hours' }} may ask you to confirm it is you.@endif</x-slot:line>
         @if ($othersSaved)
-            <div class="alert alert-info" role="status" data-testid="othersSaved">{{ $othersSaved }}</div>
+            <x-alert tone="info" data-testid="othersSaved">{{ $othersSaved }}</x-alert>
         @endif
         @if ($drawnFacts !== null)
             <input type="hidden" name="{{ ChangePlace::DRAWN_FACTS }}" value="{{ $drawnFacts }}">

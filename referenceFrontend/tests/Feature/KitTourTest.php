@@ -53,7 +53,7 @@ final class KitTourTest extends TestCase
         $offer = (string) $this->blade('<x-tour.offer :tour="$tour" href="/elsewhere">First time here?</x-tour.offer>', ['tour' => $tour]);
 
         $this->assertSame('<button type="button" class="btn btn-icon mh-btn--soft mh-tour-help" data-mh-tour-start hidden aria-label="Take the tour" title="Take the tour" data-testid="tourStart">?</button>', trim($start), 'It reads "?", named Take the tour for a screen reader and on hover.');
-        $this->assertStringContainsString('<div class="alert alert-info mh-tour-offer" hidden data-mh-tour-offer="kitSample" data-mh-tour-version="2" data-mh-tour-taken="unknown" data-testid="tourOffer">', $offer);
+        $this->assertStringContainsString('<div class="alert alert-info mh-tour-offer" role="status" hidden data-mh-tour-offer="kitSample" data-mh-tour-version="2" data-mh-tour-taken="unknown" data-testid="tourOffer">', $offer);
         $this->assertStringContainsString('<p class="mh-tour-offer__line">First time here?</p>', $offer);
         $this->assertStringContainsString('<a class="btn btn-primary" href="/elsewhere" data-testid="tourOfferTake">Take the tour</a>', $offer);
         $this->assertStringContainsString('<button type="button" class="btn mh-btn--soft" data-mh-tour-dismiss data-testid="tourOfferDismiss">Not now</button>', $offer);

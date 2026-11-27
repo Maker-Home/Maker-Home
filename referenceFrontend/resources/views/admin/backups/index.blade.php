@@ -5,6 +5,7 @@
     database, the last whole backup of the stored files, and the last tested restore. Each card says what
     it shows when there is nothing yet.
 --}}
+@use('App\Enums\Tone')
 @php
     $healthStatus = $health === null ? null : (is_string($health->status) ? $health->status : $health->status->value);
 @endphp
@@ -14,9 +15,9 @@
     @if ($backups === null)
         <x-refusal :refusal="$backupsRefusal" />
     @elseif ($backups->stale)
-        <div class="alert alert-warning" role="status" data-testid="stale">The backup is out of date. There is no successful backup, or the last one is older than allowed.</div>
+        <x-alert tone="warning" data-testid="stale">The backup is out of date. There is no successful backup, or the last one is older than allowed.</x-alert>
     @else
-        <div class="alert alert-success" role="status" data-testid="fresh">The backup is up to date.</div>
+        <x-alert tone="success" data-testid="fresh">The backup is up to date.</x-alert>
     @endif
 
     <x-grid>
@@ -25,7 +26,7 @@
                 <x-refusal :refusal="$healthRefusal" />
             @else
                 <p class="mb-0">Right now it is
-                    <span @class(['badge', 'bg-success-lt' => $healthStatus === 'ok', 'bg-danger-lt' => $healthStatus !== 'ok']) data-testid="healthStatus">{{ $healthStatus === 'ok' ? 'working' : 'not working' }}</span>
+                    <x-status :tone="$healthStatus === 'ok' ? Tone::Success : Tone::Danger" data-testid="healthStatus">{{ $healthStatus === 'ok' ? 'working' : 'not working' }}</x-status>
                 </p>
             @endif
         </x-card>
@@ -56,7 +57,7 @@
                         <dt>Finished</dt>
                         <dd><x-moment :at="$backups->lastRestoreTest->finishedAt" /></dd>
                         <dt>Result</dt>
-                        <dd class="mb-0"><span @class(['badge', 'bg-success-lt' => $restoreOutcome === 'succeeded', 'bg-danger-lt' => $restoreOutcome !== 'succeeded']) data-testid="restoreOutcome">{{ $restoreOutcome === 'succeeded' ? 'Passed' : 'Failed' }}</span></dd>
+                        <dd class="mb-0"><x-status :tone="$restoreOutcome === 'succeeded' ? Tone::Success : Tone::Danger" data-testid="restoreOutcome">{{ $restoreOutcome === 'succeeded' ? 'Passed' : 'Failed' }}</x-status></dd>
                     </dl>
                 @endif
             </x-card>

@@ -40,7 +40,7 @@
                         <td>{{ $holding->item->name }}</td>
                         <td>{{ $holding->unit !== null ? ItemWords::unit($holding->unit) : '—' }}</td>
                         <td>{{ ItemWords::term($holding->term) }}</td>
-                        <td><span class="badge {{ ItemWords::stateBadge($holding->state) }}">{{ ItemWords::state($holding->state) }}</span></td>
+                        <td><x-status :tone="ItemWords::stateTone($holding->state)">{{ ItemWords::state($holding->state) }}</x-status></td>
                         <td>{{ MembershipWords::day($holding->paidThrough) }}</td>
                         <td>{{ ItemWords::next($holding) }}</td>
                     </tr>

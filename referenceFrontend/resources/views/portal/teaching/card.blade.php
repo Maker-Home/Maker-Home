@@ -130,7 +130,7 @@
         @endif
     </x-slot:scripts>
     @if ($practice !== null)
-        <div class="alert alert-info mh-teach__banner" role="status" data-testid="practiceBanner">
+        <x-alert tone="info" class="mh-teach__banner" data-testid="practiceBanner">
             <p class="mb-0">{{ $practice['banner'] }}</p>
             <div class="d-flex flex-wrap gap-2">
                 <x-tour.start class="btn-sm" />
@@ -140,7 +140,7 @@
                     <x-button variant="soft" small>Start over</x-button>
                 </form>
             </div>
-        </div>
+        </x-alert>
     @elseif ($tour)
         <x-tour.offer :tour="TeachingCardTour::tour()" :href="route('portal.teaching.practice.tour')" class="mb-3">{{ TeachingCardTour::OFFER }}</x-tour.offer>
     @endif
@@ -264,7 +264,7 @@
                     </div>
                     <div id="walkInPaying">
                         @if (TeachingWalkIns::payingLine($walkIn['paying']) !== null)
-                            <p class="alert alert-warning mb-0" role="status" data-testid="walkInPaying"><x-icon name="hourglass" /> {{ TeachingWalkIns::payingLine($walkIn['paying']) }}</p>
+                            <x-alert tone="warning" class="mb-0" data-testid="walkInPaying"><x-icon name="hourglass" /> {{ TeachingWalkIns::payingLine($walkIn['paying']) }}</x-alert>
                         @endif
                     </div>
                 @elseif ($walkInWithheld)
@@ -334,7 +334,7 @@
                             <div data-testid="footRefused"><x-refusal :refusal="$refused['foot']" /></div>
                         @endif
                         @if ($pending !== null)
-                            <div class="alert alert-info" role="status" data-testid="changeRequestPending">
+                            <x-alert tone="info" data-testid="changeRequestPending">
                                 <p class="mb-1 fw-medium">{{ $pending['words'] }}</p>
                                 @if ($pending['reason'] !== null)
                                     <p class="mb-1" data-testid="changeRequestReason">{{ $pending['reason'] }}</p>
@@ -345,7 +345,7 @@
                                 <x-confirm-action id="withdrawChangeRequest" testid="withdrawBox" label="Withdraw" title="Withdraw this request?" confirm="Withdraw" method="delete"
                                                   :action="$pending['withdraw']" small :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::FOOT"
                                                   :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Teaching\WithdrawChangeRequest::FORM, $pending['etag'] ?? null)" />
-                            </div>
+                            </x-alert>
                         @endif
                         @if ($ask !== null)
                             <div class="mh-teach__asks" data-testid="askForChange" data-mh-tour-target="askForChange">

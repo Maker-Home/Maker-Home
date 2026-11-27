@@ -29,7 +29,7 @@
 <x-layouts.admin :title="'Refund of '.$amount">
     <div id="refundHead" data-mh-part>
         <x-page-header :title="'Refund of '.$amount.' to '.$order->payer->name" :back="$fromQueue ? route('admin.queues.show', ['queueKey' => QueueKey::PaymentsWithNoMember->value]) : route('admin.payments.show', ['paymentId' => $order->paymentId])" :back-label="$fromQueue ? QueueWords::title(QueueKey::PaymentsWithNoMember, 2) : 'Payment '.$payment->reference">
-            <span @class(['badge', 'bg-warning-lt' => $waiting, 'bg-success-lt' => $order->state === PaymentReportsRefundState::Succeeded, 'bg-danger-lt' => $order->state === PaymentReportsRefundState::Failed, 'bg-secondary-lt' => ! $waiting && $order->state !== PaymentReportsRefundState::Succeeded && $order->state !== PaymentReportsRefundState::Failed]) data-testid="refundState">{{ MoneyWords::refundState($order->state) }}</span>
+            <x-status :tone="MoneyWords::refundTone($order->state)" data-testid="refundState">{{ MoneyWords::refundState($order->state) }}</x-status>
             @if ($needsSettling)
                 <x-slot:actions>
                     <x-button :href="route('admin.refundOrders.settle', ['refundOrderId' => $order->id])" modal :target="\App\Http\Controllers\Admin\Money\Payments\ShowRefundOrder::HEAD" testid="settleRefund" operation="settleRefundByHand">Settle manually</x-button>
@@ -39,12 +39,12 @@
     </div>
     <div id="refundActs" data-mh-part>
         @if ($order->reportedOutcome !== null)
-            <div class="alert alert-danger" role="alert" data-testid="reportedOutcome">
+            <x-alert tone="danger" data-testid="reportedOutcome">
                 {{ MoneyWords::reported($order->reportedOutcome, true) }} Look at the payment company's own records, then settle it manually.
-            </div>
+            </x-alert>
         @endif
         @if ($waiting)
-            <div class="alert alert-info" role="status" data-testid="confirmation">
+            <x-alert tone="info" data-testid="confirmation">
                 <h2 class="h3">Nothing has gone back yet</h2>
                 <p>Confirm it to refund {{ $amount }} to {{ $order->payer->name }}, through the payment company that charged the payment. You may be asked to confirm it is you.</p>
                 @include('admin.shared.formRefusal', ['form' => ShowRefundOrder::CONFIRM_FORM])
@@ -58,20 +58,20 @@
                         <p class="text-secondary">The payment company sends the money back to the card the payment came from. It cannot be undone here.</p>
                     </x-confirm-action>
                 </x-permitted-action>
-            </div>
+            </x-alert>
         @elseif ($order->state === PaymentReportsRefundState::Lapsed)
-            <div class="alert alert-warning" role="status" data-testid="lapsed">
+            <x-alert tone="warning" data-testid="lapsed">
                 This refund was never confirmed and is now too old to confirm. Nothing was refunded. Order it again from <a href="{{ route('admin.payments.show', ['paymentId' => $order->paymentId]) }}">the payment</a>.
-            </div>
+            </x-alert>
         @elseif ($order->state === PaymentReportsRefundState::Failed && $order->failureReason !== null)
-            <div class="alert alert-danger" role="status" data-testid="failure">Nothing was refunded. {{ MoneyWords::failure($order->failureReason) }}</div>
+            <x-alert tone="danger" role="status" data-testid="failure">Nothing was refunded. {{ MoneyWords::failure($order->failureReason) }}</x-alert>
         @elseif (MoneyWords::refundSent($order->state) || $order->state === PaymentReportsRefundState::Ordered)
-            <div class="alert alert-info" role="status" data-testid="underWay">
+            <x-alert tone="info" data-testid="underWay">
                 The payment company is giving the money back. <a href="{{ route('admin.refundOrders.show', ['refundOrderId' => $order->id]) }}">Check again</a>
                 @if ($order->stuck)
                     <div class="mt-1" data-testid="stuck">It has waited longer than it should. Look at the payment company's own records, then settle it manually.</div>
                 @endif
-            </div>
+            </x-alert>
         @endif
     </div>
     <div id="refundFacts" data-mh-part>

@@ -46,7 +46,7 @@
                         @else
                             a person no longer on file
                         @endif
-                        <span class="{{ ReferralWords::statusBadge($referred->status) }} ms-1">{{ ReferralWords::status($referred->status) }}</span>
+                        <x-status :tone="ReferralWords::statusTone($referred->status)" class="ms-1">{{ ReferralWords::status($referred->status) }}</x-status>
                     </p>
                 @endif
                 @if ($referralCount > 0)

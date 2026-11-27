@@ -82,7 +82,7 @@
                                 @endif
                             </td>
                             <td>{{ EventWords::place($event->place) }}</td>
-                            <td><span class="badge {{ EventWords::stateBadge($event->state) }}">{{ EventWords::state($event->state) }}</span></td>
+                            <td><x-status :tone="EventWords::stateTone($event->state)">{{ EventWords::state($event->state) }}</x-status></td>
                             <td>{{ $event->private ? EventWords::PRIVATE : EventWords::audience($event->whoCanCome->audience) }}</td>
                             <td data-minor>{{ EventWords::registration($event->registration) }}</td>
                         </tr>

@@ -6,6 +6,7 @@ namespace App\Support\Admin\Closures;
 
 use App\ApiClient\ClosureEventAction;
 use App\ApiClient\ClosureState;
+use App\Enums\Tone;
 use App\Support\Admin\Words;
 
 /**
@@ -52,16 +53,16 @@ final class ClosureWords
     }
 
     /**
-     * The kit's colour for a status's badge.
+     * The tone of a status.
      *
      * @param  ClosureState|string  $state  The state the API answered.
      */
-    public static function stateBadge(ClosureState|string $state): string
+    public static function stateTone(ClosureState|string $state): Tone
     {
         return match ($state) {
-            ClosureState::Declared => 'bg-danger-lt',
-            ClosureState::Lifted => 'bg-success-lt',
-            default => 'bg-secondary-lt',
+            ClosureState::Declared => Tone::Danger,
+            ClosureState::Lifted => Tone::Success,
+            default => Tone::Neutral,
         };
     }
 

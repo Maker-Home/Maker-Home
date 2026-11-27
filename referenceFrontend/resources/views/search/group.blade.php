@@ -19,7 +19,7 @@
 </x-page-header>
 @if ($refusal !== null)
     @if ($unavailable)
-        <div class="alert alert-warning" role="status" data-testid="searchUnavailable">{{ $refusal->message }}</div>
+        <x-alert tone="warning" data-testid="searchUnavailable">{{ $refusal->message }}</x-alert>
     @else
         <x-refusal :refusal="$refusal" />
     @endif

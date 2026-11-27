@@ -10,17 +10,17 @@
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php($state = $key->state instanceof \App\ApiClient\IntegrationKeyState ? $key->state : null)
 @if ($state === \App\ApiClient\IntegrationKeyState::Revoked)
-    <span class="badge bg-danger-lt" data-testid="keyState">Revoked{{ $since && $key->revokedAt !== null ? ' '.$moments->show($key->revokedAt) : '' }}</span>
+    <x-status tone="danger" data-testid="keyState">Revoked{{ $since && $key->revokedAt !== null ? ' '.$moments->show($key->revokedAt) : '' }}</x-status>
 @elseif ($state === \App\ApiClient\IntegrationKeyState::Ended)
-    <span class="badge bg-secondary-lt" data-testid="keyState">Expired</span>
+    <x-status tone="neutral" data-testid="keyState">Expired</x-status>
 @elseif ($state === null)
-    <span class="badge bg-secondary-lt" data-testid="keyState">{{ is_string($key->state) ? $key->state : '' }}</span>
+    <x-status tone="neutral" data-testid="keyState">{{ is_string($key->state) ? $key->state : '' }}</x-status>
 @elseif ($key->permissionsHeld === [])
-    <span class="badge bg-danger-lt" data-testid="keyState">Has no permissions now</span>
+    <x-status tone="danger" data-testid="keyState">Has no permissions now</x-status>
 @elseif (array_diff($key->permissions, $key->permissionsHeld) !== [])
-    <span class="badge bg-warning-lt" data-testid="keyState">Has fewer permissions than it was given</span>
+    <x-status tone="warning" data-testid="keyState">Has fewer permissions than it was given</x-status>
 @elseif ($key->quiet)
-    <span class="badge bg-warning-lt" data-testid="keyState">Gone quiet</span>
+    <x-status tone="warning" data-testid="keyState">Gone quiet</x-status>
 @else
-    <span class="badge bg-success-lt" data-testid="keyState">Active</span>
+    <x-status tone="success" data-testid="keyState">Active</x-status>
 @endif

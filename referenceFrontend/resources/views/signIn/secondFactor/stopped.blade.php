@@ -8,9 +8,9 @@
     <div class="page-header d-print-none">
         <h1 class="page-title">Your second factor</h1>
     </div>
-    <div class="alert alert-warning" role="alert" data-testid="secondFactorStopped" data-code="{{ $refusal->code }}">
+    <x-alert tone="warning" role="alert" data-testid="secondFactorStopped" data-code="{{ $refusal->code }}">
         {{ $refusal->message }}
-    </div>
+    </x-alert>
     <div class="btn-list">
         @unless ($ranOut)
             <x-button variant="primary" :href="$tryAgain">Try again</x-button>

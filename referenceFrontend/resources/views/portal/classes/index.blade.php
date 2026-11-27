@@ -69,7 +69,7 @@
         </x-slot:actions>
     </x-page-header>
     @if ($practiceDone !== null)
-        <div class="alert alert-success" role="status" data-testid="practiceDone" data-mh-practice-done>{{ $practiceDone }}</div>
+        <x-alert tone="success" data-testid="practiceDone" data-mh-practice-done>{{ $practiceDone }}</x-alert>
     @endif
 
     @if ($teacher)
@@ -101,7 +101,7 @@
                                 <a class="list-group-item list-group-item-action" href="{{ $class->href }}" data-testid="teachingClass">
                                     <span class="d-block fw-bold">{{ $class->title }}</span>
                                     @if ($class->requested !== null)
-                                        <span class="badge bg-warning-lt" data-testid="changeRequested">{{ $class->requested }}</span>
+                                        <x-status tone="warning" data-testid="changeRequested">{{ $class->requested }}</x-status>
                                     @endif
                                     <span class="d-block text-secondary">{{ $class->whenAndWhere() }}</span>
                                     @if ($class->counts !== null)

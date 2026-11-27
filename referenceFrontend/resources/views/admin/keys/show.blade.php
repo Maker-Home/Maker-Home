@@ -68,7 +68,7 @@
         <p data-testid="keyForHardware">Key of <a href="{{ route('admin.hardware.index') }}">{{ $key->hardware->name }}</a></p>
     @endif
     @if ($ownKey)
-        <div class="alert alert-warning" role="note" data-testid="ownKey">This is the key this site itself uses to reach the server. Replacing or revoking it stops every page of this site immediately.</div>
+        <x-alert tone="warning" role="note" data-testid="ownKey">This is the key this site itself uses to reach the server. Replacing or revoking it stops every page of this site immediately.</x-alert>
     @endif
     <x-split>
         <x-slot:side>
@@ -78,10 +78,10 @@
                     <dd class="col-7">
                         <x-admin.key-state :key="$key" :since="true" />
                         @if ($key->outlivesMaker)
-                            <span class="badge bg-danger-lt" data-testid="keyOutlivesMaker">Maker can no longer back it</span>
+                            <x-status tone="danger" data-testid="keyOutlivesMaker">Maker can no longer back it</x-status>
                         @endif
                         @if ($key->readsPersonalData)
-                            <span class="badge bg-warning-lt" data-testid="keyReadsPersonalData">Can see personal data</span>
+                            <x-status tone="warning" data-testid="keyReadsPersonalData">Can see personal data</x-status>
                         @endif
                         @if ($key->state === \App\ApiClient\IntegrationKeyState::Ended)
                             <div class="form-hint" data-testid="keyEndedHint">This key has expired and cannot be replaced. Create a new key instead.</div>

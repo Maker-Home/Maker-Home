@@ -15,7 +15,7 @@
                     <span class="badge bg-secondary-lt ms-1" data-testid="carriedIsLink">Link</span>
                 @endif
                 @if ($carried->mustBeSigned)
-                    <span class="badge bg-warning-lt ms-1" data-testid="mustBeSigned">Must be signed</span>
+                    <x-status tone="warning" class="ms-1" data-testid="mustBeSigned">Must be signed</x-status>
                 @endif
             </li>
         @endforeach

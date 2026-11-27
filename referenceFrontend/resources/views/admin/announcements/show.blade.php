@@ -23,7 +23,7 @@
 <x-layouts.admin :title="$announcement->title">
     <div id="announcementHead" data-mh-part>
         <x-page-header :title="$announcement->title" :back="route('admin.announcements.index')" back-label="Announcements">
-            <span class="{{ AnnouncementWords::badge($announcement->status) }}" data-testid="status">{{ AnnouncementWords::status($announcement->status) }}</span>
+            <x-status :tone="AnnouncementWords::tone($announcement->status)" data-testid="status">{{ AnnouncementWords::status($announcement->status) }}</x-status>
         </x-page-header>
     </div>
     <x-split>
@@ -44,12 +44,12 @@
                             @endforeach
                             @foreach ($broadcast->sharedPlaces ?? [] as $place)
                                 <dt class="col-6">{{ $place->name ?? $place->place }}</dt>
-                                <dd class="col-6"><span class="{{ BroadcastWords::placeBadge($place->state) }}" data-testid="wherePlace">{{ BroadcastWords::placeState($place->state) }}</span></dd>
+                                <dd class="col-6"><x-status :tone="BroadcastWords::placeTone($place->state)" data-testid="wherePlace">{{ BroadcastWords::placeState($place->state) }}</x-status></dd>
                             @endforeach
                         @endif
                         @foreach ($announcement->persistentPlaces ?? [] as $persistent)
                             <dt class="col-6">{{ $persistent->name }} description</dt>
-                            <dd class="col-6"><span class="{{ AnnouncementWords::persistentPlaceBadge($persistent) }}" data-testid="wherePersistent">{{ AnnouncementWords::persistentPlaceState($persistent) }}</span></dd>
+                            <dd class="col-6"><x-status :tone="AnnouncementWords::persistentPlaceTone($persistent)" data-testid="wherePersistent">{{ AnnouncementWords::persistentPlaceState($persistent) }}</x-status></dd>
                         @endforeach
                     </dl>
                     @if ($broadcast !== null)

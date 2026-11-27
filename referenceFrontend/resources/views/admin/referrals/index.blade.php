@@ -44,7 +44,7 @@
                                 @endif
                             </td>
                             <td>{{ MembershipWords::day($referral->joinedOn) }}</td>
-                            <td><span class="{{ ReferralWords::statusBadge($referral->status) }}" data-testid="referralStatus">{{ ReferralWords::status($referral->status) }}</span></td>
+                            <td><x-status :tone="ReferralWords::statusTone($referral->status)" data-testid="referralStatus">{{ ReferralWords::status($referral->status) }}</x-status></td>
                             <td data-testid="referralDetail">{{ ReferralWords::detail($referral->detail) }}</td>
                             <td data-testid="referralQualifiesOn">{{ MembershipWords::day($referral->qualifiesOn) }}</td>
                             <td data-testid="referralReward">

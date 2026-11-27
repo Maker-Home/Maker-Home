@@ -38,9 +38,9 @@
 <x-layouts.admin :title="'Recovery case: '.$case->payer->name">
     <div id="caseHead" data-mh-part>
         <x-page-header :title="'Recovery case: '.$case->payer->name" :back="route('admin.accounts.show', ['personId' => $case->payer->id])" :back-label="$case->payer->name.'\'s account'">
-            <span class="{{ BillingWords::caseBadge($case->standing) }}" data-testid="caseStanding">{{ BillingWords::caseStanding($case->standing) }}</span>
+            <x-status :tone="BillingWords::caseTone($case->standing)" data-testid="caseStanding">{{ BillingWords::caseStanding($case->standing) }}</x-status>
             @if ($case->hold !== null)
-                <span class="badge bg-info-lt" data-testid="onHold">On hold</span>
+                <x-status tone="info" data-testid="onHold">On hold</x-status>
             @endif
             @if ($open)
                 <x-slot:actions>

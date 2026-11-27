@@ -15,7 +15,7 @@
 <x-layouts.admin title="Incoming webhook">
     <div id="incomingHead" data-mh-part>
         <x-page-header :back="route('admin.incomingWebhooks')" back-label="Incoming webhooks" title="Message received">
-            <span class="badge {{ IntegrationWords::stateBadge($call->state) }}" data-testid="callState">{{ IntegrationWords::incomingState($call->state) }}</span>
+            <x-status :tone="IntegrationWords::stateTone($call->state)" data-testid="callState">{{ IntegrationWords::incomingState($call->state) }}</x-status>
             <span class="ms-1">Received <x-moment :at="$call->receivedAt" /></span>
             <x-slot:actions>
                 @if ($call->body !== null)

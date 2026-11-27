@@ -11,6 +11,7 @@ use App\ApiClient\RecoveryCaseStanding;
 use App\ApiClient\RecoveryCause;
 use App\ApiClient\RenewalHoldReason;
 use App\ApiClient\TaxRate;
+use App\Enums\Tone;
 
 /**
  * The words of the admin's billing, recovery, tax and discount code pages (docs/design.md PAY-6, PAY-17,
@@ -39,18 +40,18 @@ final class BillingWords
     }
 
     /**
-     * The badge's classes for what a billing run did: red where it failed or found no method, yellow
+     * The tone of the status for what a billing run did: red where it failed or found no method, yellow
      * where it skipped, green where it was paid or charged.
      *
      * @param  BillingRunOutcome|string  $outcome  The outcome.
      */
-    public static function runBadge(BillingRunOutcome|string $outcome): string
+    public static function runTone(BillingRunOutcome|string $outcome): Tone
     {
-        return 'badge '.match ($outcome) {
-            BillingRunOutcome::NotInvoiced, BillingRunOutcome::NoSavedMethod => 'bg-danger-lt',
-            BillingRunOutcome::LeftOut => 'bg-warning-lt',
-            BillingRunOutcome::Charged, BillingRunOutcome::PaidInFull => 'bg-success-lt',
-            default => 'bg-secondary-lt',
+        return match ($outcome) {
+            BillingRunOutcome::NotInvoiced, BillingRunOutcome::NoSavedMethod => Tone::Danger,
+            BillingRunOutcome::LeftOut => Tone::Warning,
+            BillingRunOutcome::Charged, BillingRunOutcome::PaidInFull => Tone::Success,
+            default => Tone::Neutral,
         };
     }
 
@@ -89,17 +90,17 @@ final class BillingWords
     }
 
     /**
-     * The badge's classes for where a case stands.
+     * The tone of the status for where a case stands.
      *
      * @param  RecoveryCaseStanding|string  $standing  The standing.
      */
-    public static function caseBadge(RecoveryCaseStanding|string $standing): string
+    public static function caseTone(RecoveryCaseStanding|string $standing): Tone
     {
-        return 'badge '.match ($standing) {
-            RecoveryCaseStanding::WithAdmins => 'bg-danger-lt',
-            RecoveryCaseStanding::Retrying, RecoveryCaseStanding::WaitingOnMember => 'bg-warning-lt',
-            RecoveryCaseStanding::Recovered => 'bg-success-lt',
-            default => 'bg-secondary-lt',
+        return match ($standing) {
+            RecoveryCaseStanding::WithAdmins => Tone::Danger,
+            RecoveryCaseStanding::Retrying, RecoveryCaseStanding::WaitingOnMember => Tone::Warning,
+            RecoveryCaseStanding::Recovered => Tone::Success,
+            default => Tone::Neutral,
         };
     }
 
@@ -210,13 +211,13 @@ final class BillingWords
     }
 
     /**
-     * The badge's classes for where a discount code stands.
+     * The tone of the status for where a discount code stands.
      *
      * @param  string  $status  What {@see self::codeStatus()} said.
      */
-    public static function codeBadge(string $status): string
+    public static function codeTone(string $status): Tone
     {
-        return 'badge '.($status === 'Active' ? 'bg-success-lt' : ($status === 'Scheduled' ? 'bg-info-lt' : 'bg-secondary-lt'));
+        return $status === 'Active' ? Tone::Success : ($status === 'Scheduled' ? Tone::Info : Tone::Neutral);
     }
 
     /**

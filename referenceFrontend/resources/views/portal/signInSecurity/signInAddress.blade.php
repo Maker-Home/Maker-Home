@@ -40,9 +40,9 @@
                 We send a link to the new address. Your email changes once you open that link.
             </p>
             @if ($security->signInAddressChangeWaitsUntil !== null)
-                <div class="alert alert-info" role="status" data-testid="undoPending">
+                <x-alert tone="info" data-testid="undoPending">
                     You changed your email a short while ago. That change can still be undone from the link we sent to your old address. You can change it again after <x-moment :at="$security->signInAddressChangeWaitsUntil" />.
-                </div>
+                </x-alert>
             @else
                 <form method="post" action="{{ route('portal.security.signInAddress.change') }}" novalidate data-testid="signInAddressForm"
                       @if ($passkey) data-mh-passkey="get" data-mh-passkey-options="{{ json_encode($reauthentication->passkeyOptions, JSON_UNESCAPED_SLASHES) }}" @endif>

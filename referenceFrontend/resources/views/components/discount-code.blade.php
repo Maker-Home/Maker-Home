@@ -64,7 +64,7 @@
     @if ($refusal !== null)
         <div class="mt-2" id="discountCodeRefusal" data-testid="discountCodeRefused">
             @if (DiscountCodeWords::unsure($refusal))
-                <div class="alert alert-warning" role="status" data-testid="discountCodeUnsure">{{ DiscountCodeWords::MAY_HAVE_GONE_THROUGH }}</div>
+                <x-alert tone="warning" data-testid="discountCodeUnsure">{{ DiscountCodeWords::MAY_HAVE_GONE_THROUGH }}</x-alert>
             @else
                 <x-refusal :refusal="$refusal" />
                 @if ($startAgain !== null && $refusal->knownCode() === RefusalCode::PurchaseExpired)

@@ -25,6 +25,7 @@
     redraws the list's results (ListBillerSwitches::ROWS). On a phone the table is a stack of blocks.
 --}}
 @use('App\ApiClient\MembershipBiller')
+@use('App\Enums\Tone')
 @use('App\Http\Controllers\Admin\BillingSwitch\BillerSwitchWords')
 @use('App\Http\Controllers\Admin\BillingSwitch\ListBillerSwitches')
 @use('App\Http\Controllers\Admin\BillingSwitch\RefreshSwitchMember')
@@ -77,7 +78,7 @@
                                 <td data-testid="switchSavedCard">{{ BillerSwitchWords::savedCard($row->savedMethod) }}</td>
                                 <td data-testid="switchRefreshed">@if ($row->lastBroughtAt !== null)<x-moment :at="$row->lastBroughtAt" />@else Never @endif</td>
                                 <td data-testid="switchStatus">
-                                    <span @class(['badge', 'bg-success-lt' => $row->ready || $here, 'bg-secondary-lt' => ! $row->ready && ! $here])>{{ BillerSwitchWords::status($row) }}</span>
+                                    <x-status :tone="$row->ready || $here ? Tone::Success : Tone::Neutral">{{ BillerSwitchWords::status($row) }}</x-status>
                                     @if (! $here && ! $row->ready && $row->notReadyReasons !== [])
                                         <ul class="small mb-0 ps-3" data-testid="switchReasons">
                                             @foreach ($row->notReadyReasons as $reason)
@@ -87,7 +88,7 @@
                                     @endif
                                     @if ($row->sourcePaymentsSinceSwitch !== [])
                                         <div class="mt-1" data-testid="chargedAtSource">
-                                            <span class="badge bg-danger-lt">Charged at the source after the switch</span>
+                                            <x-status tone="danger">Charged at the source after the switch</x-status>
                                             <ul class="small mb-0 ps-3">
                                                 @foreach ($row->sourcePaymentsSinceSwitch as $payment)
                                                     <li>

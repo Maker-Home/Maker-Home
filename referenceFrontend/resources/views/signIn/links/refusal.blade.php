@@ -4,8 +4,7 @@
     here: it is the sign-in form's own page for it. Every value came from the API, so each is escaped.
     $refusal is an App\Support\Api\ShownRefusal.
 --}}
-<div class="alert alert-danger" role="alert" data-testid="linkRefusal" data-code="{{ $refusal->code }}">
-    <h2 class="alert-title h4">{{ $refusal->message }}</h2>
+<x-alert tone="danger" :title="$refusal->message" data-testid="linkRefusal" data-code="{{ $refusal->code }}">
     @if ($refusal->fields !== [])
         <ul class="mb-0">
             @foreach ($refusal->fields as $fieldMessage)
@@ -13,4 +12,4 @@
             @endforeach
         </ul>
     @endif
-</div>
+</x-alert>

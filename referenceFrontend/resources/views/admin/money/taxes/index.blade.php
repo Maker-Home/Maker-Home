@@ -9,6 +9,7 @@
     taxed now, the classes, the types and the services (#taxTable, ShowTaxTable::TABLE).
 --}}
 @use('App\ApiClient\InvoiceLineType')
+@use('App\Enums\Tone')
 @use('App\Support\Admin\BillingWords')
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyWords')
@@ -32,13 +33,13 @@
         </x-slot:actions>
     </x-page-header>
     <div id="taxTable" data-mh-part>
-        <div @class(['alert', 'alert-info' => $taxedNow === [], 'alert-warning' => $taxedNow !== []]) role="status" data-testid="taxedNow">
+        <x-alert :tone="$taxedNow === [] ? Tone::Info : Tone::Warning" data-testid="taxedNow">
             @if ($taxedNow === [])
                 Nothing is taxed now. No class is switched on with a rate in force.
             @else
                 Tax is charged now on the lines of: {{ implode(', ', array_map(static fn (string $key): string => $names[$key], array_keys($taxedNow))) }}.
             @endif
-        </div>
+        </x-alert>
         @if ($table->classes === [])
             <x-card title="Classes" id="classesTitle" testid="taxClasses">
                 <x-empty testid="noClasses">No tax class yet.</x-empty>
@@ -48,7 +49,7 @@
             @php($statuses = BillingWords::rateStatuses($class->taxes, $today))
             <x-card :title="$class->name" :id="'class'.$class->key" flush testid="taxClass">
                 <div class="card-body d-flex flex-wrap gap-2 align-items-center" data-testid="classHead">
-                    <span @class(['badge', 'bg-success-lt' => $class->taxed, 'bg-secondary-lt' => ! $class->taxed]) data-testid="classTaxed">{{ $class->taxed ? 'Taxed' : 'Not taxed' }}</span>
+                    <x-status :tone="$class->taxed ? Tone::Success : Tone::Neutral" data-testid="classTaxed">{{ $class->taxed ? 'Taxed' : 'Not taxed' }}</x-status>
                     @if ($class->advisedBy !== null)
                         <span class="text-secondary" data-testid="advisedBy">Set on the advice of {{ $class->advisedBy }}.</span>
                     @endif

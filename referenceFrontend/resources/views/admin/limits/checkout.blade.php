@@ -33,7 +33,7 @@
     <x-card title="Status" id="checkoutStateTitle" part="checkoutState" testid="checkoutState" class="mb-3">
         <dl class="row mb-0">
             <dt class="col-5 col-md-3">Status</dt>
-            <dd class="col-7 col-md-9" data-testid="checkoutStatus"><span class="badge {{ CheckoutGuardWords::stateBadge($state->state) }}">{{ CheckoutGuardWords::state($state->state) }}</span></dd>
+            <dd class="col-7 col-md-9" data-testid="checkoutStatus"><x-status :tone="CheckoutGuardWords::stateTone($state->state)">{{ CheckoutGuardWords::state($state->state) }}</x-status></dd>
             @if ($state->pausedAt !== null)
                 <dt class="col-5 col-md-3">Since</dt>
                 <dd class="col-7 col-md-9" data-testid="checkoutSince"><x-moment :at="$state->pausedAt" /></dd>

@@ -42,7 +42,7 @@
                                 <div class="text-secondary small" data-testid="notInCode">Its file is not in this code.</div>
                             @endif
                         </td>
-                        <td><span class="badge {{ SystemWords::badge($state) }}">{{ SystemWords::migrationState($migration->state) }}</span></td>
+                        <td><x-status :tone="SystemWords::tone($state)">{{ SystemWords::migrationState($migration->state) }}</x-status></td>
                         <td>{{ $migration->upgrade ?? '—' }}</td>
                         <td data-testid="appliedAt">
                             @if ($migration->appliedAt !== null)
@@ -57,7 +57,7 @@
                             @if ($migration->stepsState === null)
                                 <span class="text-secondary">—</span>
                             @else
-                                <span class="badge {{ SystemWords::badge($stepsState) }}" data-testid="stepsState">{{ SystemWords::stepsState($migration->stepsState) }}</span>
+                                <x-status :tone="SystemWords::tone($stepsState)" data-testid="stepsState">{{ SystemWords::stepsState($migration->stepsState) }}</x-status>
                             @endif
                         </td>
                         <td>
@@ -88,7 +88,7 @@
                                         <tr data-testid="step">
                                             <td>{{ $step->position === null || (is_string($step->type) ? $step->type : $step->type->value) === 'cleanup' ? 'Cleanup' : $step->position }}</td>
                                             <td>{{ $step->description }}</td>
-                                            <td><span class="badge {{ SystemWords::badge($stepState) }}">{{ SystemWords::stepState($step->state) }}</span></td>
+                                            <td><x-status :tone="SystemWords::tone($stepState)">{{ SystemWords::stepState($step->state) }}</x-status></td>
                                             <td>{{ $step->attempts }}</td>
                                             <td><x-moment :at="$step->startedAt" /></td>
                                             <td><x-moment :at="$step->endedAt" /></td>

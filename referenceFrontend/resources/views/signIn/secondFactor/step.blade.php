@@ -29,8 +29,7 @@
                 <p>Your password was right. Now verify with your second factor, in one of the ways you set up.</p>
             @endif
             @if ($refused !== null)
-                <div class="alert alert-danger" role="alert" data-testid="secondFactorError" data-code="{{ $refused->code }}">
-                    <h2 class="alert-title h4">{{ $refused->message }}</h2>
+                <x-alert tone="danger" :title="$refused->message" data-testid="secondFactorError" data-code="{{ $refused->code }}">
                     @if ($refused->fields !== [])
                         <ul class="mb-0">
                             @foreach ($refused->fields as $fieldMessage)
@@ -38,7 +37,7 @@
                             @endforeach
                         </ul>
                     @endif
-                </div>
+                </x-alert>
             @endif
         </div>
         @foreach ($ways as $way)

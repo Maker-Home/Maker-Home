@@ -54,7 +54,7 @@
                     <td data-testid="recurringAmount">{{ IncludedWords::amount($row) }}</td>
                     <td>{{ StoreWords::term($row->term) }}</td>
                     <td>
-                        <span class="badge {{ ItemWords::stateBadge($row->state) }}">{{ ItemWords::state($row->state) }}</span>
+                        <x-status :tone="ItemWords::stateTone($row->state)">{{ ItemWords::state($row->state) }}</x-status>
                         @if ($row->renewable && IncludedWords::noLongerIncluded($row))
                             <div class="text-secondary small" data-testid="recurringNoLongerIncluded">{{ IncludedWords::memberLine($row) }}</div>
                         @endif

@@ -28,9 +28,9 @@
         @if ($byDefault)
             <p class="text-secondary" data-testid="daysShown">Showing what falls due from {{ MembershipWords::day($from) }} to {{ MembershipWords::day($until) }}.</p>
         @endif
-        <div class="alert alert-info" role="status" data-testid="heldNote">
+        <x-alert tone="info" data-testid="heldNote">
             A renewal on hold is not listed here. The billing runs list it as skipped on the day it fell due, with why, and the payer's billing page offers to resume it.
-        </div>
+        </x-alert>
         <x-card title="Upcoming renewals" id="renewalsTitle" flush testid="upcomingRenewals">
             @if ($refusal !== null)
                 <div class="card-body"><x-refusal :refusal="$refusal" /></div>
@@ -55,7 +55,7 @@
                                             {{ $thing->words }}
                                             <span class="text-secondary small">{{ MoneyWords::lineType($thing->type) }}@if ($thing->termStartsOn !== null), {{ MembershipWords::day($thing->termStartsOn) }} to {{ MembershipWords::day($thing->termEndsOn) }}@endif, {{ MoneyWords::money($thing->listPrice) }}</span>
                                             @if ($thing->freeMonth)
-                                                <span class="badge bg-info-lt" data-testid="renewalFreeMonth">Free month</span>
+                                                <x-status tone="info" data-testid="renewalFreeMonth">Free month</x-status>
                                             @endif
                                         </li>
                                     @endforeach

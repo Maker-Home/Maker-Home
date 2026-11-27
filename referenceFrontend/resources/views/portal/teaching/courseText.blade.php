@@ -24,7 +24,7 @@
     @if (! $allowed)
         <h1 class="h2">{{ ShowCourseText::TITLE }}</h1>
         <p class="mb-1 fw-medium">{{ $course->name }}</p>
-        <div class="alert alert-info" role="status" data-testid="courseTextNotAllowed">{{ ShowCourseText::ONLY_INSTRUCTORS }}</div>
+        <x-alert tone="info" data-testid="courseTextNotAllowed">{{ ShowCourseText::ONLY_INSTRUCTORS }}</x-alert>
         <x-button :href="$back">Back</x-button>
     @else
         <x-modal-page :title="ShowCourseText::TITLE" id="courseText" testid="courseTextForm" save="Save" method="patch" files
@@ -32,7 +32,7 @@
                       :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Teaching\ChangeCourseText::FORM, $course->etag)">
             <x-slot:line>{{ $course->name }}. Every class of it shows this description and picture.</x-slot:line>
             @if ($othersSaved && $pictureOnly)
-                <div class="alert alert-info" role="status" data-testid="othersSaved">{{ EventWords::OTHERS_SAVED }}</div>
+                <x-alert tone="info" data-testid="othersSaved">{{ EventWords::OTHERS_SAVED }}</x-alert>
             @endif
             @if ($eventId !== null)
                 <input type="hidden" name="{{ ShowCourseText::FROM_EVENT }}" value="{{ $eventId }}">

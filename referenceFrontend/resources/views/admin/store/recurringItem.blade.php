@@ -44,7 +44,7 @@
                 <dd class="col-7"><a href="{{ route('admin.store.unit', ['itemUnitId' => $holding->unit->id]) }}" data-testid="recurringUnit">{{ ItemWords::unit($holding->unit) }}</a></dd>
             @endif
             <dt class="col-5">Status</dt>
-            <dd class="col-7" data-testid="recurringState"><span class="badge {{ ItemWords::stateBadge($holding->state) }}">{{ ItemWords::state($holding->state) }}</span></dd>
+            <dd class="col-7" data-testid="recurringState"><x-status :tone="ItemWords::stateTone($holding->state)">{{ ItemWords::state($holding->state) }}</x-status></dd>
             <dt class="col-5">Started</dt>
             <dd class="col-7">{{ MembershipWords::day($holding->startedOn) }}</dd>
             <dt class="col-5">Paid through</dt>

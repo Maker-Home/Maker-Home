@@ -44,12 +44,12 @@
             @endif
 
             @if ($dialog->error !== null)
-                <div class="alert alert-danger" role="alert" data-testid="confirmError">
+                <x-alert tone="danger" data-testid="confirmError">
                     <p class="mb-0">{{ $dialog->error }}</p>
                     @foreach ($dialog->errorFields as $fieldMessage)
                         <p class="mb-0">{{ $fieldMessage }}</p>
                     @endforeach
-                </div>
+                </x-alert>
             @endif
 
             @if ($dialog->setUpDue)

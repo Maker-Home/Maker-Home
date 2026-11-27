@@ -41,7 +41,7 @@
     </x-slot:scripts>
     <div id="broadcastHead" data-mh-part>
         <x-page-header :title="$broadcast->name" :back="route('admin.broadcasts.index')" back-label="Broadcasts">
-            <span class="{{ BroadcastWords::badge($broadcast->status) }}" data-testid="status">{{ BroadcastWords::status($broadcast->status) }}</span>
+            <x-status :tone="BroadcastWords::tone($broadcast->status)" data-testid="status">{{ BroadcastWords::status($broadcast->status) }}</x-status>
         </x-page-header>
     </div>
     <x-split>
@@ -62,7 +62,7 @@
                         <dt class="col-5">Chat channels</dt>
                         <dd class="col-7" data-testid="sendToPlaces">
                             @foreach ($broadcast->sharedPlaces ?? [] as $place)
-                                <span class="d-block" data-testid="sendToPlace">{{ $place->name ?? $place->place }} <span class="{{ BroadcastWords::placeBadge($place->state) }}">{{ BroadcastWords::placeState($place->state) }}</span></span>
+                                <span class="d-block" data-testid="sendToPlace">{{ $place->name ?? $place->place }} <x-status :tone="BroadcastWords::placeTone($place->state)">{{ BroadcastWords::placeState($place->state) }}</x-status></span>
                             @endforeach
                         </dd>
                     @endif

@@ -9,6 +9,7 @@
     redraws it in place (itemsList), with its sentence as the notice; a new item saved goes to its own page.
     It loads assets/formFits.js, which the form shows and hides its fields by.
 --}}
+@use('App\Enums\Tone')
 @use('App\Http\Controllers\Admin\Store\ListItems')
 @use('App\Support\Admin\StoreWords')
 @use('App\Support\Portal\StoreWords', 'PortalStoreWords')
@@ -40,7 +41,7 @@
                         <td data-testid="itemType">{{ StoreWords::type($item) }}</td>
                         <td data-testid="itemPrices">{{ StoreWords::prices($item->prices) }}</td>
                         <td data-testid="itemUnits">{{ StoreWords::units($item) }}</td>
-                        <td data-testid="itemStatus"><span @class(['badge', 'bg-success-lt' => $item->offered, 'bg-secondary-lt' => ! $item->offered])>{{ StoreWords::status($item) }}</span></td>
+                        <td data-testid="itemStatus"><x-status :tone="$item->offered ? Tone::Success : Tone::Neutral">{{ StoreWords::status($item) }}</x-status></td>
                         <td data-testid="itemShown">{{ StoreWords::shown($item) }}</td>
                         <td>
                             <x-permitted-action operation="changeItem" label="Edit" testid="editItem" small>

@@ -20,7 +20,7 @@
                         <td><a href="{{ route('admin.charges.show', ['chargeId' => $charge->id]) }}" data-testid="chargeLink"><x-moment :at="$charge->orderedAt" /></a></td>
                         <td>{{ $charge->payer !== null ? $charge->payer->name : 'No one on record yet' }}</td>
                         <td data-testid="chargeAmount">{{ MoneyWords::money($charge->amount) }}</td>
-                        <td><span class="badge bg-warning-lt">{{ MoneyWords::chargeState($charge->state) }}</span></td>
+                        <td><x-status tone="warning">{{ MoneyWords::chargeState($charge->state) }}</x-status></td>
                     </tr>
                 @endforeach
             </x-table>

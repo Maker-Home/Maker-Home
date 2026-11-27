@@ -23,7 +23,7 @@
     @if (! $allowed)
         <h1 class="h2">{{ ShowClassLinks::TITLE }}</h1>
         <p class="mb-1 fw-medium">{{ $event->title }}</p>
-        <div class="alert alert-info" role="status" data-testid="classLinksNotAllowed">{{ NoPermission::WORDS }}</div>
+        <x-alert tone="info" data-testid="classLinksNotAllowed">{{ NoPermission::WORDS }}</x-alert>
         <x-button :href="$back">Back</x-button>
     @else
         <x-modal-page :title="ShowClassLinks::TITLE" id="classLinks" testid="classLinksForm" save="Save" method="put"

@@ -8,7 +8,7 @@
     <section class="card" aria-labelledby="clientSecretTitle" data-testid="shownOnce">
         <div class="card-header"><h2 class="card-title" id="clientSecretTitle">Copy the secret now</h2></div>
         <div class="card-body">
-            <div class="alert alert-warning" role="status">It is shown this once and never again.</div>
+            <x-alert tone="warning">It is shown this once and never again.</x-alert>
             <div class="mb-3">
                 <label class="form-label" for="shownClientId">Client ID</label>
                 <input type="text" class="form-control font-monospace" id="shownClientId" value="{{ $registered->client->id }}" readonly autocomplete="off" spellcheck="false">

@@ -13,6 +13,7 @@
     opens the page again by its address to ask it. A refusal of the log is drawn in the server's words.
     The card is the part #eventAccessLog, and its pager redraws it in place.
 --}}
+@use('App\Enums\Tone')
 @use('App\Http\Controllers\Admin\Events\EventAccessLog')
 @use('App\Support\Admin\AccessRecordWords')
 @use('App\Support\Admin\EventAccessWords')
@@ -48,12 +49,12 @@
                     <td data-testid="accessLogCredential">{{ $credential === '' ? '—' : $credential }}</td>
                     <td data-testid="accessLogAnswer">
                         @if ($record->action === \App\ApiClient\AccessAction::Unlock)
-                            <span class="badge bg-warning-lt" data-testid="accessLogUnlock">{{ AccessRecordWords::action($record->action) }}</span>
+                            <x-status tone="warning" data-testid="accessLogUnlock">{{ AccessRecordWords::action($record->action) }}</x-status>
                             @if ($record->unlockedUntil !== null)
                                 {{ EventAccessWords::UNLOCKED_UNTIL }} {{ AccessRecordWords::until($record->unlockedUntil, $moments->zone()) }}
                             @endif
                         @else
-                            <span @class(['badge', 'bg-success-lt' => $record->allowed, 'bg-danger-lt' => ! $record->allowed])>{{ EventAccessWords::answer($record) }}</span>
+                            <x-status :tone="$record->allowed ? Tone::Success : Tone::Danger">{{ EventAccessWords::answer($record) }}</x-status>
                         @endif
                     </td>
                 </tr>

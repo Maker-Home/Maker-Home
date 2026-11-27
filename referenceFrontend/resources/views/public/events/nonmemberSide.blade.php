@@ -63,7 +63,7 @@
 <x-register.side id="eventNonmemberTitle" part="{{ \App\Http\Controllers\Public\Events\NonmemberSide::PART }}" aria-live="polite" :data-mh-read-again="$waiting ? (string) MemberSide::CHECK_AGAIN_SECONDS : null" :data-mh-read-again-for="$waiting ? ($side->purchaseId ?? $event->id) : null" :title="$side->title()" :line="match ($side->state) { NonmemberSide::FORM, NonmemberSide::WAITLIST => NonmemberSide::LINE, NonmemberSide::HELD => $side->heldUntil, default => null }"
                  :price="$side->state === NonmemberSide::HELD ? $side->total : (in_array($side->state, [NonmemberSide::FORM, NonmemberSide::WAITLIST], true) ? $panel->nonmemberPrice : null)" level="2">
     @if ($side->notice !== null && $side->state !== NonmemberSide::WAITLIST)
-        <div class="alert alert-warning" role="status" data-testid="eventNonmemberNotice">{{ $side->notice }}</div>
+        <x-alert tone="warning" data-testid="eventNonmemberNotice">{{ $side->notice }}</x-alert>
     @endif
     @if ($side->refusal !== null)
         <div data-testid="eventNonmemberRefused"><x-refusal :refusal="$side->refusal" /></div>
@@ -153,7 +153,7 @@
                                 <span data-testid="eventPurchaseAgreementGuardian">{{ NonmemberSide::guardianSignsWords($agreement) }}</span>
                             @elseif ($agreement['signed'])
                                 <span>{{ $agreement['label'] }}</span>
-                                <span class="badge bg-green-lt" data-testid="eventPurchaseAgreementSigned">Signed</span>
+                                <x-status tone="success" data-testid="eventPurchaseAgreementSigned">Signed</x-status>
                             @else
                                 <span>{{ $agreement['label'] }}</span>
                                 <x-button variant="soft" small :href="$agreement['href']" modal data-mh-page>Sign it now</x-button>

@@ -26,7 +26,7 @@
                   :action="route('admin.payments.recordOutsideRefund', ['paymentId' => $payment->id])" :refusal="$faults->refusalFor($form)">
         <x-slot:line>Money of payment {{ $payment->reference }} that was refunded to {{ $payment->payer->name }} outside this system: cash handed back, a refund made in the payment company's own pages, or a chargeback. Nothing is sent to anyone.</x-slot:line>
         @if ($itemGone)
-            <div class="alert alert-warning" role="status" data-testid="itemGone">{{ RefundOfItem::GONE }}</div>
+            <x-alert tone="warning" data-testid="itemGone">{{ RefundOfItem::GONE }}</x-alert>
         @endif
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $upTo->currency }}">

@@ -96,7 +96,7 @@
                             No good backup yet.
                         @endif
                         @if ($backups->stale)
-                            <span class="badge bg-warning-lt" data-testid="backupsStale">Stale.</span>
+                            <x-status tone="warning" data-testid="backupsStale">Stale.</x-status>
                         @endif
                         @if ($backups->lastRestoreTest !== null)
                             Last restore test <x-moment :at="$backups->lastRestoreTest->finishedAt" />: {{ $restoreOutcome === 'succeeded' ? 'passed' : 'failed' }}.

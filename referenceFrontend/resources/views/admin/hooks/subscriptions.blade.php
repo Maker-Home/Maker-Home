@@ -33,7 +33,7 @@
                             <td>{{ \App\Support\Admin\IntegrationWords::hookSummary($subscription->hooks) }}</td>
                             <td>
                                 @if ($subscription->carriesPersonalData)
-                                    <span class="badge bg-warning-lt">Includes personal data</span>
+                                    <x-status tone="warning">Includes personal data</x-status>
                                 @else
                                     No: record ids and field names only
                                 @endif

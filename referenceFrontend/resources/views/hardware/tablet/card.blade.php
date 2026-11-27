@@ -37,9 +37,9 @@
                         <div class="d-flex flex-wrap align-items-center gap-2">
                             <span class="fw-medium" data-testid="checkInTabletName">{{ $tablet['name'] }}</span>
                             @if ($tablet['pointedHere'])
-                                <span class="badge bg-green-lt" data-testid="checkInTabletPointedHere">{{ TabletWords::POINTED_HERE }}</span>
+                                <x-status tone="success" data-testid="checkInTabletPointedHere">{{ TabletWords::POINTED_HERE }}</x-status>
                             @elseif (! $tablet['available'])
-                                <span class="badge bg-secondary-lt" data-testid="checkInTabletInUse">{{ TabletWords::IN_USE }}</span>
+                                <x-status tone="neutral" data-testid="checkInTabletInUse">{{ TabletWords::IN_USE }}</x-status>
                             @endif
                             <span class="ms-auto">
                                 @if ($tablet['point'] !== null)

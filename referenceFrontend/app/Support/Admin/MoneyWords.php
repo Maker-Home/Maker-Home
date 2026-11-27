@@ -21,6 +21,7 @@ use App\ApiClient\PaymentReportsRefundState;
 use App\ApiClient\PaymentsChargeState;
 use App\ApiClient\PurchaseState;
 use App\ApiClient\PurchaseType;
+use App\Enums\Tone;
 
 /**
  * The words of the admin's money screens (docs/design.md PAY-5, PAY-10, PAY-11, PAY-16): an amount as
@@ -99,21 +100,21 @@ final class MoneyWords
     }
 
     /**
-     * The kit's badge for where an invoice stands.
+     * The tone of the status for where an invoice stands.
      *
      * @param  LedgerInvoiceState|string  $state  Its state.
      * @param  bool  $overdue  Whether something on it is owed past its due day, which is drawn as a warning.
      */
-    public static function invoiceBadge(LedgerInvoiceState|string $state, bool $overdue = false): string
+    public static function invoiceTone(LedgerInvoiceState|string $state, bool $overdue = false): Tone
     {
         if ($overdue) {
-            return 'badge bg-danger-lt';
+            return Tone::Danger;
         }
 
         return match ($state) {
-            LedgerInvoiceState::Paid => 'badge bg-success-lt',
-            LedgerInvoiceState::PartPaid => 'badge bg-warning-lt',
-            default => 'badge bg-secondary-lt',
+            LedgerInvoiceState::Paid => Tone::Success,
+            LedgerInvoiceState::PartPaid => Tone::Warning,
+            default => Tone::Neutral,
         };
     }
 
@@ -215,6 +216,22 @@ final class MoneyWords
     }
 
     /**
+     * The tone of a charge's status: success where it was paid, danger where it failed, warning while it
+     * waits, neutral for the rest.
+     *
+     * @param  PaymentsChargeState|string  $state  The charge's state.
+     */
+    public static function chargeTone(PaymentsChargeState|string $state): Tone
+    {
+        return match (true) {
+            $state === PaymentsChargeState::Succeeded => Tone::Success,
+            $state === PaymentsChargeState::Failed => Tone::Danger,
+            self::chargeWaits($state) => Tone::Warning,
+            default => Tone::Neutral,
+        };
+    }
+
+    /**
      * Where an order to give money back stands.
      *
      * @param  PaymentReportsRefundState|string  $state  The order's state.
@@ -230,6 +247,22 @@ final class MoneyWords
             PaymentReportsRefundState::Succeeded => 'Refunded',
             PaymentReportsRefundState::Failed => 'Failed',
             default => Words::of($state),
+        };
+    }
+
+    /**
+     * The tone of a refund order's status: success where the money went back, danger where it failed,
+     * warning while it waits for a confirmation or the payment company, neutral for the rest.
+     *
+     * @param  PaymentReportsRefundState|string  $state  The order's state.
+     */
+    public static function refundTone(PaymentReportsRefundState|string $state): Tone
+    {
+        return match ($state) {
+            PaymentReportsRefundState::Succeeded => Tone::Success,
+            PaymentReportsRefundState::Failed => Tone::Danger,
+            PaymentReportsRefundState::AwaitingConfirmation, PaymentReportsRefundState::Ordered, PaymentReportsRefundState::Sending, PaymentReportsRefundState::Pending => Tone::Warning,
+            default => Tone::Neutral,
         };
     }
 
@@ -295,17 +328,17 @@ final class MoneyWords
     }
 
     /**
-     * The kit's badge for where a dispute stands.
+     * The tone of the status for where a dispute stands.
      *
      * @param  PaymentDisputeState|string  $state  The dispute's state.
      */
-    public static function disputeBadge(PaymentDisputeState|string $state): string
+    public static function disputeTone(PaymentDisputeState|string $state): Tone
     {
         return match ($state) {
-            PaymentDisputeState::Opened => 'badge bg-warning-lt',
-            PaymentDisputeState::Won => 'badge bg-success-lt',
-            PaymentDisputeState::Lost => 'badge bg-danger-lt',
-            default => 'badge bg-secondary-lt',
+            PaymentDisputeState::Opened => Tone::Warning,
+            PaymentDisputeState::Won => Tone::Success,
+            PaymentDisputeState::Lost => Tone::Danger,
+            default => Tone::Neutral,
         };
     }
 

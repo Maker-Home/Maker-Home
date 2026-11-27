@@ -13,6 +13,7 @@ use App\ApiClient\PlanTerm;
 use App\ApiClient\RecurringItem;
 use App\ApiClient\RecurringItemState;
 use App\ApiClient\RecurringItemUnit;
+use App\Enums\Tone;
 
 /**
  * The words the items pages, the admin's and the member's, write for what the item operations
@@ -87,17 +88,17 @@ final class ItemWords
     }
 
     /**
-     * The kit's badge colour for where a holding stands.
+     * The tone of the status for where a holding stands.
      *
      * @param  RecurringItemState|string  $state  As the API gives it.
      */
-    public static function stateBadge(RecurringItemState|string $state): string
+    public static function stateTone(RecurringItemState|string $state): Tone
     {
         return match ($state) {
-            RecurringItemState::Active => 'bg-success-lt',
-            RecurringItemState::Grace => 'bg-warning-lt',
-            RecurringItemState::Expired => 'bg-danger-lt',
-            default => 'bg-secondary-lt',
+            RecurringItemState::Active => Tone::Success,
+            RecurringItemState::Grace => Tone::Warning,
+            RecurringItemState::Expired => Tone::Danger,
+            default => Tone::Neutral,
         };
     }
 

@@ -10,6 +10,7 @@ use App\ApiClient\BroadcastChannelResults;
 use App\ApiClient\BroadcastStatus;
 use App\ApiClient\SharedPlaceState;
 use App\ApiClient\WordingVersion;
+use App\Enums\Tone;
 use App\Support\Admin\Words;
 
 /**
@@ -54,18 +55,18 @@ final class BroadcastWords
     }
 
     /**
-     * The kit's badge for a status.
+     * The tone of a status.
      *
      * @param  BroadcastStatus|string  $status  The status.
      */
-    public static function badge(BroadcastStatus|string $status): string
+    public static function tone(BroadcastStatus|string $status): Tone
     {
         return match ($status instanceof BroadcastStatus ? $status : BroadcastStatus::tryFrom($status)) {
-            BroadcastStatus::Draft => 'badge bg-secondary-lt',
-            BroadcastStatus::Scheduled => 'badge bg-info-lt',
-            BroadcastStatus::Sending => 'badge bg-warning-lt',
-            BroadcastStatus::Sent => 'badge bg-success-lt',
-            default => 'badge bg-secondary-lt',
+            BroadcastStatus::Draft => Tone::Neutral,
+            BroadcastStatus::Scheduled => Tone::Info,
+            BroadcastStatus::Sending => Tone::Warning,
+            BroadcastStatus::Sent => Tone::Success,
+            default => Tone::Neutral,
         };
     }
 
@@ -203,16 +204,16 @@ final class BroadcastWords
     }
 
     /**
-     * The badge's classes for a shared place's state.
+     * The tone of a shared place's state.
      *
      * @param  SharedPlaceState|string  $state  The state.
      */
-    public static function placeBadge(SharedPlaceState|string $state): string
+    public static function placeTone(SharedPlaceState|string $state): Tone
     {
         return match ($state) {
-            SharedPlaceState::Sent => 'badge bg-success-lt',
-            SharedPlaceState::Failed => 'badge bg-danger-lt',
-            default => 'badge bg-secondary-lt',
+            SharedPlaceState::Sent => Tone::Success,
+            SharedPlaceState::Failed => Tone::Danger,
+            default => Tone::Neutral,
         };
     }
 }

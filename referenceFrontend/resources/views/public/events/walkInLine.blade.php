@@ -4,5 +4,5 @@
     hold a registration, that they are on the roster. Nothing where no code is kept ($walkInLine null).
 --}}
 @if (($walkInLine ?? null) !== null)
-    <div class="alert alert-info" role="status" data-testid="eventWalkIn">{{ $walkInLine }}</div>
+    <x-alert tone="info" data-testid="eventWalkIn">{{ $walkInLine }}</x-alert>
 @endif

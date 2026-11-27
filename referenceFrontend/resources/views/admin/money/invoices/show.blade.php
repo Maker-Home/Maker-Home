@@ -34,9 +34,9 @@
     <x-stepping :steps="$steps" class="mb-2" />
     <div id="invoiceHead" data-mh-part>
         <x-page-header :title="$title">
-            <span class="{{ MoneyWords::invoiceBadge($invoice->state) }}" data-testid="invoiceState">{{ MoneyWords::invoiceState($invoice->state) }}</span>
+            <x-status :tone="MoneyWords::invoiceTone($invoice->state)" data-testid="invoiceState">{{ MoneyWords::invoiceState($invoice->state) }}</x-status>
             @if ($invoice->overdue)
-                <span class="badge bg-danger-lt" data-testid="overdue">Overdue</span>
+                <x-status tone="danger" data-testid="overdue">Overdue</x-status>
             @endif
             @if ($owes)
                 <x-slot:actions>
@@ -50,7 +50,7 @@
     </div>
     <div id="invoiceCharge" data-mh-part>
         @if ($invoice->broughtByImport)
-            <div class="alert alert-info" role="status" data-testid="imported">This invoice was imported. While the system it came from still bills it, it takes no payment here.</div>
+            <x-alert tone="info" data-testid="imported">This invoice was imported. While the system it came from still bills it, it takes no payment here.</x-alert>
         @endif
         @if ($owes)
             @php

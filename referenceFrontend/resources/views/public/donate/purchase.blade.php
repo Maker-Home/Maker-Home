@@ -36,7 +36,7 @@
     @if ($readRefusal !== null)
         <x-refusal :refusal="$readRefusal" />
     @elseif ($state === PurchaseState::Completed)
-        <div class="alert alert-success" role="status" data-testid="donationDone">{{ $purchase->amountDue->amount === 0 && $purchase->creditApplied->amount > 0 ? 'Thank you. It was paid with your credit, and your receipt is on its way to your email.' : 'Thank you. Your receipt is on its way to your email.' }}</div>
+        <x-alert tone="success" data-testid="donationDone">{{ $purchase->amountDue->amount === 0 && $purchase->creditApplied->amount > 0 ? 'Thank you. It was paid with your credit, and your receipt is on its way to your email.' : 'Thank you. Your receipt is on its way to your email.' }}</x-alert>
     @elseif ($state === PurchaseState::Expired || $state === PurchaseState::Canceled)
         <x-card title="Nothing was charged" id="donationEndedTitle" testid="donationEnded">
             <p>Nothing was charged.</p>

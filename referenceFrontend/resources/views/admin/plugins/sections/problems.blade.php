@@ -5,8 +5,8 @@
 --}}
 <div id="pluginProblems" data-testid="pluginProblems">
     @foreach ($problems as $problem)
-        <div class="alert alert-danger" role="status" data-testid="pluginProblem">
+        <x-alert tone="danger" role="status" data-testid="pluginProblem">
             <strong>{{ $problem->title }}.</strong> {{ $problem->detail }}@if ($problem->since !== null) <span class="text-secondary">Last seen <x-moment :at="$problem->since" />.</span>@endif
-        </div>
+        </x-alert>
     @endforeach
 </div>

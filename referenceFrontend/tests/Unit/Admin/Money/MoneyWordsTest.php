@@ -19,6 +19,7 @@ use App\ApiClient\PaymentReportsRefundState;
 use App\ApiClient\PaymentsChargeState;
 use App\ApiClient\PurchaseState;
 use App\ApiClient\PurchaseType;
+use App\Enums\Tone;
 use App\Support\Admin\MoneyWords;
 use PHPUnit\Framework\TestCase;
 
@@ -97,7 +98,7 @@ final class MoneyWordsTest extends TestCase
 
     public function test_an_overdue_invoice_draws_a_warning_badge_whatever_it_stands_at(): void
     {
-        $this->assertSame('badge bg-danger-lt', MoneyWords::invoiceBadge(LedgerInvoiceState::PartPaid, true));
-        $this->assertSame('badge bg-success-lt', MoneyWords::invoiceBadge(LedgerInvoiceState::Paid));
+        $this->assertSame(Tone::Danger, MoneyWords::invoiceTone(LedgerInvoiceState::PartPaid, true));
+        $this->assertSame(Tone::Success, MoneyWords::invoiceTone(LedgerInvoiceState::Paid));
     }
 }

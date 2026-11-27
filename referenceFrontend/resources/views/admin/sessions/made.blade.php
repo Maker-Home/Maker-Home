@@ -3,7 +3,7 @@
 <x-layouts.admin title="The token was created" width="reading">
     <x-page-header title="The token was created" :back="route('admin.sessions.index')" back-label="Your sign-ins" />
     <x-card :title="$made->personalToken->name" id="tokenSecretTitle" data-testid="shownOnce">
-        <div class="alert alert-warning" role="status">Copy the token now. It is shown only this once. It expires {{ $moments->show($made->personalToken->expiresAt, 'never') }}.</div>
+        <x-alert tone="warning">Copy the token now. It is shown only this once. It expires {{ $moments->show($made->personalToken->expiresAt, 'never') }}.</x-alert>
         <label class="form-label" for="shownToken">The token</label>
         <input type="text" class="form-control font-monospace mb-3" id="shownToken" value="{{ $made->token }}" readonly autocomplete="off" spellcheck="false">
         <x-button variant="primary" :href="route('admin.sessions.index')">I have copied it</x-button>

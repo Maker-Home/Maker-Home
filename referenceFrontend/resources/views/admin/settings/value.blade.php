@@ -3,7 +3,7 @@
     as admin/settings/plainValue.blade.php shows it, in words and with its unit.
 --}}
 @if ($setting->secret)
-    <span class="badge bg-secondary-lt" data-testid="secretValue">{{ $setting->isSet ? 'Secret, set' : 'Secret, not set' }}</span>
+    <x-status tone="neutral" data-testid="secretValue">{{ $setting->isSet ? 'Secret, set' : 'Secret, not set' }}</x-status>
 @else
     @include('admin.settings.plainValue', ['value' => $setting->value, 'key' => $setting->key])
 @endif

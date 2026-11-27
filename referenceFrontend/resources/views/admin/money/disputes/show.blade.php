@@ -13,16 +13,17 @@
     (#disputeHead, ShowDispute::HEAD); its save leads on to the payment's page.
 --}}
 @use('App\ApiClient\PaymentDisputeState')
+@use('App\Enums\Tone')
 @use('App\Http\Controllers\Admin\Money\Disputes\ShowDispute')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MoneyWords')
 <x-layouts.admin :title="'Dispute by '.$dispute->payer->name">
     <div id="disputeHead" data-mh-part>
         <x-page-header :title="'Dispute by '.$dispute->payer->name" :back="route('admin.disputes.index')" back-label="Disputes">
-            <span class="{{ MoneyWords::disputeBadge($dispute->state) }}" data-testid="disputeState">{{ MoneyWords::disputeState($dispute->state) }}</span>
+            <x-status :tone="MoneyWords::disputeTone($dispute->state)" data-testid="disputeState">{{ MoneyWords::disputeState($dispute->state) }}</x-status>
         </x-page-header>
     </div>
-    <div @class(['alert', 'alert-warning' => MoneyWords::disputeStopsRefunds($dispute->state), 'alert-info' => ! MoneyWords::disputeStopsRefunds($dispute->state)]) role="status" data-testid="noRefund">
+    <x-alert :tone="MoneyWords::disputeStopsRefunds($dispute->state) ? Tone::Warning : Tone::Info" data-testid="noRefund">
         @if ($dispute->state === PaymentDisputeState::Opened)
             <p>The payer disputed this charge with their bank, which holds the money while it decides. Nothing is done to the member. The payment is not refunded here while the bank decides: a refund now would refund the money twice.</p>
         @elseif ($dispute->state === PaymentDisputeState::Lost)
@@ -33,7 +34,7 @@
         @if ($dispute->paymentId !== null && MoneyWords::disputeStopsRefunds($dispute->state))
             <x-button small :href="route('admin.payments.outsideRefund', ['paymentId' => $dispute->paymentId])" modal :target="\App\Http\Controllers\Admin\Money\Disputes\ShowDispute::HEAD" testid="recordChargeback" operation="recordOutsideRefund">Record a chargeback</x-button>
         @endif
-    </div>
+    </x-alert>
     <x-split>
         <x-slot:side>
             <x-card title="Summary" id="summaryTitle" testid="summary">

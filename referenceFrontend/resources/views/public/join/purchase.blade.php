@@ -48,11 +48,11 @@
     @if ($readRefusal !== null)
         <x-refusal :refusal="$readRefusal" />
     @elseif ($state === PurchaseState::Completed)
-        <div class="alert alert-success" role="status" data-testid="joinDone">{{ match (true) {
+        <x-alert tone="success" data-testid="joinDone">{{ match (true) {
             $purchase->price->total->amount === 0 => 'Welcome. Your membership has started.',
             $purchase->amountDue->amount === 0 => 'Welcome. Your membership has started. It was paid with your credit, and your receipt is on its way to your email.',
             default => 'Welcome. Your membership has started, and your receipt is on its way to your email.',
-        } }}</div>
+        } }}</x-alert>
         <x-card title="What comes next" id="joinNextTitle" testid="joinNext">
             <ol class="mb-0">
                 @unless ($onRecord)
@@ -130,7 +130,7 @@
                         <li class="list-group-item d-flex justify-content-between align-items-center" data-testid="joinAgreement">
                             <span>{{ $agreement->title }}</span>
                             @if ($agreement->signed)
-                                <span class="badge bg-success-lt" data-testid="joinAgreementSigned">Signed</span>
+                                <x-status tone="success" data-testid="joinAgreementSigned">Signed</x-status>
                             @else
                                 <x-button variant="primary" small :href="route('join.agreement', ['purchaseId' => $purchase->id, 'documentId' => $agreement->documentId, 'versionNumber' => $agreement->versionNumber], false)" testid="joinAgreementRead">Read and sign</x-button>
                             @endif

@@ -216,10 +216,10 @@
             @include('admin.events.rangeChoice', ['form' => $form, 'ranges' => $runRanges, 'nothingLeft' => 'Nothing left to change', 'thisEventOpen' => ! $canceled])
         @endif
         @if ($othersSaved)
-            <div class="alert alert-info" role="status" data-testid="othersSaved">{{ $othersSaved }}</div>
+            <x-alert tone="info" data-testid="othersSaved">{{ $othersSaved }}</x-alert>
         @endif
         @foreach ($notices as $notice)
-            <div class="alert alert-warning" role="alert" data-testid="savedNotice">{{ $notice }}</div>
+            <x-alert tone="warning" role="alert" data-testid="savedNotice">{{ $notice }}</x-alert>
         @endforeach
         @foreach ($values as $field => $value)
             <input type="hidden" name="{{ EventInput::DRAWN }}{{ collect(explode('.', $field))->map(fn (string $part): string => '['.$part.']')->implode('') }}" value="{{ $value }}">

@@ -11,7 +11,7 @@
         <div class="card-body">
             <p>{{ $lead }}</p>
             @if ($codes !== [])
-                <div class="alert alert-warning" role="status">Write these down or print them now, and keep them somewhere safe. They are shown this once and never again. Each one works once, in place of your second factor.</div>
+                <x-alert tone="warning">Write these down or print them now, and keep them somewhere safe. They are shown this once and never again. Each one works once, in place of your second factor.</x-alert>
                 <ul class="list-unstyled font-monospace fs-3" data-testid="recoveryCodes">
                     @foreach ($codes as $code)
                         <li>{{ $code }}</li>

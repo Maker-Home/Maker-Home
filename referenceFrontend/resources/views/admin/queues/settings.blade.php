@@ -62,7 +62,7 @@
         @endforeach
         <div data-testid="queueRoles">
             @if ($queue->roleIds === [])
-                <div class="alert alert-warning" role="status" data-testid="givenToNoRole">No role handles {{ Words::of($key) }}, so nobody sees its items. Tick a role below.</div>
+                <x-alert tone="warning" data-testid="givenToNoRole">No role handles {{ Words::of($key) }}, so nobody sees its items. Tick a role below.</x-alert>
             @endif
             <fieldset class="mb-3">
                 <legend class="form-label">Roles that handle it</legend>
