@@ -27,7 +27,7 @@ use Illuminate\Http\Request;
  * description, who can buy it, its prices, each a row of a term and an amount typed in whole units of the
  * organization's currency and sent as the count of minor units the API takes ({@see MoneyAmount}), or
  * "Any amount" where the giver chooses, a row left empty being ignored, its grace typed in days
- * and sent in seconds, and whether it is offered; a new one also whether it is a donation and whether it has
+ * and sent in seconds, whether it is offered and whether the Store shows it; a new one also whether it is a donation and whether it has
  * numbered units, which never change. A price or a number that is not one, a price both typed and left to
  * the giver, no price at all, or a choice not in the contract's list cannot be sent, so it is answered here
  * as the API answers a malformed field, on that field; everything else is the API's to judge. A change sends
@@ -47,6 +47,9 @@ final readonly class ItemInput
 
     /** The rows of the prices, each by its place: `prices[0][term]`. */
     public const string PRICES = 'prices';
+
+    /** The field of whether the Store shows the item. */
+    public const string SHOWN_IN_STORE = 'shownInStore';
 
     /** A row's term. */
     public const string TERM = 'term';
@@ -105,7 +108,7 @@ final readonly class ItemInput
             : Omitted::Field;
 
         return new CreateItemRequest($read['name'], $prices, $numbered, $read['takenBy'], $read['gracePeriodSeconds'],
-            description: $read['description'], donation: $this->request->input('donation') === '1', offered: $read['offered'], includedUnits: $included);
+            description: $read['description'], donation: $this->request->input('donation') === '1', offered: $read['offered'], shownInStore: $read['shownInStore'], includedUnits: $included);
     }
 
     /**
@@ -124,13 +127,13 @@ final readonly class ItemInput
             : array_map(static fn (array $row): ChangeItemRequestIncludedUnits => new ChangeItemRequestIncludedUnits($row['type'], $row['units'], ...$row['record']), $read['included']);
 
         return new ChangeItemRequest(name: $read['name'], description: $read['description'], prices: $prices, takenBy: $read['takenBy'],
-            gracePeriodSeconds: $read['gracePeriodSeconds'], offered: $read['offered'], includedUnits: $included);
+            gracePeriodSeconds: $read['gracePeriodSeconds'], offered: $read['offered'], shownInStore: $read['shownInStore'], includedUnits: $included);
     }
 
     /**
      * Every field but whether it is a donation and whether it has numbered units.
      *
-     * @return array{name: string, description: ?string, prices: list<array{term: ItemPriceTerm, amount: ?int}>, takenBy: ItemTakenBy, gracePeriodSeconds: int, offered: bool, included: ?list<array{type: IncludedUnitType, units: int, record: array<string, string>}>}|Refusal
+     * @return array{name: string, description: ?string, prices: list<array{term: ItemPriceTerm, amount: ?int}>, takenBy: ItemTakenBy, gracePeriodSeconds: int, offered: bool, shownInStore: bool, included: ?list<array{type: IncludedUnitType, units: int, record: array<string, string>}>}|Refusal
      */
     private function read(): array|Refusal
     {
@@ -189,6 +192,7 @@ final readonly class ItemInput
             'takenBy' => $takenBy,
             'gracePeriodSeconds' => $days * self::DAY,
             'offered' => $this->request->boolean('offered'),
+            'shownInStore' => $this->request->boolean(self::SHOWN_IN_STORE),
             'included' => $included,
         ];
     }

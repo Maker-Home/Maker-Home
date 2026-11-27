@@ -35,7 +35,8 @@ use Psr\Clock\ClockInterface;
  * "Cancel my registration" opens a box that first says what is given back, by the event's terms. Once the
  * time it may be canceled until has passed, it says so and offers no cancel. The registration says what
  * it rests on and what depends on it (CERT-5), and the cancel box warns of the later registrations it
- * cancels too ({@see LaterCancels}). Where this browser holds no token for
+ * cancels too ({@see LaterCancels}). Where the event lists Store items, a class its course's, Store items
+ * opens the Store kept to them (EVT-45), which asks the person to sign in. Where this browser holds no token for
  * the registration, or the API no longer takes it, the page says to open the link from the email again.
  */
 final readonly class ShowManagedRegistration
@@ -106,6 +107,7 @@ final readonly class ShowManagedRegistration
             'givenBack' => $event?->terms === null ? null : TermsWords::givenBack(TermsWords::forRegistration($event->terms, $registration->fullRefundUntil), $now, $registration->price !== null && $registration->price->amount > 0),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
             'later' => $this->later->of($registration->id, $registration->heldUp),
+            'itemIds' => $event->itemIds ?? [],
         ]);
     }
 
@@ -177,6 +179,7 @@ final readonly class ShowManagedRegistration
             'givenBack' => null,
             'idempotencyKey' => '',
             'later' => ['later' => [], 'refused' => false],
+            'itemIds' => [],
             'organizationName' => $this->organization->name(),
             'faults' => FormFaults::fromSession($this->session),
             ...$values,

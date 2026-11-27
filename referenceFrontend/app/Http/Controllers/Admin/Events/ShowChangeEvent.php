@@ -10,6 +10,7 @@ use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Courses\CourseTaxClasses;
 use App\Http\Controllers\Admin\Events\Listings\ListingChoices;
 use App\Http\Controllers\Admin\InstructorPay\InstructorPayGroup;
+use App\Http\Controllers\Admin\Store\ListedItemsChoice;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
@@ -79,6 +80,7 @@ final readonly class ShowChangeEvent
      * @param  CurrentPerson  $person  Whether the person may call `changeEvent`, and so change the event and its access.
      * @param  InstructorPayGroup  $pay  A class's group Instructor pay.
      * @param  IdempotencyKeys  $keys  The key the repeat is sent with.
+     * @param  ListedItemsChoice  $items  The Store items a general event may list, for its group Store items.
      */
     public function __construct(
         private ApiClient $api,
@@ -94,6 +96,7 @@ final readonly class ShowChangeEvent
         private CurrentPerson $person,
         private InstructorPayGroup $pay,
         private IdempotencyKeys $keys,
+        private ListedItemsChoice $items,
     ) {}
 
     /**
@@ -140,6 +143,10 @@ final readonly class ShowChangeEvent
             'linksWhyOff' => $event->yours?->maySetLinks === true ? null : NoPermission::WORDS,
             'listingChoices' => $this->listings->forChange($event),
             'taxChoices' => $courseId === null ? $this->taxClasses->choices() : null,
+            // A general event's Store items; a class's are its course's, chosen on the course (EVT-45).
+            'itemRows' => $courseId === null ? $this->items->rows($event->itemIds ?? [], $request) : null,
+            'itemsListed' => ListedItemsChoice::listed($event->itemIds),
+            'itemsWhyOff' => $this->items->mayChoose() ? null : NoPermission::WORDS,
             'etag' => RecordTags::forForm($request, ChangeEvent::FORM, $event->etag),
         ])->render());
     }

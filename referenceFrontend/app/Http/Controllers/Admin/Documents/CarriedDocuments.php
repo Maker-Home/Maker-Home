@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Documents;
 use App\ApiClient\ApiClient;
 use App\ApiClient\DocumentSummary;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Store\ListedItemsChoice;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
@@ -143,13 +144,14 @@ final readonly class CarriedDocuments
     }
 
     /**
-     * Documents ticked, each once, ordered by their positions as {@see sent()} says.
+     * Records ticked, each once, ordered by their positions as {@see sent()} says: the documents here, and
+     * the Store items a course or an event lists ({@see ListedItemsChoice}).
      *
-     * @param  list<string>  $ticked  The documents ticked, in the order drawn.
-     * @param  array<string, string>  $positions  The position typed for each document, by its id.
+     * @param  list<string>  $ticked  The records ticked, in the order drawn.
+     * @param  array<string, string>  $positions  The position typed for each record, by its id.
      * @return list<string>
      */
-    private static function ordered(array $ticked, array $positions): array
+    public static function ordered(array $ticked, array $positions): array
     {
         $rows = [];
         foreach (array_values(array_unique($ticked)) as $id) {

@@ -184,6 +184,20 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/items'), 'The page makes one call.');
     }
 
+    public function test_the_list_says_whether_the_store_shows_each_item_and_the_form_ticks_it_as_the_item_has_it(): void
+    {
+        $this->signInHolding(['members.item.create', 'members.item.edit']);
+        $this->api->answer('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage bin'), S::item('blades', 'Spare blades', ['shownInStore' => false])]));
+
+        $list = $this->get('/admin/store')->assertOk();
+
+        $list->assertSeeInOrder(['Shown in the Store', 'Storage bin', 'data-testid="itemShown" data-label="Shown in the Store">Yes<', 'Spare blades', 'data-testid="itemShown" data-label="Shown in the Store">No<'], false);
+        $this->api->answer('GET', '/api/v1/items/'.A::id('blades'), 200, S::item('blades', 'Spare blades', ['shownInStore' => false]));
+        $form = (string) $this->get('/admin/store/'.A::id('blades').'/edit')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<input class="form-check-input" type="checkbox" name="shownInStore" value="1"\s+aria-describedby/', $form, 'An item the Store does not show is drawn unticked.');
+        $this->assertStringContainsString('Off: it is sold only with a course or an event that lists it.', $form);
+    }
+
     public function test_a_person_who_may_only_see_units_is_drawn_new_item_and_edit_disabled(): void
     {
         $this->signInHolding(['members.itemUnit.view']);
@@ -286,7 +300,7 @@ final class StoreScreensTest extends AdminScreenTestCase
             'prices' => [['term' => 'once', 'amount' => '20'], ['term' => 'once', 'amount' => ''], ['term' => 'once', 'amount' => '']], 'gracePeriodDays' => '0', 'offered' => '1'])->assertRedirect('/admin/store/'.A::id('kit'));
 
         $this->assertSame(['name' => 'Starter kit', 'prices' => [['term' => 'once', 'price' => 2000]], 'numbered' => false, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0,
-            'description' => 'Gloves and glasses.', 'donation' => false, 'offered' => true], $this->api->callsTo('POST', '/api/v1/items')[0]['body']);
+            'description' => 'Gloves and glasses.', 'donation' => false, 'offered' => true, 'shownInStore' => false], $this->api->callsTo('POST', '/api/v1/items')[0]['body'], 'Shown in the Store left unticked sends that the Store does not show it.');
         $this->assertSame('Starter kit was added.', session('admin.done'));
     }
 
@@ -301,7 +315,7 @@ final class StoreScreensTest extends AdminScreenTestCase
             ->assertRedirect('/admin/store/'.A::id('tote'));
 
         $this->assertSame(['name' => 'Storage bin', 'prices' => [['term' => 'monthly', 'price' => 500], ['term' => 'yearly', 'price' => 5000]], 'numbered' => true,
-            'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 14 * 86400, 'description' => null, 'donation' => false, 'offered' => true], $this->api->callsTo('POST', '/api/v1/items')[0]['body']);
+            'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 14 * 86400, 'description' => null, 'donation' => false, 'offered' => true, 'shownInStore' => false], $this->api->callsTo('POST', '/api/v1/items')[0]['body']);
         $this->assertSame(['taxClassKey' => 'goods', 'advisedBy' => 'The accountant'], $this->api->callsTo('PUT', '/api/v1/items/'.A::id('tote').'/taxClass')[0]['body']);
         $this->assertSame(S::item('tote', 'Storage bin')['etag'], $this->api->callsTo('PUT', '/api/v1/items/'.A::id('tote').'/taxClass')[0]['headers']['If-Match'] ?? null, 'The class is set with the tag the item\'s save answered, and nothing is read again for it.');
         $this->assertSame('Storage bin was added. Add its units next.', session('admin.done'));
@@ -329,7 +343,7 @@ final class StoreScreensTest extends AdminScreenTestCase
             ->assertRedirect('/admin/store/'.A::id('fund'));
 
         $this->assertSame(['name' => 'Tool fund', 'prices' => [['term' => 'once', 'price' => null], ['term' => 'monthly', 'price' => null]], 'numbered' => false, 'takenBy' => 'anyone',
-            'gracePeriodSeconds' => 7 * 86400, 'description' => 'Toward new tools.', 'donation' => true, 'offered' => true], $this->api->callsTo('POST', '/api/v1/items')[0]['body']);
+            'gracePeriodSeconds' => 7 * 86400, 'description' => 'Toward new tools.', 'donation' => true, 'offered' => true, 'shownInStore' => false], $this->api->callsTo('POST', '/api/v1/items')[0]['body']);
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/items/'.A::id('fund').'/taxClass'), 'A donation has no tax class of its own.');
     }
 
@@ -431,7 +445,7 @@ final class StoreScreensTest extends AdminScreenTestCase
             ->assertRedirect('/admin/store/'.$toteId);
 
         $this->assertSame(['name' => 'Storage bin', 'description' => 'A tote.', 'prices' => [['term' => 'monthly', 'price' => 600]], 'takenBy' => 'adminsAssign',
-            'gracePeriodSeconds' => 7 * 86400, 'offered' => false], $this->api->callsTo('PATCH', '/api/v1/items/'.$toteId)[0]['body']);
+            'gracePeriodSeconds' => 7 * 86400, 'offered' => false, 'shownInStore' => false], $this->api->callsTo('PATCH', '/api/v1/items/'.$toteId)[0]['body']);
         $this->assertSame('Storage bin was saved.', session('admin.done'));
     }
 
@@ -452,7 +466,7 @@ final class StoreScreensTest extends AdminScreenTestCase
             'takenBy' => 'membersInGoodStanding', 'gracePeriodDays' => '0', 'offered' => '1'])->assertRedirect('/admin/store/'.$kitId);
 
         $this->assertSame(['name' => 'Sticker pack', 'description' => null, 'prices' => [['term' => 'once', 'price' => 2500], ['term' => 'once', 'price' => 2000]], 'takenBy' => 'membersInGoodStanding',
-            'gracePeriodSeconds' => 0, 'offered' => true], $this->api->callsTo('PATCH', '/api/v1/items/'.$kitId)[0]['body']);
+            'gracePeriodSeconds' => 0, 'offered' => true, 'shownInStore' => false], $this->api->callsTo('PATCH', '/api/v1/items/'.$kitId)[0]['body']);
     }
 
     public function test_editing_a_donation_offers_any_amount_at_each_term_and_draws_the_tax_class_disabled(): void
@@ -473,7 +487,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->patch('/admin/store/'.A::id('fund'), ['name' => 'Tool fund', 'prices' => [['term' => 'once', 'amount' => '', 'anyAmount' => '1'], ['term' => 'monthly', 'amount' => '5.00']],
             'takenBy' => 'anyone', 'gracePeriodDays' => '0', 'offered' => '1', 'etag' => self::TAG])->assertRedirect('/admin/store/'.A::id('fund'));
         $this->assertSame(['name' => 'Tool fund', 'description' => null, 'prices' => [['term' => 'once', 'price' => null], ['term' => 'monthly', 'price' => 500]], 'takenBy' => 'anyone',
-            'gracePeriodSeconds' => 0, 'offered' => true], $this->api->callsTo('PATCH', '/api/v1/items/'.A::id('fund'))[0]['body'], 'A save that changes nothing sends the item as it was.');
+            'gracePeriodSeconds' => 0, 'offered' => true, 'shownInStore' => false], $this->api->callsTo('PATCH', '/api/v1/items/'.A::id('fund'))[0]['body'], 'A save that changes nothing sends the item as it was.');
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/items/'.A::id('fund').'/taxClass'), 'A donation\'s tax class is never set.');
     }
 

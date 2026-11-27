@@ -306,7 +306,7 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
             'etag' => '"rbaa78d20cb7b7a1f236fa2f3a024a216"', 'name' => 'Laser cutting', 'description' => '', 'pricingLevels' => PricingLevelAnswers::one(null, null, null),
             'lengthSeconds' => 7200, 'seats' => 6, 'categories' => [],
             'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
-            'agreementsAsked' => false, 'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'pricingLevelChangeHoursBefore' => null, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [],
+            'agreementsAsked' => false, 'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'pricingLevelChangeHoursBefore' => null, 'itemIds' => [], 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [],
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []],
             'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [], 'instructorCertification' => null,
             'needsMoreInstructors' => false, 'lastClass' => null, 'nextClass' => null, 'yours' => null, 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,

@@ -47,7 +47,7 @@ final class HomeStatementsTest extends WaitlistTestCase
         'admin readCurrentToken' => 43, 'admin readOrganization' => 30, 'admin readPerson' => 82, 'admin listAnnouncements' => 33,
         'admin listPersonRecoveryCases' => 34, 'admin listEventCategories' => 28, 'admin month' => 110, 'admin teaching' => 38, 'admin mine' => 37,
         'member readCurrentToken' => 50, 'member readOrganization' => 30, 'member readPerson' => 104, 'member listAnnouncements' => 32,
-        'member listPersonRecoveryCases' => 36, 'member listEventCategories' => 28, 'member month' => 134, 'member teaching' => 118, 'member mine' => 111,
+        'member listPersonRecoveryCases' => 36, 'member listEventCategories' => 28, 'member month' => 134, 'member teaching' => 118, 'member mine' => 112,
         'instructor readCurrentToken' => 43, 'instructor readOrganization' => 30, 'instructor readPerson' => 80, 'instructor listAnnouncements' => 32,
         'instructor listPersonRecoveryCases' => 36, 'instructor listEventCategories' => 28, 'instructor month' => 100, 'instructor teaching' => 96, 'instructor mine' => 36,
     ];

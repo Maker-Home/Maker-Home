@@ -196,6 +196,7 @@ final class KitMarkupTest extends TestCase
             'admin/store/assign.blade.php',
             'admin/store/form.blade.php',
             'admin/store/includedRow.blade.php',
+            'admin/store/listedFields.blade.php',
             'admin/store/priceRow.blade.php',
             'components/choices.blade.php',
             'components/confirm-dialog.blade.php',

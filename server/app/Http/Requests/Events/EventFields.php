@@ -9,6 +9,7 @@ use App\Enums\Events\EventRegistration;
 use App\Enums\Events\WaitlistMode;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Courses\WhoCanComeFields;
+use App\Http\Requests\Items\ListedItemFields;
 use App\Services\Events\EventBook;
 use App\Support\Documents\DocumentText;
 use App\Support\Documents\PlainDocumentText;
@@ -316,6 +317,7 @@ final class EventFields
             guestLimit: is_int($body['guestLimit'] ?? null) ? $body['guestLimit'] : null,
             waitlistMode: is_string($body['waitlistMode'] ?? null) ? WaitlistMode::from($body['waitlistMode']) : null,
             pricingLevelChangeHoursBefore: PricingLevelChangeFields::of($body),
+            itemIds: ListedItemFields::of($body),
         );
     }
 

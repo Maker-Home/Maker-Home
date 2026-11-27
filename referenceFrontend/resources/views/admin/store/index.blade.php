@@ -2,8 +2,8 @@
     The Store (App\Http\Controllers\Admin\Store\ListItems, SVC-1, SVC-3, SVC-7, POR-20, PAY-18): $items is a
     page of the API's list and $cursor the page's cursor. Each row names the item, with its first picture
     small beside it, lazily fetched past the first rows, and a link to its page,
-    its type, its prices with how often each is paid, how many of its units are free, and whether it is
-    offered (StoreWords). New item and, on each row, Edit each open the item's form in a modal, and are drawn disabled, with
+    its type, its prices with how often each is paid, how many of its units are free, whether it is
+    offered, and whether the Store shows it, Yes or No (StoreWords, SVC-13). New item and, on each row, Edit each open the item's form in a modal, and are drawn disabled, with
     the kit's sentence, for a person who may not make the item or change it.
     On a phone the table is a stack of blocks. Edit's save comes back to the list as the person had it and
     redraws it in place (itemsList), with its sentence as the notice; a new item saved goes to its own page.
@@ -25,7 +25,7 @@
         @if ($items->items === [])
             <x-empty testid="noItems">No items yet.</x-empty>
         @else
-            <x-table label="Items" :headings="['Name', 'Type', 'Prices', 'Units', 'Status', 'Edit']" actions>
+            <x-table label="Items" :headings="['Name', 'Type', 'Prices', 'Units', 'Status', 'Shown in the Store', 'Edit']" actions>
                 @foreach ($items->items as $item)
                     <tr data-testid="itemRow">
                         <td>
@@ -41,6 +41,7 @@
                         <td data-testid="itemPrices">{{ StoreWords::prices($item->prices) }}</td>
                         <td data-testid="itemUnits">{{ StoreWords::units($item) }}</td>
                         <td data-testid="itemStatus"><span @class(['badge', 'bg-success-lt' => $item->offered, 'bg-secondary-lt' => ! $item->offered])>{{ StoreWords::status($item) }}</span></td>
+                        <td data-testid="itemShown">{{ StoreWords::shown($item) }}</td>
                         <td>
                             <x-permitted-action operation="changeItem" label="Edit" testid="editItem" small>
                                 <x-button small :href="route('admin.store.edit', ['itemId' => $item->id])" :of="$item->name" modal target="itemsList" testid="editItem">Edit</x-button>

@@ -120,6 +120,7 @@ final readonly class Items
                 'taken_by' => $item->takenBy,
                 'grace_period_seconds' => $item->gracePeriodSeconds,
                 'offered' => $item->offered,
+                'shown_in_store' => $item->shownInStore,
             ]);
             $record->save();
             $this->setTerms($record, $item->terms);
@@ -168,6 +169,7 @@ final readonly class Items
                 'taken_by' => $change->takenBy,
                 'grace_period_seconds' => $change->gracePeriodSeconds,
                 'offered' => $change->offered,
+                'shown_in_store' => $change->shownInStore,
             ], static fn (mixed $value): bool => $value !== null));
             if ($change->describes) {
                 $stored->description = $change->description;
@@ -230,10 +232,27 @@ final readonly class Items
     }
 
     /**
+     * The items that have some names, the first made of each name, by name.
+     *
+     * @param  list<string>  $names  The names.
+     * @return array<string, Item>
+     */
+    public function named(array $names): array
+    {
+        $named = [];
+        foreach (Item::query()->whereIn('name', $names)->orderBy('id')->get()->all() as $item) {
+            $named[$item->name] ??= $item;
+        }
+
+        return $named;
+    }
+
+    /**
      * One page of the items, the oldest first.
      *
      * @param  PageRequest  $page  The page asked for.
-     * @param  bool  $offeredOnly  Whether only the items offered now are listed, or those not offered too.
+     * @param  bool  $offeredOnly  Whether only the items offered now that the Store shows are listed, or
+     *                             every item (SVC-13).
      * @param  ?bool  $donation  Only donations where true, only items that are no donation where false;
      *                           null for both.
      * @return Page<Item>|Refusal A refusal with code `malformed` for a cursor this list did not give.
@@ -242,12 +261,31 @@ final readonly class Items
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
         $query = Item::query()
-            ->when($offeredOnly, static fn (Builder $offered): Builder => $offered->where('offered', true))
+            ->when($offeredOnly, static fn (Builder $offered): Builder => $offered->where('offered', true)->where('shown_in_store', true))
             ->when($donation !== null, static fn (Builder $kept): Builder => $kept->where('donation', $donation))
             ->orderBy('id');
 
         /** @var Page<Item>|Refusal */
         return $this->pager->page($query, $page);
+    }
+
+    /**
+     * One page of the items a course or an event lists, in the order it lists them, those the Store does
+     * not show among them (EVT-45, SVC-13): a list of twenty at most, held whole and cut to the page.
+     *
+     * @param  list<Item>  $listed  The items listed, in order.
+     * @param  PageRequest  $page  The page asked for.
+     * @param  bool  $offeredOnly  Whether only the items offered now are listed, or those not offered too.
+     * @param  ?bool  $donation  Only donations where true, only items that are no donation where false;
+     *                           null for both.
+     * @param  string  $boundTo  What the list is kept to, which its cursor is bound to.
+     * @return Page<Item>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function listedPage(array $listed, PageRequest $page, bool $offeredOnly, ?bool $donation, string $boundTo): Page|Refusal
+    {
+        $kept = array_values(array_filter($listed, static fn (Item $item): bool => (! $offeredOnly || $item->offered) && ($donation === null || $item->donation === $donation)));
+
+        return $this->pager->slice($kept, $page, static fn (Item $item): string => $item->public_id, false, 'listItems:'.$boundTo);
     }
 
     /**

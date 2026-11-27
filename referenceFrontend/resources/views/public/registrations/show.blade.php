@@ -10,7 +10,8 @@
     "Checked in" with the time, "Completed" and "No-show" (App\Support\Portal\AttendanceWords), and, for
     one canceled whose money is not refunded yet, how much and that the treasurer will refund it. Then what
     it rests on and what depends on it (portal.registrations.onItsWay); the cancel box warns of the later
-    registrations it cancels too, and its button says so ($later, portal.registrations.cancelLater). The
+    registrations it cancels too, and its button says so ($later, portal.registrations.cancelLater). Store
+    items where the event lists any ($itemIds, portal.registrations.storeItems). The
     page is the link's one record, and canceling may give money back: its confirm is a page of its own
     (`page`), and the page is drawn again with what it did.
 --}}
@@ -44,6 +45,7 @@
                 <p data-testid="manageAttendance">{{ implode(' · ', $attendanceWords) }}</p>
             @endif
             @include('portal.registrations.onItsWay', ['restsOn' => $registration->restsOn, 'heldUp' => $registration->heldUp])
+            @include('portal.registrations.storeItems', ['eventId' => $registration->eventId, 'itemIds' => $itemIds])
             <dl class="mb-3">
                 @if ($registration->person === null)
                     <dd data-testid="manageNameLater">{{ ShowManagedRegistration::NAME_LATER }}</dd>

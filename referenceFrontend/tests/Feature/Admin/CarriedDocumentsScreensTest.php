@@ -14,6 +14,7 @@ use Tests\Feature\Admin\Events\EventsScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CourseAnswers;
 use Tests\Support\InPlace;
+use Tests\Support\ItemAnswers;
 
 /**
  * The documents a course and a certification carry, on the admin's screens (docs/design.md CNT-7, CNT-1,
@@ -92,6 +93,39 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('src="/assets/orderRows.js?v=', $html);
         $this->assertStringContainsString('action="'.url($this->coursePage()).'"', $html);
         $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/documents')[0]['query']);
+    }
+
+    public function test_the_courses_edit_draws_its_store_items_ticked_in_order_and_sends_a_changed_list(): void
+    {
+        $this->signInHolding([...self::COURSES, 'members.item.create', 'members.item.edit']);
+        $this->api->fallback('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
+        $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course', ['itemIds' => [A::id('kit')]]));
+        $this->api->answer('GET', '/api/v1/items', 200, A::list([ItemAnswers::item('blades', 'Spare blades', ['shownInStore' => false]), ItemAnswers::item('kit', 'Starter kit')]));
+
+        $html = (string) $this->get($this->coursePage().'/edit')->assertOk()->getContent();
+        $group = substr($html, (int) strpos($html, 'data-testid="listedItemsField"'));
+        $group = substr($group, 0, (int) strpos($group, '</fieldset>'));
+
+        $this->assertStringContainsString('<legend class="form-label">Store items</legend>', $group);
+        $this->assertMatchesRegularExpression('#value="'.A::id('kit').'" checked>.*value="'.A::id('blades').'"\s*>\s*<span class="form-check-label">Spare blades <span[^>]*>· Not shown in the Store</span>#s', $group);
+        $this->assertStringContainsString('name="itemIdsListed" value="'.A::id('kit').'"', $group);
+
+        $this->api->answer('PATCH', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course'));
+        $this->patch($this->coursePage(), [...self::courseForm(), 'itemIdsDrawn' => '1', 'itemIdsListed' => A::id('kit'),
+            'itemIds' => [A::id('kit'), A::id('blades')], 'itemPositions' => [A::id('kit') => '2', A::id('blades') => '1']])->assertRedirect($this->coursePage());
+        $this->assertSame([['itemIds' => [A::id('blades'), A::id('kit')]]], array_column($this->api->callsTo('PATCH', '/api/v1/courses/'.A::id('course')), 'body'));
+    }
+
+    public function test_the_courses_store_items_are_drawn_disabled_for_one_who_may_not_read_every_item(): void
+    {
+        $this->signInHolding(self::COURSES);
+        $this->api->fallback('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
+        $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course', ['itemIds' => [A::id('kit')]]));
+        $html = (string) $this->get($this->coursePage().'/edit')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<fieldset class="mb-3" data-testid="listedItemsField" data-mh-order disabled>.*'.preg_quote(NoPermission::WORDS, '#').'#s', $html);
+        $this->assertStringNotContainsString('name="itemIdsDrawn"', $html);
     }
 
     public function test_the_courses_save_sends_its_documents_in_the_one_change_only_where_their_ticks_or_order_changed(): void

@@ -663,16 +663,24 @@ final class ApiPool
      * `GET /api/v1/items`, public.
      *
      * @param  bool|null  $donation  `true` for only the donations, `false` for only the items that are no donation. Left out for both.
+     * @param  string|null  $courseId  Only the items this course lists for every class of it, by the course's id, in the order it lists them, those the Store does not show among them. A course that lists none, or an id that names no course, gives none. Sent with eventId, it is refused with malformed.
+     * @param  string|null  $eventId  Only the items this event lists, by the event's id, in the order it lists them, those the Store does not show among them: a class's are its course's. An event that lists none, or an id that names no event, gives none. Sent with courseId, it is refused with malformed.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ItemList>
      */
-    public function listItems(?bool $donation = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listItems(?bool $donation = null, ?string $courseId = null, ?string $eventId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($donation !== null) {
             $query['donation'] = $donation ? 'true' : 'false';
+        }
+        if ($courseId !== null) {
+            $query['courseId'] = $courseId;
+        }
+        if ($eventId !== null) {
+            $query['eventId'] = $eventId;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;

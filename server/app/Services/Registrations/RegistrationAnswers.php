@@ -47,6 +47,7 @@ use App\Services\Events\EventBook;
 use App\Services\Events\EventLinks;
 use App\Services\Events\EventRules;
 use App\Services\Events\PricingLevels;
+use App\Services\Items\ListedItems;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\PaymentsReader;
 use App\Support\Api\Caller;
@@ -91,6 +92,7 @@ final readonly class RegistrationAnswers
      * @param  EventLinks  $links  The links each event lists of its own, and who is given them.
      * @param  RecordReach  $reach  Whether the caller reads a registration only as the person who registered it, or as an instructor of its class.
      * @param  PricingLevelChangeRules  $changes  Whether each registration's pricing level may be changed now, and what a change costs.
+     * @param  ListedItems  $items  The Store items each event lists.
      */
     public function __construct(
         private RegistrationChecks $checks,
@@ -118,6 +120,7 @@ final readonly class RegistrationAnswers
         private EventLinks $links,
         private RecordReach $reach,
         private PricingLevelChangeRules $changes,
+        private ListedItems $items,
     ) {}
 
     /**
@@ -252,6 +255,8 @@ final readonly class RegistrationAnswers
         // The links each event lists of its own, by the one rule of who is given them (EVT-11), read for the page at once.
         $linked = $presentedTo === null ? [] : $this->links->givenTo($presentedTo, array_values($events->all()));
         $links = $this->links->of($linked);
+        // The Store items each event lists, a class's its course's, given where the documents are (EVT-45).
+        $items = $presentedTo === null ? [] : $this->items->idsOfEach(array_values($events->all()));
         $toSign = $presentedTo === null ? [] : $this->toSignOf($registrations, $events->all(), $people, $meetings, $presentedTo);
         $levels = $this->levels->byKeys(array_map(static fn (Registration $registration): int => $registration->pricing_level_id, $registrations));
         $starts = [];
@@ -263,7 +268,7 @@ final readonly class RegistrationAnswers
         $asAdmin = $changer !== null && ! $teachingAsked && $this->changesAsAdmin($changer);
         $changing = $this->changes->rulesOf($registrations, $events->all(), $sets, $starts, fn (Registration $registration): bool => $changer !== null && ($teachingAsked ? $this->changesAsStaff($changer, $registration) : $asAdmin));
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links, $courses, $heldUpGiven, $levels, $changing): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links, $courses, $heldUpGiven, $levels, $changing, $items): RegistrationAnswer {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
@@ -314,6 +319,7 @@ final readonly class RegistrationAnswers
                 PricingLevelSummary::of($levels[$registration->pricing_level_id] ?? throw new \LogicException('A registration names a pricing level on record.')),
                 $changing[$registration->id]->may(),
                 $changing[$registration->id]->until,
+                itemIds: $presentedTo === null ? null : $items[$event->id] ?? [],
             );
         }, $registrations);
     }

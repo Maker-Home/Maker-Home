@@ -30,6 +30,7 @@ final readonly class ChangeCourseRequest
      * @param  list<string>|Omitted  $documentIds  The documents it carries, whole, in the order they are shown, up to 20: a handout of its classes, which a person finds on a class's page and on their registration. Empty for none, which a course starts with. One document may also go with a certification. A document named twice is refused with malformed, and one not on record, retired, or one the caller neither reads nor writes that the course does not carry already, with unknownReference. Left out, it is unchanged.
      * @param  WhoCanComeInput|Omitted  $whoCanCome  Who can come, sent whole: who it is for, and the line for each age band. What it holds from then is what is sent.
      * @param  EventAccessInput|Omitted  $access  What a registration lets its holder into, sent whole: the areas and tools it opens, the window around each meeting, whether an outside door waits for an instructor, and the doors that stay unlocked by themselves. What it holds from then is what is sent. Left out, it is unchanged.
+     * @param  list<string>|Omitted  $itemIds  The ids of the Store items that go with it, such as spare blades or the tool used in the class, in the order they are shown, each once, up to 20. Any item can be listed, one the Store shows or one it does not, and listItems kept to it answers them. Listing an item sells nothing and holds nothing. An id that names no item is refused with unknownReference. Every class of it answers them as its own. Left out, it is unchanged.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
@@ -48,6 +49,7 @@ final readonly class ChangeCourseRequest
         public array|Omitted $documentIds = Omitted::Field,
         public WhoCanComeInput|Omitted $whoCanCome = Omitted::Field,
         public EventAccessInput|Omitted $access = Omitted::Field,
+        public array|Omitted $itemIds = Omitted::Field,
     ) {}
 
     /**
@@ -76,6 +78,7 @@ final readonly class ChangeCourseRequest
             documentIds: array_key_exists('documentIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['documentIds']))) : Omitted::Field,
             whoCanCome: array_key_exists('whoCanCome', $data) ? (WhoCanComeInput::fromArray(Decode::asObject($data['whoCanCome']))) : Omitted::Field,
             access: array_key_exists('access', $data) ? (EventAccessInput::fromArray(Decode::asObject($data['access']))) : Omitted::Field,
+            itemIds: array_key_exists('itemIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['itemIds']))) : Omitted::Field,
         );
     }
 
@@ -134,6 +137,9 @@ final readonly class ChangeCourseRequest
         }
         if ($this->access !== Omitted::Field) {
             $fields['access'] = $this->access->toArray();
+        }
+        if ($this->itemIds !== Omitted::Field) {
+            $fields['itemIds'] = $this->itemIds;
         }
 
         return $fields;

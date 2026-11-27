@@ -41,6 +41,9 @@ final readonly class Item
      *                                lines are in the class of the type of line `itemTerm`, and always to
      *                                a caller who may not manage items.
      * @param  bool  $offered  Whether it may be taken now.
+     * @param  bool  $shownInStore  Whether the Store shows it: one not shown is in no list of the Store but
+     *                              where the list is kept to a course or a general event that lists it,
+     *                              and is read by its own id (SVC-13).
      * @param  list<ItemPrice>  $prices  The prices it is or was offered at, once first, then monthly; to a
      *                                   caller who may not manage items, only those it is offered at now.
      * @param  list<ItemPicture>  $pictures  Its pictures, in the order the admin set, the first the one
@@ -69,6 +72,7 @@ final readonly class Item
         public int $gracePeriodSeconds,
         #[MayBeLeftOut] public ?string $taxClassKey,
         public bool $offered,
+        public bool $shownInStore,
         public array $prices,
         public array $pictures,
         #[Derived] public ?int $units,
@@ -107,6 +111,7 @@ final readonly class Item
             $item->grace_period_seconds,
             $whole ? $item->tax_class_key : null,
             $item->offered,
+            $item->shown_in_store,
             array_map(static fn (ItemPriceRecord $term): ItemPrice => ItemPrice::of($term, $savesMethods[$term->id] ?? null), $terms),
             array_map(static fn (array $picture): ItemPicture => ItemPicture::of($picture[0], $picture[1]), $pictures),
             $counts['units'] ?? null,

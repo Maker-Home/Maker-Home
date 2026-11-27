@@ -22,7 +22,7 @@ final class ItemInputTest extends TestCase
     {
         return new ItemInput(Request::create('/admin/store', 'POST', [
             'name' => 'Storage bin', 'description' => '  A tote on the rack.  ', 'donation' => '0', 'prices' => [['term' => 'monthly', 'amount' => '5'], ['term' => 'yearly', 'amount' => '50.50'], ['term' => 'once', 'amount' => '']], 'takenBy' => 'membersInGoodStanding',
-            'gracePeriodDays' => '14', 'numbered' => '1', 'offered' => '1', ...$fields,
+            'gracePeriodDays' => '14', 'numbered' => '1', 'offered' => '1', 'shownInStore' => '1', ...$fields,
         ]), $currency);
     }
 
@@ -32,7 +32,7 @@ final class ItemInputTest extends TestCase
 
         $this->assertInstanceOf(CreateItemRequest::class, $made);
         $this->assertSame(['name' => 'Storage bin', 'prices' => [['term' => 'monthly', 'price' => 500], ['term' => 'yearly', 'price' => 5050]],
-            'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 14 * ItemInput::DAY, 'description' => 'A tote on the rack.', 'donation' => false, 'offered' => true], $made->toArray());
+            'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 14 * ItemInput::DAY, 'description' => 'A tote on the rack.', 'donation' => false, 'offered' => true, 'shownInStore' => true], $made->toArray());
         $this->assertInstanceOf(Refusal::class, self::form([], 'JPY')->toCreate(), 'A currency with no decimals refuses 50.50.');
     }
 
@@ -55,7 +55,7 @@ final class ItemInputTest extends TestCase
 
         $this->assertNotInstanceOf(Refusal::class, $change);
         $this->assertSame(['name' => 'Storage bin', 'description' => null, 'prices' => [['term' => 'yearly', 'price' => 5000]], 'takenBy' => 'membersInGoodStanding',
-            'gracePeriodSeconds' => 14 * ItemInput::DAY, 'offered' => false], $change->toArray());
+            'gracePeriodSeconds' => 14 * ItemInput::DAY, 'offered' => false, 'shownInStore' => true], $change->toArray());
     }
 
     public function test_what_cannot_be_sent_is_answered_as_malformed_on_its_field(): void

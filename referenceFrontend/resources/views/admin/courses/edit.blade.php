@@ -12,7 +12,9 @@
     the course's version tag as this view read it (App\Support\Admin\RecordTags), which the save
     sends back. Before the picture, its documents (admin.documents.carriedFields): $documentRows the ticks
     and $documentsCarried what it carries as it was read, sent in the same changeCourse only where they
-    changed. Its fields, documents and picture are drawn disabled with the kit's sentence where $mayManage
+    changed. After them, the Store items it lists (admin.store.listedFields): $itemRows the ticks, $itemsListed
+    what it lists as it was read and $itemsWhyOff the kit's sentence where the person may not choose, else null, sent in the same changeCourse
+    only where they changed (EVT-45). Its fields, documents and picture are drawn disabled with the kit's sentence where $mayManage
     is false, so none of them is sent. Last, where $pay is given, the group Instructor pay
     (admin.instructorPay.fields), sent by its own call only where it changed, and drawn disabled for a
     person who may not set the pay.
@@ -44,6 +46,7 @@
             @endif
             @include('admin.courses.fields', ['course' => $course, 'taxChoices' => $taxChoices])
             @include('admin.documents.carriedFields', ['rows' => $documentRows, 'carried' => $documentsCarried, 'form' => 'course', 'signedInOrder' => true])
+            @include('admin.store.listedFields', ['rows' => $itemRows, 'listed' => $itemsListed, 'form' => 'course', 'whyOff' => $itemsWhyOff])
             @include('admin.courses.pictureFields', ['course' => $course, 'form' => 'course', 'pictureAddress' => $course->picture === null ? null : route('admin.courses.picture', ['courseId' => $course->id, 'coursePictureId' => $course->picture->id])])
         </fieldset>
         @if ($pay !== null)

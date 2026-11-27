@@ -58,6 +58,7 @@ use App\Services\EventGround\EventTermsReader;
 use App\Services\EventGround\WaitlistModes;
 use App\Services\EventListings\EventListingAnswers;
 use App\Services\InstructorPay\PayArrangementReader;
+use App\Services\Items\ListedItems;
 use App\Services\Registrations\EventPurchases;
 use App\Support\Api\Caller;
 use App\Support\EventGround\AreaFacts;
@@ -116,6 +117,7 @@ final readonly class EventAnswers
      * @param  EventLinks  $links  The links each event lists of its own, and who is given them.
      * @param  EventAgreements  $agreements  What each event asks to be signed.
      * @param  VisibleClassesOfMany  $visible  What the caller sees of the names of the other people they may register, read for them all at once.
+     * @param  ListedItems  $items  The Store items each lists.
      */
     public function __construct(
         private EventBook $book,
@@ -147,6 +149,7 @@ final readonly class EventAnswers
         private EventLinks $links,
         private EventAgreements $agreements,
         private VisibleClassesOfMany $visible,
+        private ListedItems $items,
     ) {}
 
     /**
@@ -164,9 +167,10 @@ final readonly class EventAnswers
      * @param  bool  $audienceLifted  Whether an event walk-in code lifts the audience for this read (EVT-40), so an event for members is answered whole to a caller outside it, at the price they would pay, and with no picture, whose bytes such a reader is not given.
      * @param  bool  $everyEvent  Whether the caller reads every event ({@see EventAudiences::readsEveryEvent()}), and so is answered each event whole, whatever its audience, with the facts that manage it (ADM-1, EVT-26): where each is posted where it was read by its id.
      * @param  bool  $withOthers  Whether what each event answered whole is to the caller also names the other people they may register (EVT-3): for the read of one event alone.
+     * @param  bool  $withItems  Whether each event answered whole gives the Store items it lists (EVT-45), as the list kept to the caller's own events gives them; a read by id gives them either way.
      * @return list<CalendarEvent> In the order given.
      */
-    public function calendar(array $events, CalendarViewer $viewer, ?Person $caller = null, bool $byId = false, ?Caller $asking = null, bool $submitted = false, bool $audienceLifted = false, bool $everyEvent = false, bool $withOthers = false): array
+    public function calendar(array $events, CalendarViewer $viewer, ?Person $caller = null, bool $byId = false, ?Caller $asking = null, bool $submitted = false, bool $audienceLifted = false, bool $everyEvent = false, bool $withOthers = false, bool $withItems = false): array
     {
         $outside = $audienceLifted || $everyEvent ? null : $viewer->excluded;
         $audiences = [];
@@ -181,7 +185,7 @@ final readonly class EventAnswers
         $rights = $asking === null || $shown === [] ? [[], [], [], [], [], [], []] : $this->rosterRights($asking, $shown, $caller !== null);
         $managed = $everyEvent ? $this->managedFacts($shown, $rules, $rights, rows: ! $byId) : [];
         // A walk-in code's answer carries no picture: its reader is not given the bytes (EVT-40, EVT-38).
-        foreach ($this->whole($shown, $viewer, $caller, rules: $everyEvent ? $rules : null, rights: $rights, submitted: $submitted ? array_map(static fn (Event $event): int => $event->id, $shown) : [], withPictures: ! $audienceLifted, presentedTo: $asking ?? Caller::nobody(), managed: $managed, everyEvent: $everyEvent, withOthers: $withOthers && $caller !== null) as $index => $answer) {
+        foreach ($this->whole($shown, $viewer, $caller, rules: $everyEvent ? $rules : null, rights: $rights, submitted: $submitted ? array_map(static fn (Event $event): int => $event->id, $shown) : [], withPictures: ! $audienceLifted, presentedTo: $asking ?? Caller::nobody(), managed: $managed, everyEvent: $everyEvent, withOthers: $withOthers && $caller !== null, withItems: $byId || $withItems) as $index => $answer) {
             $whole[$shown[$index]->id] = $answer;
         }
         if ($outside === null) {
@@ -303,9 +307,11 @@ final readonly class EventAnswers
      * @param  ?Caller  $presentedTo  Who is calling, who is presented the documents of each class's course they may read; null for none.
      * @param  array<int, ManagedEventFacts>  $managed  The facts that manage each event, by its row key, for a caller who reads every event; none for any other.
      * @param  ?bool  $everyEvent  Whether the caller reads every event, where it was asked already; null to ask it where the links need it.
+     * @param  bool  $withOthers  Whether each names the other people the caller may register.
+     * @param  bool  $withItems  Whether each gives the Store items it lists, read for the page at once; left out otherwise.
      * @return list<CalendarEvent> In the order given.
      */
-    private function whole(array $events, CalendarViewer $viewer, ?Person $caller, ?array $rules = null, array $rights = [[], [], [], [], [], [], []], array $submitted = [], bool $withPictures = true, ?Caller $presentedTo = null, array $managed = [], ?bool $everyEvent = null, bool $withOthers = false): array
+    private function whole(array $events, CalendarViewer $viewer, ?Person $caller, ?array $rules = null, array $rights = [[], [], [], [], [], [], []], array $submitted = [], bool $withPictures = true, ?Caller $presentedTo = null, array $managed = [], ?bool $everyEvent = null, bool $withOthers = false, bool $withItems = false): array
     {
         if ($events === []) {
             return [];
@@ -352,13 +358,15 @@ final readonly class EventAnswers
         $pictures = $withPictures ? $this->pictures->of($events) : [];
         // A class's documents are its course's, read for the page at once and kept to those the caller may read (CNT-7).
         $documents = $presentedTo === null || $courseKeys === [] ? [] : $this->documents->ofCourses(array_values(array_unique($courseKeys)), $presentedTo);
+        // The Store items each lists, a class's its course's, read for the page at once, and only where the answer gives them (EVT-45).
+        $items = $withItems ? $this->items->idsOfEach($events) : [];
         // The links each event lists of its own, read for the page at once, and given only to those its rule gives them (EVT-11).
         $linked = $presentedTo === null ? [] : $this->links->givenTo($presentedTo, $events, $everyEvent, $caller);
         $links = $this->links->of($linked);
         // What each event asks to be signed, read for the page at once by the one function that decides it.
         $agreements = array_map(static fn (array $asked): array => array_map(static fn (array $one): CalendarToSign => CalendarToSign::of(['documentId' => $one['document']->public_id, 'versionNumber' => $one['version']->number, 'title' => $one['version']->title]), $asked), $this->agreements->ofEach($events));
 
-        return array_map(function (Event $event) use ($agreements, $meetings, $rules, $seats, $soldOut, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $messagers, $counts, $submitted, $granted, $pending, $movable, $closed, $pictures, $documents, $presentedTo, $managed, $setters, $linked, $links, $submitters, $others): CalendarEvent {
+        return array_map(function (Event $event) use ($agreements, $meetings, $rules, $seats, $soldOut, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $messagers, $counts, $submitted, $granted, $pending, $movable, $closed, $pictures, $documents, $presentedTo, $managed, $setters, $linked, $links, $submitters, $others, $items, $withItems): CalendarEvent {
             $own = $meetings[$event->id] ?? [];
             $facts = $managed[$event->id] ?? null;
             $set = $rules[$event->id];
@@ -399,6 +407,7 @@ final readonly class EventAnswers
                 asks: $this->asks($set, $agreements[$event->id] ?? []),
                 agreementsAsked: $set->agreementsAsked,
                 pricingLevelChangeHoursBefore: $set->pricingLevelChangeHoursBefore,
+                itemIds: $withItems ? $items[$event->id] ?? [] : null,
                 agreements: $agreements[$event->id] ?? [],
                 dateOfBirthAsked: $this->ageLines->asksAge($set->whoCanCome->ageLines),
                 over: $this->book->isOver($own),

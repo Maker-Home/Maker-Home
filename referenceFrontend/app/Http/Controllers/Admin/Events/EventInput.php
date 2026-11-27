@@ -26,6 +26,7 @@ use App\ApiClient\SetEventMeetingsRequestMeetings;
 use App\ApiClient\SetEventMeetingsRequestPlace;
 use App\ApiClient\WaitlistMode;
 use App\Http\Controllers\Admin\Events\Listings\ListingChoices;
+use App\Http\Controllers\Admin\Store\ListedItemsChoice;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\Events\EventWords;
 use App\Support\Admin\Events\MonthlyRepeat;
@@ -225,6 +226,7 @@ final readonly class EventInput
             whoCanCome: $whoCanCome !== null && WhoCanComeForm::changed($this->request, $whoCanCome) ? $whoCanCome : Omitted::Field,
             listingChoices: $alone ? ListingChoices::toChange($this->request, $general) : Omitted::Field,
             access: $access,
+            itemIds: $general && $this->text(self::TYPE) !== self::CLASS_TYPE ? ListedItemsChoice::toSend($this->request) ?? Omitted::Field : Omitted::Field,
             range: $range ?? Omitted::Field,
         );
 

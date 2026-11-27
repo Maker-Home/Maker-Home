@@ -29,6 +29,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Who may take it.', field: 'takenBy')]
 #[Describes('How long past the last paid day a recurring item of it is in grace, in seconds.', field: 'gracePeriodSeconds')]
 #[Describes('Whether it may be taken now. A recurring item of it already made is not ended by this.', field: 'offered')]
+#[Describes(ItemFields::SHOWN_IN_STORE_WORDS, field: 'shownInStore')]
 #[Describes('The ids of its pictures, every one and each once, in the order to show; the first is the one the Store shows. Any other list is refused with malformed.', field: 'pictureIds', checkedBeyondRules: true)]
 #[Describes('The id of one of its pictures.', field: 'pictureIds.*')]
 #[Describes('The units of the item included without charge, the whole list, at most 25 rows, each plan, role or certification once. Only an item with numbered units includes units; on any other, a record given twice, or a row that names its record by another type\'s field, it is refused with malformed, and a plan that does not exist, or a role or a certification that does not exist or is retired, with unknownReference. A plan\'s units are for the membership on it as a whole, however many people it covers: anyone on it may take one until all are taken. A role\'s units are for each person who holds it, everywhere or for one area, while they hold it, and a certification\'s for each person whose holding of it counts, current or due for renewal; a term given under one runs no later than the day before the role\'s holding ends, or the last day the certification is valid. A person covered by several rows has the room of each, tried plan first, then roles, then certifications. Lowering or leaving out a row refuses nothing: a holding already given a term under it keeps that term, and is covered again, or not, on its next due day. Where a row has fewer units than are held under it, the holdings included earliest under it keep theirs, by when each was first included under it, whatever their due days, and a holding a row still covers stays under it; the others are told once and are billed or end at their next due day. A row left out that a holding\'s term names is kept as no longer offered, gives no room, and is no longer listed here; the holding\'s includedWith still names what it was included with. Sending that record again makes a new row.', field: 'includedUnits', checkedBeyondRules: true)]
@@ -54,6 +55,7 @@ final class ChangeItemRequest extends ApiRequest
             'takenBy' => ['sometimes', Rule::enum(ItemTakenBy::class)],
             'gracePeriodSeconds' => ['sometimes', 'integer:strict', 'min:0', 'max:'.ItemFields::MOST_GRACE_SECONDS],
             'offered' => ['sometimes', 'boolean:strict'],
+            'shownInStore' => ['sometimes', 'boolean:strict'],
             'pictureIds' => ['sometimes', 'array', 'list', 'max:'.ItemPictures::MOST],
             'pictureIds.*' => ['string', 'max:64'],
             ...ItemFields::includedUnitRules(),
@@ -91,6 +93,7 @@ final class ChangeItemRequest extends ApiRequest
         $takenBy = $this->validated('takenBy');
         $grace = $this->validated('gracePeriodSeconds');
         $offered = $this->validated('offered');
+        $shown = $this->validated('shownInStore');
         $description = $this->validated('description');
 
         return new ItemChange(
@@ -103,6 +106,7 @@ final class ChangeItemRequest extends ApiRequest
             description: is_string($description) ? $description : null,
             pictureIds: $this->has('pictureIds') ? array_values(array_map(strval(...), (array) $this->validated('pictureIds'))) : null,
             includedUnits: $this->has('includedUnits') ? ItemFields::includedUnits((array) $this->validated('includedUnits')) : null,
+            shownInStore: is_bool($shown) ? $shown : null,
         );
     }
 }

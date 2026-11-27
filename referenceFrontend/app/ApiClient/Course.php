@@ -47,6 +47,7 @@ final readonly class Course
      * @param  list<DocumentSummary>  $documents  The documents it carries that the caller may read, in the order they are shown; every one to whoever manages courses, since they set the list (CNT-7, CNT-2). None where it carries none, as a course starts.
      * @param  list<LineTypeTaxClass>|null  $taxClasses  The lines of every class of it set apart in a tax class of their own (PAY-67), level by level, each naming its level, the seat (`classSeat`) before the materials fee (`materialsFee`); empty where none is. Given only to a caller who holds the permission to read the tax table or to manage it.
      * @param  int|null  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for; null where a person may not (EVT-44).
+     * @param  list<string>  $itemIds  The ids of the Store items every class of it lists, in the order they are shown, those the Store does not show among them; none where it lists none, as a course starts (EVT-45). listItems kept to it answers them.
      */
     public function __construct(
         public string $id,
@@ -82,6 +83,7 @@ final readonly class Course
         public array $documents,
         public ?array $taxClasses,
         public ?int $pricingLevelChangeHoursBefore,
+        public array $itemIds,
     ) {}
 
     /**
@@ -127,6 +129,7 @@ final readonly class Course
             documents: array_map(static fn (mixed $item): DocumentSummary => DocumentSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'documents'))),
             taxClasses: ($data['taxClasses'] ?? null) === null ? null : array_map(static fn (mixed $item): LineTypeTaxClass => LineTypeTaxClass::fromArray(Decode::asObject($item)), Decode::asList($data['taxClasses'] ?? null)),
             pricingLevelChangeHoursBefore: (Decode::field($data, 'pricingLevelChangeHoursBefore')) === null ? null : Decode::asInt(Decode::field($data, 'pricingLevelChangeHoursBefore')),
+            itemIds: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'itemIds'))),
         );
     }
 
@@ -171,6 +174,7 @@ final readonly class Course
         $fields['documents'] = array_map(static fn (DocumentSummary $item): array => $item->toArray(), $this->documents);
         $fields['taxClasses'] = $this->taxClasses === null ? null : array_map(static fn (LineTypeTaxClass $item): array => $item->toArray(), $this->taxClasses);
         $fields['pricingLevelChangeHoursBefore'] = $this->pricingLevelChangeHoursBefore;
+        $fields['itemIds'] = $this->itemIds;
 
         return $fields;
     }

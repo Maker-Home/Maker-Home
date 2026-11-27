@@ -27,6 +27,7 @@ final readonly class ItemChange
      *                                     the order.
      * @param  ?list<IncludedUnitInput>  $includedUnits  The units of it included without charge from now,
      *                                                   whole; null to keep them (SVC-11).
+     * @param  ?bool  $shownInStore  Whether the Store shows it; null to keep it (SVC-13).
      */
     public function __construct(
         public ?string $name = null,
@@ -38,5 +39,6 @@ final readonly class ItemChange
         public ?string $description = null,
         public ?array $pictureIds = null,
         public ?array $includedUnits = null,
+        public ?bool $shownInStore = null,
     ) {}
 }

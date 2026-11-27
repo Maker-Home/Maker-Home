@@ -8,6 +8,9 @@
     The tiles after the first row of the first grid fetch their picture lazily. Under the grids, the card Recurring
     (<x-recurring>), whose End and Stop act in place and redraw it (ShowStore::RECURRING). The sentence that
     says what was done, or a refusal, is at the top. Works with script switched off.
+    Kept to an event ($keptTo, its title, or '' where it could not be read; null for the whole Store), the page
+    draws a line that names it and a link back to the whole Store over the grids, and neither card. All of
+    it is one part (ShowStore::BODY), which that link redraws in place.
 --}}
 @use('App\Http\Controllers\Portal\Store\ShowStore')
 @php
@@ -21,7 +24,15 @@
         <x-refusal :refusal="$faults->refusalFor(ShowStore::FORM)" />
     @endif
 
-    @include('portal.store.offers', ['offers' => $offers])
+    <div id="{{ ShowStore::BODY }}" data-mh-part>
+    @if ($keptTo !== null)
+        <p class="mb-3" data-testid="storeKeptTo">
+            {{ $keptTo === '' ? 'These items go with your class.' : 'These items go with '.$keptTo.'.' }}
+            <a href="{{ route('portal.store') }}" data-mh-target="{{ ShowStore::BODY }}" data-testid="storeWhole">All of the Store</a>
+        </p>
+    @else
+        @include('portal.store.offers', ['offers' => $offers])
+    @endif
 
     @if ($itemsRefused !== null)
         <x-refusal :refusal="$itemsRefused" />
@@ -40,5 +51,8 @@
         @endforeach
     @endif
 
-    <x-recurring from="store" :target="\App\Http\Controllers\Portal\Store\ShowStore::RECURRING" />
+    @if ($keptTo === null)
+        <x-recurring from="store" :target="\App\Http\Controllers\Portal\Store\ShowStore::RECURRING" />
+    @endif
+    </div>
 </x-layouts.portal>

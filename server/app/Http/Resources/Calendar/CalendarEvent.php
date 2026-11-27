@@ -201,5 +201,7 @@ final readonly class CalendarEvent
         #[MayBeLeftOut, ShownWith(Permission::MoneyTaxTableView, Permission::MoneyTaxClassEdit, countsAsUse: false)] public ?array $taxClasses = null,
         /** @var ?int Until how many hours before its first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for: its course's for a class, its own for a general event; null where a person may not (EVT-44). Left out of the short answer. */
         #[MayBeLeftOut] public ?int $pricingLevelChangeHoursBefore = null,
+        /** @var ?list<string> The ids of the Store items it lists, in the order they are shown, those the Store does not show among them: its course's for a class, its own for a general event; empty where it lists none (EVT-45). listItems kept to it answers them. Given by the read of the event and by the list kept to the caller's own events (`mine`), which My registrations reads; left out of every other list and of the short answer. */
+        #[MayBeLeftOut] public ?array $itemIds = null,
     ) {}
 }

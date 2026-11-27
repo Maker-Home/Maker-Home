@@ -116,13 +116,13 @@ final readonly class ShowDonate
     }
 
     /**
-     * Whether the page offers an item: a donation, offered, that anyone may give, with a price offered.
+     * Whether the page offers an item: a donation, offered and shown in the Store, that anyone may give, with a price offered.
      *
      * @param  Item  $item  The item.
      */
     public static function given(Item $item): bool
     {
-        return $item->donation && $item->offered && $item->takenBy === ItemTakenBy::Anyone
+        return $item->donation && $item->offered && $item->shownInStore && $item->takenBy === ItemTakenBy::Anyone
             && array_filter($item->prices, static fn (ItemPrice $price): bool => $price->offered) !== [];
     }
 

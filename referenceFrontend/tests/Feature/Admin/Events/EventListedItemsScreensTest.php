@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin\Events;
+
+use App\ApiClient\PermissionKey;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\ItemAnswers;
+
+/**
+ * The Store items a general event lists, on its Edit (docs/design.md EVT-45): the group ticks those it
+ * lists in their order among every item, and the save sends a changed list in the event's one change.
+ */
+final class EventListedItemsScreensTest extends EventsScreenTestCase
+{
+    public function test_a_general_events_edit_draws_its_store_items_and_the_save_sends_a_changed_list(): void
+    {
+        $this->holding(PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventAreaView, PermissionKey::MembersItemCreate, PermissionKey::MembersItemEdit);
+        $this->scriptChoices();
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['type' => 'generalEvent', 'course' => null, 'itemIds' => [A::id('kit')]]));
+        $this->api->answer('GET', '/api/v1/items', 200, A::list([ItemAnswers::item('kit', 'Starter kit'), ItemAnswers::item('blades', 'Spare blades', ['shownInStore' => false])]));
+
+        $html = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#data-testid="listedItemsField".*value="'.A::id('kit').'" checked>.*value="'.A::id('blades').'"\s*>#s', $html);
+        $this->assertStringContainsString('name="itemIdsListed" value="'.A::id('kit').'"', $html);
+
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['type' => 'generalEvent', 'course' => null]));
+        $drawn = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none',
+            'private' => '0', 'registration' => 'none', 'agreementsAsked' => '1', 'note' => ''];
+        $this->patch('/admin/events/'.self::EVENT, [...$drawn, 'categoryIds' => [self::CATEGORY], 'type' => '', 'drawn' => $drawn, 'etag' => self::EVENT_TAG,
+            'itemIdsDrawn' => '1', 'itemIdsListed' => A::id('kit'), 'itemIds' => [A::id('kit'), A::id('blades')]]);
+
+        $this->assertSame(['itemIds' => [A::id('kit'), A::id('blades')]], $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT)[0]['body']);
+    }
+}

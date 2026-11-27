@@ -561,7 +561,7 @@ Built, every step.
 3. A person opens a registration of theirs, for an event still to come or one that is over, and presses Store items. The Store opens kept to the items of that course or event.
 4. They buy an item there as any item is bought. It is paid for apart from the seat, and canceling the registration gives back nothing of it.
 
-Not built yet.
+Built.
 
 **Ends with:** an item bought through the Store, found from the class it goes with.
 **Goes wrong:** a person who is not registered has the address (they see the items, and whoever may take an item takes it: the filter is no protection and is not meant as one); an item is for members and the person is not one (the item's page says so, as on any Store page).

@@ -30,6 +30,7 @@ use App\Models\People\Person;
 use App\Services\Courses\CourseCertifications;
 use App\Services\EventChangeRequests\PendingChangeRequests;
 use App\Services\EventGround\AgeLineCheck;
+use App\Services\Items\ListedItems;
 use App\Support\Api\RequestMemo;
 use App\Support\Api\StandardRefusals;
 use App\Support\EventGround\AgeLines;
@@ -134,6 +135,7 @@ final readonly class EventBook
      * @param  ActorContext  $actors  Who acts, since only an import run brings an event.
      * @param  RequestMemo  $memo  Keeps each event's meetings for a request that only reads, so the answer and the checks of registering read them once.
      * @param  PricingLevels  $levels  A general event's pricing levels.
+     * @param  ListedItems  $items  The Store items a general event lists.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -156,6 +158,7 @@ final readonly class EventBook
         private ActorContext $actors,
         private RequestMemo $memo,
         private PricingLevels $levels,
+        private ListedItems $items,
     ) {}
 
     /**
@@ -228,9 +231,14 @@ final readonly class EventBook
         if ($picture instanceof Refusal) {
             return $picture;
         }
+        // The Store items it lists, where sent; a class is sent none, as its course's other facts (EVT-45).
+        $items = $input->has(ListedItems::FIELD) ? $this->items->checked($input->itemIds ?? []) : null;
+        if ($items instanceof Refusal) {
+            return $items;
+        }
 
         try {
-            return $this->connections->connection()->transaction(function () use ($facts, $resolvedPlace, $spans, $access, $allowDoubleBooking, $readsEveryEvent, $picture): Event|Refusal {
+            return $this->connections->connection()->transaction(function () use ($facts, $resolvedPlace, $spans, $access, $allowDoubleBooking, $readsEveryEvent, $picture, $items, $from): Event|Refusal {
                 $clash = $resolvedPlace?->areaKey !== null ? $this->areaClash($resolvedPlace->areaKey, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), [], 'meetings', $readsEveryEvent) : null;
                 if ($clash !== null && ! $allowDoubleBooking) {
                     return $clash;
@@ -238,6 +246,11 @@ final readonly class EventBook
                 $made = $this->make($facts, $resolvedPlace, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), null, false, $access);
                 if ($picture instanceof EventPictureCopy) {
                     $this->pictures->giveCopy($made, $picture);
+                }
+                if ($items !== null) {
+                    $this->items->setOnEvent($made, $items);
+                } elseif ($from !== null) {
+                    $this->items->copyTo($from, [$made]);
                 }
 
                 return $made;
@@ -368,10 +381,18 @@ final readonly class EventBook
             if ($notListed !== null) {
                 return $notListed;
             }
+            $items = $input->has(ListedItems::FIELD) ? $this->items->checked($input->itemIds ?? []) : null;
+            if ($items instanceof Refusal) {
+                return $items;
+            }
             $changed = self::changedFields($before, $after);
             if ($after->courseKey !== null && $after->courseKey !== $before->courseKey) {
-                // A draft given a course is a class, whose picture is its course's: its own goes.
+                // A draft given a course is a class, whose picture and Store items are its course's: its own go.
                 $this->pictures->dropOf($locked);
+                $this->items->dropOf($locked);
+            }
+            if ($items !== null) {
+                $this->items->setOnEvent($locked, $items);
             }
             if ($changed !== []) {
                 $this->writeFacts($locked, $after);

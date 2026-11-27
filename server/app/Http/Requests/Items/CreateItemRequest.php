@@ -16,7 +16,8 @@ use Illuminate\Validation\Validator;
 /**
  * The input of making an item of the Store (docs/design.md D307, POR-20, SVC-1, SVC-3, PAY-18, PAY-67):
  * its name and description, whether it is a donation, the prices it is offered at, whether it hands out
- * numbered units, who may take it, its grace in seconds, whether it is offered, and the units of it included
+ * numbered units, who may take it, its grace in seconds, whether it is offered, whether the Store shows
+ * it (SVC-13), and the units of it included
  * with plans (SVC-11). Every price is in the
  * organization's currency. Its tax class is not set here: the tax table sets an item apart. Numbers and
  * flags are taken only as JSON numbers and booleans.
@@ -31,6 +32,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Who may take it: members in good standing, as most items are, only a person an admin gives it to, or anyone, a member or not.', field: 'takenBy')]
 #[Describes('How long past the last paid day a recurring item of it is in grace, in seconds.', field: 'gracePeriodSeconds')]
 #[Describes('Whether it may be taken once it is made; left out, it may.', field: 'offered')]
+#[Describes(ItemFields::SHOWN_IN_STORE_WORDS.' Left out, it is shown.', field: 'shownInStore')]
 #[Describes('The units of the item included without charge, the whole list, at most 25 rows, each plan, role or certification once. Only an item with numbered units includes units; on any other, a record given twice, or a row that names its record by another type\'s field, it is refused with malformed, and a plan that does not exist, or a role or a certification that does not exist or is retired, with unknownReference. A plan\'s units are for the membership on it as a whole, however many people it covers: anyone on it may take one until all are taken. A role\'s units are for each person who holds it, everywhere or for one area, while they hold it, and a certification\'s for each person whose holding of it counts, current or due for renewal; a term given under one runs no later than the day before the role\'s holding ends, or the last day the certification is valid. A person covered by several rows has the room of each, tried plan first, then roles, then certifications. Lowering or leaving out a row refuses nothing: a holding already given a term under it keeps that term, and is covered again, or not, on its next due day. Where a row has fewer units than are held under it, the holdings included earliest under it keep theirs, by when each was first included under it, whatever their due days, and a holding a row still covers stays under it; the others are told once and are billed or end at their next due day. A row left out that a holding\'s term names is kept as no longer offered, gives no room, and is no longer listed here; the holding\'s includedWith still names what it was included with. Sending that record again makes a new row.', field: 'includedUnits', checkedBeyondRules: true)]
 #[Describes('What the units are included with: plan, role or certification. The row names that record by planId, roleId or certificationId, and by no other.', field: 'includedUnits.*.type')]
 #[Describes('The id of the plan that includes them, for the type plan.', field: 'includedUnits.*.planId')]
@@ -38,6 +40,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The id of the certification that includes them, for the type certification.', field: 'includedUnits.*.certificationId')]
 #[Describes('How many units, one or more.', field: 'includedUnits.*.units')]
 #[InputDefault('offered', true)]
+#[InputDefault('shownInStore', true)]
 #[InputDefault('donation', false)]
 #[Example(['name' => 'Storage bin', 'description' => 'One tote on the rack by the door.', 'donation' => false, 'prices' => [['term' => 'yearly', 'price' => 6000]], 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 1209600])]
 final class CreateItemRequest extends ApiRequest
@@ -59,6 +62,7 @@ final class CreateItemRequest extends ApiRequest
             'takenBy' => ['required', Rule::enum(ItemTakenBy::class)],
             'gracePeriodSeconds' => ['required', 'integer:strict', 'min:0', 'max:'.ItemFields::MOST_GRACE_SECONDS],
             'offered' => ['sometimes', 'boolean:strict'],
+            'shownInStore' => ['sometimes', 'boolean:strict'],
             ...ItemFields::includedUnitRules(),
         ];
     }
@@ -95,6 +99,7 @@ final class CreateItemRequest extends ApiRequest
             description: is_string($description) ? $description : null,
             donation: $this->validated('donation', InputDefault::of(self::class, 'donation')) === true,
             includedUnits: ItemFields::includedUnits((array) $this->validated('includedUnits', [])),
+            shownInStore: $this->validated('shownInStore', InputDefault::of(self::class, 'shownInStore')) === true,
         );
     }
 }

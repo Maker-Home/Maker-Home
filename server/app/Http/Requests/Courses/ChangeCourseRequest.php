@@ -10,6 +10,7 @@ use App\Http\Requests\Events\AgreementsAskedFields;
 use App\Http\Requests\Events\EventAccessFields;
 use App\Http\Requests\Events\PricingLevelChangeFields;
 use App\Http\Requests\Events\PricingLevelFields;
+use App\Http\Requests\Items\ListedItemFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
@@ -46,6 +47,8 @@ use Illuminate\Validation\Validator;
 #[Describes('The seats of every class of it, counting the people who attend and never an instructor; null for no limit. Lowered below what a class has taken, that class is full and nobody loses a seat.', field: 'seats')]
 #[Describes('The categories every class of the course is listed under from now, whole, none to eight. A category not on record, or retired, is refused with unknownReference.', field: 'categoryIds')]
 #[Describes(AgreementsAskedFields::COURSE_WORDS, field: 'agreementsAsked')]
+#[Describes(ListedItemFields::WORDS.' Every class of it answers them as its own. Left out, it is unchanged.', field: ListedItemFields::FIELD)]
+#[Describes(ListedItemFields::ID_WORDS, field: ListedItemFields::FIELD.'.*')]
 #[Describes(PricingLevelChangeFields::WORDS.' A registration already made follows it from now.', field: PricingLevelChangeFields::FIELD)]
 #[Describes(CourseFields::ROSTER_TYPE_WORDS, field: 'rosterType')]
 #[Describes(CourseFields::ROSTER_SCOPE_WORDS, field: 'rosterScope')]
@@ -84,7 +87,7 @@ final class ChangeCourseRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return CourseFields::rules(false);
+        return [...CourseFields::rules(false), ...ListedItemFields::rules()];
     }
 
     /**
@@ -182,5 +185,18 @@ final class ChangeCourseRequest extends ApiRequest
     public function access(): ?EventAccessInput
     {
         return EventAccessFields::input($this, true);
+    }
+
+    /**
+     * The Store items it lists, whole, in order, as sent; null where they were not sent (EVT-45).
+     *
+     * @return ?list<string>
+     */
+    public function itemIds(): ?array
+    {
+        /** @var array<string, mixed> $body */
+        $body = $this->validated();
+
+        return ListedItemFields::of($body);
     }
 }

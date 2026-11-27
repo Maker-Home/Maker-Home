@@ -9,6 +9,7 @@ use App\Http\Requests\Items\ListItemsRequest;
 use App\Http\Resources\Items\ItemList;
 use App\Services\Items\ItemAnswers;
 use App\Services\Items\Items;
+use App\Services\Items\ListedItems;
 use App\Support\Api\Caller;
 use App\Support\Items\ItemBuyer;
 use App\Support\Refusal;
@@ -22,6 +23,10 @@ use App\Support\Refusal;
  * not offered included, with every price it is or was offered at and the tax class its lines are set apart
  * in. Each price offered says what the checkout of a purchase at it will ask, for the person signed in, or
  * for a visitor where nobody is.
+ *
+ * An item the Store does not show is left out, but for a caller who may manage items (SVC-13). Kept to a
+ * course or an event, the list is the items it lists, in its order, those the Store does not show among
+ * them, to every caller (EVT-45): it is no protection and is not meant as one.
  */
 final readonly class ListItems
 {
@@ -29,11 +34,13 @@ final readonly class ListItems
      * @param  Items  $items  The items.
      * @param  ItemAnswers  $answers  The answer for each, and whether the caller is answered whole.
      * @param  PersonRecords  $people  The person signed in, whom each price's checkout is answered for.
+     * @param  ListedItems  $listed  The items a course or an event lists.
      */
     public function __construct(
         private Items $items,
         private ItemAnswers $answers,
         private PersonRecords $people,
+        private ListedItems $listed,
     ) {}
 
     /**
@@ -46,7 +53,13 @@ final readonly class ListItems
     {
         $caller = Caller::of($request);
         $whole = $this->answers->wholeFor($caller);
-        $page = $this->items->page($request->page(), ! $whole, $request->donation());
+        $courseId = $request->courseId();
+        $eventId = $request->eventId();
+        $page = match (true) {
+            $courseId !== null => $this->items->listedPage($this->listed->ofCourseId($courseId), $request->page(), ! $whole, $request->donation(), 'course:'.$courseId),
+            $eventId !== null => $this->items->listedPage($this->listed->ofEventId($eventId), $request->page(), ! $whole, $request->donation(), 'event:'.$eventId),
+            default => $this->items->page($request->page(), ! $whole, $request->donation()),
+        };
         if ($page instanceof Refusal) {
             return $page;
         }

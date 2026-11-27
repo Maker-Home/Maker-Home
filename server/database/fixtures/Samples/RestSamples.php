@@ -59,7 +59,8 @@ use Database\Fixtures\RecurringItemFixture;
  * one member on a Supporting plan takes an included tote at the real now. A Shop steward role includes two
  * totes and an instructor certification one locker ({@see IncludedSourceSamples}). The table saw's certification
  * carries a procedure its steward wrote, its course a handout, and the laser cutter's orientation the laser safety
- * rules, signed by one of its registrants and not by another ({@see AttachedDocumentSamples}). Two donations and two storage items have a picture, a flat colour
+ * rules, signed by one of its registrants and not by another ({@see AttachedDocumentSamples}). The woodshop's safety
+ * course lists three items, two of them sold only with the class ({@see ListedItemSamples}). Two donations and two storage items have a picture, a flat colour
  * made here. The liability waiver, whose second
  * version is published three months before the real now, when everyone who signed the first signs it
  * again, and the member agreement. The organization's profile fields. Six pages, one of them
@@ -112,6 +113,7 @@ final readonly class RestSamples implements SampleChapter
      * @param  AgreementDocuments  $agreements  The version each agreement stands at.
      * @param  SampleAgreements  $sampleAgreements  Finds or makes the two agreements.
      * @param  AgreementFixture  $agreementFixture  Publishes the waiver's second version.
+     * @param  ListedItemSamples  $listedItems  The items a course lists.
      */
     public function __construct(
         private Items $items,
@@ -135,6 +137,7 @@ final readonly class RestSamples implements SampleChapter
         private RecurringItemReader $reader,
         private IncludedSourceSamples $sources,
         private AttachedDocumentSamples $attachedDocuments,
+        private ListedItemSamples $listedItems,
     ) {}
 
     /**
@@ -245,7 +248,7 @@ final readonly class RestSamples implements SampleChapter
     #[\Override]
     public function catchUp(SampleContext $context): int
     {
-        return $this->fullItemMade($context) + $this->includedItemMade($context) + $this->sources->made($context) + $this->attachedDocuments->made($context);
+        return $this->fullItemMade($context) + $this->includedItemMade($context) + $this->sources->made($context) + $this->attachedDocuments->made($context) + $this->listedItems->made($context);
     }
 
     /**

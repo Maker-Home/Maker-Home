@@ -9,7 +9,9 @@
     (App\Http\Controllers\Admin\Events\EventTaxClasses::choices()), or null for a class, chosen as the
     event has them; $etag the event's version tag as this view read it (App\Support\Admin\RecordTags),
     which the save sends back. A class's form asks only what is its own, and draws its course's facts, its
-    prices and its seats read only. A published event is not offered private, and keeps its course. It is a
+    prices and its seats read only. A general event's Store items (admin.store.listedFields, EVT-45): $itemRows
+    the ticks, null for a class, whose items are its course's; $itemsListed what it lists as it was read; and
+    $itemsWhyOff the kit's sentence where the person may not choose, else null. A published event is not offered private, and keeps its course. It is a
     form's own page (<x-modal-page>, sent as a file), opened in a modal from the event's page.
 
     After the facts, while $timesOpen says the event is not over, its times and location (EVT-15, EVT-8):
@@ -234,6 +236,9 @@
             'classCourse' => $classCourse, 'ownPrices' => ! $isClass, 'taxChoices' => $taxChoices, 'classTaxClasses' => $classTaxClasses, 'typedKept' => $typedKept,
             'levels' => $isClass ? null : $event->pricingLevels,
         ])
+        @if ($itemRows !== null)
+            @include('admin.store.listedFields', ['rows' => $itemRows, 'listed' => $itemsListed, 'form' => $form, 'whyOff' => $itemsWhyOff])
+        @endif
         </fieldset>
         @if ($timesOpen)
             <fieldset @disabled($ownWhyOff !== null) data-testid="eventTimes">

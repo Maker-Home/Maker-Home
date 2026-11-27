@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * An item of the Store (docs/design.md D307, POR-20, SVC-1, SVC-3, PAY-18, PAY-67): its name and
  * description, who may take it, its grace past a paid term, the tax class its lines are set apart in where
- * it differs from the class of its type of line, whether it is offered, whether it hands out numbered units
+ * it differs from the class of its type of line, whether it is offered, whether the Store shows it, whether it hands out numbered units
  * and whether it is a donation, both fixed when it is made. Each price it is offered at is a
  * {@see ItemPrice}, paid once or recurring; each unit is a {@see ItemUnit}. A numbered item is no donation.
  * An item's name is data, never code. Made and changed only through {@see Items}.
@@ -39,11 +39,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $tax_class_advised_by On whose advice its lines were set apart in their class, which a
  *                                         taxed class requires (PAY-72); null where nobody's was given.
  * @property bool $offered Whether it may be taken now.
+ * @property bool $shown_in_store Whether the Store shows it (SVC-13): one not shown is on no page of the
+ *                                Store, and is found only where a course or a general event lists it.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('items')]
-#[Fillable(['name', 'description', 'donation', 'numbered', 'taken_by', 'grace_period_seconds', 'offered'])]
+#[Fillable(['name', 'description', 'donation', 'numbered', 'taken_by', 'grace_period_seconds', 'offered', 'shown_in_store'])]
 final class Item extends Model implements AuditedRecord
 {
     use Audited;
@@ -69,6 +71,7 @@ final class Item extends Model implements AuditedRecord
             'tax_class_key' => AuditClass::Ordinary,
             'tax_class_advised_by' => AuditClass::Ordinary,
             'offered' => AuditClass::Ordinary,
+            'shown_in_store' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -107,6 +110,7 @@ final class Item extends Model implements AuditedRecord
             'taken_by' => ItemTakenBy::class,
             'grace_period_seconds' => 'integer',
             'offered' => 'boolean',
+            'shown_in_store' => 'boolean',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

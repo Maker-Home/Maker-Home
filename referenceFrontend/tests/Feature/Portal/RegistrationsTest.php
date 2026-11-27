@@ -86,6 +86,26 @@ final class RegistrationsTest extends PortalTestCase
         $this->assertStringNotContainsString('/portal/documents/'.A::id('laserVideo'), $html);
     }
 
+    public function test_a_registration_whose_event_lists_store_items_has_store_items_to_the_store_kept_to_it_and_one_with_none_has_none(): void
+    {
+        $this->signInAsMember();
+        $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
+        $yours = ['registration' => C::yoursRegistration(A::id('coming'), mayCancel: false), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false];
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['etag' => '"r17c2e80845dc39ce8764276dc5e3d656"', 'priceFor' => 'member', 'started' => false, 'itemIds' => [A::id('blades')], 'yours' => $yours])]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+            self::registration('coming', 'Coming class', 'confirmed'),
+            ['itemIds' => [A::id('blades')]] + self::registration('old', 'An old class', 'confirmed'),
+            ['itemIds' => []] + self::registration('plain', 'A plain class', 'confirmed'),
+        ]));
+
+        $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
+
+        $this->assertStringContainsString('href="'.url('/portal/store').'?eventId='.A::id('comingEvent').'"', InPlace::part($html, 'comingList'));
+        $earlier = InPlace::part($html, 'earlierList');
+        $this->assertSame(1, substr_count($earlier, 'data-testid="storeItems"'), 'Only the registration whose event lists an item has Store items.');
+        $this->assertMatchesRegularExpression('#An old class.*data-testid="storeItems".*A plain class#s', $earlier);
+    }
+
     public function test_a_registration_lists_its_classs_links_after_the_courses_documents_and_one_not_given_them_none(): void
     {
         $this->signInAsMember();

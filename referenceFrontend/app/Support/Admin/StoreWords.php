@@ -37,6 +37,9 @@ final class StoreWords
     /** The item form's line under Offered in the Store: what turning it off does. */
     public const string OFFERED_HINT = 'Off: no one new can buy it or be assigned it.';
 
+    /** The item form's words under Shown in the Store (SVC-13). */
+    public const string SHOWN_IN_STORE_HINT = 'Off: it is sold only with a course or an event that lists it.';
+
     /** The item form's words under a choice that is made with the item and never changed. */
     public const string SET_WHEN_MADE = 'Can\'t be changed once the item is made.';
 
@@ -61,6 +64,17 @@ final class StoreWords
     public static function type(Item $item): string
     {
         return $item->donation ? 'Donation' : 'Item';
+    }
+
+    /**
+     * Whether the Store shows an item (SVC-13).
+     *
+     * @param  Item  $item  The item.
+     * @return string "Yes" or "No".
+     */
+    public static function shown(Item $item): string
+    {
+        return $item->shownInStore ? 'Yes' : 'No';
     }
 
     /**

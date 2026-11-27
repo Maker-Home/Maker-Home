@@ -6,6 +6,7 @@ namespace App\Http\Requests\Events;
 
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Courses\WhoCanComeFields;
+use App\Http\Requests\Items\ListedItemFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
@@ -37,6 +38,8 @@ use Illuminate\Validation\Validator;
 #[NamedInput(WhoCanComeFields::FIELD, WhoCanComeFields::SCHEMA)]
 #[Describes('How a person comes. With none it is free: the prices of its levels are zero and it has no seat limit. Left out, people register here.', field: 'registration')]
 #[Describes('How many people may attend a general event, an instructor never among them; null for no limit. A class is never sent it: its seats are its course\'s, and sending them is refused with setOnTheCourse.', field: 'seats')]
+#[Describes(ListedItemFields::WORDS.' Left out, it lists those of the previous event where that is a general event, else none. A class is never sent it: its items are its course\'s, and sending it is refused with setOnTheCourse.', field: ListedItemFields::FIELD)]
+#[Describes(ListedItemFields::ID_WORDS, field: ListedItemFields::FIELD.'.*')]
 #[Describes(PricingLevelChangeFields::WORDS.' Left out, a person may not change it. A class is never sent it: it is its course\'s, and sending it is refused with setOnTheCourse.', field: PricingLevelChangeFields::FIELD)]
 #[Describes(AgreementsAskedFields::EVENT_WORDS.' Left out, it does. A class is never sent it: it is its course\'s, and sending it is refused with setOnTheCourse.', field: 'agreementsAsked')]
 #[Describes('The hours before its first meeting until which a person who cancels is given back everything they paid. Left out, it is the previous event\'s, else the setting eventCancelHoursBefore.', field: 'cancelHoursBefore')]
@@ -84,6 +87,7 @@ final class CreateEventRequest extends ApiRequest
     {
         return [
             ...EventFields::factRules(),
+            ...ListedItemFields::rules(),
             'fromEventId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             ...EventFields::placeRules(false),
             ...EventFields::meetingRules(false),

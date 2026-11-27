@@ -24,6 +24,7 @@ final readonly class Item
      * @param  int  $gracePeriodSeconds  How long past the last paid day a holding of it is in grace.
      * @param  string|null  $taxClassKey  The key of the tax class its lines are set apart in. Left out where its lines are in the class of the type of line `itemTerm`, and always to a caller who may not manage items.
      * @param  bool  $offered  Whether it may be taken now.
+     * @param  bool  $shownInStore  Whether the Store shows it: one not shown is in no list of the Store but where the list is kept to a course or a general event that lists it, and is read by its own id (SVC-13).
      * @param  list<ItemPrice>  $prices  The prices it is or was offered at, once first, then monthly; to a caller who may not manage items, only those it is offered at now.
      * @param  list<ItemPicture>  $pictures  Its pictures, in the order the admin set, the first the one the Store shows; empty where it has none.
      * @param  int|null  $units  How many units it has that are not retired; null for an item that hands out no numbered units.
@@ -44,6 +45,7 @@ final readonly class Item
         public int $gracePeriodSeconds,
         public ?string $taxClassKey,
         public bool $offered,
+        public bool $shownInStore,
         public array $prices,
         public array $pictures,
         public ?int $units,
@@ -74,6 +76,7 @@ final readonly class Item
             gracePeriodSeconds: Decode::asInt(Decode::field($data, 'gracePeriodSeconds')),
             taxClassKey: ($data['taxClassKey'] ?? null) === null ? null : Decode::asString($data['taxClassKey'] ?? null),
             offered: Decode::asBool(Decode::field($data, 'offered')),
+            shownInStore: Decode::asBool(Decode::field($data, 'shownInStore')),
             prices: array_map(static fn (mixed $item): ItemPrice => ItemPrice::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'prices'))),
             pictures: array_map(static fn (mixed $item): ItemPicture => ItemPicture::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'pictures'))),
             units: (Decode::field($data, 'units')) === null ? null : Decode::asInt(Decode::field($data, 'units')),
@@ -103,6 +106,7 @@ final readonly class Item
         $fields['gracePeriodSeconds'] = $this->gracePeriodSeconds;
         $fields['taxClassKey'] = $this->taxClassKey;
         $fields['offered'] = $this->offered;
+        $fields['shownInStore'] = $this->shownInStore;
         $fields['prices'] = array_map(static fn (ItemPrice $item): array => $item->toArray(), $this->prices);
         $fields['pictures'] = array_map(static fn (ItemPicture $item): array => $item->toArray(), $this->pictures);
         $fields['units'] = $this->units;

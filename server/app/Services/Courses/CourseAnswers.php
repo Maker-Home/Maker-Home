@@ -19,6 +19,7 @@ use App\Http\Resources\Courses\WhoCanComeLine;
 use App\Http\Resources\Events\PricingLevel;
 use App\Http\Resources\Pricing\LineTypeTaxClass;
 use App\Models\Courses\Course;
+use App\Models\Items\Item;
 use App\Services\ClassDemand\ClassDemand;
 use App\Services\ClassRequests\CourseAsks;
 use App\Services\ClassRequests\LastClasses;
@@ -28,6 +29,7 @@ use App\Services\EventGround\AgeLineCheck;
 use App\Services\EventGround\EventAccessPlaces;
 use App\Services\Events\PricingLevels;
 use App\Services\InstructorPay\PayArrangementReader;
+use App\Services\Items\ListedItems;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\Api\TokenChoice;
@@ -82,6 +84,7 @@ final readonly class CourseAnswers
      * @param  CourseInstructors  $courseInstructors  How many instructors each has.
      * @param  PersonViews  $views  Whose names the caller may see.
      * @param  PricingLevels  $levels  Each one's pricing levels.
+     * @param  ListedItems  $items  The Store items each lists.
      */
     public function __construct(
         private Courses $courses,
@@ -106,6 +109,7 @@ final readonly class CourseAnswers
         private CourseInstructors $courseInstructors,
         private PersonViews $views,
         private PricingLevels $levels,
+        private ListedItems $items,
     ) {}
 
     /**
@@ -148,6 +152,7 @@ final readonly class CourseAnswers
         // A course's documents are those the caller may read; whoever manages courses sets the list, and is given it whole.
         $documents = $this->documents->ofCourses($keys, $caller, $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseEdit) === true ? $keys : []);
         $levels = $this->levels->ofCourses($keys);
+        $items = $this->items->ofCourses($keys);
         // A retired level is shown to whoever manages courses alone (EVT-43).
         $managed = $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseEdit) === true;
         $answers = [];
@@ -198,6 +203,7 @@ final readonly class CourseAnswers
                 $everyCourse || $taught === null || $paysShown || $taxShown || $instructorsShown || in_array($course->id, $taught, true) ? $course : null,
                 taxClasses: LineTypeTaxClass::setApart($levels[$course->id]),
                 pricingLevelChangeHoursBefore: $course->pricing_level_change_hours_before,
+                itemIds: array_map(static fn (Item $item): string => $item->public_id, $items[$course->id] ?? []),
             );
         }
 

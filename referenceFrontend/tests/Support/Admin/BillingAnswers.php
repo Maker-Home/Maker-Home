@@ -182,7 +182,7 @@ final class BillingAnswers
         $item = [
             'id' => A::id('item'),
             'etag' => '"r0bdde19c240f4a2d347413c68305955d"', 'name' => 'Sample Cubby', 'description' => null, 'donation' => false, 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0,
-            'offered' => true, 'prices' => [], 'pictures' => [], 'units' => 4, 'freeUnits' => 2, 'waitlistLength' => 0, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+            'offered' => true, 'shownInStore' => true, 'prices' => [], 'pictures' => [], 'units' => 4, 'freeUnits' => 2, 'waitlistLength' => 0, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
 
         return $taxClassKey === null ? $item : ['etag' => '"r0567e38cf9623be0ce4d07202d011855"', ...$item, 'taxClassKey' => $taxClassKey];

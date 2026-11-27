@@ -7,6 +7,7 @@ namespace App\Http\Requests\Events;
 use App\Enums\Events\EventRange;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Courses\WhoCanComeFields;
+use App\Http\Requests\Items\ListedItemFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
@@ -38,6 +39,8 @@ use Illuminate\Validation\Validator;
 #[NamedInput(WhoCanComeFields::FIELD, WhoCanComeFields::SCHEMA)]
 #[Describes('How a person comes. With none the prices of its levels are zero and it has no seat limit.', field: 'registration')]
 #[Describes('How many people may attend a general event; null for no limit. A class is never sent it: that is refused with setOnTheCourse.', field: 'seats')]
+#[Describes(ListedItemFields::WORDS.' Left out, it is unchanged. A class is never sent it: its items are its course\'s, and sending it is refused with setOnTheCourse.', field: ListedItemFields::FIELD)]
+#[Describes(ListedItemFields::ID_WORDS, field: ListedItemFields::FIELD.'.*')]
 #[Describes(PricingLevelChangeFields::WORDS.' A registration already made follows it from now. A class is never sent it: it is its course\'s, and sending it is refused with setOnTheCourse.', field: PricingLevelChangeFields::FIELD)]
 #[Describes(AgreementsAskedFields::EVENT_WORDS.' A class is never sent it: it is its course\'s, and sending it is refused with setOnTheCourse.', field: 'agreementsAsked')]
 #[Describes('The hours before its first meeting until which a person who cancels is given back everything they paid.', field: 'cancelHoursBefore')]
@@ -87,7 +90,7 @@ final class ChangeEventRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return [...EventFields::factRules(), ...EventFields::listingChoiceRules(), ...EventAccessFields::rules(true), 'range' => ['sometimes', Rule::enum(EventRange::class)]];
+        return [...EventFields::factRules(), ...ListedItemFields::rules(), ...EventFields::listingChoiceRules(), ...EventAccessFields::rules(true), 'range' => ['sometimes', Rule::enum(EventRange::class)]];
     }
 
     /**

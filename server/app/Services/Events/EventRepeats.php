@@ -13,6 +13,7 @@ use App\Enums\Events\EventState;
 use App\Enums\Events\RecurrenceFrequency;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
+use App\Services\Items\ListedItems;
 use App\Support\Api\StandardRefusals;
 use App\Support\EventGround\EventAccess;
 use App\Support\Events\EventFacts;
@@ -83,6 +84,7 @@ final readonly class EventRepeats
      * @param  EventPictures  $pictures  The event's picture, copied to each repeat.
      * @param  EventLinks  $links  The links the event lists, carried to each repeat.
      * @param  SettingsReader  $settings  How many days ahead a recurrence that never ends keeps its events made.
+     * @param  ListedItems  $items  The Store items a general event lists, carried to each repeat.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -95,6 +97,7 @@ final readonly class EventRepeats
         private EventPictures $pictures,
         private EventLinks $links,
         private SettingsReader $settings,
+        private ListedItems $items,
     ) {}
 
     /**
@@ -382,7 +385,8 @@ final readonly class EventRepeats
 
     /**
      * Make the repeats of an event, in the open transaction, under the run's locks: each taught by those who
-     * teach the event, given its tax classes, its links and a copy of its picture. Nothing is written where one is
+     * teach the event, given its tax classes, its links, the Store items a general event lists and a copy of
+     * its picture. Nothing is written where one is
      * refused.
      *
      * @param  Event  $source  The event copied, read under the locks.
@@ -423,6 +427,7 @@ final readonly class EventRepeats
         }
         $this->instructors->nameOnNew($made, $teachers);
         $this->links->carryToRepeats($source, $made);
+        $this->items->copyTo($source, $made);
 
         return $made;
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Store;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\CalendarEvent;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Item;
 use App\ApiClient\ItemWaitlistEntry;
@@ -41,6 +42,12 @@ use Illuminate\Http\Response;
  * prices lead to the page that buys it, and No thanks behind an "are you sure" ({@see LeaveItemWaitlist}),
  * which acts in place and redraws the card ({@see self::OFFERS}), its refusal drawn in its row. With no
  * offer, or the read refused, the card is not drawn.
+ *
+ * Kept to an event, `?eventId=`, the page is the Store's items that go with that event or class (docs/design.md
+ * EVT-45, SVC-13, W-135), from `listItems` with the filter `eventId`, in the order listed, those the whole Store
+ * does not show among them, with a line that names the event, from its read (`readEvent`), and a link back to
+ * the whole Store; neither card is drawn there. The whole Store leaves out an item it does not show, which an
+ * admin who manages items is still given by the list. An address whose event id is not one is the whole Store.
  */
 final readonly class ShowStore
 {
@@ -61,6 +68,12 @@ final readonly class ShowStore
 
     /** How many items are read: one page, more than are offered. */
     public const int LIST_LIMIT = 50;
+
+    /** The part that holds everything under the page's head, which the link back to the whole Store redraws. */
+    public const string BODY = 'storeBody';
+
+    /** The field of the address that keeps the page to an event's items. */
+    public const string EVENT = 'eventId';
 
     /** How many of the person's waitlist entries are read: one page, the most the API gives. */
     public const int ENTRIES_LIMIT = 200;
@@ -97,17 +110,24 @@ final readonly class ShowStore
         if (! $token instanceof CurrentToken) {
             return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
-        $this->recurring->items();
-        $items = $this->api->listItems(limit: self::LIST_LIMIT);
-        $offered = $items instanceof Refusal ? [] : array_values(array_filter($items->items, StoreWords::offered(...)));
+        $eventId = $request->query(self::EVENT);
+        $eventId = is_string($eventId) && preg_match('/^[A-Za-z0-9]{22,64}$/', $eventId) === 1 ? $eventId : null;
+        if ($eventId === null) {
+            $this->recurring->items();
+        }
+        $items = $this->api->listItems(eventId: $eventId, limit: self::LIST_LIMIT);
+        // The whole Store leaves out what it does not show, which the list still gives an admin who manages items.
+        $offered = $items instanceof Refusal ? [] : array_values(array_filter($items->items, static fn (Item $item): bool => StoreWords::offered($item) && ($eventId !== null || $item->shownInStore)));
         $faults = FormFaults::fromSession($this->session);
+        $event = $eventId === null ? null : $this->api->readEvent($eventId);
 
         return new Response($this->views->make('portal.store.show', [
             'items' => array_values(array_filter($offered, static fn (Item $item): bool => ! $item->donation)),
             'donations' => array_values(array_filter($offered, static fn (Item $item): bool => $item->donation)),
             'itemsRefused' => $items instanceof Refusal ? $this->refusals->forPerson($items, 'listItems') : null,
             'faults' => $faults,
-            'offers' => $this->offers($request, $token->personId, $faults),
+            'offers' => $eventId === null ? $this->offers($request, $token->personId, $faults) : null,
+            'keptTo' => $eventId === null ? null : ($event instanceof CalendarEvent ? $event->title : ''),
         ])->render());
     }
 

@@ -17,6 +17,7 @@ use App\Services\Certifications\CertificationLimits;
 use App\Services\Certifications\CertificationReferences;
 use App\Services\Certifications\Certifications;
 use App\Services\Documents\AttachedDocuments;
+use App\Services\Items\ListedItems;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Courses\CourseCertificationChoice;
@@ -70,6 +71,7 @@ final readonly class CourseCertifications
      * @param  CourseEditableFieldChecks  $editableChecks  Whether the caller may send a list of the fields instructors may set.
      * @param  CourseEditableFields  $editable  Writes that list.
      * @param  AttachedDocuments  $documents  Checks and writes the documents it carries.
+     * @param  ListedItems  $items  Checks and writes the Store items it lists.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -82,6 +84,7 @@ final readonly class CourseCertifications
         private CourseEditableFieldChecks $editableChecks,
         private CourseEditableFields $editable,
         private AttachedDocuments $documents,
+        private ListedItems $items,
     ) {}
 
     /**
@@ -93,11 +96,13 @@ final readonly class CourseCertifications
      * @param  ?list<string>  $grantedIds  The certifications it grants, as sent; null where not sent.
      * @param  ?list<string>  $requiredIds  The certifications it requires before registering, as sent; null where not sent.
      * @param  ?list<EditableFieldItem>  $editableFields  The fields its instructors may set for its students, as sent; null where not sent.
-     * @return Course|Refusal What {@see choose()} refuses, what {@see scopeRefusal()} refuses, what {@see CourseEditableFieldChecks::checked()} refuses, or what {@see Courses::create()} refuses.
+     * @param  ?list<string>  $itemIds  The Store items it lists, whole, in order, as sent; null where not sent (EVT-45).
+     * @return Course|Refusal What {@see choose()} refuses, what {@see scopeRefusal()} refuses, what {@see CourseEditableFieldChecks::checked()} refuses,
+     *                        what {@see ListedItems::checked()} refuses, or what {@see Courses::create()} refuses.
      */
-    public function create(Caller $caller, NewCourse $course, ?EventAccess $access, ?array $grantedIds, ?array $requiredIds, ?array $editableFields = null): Course|Refusal
+    public function create(Caller $caller, NewCourse $course, ?EventAccess $access, ?array $grantedIds, ?array $requiredIds, ?array $editableFields = null, ?array $itemIds = null): Course|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($caller, $course, $access, $grantedIds, $requiredIds, $editableFields): Course|Refusal {
+        return $this->connections->connection()->transaction(function () use ($caller, $course, $access, $grantedIds, $requiredIds, $editableFields, $itemIds): Course|Refusal {
             $choice = $this->choose($caller, null, $grantedIds, $requiredIds);
             if ($choice instanceof Refusal) {
                 return $choice;
@@ -110,6 +115,10 @@ final readonly class CourseCertifications
             if ($editable instanceof Refusal) {
                 return $editable;
             }
+            $items = $itemIds === null ? null : $this->items->checked($itemIds);
+            if ($items instanceof Refusal) {
+                return $items;
+            }
             $made = $this->courses->create($course, $access);
             if ($made instanceof Refusal) {
                 return $made;
@@ -117,6 +126,9 @@ final readonly class CourseCertifications
             $this->set($made, $choice);
             if ($editable !== null) {
                 $this->editable->set($made, $editable);
+            }
+            if ($items !== null) {
+                $this->items->setOnCourse($made, $items);
             }
 
             return $made;
@@ -134,13 +146,14 @@ final readonly class CourseCertifications
      * @param  ?list<string>  $requiredIds  The certifications it requires before registering, as sent; null where not sent.
      * @param  ?list<EditableFieldItem>  $editableFields  The fields its instructors may set for its students, whole, as sent; null where not sent.
      * @param  ?list<string>  $documentIds  The documents it carries, whole, in order, as sent; null where not sent.
+     * @param  ?list<string>  $itemIds  The Store items it lists, whole, in order, as sent; null where not sent (EVT-45).
      * @return Course|Refusal What {@see choose()} refuses, what {@see scopeRefusal()} refuses, what {@see CourseEditableFieldChecks::checked()} refuses, what
-     *                        {@see AttachedDocuments::checked()} refuses, or what {@see Courses::change()} refuses; nothing
+     *                        {@see AttachedDocuments::checked()} or {@see ListedItems::checked()} refuses, or what {@see Courses::change()} refuses; nothing
      *                        of the change is made where any refuses.
      */
-    public function change(Caller $caller, Course $course, CourseChange $change, ?EventAccess $access, ?array $grantedIds, ?array $requiredIds, ?array $editableFields = null, ?array $documentIds = null): Course|Refusal
+    public function change(Caller $caller, Course $course, CourseChange $change, ?EventAccess $access, ?array $grantedIds, ?array $requiredIds, ?array $editableFields = null, ?array $documentIds = null, ?array $itemIds = null): Course|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($caller, $course, $change, $access, $grantedIds, $requiredIds, $editableFields, $documentIds): Course|Refusal {
+        return $this->connections->connection()->transaction(function () use ($caller, $course, $change, $access, $grantedIds, $requiredIds, $editableFields, $documentIds, $itemIds): Course|Refusal {
             $choice = $this->choose($caller, $course, $grantedIds, $requiredIds);
             if ($choice instanceof Refusal) {
                 return $choice;
@@ -157,6 +170,10 @@ final readonly class CourseCertifications
             if ($documents instanceof Refusal) {
                 return $documents;
             }
+            $items = $itemIds === null ? null : $this->items->checked($itemIds);
+            if ($items instanceof Refusal) {
+                return $items;
+            }
             $changed = $this->courses->change($course, $change, $access);
             if ($changed instanceof Refusal) {
                 return $changed;
@@ -168,6 +185,9 @@ final readonly class CourseCertifications
             $carried = $documents === null ? null : $this->documents->setOnCourse($changed, $documents);
             if ($carried !== null) {
                 return $carried;
+            }
+            if ($items !== null) {
+                $this->items->setOnCourse($changed, $items);
             }
 
             return $changed;

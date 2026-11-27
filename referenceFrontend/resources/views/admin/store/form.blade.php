@@ -6,8 +6,8 @@
     sentence, where the person may not set it ($mayTax). It is a full-width form: on a desktop the item
     stands on the left and its prices and what includes its units on the right, and on a phone or a narrow
     window one under the other. The item: the name, the description, whether it is a donation, who can buy
-    it, whether it has numbered units, the grace in days, the tax class with who advised it, and whether it
-    is offered in the Store, each choice with a line that says what it does (App\Support\Admin\StoreWords).
+    it, whether it has numbered units, the grace in days, the tax class with who advised it, whether it
+    is offered in the Store and whether the Store shows it (SVC-13), each choice with a line that says what it does (App\Support\Admin\StoreWords).
     Its prices: one row for each price the item has, or one empty row for a new one, each a term, an amount
     and Any amount, with Remove, and "+ Add price" under them (<x-repeater>, admin.store.priceRow; every
     item, a donation or not, may be offered one time, monthly and yearly, a term more than once at
@@ -58,6 +58,7 @@
     $takenBy = $item === null ? ItemTakenBy::MembersInGoodStanding->value : ($item->takenBy instanceof \BackedEnum ? $item->takenBy->value : $item->takenBy);
     $takenBy = $typed ? old('takenBy', $takenBy) : $takenBy;
     $offered = $typed ? old('offered') === '1' : ($item?->offered ?? true);
+    $shown = $typed ? old(ItemInput::SHOWN_IN_STORE) === '1' : ($item?->shownInStore ?? true);
     $donation = $item?->donation ?? ($typed && old('donation') === '1');
     $numbered = $typed && old('numbered') === '1';
     $graceDays = $item === null ? '0' : (string) intdiv($item->gracePeriodSeconds, ItemInput::DAY);
@@ -163,6 +164,13 @@
                     <span class="form-check-label">Offered in the Store</span>
                 </label>
                 <div class="form-hint" id="{{ $form }}-offeredHint">{{ StoreWords::OFFERED_HINT }}</div>
+            </div>
+            <div class="mb-3" data-testid="shownInStoreField">
+                <label class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" name="{{ ItemInput::SHOWN_IN_STORE }}" value="1" @checked($shown) aria-describedby="{{ $form }}-shownInStoreHint">
+                    <span class="form-check-label">Shown in the Store</span>
+                </label>
+                <div class="form-hint" id="{{ $form }}-shownInStoreHint">{{ StoreWords::SHOWN_IN_STORE_HINT }}</div>
             </div>
         </div>
         <div data-testid="itemPrices">

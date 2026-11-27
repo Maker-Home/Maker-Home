@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Documents\CarriedDocuments;
 use App\Http\Controllers\Admin\Events\EventAccessChoices;
 use App\Http\Controllers\Admin\InstructorPay\InstructorPayGroup;
+use App\Http\Controllers\Admin\Store\ListedItemsChoice;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
@@ -17,6 +18,7 @@ use App\Services\Admin\Events\EventChoices;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\RecordTags;
 use App\Support\Admin\SeveralCallSave;
+use App\Support\Kit\NoPermission;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -33,6 +35,8 @@ use Illuminate\Http\Response;
  * Documents ticks the documents it carries, in their order, among every document not deleted that the
  * person may read ({@see CarriedDocuments}, CNT-7, listDocuments): a person finds them on each class of it
  * and on their registration, and each that must be signed is asked of them at check-in, in this order.
+ * Its group Store items ticks the items it lists, in their order, among every item ({@see ListedItemsChoice},
+ * EVT-45), drawn disabled with the kit's sentence for a person who may not read every item.
  * After its documents and its picture stands the group Instructor pay ({@see InstructorPayGroup}, INS-3),
  * where readCourse gives the arrangement. Its own fields, its documents and its picture are drawn disabled
  * with the kit's sentence for a person who may not manage courses, and the group Instructor pay for one who
@@ -55,6 +59,7 @@ final readonly class ShowEditCourse
      * @param  CourseTaxClasses  $taxClasses  The tax classes the lines of every class of it are offered.
      * @param  CarriedDocuments  $documents  The documents it may carry, for its group Documents.
      * @param  InstructorPayGroup  $pay  Its group Instructor pay.
+     * @param  ListedItemsChoice  $items  The Store items it may list, for its group Store items.
      */
     public function __construct(
         private ApiClient $api,
@@ -69,6 +74,7 @@ final readonly class ShowEditCourse
         private CourseTaxClasses $taxClasses,
         private CarriedDocuments $documents,
         private InstructorPayGroup $pay,
+        private ListedItemsChoice $items,
     ) {}
 
     /**
@@ -102,6 +108,9 @@ final readonly class ShowEditCourse
             'taxChoices' => $this->taxClasses->choices(),
             'documentRows' => $this->documents->rows($course->documents, $request),
             'documentsCarried' => CarriedDocuments::carried($course->documents),
+            'itemRows' => $this->items->rows($course->itemIds, $request),
+            'itemsListed' => ListedItemsChoice::listed($course->itemIds),
+            'itemsWhyOff' => $this->items->mayChoose() ? null : NoPermission::WORDS,
             'pay' => $this->pay->ofCourse($course),
             'etag' => RecordTags::forForm($request, CreateCourse::FORM, $course->etag),
         ])->render());

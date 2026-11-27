@@ -27,6 +27,7 @@ final readonly class CreateCourseRequest
      * @param  list<CreateCourseRequestInstructorEditableFields>|Omitted  $instructorEditableFields  The fields of a person its classes' instructors may set for their students, whole, in the order they are shown, up to 20; empty for none, which a course starts with. Each is a person's own field (`privatePhoto`, `dateOfBirth`, `emergencyContact`) or one of the organization's fields (`profileField`, with its `profileFieldKey`). A field named twice is refused with malformed, and one of the organization's fields not in use with unknownReference. Each field added asks the caller, for every person, the permission that field's own set asks (members.privatePhoto.edit; members.dateOfBirth.edit for the date of birth; members.person.edit for the emergency contact and the organization's fields), or it is refused with permissionMissing naming it and nothing is changed. Removing one asks nothing more. Left out, it lists none.
      * @param  WhoCanComeInput|Omitted  $whoCanCome  Who can come, sent whole: who it is for, and the line for each age band, at most one for a band. A band left out of ageLines starts from its default line, the setting ageBandDefaultLines, and not alone; left out entirely, every band starts from its default. A line for an age that starts no band as the bands are set now is refused with ageBandUnknown.
      * @param  EventAccessInput|Omitted  $access  What a registration lets its holder into, sent whole: the areas and tools it opens, the window around each meeting, whether an outside door waits for an instructor, and the doors that stay unlocked by themselves. What it holds from then is what is sent. Left out, a class's registrations open no place, from a quarter of an hour before each meeting to a quarter of an hour after, and an outside door waits for an instructor.
+     * @param  list<string>|Omitted  $itemIds  The ids of the Store items that go with it, such as spare blades or the tool used in the class, in the order they are shown, each once, up to 20. Any item can be listed, one the Store shows or one it does not, and listItems kept to it answers them. Listing an item sells nothing and holds nothing. An id that names no item is refused with unknownReference. Every class of it answers them as its own. Left out, it lists none.
      */
     public function __construct(
         public string $name,
@@ -44,6 +45,7 @@ final readonly class CreateCourseRequest
         public array|Omitted $instructorEditableFields = Omitted::Field,
         public WhoCanComeInput|Omitted $whoCanCome = Omitted::Field,
         public EventAccessInput|Omitted $access = Omitted::Field,
+        public array|Omitted $itemIds = Omitted::Field,
     ) {}
 
     /**
@@ -71,6 +73,7 @@ final readonly class CreateCourseRequest
             instructorEditableFields: array_key_exists('instructorEditableFields', $data) ? (array_map(static fn (mixed $item): CreateCourseRequestInstructorEditableFields => CreateCourseRequestInstructorEditableFields::fromArray(Decode::asObject($item)), Decode::asList($data['instructorEditableFields']))) : Omitted::Field,
             whoCanCome: array_key_exists('whoCanCome', $data) ? (WhoCanComeInput::fromArray(Decode::asObject($data['whoCanCome']))) : Omitted::Field,
             access: array_key_exists('access', $data) ? (EventAccessInput::fromArray(Decode::asObject($data['access']))) : Omitted::Field,
+            itemIds: array_key_exists('itemIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['itemIds']))) : Omitted::Field,
         );
     }
 
@@ -124,6 +127,9 @@ final readonly class CreateCourseRequest
         }
         if ($this->access !== Omitted::Field) {
             $fields['access'] = $this->access->toArray();
+        }
+        if ($this->itemIds !== Omitted::Field) {
+            $fields['itemIds'] = $this->itemIds;
         }
 
         return $fields;

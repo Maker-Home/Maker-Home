@@ -46,11 +46,12 @@ use Psr\Clock\ClockInterface;
  *   registration stands and whether it may be canceled now from `yours`, and what canceling now gives
  *   back, from the event's terms, what the registration rests on and what rests on it, and the
  *   documents its class's course carries, as the event's `documents` give them, and what of them is
- *   still theirs to sign, as `yours.toSign` names it. The card "Yours" takes the next of them from the
+ *   still theirs to sign, as `yours.toSign` names it, and the Store items it lists, as the event's `itemIds`
+ *   give them (EVT-45). The card "Yours" takes the next of them from the
  *   calendar the home already read, where that holds them for sure.
  * - **Every registration:** their registrations as the server lists them (`listPersonEventRegistrations`),
  *   canceled ones included, a page at a time, each with the documents its class's course carries, as
- *   the registration's `documents` give them; and, the same way, a child's, for their guardian's page of
+ *   the registration's `documents` give them, and the Store items its event lists, as its `itemIds` give them; and, the same way, a child's, for their guardian's page of
  *   them ({@see ShowChildRegistrations}).
  *
  * Nothing is counted or decided here: a state is the server's, and what canceling gives back is said
@@ -123,7 +124,7 @@ final class RegistrationsReader implements PooledReader
      * Each carries its registration's version tag as `yours` gives it, which Cancel sends back, with no
      * read of its own.
      *
-     * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool}>|ShownRefusal
+     * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, itemIds: list<string>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool}>|ShownRefusal
      */
     public function coming(): array|ShownRefusal
     {
@@ -140,7 +141,7 @@ final class RegistrationsReader implements PooledReader
      * asked nothing more.
      *
      * @param  int  $count  How many.
-     * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool}>|ShownRefusal
+     * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, itemIds: list<string>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool}>|ShownRefusal
      */
     public function next(int $count): array|ShownRefusal
     {
@@ -180,7 +181,7 @@ final class RegistrationsReader implements PooledReader
      *
      * @param  list<CalendarEvent>  $events  The events, in the server's order.
      * @param  \DateTimeImmutable  $now  Now.
-     * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool}>
+     * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, itemIds: list<string>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool}>
      */
     private function rows(array $events, \DateTimeImmutable $now): array
     {
@@ -209,6 +210,7 @@ final class RegistrationsReader implements PooledReader
                 'heldUp' => $registration->heldUp,
                 'documents' => $event->documents ?? [],
                 'links' => $event->links ?? [],
+                'itemIds' => $event->itemIds ?? [],
                 'toSign' => $this->toSign->yours($event),
                 'started' => $event->started === true,
             ];

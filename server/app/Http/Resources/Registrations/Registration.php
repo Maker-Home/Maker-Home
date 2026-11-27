@@ -122,6 +122,8 @@ final readonly class Registration implements BilledRecordAnswer, ShownForRecord
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $pricingLevelChangeUntil = null,
         /** @var ?list<PricingLevelChangeOption> Each other level its event offers, with what a change to it costs or gives back now and whether it is sold out, in the event's order: given by the read alone, where the caller may change it now, and null otherwise. */
         #[Visibility(VisibilityClass::Name)] #[ReadAlone] #[Derived] public ?array $pricingLevelChanges = null,
+        /** @var ?list<string> The ids of the Store items its event lists, in the order they are shown, those the Store does not show among them: its course's for a class (EVT-45). Given by the list of a person's registrations, as the portal reads it, and empty where there are none; null in every other answer. listItems kept to the event answers them. */
+        #[Visibility(VisibilityClass::Name)] public ?array $itemIds = null,
     ) {}
 
     /**

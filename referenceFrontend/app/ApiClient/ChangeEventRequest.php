@@ -31,6 +31,7 @@ final readonly class ChangeEventRequest
      * @param  \DateTimeImmutable|null|Omitted  $registrationClosesAt  When registration closes, where before the first meeting starts; null for when it starts. A moment after the start is read as the start.
      * @param  int|Omitted  $guestLimit  How many guests one registration may bring, 0 to 8. Taken only by an event registered for here, with nothing to pay, no agreements asked and every age alone.
      * @param  WaitlistMode|null|Omitted  $waitlistMode  How its waiting list gives out a seat that frees: everyone, where each person waiting is told and whoever signs up first has it, or inTurn, where it is offered to the next in line. Null follows the organization's default. Left out, it stays as it is.
+     * @param  list<string>|Omitted  $itemIds  The ids of the Store items that go with it, such as spare blades or the tool used in the class, in the order they are shown, each once, up to 20. Any item can be listed, one the Store shows or one it does not, and listItems kept to it answers them. Listing an item sells nothing and holds nothing. An id that names no item is refused with unknownReference. Left out, it is unchanged. A class is never sent it: its items are its course's, and sending it is refused with setOnTheCourse.
      * @param  list<ChangeEventRequestListingChoices>|Omitted  $listingChoices  Where it is posted when it is published: a choice for each place listEventPublishers lists, each place at most once, sent whole. A place left out follows its default for the type of event. Once the event is published its places are fixed: a place switched off is canceled there, and one switched back on is posted afresh. A place that is no option of the event is refused with unknownReference, and a repeat, which is posted with the first event of its run, is refused with malformed. Left out, the choices stay as they are.
      * @param  EventAccessInput|Omitted  $access  What a registration lets its holder into, sent whole: the areas and tools it opens, the window around each meeting, whether an outside door waits for an instructor, and the doors that stay unlocked by themselves. What it holds from then is what is sent. Left out, it is unchanged.
      * @param  EventRange|Omitted  $range  Which events: thisEvent, the default, for the event alone; thisAndFollowing for it and every event of its run that starts after it; allEvents for every event of its run that has not started. Each is given the facts sent as one event is. An event that has started, is canceled or holds attendance is left as it is, and one refusal changes none of them. The other two are refused for an event of no run, with listingChoices, which are set on the first event of the run, and with a moment in registrationClosesAt, which is set on each event. A range with no fact is refused.
@@ -53,6 +54,7 @@ final readonly class ChangeEventRequest
         public \DateTimeImmutable|null|Omitted $registrationClosesAt = Omitted::Field,
         public int|Omitted $guestLimit = Omitted::Field,
         public WaitlistMode|null|Omitted $waitlistMode = Omitted::Field,
+        public array|Omitted $itemIds = Omitted::Field,
         public array|Omitted $listingChoices = Omitted::Field,
         public EventAccessInput|Omitted $access = Omitted::Field,
         public EventRange|Omitted $range = Omitted::Field,
@@ -85,6 +87,7 @@ final readonly class ChangeEventRequest
             registrationClosesAt: array_key_exists('registrationClosesAt', $data) ? (($data['registrationClosesAt']) === null ? null : Decode::asMoment($data['registrationClosesAt'])) : Omitted::Field,
             guestLimit: array_key_exists('guestLimit', $data) ? (Decode::asInt($data['guestLimit'])) : Omitted::Field,
             waitlistMode: array_key_exists('waitlistMode', $data) ? (($data['waitlistMode']) === null ? null : Decode::case(WaitlistMode::class, Decode::asString($data['waitlistMode']))) : Omitted::Field,
+            itemIds: array_key_exists('itemIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['itemIds']))) : Omitted::Field,
             listingChoices: array_key_exists('listingChoices', $data) ? (array_map(static fn (mixed $item): ChangeEventRequestListingChoices => ChangeEventRequestListingChoices::fromArray(Decode::asObject($item)), Decode::asList($data['listingChoices']))) : Omitted::Field,
             access: array_key_exists('access', $data) ? (EventAccessInput::fromArray(Decode::asObject($data['access']))) : Omitted::Field,
             range: array_key_exists('range', $data) ? (Decode::case(EventRange::class, Decode::asString($data['range']))) : Omitted::Field,
@@ -149,6 +152,9 @@ final readonly class ChangeEventRequest
         }
         if ($this->waitlistMode !== Omitted::Field) {
             $fields['waitlistMode'] = $this->waitlistMode === null ? null : $this->waitlistMode->value;
+        }
+        if ($this->itemIds !== Omitted::Field) {
+            $fields['itemIds'] = $this->itemIds;
         }
         if ($this->listingChoices !== Omitted::Field) {
             $fields['listingChoices'] = array_map(static fn (ChangeEventRequestListingChoices $item): array => $item->toArray(), $this->listingChoices);

@@ -53,6 +53,7 @@ final readonly class Registration
      * @param  bool  $mayChangePricingLevel  Whether the caller may change its pricing level now, by the one rule the change asks (EVT-44): its person, their guardian or whoever registered and paid for it until the time its event sets, where the event offers several levels and sets one; an admin who manages events, and an instructor of the class, until attendance is submitted. A list of a person's registrations answers it as the person would be answered.
      * @param  \DateTimeImmutable|null  $pricingLevelChangeUntil  The moment after which its person changes its pricing level no more: the event's number of hours before its first meeting; null where no person may, or the event has no meeting yet.
      * @param  list<PricingLevelChangeOption>|null  $pricingLevelChanges  Each other level its event offers, with what a change to it costs or gives back now and whether it is sold out, in the event's order: given by the read alone, where the caller may change it now, and null otherwise.
+     * @param  list<string>|null  $itemIds  The ids of the Store items its event lists, in the order they are shown, those the Store does not show among them: its course's for a class (EVT-45). Given by the list of a person's registrations, as the portal reads it, and empty where there are none; null in every other answer. listItems kept to the event answers them.
      */
     public function __construct(
         public string $id,
@@ -94,6 +95,7 @@ final readonly class Registration
         public bool $mayChangePricingLevel,
         public ?\DateTimeImmutable $pricingLevelChangeUntil,
         public ?array $pricingLevelChanges,
+        public ?array $itemIds,
     ) {}
 
     /**
@@ -145,6 +147,7 @@ final readonly class Registration
             mayChangePricingLevel: Decode::asBool(Decode::field($data, 'mayChangePricingLevel')),
             pricingLevelChangeUntil: (Decode::field($data, 'pricingLevelChangeUntil')) === null ? null : Decode::asMoment(Decode::field($data, 'pricingLevelChangeUntil')),
             pricingLevelChanges: ($data['pricingLevelChanges'] ?? null) === null ? null : array_map(static fn (mixed $item): PricingLevelChangeOption => PricingLevelChangeOption::fromArray(Decode::asObject($item)), Decode::asList($data['pricingLevelChanges'] ?? null)),
+            itemIds: ($data['itemIds'] ?? null) === null ? null : array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['itemIds'] ?? null)),
         );
     }
 
@@ -195,6 +198,7 @@ final readonly class Registration
         $fields['mayChangePricingLevel'] = $this->mayChangePricingLevel;
         $fields['pricingLevelChangeUntil'] = $this->pricingLevelChangeUntil === null ? null : Decode::moment($this->pricingLevelChangeUntil);
         $fields['pricingLevelChanges'] = $this->pricingLevelChanges === null ? null : array_map(static fn (PricingLevelChangeOption $item): array => $item->toArray(), $this->pricingLevelChanges);
+        $fields['itemIds'] = $this->itemIds;
 
         return $fields;
     }

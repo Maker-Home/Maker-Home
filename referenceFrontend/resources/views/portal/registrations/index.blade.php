@@ -4,7 +4,8 @@
     carries that the server gives, each linked by its title with "Sign it before the class", or "Sign it"
     once it has started, beside each the server names as still theirs to sign (portal.documents.carried),
     and while anything is left the line "Still to sign:" with each and its Sign it
-    (portal.documents.stillToSign), how it stands, Edit option where the event offers several options, which
+    (portal.documents.stillToSign), Store items where the event lists any (portal.registrations.storeItems,
+    EVT-45), how it stands, Edit option where the event offers several options, which
     opens App\Http\Controllers\Portal\Registrations\ShowChangePricingLevel in the modal and redraws the list when
     it closes, or the same press drawn disabled with why it cannot be changed now (EVT-44), and "Cancel my
     registration" behind an "are you sure" box (<x-confirm-action>) that says first what canceling now
@@ -71,6 +72,7 @@
                         <p class="mb-2 text-secondary">{{ $row['where'] !== null && $row['where'] !== '' ? $row['when'].' · '.$row['where'] : $row['when'] }}</p>
                         @include('portal.documents.carried', ['documents' => $row['documents'], 'links' => $row['links'], 'toSign' => $row['toSign'], 'started' => $row['started'], 'testid' => 'registrationDocuments'])
                         @include('portal.documents.stillToSign', ['toSign' => $row['toSign'], 'testid' => 'registrationStillToSign'])
+                        @include('portal.registrations.storeItems', ['eventId' => $row['eventId'], 'itemIds' => $row['itemIds']])
                         @if (($bringing[$row['registrationId']] ?? null) !== null)
                             <p class="mb-2" data-testid="comingBringing">{{ $bringing[$row['registrationId']] }}</p>
                         @endif
