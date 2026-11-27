@@ -44,6 +44,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | **Store items** | | |
 | W-20 | Taking a storage tote or pallet | Member |
 | W-21 | No unit is free | Member |
+| W-135 | Items that go with a class | Admin, member, nonmember |
 | W-22 | A recurring item expires | System, shop steward |
 | W-23 | A tote that comes with a plan, a role or a certification | Admins |
 | W-24 | "Whose tote is this?" | Shop steward |
@@ -80,6 +81,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-126 | An instructor asks for a class to be moved or canceled | Instructor, admins |
 | W-127 | An event walk-in: an instructor lets a person in at the door | Instructor, member, nonmember |
 | W-43 | A full class and its waitlist | Member, nonmember |
+| W-134 | Changing the registration type | Member, nonmember, admin, instructor |
 | W-44 | Canceling a registration | Member, nonmember |
 | W-92 | The instructor opens the room and the machine for a class | Instructor |
 | W-93 | A nonmember gets in with the code from their confirmation | Nonmember |
@@ -551,6 +553,19 @@ Built, every step.
 
 **Needs:** SVC-10.
 
+### W-135 Items that go with a class
+**Who:** an admin who manages the Store and one who manages courses, then a person who is registered. **Starts when:** a course has things to sell with it: a kit, spare blades, the tool used in the class.
+1. The admin makes each item in the Store, with who may take it and its prices. For an item sold only with a class, they turn off Shown in the Store: it is then on no Store page and in no search of the Store.
+2. On the course, or on a general event, the admin lists the items that go with it. Any item can be listed, one the Store shows as well.
+3. A person opens a registration of theirs, for an event still to come or one that is over, and presses Store items. The Store opens kept to the items of that course or event.
+4. They buy an item there as any item is bought. It is paid for apart from the seat, and canceling the registration gives back nothing of it.
+
+Not built yet.
+
+**Ends with:** an item bought through the Store, found from the class it goes with.
+**Goes wrong:** a person who is not registered has the address (they see the items, and whoever may take an item takes it: the filter is no protection and is not meant as one); an item is for members and the person is not one (the item's page says so, as on any Store page).
+**Needs:** EVT-45, SVC-13, SVC-1, SVC-2, POR-20.
+
 ### W-22 A recurring item expires
 **Who:** the system and a shop steward. **Starts when:** a recurring item's paid-through date passes without renewal.
 1. The member was told ahead, and is told again now. In grace, or once expired, they or their payer may renew it (`design.md` SVC-4). A unit no longer included is renewed by Keep it on the card Recurring; there is no screen yet to renew any other.
@@ -845,10 +860,10 @@ A certification that carries permissions, and the guards on it, are built on the
 A private use of an area is W-54. The first slice of events builds steps 1 to 6, 9 and 11 on the server, with the public calendar (`design.md` section 18). An event is held in an area (`design.md` EVT-25). Who teaches a class is recorded, as step 7 says, and publishing a class with no instructor is refused (`design.md` EVT-11, EVT-18). What steps 1 and 5 say of a class's prices, materials fee, length and seats is not built yet (`design.md` EVT-1). A class asks the agreements of its place where its course's `agreementsAsked` is on, and a general event where its own is (EVT-1, ACC-30). The cancellation deadline, the close of registration, registration itself and its money come with the slices that follow. Instructors and the ways in come with the rest of phase 3. The outside listings of step 11 are built, and so is the choice of step 10, with each place's default by type of event, on the server and on the event's form, its page and the events list (`design.md` EVT-38). Slack and Google Calendar are posted to by program. The event's picture is set on its form (`design.md` EVT-1). Step 6 is built, on the server and on the event's forms, with the daily job that keeps a recurrence that never ends made ahead (`design.md` EVT-15). A door kept unlocked by itself in step 8 is built, on the server, in the reference reader and on the event's and the course's forms (`design.md` EVT-39).
 
 **Goes wrong:** a published event should not have been published (it is never taken back to a draft: it is canceled, W-49); an area, a category or a course is no longer wanted (it is retired and never deleted, and offered to no new event: a category or a course stays on the events that name it, an area on its past events); the area to retire still has areas, tools or hardware inside it, coming events held in it, events or courses that open it, or certifications managed from it (the admin presses Delete on the area, and the dialog lists what moves, names each event and course whose door kept unlocked is turned off, and says how many people registered for the published events that move are told and may cancel for a full refund; the admin chooses the area that takes it, and everything moves in the same act, past events keeping where they were held, the area that takes it getting the retired area's stricter age lines, and a double booking saved only by Delete it anyway: ACC-29, EVT-8).
-**Needs:** EVT-1, EVT-2, EVT-3, EVT-5, EVT-6, EVT-8, EVT-11, EVT-12, EVT-13, EVT-14, EVT-15, EVT-17, EVT-18, EVT-25, EVT-28, EVT-29, EVT-33, EVT-34, EVT-38, EVT-39, ACC-29, ACC-30, SLK-5, QUE-3.
+**Needs:** EVT-1, EVT-2, EVT-3, EVT-5, EVT-43, EVT-44, EVT-45, EVT-6, EVT-8, EVT-11, EVT-12, EVT-13, EVT-14, EVT-15, EVT-17, EVT-18, EVT-25, EVT-28, EVT-29, EVT-33, EVT-34, EVT-38, EVT-39, ACC-29, ACC-30, SLK-5, QUE-3.
 
 ### W-40 A member registers
-1. The member opens the event in the portal. The page shows the event's prices and says which of them they pay: the member's.
+1. The member opens the event in the portal. The page shows the event's prices and says which of them they pay: the member's. Where the event has several registration types, the page shows each with its description and its prices, and they choose one, for each person they register. A type that is sold out is drawn disabled (EVT-43).
 2. Where the place the event is held in requires an agreement and they are not current in it, they are offered to sign it then, on its own page, which brings them back, or later (AGR-5, ACC-30). Where there is a fee they may apply a discount code and add a donation, and the panel shows the total with both before they pay. They confirm. A saved method is charged if there is a fee. A member on a family account ticks who is attending, themselves or not, and pays once for everyone ticked. Each adult signs their own agreements.
 3. They get a confirmation with a calendar entry. It carries no code: on the day the member shows their own badge, at check-in and at the class's doors and tools (W-45).
 
@@ -861,7 +876,7 @@ The event's page lists its course's documents and marks those the member still h
 An event asks the agreements of the place it is held in where its `agreementsAsked` is on (ACC-30).
 
 **Goes wrong:** registration has closed (an event may state when it closes, and without that it closes when the event starts); the code is refused (the panel says why under the field and the total stands); the price changed before the press (the panel is quoted again, with the code and the donation kept).
-**Needs:** EVT-2, EVT-3, EVT-5, EVT-12, PAY-17, PAY-18, AGR-5, ACC-30, CNT-7, AGE-6, PRM-15.
+**Needs:** EVT-2, EVT-3, EVT-5, EVT-43, EVT-12, PAY-17, PAY-18, AGR-5, ACC-30, CNT-7, AGE-6, PRM-15.
 
 ### W-41 A nonmember registers and pays
 1. The nonmember opens the event on the public calendar. Its page shows both prices, the member's and the nonmember's, and says which they would pay today. They choose Register.
@@ -943,6 +958,21 @@ The event says which way its waiting list works (EVT-31). Where everyone is told
 **Ends with:** every freed seat filled by someone who said yes, never by someone assumed to have seen a message.
 **Goes wrong:** the message cannot be delivered (the next channel is tried, and the clock still runs so the seat is not stuck); two people confirm in the same moment (one gets the seat, the other is told at once and stays first in line); where everyone is told, two people sign up in the same moment (one gets the seat, and the other is told it is taken and keeps their place).
 **Needs:** EVT-6, EVT-31, NTF-1, NTF-6, REP-10, SEC-32. **Open:** question 47.
+
+### W-134 Changing the registration type
+**Who:** a person who is registered, or whoever registered and paid for them. **Starts when:** they open their registration for an event that has several registration types.
+1. The registration shows its type and, while the event allows a change, Change type. The page shows the other types, the sold-out ones disabled, and says for each what the change costs or gives back.
+2. They choose a type. Where it costs the same, it changes at once.
+3. Where it costs more, they pay the difference, with their saved method or another. The change is made when the payment succeeds, and until then the registration keeps its type.
+4. Where it costs less, the difference goes back to the method that paid, and what cannot go back that way becomes credit they can spend at once, as at a cancel (W-44).
+5. After the time the course set, or where the course allows no change, the page says so and offers no change.
+6. An admin who manages events changes the type of any registration, and an instructor changes it for a person on their roster from the teacher card, until attendance is handed in. For a dearer type the admin charges the payer's saved method, or the card shows a code that the person scans and pays on their own phone. The person is told of the change and who made it.
+
+Not built yet.
+
+**Ends with:** a registration of another type, its seat and its materials fee paid at that type's prices, and nothing owed.
+**Goes wrong:** the type wanted sold out before the press (the page is drawn again and says so); a payment for the registration is still going through (the change is refused until it has settled); the payment for a dearer type fails (the registration keeps its type and nothing is charged); a type cannot be given after all, as when its supplies did not arrive (an admin or the instructor moves each person who holds it to another type).
+**Needs:** EVT-44, EVT-43, EVT-7, EVT-40, PAY-10, PAY-17, PAY-19, PAY-24, POR-12. **Open:** question 111.
 
 ### W-44 Canceling a registration
 1. The person cancels from the event's panel or from the list of their registrations, or from the link in their confirmation that manages the registration. The page shows what will be given back under the event's policy.

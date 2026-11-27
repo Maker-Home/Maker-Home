@@ -2617,6 +2617,7 @@ The work now is the back end (D76), so each open question carries a mark saying 
 108. (**Back end**) **Do the four notices about a person's own payments also go to both addresses, as a security notice does, where a person has a separate address for messages?** Answered (NTF-9): yes. A payment that failed, a saved card that has expired, one about to expire, and a dispute go to both.
 109. (**Back end**) **What does an online class ask a person to sign, once a class reads the agreements of the place it is held in (ACC-30)?** Answered (ACC-30): no area's agreements, only its course's own documents, since nobody comes to the building.
 110. (**Back end**) **Does the welcome to a new member go to both addresses, where the member has a separate address for messages?** It is told through the same receivers as a security notice (MSG-2, MEM-21), so it reaches the address they sign in with as well. *Recommend:* leave it: one extra copy of one message, and the member surely hears.
+111. (**Back end**) **May a course keep the materials fee when a person cancels after the time for changing the registration type (EVT-44), since the supplies are bought by then?** Today a cancel gives back by the event's terms, whatever the line (EVT-7). Recommended: a setting on the course, which starts at giving the materials fee back as the seat is.
 
 ## 21. Sources
 
