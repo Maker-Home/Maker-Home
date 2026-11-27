@@ -299,7 +299,7 @@ final class OnboardingPersonTest extends PortalTestCase
     {
         $this->scriptPage(self::newMember([self::agreement(false)]));
 
-        $this->get(self::PAGE)->assertOk()->assertDontSee('data-testid="onboardingBackToClass"', false)->assertDontSee('Back to', false);
+        $this->get(self::PAGE)->assertOk()->assertDontSee('data-testid="onboardingBackToClass"', false)->assertDontSee('>Back to', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.A::id('tourClass')));
     }
 

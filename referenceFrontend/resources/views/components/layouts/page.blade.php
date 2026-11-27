@@ -18,7 +18,9 @@
     <x-confirm-action>), a list of rows adds and removes its rows in place (assets/repeater.js,
     <x-repeater>), and a press whose form names parts of the page acts in place (assets/parts.js),
     saying what was done in the one place for notices the shell draws beside the dialog, an empty
-    <div data-mh-notices>, the live region (role="status") a screen reader hears as it changes.
+    <div data-mh-notices>, the live region (role="status") a screen reader hears as it changes. At the right
+    edge of every page, above the Feedback button and the development bar, stands a small Back to the top
+    button, drawn hidden and shown once the page is scrolled down about a screen (assets/upButton.js).
 
     The page's notice (<x-notices>) is written once, before the page's own content and so before its
     head, and before the lead where there is one: the sentence a write flashed for what it did, and a
@@ -96,7 +98,7 @@
     $pageArea = \App\Enums\PageArea::from($area);
     $pageWidth = \App\Enums\PageWidth::from($width);
     $theme = app(\App\Services\Theme\ThemeChoice::class)->shown();
-    $assets = ['assets/theme.js', 'assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js', 'assets/sendOnce.js', 'assets/signOut.js', 'assets/menu.js', 'assets/modal.js', 'assets/parts.js', 'assets/repeater.js', 'assets/portal/icon.svg'];
+    $assets = ['assets/theme.js', 'assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js', 'assets/sendOnce.js', 'assets/signOut.js', 'assets/menu.js', 'assets/modal.js', 'assets/parts.js', 'assets/repeater.js', 'assets/upButton.js', 'assets/portal/icon.svg'];
     $versioned = [];
     foreach ($assets as $asset) {
         $versioned[$asset] = '/'.$asset.'?v='.(int) filemtime(public_path($asset));
@@ -147,6 +149,7 @@
     <script src="{{ $versioned['assets/modal.js'] }}" defer></script>
     <script src="{{ $versioned['assets/parts.js'] }}" defer></script>
     <script src="{{ $versioned['assets/repeater.js'] }}" defer></script>
+    <script src="{{ $versioned['assets/upButton.js'] }}" defer></script>
     @if ($devBar)
         <link rel="stylesheet" href="{{ $devAssets['assets/devBar.css'] }}">
         <script src="{{ $devAssets['assets/devBar.js'] }}" defer></script>
@@ -241,6 +244,7 @@
             </div>
         </div>
     @endif
+    <x-button href="#" icon="arrow-up" of="Back to the top" title="Back to the top" class="mh-up" data-mh-up hidden testid="upButton"></x-button>
     <x-feedback-widget :kiosk="$kiosk" />
     <div class="mh-notices" data-mh-notices role="status" aria-live="polite" data-testid="notices"></div>
     <dialog class="mh-modal" data-mh-modal data-testid="modalDialog"><div class="mh-modal__frame" data-mh-modal-content></div></dialog>

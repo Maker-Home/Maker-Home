@@ -372,7 +372,7 @@ final class InPlaceDeclaredTest extends TestCase
             }
         }
 
-        $this->assertArrayHasKey('admin.courses.edit', $modalRoutes, 'The pages that are a modal\'s form are read.');
+        $this->assertArrayHasKey('admin.courses.create', $modalRoutes, 'The pages that are a modal\'s form are read.');
         $this->assertSame([], $found, 'Each of these leads by a plain link to a page that is a modal\'s form, so the whole page loads: mark it data-mh-modal with the parts a save redraws.');
     }
 
@@ -670,7 +670,7 @@ final class InPlaceDeclaredTest extends TestCase
         $ids = [];
         preg_match_all('/<[a-z][\w.-]*\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/i', $markup, $tags);
         foreach ($tags[0] as $tag) {
-            if (preg_match('/^<x-(?:card|register\.side|page-header)\b/', $tag) === 1 && preg_match('/\spart="([^"'.self::BLANK.']+)"/', $tag, $part) === 1) {
+            if (preg_match('/^<x-(?:card|register\.side|page-header|record-head)\b/', $tag) === 1 && preg_match('/\spart="([^"'.self::BLANK.']+)"/', $tag, $part) === 1) {
                 $ids[] = $part[1];
             } elseif (preg_match('/^<x-list-bar(?=[\s>\/])/', $tag) === 1) {
                 $ids[] = ListBar::PART;

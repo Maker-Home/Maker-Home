@@ -3,9 +3,9 @@
 /*
  * The admin screens for courses (docs/design.md EVT-1, EVT-5, AGE-4): the courses listed; a course made,
  * read, changed and retired; its lines for the age bands saved together; and its instructors added, found,
- * marked active or not and taken off; and the documents it carries chosen. The new course's form and
- * the form that changes one are pages of their own, which the list and the course's page open in a
- * modal. App\Providers\CoursesAdminServiceProvider adds the menu entry. Each page opens only for a person
+ * marked active or not and taken off; and the documents it carries chosen. The new course's form is a
+ * page of its own, which the list opens in a modal; a course's page is its form, and the address of the
+ * Edit form it replaced leads there. App\Providers\CoursesAdminServiceProvider adds the menu entry. Each page opens only for a person
  * whose role reads every course, since the API also answers a course to the people who can come to it.
  */
 
@@ -21,7 +21,6 @@ use App\Http\Controllers\Admin\Courses\RemoveCourseInstructor;
 use App\Http\Controllers\Admin\Courses\RetireCourse;
 use App\Http\Controllers\Admin\Courses\ShowCourse;
 use App\Http\Controllers\Admin\Courses\ShowCreateCourse;
-use App\Http\Controllers\Admin\Courses\ShowEditCourse;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
@@ -32,7 +31,7 @@ Route::prefix('admin/courses')->middleware(RequireSignIn::ALIAS)->name('admin.co
     Route::get('/new', ShowCreateCourse::class)->name('create');
     Route::post('/', CreateCourse::class)->name('store');
     Route::get('/{courseId}', ShowCourse::class)->where('courseId', $id)->name('show');
-    Route::get('/{courseId}/edit', ShowEditCourse::class)->where('courseId', $id)->name('edit');
+    Route::redirect('/{courseId}/edit', '/admin/courses/{courseId}')->where('courseId', $id)->name('edit');
     Route::patch('/{courseId}', ChangeCourse::class)->where('courseId', $id)->name('change');
     Route::delete('/{courseId}', RetireCourse::class)->where('courseId', $id)->name('retire');
     Route::get('/{courseId}/instructors/new', FindCourseInstructor::class)->where('courseId', $id)->name('instructors.find');

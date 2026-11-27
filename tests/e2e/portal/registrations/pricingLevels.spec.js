@@ -1,5 +1,5 @@
 // Pricing levels end to end (docs/design.md EVT-43, EVT-44, EVT-45), on a phone, as the people do it: an
-// admin, at a desk in a browser of their own, opens a course's Edit, names its one level Regular, adds VIP,
+// admin, at a desk in a browser of their own, opens a course's page, which is its form, names its one level Regular, adds VIP,
 // dearer and with a number of 1, sets the hours for changing, lists a Store item the Store does not show,
 // and saves. A member opens a class of the course, which says "From" the lower price, chooses VIP and
 // registers, paying with the saved card the development payment plugin gave them. A second member finds
@@ -112,9 +112,8 @@ test('pricing levels: an admin adds VIP to a course, members register at each le
     const admin = await makeAdmin(request, 'pricingLevelScreens', 'admin');
     const desk = await (await newContext(DESK)).newPage();
     await signIn(desk, admin, `/admin/courses/${made.course.publicId}`);
-    await desk.getByTestId('editCourse').click();
-    const modal = desk.getByTestId('modalDialog');
-    await expect(modal.getByTestId('courseForm')).toBeVisible();
+    const modal = desk.getByTestId('courseForm');
+    await expect(modal).toBeVisible();
     const rows = modal.getByTestId('pricingLevelRow');
     await expect(rows).toHaveCount(1);
     await rows.first().getByLabel('Level name').fill('Regular');
@@ -130,11 +129,11 @@ test('pricing levels: an admin adds VIP to a course, members register at each le
     const choice = modal.getByTestId('itemChoice').filter({ hasText: kit });
     await expect(choice.getByTestId('itemNotShown')).toBeVisible();
     await choice.getByRole('checkbox').check();
-    await modal.getByRole('button', { name: 'Save' }).click();
+    await desk.getByTestId('save').click();
 
-    await expect(modal).toBeHidden();
     await expect(desk.getByTestId('notice').filter({ hasText: 'The course was changed.' })).toBeVisible();
-    await expect(desk.getByTestId('pricingLevelName')).toHaveText(['Regular', 'VIP']);
+    await expect(rows.first().getByLabel('Level name')).toHaveValue('Regular');
+    await expect(rows.last().getByLabel('Level name')).toHaveValue('VIP');
     const course = await readAs(request, first, `/courses/${made.course.publicId}`);
     expect(course.pricingLevels.map((level) => [level.name, level.memberPrice.amount, level.limit])).toEqual([['Regular', 2000, null], ['VIP', 4000, 1]]);
     expect(course.pricingLevelChangeHoursBefore).toBe(1);

@@ -56,7 +56,7 @@ final class ClassPictureScreensTest extends EventsScreenTestCase
         $html = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk()->getContent();
 
         self::assertTheCoursesOwn($html);
-        $this->assertStringContainsString('href="http://localhost/admin/courses/'.self::COURSE.'/edit" data-mh-modal data-mh-page data-testid="editClassCourse">Edit the course</a>', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/courses/'.self::COURSE.'" data-testid="editClassCourse">Edit the course</a>', $html);
     }
 
     public function test_a_class_saved_with_a_file_sends_no_picture(): void

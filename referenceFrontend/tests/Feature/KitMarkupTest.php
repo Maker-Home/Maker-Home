@@ -19,7 +19,8 @@ use Tests\TestCase;
  * - `field`: an input a person fills in, a select or a textarea, not `<x-field>`;
  * - `badge`: an element of the class badge, not `<x-status>`;
  * - `alert`: an element of the class alert, not `<x-alert>` or `<x-refusal>`;
- * - `head`: a page, a view that opens a layout and is not a form's own page, with no `<x-page-header>`;
+ * - `head`: a page, a view that opens a layout and is not a form's own page, with no `<x-page-header>`
+ *   (or `<x-record-head>`, the head of a record's page that is its form);
  * - `buttonPlace`: a button of a page that stands outside the page's head, a card, a row, a tab or a
  *   form. Only a page is read for this: a view a page includes stands wherever the page puts it.
  * A component's own view is not read for the markup it is.
@@ -45,7 +46,6 @@ final class KitMarkupTest extends TestCase
             'components/refusal.blade.php',
         ],
         'button' => [
-            'admin/courses/show.blade.php',
             'admin/events/listings/card.blade.php',
             'admin/events/repeatFields.blade.php',
             'admin/events/show.blade.php',
@@ -295,7 +295,7 @@ final class KitMarkupTest extends TestCase
      *
      * @var list<string>
      */
-    private const array PLACES = ['x-page-header', 'x-list-bar', 'x-card', 'tr', 'li', 'x-tabs', 'x-tab-panel', 'form', 'x-modal-page', 'x-confirm-action', 'x-repeater', 'x-table'];
+    private const array PLACES = ['x-page-header', 'x-record-head', 'x-list-bar', 'x-card', 'tr', 'li', 'x-tabs', 'x-tab-panel', 'form', 'x-modal-page', 'x-confirm-action', 'x-repeater', 'x-table'];
 
     /**
      * The classes that make an element a place a button may stand.
@@ -378,7 +378,7 @@ final class KitMarkupTest extends TestCase
                 }
                 $page = $page || str_starts_with($tag['name'], 'x-layouts.');
                 $formPage = $formPage || $tag['name'] === 'x-modal-page';
-                $headed = $headed || $tag['name'] === 'x-page-header';
+                $headed = $headed || in_array($tag['name'], ['x-page-header', 'x-record-head'], true);
                 $classes = ViewMarkup::classes($tag['attributes']);
                 $broken['notice'] = $broken['notice'] || ($tag['name'] !== 'x-refusal' && preg_match('/(?<![\w-])data-mh-notice(?![\w-])/', $tag['attributes']) === 1);
                 $broken['button'] = $broken['button'] || $this->isHandButton($tag['name'], $tag['attributes'], $classes);

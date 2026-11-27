@@ -58,7 +58,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access]));
         $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::course());
 
-        $html = (string) $this->get('/admin/courses/'.self::COURSE.'/edit', self::FROM_MODAL)->assertOk()->getContent();
+        $html = (string) $this->get('/admin/courses/'.self::COURSE)->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('shop').'" checked#', $html);
         $this->assertMatchesRegularExpression('#name="access\[tools\]\['.A::id('laser').'\]\[on\]" value="1" checked#', $html);
@@ -85,7 +85,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access]));
         $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::course());
 
-        $html = (string) $this->get('/admin/courses/'.self::COURSE.'/edit', self::FROM_MODAL)->assertOk()->getContent();
+        $html = (string) $this->get('/admin/courses/'.self::COURSE)->assertOk()->getContent();
 
         $this->assertStringContainsString('data-testid="eventAccessNote">'.e(EventAccessWords::COURSE_KEEPS).'</p>', $html);
         $this->assertSame(1, preg_match('#name="access\[drawn\]" value="([^"]*)"#', $html, $drawn));
@@ -106,7 +106,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
         $access = ['areas' => [['id' => A::id('shop'), 'etag' => '"r98b56d02a6811f803d653bbe35704e75"', 'name' => 'Wood shop']], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []];
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access]));
 
-        $html = (string) $this->get('/admin/courses/'.self::COURSE.'/edit', self::FROM_MODAL)->assertOk()->getContent();
+        $html = (string) $this->get('/admin/courses/'.self::COURSE)->assertOk()->getContent();
 
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/areas'));
         $this->assertMatchesRegularExpression('#data-testid="eventAccessAreas" disabled>#', $html);
@@ -122,7 +122,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
         $access = ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 600, 'endsAfterSeconds' => 0, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []];
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access, 'lengthSeconds' => 5400]));
 
-        $edit = (string) $this->get('/admin/courses/'.self::COURSE.'/edit', self::FROM_MODAL)->assertOk()->getContent();
+        $edit = (string) $this->get('/admin/courses/'.self::COURSE)->assertOk()->getContent();
 
         $this->assertStringContainsString('name="access[unlock]['.A::id('shop').'][hours]" value="1"', $edit);
         $this->assertStringContainsString('name="access[unlock]['.A::id('shop').'][minutes]" value="40"', $edit, 'Ten minutes before and an hour and a half.');
@@ -145,7 +145,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
         $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::course());
         $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::course());
 
-        $html = (string) $this->get('/admin/courses/'.self::COURSE.'/edit', self::FROM_MODAL)->assertOk()->getContent();
+        $html = (string) $this->get('/admin/courses/'.self::COURSE)->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#name="access\[unlock\]\['.A::id('shop').'\]\[on\]" value="1" checked#', $html);
         $this->assertSame(1, preg_match('#name="access\[drawn\]" value="([^"]*)"#', $html, $drawn));
@@ -167,6 +167,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
         parent::setUp();
         $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
+        $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([]));
     }
 
     /**

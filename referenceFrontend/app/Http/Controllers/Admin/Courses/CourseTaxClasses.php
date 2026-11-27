@@ -208,7 +208,7 @@ final readonly class CourseTaxClasses
      */
     public static function notSavedWords(string $words): string
     {
-        return 'The course was created. Its tax classes were not saved: '.EventTaxClasses::sentence($words).' Set them on its Edit form.';
+        return 'The course was created. Its tax classes were not saved: '.EventTaxClasses::sentence($words).' Set them on this page.';
     }
 
     /**

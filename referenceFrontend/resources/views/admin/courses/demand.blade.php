@@ -15,7 +15,7 @@
     $status = ClassDemandWords::status($demand);
     $counted = static fn (int $count, string $one, string $many): string => $count.' '.($count === 1 ? $one : $many);
 @endphp
-<x-card title="Demand" id="demandTitle" testid="courseDemand" class="mt-3">
+<x-card title="Demand" id="demandTitle" testid="courseDemand" :level="3">
     <x-facts testid="demandFacts">
         @if ($requestsLink !== null)
             <div class="mh-fact">

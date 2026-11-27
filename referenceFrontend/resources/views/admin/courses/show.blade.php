@@ -1,91 +1,105 @@
 {{--
     One course (App\Http\Controllers\Admin\Courses\ShowCourse, EVT-1, EVT-5, AGE-4, R570), as readCourse
-    answers it, retired or not. It leads with its actions: Edit, whose form opens in a modal and holds every fact of it and how its
-    instructors are paid, enabled for a person who may call changeCourse or set the pay ($editEnabled), and
-    Delete (retireCourse), behind a box that asks first, which a retired course does not draw; each drawn
-    disabled for a person who may not use it.
-    Beside it, its prices and seats, which every class of it takes, a price not set told apart from zero.
-    Its picture, which every class of it shows as its own, stands at the head of its description, drawn
-    small from the admin's own address; Edit's form sets and removes it. $pictureNotSaved is the notice
-    that stays, where the course was just created and its picture refused; $taxClassesNotSaved the one where a
-    tax class of its lines was refused. Under its description, its rules, which every class of it follows from the moment they change:
-    its categories, who can come (<x-who-can-come>, read only here), whether agreements are required and its roster type
-    ($roster: "Roster: Onboarding", or the sentence for a type that is not installed), and under it its
-    roster scope and the fields its instructors can edit ($editableFields, or "None"). Then its certifications:
-    what completing a class of it grants, what it refreshes and what a person must hold to register, each
-    a link to the certification's page, of those the admin may see. Above its rules, where the API gives
-    it, its demand (admin/courses/demand.blade.php). Then its instructors ($instructors,
-    App\Http\Controllers\Admin\Courses\CourseInstructorCard): each name a link to the person's page where the
-    card gives one, its Status, Active or Not active, and its actions: Mark not active or Mark active,
-    one press that asks nothing, and Remove behind a box that asks first. Add an instructor heads the card,
-    except on a retired course, which takes none. Each is drawn disabled, with the kit's sentence, where the
-    admin may not make its call (<x-permitted-action>: addCourseInstructor, changeCourseInstructor, removeCourseInstructor); "No instructors yet" for none. The header says
-    "Needs more instructors" where the API says the course does, which a retired course never does. Then
-    its documents (#courseDocuments, admin/documents/carriedList.blade.php), in their order, each a link to
-    the document's page with "Must be signed" beside each that must be, or, with none, a sentence
-    of what the card is for; they are chosen in Edit, and the card draws no press of its own. The page
-    loads public/assets/orderRows.js, which orders the documents ticked in Edit's modal. Then
-    its Synced course directory ($channel, App\Http\Controllers\Admin\Courses\CourseDirectorySyncCard), whose
-    line under the title follows the syncs' removesPeople: each directory sync of the people who completed
-    it, its channel as "{chat service}: {channel}" with Private where it is, Last synced and Status, and
-    Stop syncing, the Directory sync page's confirm, which redraws the card; with none, "Not synced." and,
-    on a course not retired, a button named for the one chat service that syncs channels ("Sync to a
-    channel" for several, and drawn disabled, saying why, for none), which opens the Directory sync form in
-    a modal with its directory fixed to this course and redraws the card on its save. Both are drawn
-    disabled where the admin may not make their call (createDirectorySync, removeDirectorySync), and the card says "You can't see directory
-    syncs." in place of its rows where they may not see them. Then,
-    where $pay is given, how they are paid (admin/instructorPay/card.blade.php), set in Edit. Then its coming classes
-    ($classes: the list, a ShownRefusal, or null for a person who may not see every event), each a link to
-    its page, and, on a course not retired, Schedule a class, which opens the event form with the course
-    chosen, drawn disabled where the person may not call createEvent.
+    answers it, retired or not, drawn as its form: every field it has today filled in, saved by Save.
+
+    Its head (<x-record-head>, the part #courseHead) stays in view as the page scrolls: the way back to the
+    list and stepping through it ($steps), the course's name with "Deleted" or "Needs more instructors"
+    beside it where it is so, Delete (retireCourse), behind a box that asks first, which a retired course
+    does not draw, then "Unsaved changes", Discard and Save, and under them the links to the six sections.
+    $saveWhyOff is the kit's sentence where the person may change nothing of the course: the head then
+    draws it in place of Save. Under the head a line says what the course's fields apply to, and
+    $pictureNotSaved and $taxClassesNotSaved are the notices that stay where the course was just created
+    and its picture or a tax class of its lines refused.
+
+    The form (#courseForm, PATCH to admin.courses.change, sent as multipart for its picture, its address
+    carrying the list the page was opened from) holds five sections, each laid out by <x-record-section>,
+    of the fields the Edit form held, drawn by admin/courses/fields.blade.php one part at a time ($only),
+    with the course's version tag ($etag) and, above them, the refusal of the form where it is not the
+    picture's alone and the line that the other changes were saved ($othersSaved):
+    1. Details: About it (name, description, categories, picture, and when it was created, last updated
+       and deleted) beside Who can attend (who can come, required before registering, agreements).
+    2. Prices and seats, the whole width: its pricing levels, the time for changing one, the materials
+       fee kept, the tax classes of its lines ($taxChoices), its duration and its seats.
+    3. What it gives, the whole width: Grants (what completing a class of it grants, and what it
+       refreshes, which each certification sets on its own page and is read here) and Access, the doors
+       and tools its classes' registrations open ($accessChoices).
+    4. Roster and documents: Roster (its type, $rosterTypes, its scope and the fields its instructors can
+       edit, $editableFields) beside Documents and store items (admin.documents.carriedFields from
+       $documentRows and $documentsCarried, admin.store.listedFields from $itemRows, $itemsListed and
+       $itemsWhyOff).
+    5. Instructor pay (admin.instructorPay.fields), where $pay is given; otherwise the kit's sentence.
+    The fields a person may not change are drawn disabled with the kit's sentence: its own fields,
+    documents and picture where $mayManage is false, and the pay where $pay says why.
+
+    Under the form, the sixth section, Classes and instructors, holds the cards that are records of their
+    own and act in place apart from Save: Upcoming classes ($classes: the list, a ShownRefusal, or null for
+    a person who may not see every event) with Schedule a class, which opens the event form in a modal and
+    goes on to the new event's page, drawn disabled where the person may not call createEvent, and Demand
+    (admin/courses/demand.blade.php) where the API gives it; beside them Instructors ($instructors,
+    CourseInstructorCard: each name a link where the card gives one, its Status, Mark not active or Mark
+    active, one press that asks nothing, and Remove behind a box that asks first, Add an instructor heading
+    the card but on a retired course, each drawn disabled where the admin may not make its call; "No
+    instructors yet" for none) and its Synced course directory ($channel, CourseDirectorySyncCard: each
+    directory sync with Last synced, Status and Stop syncing, or "Not synced." with the button that opens
+    the Directory sync form in a modal; "You can't see directory syncs." where the admin may not see them).
 
     Every press acts in place (public/assets/parts.js). The page's parts: its head (#courseHead) and
-    everything under it (#courseBody), which holds the instructors (#instructorsList), its directory syncs
-    (#courseDirectorySync) and how they are paid (#instructorPay). Edit's save and Delete redraw the head and
-    the body (ShowCourse::WHOLE), Delete's refusal drawn at the top of the body; a row's Mark active, Mark
-    not active and Remove redraw the instructors and the head (ShowCourse::INSTRUCTORS), their refusal
-    drawn in the card. Add an instructor opens the page that finds a person in a modal, whose Add redraws
-    the same parts. Schedule a class opens the event form in a modal, and its save goes on to the new
-    event's page. The card's button's save and a row's Stop syncing redraw the card
-    (CourseDirectorySyncCard::PART), a Stop syncing's refusal drawn in the card.
+    everything under it (#courseBody), which holds the form, the instructors (#instructorsList) and its
+    directory syncs (#courseDirectorySync). Save, Discard and Delete redraw the head and the body
+    (ShowCourse::WHOLE), Delete's refusal drawn at the top of the body; a row's Mark active, Mark not active
+    and Remove redraw the instructors and the head (ShowCourse::INSTRUCTORS), their refusal drawn in the
+    card. Add an instructor opens the page that finds a person in a modal, whose Add redraws the same parts.
+    The card's button's save and a row's Stop syncing redraw the card (CourseDirectorySyncCard::PART). The
+    page loads public/assets/recordHead.js for its head, orderRows.js, which orders the documents and the
+    items ticked, formFits.js and camera.js.
 --}}
 @use('App\ApiClient\PeopleSetKey')
 @use('App\ApiClient\PeopleSetRecordType')
 @use('App\ApiClient\Relationship')
-@use('App\Http\Controllers\Admin\DirectorySyncs\RemoveDirectorySync')
 @use('App\Http\Controllers\Admin\Courses\ChangeCourseInstructor')
-@use('App\Http\Controllers\Admin\Courses\CourseDirectorySyncCard')
 @use('App\Http\Controllers\Admin\Courses\CourseInstructorCard')
-@use('App\Http\Controllers\Admin\Courses\CourseWords')
+@use('App\Http\Controllers\Admin\Courses\ShowCourse')
+@use('App\Http\Controllers\Admin\DirectorySyncs\RemoveDirectorySync')
+@use('App\Http\Controllers\Admin\Events\EventPictureInput')
 @use('App\Http\Controllers\Admin\MailingLists\MailingListInput')
 @use('App\Support\Admin\DirectorySyncWords')
-@use('App\Support\Admin\RecordTags')
 @use('App\Support\Admin\Events\EventWords')
+@use('App\Support\Admin\Lists\ListAddress')
+@use('App\Support\Admin\Lists\Stepping')
+@use('App\Support\Admin\RecordTags')
 @use('App\Support\Api\ShownRefusal')
 @use('App\Support\Kit\NoPermission')
 @php
-    $description = rtrim($course->description, "\n");
+    $formRefusal = $faults->refusalFor('course');
+    $sections = [
+        'courseDetails' => 'Details',
+        'coursePrices' => 'Prices and seats',
+        'courseGives' => 'What it gives',
+        'courseRoster' => 'Roster and documents',
+        'coursePay' => 'Instructor pay',
+        'courseClasses' => 'Classes and instructors',
+    ];
+    $ownWhyOff = $mayManage ? null : NoPermission::WORDS;
+    $pictureAddress = $course->picture === null ? null : route('admin.courses.picture', ['courseId' => $course->id, 'coursePictureId' => $course->picture->id]);
+    $fromList = array_filter(array_intersect_key(request()->query(), [ListAddress::FIELD => true, Stepping::AT => true]), 'is_string');
 @endphp
 <x-layouts.admin :title="$course->name">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+        <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
         <script src="/assets/orderRows.js?v={{ (int) filemtime(public_path('assets/orderRows.js')) }}" defer></script>
+        <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-page-header :title="$course->name" :back="route('admin.courses.index')" back-label="Courses" id="courseHead" data-mh-part>
-        @if ($course->retiredAt !== null)
-            <x-status tone="neutral" data-testid="retired">Deleted</x-status> It is offered to no new class. The classes created from it keep its name.
-        @else
-            @if ($course->needsMoreInstructors)
+    <x-record-head :title="$course->name" :steps="$steps" :form="ShowCourse::FORM_ID" :save-why-off="$saveWhyOff" :sections="$sections"
+                   :discard="route('admin.courses.show', ['courseId' => $course->id, ...$fromList])" :redraw="ShowCourse::WHOLE" part="courseHead" :changed="$faults->form === 'course'">
+        <x-slot:line>
+            @if ($course->retiredAt !== null)
+                <x-status tone="neutral" data-testid="retired">Deleted</x-status>
+            @elseif ($course->needsMoreInstructors)
                 <x-status tone="warning" data-testid="needsMoreInstructors">Needs more instructors</x-status>
             @endif
-            What it is, who can attend, its prices, its duration and its seats apply to every class of it, those on the calendar included. A person already registered keeps their seat and what they paid.
-        @endif
+        </x-slot:line>
         <x-slot:actions>
-            @if ($editEnabled)
-                <x-button variant="primary" :href="route('admin.courses.edit', ['courseId' => $course->id])" modal :target="\App\Http\Controllers\Admin\Courses\ShowCourse::WHOLE" testid="editCourse">Edit</x-button>
-            @else
-                <button type="button" class="btn btn-outline-secondary" disabled title="{{ NoPermission::WORDS }}" data-testid="editCourse">Edit<span class="visually-hidden">, {{ NoPermission::WORDS }}</span></button>
-            @endif
             @if ($course->retiredAt === null)
                 <x-permitted-action operation="retireCourse" label="Delete" testid="retireCourse">
                     <x-confirm-action id="retireCourse" testid="retireCourse" label="Delete" title="Delete this course?" confirm="Delete" method="delete"
@@ -96,198 +110,101 @@
                 </x-permitted-action>
             @endif
         </x-slot:actions>
-    </x-page-header>
+    </x-record-head>
     @if ($pictureNotSaved !== null)
         <x-alert tone="danger" data-mh-notice data-testid="pictureNotSaved">{{ $pictureNotSaved }}</x-alert>
     @endif
     @if ($taxClassesNotSaved !== null)
         <x-alert tone="danger" data-mh-notice data-testid="taxClassesNotSaved">{{ $taxClassesNotSaved }}</x-alert>
     @endif
-    <div id="courseBody" data-mh-part>
+    <div id="courseBody" data-mh-part class="mh-record">
         @include('admin.shared.formRefusal', ['form' => 'retire'])
-        <x-split>
-            <x-slot:side>
-                <x-card title="Prices and seats, for every class of it" id="defaultsTitle" testid="defaults">
-                    <dl class="row mb-0">
-                        @include('admin.shared.pricingLevelFacts', ['levels' => $course->pricingLevels])
-                        <dt class="col-7">Duration of a meeting</dt><dd class="col-5" data-testid="length">{{ CourseWords::length($course->lengthSeconds) }}</dd>
-                        <dt class="col-7">Seats</dt><dd class="col-5" data-testid="seats">{{ CourseWords::seats($course->seats) }}</dd>
-                        @if (count(array_filter($course->pricingLevels, static fn (\App\ApiClient\PricingLevel $level): bool => ! $level->retired)) > 1)
-                            <dt class="col-7">Change of option</dt><dd class="col-5" data-testid="optionChange">{{ CourseWords::optionChange($course->pricingLevelChangeHoursBefore) }}</dd>
-                            <dt class="col-7">Materials fee after that</dt><dd class="col-5" data-testid="keepsMaterialsFee">{{ $course->keepsMaterialsFee ? 'Not refunded' : 'Refunded' }}</dd>
-                        @endif
-                        <dt class="col-7">Created</dt><dd class="col-5"><x-moment :at="$course->createdAt" /></dd>
-                        <dt class="col-7">Last updated</dt><dd class="col-5"><x-moment :at="$course->updatedAt" /></dd>
-                        @if ($course->retiredAt !== null)
-                            <dt class="col-7">Deleted</dt><dd class="col-5"><x-moment :at="$course->retiredAt" /></dd>
-                        @endif
-                    </dl>
-                </x-card>
-            </x-slot:side>
-            <x-card title="About it" id="aboutTitle" testid="description">
-                @if ($course->picture !== null)
-                    <img class="mh-event-picture mh-event-picture--small mb-3" src="{{ route('admin.courses.picture', ['courseId' => $course->id, 'coursePictureId' => $course->picture->id]) }}" width="{{ $course->picture->width }}" height="{{ $course->picture->height }}" alt="{{ $course->name }}" data-testid="coursePictureImage">
-                @endif
-                @if ($description === '')
-                    <p class="text-secondary mb-0">No description yet.</p>
-                @else
-                    <p class="mb-0">
-                        @foreach (explode("\n", $description) as $line)
-                            {{ $line }}@if (! $loop->last)<br>@endif
-                        @endforeach
-                    </p>
-                @endif
-            </x-card>
-            @if ($course->demand !== null)
-                @include('admin.courses.demand', ['demand' => $course->demand, 'lastClass' => $course->lastClass])
+        <p class="text-secondary mh-record__line" data-testid="courseLine">
+            @if ($course->retiredAt !== null)
+                It is offered to no new class. The classes created from it keep its name.
+            @else
+                What it is, who can attend, its prices, its duration and its seats apply to every class of it, those on the calendar included. A person already registered keeps their seat and what they paid.
             @endif
-            <x-card title="Its rules, for every class of it" id="rulesTitle" testid="rules" class="mt-3">
-                <dl class="row">
-                    <dt class="col-6">Categories</dt>
-                    <dd class="col-6" data-testid="categories">{{ $course->categories === [] ? 'None' : implode(', ', array_map(static fn (\App\ApiClient\CalendarNamed $category): string => $category->name, $course->categories)) }}</dd>
-                    <dt class="col-6">Agreements required</dt>
-                    <dd class="col-6" data-testid="agreementsAsked">{{ $course->agreementsAsked ? 'Yes' : 'No' }}</dd>
-                </dl>
-                <p data-testid="rosterType">{{ $roster }}</p>
-                <dl class="row">
-                    <dt class="col-6">Roster scope</dt>
-                    <dd class="col-6" data-testid="rosterScope">{{ \App\Support\Events\RosterScopeWords::name($course->rosterScope) }}</dd>
-                    <dt class="col-6">Fields instructors can edit</dt>
-                    <dd class="col-6" data-testid="editableFields">{{ $editableFields }}</dd>
-                </dl>
-                <x-who-can-come form="course" :faults="$faults" :group="$course->whoCanCome" :read-only="true" class="mb-0" testid="courseWhoCanCome" />
-            </x-card>
-            <x-card title="Certifications" id="certificationsTitle" testid="certifications" class="mt-3">
-                <dl class="row mb-0">
-                    @foreach (['Grants' => [$course->grantedCertifications, 'grants'], 'Refreshes' => [$course->refreshedCertifications, 'refreshes'], 'Required before registering' => [$course->requiredCertifications, 'requires']] as $label => [$named, $testid])
-                        <dt class="col-6">{{ $label }}</dt>
-                        <dd @class(['col-6', 'mb-0' => $loop->last]) data-testid="{{ $testid }}">{!! $named === [] ? 'None' : implode(', ', array_map(static fn (\App\ApiClient\CertificationSummary $certification): string => '<a href="'.e(route('admin.certifications.show', ['certificationId' => $certification->id])).'">'.e($certification->name).'</a>', $named)) !!}</dd>
-                    @endforeach
-                </dl>
-            </x-card>
-            <section id="instructorsList" data-mh-part class="card mt-3" aria-labelledby="instructorsTitle" data-testid="instructors">
-                <div class="card-header">
-                    <h2 class="card-title" id="instructorsTitle">Instructors</h2>
-                    @if ($course->retiredAt === null)
-                        <div class="card-actions">
-                            <x-button :href="route('admin.courses.instructors.find', ['courseId' => $course->id])" modal :target="\App\Http\Controllers\Admin\Courses\ShowCourse::INSTRUCTORS" testid="addInstructor" operation="addCourseInstructor">Add an instructor</x-button>
-                        </div>
-                    @endif
-                </div>
-                @if ($faults->refusalFor(CourseInstructorCard::FORM) !== null)
-                    <div class="card-body pb-0" data-testid="instructorsRefused"><x-refusal :refusal="$faults->refusalFor(CourseInstructorCard::FORM)" /></div>
-                @endif
-                @if ($instructors['list'] instanceof ShownRefusal)
-                    <div class="card-body"><x-refusal :refusal="$instructors['list']" /></div>
-                @elseif ($instructors['list']->items === [])
-                    <x-empty icon="user" testid="noInstructors">No instructors yet</x-empty>
-                @else
-                    <x-table label="Instructors" :headings="['Name', 'Status', 'Actions']" :actions="true">
-                        @foreach ($instructors['list']->items as $row)
-                            @php($instructor = $row->person)
-                            <tr data-testid="instructor">
-                                <td>
-                                    @if (isset($instructors['links'][$instructor->id]))
-                                        <a href="{{ $instructors['links'][$instructor->id] }}">{{ $instructor->name }}</a>
-                                    @else
-                                        {{ $instructor->name }}
-                                    @endif
-                                </td>
-                                <td>
-                                    @if ($row->active)
-                                        <x-status tone="success" data-testid="instructorActive">Active</x-status>
-                                    @else
-                                        <x-status tone="neutral" data-testid="instructorNotActive">Not active</x-status>
-                                    @endif
-                                </td>
-                                <td>
-                                    <div class="d-flex flex-wrap gap-2">
-                                        @php($mark = $row->active ? ['Mark not active', 'markNotActive', '0'] : ['Mark active', 'markActive', '1'])
-                                        <x-permitted-action operation="changeCourseInstructor" :relationships="$instructor->id === $viewerId ? [Relationship::CourseInstructor, Relationship::Own] : []" :label="$mark[0]" :testid="$mark[1]" small>
-                                            <form method="post" action="{{ route('admin.courses.instructors.change', ['courseId' => $course->id, 'personId' => $instructor->id]) }}" class="m-0" data-mh-target="{{ \App\Http\Controllers\Admin\Courses\ShowCourse::INSTRUCTORS }}">
-                                                @csrf
-                                                @method('patch')
-                                                <x-record-tag :etag="RecordTags::forForm(request(), CourseInstructorCard::FORM, $row->etag)" />
-                                                <input type="hidden" name="{{ ChangeCourseInstructor::ACTIVE }}" value="{{ $mark[2] }}">
-                                                <x-button small :of="$instructor->name" :testid="$mark[1]">{{ $mark[0] }}</x-button>
-                                            </form>
-                                        </x-permitted-action>
-                                        <x-permitted-action operation="removeCourseInstructor" label="Remove" testid="removeInstructor" small>
-                                            <x-confirm-action :id="'removeInstructor'.$loop->index" testid="removeInstructor" label="Remove" small :title="'Remove '.$instructor->name.' from the instructors?'" confirm="Remove" method="delete"
-                                                              :action="route('admin.courses.instructors.remove', ['courseId' => $course->id, 'personId' => $instructor->id])" :target="\App\Http\Controllers\Admin\Courses\ShowCourse::INSTRUCTORS" />
-                                        </x-permitted-action>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </x-table>
-                    <x-admin.pager target="instructorsList" :list="$instructors['list']" :cursor="$instructors['list']->nextCursor" :name="CourseInstructorCard::CURSOR" :filters="[]" label="Pages of the instructors" :footer="true" />
-                @endif
-            </section>
-            <section id="courseDocuments" data-mh-part class="card mt-3" aria-labelledby="courseDocumentsTitle" data-testid="courseDocuments">
-                <div class="card-header">
-                    <h2 class="card-title" id="courseDocumentsTitle">Documents</h2>
-                </div>
-                <div class="card-body">
-                    @include('admin.documents.carriedList', ['documents' => $course->documents, 'empty' => 'No documents. Documents people get with this course, such as handouts or an agreement to sign, are listed here.'])
-                </div>
-            </section>
-            @php($syncs = $channel['list'] instanceof \App\ApiClient\DirectorySyncList ? $channel['list']->items : [])
-            <section id="courseDirectorySync" data-mh-part class="card mt-3" aria-labelledby="courseDirectorySyncTitle" data-testid="courseDirectorySync">
-                <div class="card-header">
-                    <div>
-                        <h2 class="card-title" id="courseDirectorySyncTitle">{{ DirectorySyncWords::COURSE_TITLE }}</h2>
-                        <p class="card-subtitle mb-0">{{ DirectorySyncWords::courseLine($syncs) }}</p>
-                    </div>
-                </div>
-                @if ($faults->refusalFor(RemoveDirectorySync::FORM) !== null)
-                    <div class="card-body pb-0" data-testid="courseDirectorySyncRefused"><x-refusal :refusal="$faults->refusalFor(RemoveDirectorySync::FORM)" /></div>
-                @endif
-                @if ($channel['list'] === null)
-                    <x-empty testid="courseDirectorySyncHidden">{{ DirectorySyncWords::CANNOT_SEE }}</x-empty>
-                @elseif ($channel['list'] instanceof ShownRefusal)
-                    <div class="card-body"><x-refusal :refusal="$channel['list']" /></div>
-                @elseif ($syncs === [])
-                    <x-empty testid="noCourseDirectorySync">
-                        {{ DirectorySyncWords::COURSE_EMPTY }}
-                        @if ($course->retiredAt === null)
-                            @php($addLabel = DirectorySyncWords::courseAdd($channel['services']))
-                            <x-slot:action>
-                                <x-permitted-action operation="createDirectorySync" :when="$channel['services'] !== []" :label="$addLabel" testid="addCourseDirectorySync" :words="$channel['services'] === [] ? DirectorySyncWords::NO_SERVICE : NoPermission::WORDS">
-                                    <x-button :href="route('admin.directorySyncs.new', [MailingListInput::SET => PeopleSetKey::CompletedCourse->value, MailingListInput::recordField(PeopleSetRecordType::Course) => $course->id])" modal :target="\App\Http\Controllers\Admin\Courses\CourseDirectorySyncCard::PART" testid="addCourseDirectorySync">{{ $addLabel }}</x-button>
-                                </x-permitted-action>
-                            </x-slot:action>
-                        @endif
-                    </x-empty>
-                @else
-                    <x-table :label="DirectorySyncWords::COURSE_TITLE" :headings="['Channel', 'Last synced', 'Status', 'Actions']" :actions="true">
-                        @foreach ($syncs as $row)
-                            <tr data-testid="courseDirectorySyncRow">
-                                <td>{{ DirectorySyncWords::channel($row) }}@if ($row->channelPrivate) <span class="badge bg-secondary-lt ms-1" data-testid="courseChannelPrivate">Private</span>@endif</td>
-                                <td data-testid="courseDirectorySyncSynced">@if ($row->syncedAt !== null)<x-moment :at="$row->syncedAt" />@else {{ DirectorySyncWords::NOT_YET }} @endif</td>
-                                <td data-testid="courseDirectorySyncStatus">{{ DirectorySyncWords::status($row) }}</td>
-                                <td>
-                                    <x-permitted-action operation="removeDirectorySync" :label="DirectorySyncWords::STOP" testid="stopCourseDirectorySync" small>
-                                        <x-confirm-action :id="'stopCourseDirectorySync-'.$row->id" testid="stopCourseDirectorySync" :label="DirectorySyncWords::STOP" :title="DirectorySyncWords::stopTitle($row)" :confirm="DirectorySyncWords::STOP"
-                                                          :action="route('admin.directorySyncs.remove', ['directorySyncId' => $row->id])" method="delete" small :target="\App\Http\Controllers\Admin\Courses\CourseDirectorySyncCard::PART"
-                                                          :etag="old(RemoveDirectorySync::DIRECTORY_SYNC) === $row->id ? RecordTags::forForm(request(), RemoveDirectorySync::FORM, $row->etag) : $row->etag">
-                                            <x-slot:fields><input type="hidden" name="{{ RemoveDirectorySync::DIRECTORY_SYNC }}" value="{{ $row->id }}"><input type="hidden" name="{{ RemoveDirectorySync::CHANNEL_NAME }}" value="{{ $row->channelName }}"><input type="hidden" name="{{ MailingListInput::recordField(PeopleSetRecordType::Course) }}" value="{{ $course->id }}"></x-slot:fields>
-                                            <p>{{ DirectorySyncWords::stopSays($row) }}</p>
-                                        </x-confirm-action>
-                                    </x-permitted-action>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </x-table>
-                @endif
-            </section>
-            <div id="instructorPay" data-mh-part>
+        </p>
+        <form id="{{ ShowCourse::FORM_ID }}" class="mh-record__form" method="post" action="{{ route('admin.courses.change', ['courseId' => $course->id, ...$fromList]) }}" enctype="multipart/form-data"
+              data-mh-file-not-arrived="{{ app(\App\Support\Kit\FileUploads::class)->notArrived() }}" data-mh-target="{{ \App\Http\Controllers\Admin\Courses\ShowCourse::WHOLE }}" data-testid="courseForm">
+            @csrf
+            <x-record-tag :etag="$etag" />
+            @method('PATCH')
+            @if ($formRefusal !== null && ! EventPictureInput::isOfThePicture($formRefusal))
+                <div class="mh-record__refusal" data-testid="courseRefused"><x-refusal :refusal="$formRefusal" /></div>
+            @endif
+            @if ($othersSaved)
+                <x-alert tone="info" data-testid="othersSaved">{{ $othersSaved }}</x-alert>
+            @endif
+            @if ($ownWhyOff !== null)
+                <div class="form-hint mb-3" data-testid="courseNoPermission">{{ $ownWhyOff }}</div>
+            @endif
+            <fieldset @disabled($ownWhyOff !== null) data-testid="courseOwnFields" class="mh-record__fields">
+                <x-record-section id="courseDetails" title="Details" testid="sectionDetails">
+                    <x-card title="About it" id="aboutTitle" testid="description" :level="3">
+                        @include('admin.courses.fields', ['only' => 'about'])
+                        @include('admin.courses.pictureFields', ['form' => 'course', 'pictureAddress' => $pictureAddress])
+                        <dl class="row mb-0 mt-3 text-secondary" data-testid="courseDates">
+                            <dt class="col-5">Created</dt><dd class="col-7"><x-moment :at="$course->createdAt" /></dd>
+                            <dt class="col-5">Last updated</dt><dd @class(['col-7', 'mb-0' => $course->retiredAt === null])><x-moment :at="$course->updatedAt" /></dd>
+                            @if ($course->retiredAt !== null)
+                                <dt class="col-5">Deleted</dt><dd class="col-7 mb-0"><x-moment :at="$course->retiredAt" /></dd>
+                            @endif
+                        </dl>
+                    </x-card>
+                    <x-slot:side>
+                        <x-card title="Who can attend" id="attendTitle" testid="attend" :level="3">
+                            @include('admin.courses.fields', ['only' => 'attend'])
+                        </x-card>
+                    </x-slot:side>
+                </x-record-section>
+                <x-record-section id="coursePrices" title="Prices and seats" card testid="defaults">
+                    @include('admin.courses.fields', ['only' => 'prices'])
+                </x-record-section>
+                <x-record-section id="courseGives" title="What it gives" testid="certifications">
+                    <x-card title="Grants" id="grantsTitle" testid="grantsCard" :level="3">
+                        @include('admin.courses.fields', ['only' => 'grants'])
+                        <p class="mb-0" data-testid="refreshes">
+                            <span class="fw-medium">Refreshes:</span>
+                            @if ($course->refreshedCertifications === [])
+                                None.
+                            @else
+                                @foreach ($course->refreshedCertifications as $certification)
+                                    <a href="{{ route('admin.certifications.show', ['certificationId' => $certification->id]) }}">{{ $certification->name }}</a>@if (! $loop->last), @endif
+                                @endforeach
+                            @endif
+                        </p>
+                        <div class="form-hint">Each certification sets the course that refreshes it, on its own page.</div>
+                    </x-card>
+                    <x-card title="Access" id="accessTitle" testid="accessCard" :level="3">
+                        @include('admin.courses.fields', ['only' => 'access'])
+                    </x-card>
+                </x-record-section>
+                <x-record-section id="courseRoster" title="Roster and documents" testid="sectionRoster">
+                    <x-card title="Roster" id="rosterTitle" testid="rules" :level="3">
+                        @include('admin.courses.fields', ['only' => 'roster'])
+                    </x-card>
+                    <x-slot:side>
+                        <x-card title="Documents and store items" id="courseDocumentsTitle" testid="courseDocuments" :level="3">
+                            @include('admin.documents.carriedFields', ['rows' => $documentRows, 'carried' => $documentsCarried, 'form' => 'course', 'signedInOrder' => true])
+                            @include('admin.store.listedFields', ['rows' => $itemRows, 'listed' => $itemsListed, 'form' => 'course', 'whyOff' => $itemsWhyOff])
+                        </x-card>
+                    </x-slot:side>
+                </x-record-section>
+            </fieldset>
+            <x-record-section id="coursePay" title="Instructor pay" card testid="instructorPay">
                 @if ($pay !== null)
-                    @include('admin.instructorPay.card')
+                    @include('admin.instructorPay.fields', ['form' => 'course', 'pay' => $pay])
+                @else
+                    <p class="text-secondary mb-0" data-testid="payHidden">{{ NoPermission::WORDS }}</p>
                 @endif
-            </div>
+            </x-record-section>
+        </form>
+        @php($syncs = $channel['list'] instanceof \App\ApiClient\DirectorySyncList ? $channel['list']->items : [])
+        <x-record-section id="courseClasses" title="Classes and instructors" testid="sectionClasses">
             @if ($classes !== null)
-                <x-card title="Upcoming classes" id="classesTitle" testid="classes" class="mt-3">
+                <x-card title="Upcoming classes" id="classesTitle" testid="classes" :level="3">
                     @if ($classes instanceof ShownRefusal)
                         <x-refusal :refusal="$classes" />
                     @elseif ($classes === [])
@@ -301,11 +218,123 @@
                     @endif
                     @if ($course->retiredAt === null)
                         <p class="mb-0 mt-3">
-                            <x-button variant="primary" :href="route('admin.events.new', ['course' => $course->id])" modal testid="scheduleClass" data-mh-page operation="createEvent">Schedule a class</x-button>
+                            <x-button :href="route('admin.events.new', ['course' => $course->id])" modal testid="scheduleClass" data-mh-page operation="createEvent">Schedule a class</x-button>
                         </p>
                     @endif
                 </x-card>
             @endif
-        </x-split>
+            @if ($course->demand !== null)
+                @include('admin.courses.demand', ['demand' => $course->demand, 'lastClass' => $course->lastClass])
+            @endif
+            <x-slot:side>
+                <section id="instructorsList" data-mh-part class="card mh-card" aria-labelledby="instructorsTitle" data-testid="instructors">
+                    <div class="card-header">
+                        <h3 class="card-title" id="instructorsTitle">Instructors</h3>
+                        @if ($course->retiredAt === null)
+                            <div class="card-actions">
+                                <x-button :href="route('admin.courses.instructors.find', ['courseId' => $course->id])" modal :target="\App\Http\Controllers\Admin\Courses\ShowCourse::INSTRUCTORS" testid="addInstructor" operation="addCourseInstructor">Add an instructor</x-button>
+                            </div>
+                        @endif
+                    </div>
+                    @if ($faults->refusalFor(CourseInstructorCard::FORM) !== null)
+                        <div class="card-body pb-0" data-testid="instructorsRefused"><x-refusal :refusal="$faults->refusalFor(CourseInstructorCard::FORM)" /></div>
+                    @endif
+                    @if ($instructors['list'] instanceof ShownRefusal)
+                        <div class="card-body"><x-refusal :refusal="$instructors['list']" /></div>
+                    @elseif ($instructors['list']->items === [])
+                        <x-empty icon="user" testid="noInstructors">No instructors yet</x-empty>
+                    @else
+                        <x-table label="Instructors" :headings="['Name', 'Status', 'Actions']" :actions="true">
+                            @foreach ($instructors['list']->items as $row)
+                                @php($instructor = $row->person)
+                                <tr data-testid="instructor">
+                                    <td>
+                                        @if (isset($instructors['links'][$instructor->id]))
+                                            <a href="{{ $instructors['links'][$instructor->id] }}">{{ $instructor->name }}</a>
+                                        @else
+                                            {{ $instructor->name }}
+                                        @endif
+                                    </td>
+                                    <td>
+                                        @if ($row->active)
+                                            <x-status tone="success" data-testid="instructorActive">Active</x-status>
+                                        @else
+                                            <x-status tone="neutral" data-testid="instructorNotActive">Not active</x-status>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        <div class="d-flex flex-wrap gap-2">
+                                            @php($mark = $row->active ? ['Mark not active', 'markNotActive', '0'] : ['Mark active', 'markActive', '1'])
+                                            <x-permitted-action operation="changeCourseInstructor" :relationships="$instructor->id === $viewerId ? [Relationship::CourseInstructor, Relationship::Own] : []" :label="$mark[0]" :testid="$mark[1]" small>
+                                                <form method="post" action="{{ route('admin.courses.instructors.change', ['courseId' => $course->id, 'personId' => $instructor->id]) }}" class="m-0" data-mh-target="{{ \App\Http\Controllers\Admin\Courses\ShowCourse::INSTRUCTORS }}">
+                                                    @csrf
+                                                    @method('patch')
+                                                    <x-record-tag :etag="RecordTags::forForm(request(), CourseInstructorCard::FORM, $row->etag)" />
+                                                    <input type="hidden" name="{{ ChangeCourseInstructor::ACTIVE }}" value="{{ $mark[2] }}">
+                                                    <x-button small :of="$instructor->name" :testid="$mark[1]">{{ $mark[0] }}</x-button>
+                                                </form>
+                                            </x-permitted-action>
+                                            <x-permitted-action operation="removeCourseInstructor" label="Remove" testid="removeInstructor" small>
+                                                <x-confirm-action :id="'removeInstructor'.$loop->index" testid="removeInstructor" label="Remove" small :title="'Remove '.$instructor->name.' from the instructors?'" confirm="Remove" method="delete"
+                                                                  :action="route('admin.courses.instructors.remove', ['courseId' => $course->id, 'personId' => $instructor->id])" :target="\App\Http\Controllers\Admin\Courses\ShowCourse::INSTRUCTORS" />
+                                            </x-permitted-action>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </x-table>
+                        <x-admin.pager target="instructorsList" :list="$instructors['list']" :cursor="$instructors['list']->nextCursor" :name="CourseInstructorCard::CURSOR" :filters="[]" label="Pages of the instructors" :footer="true" />
+                    @endif
+                </section>
+                <section id="courseDirectorySync" data-mh-part class="card mh-card" aria-labelledby="courseDirectorySyncTitle" data-testid="courseDirectorySync">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title" id="courseDirectorySyncTitle">{{ DirectorySyncWords::COURSE_TITLE }}</h3>
+                            <p class="card-subtitle mb-0">{{ DirectorySyncWords::courseLine($syncs) }}</p>
+                        </div>
+                    </div>
+                    @if ($faults->refusalFor(RemoveDirectorySync::FORM) !== null)
+                        <div class="card-body pb-0" data-testid="courseDirectorySyncRefused"><x-refusal :refusal="$faults->refusalFor(RemoveDirectorySync::FORM)" /></div>
+                    @endif
+                    @if ($channel['list'] === null)
+                        <x-empty testid="courseDirectorySyncHidden">{{ DirectorySyncWords::CANNOT_SEE }}</x-empty>
+                    @elseif ($channel['list'] instanceof ShownRefusal)
+                        <div class="card-body"><x-refusal :refusal="$channel['list']" /></div>
+                    @elseif ($syncs === [])
+                        <x-empty testid="noCourseDirectorySync">
+                            {{ DirectorySyncWords::COURSE_EMPTY }}
+                            @if ($course->retiredAt === null)
+                                @php($addLabel = DirectorySyncWords::courseAdd($channel['services']))
+                                <x-slot:action>
+                                    <x-permitted-action operation="createDirectorySync" :when="$channel['services'] !== []" :label="$addLabel" testid="addCourseDirectorySync" :words="$channel['services'] === [] ? DirectorySyncWords::NO_SERVICE : NoPermission::WORDS">
+                                        <x-button :href="route('admin.directorySyncs.new', [MailingListInput::SET => PeopleSetKey::CompletedCourse->value, MailingListInput::recordField(PeopleSetRecordType::Course) => $course->id])" modal :target="\App\Http\Controllers\Admin\Courses\CourseDirectorySyncCard::PART" testid="addCourseDirectorySync">{{ $addLabel }}</x-button>
+                                    </x-permitted-action>
+                                </x-slot:action>
+                            @endif
+                        </x-empty>
+                    @else
+                        <x-table :label="DirectorySyncWords::COURSE_TITLE" :headings="['Channel', 'Last synced', 'Status', 'Actions']" :actions="true">
+                            @foreach ($syncs as $row)
+                                <tr data-testid="courseDirectorySyncRow">
+                                    <td>{{ DirectorySyncWords::channel($row) }}@if ($row->channelPrivate) <span class="badge bg-secondary-lt ms-1" data-testid="courseChannelPrivate">Private</span>@endif</td>
+                                    <td data-testid="courseDirectorySyncSynced">@if ($row->syncedAt !== null)<x-moment :at="$row->syncedAt" />@else {{ DirectorySyncWords::NOT_YET }} @endif</td>
+                                    <td data-testid="courseDirectorySyncStatus">{{ DirectorySyncWords::status($row) }}</td>
+                                    <td>
+                                        <x-permitted-action operation="removeDirectorySync" :label="DirectorySyncWords::STOP" testid="stopCourseDirectorySync" small>
+                                            <x-confirm-action :id="'stopCourseDirectorySync-'.$row->id" testid="stopCourseDirectorySync" :label="DirectorySyncWords::STOP" :title="DirectorySyncWords::stopTitle($row)" :confirm="DirectorySyncWords::STOP"
+                                                              :action="route('admin.directorySyncs.remove', ['directorySyncId' => $row->id])" method="delete" small :target="\App\Http\Controllers\Admin\Courses\CourseDirectorySyncCard::PART"
+                                                              :etag="old(RemoveDirectorySync::DIRECTORY_SYNC) === $row->id ? RecordTags::forForm(request(), RemoveDirectorySync::FORM, $row->etag) : $row->etag">
+                                                <x-slot:fields><input type="hidden" name="{{ RemoveDirectorySync::DIRECTORY_SYNC }}" value="{{ $row->id }}"><input type="hidden" name="{{ RemoveDirectorySync::CHANNEL_NAME }}" value="{{ $row->channelName }}"><input type="hidden" name="{{ MailingListInput::recordField(PeopleSetRecordType::Course) }}" value="{{ $course->id }}"></x-slot:fields>
+                                                <p>{{ DirectorySyncWords::stopSays($row) }}</p>
+                                            </x-confirm-action>
+                                        </x-permitted-action>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </x-table>
+                    @endif
+                </section>
+            </x-slot:side>
+        </x-record-section>
     </div>
 </x-layouts.admin>

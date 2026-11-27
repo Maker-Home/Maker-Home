@@ -125,7 +125,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
      */
     private function editForm(): string
     {
-        return (string) $this->get('/admin/courses/'.self::COURSE.'/edit', self::FROM_MODAL)->assertOk()->getContent();
+        return (string) $this->get('/admin/courses/'.self::COURSE)->assertOk()->getContent();
     }
 
     public function test_the_fields_are_drawn_after_the_materials_fee_with_a_taxed_class_and_chosen_as_the_course_has_them(): void
@@ -245,9 +245,9 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass', 400,
             self::refused('malformed', 'Say who advised a taxed class.', ['taxClassKey' => 'Supplies is taxed: say who advised it.']));
 
-        $this->patch('/admin/courses/'.self::COURSE, self::changeForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies']]))->assertRedirect('/admin/courses/'.self::COURSE.'/edit');
+        $this->patch('/admin/courses/'.self::COURSE, self::changeForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies']]))->assertRedirect('/admin/courses/'.self::COURSE);
 
-        $html = (string) $this->get('/admin/courses/'.self::COURSE.'/edit')->assertSee('Say who advised a taxed class.')->assertSee('Supplies is taxed: say who advised it.')->getContent();
+        $html = (string) $this->get('/admin/courses/'.self::COURSE)->assertSee('Say who advised a taxed class.')->assertSee('Supplies is taxed: say who advised it.')->getContent();
         $this->assertMatchesRegularExpression('/<select class="[^"]*is-invalid[^"]*" id="course-taxClasses-classSeat".*?<option value="supplies" selected>Supplies</s', $html, 'The refusal is beside the seat\'s field, with the class chosen put back.');
         $this->assertDoesNotMatchRegularExpression('/is-invalid[^"]*" id="course-taxClasses-materialsFee"/', $html);
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/courses/'.self::COURSE), 'Nothing else is saved.');
@@ -293,9 +293,9 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $form = self::changeForm(['name' => 'Typed again', 'drawn' => [...self::DRAWN, 'taxClasses' => ['classSeat' => 'goods', 'materialsFee' => 'supplies']]]);
         unset($form['taxClasses']);
 
-        $this->patch('/admin/courses/'.self::COURSE, $form)->assertRedirect('/admin/courses/'.self::COURSE.'/edit');
+        $this->patch('/admin/courses/'.self::COURSE, $form)->assertRedirect('/admin/courses/'.self::COURSE);
 
-        $html = (string) $this->get('/admin/courses/'.self::COURSE.'/edit')->assertSee('Give the course a name.')->getContent();
+        $html = (string) $this->get('/admin/courses/'.self::COURSE)->assertSee('Give the course a name.')->getContent();
         $this->assertMatchesRegularExpression('/name="taxClasses\[classSeat\]"[^>]*disabled.*?<option value="goods" selected>Goods/s', $html);
         $this->assertMatchesRegularExpression('/name="taxClasses\[materialsFee\]"[^>]*disabled.*?<option value="supplies" selected>Supplies</s', $html);
     }
@@ -383,6 +383,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass', 400, self::refused('malformed', 'Say who advised a taxed class.', ['taxClassKey' => 'Supplies is taxed: say who advised it.']));
         $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/picture', 200, self::created());
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::created());
+        $this->api->fallback('GET', '/api/v1/taxTable', 200, self::table());
 
         $this->post('/admin/courses', self::newForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies'],
             'picture' => UploadedFile::fake()->createWithContent('picture.png', "\x89PNG\r\n\x1a\nsample")]))
@@ -392,7 +393,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
             'The course stands, no later line is set, and the picture is still sent.');
         $this->assertSame(self::CREATED_TAG, $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/picture')[0]['headers']['If-Match'] ?? null, 'No line was set, so the picture goes with the tag the creation answered.');
         $this->get('/admin/courses/'.self::COURSE)->assertOk()
-            ->assertSee('data-testid="taxClassesNotSaved">The course was created. Its tax classes were not saved: Say who advised a taxed class. Set them on its Edit form.</div>', false);
+            ->assertSee('data-testid="taxClassesNotSaved">The course was created. Its tax classes were not saved: Say who advised a taxed class. Set them on this page.</div>', false);
     }
 
     public function test_a_second_press_of_create_sends_the_same_key_and_sets_no_line_the_first_press_set(): void
@@ -422,7 +423,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass', 412, self::refused('changedSinceRead', 'Someone changed this course since you opened it. Open it again, then save.'));
 
         $this->post('/admin/courses', self::newForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'goods']]))->assertRedirect('http://localhost/admin/courses/'.self::COURSE)
-            ->assertSessionHas('admin.kept.courseTaxClassesNotSaved', ['words' => 'The course was created. Its tax classes were not saved: Someone changed this course since you opened it. Open it again, then save. Set them on its Edit form.']);
+            ->assertSessionHas('admin.kept.courseTaxClassesNotSaved', ['words' => 'The course was created. Its tax classes were not saved: Someone changed this course since you opened it. Open it again, then save. Set them on this page.']);
 
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass'));
         $fee = $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass');

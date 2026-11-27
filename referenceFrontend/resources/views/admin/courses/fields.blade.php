@@ -24,11 +24,21 @@
     as it starts and a course draws as the server answered it, with what it drew so a save sends it only
     where it differs, and under them that classes already scheduled keep their access. Where the server gives no access of the course, the fieldset says the kit's sentence
     and sends nothing.
+
+    `$only` draws one part of them, where the course's page lays them out in its sections
+    (admin/courses/show.blade.php): `about` (the hidden fields, the name, the description and the
+    categories), `attend` (who can come, what a person must hold to register, and whether agreements are
+    required), `grants`, `roster` (the roster type, its scope and the fields its instructors can edit),
+    `prices` (the pricing levels to the seats) and `access`. Unset or null, it draws them all, in the
+    order above, as the new course's form does. A list of choices stands in columns on the course's page
+    (.mh-options).
 --}}
 @use('App\Http\Controllers\Admin\Courses\CourseInput')
 @use('App\Support\Events\RosterTypeWords')
 @php
     $form = 'course';
+    $only ??= null;
+    $shows = static fn (string $part): bool => $only === null || $only === $part;
     $drawn = $course === null ? null : [
         'name' => $course->name,
         'description' => $course->description,
@@ -75,6 +85,7 @@
     $rosterChosen = $refused && is_string(old(CourseInput::ROSTER_TYPE)) ? old(CourseInput::ROSTER_TYPE) : ($course?->rosterType ?? RosterTypeWords::STANDARD);
     $rosterFault = $faults->fieldFor($form, CourseInput::ROSTER_TYPE);
 @endphp
+@if ($shows('about'))
 <input type="hidden" name="{{ CourseInput::CURRENCY }}" value="{{ $currency }}">
 @if ($drawn !== null)
     @foreach ($drawn as $field => $text)
@@ -85,14 +96,18 @@
 <x-field :form="$form" :faults="$faults" field="description" label="Description" type="textarea" :value="$course?->description ?? ''" hint="What every class of it is about, as plain text. Say here what a person needs before they attend." />
 <fieldset class="mb-3" data-testid="courseCategories">
     <legend class="form-label">Categories</legend>
-    @forelse ($offered as $categoryId => $categoryName)
-        <label class="form-check">
-            <input @class(['form-check-input', 'is-invalid' => $categoryFault !== null]) type="checkbox" name="{{ CourseInput::CATEGORIES }}[]" value="{{ $categoryId }}" @checked(in_array($categoryId, $ticked, true))>
-            <span class="form-check-label">{{ $categoryName }}</span>
-        </label>
-    @empty
+    @if ($offered !== [])
+        <div class="mh-options">
+            @foreach ($offered as $categoryId => $categoryName)
+                <label class="form-check">
+                    <input @class(['form-check-input', 'is-invalid' => $categoryFault !== null]) type="checkbox" name="{{ CourseInput::CATEGORIES }}[]" value="{{ $categoryId }}" @checked(in_array($categoryId, $ticked, true))>
+                    <span class="form-check-label">{{ $categoryName }}</span>
+                </label>
+            @endforeach
+        </div>
+    @else
         <p class="text-secondary mb-1">No category is set up yet. An admin who keeps the categories creates one first.</p>
-    @endforelse
+    @endif
     @if ($categoryFault !== null)
         <div class="invalid-feedback d-block">{{ $categoryFault }}</div>
     @endif
@@ -101,8 +116,12 @@
         <x-refusal :refusal="$categories" />
     @endif
 </fieldset>
+@endif
+@if ($shows('attend'))
 <x-who-can-come :form="$form" :faults="$faults" :group="$course?->whoCanCome" testid="courseWhoCanCome" />
+@endif
 @foreach ($certificationGroups as $field => [$legend, $hint, $named, $testid, $sent])
+    @continue(! $shows($field === CourseInput::GRANTED ? 'grants' : 'attend'))
     @php
         $offeredCertifications = [];
         foreach ($certifications instanceof \App\Support\Api\ShownRefusal || $certifications === null ? [] : $certifications as $certification) {
@@ -116,15 +135,17 @@
     @endphp
     <fieldset class="mb-3" data-testid="{{ $testid }}" @disabled(! $sent)>
         <legend class="form-label">{{ $legend }}</legend>
-        @if ($certifications !== null)
-            @forelse ($offeredCertifications as $certificationId => $certificationName)
-                <label class="form-check">
-                    <input @class(['form-check-input', 'is-invalid' => $certificationFault !== null]) type="checkbox" name="{{ $field }}[]" value="{{ $certificationId }}" @checked(in_array($certificationId, $tickedCertifications, true))>
-                    <span class="form-check-label">{{ $certificationName }}</span>
-                </label>
-            @empty
-                <p class="text-secondary mb-1">No certification is set up yet.</p>
-            @endforelse
+        @if ($certifications !== null && $offeredCertifications !== [])
+            <div class="mh-options">
+                @foreach ($offeredCertifications as $certificationId => $certificationName)
+                    <label class="form-check">
+                        <input @class(['form-check-input', 'is-invalid' => $certificationFault !== null]) type="checkbox" name="{{ $field }}[]" value="{{ $certificationId }}" @checked(in_array($certificationId, $tickedCertifications, true))>
+                        <span class="form-check-label">{{ $certificationName }}</span>
+                    </label>
+                @endforeach
+            </div>
+        @elseif ($certifications !== null)
+            <p class="text-secondary mb-1">No certification is set up yet.</p>
         @endif
         @if ($certificationFault !== null)
             <div class="invalid-feedback d-block">{{ $certificationFault }}</div>
@@ -135,6 +156,7 @@
         @endif
     </fieldset>
 @endforeach
+@if ($shows('roster'))
 <div class="mb-3" data-testid="courseRosterType">
     <x-choices :name="CourseInput::ROSTER_TYPE" :id="$form.'-rosterType'" label="Roster" :value="$rosterChosen" :choices="$rosterChoices" :disabled="! $mayManage || $rosterChoices === []" />
     @if ($rosterFault !== null)
@@ -146,10 +168,14 @@
     @endif
 </div>
 @include('admin.courses.rosterScopeFields')
+@endif
+@if ($shows('attend'))
 <div class="mb-3">
     <x-choices :name="CourseInput::AGREEMENTS" :id="$form.'-agreementsAsked'" label="Agreements required" :value="$agreements" :choices="['1' => 'Yes', '0' => 'No']" />
     <div class="form-hint">Each class asks the agreements of the place it is held in, and none online. The doors there ask them either way.</div>
 </div>
+@endif
+@if ($shows('prices'))
 @include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $course?->pricingLevels, 'currency' => $currency])
 <x-field :form="$form" :faults="$faults" :field="CourseInput::CHANGE_HOURS" label="Change of option, hours before the class" type="number" :hint="\App\Support\Admin\Events\PricingLevelForm::CHANGE_HOURS_HINT" :value="$drawn[CourseInput::CHANGE_HOURS] ?? ''" />
 @include('admin.shared.keepsMaterialsFee', ['form' => $form, 'faults' => $faults, 'value' => $keepsFee])
@@ -162,11 +188,14 @@
         <x-field :form="$form" :faults="$faults" field="seats" label="Seats" type="number" :value="$drawn['seats'] ?? ''" hint="The people who attend, never the instructor. Empty is no limit." />
     </div>
 </div>
-@if ($course === null || $course->access !== null)
-    @include('admin.shared.eventAccessFields', ['accessForm' => $form, 'accessPrefix' => \App\Support\Admin\Events\EventAccessFields::GROUP.'.', 'access' => $course?->access, 'accessChoices' => $accessChoices, 'accessDrawn' => $course !== null, 'accessNote' => \App\Support\Admin\EventAccessWords::COURSE_KEEPS])
-@else
-    <fieldset class="mb-3" data-testid="eventAccessFields" disabled>
-        <legend class="form-label">Access</legend>
-        <div class="form-hint">{{ \App\Support\Kit\NoPermission::WORDS }}</div>
-    </fieldset>
+@endif
+@if ($shows('access'))
+    @if ($course === null || $course->access !== null)
+        @include('admin.shared.eventAccessFields', ['accessForm' => $form, 'accessPrefix' => \App\Support\Admin\Events\EventAccessFields::GROUP.'.', 'access' => $course?->access, 'accessChoices' => $accessChoices, 'accessDrawn' => $course !== null, 'accessNote' => \App\Support\Admin\EventAccessWords::COURSE_KEEPS])
+    @else
+        <fieldset class="mb-3" data-testid="eventAccessFields" disabled>
+            <legend class="form-label">Access</legend>
+            <div class="form-hint">{{ \App\Support\Kit\NoPermission::WORDS }}</div>
+        </fieldset>
+    @endif
 @endif

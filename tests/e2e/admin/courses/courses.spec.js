@@ -1,11 +1,13 @@
 // The admin screens for courses (docs/design.md EVT-1, EVT-5, AGE-4), on a desktop and at 360 pixels:
-// a course made in the modal over the list, with a price left empty read back as not set and a
-// price of zero read back as free; edited in the modal, who can come among the rest of its form, one row
-// for who it is for and one for each band the server answers, saved together with the rest; and retired
-// from behind the box that asks first; one made with two pricing levels lists both on its page. A person whose role only views events sees the courses and no way to change one.
-// Edit's save and Delete redraw the course's page in place (public/assets/parts.js): a mark set on the
-// window survives both, and each says what it did in the notice.
+// a course made in the modal over the list, its page then its form, with a price left empty drawn empty
+// and a price of zero drawn as zero; edited on its page, who can come among the rest of its fields, one
+// row for who it is for and one for each band the server answers, saved by the head's Save, which is
+// disabled until a field changes; and retired from behind the box that asks first. A person whose role
+// only views events sees the courses and every field disabled, with Save disabled.
+// Save and Delete redraw the course's page in place (public/assets/parts.js): a mark set on the window
+// survives both, and each says what it did in the notice.
 
+import { checkAccessibility } from '../../helpers/accessibility.js';
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
@@ -37,33 +39,41 @@ test('a course is made in the modal, it is edited with who can come, and it is r
     await expect(modal).toBeHidden();
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The course was created.');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
-    await expect(page.getByTestId('memberPrice')).toHaveText('Free');
-    await expect(page.getByTestId('nonmemberPrice')).toHaveText('Not set');
-    await expect(page.getByTestId('materialsFee')).toHaveText(/^12\.50 /);
-    await expect(page.getByTestId('length')).toHaveText('2 hours');
+    await expect(page.getByLabel('A member\'s price')).toHaveValue('0.00');
+    await expect(page.getByLabel('A nonmember\'s price')).toHaveValue('');
+    await expect(page.getByLabel('Materials fee')).toHaveValue('12.50');
+    await expect(page.getByLabel('Duration of a meeting, in minutes')).toHaveValue('120');
     const coursePath = new URL(page.url()).pathname;
     await openPage(page, coursePath);
 
-    await expect(page.getByTestId('courseWhoCanCome-audience')).toHaveText('Members and nonmembers');
+    const save = page.getByTestId('save');
+    await expect(save).toBeDisabled();
+    await expect(page.getByTestId('discard')).toBeHidden();
     await page.evaluate(() => {
         window.mhNotLoaded = true;
     });
 
-    await page.getByTestId('editCourse').click();
-    await expect(modal).toBeVisible();
-    const rows = modal.getByTestId('courseWhoCanCome').locator('fieldset.mh-choices');
+    const rows = page.getByTestId('courseWhoCanCome').locator('fieldset.mh-choices');
     expect(await rows.count()).toBeGreaterThan(1);
-    await modal.getByTestId('courseWhoCanCome-audience').getByText('Members only').click();
+    await page.getByTestId('courseWhoCanCome').getByText('Members only').click();
+    await expect(save).toBeEnabled();
+    await expect(page.getByTestId('unsavedChanges')).toBeVisible();
+    await expect(page.getByTestId('sectionLinks').getByRole('link', { name: 'Details, unsaved changes' })).toBeVisible();
     await rows.nth(1).getByText('Not at all').click();
-    await modal.getByLabel('Materials fee').fill('');
-    await modal.getByLabel('Seats').fill('8');
-    await modal.getByRole('button', { name: 'Save' }).click();
-    await expect(modal).toBeHidden();
+    await page.getByLabel('Materials fee').fill('');
+    await page.getByLabel('Seats').fill('8');
+    await checkAccessibility(page);
+    await save.click();
     await expect(page.getByTestId('notice').filter({ hasText: 'The course was changed.' })).toBeVisible();
-    await expect(page.getByTestId('materialsFee')).toHaveText('None');
-    await expect(page.getByTestId('seats')).toHaveText('8');
-    await expect(page.getByTestId('courseWhoCanCome-audience')).toHaveText('Members only');
-    await expect(page.getByTestId('courseWhoCanCome')).toContainText('Not at all');
+    await expect(page.getByLabel('Materials fee')).toHaveValue('');
+    await expect(page.getByLabel('Seats')).toHaveValue('8');
+    await expect(page.getByTestId('courseWhoCanCome').getByRole('radio', { name: 'Members only' })).toBeChecked();
+    await expect(save).toBeDisabled();
+
+    await page.getByLabel('Seats').fill('9');
+    await page.getByTestId('discard').click();
+    await expect(page.getByLabel('Seats')).toHaveValue('8');
+    await expect(save).toBeDisabled();
 
     await page.getByTestId('retireCourse').getByText('Delete', { exact: true }).click();
     await page.getByRole('button', { name: 'Delete' }).click();
@@ -91,8 +101,8 @@ test('with script off, the new course form is a page of its own and works', asyn
     await page.getByRole('button', { name: 'Create the course' }).click();
 
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The course was created.');
-    await expect(page.getByTestId('memberPrice')).toHaveText(/^20\.00 /);
-    await expect(page.getByTestId('nonmemberPrice')).toHaveText(/^35\.00 /);
+    await expect(page.getByLabel('A member\'s price')).toHaveValue('20.00');
+    await expect(page.getByLabel('A nonmember\'s price')).toHaveValue('35.00');
     await context.close();
 });
 
@@ -103,10 +113,11 @@ test('a person whose role only views events sees the courses and no way to chang
     await openPage(page, '/admin/courses');
     await expect(page.getByTestId('newCourse')).toHaveCount(0);
     await openPage(page, `/admin/courses/${course.publicId}`);
-    await expect(page.getByTestId('editCourse')).toHaveCount(0);
-    await expect(page.getByTestId('retireCourse')).toHaveCount(0);
-    await expect(page.getByTestId('courseWhoCanCome').locator('input')).toHaveCount(0);
-    await expect(page.getByTestId('nonmemberPrice')).toHaveText(/^35\.00 /);
+    await expect(page.getByTestId('save')).toBeDisabled();
+    await expect(page.getByTestId('retireCourse')).toBeDisabled();
+    await expect(page.getByTestId('courseWhoCanCome').locator('input').first()).toBeDisabled();
+    await expect(page.getByLabel('A nonmember\'s price')).toHaveValue('35.00');
+    await expect(page.getByLabel('A nonmember\'s price')).toBeDisabled();
 });
 
 test('a course offers two pricing levels, each with its name and prices, and its page lists both', async ({ page, request }) => {

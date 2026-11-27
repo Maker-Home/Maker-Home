@@ -9,7 +9,8 @@
     what it drew, so a change sends the group only where it differs; $accessNote, where given, a
     line the form says under the fields (the course's: classes already scheduled keep their access).
 
-    Doors: a tick for each area, stepped in as the Areas tree is. Tools: a tick for each tool, and beside
+    Doors: a tick for each area, stepped in as the Areas tree is, each place kept together with the areas
+    inside it where the list stands in columns (.mh-options). Tools: a tick for each tool, and beside
     each ticked one a tick "Waits for an instructor", ticked to start with for a tool not set yet; with
     script on it is shown only while its tool is ticked (public/assets/formFits.js). Under each list the
     server's limit. A list the admin may not see is drawn disabled with the kit's sentence, and the places
@@ -119,18 +120,35 @@
     <fieldset class="mb-3" data-testid="eventAccessAreas" @disabled(! is_array($areas))>
         <legend class="form-label">Doors</legend>
         @if (is_array($areas))
-            @forelse ($areas as $area)
-                <label @class(['form-check', 'mh-inside-'.min($area['depth'], 3) => $area['depth'] > 0])>
-                    <input @class(['form-check-input', 'is-invalid' => isset($placeFaults[F::AREAS][$area['id']])]) type="checkbox" name="{{ $group }}[{{ F::AREAS }}][]" value="{{ $area['id'] }}" @checked(in_array($area['id'], $tickedAreas, true)) data-testid="eventAccessArea">
-                    <span class="form-check-label">{{ $area['name'] }}@if ($area['retired']) {{ EventAccessWords::RETIRED_MARK }}@endif</span>
-                </label>
-                @if (isset($placeFaults[F::AREAS][$area['id']]))
-                    <div class="invalid-feedback d-block" data-testid="eventAccessPlaceFault">{{ $placeFaults[F::AREAS][$area['id']] }}</div>
-                @endif
-                @include('admin.shared.eventAccessUnlock', ['unlockAreaId' => $area['id'], 'unlockDepth' => $area['depth'] + 1, 'unlockShownWhen' => $group.'['.F::AREAS.'][]:'.$area['id']])
-            @empty
+            @if ($areas !== [])
+                @php
+                    $areaGroups = [];
+                    foreach ($areas as $area) {
+                        if ($area['depth'] === 0 || $areaGroups === []) {
+                            $areaGroups[] = [];
+                        }
+                        $areaGroups[array_key_last($areaGroups)][] = $area;
+                    }
+                @endphp
+                <div class="mh-options">
+                    @foreach ($areaGroups as $areaGroup)
+                        <div class="mh-options__item">
+                            @foreach ($areaGroup as $area)
+                                <label @class(['form-check', 'mh-inside-'.min($area['depth'], 3) => $area['depth'] > 0])>
+                                    <input @class(['form-check-input', 'is-invalid' => isset($placeFaults[F::AREAS][$area['id']])]) type="checkbox" name="{{ $group }}[{{ F::AREAS }}][]" value="{{ $area['id'] }}" @checked(in_array($area['id'], $tickedAreas, true)) data-testid="eventAccessArea">
+                                    <span class="form-check-label">{{ $area['name'] }}@if ($area['retired']) {{ EventAccessWords::RETIRED_MARK }}@endif</span>
+                                </label>
+                                @if (isset($placeFaults[F::AREAS][$area['id']]))
+                                    <div class="invalid-feedback d-block" data-testid="eventAccessPlaceFault">{{ $placeFaults[F::AREAS][$area['id']] }}</div>
+                                @endif
+                                @include('admin.shared.eventAccessUnlock', ['unlockAreaId' => $area['id'], 'unlockDepth' => $area['depth'] + 1, 'unlockShownWhen' => $group.'['.F::AREAS.'][]:'.$area['id']])
+                            @endforeach
+                        </div>
+                    @endforeach
+                </div>
+            @else
                 <p class="text-secondary mb-1">No area is set up yet.</p>
-            @endforelse
+            @endif
         @else
             @foreach ($access?->areas ?? [] as $area)
                 <p class="mb-1" data-testid="eventAccessKeptArea">{{ $area->name }}</p>
@@ -168,26 +186,30 @@
     <fieldset class="mb-3" data-testid="eventAccessTools" @disabled(! is_array($tools))>
         <legend class="form-label">Tools</legend>
         @if (is_array($tools))
-            @forelse ($tools as $tool)
-                @php
-                    $toolName = $group.'['.F::TOOLS.']['.$tool['id'].']';
-                @endphp
-                <div class="mb-1" data-testid="eventAccessTool">
-                    <label class="form-check mb-0">
-                        <input @class(['form-check-input', 'is-invalid' => isset($placeFaults[F::TOOLS][$tool['id']])]) type="checkbox" name="{{ $toolName }}[on]" value="1" @checked($toolOn($tool['id']))>
-                        <span class="form-check-label">{{ $tool['name'] }}@if ($tool['retired']) {{ EventAccessWords::RETIRED_MARK }}@endif</span>
-                    </label>
-                    @if (isset($placeFaults[F::TOOLS][$tool['id']]))
-                        <div class="invalid-feedback d-block" data-testid="eventAccessPlaceFault">{{ $placeFaults[F::TOOLS][$tool['id']] }}</div>
-                    @endif
-                    <label class="form-check mh-inside-1 mb-0" data-mh-shown-when="{{ $toolName }}[on]:1">
-                        <input class="form-check-input" type="checkbox" name="{{ $toolName }}[instructorFirst]" value="1" @checked($toolWaits($tool['id'])) aria-describedby="{{ $id('waitsHint') }}" data-testid="eventAccessToolWaits">
-                        <span class="form-check-label">Waits for an instructor</span>
-                    </label>
+            @if ($tools !== [])
+                <div class="mh-options">
+                    @foreach ($tools as $tool)
+                        @php
+                            $toolName = $group.'['.F::TOOLS.']['.$tool['id'].']';
+                        @endphp
+                        <div class="mb-1" data-testid="eventAccessTool">
+                            <label class="form-check mb-0">
+                                <input @class(['form-check-input', 'is-invalid' => isset($placeFaults[F::TOOLS][$tool['id']])]) type="checkbox" name="{{ $toolName }}[on]" value="1" @checked($toolOn($tool['id']))>
+                                <span class="form-check-label">{{ $tool['name'] }}@if ($tool['retired']) {{ EventAccessWords::RETIRED_MARK }}@endif</span>
+                            </label>
+                            @if (isset($placeFaults[F::TOOLS][$tool['id']]))
+                                <div class="invalid-feedback d-block" data-testid="eventAccessPlaceFault">{{ $placeFaults[F::TOOLS][$tool['id']] }}</div>
+                            @endif
+                            <label class="form-check mh-inside-1 mb-0" data-mh-shown-when="{{ $toolName }}[on]:1">
+                                <input class="form-check-input" type="checkbox" name="{{ $toolName }}[instructorFirst]" value="1" @checked($toolWaits($tool['id'])) aria-describedby="{{ $id('waitsHint') }}" data-testid="eventAccessToolWaits">
+                                <span class="form-check-label">Waits for an instructor</span>
+                            </label>
+                        </div>
+                    @endforeach
                 </div>
-            @empty
+            @else
                 <p class="text-secondary mb-1">No tool is set up yet.</p>
-            @endforelse
+            @endif
         @else
             @foreach ($access?->tools ?? [] as $line)
                 <p class="mb-1" data-testid="eventAccessKeptTool">{{ $line->tool->name }}</p>

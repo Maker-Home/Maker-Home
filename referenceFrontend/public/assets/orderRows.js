@@ -9,9 +9,9 @@
 // Move down are drawn disabled, each saying why. Ticking a row puts it last among the ticked ones, and
 // unticking it clears its position and puts it first among the unticked ones. Nothing is sent until the
 // form is. It is only an enhancement: with script off every field shows and the positions typed set the
-// order. It works on a list drawn in the page and on one a modal shows (each time the dialog shows nodes,
-// mh:modal-shown), loaded by the Edit's own page and by each page that opens it in a modal: a course's
-// and a certification's.
+// order. It works on a list drawn in the page, on one a modal shows (each time the dialog shows nodes,
+// mh:modal-shown) and on one a part redrawn in place brings (mh:parts), loaded by the Edit's own page,
+// by each page that opens it in a modal, a certification's, and by a course's page, which is its form.
 //
 // A list of rows with no tick, as the kit's list of like rows draws one with `ordered` (<x-repeater>, a
 // class's links), holds every row in its order: Move up and Move down show on each only where there are two
@@ -216,5 +216,6 @@
     });
 
     document.addEventListener('mh:modal-shown', () => apply(document));
+    document.addEventListener('mh:parts', () => apply(document));
     apply(document);
 })();

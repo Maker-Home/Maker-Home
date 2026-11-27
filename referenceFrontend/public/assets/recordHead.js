@@ -1,0 +1,323 @@
+// The head of a record's page that is its form (resources/views/components/record-head.blade.php, a
+// course's page). The head names its form in data-mh-record-head; Save stands in the head and sends that
+// form by its form attribute. The form's sections are marked data-mh-record-section, and each link of the
+// head names its section in data-mh-record-link.
+//
+// As the page is drawn, and each time public/assets/parts.js redraws a part (mh:parts), this reads what
+// each section's fields hold. A section whose fields hold anything else since is changed: its link shows
+// its dot, whose words a screen reader hears, and while any section is changed Save can be pressed and
+// "Unsaved changes" and Discard show. A head drawn over a form sent back refused
+// (data-mh-record-changed) starts changed, the first field at fault, or else the form's refusal, is
+// scrolled to, and the link of each section that holds a fault shows its dot with words that say so.
+// Discard is a link to the page itself that parts.js reads in place, so every field is drawn again as the
+// record stands. The link of the section in view, the last whose top has passed under the head, is
+// underlined (aria-current); at the foot of the page it is the last section's, and on a narrow screen the
+// line of links scrolls sideways to keep it in view. The head's height is kept in the page's style as
+// --mh-record-head, so a section a link jumps to stands below it.
+//
+// While a section is changed, leaving the page asks first: the browser's own question as the page is
+// left, and the same question before a press that parts.js would answer by redrawing the part that holds
+// the form, Discard and the form's own Save excepted. With script off Save sends the form, Discard and the
+// words are not shown, and each link jumps to its section. It keeps nothing, writes nothing to a browser
+// store and talks to no address.
+'use strict';
+
+(() => {
+    /** The question asked before a press in the page would draw the form again with its changes. */
+    const LEAVE = 'Leave this page? Changes you made are not saved.';
+
+    /** How far under the head a section's top may be and still be the one in view, in pixels. */
+    const MARGIN = 24;
+
+    /** The words a screen reader hears after a link whose section holds a change. */
+    const CHANGED_WORDS = ', unsaved changes';
+
+    /** The words a screen reader hears after a link whose section holds a field at fault. */
+    const FAULT_WORDS = ', has an error';
+
+    /** What marks a field at fault, or the words of its fault. */
+    const FAULT = '.is-invalid, [aria-invalid="true"], .invalid-feedback.d-block';
+
+    /** The form the values below were read from; null on a page with no record head. */
+    let form = null;
+
+    /** What each section's fields held when drawn, by the section's id. */
+    let drawn = new Map();
+
+    /** Whether the page's own form is being sent, so leaving does not ask. */
+    let sending = false;
+
+    /** Whether a redraw of the section in view is already asked for the next frame. */
+    let framed = false;
+
+    /**
+     * The page's record head.
+     *
+     * @returns {HTMLElement|null}
+     */
+    const headOf = () => {
+        const head = document.querySelector('[data-mh-record-head]');
+        return head instanceof HTMLElement ? head : null;
+    };
+
+    /**
+     * The form a head names.
+     *
+     * @param {HTMLElement} head
+     * @returns {HTMLFormElement|null}
+     */
+    const formOf = (head) => {
+        const named = document.getElementById(head.getAttribute('data-mh-record-head') || '');
+        return named instanceof HTMLFormElement ? named : null;
+    };
+
+    /**
+     * The form's sections.
+     *
+     * @param {HTMLFormElement} of
+     * @returns {HTMLElement[]}
+     */
+    const sectionsOf = (of) => Array.from(of.querySelectorAll('[data-mh-record-section]')).filter((section) => section instanceof HTMLElement);
+
+    /**
+     * What a section's fields that the form sends hold now, as one text.
+     *
+     * @param {HTMLElement} section
+     * @param {HTMLFormElement} of
+     * @returns {string}
+     */
+    const valuesOf = (section, of) => {
+        const values = [];
+        for (const field of section.querySelectorAll('input, select, textarea')) {
+            if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)
+                || field.name === '' || field.form !== of || field.matches(':disabled')) {
+                continue;
+            }
+            if (field instanceof HTMLInputElement && (field.type === 'checkbox' || field.type === 'radio')) {
+                if (field.checked) {
+                    values.push([field.name, field.value]);
+                }
+            } else if (field instanceof HTMLInputElement && field.type === 'file') {
+                values.push([field.name, Array.from(field.files || []).map((file) => file.name).join('/')]);
+            } else if (field instanceof HTMLSelectElement) {
+                values.push([field.name, Array.from(field.selectedOptions).map((option) => option.value).join('/')]);
+            } else {
+                values.push([field.name, field.value]);
+            }
+        }
+        return JSON.stringify(values);
+    };
+
+    /**
+     * The ids of the sections whose fields hold anything else than they were drawn with.
+     *
+     * @returns {Set<string>}
+     */
+    const changedSections = () => new Set(form === null ? [] : sectionsOf(form).filter((section) => drawn.get(section.id) !== valuesOf(section, form)).map((section) => section.id));
+
+    /**
+     * Whether the page holds changes not saved.
+     *
+     * @returns {boolean}
+     */
+    const unsaved = () => {
+        const head = headOf();
+        return form !== null && head !== null && (head.hasAttribute('data-mh-record-changed') || changedSections().size > 0);
+    };
+
+    /** Draw the head as the form now stands: Save, the words, Discard and each link's dot. */
+    const refresh = () => {
+        const head = headOf();
+        if (head === null || form === null) {
+            return;
+        }
+        const changed = changedSections();
+        const faulted = new Set(sectionsOf(form).filter((section) => section.querySelector(FAULT) !== null).map((section) => section.id));
+        const any = changed.size > 0 || head.hasAttribute('data-mh-record-changed');
+        const save = head.querySelector('[data-mh-record-save]');
+        if (save instanceof HTMLButtonElement) {
+            save.disabled = !any;
+        }
+        for (const shown of head.querySelectorAll('[data-mh-record-unsaved], [data-mh-record-discard]')) {
+            if (shown instanceof HTMLElement) {
+                shown.hidden = !any;
+            }
+        }
+        for (const link of head.querySelectorAll('[data-mh-record-link]')) {
+            const id = link.getAttribute('data-mh-record-link') || '';
+            const dot = link.querySelector('[data-mh-record-dot]');
+            if (!(dot instanceof HTMLElement)) {
+                continue;
+            }
+            const fault = faulted.has(id);
+            dot.hidden = !fault && !changed.has(id);
+            dot.classList.toggle('mh-record-head__dot--fault', fault);
+            const words = dot.querySelector('.visually-hidden');
+            if (words) {
+                words.textContent = fault ? FAULT_WORDS : CHANGED_WORDS;
+            }
+        }
+    };
+
+    /** Mark the link of the section in view, and keep it in view in its line. */
+    const markInView = () => {
+        framed = false;
+        const head = headOf();
+        if (head === null) {
+            return;
+        }
+        const sections = Array.from(document.querySelectorAll('[data-mh-record-section]'));
+        if (sections.length === 0) {
+            return;
+        }
+        const line = head.getBoundingClientRect().bottom + MARGIN;
+        let inView = sections[0];
+        for (const section of sections) {
+            if (section.getBoundingClientRect().top <= line) {
+                inView = section;
+            }
+        }
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+            inView = sections[sections.length - 1];
+        }
+        for (const link of head.querySelectorAll('[data-mh-record-link]')) {
+            const here = link.getAttribute('data-mh-record-link') === inView.id;
+            if (here && link.getAttribute('aria-current') !== 'location') {
+                link.setAttribute('aria-current', 'location');
+                const strip = link.closest('.mh-record-head__links');
+                if (strip instanceof HTMLElement && link instanceof HTMLElement
+                    && (link.offsetLeft < strip.scrollLeft || link.offsetLeft + link.offsetWidth > strip.scrollLeft + strip.clientWidth)) {
+                    strip.scrollLeft = Math.max(0, link.offsetLeft - MARGIN);
+                }
+            } else if (!here) {
+                link.removeAttribute('aria-current');
+            }
+        }
+    };
+
+    /** Ask for the link of the section in view to be marked at the next frame. */
+    const frame = () => {
+        if (!framed) {
+            framed = true;
+            window.requestAnimationFrame(markInView);
+        }
+    };
+
+    /** Keep the head's height in the page's style, for the sections' place under it. */
+    const measure = () => {
+        const head = headOf();
+        if (head !== null) {
+            document.documentElement.style.setProperty('--mh-record-head', `${head.offsetHeight}px`);
+        }
+    };
+
+    /** Scroll to the first field at fault of a form sent back refused, or else to its refusal. */
+    const showFault = () => {
+        const head = headOf();
+        if (head === null || form === null || !head.hasAttribute('data-mh-record-changed')) {
+            return;
+        }
+        const fault = form.querySelector(FAULT) || form.querySelector('[role="alert"]');
+        if (!(fault instanceof HTMLElement)) {
+            return;
+        }
+        fault.scrollIntoView({ block: 'center' });
+        const field = fault.matches('input, select, textarea') ? fault : fault.closest('.mb-3, fieldset')?.querySelector('input:not([type="hidden"]), select, textarea');
+        if (field instanceof HTMLElement && !field.matches(':disabled')) {
+            field.focus({ preventScroll: true });
+        }
+    };
+
+    /** Read the form as it is drawn now, and draw the head from it. */
+    const start = () => {
+        const head = headOf();
+        form = head === null ? null : formOf(head);
+        drawn = new Map(form === null ? [] : sectionsOf(form).map((section) => [section.id, valuesOf(section, form)]));
+        sending = false;
+        measure();
+        refresh();
+        markInView();
+        showFault();
+    };
+
+    /**
+     * Whether a press would redraw the part that holds the form, so its changes would be lost.
+     *
+     * @param {Element} pressed The link or the form pressed.
+     * @returns {boolean}
+     */
+    const redrawsTheForm = (pressed) => {
+        if (form === null || pressed === form || pressed.hasAttribute('data-mh-record-discard')) {
+            return false;
+        }
+        const ids = (pressed.getAttribute('data-mh-target') || '').split(/\s+/).filter((id) => id !== '');
+        return ids.some((id) => {
+            const part = document.getElementById(id);
+            return part !== null && form !== null && part.contains(form);
+        });
+    };
+
+    /**
+     * Ask before a press that would lose the changes, and stop it where the person stays.
+     *
+     * @param {Event} event
+     * @param {Element|null} pressed
+     */
+    const askFirst = (event, pressed) => {
+        if (pressed === null || !unsaved() || !redrawsTheForm(pressed)) {
+            return;
+        }
+        if (!window.confirm(LEAVE)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+    };
+
+    document.addEventListener('input', refresh);
+    document.addEventListener('change', refresh);
+    document.addEventListener('mh:rows-changed', refresh);
+    document.addEventListener('click', (event) => {
+        if (event.target instanceof Element && event.target.closest('[data-mh-order-move]')) {
+            window.setTimeout(refresh);
+        }
+    });
+    document.addEventListener('mh:parts', () => {
+        const head = headOf();
+        if (head !== null && formOf(head) !== form) {
+            start();
+            return;
+        }
+        sending = false;
+        measure();
+        refresh();
+        markInView();
+    });
+    document.addEventListener('mh:release', (event) => {
+        if (event.target === form) {
+            sending = false;
+        }
+    });
+    document.addEventListener('submit', (event) => {
+        if (event.target === form) {
+            sending = true;
+            return;
+        }
+        askFirst(event, event.target instanceof Element ? event.target : null);
+    }, true);
+    document.addEventListener('click', (event) => {
+        const link = event.target instanceof Element ? event.target.closest('a[data-mh-target]') : null;
+        askFirst(event, link);
+    }, true);
+    window.addEventListener('beforeunload', (event) => {
+        if (!sending && unsaved()) {
+            event.preventDefault();
+            event.returnValue = '';
+        }
+    });
+    window.addEventListener('scroll', frame, { passive: true });
+    window.addEventListener('resize', () => {
+        measure();
+        frame();
+    });
+    start();
+})();

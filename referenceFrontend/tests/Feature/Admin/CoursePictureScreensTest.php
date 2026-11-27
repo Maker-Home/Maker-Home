@@ -81,14 +81,15 @@ final class CoursePictureScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', self::AT_THE_API, 200, C::course('course', ['picture' => C::picture('picture')]));
 
         $new = (string) $this->get('/admin/courses/new')->assertOk()->getContent();
-        $edit = (string) $this->get(self::PAGE.'/edit')->assertOk()->getContent();
+        $edit = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
         foreach ([$new, $edit] as $html) {
             $this->assertStringContainsString('enctype="multipart/form-data"', $html);
             $this->assertStringContainsString('name="picture"', $html);
             $this->assertStringContainsString('data-mh-picture-bytes="'.PictureField::CoursePicture->mostBytes().'" data-mh-picture-side="'.PictureField::CoursePicture->longestSide().'"', $html);
-            $this->assertLessThan(strpos($html, 'name="picture"'), strpos($html, 'name="seats"'), 'The fields come first and the picture after.');
         }
+        $this->assertLessThan(strpos($new, 'name="picture"'), strpos($new, 'name="seats"'), 'The new course\'s fields come first and the picture after.');
+        $this->assertLessThan(strpos($edit, 'name="picture"'), strpos($edit, 'name="description"'), 'On the course\'s page the picture stands in About it, after its description.');
         $this->assertStringNotContainsString('name="removePicture"', $new);
         $this->assertStringContainsString('src="'.self::PAGE.'/pictures/'.A::id('picture').'" width="640" height="360" alt="Safety class one"', $edit);
         $this->assertStringContainsString('name="removePicture" value="1"', $edit);
@@ -140,9 +141,9 @@ final class CoursePictureScreensTest extends AdminScreenTestCase
         $this->api->answer('PUT', self::AT_THE_API.'/picture', 422, A::refusal('fileRefused', 'This file is not a picture that can be used.'));
         $this->api->fallback('GET', self::AT_THE_API, 200, C::course('course', ['name' => 'Safety class two']));
 
-        $this->patch(self::PAGE, self::edited(['name' => 'Safety class two', 'picture' => self::chosen()]))->assertRedirect(self::PAGE.'/edit');
+        $this->patch(self::PAGE, self::edited(['name' => 'Safety class two', 'picture' => self::chosen()]))->assertRedirect(self::PAGE);
 
-        $page = $this->get(self::PAGE.'/edit')->assertOk();
+        $page = $this->get(self::PAGE)->assertOk();
         $page->assertSee(EventWords::OTHERS_SAVED)->assertSee('This file is not a picture that can be used.')->assertDontSee('data-testid="refusal"', false);
         $this->assertMatchesRegularExpression('/is-invalid" id="course-picture"/', (string) $page->getContent());
     }
@@ -156,15 +157,15 @@ final class CoursePictureScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainAnswers', 204, null);
         $this->api->fallback('GET', self::AT_THE_API, 200, C::course('course', ['name' => 'Safety class two']));
 
-        $this->from(self::PAGE.'/edit')->patch(self::PAGE, self::edited(['name' => 'Safety class two', 'picture' => self::chosen()]))->assertRedirect(self::PAGE.'/edit');
+        $this->from(self::PAGE)->patch(self::PAGE, self::edited(['name' => 'Safety class two', 'picture' => self::chosen()]))->assertRedirect(self::PAGE);
         $dialog = session(Reauthentications::DIALOG_KEY);
         $this->assertIsArray($dialog);
-        $this->from(self::PAGE.'/edit')->patch(self::PAGE, [Reauthentications::STATE_FIELD => $dialog['state'], Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])
-            ->assertRedirect(self::PAGE.'/edit');
+        $this->from(self::PAGE)->patch(self::PAGE, [Reauthentications::STATE_FIELD => $dialog['state'], Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])
+            ->assertRedirect(self::PAGE);
 
         $this->assertSame(['PATCH '.self::AT_THE_API, 'POST /api/v1/frontendReauthentications/secondFactorAgainSteps', 'POST /api/v1/frontendReauthentications/secondFactorAgainAnswers', 'PATCH '.self::AT_THE_API], $this->changes(),
             'No picture waits through the dialog, so none is sent.');
-        $page = $this->get(self::PAGE.'/edit')->assertOk();
+        $page = $this->get(self::PAGE)->assertOk();
         $page->assertSee(EventWords::OTHERS_SAVED)->assertSee(EventWords::PICTURE_AGAIN)->assertDontSee('data-testid="refusal"', false);
         $this->assertMatchesRegularExpression('/is-invalid" id="course-picture"/', (string) $page->getContent());
     }
@@ -175,7 +176,7 @@ final class CoursePictureScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', self::AT_THE_API, 200, C::course('course', ['picture' => C::picture('picture')]));
 
         $this->get(self::PAGE)->assertOk()
-            ->assertSee('src="'.self::PAGE.'/pictures/'.A::id('picture').'" width="640" height="360" alt="Safety class one" data-testid="coursePictureImage"', false);
+            ->assertSee('src="'.self::PAGE.'/pictures/'.A::id('picture').'" width="640" height="360" alt="Safety class one" data-testid="coursePictureNow"', false);
     }
 
     public function test_the_admins_address_gives_the_picture_the_server_gives_and_nothing_where_it_refuses(): void

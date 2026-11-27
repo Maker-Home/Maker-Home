@@ -5747,3 +5747,180 @@ dialog.mh-badge-dialog::backdrop {
     overflow: auto;
     white-space: pre;
 }
+
+/*
+ * A record's page that is its form (<x-record-head>, <x-record-section>; a course's page). The head stays
+ * in view under the site's top bar as the page scrolls: one row of the way back and stepping, the title
+ * on one line, and the acts with Save on the right, wrapping on a narrow screen; under it the line of the
+ * section links, which scrolls sideways and never wraps, the one in view underlined and a section with a
+ * change marked by a dot. A section's top stands below the head when a link jumps to it
+ * (--mh-record-head, which public/assets/recordHead.js keeps). Its cards stand in two columns from the
+ * kit's large breakpoint, each stacking on its own, and in one below it. A list of choices stands in
+ * columns inside its card (.mh-options), each choice, or each place with its doors, kept whole.
+ */
+.mh-record-head {
+    position: sticky;
+    top: var(--mh-header);
+    z-index: 1020;
+    margin-bottom: 1.5rem;
+    padding-top: 0.75rem;
+    background: var(--tblr-body-bg);
+    border-bottom: 1px solid var(--mh-line);
+}
+
+.mh-record-head__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+}
+
+.mh-record-head__title {
+    display: flex;
+    flex: 1 1 16rem;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.mh-record-head__title .page-title {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mh-record-head__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+}
+
+.mh-record-head__unsaved {
+    color: var(--mh-muted);
+    font-size: 0.875rem;
+}
+
+.mh-record-head__links {
+    margin-top: 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.mh-record-head__links ul {
+    display: flex;
+    gap: 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    white-space: nowrap;
+}
+
+.mh-record-head__links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.5rem 0;
+    color: var(--mh-muted);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+}
+
+.mh-record-head__links a:hover,
+.mh-record-head__links a:focus-visible {
+    color: var(--tblr-body-color);
+}
+
+.mh-record-head__links a[aria-current="location"] {
+    color: var(--tblr-primary);
+    font-weight: 600;
+    border-bottom-color: var(--tblr-primary);
+}
+
+.mh-record-head__dot {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    background: var(--tblr-warning);
+    border-radius: 50%;
+}
+
+.mh-record-head__dot--fault {
+    background: var(--tblr-danger);
+}
+
+.mh-record__line {
+    margin-bottom: 1.5rem;
+}
+
+.mh-record__fields {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.mh-record-section {
+    margin-bottom: 2rem;
+    scroll-margin-top: calc(var(--mh-header) + var(--mh-record-head, 7rem) + 1rem);
+}
+
+.mh-record-section__title {
+    margin-bottom: 1rem;
+    font-size: 1.0625rem;
+    font-weight: 600;
+}
+
+.mh-record-section__cards {
+    display: grid;
+    gap: 1rem;
+    align-items: start;
+}
+
+.mh-record-section__column {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+}
+
+@media (min-width: 62rem) {
+    .mh-record-section__cards--two {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.mh-record .mh-options {
+    columns: 4 14rem;
+    column-gap: 1.5rem;
+}
+
+.mh-record .mh-options > * {
+    break-inside: avoid;
+}
+
+/*
+ * The Back to the top button the shell draws on every page (assets/upButton.js): a small round button at
+ * the right edge, above the Feedback button and, on a development site, above the development bar.
+ */
+.mh-up {
+    position: fixed;
+    right: 0.75rem;
+    bottom: 2.75rem;
+    z-index: 1040;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    min-height: 0;
+    padding: 0;
+    border-radius: 50%;
+    box-shadow: var(--mh-shadow-drop);
+}
+
+body.mh-devbar-on .mh-up {
+    bottom: calc(var(--mh-devbar-strip, 2.25rem) + 2.5rem);
+}

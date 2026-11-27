@@ -148,7 +148,7 @@ final readonly class CoursePictureInput
      */
     public static function notSavedWords(string $words): string
     {
-        return 'The course was created. Its picture was not saved: '.rtrim($words).' Add it with Edit.';
+        return 'The course was created. Its picture was not saved: '.rtrim($words).' Add it on this page.';
     }
 
     /**

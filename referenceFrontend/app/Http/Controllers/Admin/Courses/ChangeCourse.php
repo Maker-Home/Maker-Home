@@ -14,6 +14,9 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\RecordTags;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Api\ShownRefusal;
@@ -23,7 +26,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/courses/{courseId}`: save the course's one Edit (docs/design.md EVT-1, EVT-5, INS-3),
+ * `PATCH /admin/courses/{courseId}`: save the course's page, which is its form (docs/design.md EVT-1, EVT-5, INS-3),
  * sending only what was typed otherwise than the form was drawn with; a form sent with nothing changed calls
  * nothing. Its calls go in one order, each with the version tag the call before it answered
  * ({@see SeveralCallSave}):
@@ -56,7 +59,7 @@ final readonly class ChangeCourse
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  UrlGenerator  $urls  The course's page and the form's.
+     * @param  UrlGenerator  $urls  The course's page, which is its form, where a save and a refusal come back to.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  AdminFeedback  $feedback  The refusal of a later call, for the form's page.
      * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
@@ -83,10 +86,9 @@ final readonly class ChangeCourse
      */
     public function __invoke(Request $request, string $courseId): RedirectResponse
     {
-        $page = $this->urls->route('admin.courses.show', ['courseId' => $courseId]);
-        $form = $this->urls->route('admin.courses.edit', ['courseId' => $courseId]);
+        $page = $this->urls->route('admin.courses.show', ['courseId' => $courseId, ...self::listOf($request)]);
         // A press of Add or Remove of a pricing level with script off draws the form again, saving nothing.
-        $rows = $this->outcome->rowsChanged($request, CreateCourse::FORM, $form);
+        $rows = $this->outcome->rowsChanged($request, CreateCourse::FORM, $page);
         if ($rows !== null) {
             return $rows;
         }
@@ -94,27 +96,27 @@ final readonly class ChangeCourse
         $picture = CoursePictureInput::of($request, true, $this->uploads);
         $early = $manages ? $picture->refusedBeforeSending() : null;
         if ($early !== null) {
-            return $this->outcome->refused($request, $early, 'changeCourse', CreateCourse::FORM, $form);
+            return $this->outcome->refused($request, $early, 'changeCourse', CreateCourse::FORM, $page);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'changeCourse', CreateCourse::FORM, $form);
+            return $this->outcome->untagged($request, 'changeCourse', CreateCourse::FORM, $page);
         }
         $change = $manages ? (new CourseInput($request))->toChange() : null;
         if ($change instanceof Refusal) {
-            return $this->unsendable($request, $change, 'changeCourse', $form, $picture);
+            return $this->unsendable($request, $change, 'changeCourse', $page, $picture);
         }
         $pay = $this->payToSet($request);
         if ($pay instanceof Refusal) {
-            return $this->unsendable($request, $pay, 'setCoursePayArrangement', $form, $picture);
+            return $this->unsendable($request, $pay, 'setCoursePayArrangement', $page, $picture);
         }
         $lines = $manages ? $this->taxClasses->toSetOnChange($request) : [];
         $save = new SeveralCallSave($etag, count($lines) + ($change === null ? 0 : 1) + ($pay === null ? 0 : 1), $manages && $picture->toSend() ? 1 : 0);
         foreach ($lines as $chosen) {
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setCourseTaxClass($courseId, $chosen['line'], $chosen['body'], $tag)));
             if ($refused !== null) {
-                $back = $save->refusedAfterSaving($request, $this->outcome, $this->refusals->forPerson(EventTaxClasses::onItsField($refused, $chosen['line'], $chosen['level']), 'setCourseTaxClass'), CreateCourse::FORM, $form)
-                    ?? $this->taxClasses->refusedOnForm($request, $refused, $chosen['line'], $courseId, CreateCourse::FORM, $form, $chosen['level']);
+                $back = $save->refusedAfterSaving($request, $this->outcome, $this->refusals->forPerson(EventTaxClasses::onItsField($refused, $chosen['line'], $chosen['level']), 'setCourseTaxClass'), CreateCourse::FORM, $page)
+                    ?? $this->taxClasses->refusedOnForm($request, $refused, $chosen['line'], $courseId, CreateCourse::FORM, $page, $chosen['level']);
                 $picture->chooseAgain($this->feedback, CreateCourse::FORM);
 
                 return $back;
@@ -123,19 +125,19 @@ final readonly class ChangeCourse
         if ($change !== null) {
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->changeCourse($courseId, $change, $tag)));
             if ($refused !== null) {
-                return $this->refusedLater($request, $save, $refused, 'changeCourse', $form, $picture);
+                return $this->refusedLater($request, $save, $refused, 'changeCourse', $page, $picture);
             }
         }
         $savedBefore = $save->saved();
         $sent = $manages ? $picture->sendTagged($courseId, $save->etag(), $this->api, $this->refusals) : null;
         if ($sent instanceof ShownRefusal) {
-            $back = $save->fileRefusedAfterSaving($request, $this->outcome, $sent, CreateCourse::FORM, $form);
+            $back = $save->fileRefusedAfterSaving($request, $this->outcome, $sent, CreateCourse::FORM, $page);
             if ($back === null) {
                 $this->feedback->refused($sent, CreateCourse::FORM);
                 $request->flashExcept(['_token']);
             }
 
-            return $back ?? new RedirectResponse($form, 303);
+            return $back ?? new RedirectResponse($page, 303);
         }
         if ($sent !== null) {
             $save->fileSaved($sent['etag']);
@@ -143,7 +145,7 @@ final readonly class ChangeCourse
         if ($pay !== null) {
             $refused = $save->call(fn (string $tag): Refusal|string => $this->setPay($courseId, $pay, $tag));
             if ($refused !== null) {
-                return $this->refusedLater($request, $save, $refused, 'setCoursePayArrangement', $form, null);
+                return $this->refusedLater($request, $save, $refused, 'setCoursePayArrangement', $page, null);
             }
         }
 
@@ -194,7 +196,7 @@ final readonly class ChangeCourse
      * @param  Request  $request  The form's request.
      * @param  Refusal  $refused  The refusal, `malformed` on its field.
      * @param  string  $operation  The operation it would have gone to.
-     * @param  string  $form  The form's page.
+     * @param  string  $form  The course's page, which is its form.
      * @param  CoursePictureInput  $picture  The picture part.
      */
     private function unsendable(Request $request, Refusal $refused, string $operation, string $form, CoursePictureInput $picture): RedirectResponse
@@ -214,7 +216,7 @@ final readonly class ChangeCourse
      * @param  SeveralCallSave  $save  The calls made so far.
      * @param  Refusal  $refused  The refusal.
      * @param  string  $operation  The operation refused.
-     * @param  string  $form  The form's page.
+     * @param  string  $form  The course's page, which is its form.
      * @param  ?CoursePictureInput  $picture  The picture part, where it was still to be sent; null once it was.
      */
     private function refusedLater(Request $request, SeveralCallSave $save, Refusal $refused, string $operation, string $form, ?CoursePictureInput $picture): RedirectResponse
@@ -224,6 +226,26 @@ final readonly class ChangeCourse
         $picture?->chooseAgain($this->feedback, CreateCourse::FORM);
 
         return $back;
+    }
+
+    /**
+     * The list the page was opened from, as its address carries it ({@see Stepping}), so the page a save
+     * comes back to keeps its way back and its stepping: the form's address carries the page's own.
+     *
+     * @param  Request  $request  The form's request.
+     * @return array<string, string> The list's address and the place among a search's lines, each where given.
+     */
+    private static function listOf(Request $request): array
+    {
+        $kept = [];
+        foreach ([ListAddress::FIELD, Stepping::AT] as $field) {
+            $given = FormInput::query($request, $field);
+            if ($given !== null && strlen($given) <= ListAddress::LENGTH) {
+                $kept[$field] = $given;
+            }
+        }
+
+        return $kept;
     }
 
     /**
