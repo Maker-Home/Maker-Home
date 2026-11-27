@@ -1,22 +1,25 @@
-// The head of a record's page that is its form (resources/views/components/record-head.blade.php, a
-// course's page). The head names its form in data-mh-record-head; Save stands in the head and sends that
-// form by its form attribute. The form's sections are marked data-mh-record-section, and each link of the
-// head names its section in data-mh-record-link.
+// The head of a record's page that stands in sections (resources/views/components/record-head.blade.php): a
+// course's page, which is its form, or a page that is no form. Every such head is marked
+// data-mh-record-head, and a head over a form names it in data-mh-record-form; Save stands in the head
+// and sends that form by its form attribute. The page's sections are marked data-mh-record-section, and
+// each link of the head names its section in data-mh-record-link.
 //
-// As the page is drawn, and each time public/assets/parts.js redraws a part (mh:parts), this reads what
-// each section's fields hold. A section whose fields hold anything else since is changed: its link shows
-// its dot, whose words a screen reader hears, and while any section is changed Save can be pressed,
-// "Unsaved changes" is written into its live region, Discard shows and Discard changes, its entry in the
-// head's More on a narrow screen, can be pressed; until then that entry is drawn disabled and a press of it
-// does nothing. A head drawn over a form sent back refused
-// (data-mh-record-changed) starts changed, the first field at fault, or else the form's refusal, is
-// scrolled to, and the link of each section that holds a fault shows its dot with words that say so.
-// Discard is a link to the page itself that parts.js reads in place, so every field is drawn again as the
-// record stands. The link of the section in view, the last whose top has passed under the head, is
+// On every such page the link of the section in view, the last whose top has passed under the head, is
 // underlined (aria-current); at the foot of the page it is the last section's, and on a narrow screen the
 // line of links scrolls sideways to keep it in view. The head's height is kept in the page's style as
 // --mh-record-head, so a section a link jumps to stands below it. More itself opens and closes as the
 // kit's other menus do (public/assets/menu.js).
+//
+// Where the head names a form, as the page is drawn and each time public/assets/parts.js redraws a part
+// (mh:parts), this reads what each section's fields hold. A section whose fields hold anything else since
+// is changed: its link shows its dot, whose words a screen reader hears, and while any section is changed
+// Save can be pressed, "Unsaved changes" is written into its live region, Discard shows and Discard
+// changes, its entry in the head's More on a narrow screen, can be pressed; until then that entry is drawn
+// disabled and a press of it does nothing. A head drawn over a form sent back refused
+// (data-mh-record-changed) starts changed, the first field at fault, or else the form's refusal, is
+// scrolled to, and the link of each section that holds a fault shows its dot with words that say so.
+// Discard is a link to the page itself that parts.js reads in place, so every field is drawn again as the
+// record stands.
 //
 // While a section is changed, leaving the page asks first: the browser's own question as the page is
 // left, and the same question before a press that parts.js would answer by redrawing the part that holds
@@ -67,13 +70,14 @@
     };
 
     /**
-     * The form a head names.
+     * The form a head names; null for a head over a page that is no form.
      *
      * @param {HTMLElement} head
      * @returns {HTMLFormElement|null}
      */
     const formOf = (head) => {
-        const named = document.getElementById(head.getAttribute('data-mh-record-head') || '');
+        const name = head.getAttribute('data-mh-record-form') || '';
+        const named = name === '' ? null : document.getElementById(name);
         return named instanceof HTMLFormElement ? named : null;
     };
 

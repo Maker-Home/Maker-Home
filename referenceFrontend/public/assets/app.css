@@ -5760,10 +5760,11 @@ dialog.mh-badge-dialog::backdrop {
 }
 
 /*
- * A record's page that is its form (<x-record-head>, <x-record-section>; a course's page). The head stays
- * in view under the site's top bar as the page scrolls: one row of the way back and stepping, the title
- * on one line, and on the right "Unsaved changes", Discard, More and Save; under it the line of the
- * section links, which scrolls sideways and never wraps, the one in view underlined and a section with a
+ * A record's page in sections (<x-record-head>, <x-record-section>; a course's page, its form). The head stays
+ * in view under the site's top bar as the page scrolls: one row of the way back and stepping, and on the
+ * right "Unsaved changes", Discard, More and Save, or a page's one main act; under it the title with its
+ * status, and under that the line of the section links, a word beside a link where its section needs
+ * attention, which scrolls sideways and never wraps, the one in view underlined and a section with a
  * change marked by a dot. More drops its acts under it at its right edge, each a whole line of the menu,
  * one the person may not use muted. Below the kit's small breakpoint the head is two rows: the stepping
  * with More and Save at its right, then the title, cut short, with its status; Discard is then an entry
@@ -5827,19 +5828,36 @@ dialog.mh-badge-dialog::backdrop {
     min-width: 0;
 }
 
-/* The mark that stands for the status on a narrow screen, pressed to read it. */
+/* The mark that stands for the status on a narrow screen, pressed to read it, in the colour of the status's tone. */
 .btn.mh-record-head__mark {
-    --tblr-btn-color: var(--tblr-warning);
-    --tblr-btn-hover-color: var(--tblr-warning);
-    --tblr-btn-active-color: var(--tblr-warning);
+    --mh-record-mark: var(--tblr-secondary);
+    --tblr-btn-color: var(--mh-record-mark);
+    --tblr-btn-hover-color: var(--mh-record-mark);
+    --tblr-btn-active-color: var(--mh-record-mark);
     display: none;
     flex: none;
     min-height: 0;
     padding: 0.125rem;
-    color: var(--tblr-warning);
+    color: var(--mh-record-mark);
     background: none;
     border: 0;
     border-radius: var(--tblr-border-radius);
+}
+
+.btn.mh-record-head__mark--success {
+    --mh-record-mark: var(--tblr-success);
+}
+
+.btn.mh-record-head__mark--warning {
+    --mh-record-mark: var(--tblr-warning);
+}
+
+.btn.mh-record-head__mark--danger {
+    --mh-record-mark: var(--tblr-danger);
+}
+
+.btn.mh-record-head__mark--info {
+    --mh-record-mark: var(--tblr-info);
 }
 
 .mh-record-head__unsaved {

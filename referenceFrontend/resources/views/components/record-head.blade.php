@@ -1,44 +1,53 @@
 {{--
-    The head of a record's page that is its form (a course's page, admin/courses/show.blade.php): it stays
-    in view under the site's top bar while the page scrolls. It holds the way back to the list and
-    stepping through it (`steps`, <x-stepping>, the page's one way back), the record's title (`title`, the
-    page's h1, under the row of buttons, with `line` beside it for a status where the record has one, which a narrow screen draws as a mark pressed to read it), and on the right of the row More and Save. More is the kit's
-    dropdown button (<x-dropdown>) and holds the page's acts on the whole record (`actions`, a slot of
-    its lines: Delete, <x-confirm-action item>), each drawn disabled with the kit's words where the
-    person may not use it. Under the row stand the links to the
-    page's sections (`sections`, each id => its words), one line that scrolls sideways where it does not
-    fit, never two.
+    The head of a record's page that stands in sections (<x-record-section>): a page that is its form, as a
+    course's (admin/courses/show.blade.php), or a page that is no form. It stays in view under the site's
+    top bar while the page scrolls. Its first row is small buttons: on the left the way back to the list
+    and stepping through it (`steps`, <x-stepping>, the page's one way back), on the right More and Save.
+    Under the row stands the record's title (`title`, the page's h1) with `line` beside it for a status
+    where the record has one, which a narrow screen draws as a mark pressed to read it, in the colour of
+    the status's tone (`tone`, a case of App\Enums\Tone or its value, as <x-status> takes it). More is the
+    kit's dropdown button (<x-dropdown>) and holds the page's acts on the whole record (`actions`, a slot of
+    its lines: Delete, <x-confirm-action item>), each drawn disabled with the kit's words where the person
+    may not use it. Under the title stand the links to the page's sections (`sections`, each id => its
+    words), one line that scrolls sideways where it does not fit, never two; `flags` gives a section's id a
+    word drawn beside its link as a red badge, as <x-tabs> draws a tab's, where that section needs
+    attention.
 
-    On a wide screen, from the kit's small breakpoint, the row is the stepping, the title, then
-    "Unsaved changes", Discard, More and Save. Below it the head is two rows above the links: the stepping
-    (Back as its arrow alone, its word for a screen reader), with More and Save at the right; then the
-    title on one line, cut short with an ellipsis, and its status. Discard is then "Discard changes" in More,
-    drawn disabled until a field changes, and "Unsaved changes" is heard by a screen reader alone, the dots
-    of the links and Save saying it to the eye. More is drawn where it holds an act at that width: on a
-    narrow screen Discard changes alone is one.
+    On a wide screen, from the kit's small breakpoint, the row is the stepping, then "Unsaved changes",
+    Discard, More and Save, the title and its status under it. Below it the head is two rows above the
+    links: the stepping (Back as its arrow alone, its word for a screen reader), with More and Save at the
+    right; then the title on one line, cut short with an ellipsis, and the mark of its status. Discard is
+    then "Discard changes" in More, drawn disabled until a field changes, and "Unsaved changes" is heard by
+    a screen reader alone, the dots of the links and Save saying it to the eye. More is drawn where it
+    holds an act at that width: on a narrow screen Discard changes alone is one.
 
     `form` is the id of the page's form, which Save sends (the button's form attribute: Save stands outside
-    the form, so it stays in view); null draws neither Save nor Discard. `saveWhyOff` is the kit's few
-    words where the person may change nothing of the record: Save is then drawn disabled with them
-    (<x-permitted-action>), and Discard, which applies only once a field changes, is not drawn.
-    `discard` is the page's own address, which Discard reads again to put every field back as the record
-    stands (`redraw` names the parts it redraws, public/assets/parts.js); `part`
-    is the head's id, a part of the page. `changed` marks a head drawn over a form sent back with a
-    refusal, which starts with its changes not saved.
+    the form, so it stays in view); null draws neither Save nor Discard. A page that is no form gives
+    `act` instead, a slot for its one main act (Edit, which opens the record's form in the modal), drawn
+    where Save stands. `saveWhyOff` is the kit's few words where the person may change nothing of the
+    record: Save is then drawn disabled with them (<x-permitted-action>), and Discard, which applies only
+    once a field changes, is not drawn. `discard` is the page's own address, which Discard reads again to
+    put every field back as the record stands (`redraw` names the parts it redraws,
+    public/assets/parts.js); `part` is the head's id, a part of the page. `changed` marks a head drawn over
+    a form sent back with a refusal, which starts with its changes not saved.
 
-    With script off Save is drawn to press, Discard is not shown, More opens in place, and each link jumps
-    to its section. public/assets/recordHead.js does the rest: Save is disabled until a field changes,
-    Discard shows and Discard changes can be pressed only then, "Unsaved changes" is written into its
-    live region, the link of the section in view is underlined (aria-current), a link whose section holds
-    a change carries a dot with words for a screen reader, the page asks before it is left with changes
-    not saved, and a field at fault is scrolled to.
+    The head is marked data-mh-record-head for its script, and names its form in data-mh-record-form where
+    it has one. With script off Save is drawn to press, Discard is not shown, More opens in place, and each
+    link jumps to its section. public/assets/recordHead.js does the rest: on every such page the link of
+    the section in view is underlined (aria-current) and the head's height kept for the sections' place
+    under it; where the head names a form, Save is disabled until a field changes, Discard shows and
+    Discard changes can be pressed only then, "Unsaved changes" is written into its live region, a link
+    whose section holds a change carries a dot with words for a screen reader, the page asks before it is
+    left with changes not saved, and a field at fault is scrolled to.
 --}}
-@props(['title', 'steps' => null, 'form' => null, 'saveWhyOff' => null, 'sections' => [], 'discard' => null, 'redraw' => null, 'part' => 'recordHead', 'changed' => false, 'line' => null, 'actions' => null])
+@props(['title', 'steps' => null, 'form' => null, 'saveWhyOff' => null, 'sections' => [], 'flags' => [], 'discard' => null, 'redraw' => null, 'part' => 'recordHead', 'changed' => false, 'line' => null, 'tone' => \App\Enums\Tone::Neutral, 'actions' => null, 'act' => null])
 @php
+    $markTone = $tone instanceof \App\Enums\Tone ? $tone : \App\Enums\Tone::from($tone);
+    $hasAct = $act !== null && trim((string) $act) !== '';
     $acts = $actions !== null && trim((string) $actions) !== '';
     $discards = $form !== null && $saveWhyOff === null && $discard !== null;
 @endphp
-<div {{ $attributes->class(['mh-record-head']) }} id="{{ $part }}" data-mh-part @if ($form !== null) data-mh-record-head="{{ $form }}" @endif @if ($changed) data-mh-record-changed @endif data-testid="recordHead">
+<div {{ $attributes->class(['mh-record-head']) }} id="{{ $part }}" data-mh-part data-mh-record-head @if ($form !== null) data-mh-record-form="{{ $form }}" @endif @if ($changed) data-mh-record-changed @endif data-testid="recordHead">
     <div class="mh-record-head__row">
         @if ($steps !== null)
             <x-stepping :steps="$steps" class="mh-record-head__steps" />
@@ -47,7 +56,7 @@
             @if ($line !== null && trim((string) $line) !== '')
                 <div class="mh-record-head__name">
                     <h1 class="page-title">{{ $title }}</h1>
-                    <x-button type="button" variant="link" class="mh-record-head__mark" data-mh-record-mark aria-expanded="false" :aria-controls="$part.'Line'" hidden testid="statusMark"><x-icon name="alert-circle" /><span class="visually-hidden">Status</span></x-button>
+                    <x-button type="button" variant="link" class="mh-record-head__mark mh-record-head__mark--{{ $markTone->value }}" data-mh-record-mark aria-expanded="false" :aria-controls="$part.'Line'" hidden testid="statusMark"><x-icon name="alert-circle" /><span class="visually-hidden">Status</span></x-button>
                 </div>
                 <span class="mh-record-head__line" id="{{ $part }}Line">{{ $line }}</span>
             @else
@@ -74,6 +83,9 @@
                     @endif
                 </x-dropdown>
             @endif
+            @if ($hasAct)
+                {{ $act }}
+            @endif
             @if ($form !== null && $saveWhyOff === null)
                 <x-button small variant="primary" :form="$form" :id="$part.'Save'" data-mh-record-save testid="save">Save</x-button>
             @elseif ($form !== null)
@@ -85,7 +97,7 @@
         <nav class="mh-record-head__links" aria-label="Sections of this page" data-testid="sectionLinks">
             <ul>
                 @foreach ($sections as $sectionId => $words)
-                    <li><a href="#{{ $sectionId }}" data-mh-record-link="{{ $sectionId }}">{{ $words }}<span class="mh-record-head__dot" data-mh-record-dot hidden><span class="visually-hidden">, unsaved changes</span></span></a></li>
+                    <li><a href="#{{ $sectionId }}" data-mh-record-link="{{ $sectionId }}">{{ $words }}@if ((string) ($flags[$sectionId] ?? '') !== '') <x-status tone="danger" class="ms-1" data-testid="sectionFlag">{{ $flags[$sectionId] }}</x-status>@endif<span class="mh-record-head__dot" data-mh-record-dot hidden><span class="visually-hidden">, unsaved changes</span></span></a></li>
                 @endforeach
             </ul>
         </nav>

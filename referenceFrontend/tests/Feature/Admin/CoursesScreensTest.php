@@ -308,7 +308,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['retiredAt' => A::MOMENT]));
         $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
 
-        $this->get('/admin/courses/'.A::id('members'))->assertOk()->assertDontSee('data-testid="addInstructor"', false)->assertDontSee('data-testid="needsMoreInstructors"', false);
+        $this->get('/admin/courses/'.A::id('members'))->assertOk()->assertDontSee('data-testid="addInstructor"', false)->assertDontSee('data-testid="needsMoreInstructors"', false)
+            ->assertSee('mh-record-head__mark mh-record-head__mark--neutral"', false);
     }
 
     public function test_the_header_says_needs_more_instructors_only_where_the_course_does(): void
@@ -316,7 +317,9 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->signInHolding([self::VIEW]);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['needsMoreInstructors' => true]));
         $this->get('/admin/courses/'.A::id('members'))->assertOk()
-            ->assertSee('<span class="badge bg-warning-lt" data-testid="needsMoreInstructors">Needs more instructors</span>', false);
+            ->assertSee('<span class="badge bg-warning-lt" data-testid="needsMoreInstructors">Needs more instructors</span>', false)
+            ->assertSee('mh-record-head__mark mh-record-head__mark--warning"', false)
+            ->assertSee('data-mh-record-form="courseForm"', false);
 
         $this->api->forgetAnswers();
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
@@ -485,7 +488,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         foreach ($entries as $entry) {
             $this->assertSame(AdminMenuGroup::Events, $entry->shownIn(), 'Courses stand with the events.');
         }
-        $this->assertTrue($entries[0]->holdsRoute('admin.courses.show') && $entries[0]->holdsRoute('admin.courses.edit'), 'A course\'s page and its editing stand under it.');
+        $this->assertTrue($entries[0]->holdsRoute('admin.courses.show'), 'A course\'s page stands under it.');
         $page->assertSee('Safety class one')->assertSee('Make and take class');
         $page->assertSee('<td data-label="A member\'s price">Free</td>', false)->assertSee('<td data-label="A nonmember\'s price">Not set</td>', false);
         $page->assertSee('$20.00')->assertSee('$35.00')->assertSee('$15.00')->assertSee('2 hours')->assertSee('1 hour 30 minutes');
@@ -1020,14 +1023,6 @@ final class CoursesScreensTest extends AdminScreenTestCase
             $refused->assertSee('data-code="permissionMissing"', false)->assertSee('<code>'.self::VIEW.'</code>', false)->assertDontSee('Safety class one');
         }
         $this->assertSame([], [...$this->api->callsTo('GET', '/api/v1/courses'), ...$this->api->callsTo('GET', $this->coursePath('members'))], 'No page asks for what it would not draw.');
-    }
-
-    public function test_the_address_of_the_old_edit_form_leads_to_the_courses_page(): void
-    {
-        $this->signInHolding([self::VIEW, ...self::MANAGE]);
-
-        $this->get('/admin/courses/'.A::id('members').'/edit')->assertRedirect('/admin/courses/'.A::id('members'));
-        $this->assertSame([], $this->api->callsTo('GET', $this->coursePath('members')), 'The address reads nothing itself.');
     }
 
     public function test_an_admin_whose_roles_powers_have_lapsed_is_led_to_the_second_factor_and_never_shown_the_shorter_list(): void

@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\ApiClient\ApiTransport;
+use App\Enums\Tone;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\ScriptedApi;
+use Tests\TestCase;
+
+/**
+ * The head of a record's page in sections (resources/views/components/record-head.blade.php) where the
+ * page is no form: marked for its script with no form named, its one main act in Save's place, a word
+ * beside a section's link, and the mark of its status in the status's colour; the card's line under its
+ * title; and the kit's sample of such a page (/components/record).
+ */
+final class KitRecordHeadTest extends TestCase
+{
+    public function test_a_head_with_no_form_is_marked_for_its_script_and_draws_its_main_act_where_save_stands(): void
+    {
+        $html = (string) $this->blade(<<<'BLADE'
+            <x-record-head title="Spring" :sections="['summary' => 'Summary', 'claims' => 'Claims']" :flags="['claims' => 'Overdue', 'summary' => '']" tone="danger">
+                <x-slot:line><x-status tone="danger">Ended</x-status></x-slot:line>
+                <x-slot:actions><x-dropdown.item href="/codes/new" testid="duplicate">Duplicate</x-dropdown.item></x-slot:actions>
+                <x-slot:act><x-button small variant="primary" href="/codes/spring/edit" modal testid="edit">Edit</x-button></x-slot:act>
+            </x-record-head>
+            BLADE);
+
+        $this->assertStringStartsWith('<div class="mh-record-head" id="recordHead" data-mh-part data-mh-record-head   data-testid="recordHead">', $html, 'The head is found by its script though it names no form.');
+        $this->assertStringNotContainsString('data-mh-record-form', $html);
+        $this->assertStringNotContainsString('data-testid="save"', $html, 'A page that is no form has no Save.');
+        $this->assertStringNotContainsString('data-mh-record-unsaved', $html);
+        $this->assertMatchesRegularExpression('#data-testid="duplicate">Duplicate</a>.*</details>\s*<a class="btn btn-primary btn-sm" href="/codes/spring/edit" data-mh-modal data-testid="edit">Edit</a>\s*</div>#s', $html, 'Its main act stands last in the row, where Save stands, after More.');
+        $this->assertStringContainsString('>Claims <span class="badge bg-danger-lt ms-1" data-testid="sectionFlag">Overdue</span><span class="mh-record-head__dot"', $html, 'A section\'s word is drawn beside its link as a tab\'s is.');
+        $this->assertStringContainsString('>Summary<span class="mh-record-head__dot"', $html, 'A section with no word, or an empty one, draws none.');
+        $this->assertStringContainsString('class="btn btn-link mh-record-head__mark mh-record-head__mark--danger"', $html, 'The mark of the status is drawn in the status\'s tone.');
+    }
+
+    public function test_the_mark_of_the_status_follows_each_tone_and_is_neutral_where_none_is_given(): void
+    {
+        foreach (Tone::cases() as $tone) {
+            $html = (string) $this->blade('<x-record-head title="Spring" :tone="$tone"><x-slot:line>Status</x-slot:line></x-record-head>', ['tone' => $tone]);
+            $this->assertStringContainsString('mh-record-head__mark mh-record-head__mark--'.$tone->value.'"', $html, $tone->value);
+        }
+        $this->assertStringContainsString('mh-record-head__mark--neutral"', (string) $this->blade('<x-record-head title="Spring"><x-slot:line>Status</x-slot:line></x-record-head>'));
+        $css = (string) file_get_contents(public_path('assets/app.css'));
+        foreach (['success', 'warning', 'danger', 'info'] as $tone) {
+            $this->assertStringContainsString(".btn.mh-record-head__mark--{$tone} {\n    --mh-record-mark: var(--tblr-{$tone});", $css, "The {$tone} mark has its colour.");
+        }
+    }
+
+    public function test_a_head_over_a_form_names_its_form_beside_its_mark(): void
+    {
+        $html = (string) $this->blade('<x-record-head title="Spring" form="codeForm" discard="/codes/spring" />');
+
+        $this->assertMatchesRegularExpression('#data-mh-part data-mh-record-head\s+data-mh-record-form="codeForm"#', $html);
+        $this->assertStringContainsString('data-testid="save">Save</button>', $html);
+    }
+
+    public function test_a_card_draws_a_line_under_its_title_only_where_one_is_given(): void
+    {
+        $html = (string) $this->blade('<x-card title="Synced channel" id="syncs" subtitle="Two channels" flush>Body</x-card>');
+        $plain = (string) $this->blade('<x-card title="Synced channel" id="syncs" plain subtitle="Two channels">Body</x-card>');
+        $without = (string) $this->blade('<x-card title="Synced channel" id="syncs">Body</x-card>');
+
+        $this->assertMatchesRegularExpression('#<div class="card-header">\s*<div>\s*<h2 class="card-title" id="syncs">Synced channel</h2>\s*<p class="card-subtitle mb-0">Two channels</p>\s*</div>#', $html);
+        $this->assertMatchesRegularExpression('#<h2 class="mh-card__title" id="syncs">Synced channel</h2>\s*</div>\s*<p class="card-subtitle">Two channels</p>#', $plain);
+        $this->assertStringNotContainsString('card-subtitle', $without);
+    }
+
+    public function test_the_kits_sample_is_a_records_page_in_sections_with_no_form_and_the_component_page_leads_to_it(): void
+    {
+        $this->app->instance(ApiTransport::class, (new ScriptedApi)->always('GET', '/api/v1/organization', 200, A::organization()));
+
+        $html = (string) $this->get('/components/record')->assertOk()->getContent();
+
+        $this->assertStringContainsString('<script src="/assets/recordHead.js?v=', $html);
+        $this->assertStringContainsString('data-mh-record-head   data-testid="recordHead"', $html);
+        $this->assertStringContainsString('data-testid="back"', $html, 'Its way back is the stepping\'s Back.');
+        $this->assertStringContainsString('href="/components/modal" data-mh-modal data-mh-page data-testid="sampleRecordEdit">Edit</a>', $html);
+        $this->assertStringContainsString('data-testid="sampleRecordMerge">Merge', $html);
+        $this->assertStringContainsString('<span class="badge bg-danger-lt ms-1" data-testid="sectionFlag">Overdue</span>', $html);
+        $this->assertStringContainsString('mh-record-head__mark--success"', $html);
+        $this->assertSame(2, substr_count($html, 'data-mh-record-section'));
+        $this->assertStringContainsString('<p class="card-subtitle mb-0">Members and nonmembers</p>', $html);
+        $this->assertStringContainsString('href="http://localhost/components/record"', (string) $this->get('/components')->assertOk()->getContent());
+    }
+}

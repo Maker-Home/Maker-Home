@@ -4,7 +4,7 @@
 
     Its head (<x-record-head>, the part #courseHead) stays in view as the page scrolls: the way back to the
     list and stepping through it ($steps), the course's name with "Deleted" or "Needs more instructors"
-    beside it where it is so, then "Unsaved changes", Discard, More and Save, and under them the links to
+    beside it where it is so (on a narrow screen a mark in the status's colour), then "Unsaved changes", Discard, More and Save, and under them the links to
     the six sections. More holds Delete (retireCourse), behind a box that asks first, drawn disabled for a
     person who may not call it, which a retired course does not draw; on a narrow screen it holds Discard
     changes too.
@@ -56,6 +56,7 @@
     items ticked, formFits.js and camera.js.
 --}}
 @use('App\ApiClient\PeopleSetKey')
+@use('App\Enums\Tone')
 @use('App\ApiClient\PeopleSetRecordType')
 @use('App\ApiClient\Relationship')
 @use('App\Http\Controllers\Admin\Courses\ChangeCourseInstructor')
@@ -93,7 +94,8 @@
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
     </x-slot:scripts>
     <x-record-head :title="$course->name" :steps="$steps" :form="ShowCourse::FORM_ID" :save-why-off="$saveWhyOff" :sections="$sections"
-                   :discard="route('admin.courses.show', ['courseId' => $course->id, ...$fromList])" :redraw="ShowCourse::WHOLE" part="courseHead" :changed="$faults->form === 'course'">
+                   :discard="route('admin.courses.show', ['courseId' => $course->id, ...$fromList])" :redraw="ShowCourse::WHOLE" part="courseHead" :changed="$faults->form === 'course'"
+                   :tone="$course->retiredAt === null && $course->needsMoreInstructors ? Tone::Warning : Tone::Neutral">
         <x-slot:line>
             @if ($course->retiredAt !== null)
                 <x-status tone="neutral" data-testid="retired">Deleted</x-status>
@@ -229,15 +231,12 @@
                 @include('admin.courses.demand', ['demand' => $course->demand, 'lastClass' => $course->lastClass])
             @endif
             <x-slot:side>
-                <section id="instructorsList" data-mh-part class="card mh-card" aria-labelledby="instructorsTitle" data-testid="instructors">
-                    <div class="card-header">
-                        <h3 class="card-title" id="instructorsTitle">Instructors</h3>
-                        @if ($course->retiredAt === null)
-                            <div class="card-actions">
-                                <x-button :href="route('admin.courses.instructors.find', ['courseId' => $course->id])" modal :target="\App\Http\Controllers\Admin\Courses\ShowCourse::INSTRUCTORS" testid="addInstructor" operation="addCourseInstructor">Add an instructor</x-button>
-                            </div>
-                        @endif
-                    </div>
+                <x-card title="Instructors" id="instructorsTitle" :level="3" part="instructorsList" testid="instructors" flush>
+                    @if ($course->retiredAt === null)
+                        <x-slot:actions>
+                            <x-button :href="route('admin.courses.instructors.find', ['courseId' => $course->id])" modal :target="\App\Http\Controllers\Admin\Courses\ShowCourse::INSTRUCTORS" testid="addInstructor" operation="addCourseInstructor">Add an instructor</x-button>
+                        </x-slot:actions>
+                    @endif
                     @if ($faults->refusalFor(CourseInstructorCard::FORM) !== null)
                         <div class="card-body pb-0" data-testid="instructorsRefused"><x-refusal :refusal="$faults->refusalFor(CourseInstructorCard::FORM)" /></div>
                     @endif
@@ -287,14 +286,8 @@
                         </x-table>
                         <x-admin.pager target="instructorsList" :list="$instructors['list']" :cursor="$instructors['list']->nextCursor" :name="CourseInstructorCard::CURSOR" :filters="[]" label="Pages of the instructors" :footer="true" />
                     @endif
-                </section>
-                <section id="courseDirectorySync" data-mh-part class="card mh-card" aria-labelledby="courseDirectorySyncTitle" data-testid="courseDirectorySync">
-                    <div class="card-header">
-                        <div>
-                            <h3 class="card-title" id="courseDirectorySyncTitle">{{ DirectorySyncWords::COURSE_TITLE }}</h3>
-                            <p class="card-subtitle mb-0">{{ DirectorySyncWords::courseLine($syncs) }}</p>
-                        </div>
-                    </div>
+                </x-card>
+                <x-card :title="DirectorySyncWords::COURSE_TITLE" id="courseDirectorySyncTitle" :level="3" part="courseDirectorySync" testid="courseDirectorySync" :subtitle="DirectorySyncWords::courseLine($syncs)" flush>
                     @if ($faults->refusalFor(RemoveDirectorySync::FORM) !== null)
                         <div class="card-body pb-0" data-testid="courseDirectorySyncRefused"><x-refusal :refusal="$faults->refusalFor(RemoveDirectorySync::FORM)" /></div>
                     @endif
@@ -335,7 +328,7 @@
                             @endforeach
                         </x-table>
                     @endif
-                </section>
+                </x-card>
             </x-slot:side>
         </x-record-section>
     </div>
