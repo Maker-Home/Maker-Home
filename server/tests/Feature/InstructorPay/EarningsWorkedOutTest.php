@@ -218,6 +218,25 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         $this->assertSame(4000, $this->earningsOf($event)[$teacher->id][0]->fees_collected);
     }
 
+    public function test_a_percent_of_the_fees_is_rounded_to_the_nearest_unit_a_half_up(): void
+    {
+        $up = $this->membersClass(price: 10001, days: 3);
+        $half = $this->membersClass(price: 1001, days: 3);
+        $teacher = $this->people->withSignIn();
+        foreach ([$up, $half] as $event) {
+            $this->teach($event, [$teacher]);
+            $this->paidSeat($event);
+        }
+        $this->arrange($up, ['type' => 'feePercent', 'percent' => 60, 'materialsFeeCounts' => false]);
+        $this->arrange($half, ['type' => 'feePercent', 'percent' => 50, 'materialsFeeCounts' => false]);
+
+        $this->submitLast($up, $teacher);
+        $this->submitLast($half, $teacher);
+
+        $this->assertSame([$teacher->id => 6001], $this->totalsOf($up), 'Sixty percent of 10001 is 6000.6.');
+        $this->assertSame([$teacher->id => 501], $this->totalsOf($half), 'Half of 1001 is 500.5.');
+    }
+
     public function test_a_percent_of_the_fees_counts_the_materials_fee_only_where_the_terms_say(): void
     {
         $counted = $this->twoPriceClass(member: 3000, materials: 800);

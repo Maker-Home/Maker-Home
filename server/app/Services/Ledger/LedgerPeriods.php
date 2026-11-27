@@ -28,6 +28,7 @@ use App\Support\Ledger\FiguresQuery;
 use App\Support\Ledger\LedgerMovement;
 use App\Support\Ledger\OwedLine;
 use App\Support\Ledger\RefundShares;
+use App\Support\Memberships\Money;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -112,7 +113,7 @@ final readonly class LedgerPeriods
         $lines = InvoiceLine::query()->whereIn('id', $lineKeys)->get()->keyBy('id');
         $taxes = $this->taxesOf($lineKeys);
         $invoices = Invoice::query()->whereIn('id', $lines->pluck('invoice_id')->all())->get()->keyBy('id');
-        $splits = $this->splits($lineKeys, $lines->all(), $taxes);
+        $splits = $this->splits($lineKeys, $lines->all(), $taxes, $invoices->all());
         $spentCredits = Credit::query()->whereIn('id', $spent->pluck('credit_id')->all())->get()->keyBy('id');
 
         $movements = [];
@@ -580,9 +581,10 @@ final readonly class LedgerPeriods
      * @param  list<int>  $lineKeys  The lines' row keys.
      * @param  array<int, InvoiceLine>  $lines  The lines, by row key.
      * @param  array<int, list<InvoiceLineTax>>  $taxes  Their taxes, by the line's row key.
+     * @param  array<int, Invoice>  $invoices  The lines' invoices, by row key: each line's currency.
      * @return array<string, array{0: int, 1: array<int, int>}> The price's part and each tax's, by the tax's row key.
      */
-    private function splits(array $lineKeys, array $lines, array $taxes): array
+    private function splits(array $lineKeys, array $lines, array $taxes, array $invoices): array
     {
         if ($lineKeys === []) {
             return [];
@@ -609,6 +611,7 @@ final readonly class LedgerPeriods
             if (! $line instanceof InvoiceLine) {
                 continue;
             }
+            $currency = $invoices[$line->invoice_id]->currency;
             $lineTaxes = $taxes[$lineKey] ?? [];
             $total = abs($line->amount + array_sum(array_map(static fn (InvoiceLineTax $tax): int => $tax->amount, $lineTaxes)));
             sort($rows);
@@ -619,7 +622,7 @@ final readonly class LedgerPeriods
                 $byTax = [];
                 $price = $moved - $before;
                 foreach ($lineTaxes as $tax) {
-                    $part = $total === 0 ? 0 : RefundShares::share(min($moved, $total), abs($tax->amount), $total) - RefundShares::share(min($before, $total), abs($tax->amount), $total);
+                    $part = $total === 0 ? 0 : RefundShares::share(new Money(min($moved, $total), $currency), abs($tax->amount), $total)->amount - RefundShares::share(new Money(min($before, $total), $currency), abs($tax->amount), $total)->amount;
                     $byTax[$tax->id] = $part;
                     $price -= $part;
                 }

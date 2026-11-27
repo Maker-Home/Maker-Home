@@ -661,7 +661,7 @@ final readonly class MembershipPlanChanges
         $standing = $this->terms->standing($line);
         $named = $standing > 0 ? $line : null;
         $term = $this->terms->term($billingDay, $from->term, $line, $today);
-        $base = $named === null ? 0 : min($from->price_amount, $this->terms->wholeTermStanding($named, $term));
+        $base = $named === null ? 0 : min($from->price_amount, $this->terms->wholeTermStanding($named, $term, $from->price_currency));
         $prorated = Proration::change($term, $today, new Money($base, $from->price_currency), $to->price(), $to->term);
         // Where nothing is given back, which way the change goes is still the plans' own.
         $direction = PlanChangeDirection::of($named === null ? Proration::change($term, $today, $from->price(), $to->price(), $to->term) : $prorated, $from->term, $to->term);
@@ -678,7 +678,7 @@ final readonly class MembershipPlanChanges
         }
         $creditWords = self::words("Unused days of {$from->name}", $prorated->credit->days, $today, $term, $prorated->credit->termPrice, $from->term);
         $chargeItem = new DueItem(InvoiceLineType::PlanChangeCharge, $forId, self::words($to->name, $prorated->charge->days, $today, $newTerm, $prorated->charge->termPrice, $to->term), $prorated->charge->amount, new LineTerm($today, $newTerm->lastDay));
-        $creditItem = static fn (int $amount): DueItem => new DueItem(InvoiceLineType::PlanChangeCredit, $forId, $creditWords, new Money(-$amount, $from->price_currency), new LineTerm($today, $term->lastDay), null, $amount > 0 ? $taxes : null, $amount > 0 ? $taxClass : null, $amount > 0 ? $givesBackOf : null);
+        $creditItem = static fn (int $amount): DueItem => new DueItem(InvoiceLineType::PlanChangeCredit, $forId, $creditWords, new Money($amount, $from->price_currency)->negated(), new LineTerm($today, $term->lastDay), null, $amount > 0 ? $taxes : null, $amount > 0 ? $taxClass : null, $amount > 0 ? $givesBackOf : null);
         $lines = $this->quotes->quote(new PriceRequest([$creditItem($credit), $chargeItem], $today, $payer->public_id));
         if ($lines instanceof Refusal) {
             return $lines;
@@ -695,7 +695,11 @@ final readonly class MembershipPlanChanges
         // A term a free month covers is finished first: the change waits for its end, so the member is never
         // charged for days the free month covered, and a free month never becomes credit (PAY-73).
         $free = $this->freeMonthCovers($line);
-        $givesBack = -array_sum(array_map(static fn (PricedLine $priced): int => $priced->total()->amount, $lines));
+        $quoted = new Money(0, $from->price_currency);
+        foreach ($lines as $priced) {
+            $quoted = $quoted->plus($priced->total());
+        }
+        $givesBack = $quoted->negated()->amount;
         $back = $down && ! $free && $named !== null ? $this->refunds->toPaymentMethod($named, $payer, $givesBack) : null;
 
         return new PlanChangePreview(
@@ -745,7 +749,7 @@ final readonly class MembershipPlanChanges
         foreach (InvoiceLineTax::query()->where('invoice_line_id', $line->id)->orderBy('position')->get() as $charged) {
             $rest = min(max(0, $left[$charged->id] ?? 0), $standing - $tax);
             $tax += $rest;
-            $taxes[] = new LineTax($charged->name, $charged->rate_millionths, new Money(-$rest, $currency));
+            $taxes[] = new LineTax($charged->name, $charged->rate_millionths, new Money($rest, $currency)->negated());
         }
         $price = $standing - $tax;
         if ($price <= 0) {
@@ -869,7 +873,7 @@ final readonly class MembershipPlanChanges
      */
     private static function words(string $what, int $days, string $firstDay, Term $term, Money $termPrice, PlanTerm $length): string
     {
-        $price = intdiv($termPrice->amount, 100).'.'.str_pad((string) ($termPrice->amount % 100), 2, '0', STR_PAD_LEFT).' '.$termPrice->currency;
+        $price = LedgerAmounts::words($termPrice);
 
         return mb_substr($what, 0, 150).", {$days} of {$term->days} days from {$firstDay} to {$term->lastDay}, at {$price} ".($length === PlanTerm::Monthly ? 'a month' : 'a year');
     }

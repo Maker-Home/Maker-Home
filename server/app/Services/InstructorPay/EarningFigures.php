@@ -21,6 +21,8 @@ use App\Models\Registrations\Registration;
 use App\Services\Ledger\LedgerReader;
 use App\Support\InstructorPay\EarningFacts;
 use App\Support\Memberships\Money;
+use App\Support\Money\Allocation;
+use App\Support\Money\Rounding;
 use App\Support\System\SystemSettings;
 
 /**
@@ -37,15 +39,15 @@ use App\Support\System\SystemSettings;
  * - By the head: the amount times the people checked in at one meeting or more, each once for the class
  *   however many registrations they hold, with the most guests recorded as present with them at any one
  *   meeting, divided by the percents kept.
- * - A percent of the fees: that percent, in whole units down, of what the class's seats were paid less
- *   what was given back, before tax, with the materials fees where the terms count them, divided by the
- *   percents kept. A line paid in full keeps its price less what refunds gave back of the price; a line
- *   paid in part keeps what is kept of it, paid less given back, in the share its price bears to its total
- *   with tax, in whole units down.
+ * - A percent of the fees: that percent, to the nearest whole unit, a half up, of what the class's seats
+ *   were paid less what was given back, before tax, with the materials fees where the terms count them,
+ *   divided by the percents kept. A line paid in full keeps its price less what refunds gave back of the
+ *   price; a line paid in part keeps what is kept of it, paid less given back, in the share its price
+ *   bears to its total with tax, in whole units down.
  *
- * Each division gives each instructor their percent of the whole in whole units down, and the units left
- * over go one each to the instructors in the order of their row keys, as the percents' leftover points do,
- * so the instructors' figures total exactly what the class earned as a whole.
+ * Each division is {@see Allocation::of()}: each instructor their percent of the whole in whole units
+ * down, and the units left over one each to the instructors in the order of their row keys, as the
+ * percents' leftover points go, so the instructors' figures total exactly what the class earned as a whole.
  */
 final readonly class EarningFigures
 {
@@ -101,7 +103,7 @@ final readonly class EarningFigures
             $facts = new EarningFacts($terms, count($meetings), $scheduled, $taught[$person->id] ?? 0, $heads, $fees, $percent);
             $figures[$person->id] = [
                 'person' => $person,
-                'amount' => new Money(self::amountOf($facts, $person->id, $percents), $currency),
+                'amount' => self::amountOf($facts, $person->id, $percents, $currency),
                 'facts' => $facts,
             ];
         }
@@ -118,43 +120,41 @@ final readonly class EarningFigures
      * @param  EarningFacts  $facts  The facts, the instructor's own hours among them.
      * @param  int  $personKey  The instructor's row key.
      * @param  array<int, int>  $percents  Each instructor's percent of the class, by row key.
+     * @param  string  $currency  The currency of the fees, where the terms state no amount of their own.
      */
-    public static function amountOf(EarningFacts $facts, int $personKey, array $percents): int
+    public static function amountOf(EarningFacts $facts, int $personKey, array $percents, string $currency): Money
     {
         $terms = $facts->terms;
-        $amount = (int) $terms->amount?->amount;
+        $amount = $terms->amount ?? new Money(0, $currency);
+        $nothing = new Money(0, $amount->currency);
 
         return match ($terms->type) {
-            PayArrangementType::None => 0,
-            PayArrangementType::Flat => self::divided($amount * ($terms->per === FlatPayPer::Meeting ? $facts->meetings : 1), $percents)[$personKey] ?? 0,
-            PayArrangementType::PerAttendee => self::divided($amount * $facts->headCount, $percents)[$personKey] ?? 0,
-            PayArrangementType::FeePercent => self::divided(intdiv($facts->feesCollected * (int) $terms->percent, 100), $percents)[$personKey] ?? 0,
-            PayArrangementType::Hourly => intdiv($amount * ($terms->hours === PaidHours::Scheduled ? $facts->scheduledSeconds : $facts->taughtSeconds) + intdiv(self::HOUR, 2), self::HOUR),
+            PayArrangementType::None => $nothing,
+            PayArrangementType::Flat => self::divided($amount->multipliedBy($terms->per === FlatPayPer::Meeting ? $facts->meetings : 1), $percents)[$personKey] ?? $nothing,
+            PayArrangementType::PerAttendee => self::divided($amount->multipliedBy($facts->headCount), $percents)[$personKey] ?? $nothing,
+            PayArrangementType::FeePercent => self::divided(new Money($facts->feesCollected, $amount->currency)->fraction((int) $terms->percent, 100, Rounding::HalfUp), $percents)[$personKey] ?? $nothing,
+            PayArrangementType::Hourly => $amount->fraction($terms->hours === PaidHours::Scheduled ? $facts->scheduledSeconds : $facts->taughtSeconds, self::HOUR, Rounding::HalfUp),
         };
     }
 
     /**
-     * A whole divided by percents in whole units down, the units left over one each to the people of the
-     * lowest row keys who have a percent above nothing.
+     * A whole divided by percents ({@see Allocation::of()}): each part in whole units down, the units left
+     * over one each to the people of the lowest row keys who have a percent above nothing. Where nobody has
+     * a percent above nothing, every part is nothing.
      *
-     * @param  int  $whole  What the class earned as a whole, in minor units.
+     * @param  Money  $whole  What the class earned as a whole, nothing or more.
      * @param  array<int, int>  $percents  Each percent by the person's row key.
-     * @return array<int, int> Each part by the person's row key.
+     * @return array<int, Money> Each part by the person's row key.
      */
-    public static function divided(int $whole, array $percents): array
+    public static function divided(Money $whole, array $percents): array
     {
-        $parts = [];
-        foreach ($percents as $key => $percent) {
-            $parts[$key] = intdiv($whole * $percent, 100);
+        if (array_filter($percents, static fn (int $percent): bool => $percent > 0) === []) {
+            return array_map(static fn (int $percent): Money => new Money(0, $whole->currency), $percents);
         }
-        $left = $whole - array_sum($parts);
-        $order = array_keys(array_filter($percents, static fn (int $percent): bool => $percent > 0));
+        $order = array_keys($percents);
         sort($order);
-        for ($index = 0; $left > 0 && $order !== []; $index++, $left--) {
-            $parts[$order[$index % count($order)]]++;
-        }
 
-        return $parts;
+        return Allocation::of($whole, $percents, $order);
     }
 
     /**
@@ -194,7 +194,8 @@ final readonly class EarningFigures
      * fees where asked, in minor units: the lines billed for the class's registrations and for seats bought
      * at the class. A line paid in full keeps its price less what refunds gave back of the price, as the
      * refunds' own rows say; only a line paid in part keeps a share of what is kept of it, in the share its
-     * price bears to its total with tax, in whole units down. In a fixed number of statements, however many
+     * price bears to its total with tax, in whole units down ({@see self::priceShare()}). In the
+     * organization's currency, in which every line is billed. In a fixed number of statements, however many
      * classes. At a moment, only the rows on file by then count (docs/design.md REP-2).
      *
      * @param  list<Event>  $events  The classes.
@@ -234,6 +235,7 @@ final readonly class EarningFigures
             $refunds->where('created_at', '<=', $at->format('Y-m-d H:i:s.uP'));
         }
         $priceRefunded = array_map(intval(...), $refunds->groupBy('invoice_line_id')->selectRaw('invoice_line_id, sum(amount) as amount')->pluck('amount', 'invoice_line_id')->all());
+        $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
         foreach ($this->ledger->figures(array_keys($eventOf), $at) as $key => $figures) {
             $kept = max(0, $figures->paid - $figures->refunded);
             $price = $figures->total - $figures->tax;
@@ -242,9 +244,22 @@ final readonly class EarningFigures
             }
             $fees[$eventOf[$key]] += $figures->paid >= $figures->total
                 ? max(0, $price - ($priceRefunded[$key] ?? 0))
-                : intdiv($kept * $price, $figures->total);
+                : self::priceShare(new Money($kept, $currency), $price, $figures->total)->amount;
         }
 
         return $fees;
+    }
+
+    /**
+     * The price's part of what is kept of a line paid in part: what is kept, in the share the line's price
+     * bears to its total with tax, rounded down (docs/design.md INS-3).
+     *
+     * @param  Money  $kept  What is kept of the line, paid less given back.
+     * @param  int  $price  The line's price before tax, in minor units, above nothing.
+     * @param  int  $total  The line's total with tax, in minor units, above nothing.
+     */
+    private static function priceShare(Money $kept, int $price, int $total): Money
+    {
+        return $kept->fraction($price, $total, Rounding::Floor);
     }
 }

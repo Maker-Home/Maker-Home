@@ -189,6 +189,16 @@ final class SquarePluginTest extends PaymentInterfaceConformance
     }
 
     /**
+     * An amount on the payment form is written with as many decimals as its currency has.
+     */
+    public function test_an_amount_on_the_payment_form_is_written_with_as_many_decimals_as_its_currency_has(): void
+    {
+        $written = array_map(static fn (array $amount): string => SquareTerms::amountText(new Money(...$amount)), [[2500, 'USD'], [7, 'EUR'], [2500, 'JPY'], [12345, 'KWD'], [5, 'BHD'], [10000, 'CLF']]);
+
+        $this->assertSame(['25.00', '0.07', '2500', '12.345', '0.005', '1.0000'], $written);
+    }
+
+    /**
      * A token square says was used is refused as the entry and is no failed charge.
      */
     public function test_a_token_square_says_was_used_is_refused_as_the_entry_and_is_no_failed_charge(): void

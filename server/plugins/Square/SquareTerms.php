@@ -14,6 +14,7 @@ use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
+use App\Support\Money\Currencies;
 use Square\Exceptions\SquareApiException;
 use Square\Types\Card as SquareCard;
 use Square\Types\Currency;
@@ -86,9 +87,6 @@ final class SquareTerms
 
     /** The codes that are the payment company's own failing, whatever their category. */
     private const array COMPANY_FAULT = ['PAYMENT_LIMIT_EXCEEDED', 'CARD_PROCESSING_NOT_ENABLED', 'TEMPORARY_ERROR'];
-
-    /** The ISO 4217 currencies with no minor unit, among those a card may be charged in. */
-    private const array NO_MINOR_UNIT = ['BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'JPY', 'KMF', 'KRW', 'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF'];
 
     /**
      * The key Square is called under for one step of a request: made from the system's key and the step,
@@ -221,11 +219,12 @@ final class SquareTerms
      */
     public static function amountText(Money $money): string
     {
-        if (in_array($money->currency, self::NO_MINOR_UNIT, true)) {
-            return (string) $money->amount;
-        }
+        $decimals = Currencies::decimals($money->currency);
+        // The digits of the minor units, at least one before the point, so the point is placed by counting.
+        $digits = str_pad((string) abs($money->amount), $decimals + 1, '0', STR_PAD_LEFT);
+        $sign = $money->amount < 0 ? '-' : '';
 
-        return intdiv($money->amount, 100).'.'.str_pad((string) ($money->amount % 100), 2, '0', STR_PAD_LEFT);
+        return $decimals === 0 ? $sign.$digits : $sign.substr($digits, 0, -$decimals).'.'.substr($digits, -$decimals);
     }
 
     /**

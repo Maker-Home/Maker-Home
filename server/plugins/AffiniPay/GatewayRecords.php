@@ -165,7 +165,8 @@ final class GatewayRecords
             return null;
         }
         $refunded = self::whole($transaction['amount_refunded'] ?? null) ?? 0;
-        $left = new Money(max(0, $standing['amount']->amount - $refunded), $standing['amount']->currency);
+        $left = $standing['amount']->minus(new Money($refunded, $standing['amount']->currency));
+        $left = $left->amount < 0 ? new Money(0, $left->currency) : $left;
         $at = self::moment(self::text($transaction, 'modified')) ?? $now;
 
         return ['id' => $standing['id'].self::VOID_MARK, 'chargeId' => $standing['id'], 'amount' => $left, 'at' => $at];

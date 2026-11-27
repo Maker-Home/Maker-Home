@@ -19,6 +19,7 @@ use App\Support\Billing\Term;
 use App\Support\Ledger\LineFigures;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\UnusedPart;
+use App\Support\Money\Rounding;
 use App\Support\Pricing\Millionths;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -111,23 +112,26 @@ final readonly class PresentTerms
      * What the present term's line stands at before tax, for the whole of its term: its price before tax less
      * what voids, amounts waived, refunds and the later lines that give back part of it took off it, in the
      * same share ({@see LineFigures::standing()}), and where the line paid for only
-     * part of the term, as much for the whole term at the same rate. Rounded up, in the member's favor.
+     * part of the term, as much for the whole term at the same rate. Each share rounded up, in the member's
+     * favor (PAY-38).
      *
      * @param  InvoiceLine  $line  The line.
      * @param  Term  $term  The term it pays for.
+     * @param  string  $currency  The line's currency.
+     * @return int In minor units.
      */
-    public function wholeTermStanding(InvoiceLine $line, Term $term): int
+    public function wholeTermStanding(InvoiceLine $line, Term $term, string $currency): int
     {
         $figures = $this->ledgerReader->figures([$line->id])[$line->id];
         $standing = $figures->standing();
         if ($figures->total <= 0 || $standing <= 0 || $line->amount <= 0) {
             return 0;
         }
-        $beforeTax = self::ceilDivide($line->amount * $standing, $figures->total);
+        $beforeTax = new Money($line->amount, $currency)->fraction($standing, $figures->total, Rounding::Ceiling);
         $lineStart = $line->term_starts_on ?? $term->firstDay;
         $lineDays = $lineStart <= $term->firstDay ? $term->days : $term->daysLeftFrom($lineStart);
 
-        return $lineDays >= $term->days || $lineDays <= 0 ? $beforeTax : self::ceilDivide($beforeTax * $term->days, $lineDays);
+        return ($lineDays >= $term->days || $lineDays <= 0 ? $beforeTax : $beforeTax->fraction($term->days, $lineDays, Rounding::Ceiling))->amount;
     }
 
     /**
@@ -150,25 +154,14 @@ final readonly class PresentTerms
         }
         $plan = $this->plans->on($membership, $today);
         $term = $this->term($this->billingDays->forMembership($membership) ?? new BillingDay($today), $plan->term, $line, $today);
-        $base = min($plan->price_amount, $this->wholeTermStanding($line, $term));
-        $beforeTax = Proration::unused($term, $today, new Money($base, $plan->price_currency))->amount->amount;
-        $tax = 0;
+        $base = min($plan->price_amount, $this->wholeTermStanding($line, $term, $plan->price_currency));
+        $beforeTax = Proration::unused($term, $today, new Money($base, $plan->price_currency))->amount;
+        $withTax = $beforeTax;
         foreach (InvoiceLineTax::query()->where('invoice_line_id', $line->id)->orderBy('position')->get() as $charged) {
-            $tax += Millionths::shareOf($beforeTax, $charged->rate_millionths);
+            $withTax = $withTax->plus(Millionths::shareOf($beforeTax, $charged->rate_millionths));
         }
-        $amount = min($standing, $beforeTax + $tax);
+        $amount = min($standing, $withTax->amount);
 
         return $amount > 0 ? new UnusedPart(new Money($amount, $plan->price_currency), $line) : null;
-    }
-
-    /**
-     * An amount above nothing divided by one above nothing, rounded up.
-     *
-     * @param  int  $numerator  What is divided, not below nothing.
-     * @param  int  $denominator  What it is divided by, above nothing.
-     */
-    private static function ceilDivide(int $numerator, int $denominator): int
-    {
-        return intdiv($numerator + $denominator - 1, $denominator);
     }
 }

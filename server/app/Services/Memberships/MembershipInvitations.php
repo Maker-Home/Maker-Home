@@ -411,7 +411,9 @@ final readonly class MembershipInvitations
         $creditKeys = array_map(static fn (Credit $credit): int => $credit->id, $credits);
         $unused = array_sum(array_map(static fn (Credit $credit): int => $credit->amount, $credits));
         $refunded = $creditKeys === [] ? 0 : (int) RefundOrder::query()->whereIn('credit_id', $creditKeys)->sum('amount');
-        $ending = new OwnMembershipEnding($ended, $plan, new Money($unused, $plan->price_currency), new Money($refunded, $plan->price_currency), new Money($unused - $refunded, $plan->price_currency));
+        $unusedMoney = new Money($unused, $plan->price_currency);
+        $refundedMoney = new Money($refunded, $plan->price_currency);
+        $ending = new OwnMembershipEnding($ended, $plan, $unusedMoney, $refundedMoney, $unusedMoney->minus($refundedMoney));
 
         return new InvitationView($view->invitation, $view->membershipId, $view->payer, $view->plan, $view->state, $ending);
     }

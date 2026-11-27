@@ -54,6 +54,19 @@ final class PayPalValuesTest extends TestCase
     }
 
     /**
+     * An amount is written and read with as many decimals as its currency has, never two assumed.
+     */
+    public function test_an_amount_is_written_and_read_with_as_many_decimals_as_its_currency_has(): void
+    {
+        foreach ([['KWD', 12345, '12.345'], ['KWD', 5, '0.005'], ['CLF', 10000, '1.0000'], ['CLP', 2500, '2500'], ['EUR', 7, '0.07']] as [$currency, $minor, $written]) {
+            $this->assertSame(['currency_code' => $currency, 'value' => $written], PayPalValues::amount(new Money($minor, $currency)), $currency);
+            $this->assertSame($minor, PayPalValues::decimal($written, $currency)?->amount, $currency);
+        }
+        $this->assertNull(PayPalValues::decimal('25.5', 'CLP'), 'A part of a unit of a currency with none is not an amount.');
+        $this->assertNull(PayPalValues::decimal('1.2345', 'KWD'), 'More decimals than the currency has is not an amount.');
+    }
+
+    /**
      * An amount of forint or new taiwan dollars with a part of a unit cannot be sent.
      */
     public function test_an_amount_of_forint_or_new_taiwan_dollars_with_a_part_of_a_unit_cannot_be_sent(): void

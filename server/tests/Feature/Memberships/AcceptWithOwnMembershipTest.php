@@ -145,7 +145,7 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
 
     public function test_a_yearly_term_with_tax_paid_by_card_gives_back_its_unused_days_tax_included_as_the_read_said(): void
     {
-        $tax = Millionths::shareOf(30_000, self::TAX_RATE);
+        $tax = Millionths::shareOf(new Money(30_000, self::CURRENCY), self::TAX_RATE)->amount;
         $own = $this->ownTerm(30_000, PlanTerm::Yearly, [new LineTax('Sales tax', self::TAX_RATE, new Money($tax, self::CURRENCY))], days: 100);
         $invited = $this->invited($own['person']);
         $unused = $this->unusedOf($own, 30_000, self::TAX_RATE);

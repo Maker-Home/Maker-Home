@@ -13,7 +13,7 @@ use App\Models\Pricing\DiscountCode;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\PriceAdjustment;
 use App\Support\Memberships\Money;
-use App\Support\Pricing\AmountShares;
+use App\Support\Money\Allocation;
 use App\Support\Pricing\Millionths;
 
 /**
@@ -23,9 +23,10 @@ use App\Support\Pricing\Millionths;
  * A code applies to a charged line of its type, or of any type where it names none, and never to a type
  * of {@see self::NEVER_DISCOUNTED}: a donation, or a line that gives money back. A share comes off each
  * such line, rounded half up. An amount comes off once in all, shared across those lines in proportion to
- * their prices by their positions in the request ({@see AmountShares}), an odd minor unit between lines of
- * equal price going by each line's type, what it is for and its own class, so neither the order of the
- * lines nor one item standing at two positions changes what comes off, and no line passes below nothing. It
+ * their prices by their positions in the request ({@see Allocation}), the units left over going to the
+ * largest line first, and between lines of equal price by each line's type, what it is for and its own
+ * class, so neither the order of the lines nor one item standing at two positions changes what comes off,
+ * and no line passes below nothing. It
  * never applies to a line a free month covers. A code that cannot be used, or that applies to no line of
  * the request, denies every line with
  * `codeRefused`: the payer is told the code does not work, and never charged without the discount they
@@ -132,16 +133,18 @@ final readonly class DiscountCodeRule implements PriceRule
     {
         $amount = $code->amountOff();
         if ($amount === null) {
-            return min($item->amount->amount, Millionths::shareOf($item->amount->amount, (int) $code->share_off_millionths));
+            return min($item->amount->amount, Millionths::shareOf($item->amount, (int) $code->share_off_millionths)->amount);
         }
         if ($amount->currency !== $item->amount->currency) {
             return null;
         }
+        $prices = array_map(static fn (DueItem $each): int => $each->amount->amount, $applies);
+        $facts = array_map(static fn (DueItem $each): string => $each->type->value."\n".$each->forId."\n".($each->taxClassKey ?? ''), $applies);
+        // The largest line first, then by the line's own facts, then by position: a fact of the lines, so
+        // that their order in the request changes nothing.
+        $order = array_keys($prices);
+        usort($order, static fn (int $one, int $other): int => [$prices[$other], $facts[$one], $one] <=> [$prices[$one], $facts[$other], $other]);
 
-        return AmountShares::of(
-            $amount->amount,
-            array_map(static fn (DueItem $each): int => $each->amount->amount, $applies),
-            array_map(static fn (DueItem $each): string => $each->type->value."\n".$each->forId."\n".($each->taxClassKey ?? ''), $applies),
-        )[$position];
+        return Allocation::of($amount, $prices, $order, $prices)[$position]->amount;
     }
 }

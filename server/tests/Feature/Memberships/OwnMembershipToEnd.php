@@ -127,7 +127,7 @@ trait OwnMembershipToEnd
         $left = (int) (new \DateTimeImmutable($own['today']))->diff(new \DateTimeImmutable($own['last']))->days + 1;
         $part = intdiv($beforeTax * $left + $days - 1, $days);
 
-        return $part + Millionths::shareOf($part, $rate);
+        return $part + Millionths::shareOf(new Money($part, self::CURRENCY), $rate)->amount;
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Pricing;
 
+use App\Support\Memberships\Money;
 use App\Support\Pricing\Millionths;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -38,18 +39,18 @@ final class MillionthsTest extends TestCase
     #[DataProvider('shares')]
     public function test_a_share_is_rounded_half_up_away_from_nothing(int $amount, int $millionths, int $share): void
     {
-        $this->assertSame($share, Millionths::shareOf($amount, $millionths));
+        $this->assertSame($share, Millionths::shareOf(new Money($amount, 'USD'), $millionths)->amount);
     }
 
     public function test_a_rate_past_the_whole_is_refused(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        Millionths::shareOf(100, 1_000_001);
+        Millionths::shareOf(new Money(100, 'USD'), 1_000_001);
     }
 
     public function test_a_rate_below_nothing_is_refused(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        Millionths::shareOf(100, -1);
+        Millionths::shareOf(new Money(100, 'USD'), -1);
     }
 }

@@ -64,7 +64,7 @@ final readonly class TableTaxRule implements TaxRule
         }
         $lineTaxes = [];
         foreach ($rates as $tax) {
-            $lineTaxes[] = new LineTax($tax['name'], $tax['rateMillionths'], new Money(Millionths::shareOf($beforeTax->amount, $tax['rateMillionths']), $beforeTax->currency));
+            $lineTaxes[] = new LineTax($tax['name'], $tax['rateMillionths'], Millionths::shareOf($beforeTax, $tax['rateMillionths']));
         }
 
         return TaxVerdict::taxed($lineTaxes, $classKey);

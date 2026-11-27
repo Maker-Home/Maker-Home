@@ -6,16 +6,17 @@ namespace Plugins\PayPal;
 
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
+use App\Support\Money\Currencies;
 
 /**
  * The few translations between the system's values and PayPal's, in one place: an amount, which PayPal
  * writes as a decimal string in its currency's units ("25.00", or "2500" for a currency it takes in whole
  * units); the system's own reference as PayPal keeps it in `custom_id`; and PayPal's times.
  *
- * The system counts money in the minor units ISO 4217 gives (the ledger's own reading of an amount). PayPal
- * takes three currencies without decimals: the yen, which has no minor unit, and the forint and the New
- * Taiwan dollar, which have two that PayPal does not take. So an amount of those two is sent in whole
- * units, a hundred minor units each, and one with a part of a unit cannot be sent at all.
+ * The system counts money in the minor units ISO 4217 gives, as many decimals as {@see Currencies::decimals()}
+ * says, and PayPal writes an amount with those decimals: none for the yen. The forint and the New Taiwan
+ * dollar have two that PayPal does not take, so an amount of those two is sent in whole units, and one with
+ * a part of a unit cannot be sent at all.
  *
  * A `custom_id` takes 1 to {@see CUSTOM_ID_MAX_LENGTH} characters, letters, digits and `-_.,` alone, by
  * PayPal's refund reference, and the system's reference may be longer. A colon is written as a comma, and
@@ -24,9 +25,6 @@ use App\Support\Memberships\Money;
  */
 final class PayPalValues
 {
-    /** The currency PayPal takes in whole units, which has no minor unit. */
-    private const array NO_MINOR_UNIT = ['JPY'];
-
     /** The currencies PayPal takes in whole units though they have two decimals. */
     private const array WHOLE_UNITS_ONLY = ['HUF', 'TWD'];
 
@@ -45,14 +43,18 @@ final class PayPalValues
      */
     public static function amount(Money $money): ?array
     {
-        if (in_array($money->currency, self::NO_MINOR_UNIT, true)) {
-            return ['currency_code' => $money->currency, 'value' => (string) $money->amount];
+        $decimals = Currencies::decimals($money->currency);
+        // The digits of the minor units, at least one before the point, so the point is placed by counting.
+        $digits = str_pad((string) abs($money->amount), $decimals + 1, '0', STR_PAD_LEFT);
+        $sign = $money->amount < 0 ? '-' : '';
+        if ($decimals === 0) {
+            return ['currency_code' => $money->currency, 'value' => $sign.$digits];
         }
         if (in_array($money->currency, self::WHOLE_UNITS_ONLY, true)) {
-            return $money->amount % 100 === 0 ? ['currency_code' => $money->currency, 'value' => (string) intdiv($money->amount, 100)] : null;
+            return str_ends_with($digits, str_repeat('0', $decimals)) ? ['currency_code' => $money->currency, 'value' => $sign.substr($digits, 0, -$decimals)] : null;
         }
 
-        return ['currency_code' => $money->currency, 'value' => intdiv($money->amount, 100).'.'.str_pad((string) ($money->amount % 100), 2, '0', STR_PAD_LEFT)];
+        return ['currency_code' => $money->currency, 'value' => $sign.substr($digits, 0, -$decimals).'.'.substr($digits, -$decimals)];
     }
 
     /**
@@ -77,18 +79,21 @@ final class PayPalValues
      */
     public static function decimal(string $value, string $currency): ?Money
     {
-        if (preg_match('/^[A-Z]{3}$/', $currency) !== 1 || preg_match('/^-?(\d{1,12})(?:\.(\d{1,2}))?$/', $value, $parts) !== 1) {
+        if (preg_match('/^[A-Z]{3}$/', $currency) !== 1) {
             return null;
         }
-        $whole = in_array($currency, self::NO_MINOR_UNIT, true) || in_array($currency, self::WHOLE_UNITS_ONLY, true);
-        if ($whole && isset($parts[2]) && (int) $parts[2] !== 0) {
+        $decimals = Currencies::decimals($currency);
+        // A currency PayPal takes in whole units may still be written with a point and noughts.
+        if (preg_match('/^-?(\d{1,12})(?:\.(\d{1,'.max(2, $decimals).'}))?$/', $value, $parts) !== 1) {
             return null;
         }
-        if (in_array($currency, self::NO_MINOR_UNIT, true)) {
-            return new Money((int) $parts[1], $currency);
+        $fraction = $parts[2] ?? '';
+        $whole = $decimals === 0 || in_array($currency, self::WHOLE_UNITS_ONLY, true);
+        if (($whole && trim($fraction, '0') !== '') || strlen(rtrim($fraction, '0')) > $decimals) {
+            return null;
         }
 
-        return new Money((int) $parts[1] * 100 + (int) str_pad($parts[2] ?? '0', 2, '0'), $currency);
+        return new Money((int) ($parts[1].str_pad(substr($fraction, 0, $decimals), $decimals, '0')), $currency);
     }
 
     /**

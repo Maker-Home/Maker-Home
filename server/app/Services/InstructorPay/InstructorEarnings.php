@@ -188,7 +188,7 @@ final readonly class InstructorEarnings
             if (array_filter($theirs, static fn (InstructorEarning $line): bool => $line->madeByHand()) !== []) {
                 $workedOut = array_values(array_filter($theirs, static fn (InstructorEarning $line): bool => $line->worked_out));
                 $before = $workedOut === [] ? null : $workedOut[count($workedOut) - 1]->facts();
-                if ($before !== null && EarningFigures::amountOf($before, $personKey, $percents) === EarningFigures::amountOf($figure['facts'], $personKey, $percents)) {
+                if ($before !== null && EarningFigures::amountOf($before, $personKey, $percents, $currency)->amount === EarningFigures::amountOf($figure['facts'], $personKey, $percents, $currency)->amount) {
                     continue;
                 }
                 InstructorEarning::line($figure['person'], $event, InstructorEarningType::Correction, new Money(0, $currency), $figure['facts'], $pay, self::reasonAfterSet($before, $figure['facts'], $currency))->save();

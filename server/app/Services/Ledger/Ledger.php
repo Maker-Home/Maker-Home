@@ -397,7 +397,7 @@ final readonly class Ledger
                 }
                 $row = $this->refundRow($refund->payment, $refund->reference, $refund->reason, ActedBy::personOrSystem($refund->madeBy), null, 0, null);
                 foreach ($refund->parts as $part) {
-                    $this->refundLine($row, $part->line, $part->amount);
+                    $this->refundLine($row, $part->line, new Money($part->amount, $refund->payment->currency));
                 }
                 $this->takeCredit($row, $credits, $refund->fromCredit);
                 $this->refunded($row, $refund->payment, $payer, true);
@@ -522,7 +522,7 @@ final readonly class Ledger
                 $this->takeCredit($row, $named, array_sum($named));
                 foreach ($back as $lineKey => $part) {
                     if ($part > 0) {
-                        $this->refundLine($row, $lines[$lineKey], $part);
+                        $this->refundLine($row, $lines[$lineKey], new Money($part, $payment->currency));
                     }
                 }
                 $this->takeCredit($row, $credits, $fromCredit);
@@ -2232,20 +2232,20 @@ final readonly class Ledger
      *
      * @param  Refund  $refund  The refund.
      * @param  InvoiceLine  $line  The line.
-     * @param  int  $amount  What goes back of it, tax included.
+     * @param  Money  $amount  What goes back of it, tax included, in the payment's currency.
      */
-    private function refundLine(Refund $refund, InvoiceLine $line, int $amount): void
+    private function refundLine(Refund $refund, InvoiceLine $line, Money $amount): void
     {
         $taxes = InvoiceLineTax::query()->where('invoice_line_id', $line->id)->orderBy('position')->get()->all();
         $total = $line->amount + array_sum(array_map(static fn (InvoiceLineTax $tax): int => $tax->amount, $taxes));
         $earlier = RefundLine::query()->where('invoice_line_id', $line->id)->where('refund_id', '!=', $refund->id)->get();
         $figures = $this->reader->figures([$line->id])[$line->id];
         $creditedTaxes = $this->creditedTaxes($line);
-        $givenBack = (int) $earlier->sum('amount') + $figures->credited + $amount;
-        $price = $amount;
+        $givenBack = (int) $earlier->sum('amount') + $figures->credited + $amount->amount;
+        $price = $amount->amount;
         foreach ($taxes as $tax) {
             $before = (int) $earlier->where('invoice_line_tax_id', $tax->id)->sum('amount') + ($creditedTaxes[$tax->name] ?? 0);
-            $back = max(0, RefundShares::share($givenBack, $tax->amount, $total) - $before);
+            $back = max(0, RefundShares::share(new Money($givenBack, $amount->currency), $tax->amount, $total)->amount - $before);
             $price -= $back;
             if ($back > 0) {
                 $this->create(new RefundLine, ['refund_id' => $refund->id, 'invoice_line_id' => $line->id, 'invoice_line_tax_id' => $tax->id, 'amount' => $back]);

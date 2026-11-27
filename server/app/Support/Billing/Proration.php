@@ -6,6 +6,7 @@ namespace App\Support\Billing;
 
 use App\Enums\Memberships\PlanTerm;
 use App\Support\Memberships\Money;
+use App\Support\Money\Rounding;
 
 /**
  * Proration, the one piece of arithmetic that turns part of a term into money (docs/design.md PAY-38,
@@ -24,8 +25,9 @@ use App\Support\Memberships\Money;
  * the term, the next billing day, prorates to nothing; the first day of the term prorates to the whole
  * price.
  *
- * Pure: it reads no clock and keeps nothing. Every count is an integer and never a float, and a product
- * too large for one is refused rather than rounded.
+ * Pure: it reads no clock and keeps nothing. Every amount is worked by {@see Money}'s arithmetic, each
+ * fraction with its rounding stated, so no float touches money and a product too large for an integer is
+ * refused rather than rounded.
  */
 final readonly class Proration
 {
@@ -62,12 +64,12 @@ final readonly class Proration
             $newTerm = new Term(new BillingDay($changeDay), $newLength, $changeDay);
             $charge = new ProratedLine($newPrice, $newPrice, $newTerm->days, $newTerm->days, $newTerm->firstDay, $newTerm->lastDay);
 
-            return new ProratedChange($credit, $charge, new Money($newPrice->amount - $credit->amount->amount, $newPrice->currency));
+            return new ProratedChange($credit, $charge, $newPrice->minus($credit->amount));
         }
         // Both prices are for a term of the same days, so the exact difference is days * (new - old) / term days.
-        $difference = self::divide(self::multiply($days, $newPrice->amount - $oldPrice->amount), $term->days, false);
+        $difference = $newPrice->minus($oldPrice)->fraction($days, $term->days, Rounding::Floor);
         $charge = new ProratedLine(
-            new Money($credit->amount->amount + $difference, $newPrice->currency),
+            $credit->amount->plus($difference),
             $newPrice,
             $term->days,
             $days,
@@ -75,7 +77,7 @@ final readonly class Proration
             $credit->lastDay,
         );
 
-        return new ProratedChange($credit, $charge, new Money($difference, $newPrice->currency));
+        return new ProratedChange($credit, $charge, $difference);
     }
 
     /**
@@ -115,7 +117,7 @@ final readonly class Proration
         $days = $term->daysLeftFrom($fromDay) - $term->daysLeftFrom(Term::addDays($lastDay, 1));
 
         return new ProratedLine(
-            new Money(self::divide(self::multiply($price->amount, $days), $term->days, false), $price->currency),
+            $price->fraction($days, $term->days, Rounding::Floor),
             $price,
             $term->days,
             $days,
@@ -156,7 +158,7 @@ final readonly class Proration
         self::notBelowNothing($price);
 
         return new ProratedLine(
-            new Money(self::divide(self::multiply($price->amount, $days), $term->days, $up), $price->currency),
+            $price->fraction($days, $term->days, $up ? Rounding::Ceiling : Rounding::Floor),
             $price,
             $term->days,
             $days,
@@ -192,45 +194,5 @@ final readonly class Proration
         if ($first->currency !== $second->currency) {
             throw new \LogicException("A proration is worked in one currency, and {$first->currency} is not {$second->currency}.");
         }
-    }
-
-    /**
-     * Two integers multiplied, refused where the product does not fit in one.
-     *
-     * @param  int  $first  One factor.
-     * @param  int  $second  The other.
-     *
-     * @throws \LogicException When the product is too large.
-     */
-    private static function multiply(int $first, int $second): int
-    {
-        if ($first !== 0 && abs($second) > intdiv(PHP_INT_MAX, abs($first))) {
-            throw new \LogicException('An amount is too large to prorate.');
-        }
-
-        return $first * $second;
-    }
-
-    /**
-     * An integer divided by a positive one, rounded up or down to a whole number, for a numerator of
-     * either sign.
-     *
-     * @param  int  $numerator  What is divided.
-     * @param  int  $denominator  What it is divided by, above nothing.
-     * @param  bool  $up  Whether to round up; down otherwise.
-     */
-    private static function divide(int $numerator, int $denominator, bool $up): int
-    {
-        $quotient = intdiv($numerator, $denominator);
-        $remainder = $numerator % $denominator;
-        if ($remainder === 0) {
-            return $quotient;
-        }
-        // intdiv() rounds toward nothing, so a remainder means the exact value lies between this and the next whole number away from it.
-        if ($up) {
-            return $remainder > 0 ? $quotient + 1 : $quotient;
-        }
-
-        return $remainder < 0 ? $quotient - 1 : $quotient;
     }
 }

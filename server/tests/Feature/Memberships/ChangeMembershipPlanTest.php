@@ -114,6 +114,8 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $this->assertSame('no-store', $preview->headers->get('Cache-Control'));
         $this->assertSame(0, $this->stored(MembershipPlanChange::class)->where('membership_id', $membership->id)->count(), 'A preview writes nothing.');
         $this->assertStringContainsString((string) (self::days($today, $last)), (string) $preview->json('price.lines.0.words'), 'Each line states its days.');
+        $this->assertStringEndsWith('at $25.00 a month', (string) $preview->json('price.lines.0.words'), 'Each line states the price it was worked from, as an amount is written.');
+        $this->assertStringEndsWith('at $40.00 a month', (string) $preview->json('price.lines.1.words'));
 
         $made = $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, ['planId' => $family->public_id, 'effectiveOn' => $today]), $as);
 

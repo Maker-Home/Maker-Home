@@ -567,9 +567,8 @@ final readonly class SquareReading
                     $room = $rooms[$payment][$type];
                     $given = $room === null || $room->currency !== $whole->currency ? 0 : max(0, min($left, $limit, $room->amount));
                     if ($given > 0) {
-                        $rooms[$payment][$type] = new Money($room->amount - $given, $whole->currency);
-                        $before = $allotted[$payment][$type] ?? null;
-                        $allotted[$payment][$type] = new Money(($before === null ? 0 : $before->amount) + $given, $whole->currency);
+                        $rooms[$payment][$type] = $room->minus(new Money($given, $whole->currency));
+                        $allotted[$payment][$type] = ($allotted[$payment][$type] ?? new Money(0, $whole->currency))->plus(new Money($given, $whole->currency));
                     }
                     $left -= $given;
                 }
@@ -605,7 +604,7 @@ final readonly class SquareReading
             if (! isset($donations[$variation]) || ($sum !== null && $sum->currency !== $total->currency)) {
                 continue;
             }
-            $sum = new Money(($sum === null ? 0 : $sum->amount) + $total->amount, $total->currency);
+            $sum = ($sum ?? new Money(0, $total->currency))->plus($total);
         }
 
         return $sum !== null && $sum->amount > 0 ? $sum : null;
@@ -792,7 +791,7 @@ final readonly class SquareReading
                     $first = [$before['at'], $before['id']] <=> [$at, $refundId];
                     $at = $first <= 0 ? $before['at'] : $at;
                     $refundId = $first <= 0 ? $before['id'] : $refundId;
-                    $amount = $amount === null || $before['amount'] === null || $amount->currency !== $before['amount']->currency ? null : new Money($amount->amount + $before['amount']->amount, $amount->currency);
+                    $amount = $amount === null || $before['amount'] === null || $amount->currency !== $before['amount']->currency ? null : $amount->plus($before['amount']);
                 }
                 $byReturn[$order][$owner] = ['sale' => $sale, 'at' => $at, 'id' => (string) $refundId, 'amount' => $amount];
             }

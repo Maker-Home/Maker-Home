@@ -85,14 +85,14 @@ final class LedgerValuesTest extends TestCase
     #[DataProvider('shares')]
     public function test_a_tax_gives_back_its_share_of_a_refund_rounded_half_up(int $amount, int $tax, int $total, int $share): void
     {
-        $this->assertSame($share, RefundShares::share($amount, $tax, $total));
+        $this->assertSame($share, RefundShares::share(new Money($amount, 'USD'), $tax, $total)->amount);
     }
 
     public function test_a_share_of_nothing_is_refused(): void
     {
         $this->expectException(\InvalidArgumentException::class);
 
-        RefundShares::share(100, 10, 0);
+        RefundShares::share(new Money(100, 'USD'), 10, 0);
     }
 
     public function test_an_amount_is_written_with_its_symbol_a_comma_between_thousands_and_the_decimals_its_currency_has(): void
