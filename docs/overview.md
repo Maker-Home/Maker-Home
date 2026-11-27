@@ -148,7 +148,7 @@ Built: 11 of 12.
 | Come-back messages after lapse | Launch | Asked | PAY-29 | ✓ |
 | A member whose membership lapsed unpaid comes back by joining again, with a new term that starts that day. What is left of the old bill is dropped, and they are not asked for the term they were shut out of | Launch | Asked | PAY-29, MEM-4 | ✓ |
 | Recovery measured: rate, days, amount, which step worked | Launch | Asked | PAY-31 | ✓ |
-| A second payment method tried when the first fails | Next | Useful | PAY-20 | |
+
 
 ### Certifications
 Built: 12 of 14.
@@ -186,7 +186,7 @@ Built: 27 of 36.
 | Rotating badge on the phone, made offline. The code that a member shows is always this rotating one | Launch | Asked | ACC-5 | ✓ |
 | Let in by either the QR badge, where the reader has a camera, or the assigned access card | Launch | Asked | ACC-4 | Part: the badge and the class pass let a person in at a reader that reads codes, and an access card at a reader whose record says it reads cards; the readers in place today do not ask the server yet (ACC-21) |
 | A person can hold more than one access card at once, and each is replaced or unassigned by itself | Launch | Asked | ACC-6 | ✓ |
-| A card's number is matched ignoring leading zeros and letter case, when it is assigned and at every scan, so 0000510001 and 510001 are one card | Launch | Asked | ACC-6 | ✓ |
+| A card's number is matched ignoring leading zeros and letter case, when it is assigned and at every scan, so 0000510001 and 510001 are one card. A 26-bit card's facility code and card number, as Wild Apricot writes them, is kept as one number, the facility code then the card number in five digits, which is what a door's reader sends: 123-45678 is 12345678 | Launch | Asked | ACC-6 | ✓ |
 | Today's access card system asks the member system's API: card number in, approval or not out, and nothing else | Launch | Asked | ACC-21 | |
 | Card access retired over time, reader by reader, with a report of who still uses it. The server has no setting for which credential a place accepts | Launch | Asked | ACC-22 | ✓ |
 | Tool sessions, set for each tool: on only for a set time, or on and off | Launch | Asked | ACC-9 | ✓ |
@@ -693,26 +693,4 @@ Not designed and not promised. Each is here so it is not forgotten, and so the d
 | A printed or on-screen "today at the hackerspace" board | From the calendar and tool states. |
 | Plugins on both sides: a plugin of the server that adds operations of its own, and a plugin of a frontend that adds pages and menu entries | Written up in `design.md` section 22.9, with what the architecture keeps open for it. Today a plugin connects one outside system through one of the core's interfaces, and adds no operation or menu entry of its own (INT-6). |
 
-## Appendix D. Why it is built this way
 
-For whoever builds it. The reasons behind the plan, and the ideas the design holds to.
-
-**Why replace Wild Apricot.** Dues are in Wild Apricot and storage is in Square, so chasing what a member owes means looking in two places. Failed payments are followed up by hand. The access cards are checked against a list of their own, not against the member roll. And Wild Apricot cannot do the one thing the building needs: say who may come in and who may use which machine.
-
-**One system, with everything else plugged in.** MakerHome holds the member roll, dues, storage, waivers, tool sign-offs, classes and messages. Everything else the hackerspace already uses plugs into it: the payment companies, email and Slack.
-
-**Built for Tampa Hackerspace, and not tied to it.** One copy serves one organization. The hackerspace's name, plans, prices and wording are settings, not code, so another organization could run a copy of its own. The code is open source, under version 3 of the GNU Affero General Public License or any later version, and every page of the website links to the source. It is open source, not open contribution: the project takes no code from outside, and forks and plugins are welcome.
-
-**How it is put together:**
-
-- **A server with a published API, and a separate website that uses only that API.** An API is the list of operations a program can ask the server to carry out. Anything the website can do, another program can do too, once the hackerspace has registered it or given it a key. Many different programs are meant to connect, and the website is only the first example of one. So the description of the API that they all build against is written from what the code declares, with nothing guessed, and a check stops any change that would break a program already using it.
-- **Built on Laravel.** The server and the website are each built on Laravel, a widely used framework for PHP. It supplies the everyday plumbing, so that is not written by hand: handling requests, the database and changes to it, background work, scheduled jobs and the command line. The project lead's own ways of working are kept on top of it: a database change can carry slow steps that run afterwards, every scheduled run leaves a record, and every notice that arrives from an outside system is kept in a log and can be played again. What MakerHome builds itself is what is its own: the audit trail, the one place that decides who may do what, the plug-in parts and the rules of signing in.
-- **A plugin for everything outside.** Payments (Square and PayPal, with AffiniPay kept to refund past payments), messages (Amazon SES for email, then Slack, and Twilio for texts), event listings (Google Calendar and Slack, with prepared text for social media). Each outside system is connected by a separate part, called a plugin, that can be added or swapped without changing the rest.
-- **The hackerspace owns its own business.** When a renewal is due, what is owed and who is in good standing are decided by MakerHome. A payment company only takes a payment when told, so a member, or the whole hackerspace, can move from one payment company to another and the memberships are untouched. The one exception is the PayPal subscriptions some members set up long ago, which PayPal runs and MakerHome only records.
-- **The server is inside the building.** Doors, machines and check-in keep working when the internet is down. It is kept in a locked enclosure, has a battery for short power cuts, and is backed up every night to a folder. Getting a copy out of the building is left to how that folder is set up. People outside reach it through Cloudflare, a service that filters out bad traffic and bots before they reach the building. The server opens that connection outward itself, as a tunnel, and there is no other way in from the internet. Where a person is makes no difference to what they can do: that depends on who they are and what their role allows. The server runs MakerHome in containers, which are packaged copies of each part that run the same on any machine, and a developer's machine runs the same ones. That is the one supported way to run it (D196).
-- **One address for the website, and one place that checks a sign-in.** The public pages, the member page and the admin screens are one website, on one address. The server has an address of its own, for the API and for its own sign-in page. A person signs in on the website itself, which passes what they type to the server: the server checks it, and the website keeps none of it. Any other program sends the person to the server's sign-in page and never sees the password. Either way the program receives the person's sign-in by OAuth 2, the standard protocol for it, and it comes from a widely used library. Nothing about it is home-made, and another program can use ordinary tools for it.
-- **A key for each scanner.** Each scanner at a door or machine, and the card system, has a key of its own that it presents with every question. The key works only from inside the building and only for what it guards.
-- **No card numbers, ever.** Cards are typed into the payment company's own fields. The system keeps only a reference.
-- **Secure from the first line.** Class registration and payment are open to the internet, so nothing can be added to the server without first stating who may use it and how often.
-
-**Why this order of work.** Membership and billing come first because they matter most. Access comes last of the launch features: until then the access cards keep working as they do today, so nothing changes at the doors while the money moves.
