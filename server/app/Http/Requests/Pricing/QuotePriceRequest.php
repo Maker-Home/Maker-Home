@@ -53,7 +53,7 @@ final class QuotePriceRequest extends ApiRequest
             'type' => ['sometimes', Rule::enum(InvoiceLineType::class)],
             'thingId' => ['sometimes', 'string', PlanFields::ID_PATTERN],
             'amount' => ['sometimes', 'array', 'min:1'],
-            'amount.amount' => ['required_with:amount', 'integer:strict'],
+            'amount.amount' => ['required_with:amount', 'integer:strict', 'max:'.Money::LARGEST],
             'amount.currency' => ['required_with:amount', 'string', PlanFields::CURRENCY_PATTERN],
             'items' => ['sometimes', 'list', 'min:1', 'max:'.self::MOST_LINES],
             'items.*' => ['array'],

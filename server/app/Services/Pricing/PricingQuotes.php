@@ -78,18 +78,20 @@ final readonly class PricingQuotes implements PriceQuotes
                 }
                 $adjustments = [...$adjustments, ...$verdict->adjustments];
             }
-            $beforeTax = array_reduce($adjustments, static fn (Money $sum, PriceAdjustment $adjustment): Money => $sum->plus($adjustment->amount), $item->amount);
-            $taxes = [];
-            $classKey = null;
-            foreach ($this->rules->taxRules as $rule) {
-                $verdict = $this->calls->tax($rule, $item, $beforeTax, $request);
-                if ($verdict->isDenied()) {
-                    return $this->denial($rule->name(), $item, $verdict);
-                }
-                $taxes = [...$taxes, ...$verdict->taxes];
-                $classKey = $verdict->classKey ?? $classKey;
-            }
             try {
+                // An adjustment in another currency than its line's, or a sum too large, is a rule's answer a
+                // priced line cannot hold, refused as the line's constructor refuses it.
+                $beforeTax = array_reduce($adjustments, static fn (Money $sum, PriceAdjustment $adjustment): Money => $sum->plus($adjustment->amount), $item->amount);
+                $taxes = [];
+                $classKey = null;
+                foreach ($this->rules->taxRules as $rule) {
+                    $verdict = $this->calls->tax($rule, $item, $beforeTax, $request);
+                    if ($verdict->isDenied()) {
+                        return $this->denial($rule->name(), $item, $verdict);
+                    }
+                    $taxes = [...$taxes, ...$verdict->taxes];
+                    $classKey = $verdict->classKey ?? $classKey;
+                }
                 $lines[] = new PricedLine($item, $adjustments, $taxes, $classKey);
             } catch (\InvalidArgumentException) {
                 $this->log->error('A pricing rule answered a line that breaks the shape of a priced line, so the price is denied', ['type' => $item->type->value, 'forId' => $item->forId]);

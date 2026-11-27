@@ -10,6 +10,7 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Support\ActedBy;
+use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -127,6 +128,21 @@ final class PlanOperationsTest extends MembershipsTestCase
         $stored = $this->stored(Plan::class)->whereKey($plan->id)->firstOrFail();
         $stored->price_amount = -1;
         DB::transaction(static fn (): bool => $stored->save());
+    }
+
+    public function test_a_price_above_the_largest_amount_is_refused_when_a_plan_is_made_and_when_it_is_changed(): void
+    {
+        $plan = $this->fixture->plan();
+        [, $as] = $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit]);
+        $before = DB::table('plans')->count();
+
+        $this->callOperationFromRead('POST', '/api/v1/plans', [...$this->planBody('Too dear'), 'price' => ['amount' => Money::LARGEST + 1, 'currency' => 'USD']], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['price.amount']]]);
+        $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->public_id, ['price' => ['amount' => Money::LARGEST + 1, 'currency' => 'USD']], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['price.amount']]]);
+        $this->assertSame($before, DB::table('plans')->count());
+
+        $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->public_id, ['price' => ['amount' => Money::LARGEST, 'currency' => 'USD']], $as)->assertStatus(200)->assertJsonPath('price.amount', Money::LARGEST);
     }
 
     public function test_whether_a_plan_needs_approval_is_changed_by_itself(): void

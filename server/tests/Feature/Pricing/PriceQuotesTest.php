@@ -19,6 +19,7 @@ use App\Services\Pricing\DiscountRedemptions;
 use App\Services\Pricing\PricingQuotes;
 use App\Services\Pricing\TableTaxRule;
 use App\Support\Ledger\DueItem;
+use App\Support\Ledger\PriceAdjustment;
 use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money;
 use App\Support\Pricing\ClaimingOrder;
@@ -33,8 +34,9 @@ use Tests\Support\MemoryLogger;
 /**
  * The price quote (docs/design.md INT-10, PAY-65 to PAY-70, D95, D103): the pricing part's fulfilment of
  * the seam, with the tax table and the discount code rule. Nothing is taxed until told, each tax on a line
- * is rounded and named, a rate is in force from its day and not before, a discount comes off before tax,
- * a rule that throws stops the quote, and a code that cannot be used is one answer whatever the reason.
+ * is rounded and named, a rate is in force from its day and not before, a discount comes off before tax, a
+ * rule that throws or answers an amount in another currency stops the quote, and a code that cannot be
+ * used is one answer whatever the reason.
  */
 final class PriceQuotesTest extends PricingTestCase
 {
@@ -328,6 +330,38 @@ final class PriceQuotesTest extends PricingTestCase
 
         $this->assertRefusal(RefusalCode::PriceUnavailable, $answer);
         $this->assertSame($entries, $this->auditEntries());
+    }
+
+    public function test_a_rule_that_answers_an_adjustment_in_another_currency_refuses_the_quote(): void
+    {
+        $foreign = new class implements PriceRule
+        {
+            /**
+             * The rule's name.
+             */
+            #[\Override]
+            public function name(): string
+            {
+                return 'sampleForeign';
+            }
+
+            /**
+             * It always takes an amount off in another currency than the line's.
+             *
+             * @param  DueItem  $item  The line.
+             * @param  int  $position  The line's position.
+             * @param  PriceRequest  $request  The request.
+             */
+            #[\Override]
+            public function adjust(DueItem $item, int $position, PriceRequest $request): PriceVerdict
+            {
+                return PriceVerdict::priced([new PriceAdjustment(new Money(-100, 'EUR'), 'A sample amount off', 'sampleForeign')]);
+            }
+        };
+        $this->app->instance(PricingRules::class, new PricingRules([$foreign], [$this->app->make(TableTaxRule::class)]));
+        $this->app->forgetInstance(PriceQuotes::class);
+
+        $this->assertRefusal(RefusalCode::PriceUnavailable, $this->app->make(PriceQuotes::class)->quote(new PriceRequest([$this->item(InvoiceLineType::Fee, 1000)], $this->fixture->day(0))));
     }
 
     public function test_quoting_twice_answers_the_same_and_writes_nothing(): void

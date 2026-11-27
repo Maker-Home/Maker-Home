@@ -46,7 +46,7 @@ final class ChangePlanRequest extends ApiRequest
         return [
             'name' => ['sometimes', 'string', 'min:1', 'max:100'],
             'price' => ['sometimes', 'array', 'min:1'],
-            'price.amount' => ['required_with:price', 'integer:strict'],
+            'price.amount' => ['required_with:price', 'integer:strict', 'max:'.Money::LARGEST],
             'price.currency' => ['required_with:price', 'string', PlanFields::CURRENCY_PATTERN],
             'term' => ['sometimes', Rule::enum(PlanTerm::class)],
             'peopleCovered' => ['sometimes', 'integer:strict', 'min:1', 'max:'.PlanFields::MOST_PEOPLE_COVERED],

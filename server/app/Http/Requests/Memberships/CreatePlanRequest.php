@@ -46,7 +46,7 @@ final class CreatePlanRequest extends ApiRequest
         return [
             'name' => ['required', 'string', 'min:1', 'max:100'],
             'price' => ['required', 'array'],
-            'price.amount' => ['required', 'integer:strict'],
+            'price.amount' => ['required', 'integer:strict', 'max:'.Money::LARGEST],
             'price.currency' => ['required', 'string', PlanFields::CURRENCY_PATTERN],
             'term' => ['required', Rule::enum(PlanTerm::class)],
             'peopleCovered' => ['required', 'integer:strict', 'min:1', 'max:'.PlanFields::MOST_PEOPLE_COVERED],

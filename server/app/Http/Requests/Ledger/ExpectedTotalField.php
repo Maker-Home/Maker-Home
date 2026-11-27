@@ -46,7 +46,7 @@ final class ExpectedTotalField
     {
         return [
             self::FIELD => [$required ? 'required' : 'sometimes', 'array', 'min:1'],
-            self::FIELD.'.amount' => ['required_with:'.self::FIELD, 'integer:strict'],
+            self::FIELD.'.amount' => ['required_with:'.self::FIELD, 'integer:strict', 'max:'.Money::LARGEST],
             self::FIELD.'.currency' => ['required_with:'.self::FIELD, 'string', PlanFields::CURRENCY_PATTERN],
         ];
     }

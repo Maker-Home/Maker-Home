@@ -162,7 +162,9 @@ final class SquareTerms
     /**
      * One part of a whole shared among several by their weights, in whole minor units: each part but the
      * last is its weight's share rounded toward nothing, and the last is what is left, so the parts add up
-     * to the whole exactly. With no weight above nothing, the last takes it all.
+     * to the whole exactly. With no weight above nothing, the last takes it all. It is not the one allocation:
+     * the whole may be below nothing and the last may weigh nothing, and each payment is read in by itself,
+     * so its share stays what earlier readings recorded (docs/codingStandards.md, Database and data).
      *
      * @param  Money  $whole  The whole, such as an order's tax.
      * @param  list<int>  $weights  The weights, such as each payment's amount, in their order.

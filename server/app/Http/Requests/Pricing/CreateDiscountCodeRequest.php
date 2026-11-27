@@ -54,7 +54,7 @@ final class CreateDiscountCodeRequest extends ApiRequest
             'words' => ['required', 'string', 'min:1', 'max:200'],
             'lineType' => ['sometimes', 'nullable', Rule::enum(InvoiceLineType::class)->except(DiscountCodeRule::NEVER_DISCOUNTED)],
             'amountOff' => ['sometimes', 'array', 'min:1'],
-            'amountOff.amount' => ['required_with:amountOff', 'integer:strict'],
+            'amountOff.amount' => ['required_with:amountOff', 'integer:strict', 'max:'.Money::LARGEST],
             'amountOff.currency' => ['required_with:amountOff', 'string', PlanFields::CURRENCY_PATTERN],
             'shareOffMillionths' => ['sometimes', 'integer:strict', 'min:1', 'max:'.Millionths::WHOLE],
             'forPersonId' => ['sometimes', 'nullable', 'string', PlanFields::ID_PATTERN],

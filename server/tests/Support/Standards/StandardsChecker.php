@@ -832,6 +832,7 @@ final class StandardsChecker
         foreach ($finder->findInstanceOf($statements, Node\Stmt\Function_::class) as $function) {
             $functions[$function->name->toString()] = $function->stmts;
         }
+        $functions['-'] = self::outsideFunctions($statements);
         foreach ($functions as $name => $body) {
             $passed = MoneyArithmeticAllowlist::isNotMoney($relative, $name);
             foreach ($finder->find($body, static fn (Node $node): bool => true) as $node) {
@@ -843,6 +844,27 @@ final class StandardsChecker
         }
 
         return $findings;
+    }
+
+    /**
+     * The parts of a file outside any named function or method: its statements, a class's constants,
+     * properties and cases, and the closures among them.
+     *
+     * @param  array<Node\Stmt>  $statements  The parsed file, or a namespace's or a class's statements.
+     * @return list<Node>
+     */
+    private static function outsideFunctions(array $statements): array
+    {
+        $outside = [];
+        foreach ($statements as $statement) {
+            if ($statement instanceof Node\Stmt\Namespace_ || $statement instanceof Node\Stmt\ClassLike) {
+                array_push($outside, ...self::outsideFunctions($statement->stmts));
+            } elseif (! $statement instanceof Node\Stmt\Function_ && ! $statement instanceof Node\Stmt\ClassMethod) {
+                $outside[] = $statement;
+            }
+        }
+
+        return $outside;
     }
 
     /**
@@ -861,7 +883,7 @@ final class StandardsChecker
         if (($multiplies || $rounds) && self::readsAmount($node)) {
             return 'a product, a division or a rounding of an amount';
         }
-        if ($node instanceof Node\Expr\New_ && $node->class instanceof Node\Name && in_array($node->class->toString(), ['App\Support\Memberships\Money', 'App\Http\Resources\Memberships\Money'], true)
+        if ($node instanceof Node\Expr\New_ && $node->class instanceof Node\Name && in_array($node->class->toString(), ['App\Support\Memberships\Money', 'App\Http\Resources\Memberships\Money', 'App\ApiClient\Money'], true)
             && isset($node->args[0]) && $node->args[0] instanceof Node\Arg && self::holdsArithmetic($node->args[0]->value)) {
             return 'an amount made by arithmetic';
         }

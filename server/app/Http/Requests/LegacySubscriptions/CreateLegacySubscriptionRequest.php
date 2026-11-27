@@ -46,7 +46,7 @@ final class CreateLegacySubscriptionRequest extends ApiRequest
             'companyReference' => ['sometimes', 'string', 'min:1', 'max:'.LegacySubscriptionFields::MOST_REFERENCE, LegacySubscriptionFields::REFERENCE_PATTERN],
             'payerEmail' => ['sometimes', 'string', 'max:254', 'email:strict'],
             'amount' => ['sometimes', 'array', 'min:1'],
-            'amount.amount' => ['required_with:amount', 'integer:strict'],
+            'amount.amount' => ['required_with:amount', 'integer:strict', 'max:'.Money::LARGEST],
             'amount.currency' => ['required_with:amount', 'string', PlanFields::CURRENCY_PATTERN],
             'intervalMonths' => ['sometimes', 'integer:strict', 'min:1', 'max:120'],
         ];

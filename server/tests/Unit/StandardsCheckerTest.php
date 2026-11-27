@@ -843,6 +843,9 @@ final class StandardsCheckerTest extends TestCase
             'a division in a money part' => $inPart('intdiv($count, 7)'),
             'a rounding in a money part' => $inPart('round($count / 3)'),
             'the frontend\'s difference of held amounts' => ['referenceFrontend/app/Support/Sample.php', $code('App\\Support', 'Sample', '$holder->amount->amount - $holder->refunded->amount')],
+            'the frontend\'s amount made by a difference' => ['referenceFrontend/app/Support/Sample.php', str_replace('use App\\Support\\Memberships\\Money;', 'use App\\ApiClient\\Money;', $code('App\\Support', 'Sample', 'new Money($count - 1, \'USD\')'))],
+            'an amount made outside any function' => ['server/app/Services/Events/Sample.php', str_replace('final class', "\$made = new Money(\$count - 1, 'USD');\nfinal class", $code('App\\Services\\Events', 'Sample', '$count'))],
+            'an amount made in a class\'s constant' => ['server/app/Services/Events/Sample.php', str_replace("final class Sample\n{\n", "final class Sample\n{\n    private const int TWICE = Sample::ONE->amount * 2;\n", $code('App\\Services\\Events', 'Sample', '$count'))],
         ];
         foreach ($found as $case => [$relative, $sample]) {
             $this->assertContains('moneyArithmetic', $this->rules($relative, $sample), $case);

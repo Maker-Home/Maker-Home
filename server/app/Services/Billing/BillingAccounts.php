@@ -230,7 +230,7 @@ final readonly class BillingAccounts
                         ...array_map(static fn (DueItem $item): BillingDueThing => BillingDueThing::of($item, isset($byInvoice[$item->forId]), []), $found['due']),
                         ...array_map(static fn (array $held): BillingDueThing => BillingDueThing::of($held['item'], isset($byInvoice[$held['item']->forId]), $held['reasons']), $found['held']),
                     ],
-                    array_reduce($found['due'], static fn (Money $sum, DueItem $item): Money => $item->freeMonthReason === null ? $sum->plus($item->amount) : $sum, new Money(0, $currency)),
+                    array_reduce($found['due'], static fn (Money $sum, DueItem $item): Money => $item->freeMonthReason === null && $item->amount->currency === $currency ? $sum->plus($item->amount) : $sum, new Money(0, $currency)),
                 );
             }
         }
