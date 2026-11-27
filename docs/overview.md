@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 308 of 353. Partly built: 12. Not started: 33.
+In the whole section, built: 308 of 357. Partly built: 12. Not started: 37.
 
 ### Members and plans
 Built: 30 of 33.
@@ -83,7 +83,7 @@ Built: 9 of 9.
 | Agreement reports and reminders | Launch | Asked | AGR-9, AGR-10 | ✓ |
 
 ### The Store: storage and other items
-Built: 9 of 10.
+Built: 9 of 11.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -97,6 +97,7 @@ Built: 9 of 10.
 | Units of an item included without charge by a plan, a role or a certification. A plan's are shared by everyone on the membership | Launch | Asked | SVC-11 | ✓ |
 | Look up who holds a unit | Launch | Hand | SVC-12 | ✓ |
 | A service that opens a door | Next | Useful | SVC-9 | |
+| An item says whether the Store shows it. One that is not shown is sold only with a course or an event that lists it, so some items are for the public, some for members and some only with a class | Launch | Asked | SVC-13 | |
 
 ### Payments
 Built: 27 of 28.
@@ -216,7 +217,7 @@ Built: 27 of 36.
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
 
 ### Events and classes
-Built: 29 of 34.
+Built: 29 of 37.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -255,6 +256,9 @@ Built: 29 of 34.
 | A package lesson: a SCORM package, uploaded as its file, which reports that the person completed it and, where it has a quiz, whether they passed and the score. A person who leaves comes back to where they were | Next | Asked | ONL-3 | |
 | Lessons are played on a web address of their own, such as `class.` beside the website's, so that a package's code runs apart from the member page and the sign-in | Next | Asked | ONL-4 | |
 | A quiz lesson: a basic quiz written in MakerHome, with questions, choices and a pass mark. The server checks the answers, so the result cannot be made up in the browser | Later | Asked | ONL-7 | |
+| Registration types: an event offers one or several, as Regular and VIP, or a class with one of three kits. Each has its own member's price, nonmember's price and materials fee, and may have a number of its own. A person registers as one, and an event with one type reads as it does today | Launch | Asked | EVT-43, EVT-5 | |
+| Changing the registration type: a person changes by themselves until a time the course sets, or not at all. A dearer type is paid before the change takes effect, and a cheaper one gives the difference back. An admin or the instructor changes it until attendance is handed in | Launch | Asked | EVT-44 | |
+| A course or an event lists Store items that go with it, and a person's registration, coming or past, has a Store items button that opens the Store kept to them | Launch | Asked | EVT-45, SVC-13 | |
 
 ### Check-in, completion and no-shows
 Built: 16 of 16.
