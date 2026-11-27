@@ -77,9 +77,9 @@ final class RoleWithAllPermissionsTest extends AdminScreenTestCase
         $roleId = $this->answerRole(['system.globalAdmin']);
         $this->api->answer('PATCH', '/api/v1/roles/'.$roleId, 422, A::refusal('roleHasAllPermissions', 'A role with all permissions may hold nothing else beside it.'));
 
-        $answer = $this->from('/admin/roles/'.$roleId)->patch('/admin/roles/'.$roleId, ['name' => 'System admin', 'permissions' => ['system.globalAdmin', 'members.person.view'], 'etag' => self::SAMPLE_TAG]);
+        $answer = $this->from('/admin/roles/'.$roleId.'/edit')->patch('/admin/roles/'.$roleId, ['name' => 'System admin', 'permissions' => ['system.globalAdmin', 'members.person.view'], 'etag' => self::SAMPLE_TAG]);
 
-        $answer->assertRedirect('/admin/roles/'.$roleId);
+        $answer->assertRedirect('/admin/roles/'.$roleId.'/edit');
         $this->assertSame(['system.globalAdmin', 'members.person.view'], $this->api->callsTo('PATCH', '/api/v1/roles/'.$roleId)[0]['body']['permissions'] ?? null);
         $this->get('/admin/roles/'.$roleId.'/edit')->assertSee('A role with all permissions may hold nothing else beside it.');
     }

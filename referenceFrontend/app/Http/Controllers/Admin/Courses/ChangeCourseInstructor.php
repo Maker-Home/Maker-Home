@@ -57,10 +57,10 @@ final readonly class ChangeCourseInstructor
             '0' => false,
             default => null,
         };
-        if ($active === null) {
-            return $this->answers->back(new ShownRefusal(RefusalCode::Malformed->value, 'Choose whether the instructor is active.', [self::ACTIVE => 'Choose one.']), $request);
-        }
         $backTo = CourseInstructorCard::backTo($request, $this->urls->route('admin.courses.show', ['courseId' => $courseId]));
+        if ($active === null) {
+            return $this->answers->back(new ShownRefusal(RefusalCode::Malformed->value, 'Choose whether the instructor is active.', [self::ACTIVE => 'Choose one.']), $request, $backTo);
+        }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'changeCourseInstructor', CourseInstructorCard::FORM, $backTo);

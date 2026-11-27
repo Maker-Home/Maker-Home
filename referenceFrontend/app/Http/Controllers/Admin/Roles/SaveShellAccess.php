@@ -42,14 +42,15 @@ final readonly class SaveShellAccess
      */
     public function __invoke(Request $request): RedirectResponse
     {
+        $backTo = $this->urls->route('admin.roles.holdings');
         $patch = ShellAccess::patch(FormInput::values($request, ShellAccess::FIELD), FormInput::values($request, ShellAccess::LISTED_FIELD));
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->answers->untagged('changeSetting', $request);
+            return $this->answers->untagged('changeSetting', $request, $backTo);
         }
         $saved = $this->api->changeSetting(ShellAccess::SETTING, new ChangeSettingRequest($patch), $etag);
         if ($saved instanceof Refusal) {
-            return $this->answers->actionRefused($saved, 'changeSetting', ['settingKey' => ShellAccess::SETTING], $request);
+            return $this->answers->actionRefused($saved, 'changeSetting', ['settingKey' => ShellAccess::SETTING], $request, $backTo);
         }
 
         return $this->answers->done($this->urls->route('admin.roles.holdings'), 'The list of who has access to the server was saved.');

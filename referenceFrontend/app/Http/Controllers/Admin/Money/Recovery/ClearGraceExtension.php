@@ -50,7 +50,8 @@ final readonly class ClearGraceExtension
             return $this->outcome->refused($request, $case, 'readRecoveryCase', ShowRecoveryCase::CLEAR_EXTENSION_FORM, $backTo);
         }
         if ($case->type !== InvoiceLineType::MembershipTerm) {
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::NotFound->value, 'Only a case of a membership has grace to extend.'), ShowRecoveryCase::CLEAR_EXTENSION_FORM, $backTo, []);
+            // The case's page draws no form to remove an extension for such a case, so the refusal is its notice.
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::NotFound->value, 'Only a case of a membership has grace to extend.'), null, $backTo, []);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {

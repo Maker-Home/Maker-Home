@@ -70,7 +70,8 @@ final readonly class ExtendGrace
             return $this->outcome->refused($request, $case, 'readRecoveryCase', ShowExtendGrace::FORM, $backTo);
         }
         if ($case->type !== InvoiceLineType::MembershipTerm) {
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::NotFound->value, 'Only a case of a membership has grace to extend.'), ShowExtendGrace::FORM, $backTo);
+            // The form's page is not drawn for such a case, so the refusal stands on the case's own page.
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::NotFound->value, 'Only a case of a membership has grace to extend.'), null, $this->urls->route('admin.recoveryCases.show', ['recoveryCaseId' => $recoveryCaseId]), []);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {

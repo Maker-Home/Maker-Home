@@ -38,13 +38,14 @@ final readonly class RevokeIntegrationKey
      */
     public function __invoke(Request $request, string $integrationKeyId): RedirectResponse
     {
+        $backTo = $this->urls->route('admin.keys.show', ['integrationKeyId' => $integrationKeyId]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->answers->untagged('revokeIntegrationKey', $request);
+            return $this->answers->untagged('revokeIntegrationKey', $request, $backTo);
         }
         $revoked = $this->api->revokeIntegrationKey($integrationKeyId, $etag);
         if ($revoked instanceof Refusal) {
-            return $this->answers->actionRefused($revoked, 'revokeIntegrationKey', ['integrationKeyId' => $integrationKeyId], $request);
+            return $this->answers->actionRefused($revoked, 'revokeIntegrationKey', ['integrationKeyId' => $integrationKeyId], $request, $backTo);
         }
 
         return $this->answers->done($this->urls->route('admin.keys.show', ['integrationKeyId' => $integrationKeyId]), 'The key was revoked. It no longer works.');

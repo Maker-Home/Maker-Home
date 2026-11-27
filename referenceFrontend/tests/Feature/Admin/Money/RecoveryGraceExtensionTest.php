@@ -195,4 +195,20 @@ final class RecoveryGraceExtensionTest extends AdminScreenTestCase
         $this->assertGreaterThan(strpos($html, 'data-testid="graceExtension"'), $refusal);
         $this->assertLessThan(strpos($html, 'Next step'), $refusal, 'The refusal is drawn in the Grace ends row.');
     }
+
+    public function test_extend_grace_or_its_removal_sent_for_a_case_of_another_type_is_refused_on_the_cases_page(): void
+    {
+        $this->signInHolding(self::WORKS);
+        $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase(['type' => 'itemTerm', 'graceEndsOn' => null]));
+        $case = 'http://localhost/admin/recoveryCases/'.A::id('case');
+
+        $this->put('/admin/recoveryCases/'.A::id('case').'/graceExtension', ['etag' => '"rTestTag"', 'until' => '2030-02-20', 'reason' => 'Lost their job'])->assertRedirect($case);
+        $extended = $this->get($case);
+        $this->delete('/admin/recoveryCases/'.A::id('case').'/graceExtension', ['etag' => '"rTestTag"'])->assertRedirect($case);
+        $cleared = $this->get($case);
+
+        $extended->assertOk()->assertSee('Only a case of a membership has grace to extend.');
+        $cleared->assertOk()->assertSee('Only a case of a membership has grace to extend.');
+        $this->assertSame([], array_values(array_filter($this->api->calls, static fn (array $call): bool => $call['method'] !== 'GET')), 'Nothing is sent.');
+    }
 }

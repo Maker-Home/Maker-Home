@@ -43,9 +43,10 @@ final readonly class ChangeRole
      */
     public function __invoke(Request $request, string $roleId): RedirectResponse
     {
+        $backTo = $this->urls->route('admin.roles.edit', ['roleId' => $roleId]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->answers->untagged('changeRole', $request);
+            return $this->answers->untagged('changeRole', $request, $backTo);
         }
         $changed = $this->api->changeRole($roleId, new ChangeRoleRequest(
             name: FormInput::text($request, 'name'),
@@ -53,7 +54,7 @@ final readonly class ChangeRole
             needsCertifications: RoleNeeds::sent($request),
         ), $etag);
         if ($changed instanceof Refusal) {
-            return $this->answers->actionRefused($changed, 'changeRole', ['roleId' => $roleId], $request);
+            return $this->answers->actionRefused($changed, 'changeRole', ['roleId' => $roleId], $request, $backTo);
         }
 
         return $this->answers->done($this->urls->route('admin.roles.show', ['roleId' => $roleId]), 'The role was changed.');

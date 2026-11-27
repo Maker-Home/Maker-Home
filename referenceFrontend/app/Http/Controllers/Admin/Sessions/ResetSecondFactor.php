@@ -38,9 +38,10 @@ final readonly class ResetSecondFactor
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
+        $backTo = $this->urls->route('admin.people.show', ['personId' => $personId]);
         $reset = $this->api->resetSecondFactor($personId);
         if ($reset instanceof Refusal) {
-            return $this->answers->actionRefused($reset, 'resetSecondFactor', ['personId' => $personId], $request);
+            return $this->answers->actionRefused($reset, 'resetSecondFactor', ['personId' => $personId], $request, $backTo);
         }
 
         return $this->answers->done($this->urls->route('admin.people.show', ['personId' => $personId]), 'The second factor was reset. The person sets up a new one when they next sign in, and has been told.');

@@ -38,13 +38,14 @@ final readonly class RetireRole
      */
     public function __invoke(Request $request, string $roleId): RedirectResponse
     {
+        $backTo = $this->urls->route('admin.roles.show', ['roleId' => $roleId]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->answers->untagged('retireRole', $request);
+            return $this->answers->untagged('retireRole', $request, $backTo);
         }
         $retired = $this->api->retireRole($roleId, $etag);
         if ($retired instanceof Refusal) {
-            return $this->answers->actionRefused($retired, 'retireRole', ['roleId' => $roleId], $request);
+            return $this->answers->actionRefused($retired, 'retireRole', ['roleId' => $roleId], $request, $backTo);
         }
 
         return $this->answers->done($this->urls->route('admin.roles.index'), 'The role was deleted.');

@@ -356,6 +356,47 @@ final class CheckoutPageTest extends CheckoutTestCase
         $this->get($this->path())->assertSee('This payment company does not take that currency.');
     }
 
+    public function test_a_completion_whose_answer_did_not_arrive_draws_the_form_again_with_the_key_it_was_sent_under(): void
+    {
+        $this->keepCheckout(self::fields());
+        $this->api->answer('POST', $this->api().'/complete', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
+        $key = str_repeat('cd', 16);
+
+        $this->post($this->path().'/completions', ['entry' => '{"testOutcome":"succeeded","marker":"anEntryNeverDrawnBack"}', 'idempotencyKey' => $key])->assertRedirect($this->path());
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('open'));
+        $this->api->answer('GET', '/api/v1/paymentPlugins/'.$this->pluginId.'/checkoutScript', 200, self::script());
+
+        $page = $this->get($this->path());
+        $page->assertSee('name="idempotencyKey" value="'.$key.'"', false)->assertDontSee('anEntryNeverDrawnBack');
+    }
+
+    public function test_a_completion_refused_for_a_reason_that_changed_nothing_draws_the_form_again_with_a_new_key(): void
+    {
+        $this->keepCheckout(self::fields());
+        $this->api->answer('POST', $this->api().'/complete', 422, A::refusal('currencyRefused', 'This payment company does not take that currency.'));
+        $key = str_repeat('ce', 16);
+
+        $this->post($this->path().'/completions', ['entry' => '{"testOutcome":"succeeded"}', 'idempotencyKey' => $key])->assertRedirect($this->path());
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('open'));
+        $this->api->answer('GET', '/api/v1/paymentPlugins/'.$this->pluginId.'/checkoutScript', 200, self::script());
+
+        $page = $this->get($this->path());
+        $page->assertSee('name="idempotencyKey" value="', false)->assertDontSee($key);
+    }
+
+    public function test_a_retry_whose_answer_did_not_arrive_draws_try_again_with_the_key_it_was_sent_under(): void
+    {
+        $this->keepCheckout(self::fields());
+        $this->api->answer('POST', $this->api().'/retry', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
+        $key = str_repeat('cf', 16);
+
+        $this->post($this->path().'/retries', ['idempotencyKey' => $key])->assertRedirect($this->path());
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('failed', 'tryAgainLater'));
+
+        $this->get($this->path())->assertSee('name="idempotencyKey" value="'.$key.'"', false);
+        $this->assertSame($key, $this->api->callsTo('POST', $this->api().'/retry')[0]['headers']['Idempotency-Key']);
+    }
+
     public function test_a_refused_retry_shows_the_servers_sentence_and_keeps_the_page_it_had(): void
     {
         $this->keepCheckout(self::fields());

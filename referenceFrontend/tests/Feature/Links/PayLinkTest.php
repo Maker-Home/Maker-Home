@@ -264,6 +264,21 @@ final class PayLinkTest extends CheckoutTestCase
         $this->get('/pay/'.$this->caseId)->assertSee('Payments cannot be accepted just now.');
     }
 
+    public function test_a_start_whose_answer_did_not_arrive_draws_the_form_again_with_the_key_it_was_sent_under(): void
+    {
+        $this->holdToken();
+        $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->answer('POST', '/api/v1/checkouts', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
+        $key = str_repeat('0b', 16);
+
+        $this->post('/pay/'.$this->caseId.'/checkouts', ['idempotencyKey' => $key])->assertRedirect('/pay/'.$this->caseId);
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::guard());
+
+        $this->get('/pay/'.$this->caseId)->assertSee('The member system is busy.')->assertSee('name="idempotencyKey" value="'.$key.'"', false);
+        $this->assertSame($key, $this->api->callsTo('POST', '/api/v1/checkouts')[0]['headers']['Idempotency-Key']);
+    }
+
     public function test_while_a_check_is_asked_the_form_draws_its_widget_from_the_challenge_with_pay_disabled_and_allows_its_host(): void
     {
         $this->holdToken();

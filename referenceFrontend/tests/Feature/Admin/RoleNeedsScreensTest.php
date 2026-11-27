@@ -130,7 +130,7 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $this->assertSame([A::id('laser'), A::id('wood')], $body['needsCertifications'] ?? null);
     }
 
-    public function test_a_refused_preview_goes_back_to_the_roles_page_with_the_refusal_drawn(): void
+    public function test_a_refused_preview_goes_back_to_the_roles_form_with_the_refusal_drawn(): void
     {
         $this->signInHolding(['system.role.view', self::ADMIN]);
         $roleId = A::id('steward');
@@ -140,9 +140,9 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list([]));
         $this->api->answer('POST', '/api/v1/roles/'.$roleId.'/previewNeeds', 422, A::refusal('unknownReference', 'There is no such certification.'));
 
-        $answer = $this->from('/admin/roles/'.$roleId)->post('/admin/roles/'.$roleId.'/review', ['name' => 'Shop steward', 'permissions' => [], 'needsDrawn' => '1', 'needsCertifications' => [A::id('gone')]]);
+        $answer = $this->from('/admin/roles/'.$roleId.'/edit')->post('/admin/roles/'.$roleId.'/review', ['name' => 'Shop steward', 'permissions' => [], 'needsDrawn' => '1', 'needsCertifications' => [A::id('gone')]]);
 
-        $this->assertBackWithRefusal($answer, '/admin/roles/'.$roleId, 'There is no such certification.');
+        $this->assertBackWithRefusal($answer, '/admin/roles/'.$roleId.'/edit', 'There is no such certification.');
     }
 
     public function test_the_report_lists_the_roles_stopped_by_training_ten_at_a_time_and_says_when_one_due_stops(): void

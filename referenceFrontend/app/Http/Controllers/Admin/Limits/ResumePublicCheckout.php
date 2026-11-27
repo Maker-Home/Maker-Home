@@ -39,13 +39,14 @@ final readonly class ResumePublicCheckout
      */
     public function __invoke(Request $request): RedirectResponse
     {
+        $backTo = $this->urls->route('admin.limits.checkout');
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->answers->untagged('resumePublicCheckout', $request);
+            return $this->answers->untagged('resumePublicCheckout', $request, $backTo);
         }
         $resumed = $this->api->resumePublicCheckout($etag);
         if ($resumed instanceof Refusal) {
-            return $this->answers->actionRefused($resumed, 'resumePublicCheckout', [], $request);
+            return $this->answers->actionRefused($resumed, 'resumePublicCheckout', [], $request, $backTo);
         }
 
         return $this->answers->done($this->urls->route('admin.limits.checkout'), 'Public checkout is resumed.');

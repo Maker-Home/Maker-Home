@@ -51,9 +51,10 @@ final readonly class PausePublicCheckout
      */
     public function __invoke(Request $request): RedirectResponse
     {
+        $backTo = $this->urls->route('admin.limits.pauseForm');
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->answers->untagged('pausePublicCheckout', $request);
+            return $this->answers->untagged('pausePublicCheckout', $request, $backTo);
         }
         $paused = $this->api->pausePublicCheckout(new PausePublicCheckoutRequest(FormInput::text($request, 'reason')), $etag);
         if ($paused instanceof Refusal) {

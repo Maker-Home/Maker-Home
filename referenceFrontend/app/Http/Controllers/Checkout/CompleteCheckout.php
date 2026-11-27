@@ -69,18 +69,21 @@ final readonly class CompleteCheckout
     public function __invoke(Request $request, string $checkoutId): RedirectResponse
     {
         $kept = $this->checkouts->find($checkoutId) ?? throw new NotFoundHttpException;
+        $key = $this->keyOf($request);
         $given = $request->request->get(self::ENTRY_FIELD);
         $entry = is_string($given) && strlen($given) <= self::LONGEST_ENTRY ? json_decode($given) : null;
         if (! $entry instanceof \stdClass) {
-            return $this->refused($request, $kept, self::nothingEntered());
+            return $this->refused($request, $kept, self::nothingEntered(), $key);
         }
 
-        return self::complete($this->api, $this->refusals, $this->outcome, $request, $this->urls, $kept, $entry, $this->keyOf($request));
+        return self::complete($this->api, $this->refusals, $this->outcome, $request, $this->urls, $kept, $entry, $key);
     }
 
     /**
      * Pass an entry on to `completeCheckout`, and send the browser to the checkout page, with the refusal
-     * where there is one.
+     * where there is one. A refusal puts back the key the completion was sent under and nothing else, the
+     * entry never: the page keeps it where the outcome is not known ({@see IdempotencyKeys::forForm()}),
+     * so a press after an answer that did not arrive repeats that sending.
      *
      * @param  ApiClient  $api  The API.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
@@ -97,7 +100,7 @@ final readonly class CompleteCheckout
         $page = $urls->route('checkout.show', ['checkoutId' => $kept->id], false);
 
         return $completed instanceof Refusal
-            ? $outcome->refusedShown($request, $refusals->forPerson($completed, 'completeCheckout'), ShowCheckout::FORM, $page, [])
+            ? $outcome->refusedShown($request, $refusals->forPerson($completed, 'completeCheckout'), ShowCheckout::FORM, $page, [IdempotencyKeys::FIELD => $idempotencyKey])
             : $outcome->showKept($page);
     }
 
@@ -114,15 +117,16 @@ final readonly class CompleteCheckout
     }
 
     /**
-     * Back to the checkout page with a refusal.
+     * Back to the checkout page with a refusal, and the key the press carried put back.
      *
      * @param  Request  $request  The form.
      * @param  KeptCheckout  $kept  The checkout.
      * @param  Refusal  $refusal  The refusal.
+     * @param  string  $key  The idempotency key the press carried.
      */
-    private function refused(Request $request, KeptCheckout $kept, Refusal $refusal): RedirectResponse
+    private function refused(Request $request, KeptCheckout $kept, Refusal $refusal, string $key): RedirectResponse
     {
-        return $this->outcome->refusedShown($request, $this->refusals->forPerson($refusal, 'completeCheckout'), ShowCheckout::FORM, $this->urls->route('checkout.show', ['checkoutId' => $kept->id], false), []);
+        return $this->outcome->refusedShown($request, $this->refusals->forPerson($refusal, 'completeCheckout'), ShowCheckout::FORM, $this->urls->route('checkout.show', ['checkoutId' => $kept->id], false), [IdempotencyKeys::FIELD => $key]);
     }
 
     /**

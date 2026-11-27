@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Keys;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,11 +23,13 @@ final readonly class ReplaceIntegrationKey
     /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  Back to the key.
+     * @param  UrlGenerator  $urls  The page the form is on.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
         private AdminAnswers $answers,
+        private UrlGenerator $urls,
         private Factory $views,
     ) {}
 
@@ -38,9 +41,10 @@ final readonly class ReplaceIntegrationKey
      */
     public function __invoke(Request $request, string $integrationKeyId): RedirectResponse|Response
     {
+        $backTo = $this->urls->route('admin.keys.show', ['integrationKeyId' => $integrationKeyId]);
         $made = $this->api->replaceIntegrationKey($integrationKeyId);
         if ($made instanceof Refusal) {
-            return $this->answers->actionRefused($made, 'replaceIntegrationKey', ['integrationKeyId' => $integrationKeyId], $request);
+            return $this->answers->actionRefused($made, 'replaceIntegrationKey', ['integrationKeyId' => $integrationKeyId], $request, $backTo);
         }
 
         return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'The key was replaced', 'fromHardware' => false])->render(), 201);

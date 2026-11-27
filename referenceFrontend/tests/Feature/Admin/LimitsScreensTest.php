@@ -96,7 +96,7 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $this->assertSame(['range' => '192.0.2.0/24', 'reason' => 'Testing', 'confirmOwnAddress' => true], $this->api->callsTo('POST', '/api/v1/blockedAddresses')[1]['body']);
     }
 
-    public function test_lifting_a_block_names_it_and_a_block_the_api_does_not_find_is_shown(): void
+    public function test_lifting_a_block_names_it_and_a_block_the_api_does_not_find_is_shown_on_the_list_whatever_page_the_browser_names(): void
     {
         $this->signInHolding(['system.blockedAddress.view', 'system.securityEvent.view', 'system.blockedAddress.create', 'system.blockedAddress.delete']);
         $this->api->answer('DELETE', '/api/v1/blockedAddresses/'.A::id('block'), 204);
@@ -104,7 +104,7 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/blockedAddresses', 200, A::list([]));
 
         $this->delete('/admin/limits/blocked/'.A::id('block'))->assertRedirect('/admin/limits/blocked')->assertSessionHas(AdminFeedback::DONE, 'The IP address was unblocked.');
-        $this->assertBackWithRefusal($this->from('/admin/limits/blocked')->delete('/admin/limits/blocked/'.A::id('gone')), '/admin/limits/blocked', 'There is no such block.');
+        $this->assertBackWithRefusal($this->from('/admin/people')->delete('/admin/limits/blocked/'.A::id('gone')), '/admin/limits/blocked', 'There is no such block.');
     }
 
     public function test_the_block_form_takes_a_range_as_long_as_the_contract_allows_and_no_longer(): void

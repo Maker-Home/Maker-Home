@@ -7,9 +7,6 @@ namespace Tests\Feature\Checkouts;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentReports;
 use App\Contracts\Payments\CheckoutAttempt;
-use App\Contracts\Recovery\RecoveryCases;
-use App\Contracts\Recovery\RecoveryOpening;
-use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\Checkouts\CheckoutMethodSaving;
 use App\Enums\Checkouts\CheckoutPurpose;
 use App\Enums\Checkouts\CheckoutsState;
@@ -19,16 +16,12 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Payments\PaymentsDropReason;
 use App\Enums\Recovery\RecoveryCaseStanding;
-use App\Enums\Recovery\RecoveryCause;
-use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\Checkouts\Checkout;
 use App\Models\Ledger\Invoice;
-use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
 use App\Models\Payments\Charge;
 use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
-use App\Models\Recovery\RecoveryCase;
 use App\Services\CheckoutGuard\CheckoutPauses;
 use App\Services\CheckoutGuard\CountingCheckoutGuard;
 use App\Services\Checkouts\Checkouts;
@@ -39,7 +32,6 @@ use App\Support\Checkouts\CheckoutPurposes;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
 use App\Support\Payments\PaymentsSettings;
-use App\Support\Refusal;
 use Database\Fixtures\CheckoutFixture;
 use Illuminate\Support\Facades\DB;
 
@@ -269,43 +261,6 @@ final class CheckoutFlowsTest extends CheckoutsTestCase
                 $this->app->make(PaymentReports::class)->record($plugin, $report);
             }
         });
-    }
-
-    /**
-     * A case opened for every unpaid line of an invoice, as the follow-up of a failed charge opens one.
-     *
-     * @param  Invoice  $invoice  The invoice whose lines were not paid.
-     * @param  ?Charge  $charge  The charge that failed; null for a payer with no saved method.
-     */
-    private function openCase(Invoice $invoice, ?Charge $charge): RecoveryCase
-    {
-        $ledger = $this->app->make(LedgerReader::class);
-        $lines = $ledger->linesOf($invoice);
-        $cause = $charge?->failure_reason === null ? RecoveryCause::NoSavedMethod : RecoveryCause::ofFailure($charge->failure_reason);
-        $opening = new RecoveryOpening($lines[0]->type, $lines[0]->for_record, $ledger->view($invoice)->payer->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $lines), $cause, $charge?->public_id);
-        $caseId = DB::transaction(fn (): string|Refusal => $this->app->make(RecoveryCases::class)->open($opening));
-        $this->assertIsString($caseId);
-        $case = $this->app->make(RecoveryReader::class)->find($caseId);
-        $this->assertInstanceOf(RecoveryCase::class, $case);
-
-        return $case;
-    }
-
-    /**
-     * The headers of a case's pay link's token, exchanged through the operation.
-     *
-     * @param  RecoveryCase  $case  The case the link pays.
-     * @return array<string, string>
-     */
-    private function linkToken(RecoveryCase $case): array
-    {
-        $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::PayOverdue, $case->public_id);
-        if ($secret instanceof Refusal) {
-            $this->fail('The link was refused: '.$secret->devMessage);
-        }
-        $response = $this->callOperationFromRead('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201);
-
-        return ['Authorization' => 'Bearer '.$response->json('token')];
     }
 
     /**

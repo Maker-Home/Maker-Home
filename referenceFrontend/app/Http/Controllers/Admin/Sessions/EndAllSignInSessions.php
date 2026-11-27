@@ -50,13 +50,14 @@ final readonly class EndAllSignInSessions
      */
     public function __invoke(Request $request): RedirectResponse
     {
+        $backTo = $this->urls->route('admin.sessions.index');
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->answers->back($this->refusals->forPerson($token ?? SessionRefusals::unreadable(), 'readCurrentToken'), $request);
+            return $this->answers->back($this->refusals->forPerson($token ?? SessionRefusals::unreadable(), 'readCurrentToken'), $request, $backTo);
         }
         $ended = $this->api->endAllSignInSessions($token->personId);
         if ($ended instanceof Refusal) {
-            return $this->answers->actionRefused($ended, 'endAllSignInSessions', ['personId' => $token->personId], $request);
+            return $this->answers->actionRefused($ended, 'endAllSignInSessions', ['personId' => $token->personId], $request, $backTo);
         }
         $this->tokens->refused();
 

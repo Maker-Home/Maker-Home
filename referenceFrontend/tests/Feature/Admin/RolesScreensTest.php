@@ -414,9 +414,9 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->scriptCatalogue();
         $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
 
-        $answer = $this->from('/admin/roles/'.$roleId)->patch('/admin/roles/'.$roleId, ['name' => '', 'etag' => self::TAG]);
+        $answer = $this->from('/admin/roles/'.$roleId.'/edit')->patch('/admin/roles/'.$roleId, ['name' => '', 'etag' => self::TAG]);
 
-        $answer->assertRedirect('/admin/roles/'.$roleId);
+        $answer->assertRedirect('/admin/roles/'.$roleId.'/edit');
         $sent = $this->api->callsTo('PATCH', '/api/v1/roles/'.$roleId)[0]['body'];
         $this->assertIsArray($sent);
         $this->assertSame([], $sent['permissions'] ?? null);

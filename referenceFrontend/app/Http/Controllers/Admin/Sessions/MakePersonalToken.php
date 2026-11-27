@@ -13,6 +13,7 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Sessions\SessionRefusals;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,6 +31,7 @@ final readonly class MakePersonalToken
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $person  Whose token it is.
      * @param  AdminAnswers  $answers  Back to the sessions.
+     * @param  UrlGenerator  $urls  The page the form is on.
      * @param  RefusalsForPeople  $refusals  The refusal when the token in use cannot be read.
      * @param  Factory  $views  Blade.
      */
@@ -37,6 +39,7 @@ final readonly class MakePersonalToken
         private ApiClient $api,
         private CurrentPerson $person,
         private AdminAnswers $answers,
+        private UrlGenerator $urls,
         private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}
@@ -48,13 +51,14 @@ final readonly class MakePersonalToken
      */
     public function __invoke(Request $request): RedirectResponse|Response
     {
+        $backTo = $this->urls->route('admin.sessions.index');
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->answers->back($this->refusals->forPerson($token ?? SessionRefusals::unreadable(), 'readCurrentToken'), $request);
+            return $this->answers->back($this->refusals->forPerson($token ?? SessionRefusals::unreadable(), 'readCurrentToken'), $request, $backTo);
         }
         $made = $this->api->makePersonalToken($token->personId, new MakePersonalTokenRequest(FormInput::text($request, 'name')));
         if ($made instanceof Refusal) {
-            return $this->answers->actionRefused($made, 'makePersonalToken', ['personId' => $token->personId], $request);
+            return $this->answers->actionRefused($made, 'makePersonalToken', ['personId' => $token->personId], $request, $backTo);
         }
 
         return new Response($this->views->make('admin.sessions.made', ['made' => $made])->render(), 201);

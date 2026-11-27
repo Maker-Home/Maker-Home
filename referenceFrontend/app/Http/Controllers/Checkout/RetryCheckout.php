@@ -26,6 +26,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * begun for, and answers it open with a fresh way to show it, which this session keeps in place of the old
  * one; its secret stays the same. The press sends the answer to the check public checkout asks, where it
  * carries one ({@see ChallengePages::answer()}). The browser goes back to the checkout page, with the fields again. A
+ * refusal puts back the key the press was sent under and nothing else, the answer to the check never, so a
+ * press after an answer that did not arrive repeats that sending ({@see IdempotencyKeys::forForm()}). A
  * checkout this browser's session did not start is not found.
  */
 #[AnswersWith(PageReason::Payment)]
@@ -64,7 +66,7 @@ final readonly class RetryCheckout
         $retried = $this->api->retryCheckout($kept->id, new RetryCheckoutRequest($kept->secret, ChallengePages::answer($request)), $key);
         $page = $this->urls->route('checkout.show', ['checkoutId' => $kept->id], false);
         if ($retried instanceof Refusal) {
-            return $this->outcome->refusedShown($request, $this->refusals->forPerson($retried, 'retryCheckout'), ShowCheckout::FORM, $page, []);
+            return $this->outcome->refusedShown($request, $this->refusals->forPerson($retried, 'retryCheckout'), ShowCheckout::FORM, $page, [IdempotencyKeys::FIELD => $key]);
         }
         $this->checkouts->keep($kept->shownAs($retried->presentation ?? $kept->presentation));
 

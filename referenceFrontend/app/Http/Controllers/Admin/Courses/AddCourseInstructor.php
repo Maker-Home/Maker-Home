@@ -41,9 +41,10 @@ final readonly class AddCourseInstructor
      */
     public function __invoke(Request $request, string $courseId, string $personId): RedirectResponse
     {
+        $backTo = $this->urls->route('admin.courses.instructors.find', ['courseId' => $courseId]);
         $added = $this->api->addCourseInstructor($courseId, new AddCourseInstructorRequest($personId));
         if ($added instanceof Refusal) {
-            return $this->answers->actionRefused($added, 'addCourseInstructor', ['courseId' => $courseId, 'personId' => $personId], $request);
+            return $this->answers->actionRefused($added, 'addCourseInstructor', ['courseId' => $courseId, 'personId' => $personId], $request, $backTo);
         }
 
         return $this->answers->done($this->urls->route('admin.courses.show', ['courseId' => $courseId]), $added->person->name.' is an instructor of this course.');

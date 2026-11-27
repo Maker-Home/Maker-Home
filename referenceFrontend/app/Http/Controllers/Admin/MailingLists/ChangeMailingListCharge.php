@@ -67,13 +67,14 @@ final readonly class ChangeMailingListCharge
      */
     private function send(Request $request, string $mailingListId, ChangeMailingListRequest $change, string $done): RedirectResponse
     {
+        $backTo = $this->urls->route('admin.mailingLists.show', ['mailingListId' => $mailingListId]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->answers->untagged('changeMailingList', $request);
+            return $this->answers->untagged('changeMailingList', $request, $backTo);
         }
         $changed = $this->api->changeMailingList($mailingListId, $change, $etag);
         if ($changed instanceof Refusal) {
-            return $this->answers->actionRefused($changed, 'changeMailingList', ['mailingListId' => $mailingListId], $request);
+            return $this->answers->actionRefused($changed, 'changeMailingList', ['mailingListId' => $mailingListId], $request, $backTo);
         }
 
         return $this->answers->done($this->urls->route('admin.mailingLists.show', ['mailingListId' => $mailingListId]), $changed->name.$done);

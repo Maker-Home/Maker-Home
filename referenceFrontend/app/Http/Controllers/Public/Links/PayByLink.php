@@ -73,6 +73,8 @@ final readonly class PayByLink
     public function __invoke(Request $request, string $recoveryCaseId): RedirectResponse
     {
         $page = $this->urls->route('payLink.show', ['recoveryCaseId' => $recoveryCaseId], false);
+        $sent = $request->request->get(IdempotencyKeys::FIELD);
+        $key = is_string($sent) && preg_match('/^[0-9a-f]{32}$/', $sent) === 1 ? $sent : bin2hex($this->random->bytes(16));
         $token = $this->tokens->tokenFor($recoveryCaseId, SinglePurposeLinkType::PayOverdue->value, $this->clock->now()->getTimestamp());
         if ($token === null) {
             return new RedirectResponse($page, 303);
@@ -80,34 +82,35 @@ final readonly class PayByLink
         $api = $this->links->client($token);
         $case = $api->readRecoveryCase($recoveryCaseId);
         if ($case instanceof Refusal) {
-            return $this->refused($request, $case, 'readRecoveryCase', $page);
+            return $this->refused($request, $case, 'readRecoveryCase', $page, $key);
         }
         $plugin = $this->starts->plugin($api, $request, PaymentPluginUse::RecurringCharges, true);
         if (! $plugin instanceof CheckoutsPlugin) {
-            return $this->refused($request, $plugin ?? CheckoutWords::noWayToPay(), 'listPaymentPlugins', $page);
+            return $this->refused($request, $plugin ?? CheckoutWords::noWayToPay(), 'listPaymentPlugins', $page, $key);
         }
         $invoiceIds = array_values(array_unique(array_map(static fn (RecoveryCaseLine $line): string => $line->invoiceId, $case->lines ?? [])));
-        $sent = $request->request->get(IdempotencyKeys::FIELD);
-        $key = is_string($sent) && preg_match('/^[0-9a-f]{32}$/', $sent) === 1 ? $sent : bin2hex($this->random->bytes(16));
         $redirect = $this->starts->redirectFor($plugin, $request, $key);
         $started = $api->startCheckout(new StartCheckoutRequest($invoiceIds, $plugin->id, true, $redirect, ChallengePages::answer($request)), $key);
         if ($started instanceof Refusal) {
-            return $this->refused($request, $started, 'startCheckout', $page);
+            return $this->refused($request, $started, 'startCheckout', $page, $key);
         }
 
         return new RedirectResponse($this->starts->keep($started, $redirect, $this->urls->route('public.home', [], false), self::BACK_LABEL, $recoveryCaseId), 303);
     }
 
     /**
-     * Back to the link's page, with a refusal.
+     * Back to the link's page, with a refusal and the key the press carried put back, and nothing else: the
+     * page keeps the key where the outcome is not known ({@see IdempotencyKeys::forForm()}), so a press after
+     * an answer that did not arrive repeats that sending and begins no second checkout.
      *
      * @param  Request  $request  The form.
      * @param  Refusal  $refusal  The refusal.
      * @param  string  $operation  The operation refused.
      * @param  string  $page  The link's page.
+     * @param  string  $key  The idempotency key the press carried.
      */
-    private function refused(Request $request, Refusal $refusal, string $operation, string $page): RedirectResponse
+    private function refused(Request $request, Refusal $refusal, string $operation, string $page, string $key): RedirectResponse
     {
-        return $this->outcome->refusedShown($request, $this->refusals->forPerson($refusal, $operation), ShowPayLink::FORM, $page, []);
+        return $this->outcome->refusedShown($request, $this->refusals->forPerson($refusal, $operation), ShowPayLink::FORM, $page, [IdempotencyKeys::FIELD => $key]);
     }
 }

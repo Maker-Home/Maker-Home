@@ -11,7 +11,6 @@ use App\ApiClient\RefusalCode;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\OperationPermission;
 use App\Support\Api\ShownRefusal;
-use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,7 +38,6 @@ final readonly class AdminAnswers
      * @param  Factory  $views  Blade.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what a person sees.
      * @param  Reauthentications  $reauthentications  The dialog that confirms it is you.
-     * @param  UrlGenerator  $urls  The page a refused form came from.
      * @param  FormOutcome  $outcome  How an action is answered.
      * @param  CurrentPerson  $person  The permissions the person's roles give, and whether they count now.
      * @param  Request  $request  The request being answered.
@@ -48,7 +46,6 @@ final readonly class AdminAnswers
         private Factory $views,
         private RefusalsForPeople $refusals,
         private Reauthentications $reauthentications,
-        private UrlGenerator $urls,
         private FormOutcome $outcome,
         private CurrentPerson $person,
         private Request $request,
@@ -124,12 +121,13 @@ final readonly class AdminAnswers
      * @param  string  $operationId  The operation that refused.
      * @param  array<string, string>  $pathParameters  Its path parameters, by name, which a reauthentication names.
      * @param  Request  $request  The form the person sent.
+     * @param  string  $backTo  The page the form is on, as its controller names it.
      */
-    public function actionRefused(Refusal $refusal, string $operationId, array $pathParameters, Request $request): RedirectResponse
+    public function actionRefused(Refusal $refusal, string $operationId, array $pathParameters, Request $request, string $backTo): RedirectResponse
     {
         $next = $this->reauthentications->roundTrip($this->refusals->forPerson($refusal, $operationId), $operationId, $pathParameters, $request);
 
-        return $next instanceof RedirectResponse ? $next : $this->back($next, $request);
+        return $next instanceof RedirectResponse ? $next : $this->back($next, $request, $backTo);
     }
 
     /**
@@ -139,25 +137,27 @@ final readonly class AdminAnswers
      *
      * @param  string  $operationId  The operation the form would have called, for the log.
      * @param  Request  $request  The form the person sent.
+     * @param  string  $backTo  The page the form is on, as its controller names it.
      */
-    public function untagged(string $operationId, Request $request): RedirectResponse
+    public function untagged(string $operationId, Request $request, string $backTo): RedirectResponse
     {
-        return $this->back($this->refusals->untagged($operationId), $request);
+        return $this->back($this->refusals->untagged($operationId), $request, $backTo);
     }
 
     /**
-     * Back to the form the request came from, with a refusal and the fields as they were typed: for a
-     * form sent once its dialog was answered, the page it was first sent from.
+     * Back to the form's page, which its controller names and never the browser, with a refusal and the
+     * fields as they were typed.
      *
      * @param  ShownRefusal  $refusal  What to show.
      * @param  Request  $request  The form the person sent.
+     * @param  string  $backTo  The page the form is on, as its controller names it.
      */
-    public function back(ShownRefusal $refusal, Request $request): RedirectResponse
+    public function back(ShownRefusal $refusal, Request $request, string $backTo): RedirectResponse
     {
         $input = $request->request->all();
         unset($input['_token'], $input['_method']);
 
-        return $this->outcome->refusedShown($request, $refusal, null, Reauthentications::resumedFrom($request) ?? $this->urls->previous(), $input);
+        return $this->outcome->refusedShown($request, $refusal, null, $backTo, $input);
     }
 
     /**

@@ -38,9 +38,10 @@ final readonly class EndGivenRole
      */
     public function __invoke(Request $request, string $personId, string $givenRoleId): RedirectResponse
     {
+        $backTo = $this->urls->route('admin.roles.person', ['personId' => $personId]);
         $ended = $this->api->endGivenRole($personId, $givenRoleId);
         if ($ended instanceof Refusal) {
-            return $this->answers->actionRefused($ended, 'endGivenRole', ['personId' => $personId, 'givenRoleId' => $givenRoleId], $request);
+            return $this->answers->actionRefused($ended, 'endGivenRole', ['personId' => $personId, 'givenRoleId' => $givenRoleId], $request, $backTo);
         }
 
         return $this->answers->done($this->urls->route('admin.roles.person', ['personId' => $personId]), 'The role was ended.');

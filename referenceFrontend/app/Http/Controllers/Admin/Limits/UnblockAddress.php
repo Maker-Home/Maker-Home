@@ -35,9 +35,10 @@ final readonly class UnblockAddress
      */
     public function __invoke(Request $request, string $blockedAddressId): RedirectResponse
     {
+        $backTo = $this->urls->route('admin.limits.blocked');
         $lifted = $this->api->unblockAddress($blockedAddressId);
         if ($lifted instanceof Refusal) {
-            return $this->answers->actionRefused($lifted, 'unblockAddress', ['blockedAddressId' => $blockedAddressId], $request);
+            return $this->answers->actionRefused($lifted, 'unblockAddress', ['blockedAddressId' => $blockedAddressId], $request, $backTo);
         }
 
         return $this->answers->done($this->urls->route('admin.limits.blocked'), 'The IP address was unblocked.');

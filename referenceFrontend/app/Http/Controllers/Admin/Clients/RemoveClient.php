@@ -39,13 +39,14 @@ final readonly class RemoveClient
      */
     public function __invoke(Request $request, string $clientId): RedirectResponse
     {
+        $backTo = $this->urls->route('admin.clients.show', ['clientId' => $clientId]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->answers->untagged('removeClient', $request);
+            return $this->answers->untagged('removeClient', $request, $backTo);
         }
         $removed = $this->api->removeClient($clientId, $etag);
         if ($removed instanceof Refusal) {
-            return $this->answers->actionRefused($removed, 'removeClient', ['clientId' => $clientId], $request);
+            return $this->answers->actionRefused($removed, 'removeClient', ['clientId' => $clientId], $request, $backTo);
         }
 
         return $this->answers->done($this->urls->route('admin.clients.index'), 'The app was removed.');

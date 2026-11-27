@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Checkouts;
 
+use App\Contracts\Recovery\RecoveryCases;
+use App\Contracts\Recovery\RecoveryOpening;
+use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\Payments\PaymentsChargeOrigin;
+use App\Enums\Recovery\RecoveryCause;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Http\Requests\Checkouts\CompleteCheckoutRequest;
 use App\Http\Requests\Checkouts\ReadCheckoutRequest;
 use App\Http\Requests\Checkouts\RetryCheckoutRequest;
@@ -12,11 +17,17 @@ use App\Http\Requests\Checkouts\SaveMethodCheckoutRequest;
 use App\Http\Requests\Checkouts\StartCheckoutRequest;
 use App\Models\Checkouts\Checkout;
 use App\Models\Ledger\Invoice;
+use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
+use App\Models\Recovery\RecoveryCase;
 use App\Services\Checkouts\CheckoutOutcomes;
+use App\Services\Ledger\LedgerReader;
+use App\Services\Recovery\RecoveryReader;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Payments\ChargeFollowUps;
+use App\Support\Refusal;
 use Database\Fixtures\CheckoutFixture;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Payments\PaymentsTestCase;
@@ -91,11 +102,12 @@ abstract class CheckoutsTestCase extends PaymentsTestCase
      * @param  string  $secret  Its secret.
      * @param  string  $outcome  The outcome the fake's entry chooses.
      * @param  array<string, mixed>  $more  More of the entry.
+     * @param  array<string, string>  $headers  Headers to send, such as the idempotency key of a press.
      * @return TestResponse<Response>
      */
-    protected function complete(string $checkoutId, string $secret, string $outcome = 'succeeded', array $more = []): TestResponse
+    protected function complete(string $checkoutId, string $secret, string $outcome = 'succeeded', array $more = [], array $headers = []): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$checkoutId.'/complete', ['secret' => $secret, 'entry' => $this->entryOf($checkoutId, $outcome, $more)]);
+        return $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$checkoutId.'/complete', ['secret' => $secret, 'entry' => $this->entryOf($checkoutId, $outcome, $more)], $headers);
     }
 
     /**
@@ -124,5 +136,42 @@ abstract class CheckoutsTestCase extends PaymentsTestCase
         $this->assertInstanceOf(Checkout::class, $checkout);
 
         return $checkout;
+    }
+
+    /**
+     * A case opened for every unpaid line of an invoice, as the follow-up of a failed charge opens one.
+     *
+     * @param  Invoice  $invoice  The invoice whose lines were not paid.
+     * @param  ?Charge  $charge  The charge that failed; null for a payer with no saved method.
+     */
+    protected function openCase(Invoice $invoice, ?Charge $charge): RecoveryCase
+    {
+        $ledger = $this->app->make(LedgerReader::class);
+        $lines = $ledger->linesOf($invoice);
+        $cause = $charge?->failure_reason === null ? RecoveryCause::NoSavedMethod : RecoveryCause::ofFailure($charge->failure_reason);
+        $opening = new RecoveryOpening($lines[0]->type, $lines[0]->for_record, $ledger->view($invoice)->payer->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $lines), $cause, $charge?->public_id);
+        $caseId = DB::transaction(fn (): string|Refusal => $this->app->make(RecoveryCases::class)->open($opening));
+        $this->assertIsString($caseId);
+        $case = $this->app->make(RecoveryReader::class)->find($caseId);
+        $this->assertInstanceOf(RecoveryCase::class, $case);
+
+        return $case;
+    }
+
+    /**
+     * The headers of a case's pay link's token, exchanged through the operation.
+     *
+     * @param  RecoveryCase  $case  The case the link pays.
+     * @return array<string, string>
+     */
+    protected function linkToken(RecoveryCase $case): array
+    {
+        $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::PayOverdue, $case->public_id);
+        if ($secret instanceof Refusal) {
+            $this->fail('The link was refused: '.$secret->devMessage);
+        }
+        $response = $this->callOperationFromRead('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201);
+
+        return ['Authorization' => 'Bearer '.$response->json('token')];
     }
 }

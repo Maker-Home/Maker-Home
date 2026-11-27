@@ -18,6 +18,7 @@ use App\Support\Admin\FormInput;
 use App\Support\Admin\Roles\RoleForm;
 use App\Support\Admin\Roles\RoleNeeds;
 use App\Support\Admin\Roles\UnreadableAnswer;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,6 +42,7 @@ final readonly class ReviewRoleChange
      * @param  ApiClient  $api  The API.
      * @param  PermissionCatalogue  $catalogue  The grid the change is listed by.
      * @param  AdminAnswers  $answers  The page when the API refuses, and back to the form.
+     * @param  UrlGenerator  $urls  The page the form is on.
      * @param  Factory  $views  Blade.
      * @param  RoleNeedChoices  $needs  The certifications' names, for what the role would need.
      */
@@ -48,6 +50,7 @@ final readonly class ReviewRoleChange
         private ApiClient $api,
         private PermissionCatalogue $catalogue,
         private AdminAnswers $answers,
+        private UrlGenerator $urls,
         private Factory $views,
         private RoleNeedChoices $needs,
     ) {}
@@ -60,6 +63,7 @@ final readonly class ReviewRoleChange
      */
     public function __invoke(Request $request, string $roleId): Response|RedirectResponse
     {
+        $backTo = $this->urls->route('admin.roles.edit', ['roleId' => $roleId]);
         $sent = RoleForm::permissions($request);
         $role = $this->api->readRole($roleId);
         if ($role instanceof Refusal) {
@@ -88,7 +92,7 @@ final readonly class ReviewRoleChange
                 $preview = UnreadableAnswer::of($failure);
             }
             if ($preview instanceof Refusal) {
-                return $this->answers->actionRefused($preview, 'previewRoleNeeds', ['roleId' => $roleId], $request);
+                return $this->answers->actionRefused($preview, 'previewRoleNeeds', ['roleId' => $roleId], $request, $backTo);
             }
             $stopping = RoleNeeds::stopping(array_map(static fn (PersonSummary $person): string => $person->name, $preview->stopping));
             $choices = $this->needs->read($role->needsCertifications);
