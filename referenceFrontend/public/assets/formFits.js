@@ -167,6 +167,17 @@
             const fit = fitsChoice(element, element.getAttribute('data-mh-shown-when') || '');
             if (fit !== null) {
                 element.hidden = !fit;
+                // A field that is hidden asks nothing: a required field nobody can see would stop the
+                // browser sending the form, with nothing said. It is required again once it is shown.
+                for (const field of element.querySelectorAll('[required], [data-mh-required-when-shown]')) {
+                    if (!fit && field.required) {
+                        field.setAttribute('data-mh-required-when-shown', '');
+                        field.required = false;
+                    } else if (fit && field.hasAttribute('data-mh-required-when-shown')) {
+                        field.removeAttribute('data-mh-required-when-shown');
+                        field.required = true;
+                    }
+                }
             }
         }
         for (const element of root.querySelectorAll('[data-mh-enabled-when]')) {
