@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 310 of 362. Partly built: 13. Not started: 39.
+In the whole section, built: 310 of 364. Partly built: 14. Not started: 40.
 
 ### Members and plans
 Built: 30 of 33.
@@ -83,7 +83,7 @@ Built: 9 of 9.
 | Agreement reports and reminders | Launch | Asked | AGR-9, AGR-10 | ✓ |
 
 ### The Store: storage and other items
-Built: 10 of 11.
+Built: 10 of 13.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -98,6 +98,8 @@ Built: 10 of 11.
 | Look up who holds a unit | Launch | Hand | SVC-12 | ✓ |
 | A service that opens a door | Next | Useful | SVC-9 | |
 | An item says whether the Store shows it. One that is not shown is sold only with a course or an event that lists it, so some items are for the public, some for members and some only with a class | Launch | Asked | SVC-13 | ✓ |
+| A units board: one page of every numbered unit of every item, a tote or a pallet space, as tiles in the color of its state: paid, overdue, to clear, offered, free or out of use, with how many of each and how many people wait | Launch | Asked | SVC-14 | |
+| What is left in a unit: when a holding ends the holder has a set number of days to clear it and is told on a schedule, then the steward clears it, says what became of it and confirms it empty, and the next person waiting is offered it | Launch | Asked | SVC-15, SVC-8 | Part: confirming a unit empty and the Expired items queue are built; the clear-by day, the notices on a schedule and the line kept with a confirmation are not |
 
 ### Payments
 Built: 27 of 29.

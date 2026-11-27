@@ -46,6 +46,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-20 | Taking a storage tote or pallet | Member |
 | W-21 | No unit is free | Member |
 | W-135 | Items that go with a class | Admin, member, nonmember |
+| W-138 | Looking over the units | Shop steward, admin |
 | W-22 | A recurring item expires | System, shop steward |
 | W-23 | A tote that comes with a plan, a role or a certification | Admins |
 | W-24 | "Whose tote is this?" | Shop steward |
@@ -580,13 +581,25 @@ Built.
 **Goes wrong:** a person who is not registered has the address (they see the items, and whoever may take an item takes it: the filter is no protection and is not meant as one); an item is for members and the person is not one (the item's page says so, as on any Store page).
 **Needs:** EVT-45, SVC-13, SVC-1, SVC-2, POR-20.
 
+### W-138 Looking over the units
+**Who:** a shop steward, or an admin who manages the Store. **Starts when:** they want to know which storage places are free, or what needs doing.
+1. They open Units in the Store part of the admin's menu. Every numbered unit of every item is a tile under its item, by location and number, in the color of its state: paid, overdue, to clear, offered, free or out of use. Each item says how many it has of each and how many people wait.
+2. They keep the board to one item, one state or one location: every unit to clear, or every free pallet space.
+3. A tile opens the unit: who holds it and until when it is paid, the notices sent about it, and Confirm empty where it is to be cleared.
+
+Not built yet.
+
+**Ends with:** the free places and the places that need clearing seen on one page.
+**Needs:** SVC-14, SVC-12, SVC-15, SVC-10.
+
 ### W-22 A recurring item expires
 **Who:** the system and a shop steward. **Starts when:** a recurring item's paid-through date passes without renewal.
 1. The member was told ahead, and is told again now. In grace, or once expired, they or their payer may renew it (`design.md` SVC-4). A unit no longer included is renewed by Keep it on the card Recurring; there is no screen yet to renew any other.
 2. After the grace period the recurring item is **expired**. It appears in the "Expired items" queue and the admin channel, with its unit and how long it has been expired.
-3. A steward deals with the contents under the storage policy and confirms the unit is empty. The unit is free again.
+3. From the day the holding ended or expired the unit is to be cleared, and the units board shows it so, with the day it is to be cleared by: the item's number of days later. The holder is told at once, a week before that day and on it, each time only while the unit is still to be cleared. A holder who renews in time holds it again.
+4. Past the day, a steward deals with what is left under the storage rules, confirms the unit empty and says in a line what became of it. The unit is free again, and the next person waiting is offered it.
 
-**Needs:** SVC-4, SVC-6, SVC-7, SVC-8, QUE-3, SLK-6.
+**Needs:** SVC-4, SVC-6, SVC-7, SVC-8, SVC-10, SVC-14, SVC-15, NTF-4, QUE-3, SLK-6.
 
 ### W-23 A tote that comes with a plan, a role or a certification
 1. A member moves to a plan that includes totes, or is given a role or a certification that does. A role held for one area counts. They can take that many units without charge. A plan's units are for the membership as a whole: any person on the plan takes one until all are taken, so a Family plan's household shares them.
