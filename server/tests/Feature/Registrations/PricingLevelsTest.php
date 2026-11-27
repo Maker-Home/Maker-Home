@@ -73,7 +73,7 @@ final class PricingLevelsTest extends EventWalkInsTestCase
         $this->buyWith($event, null, more: ['pricingLevelIds' => [$ids['VIP']]])->assertStatus(201);
 
         $read = $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200);
-        $read->assertJsonPath('pricingLevels.1.soldOut', true)->assertJsonPath('pricingLevels.0.soldOut', false)->assertJsonPath('seats.left', 4);
+        $read->assertJsonPath('pricingLevels.1.soldOut', true)->assertJsonPath('pricingLevels.0.soldOut', false)->assertJsonPath('seats.limit', null);
         $refused = $this->buyWith($event, null, more: ['pricingLevelIds' => [$ids['VIP']]])->assertStatus(409)->assertJsonPath('error.code', 'pricingLevelSoldOut');
         $this->assertSame('That option is sold out. Choose another.', $refused->json('error.message'));
         $this->assertSame(['pricingLevelIds.0'], array_keys((array) $refused->json('error.fields')));
@@ -179,6 +179,23 @@ final class PricingLevelsTest extends EventWalkInsTestCase
             ->assertJsonPath('taxClasses', [['lineType' => 'materialsFee', 'taxClassKey' => $class->key, 'pricingLevelId' => $ids['VIP']]]);
 
         $this->assertSame([null, $class->key], [$this->stored(PricingLevel::class)->where('public_id', $ids['Regular'])->sole()->materials_fee_tax_class_key, $this->stored(PricingLevel::class)->where('public_id', $ids['VIP'])->sole()->materials_fee_tax_class_key]);
+    }
+
+    public function test_a_class_over_or_canceled_records_its_levels_and_its_registrations_move_onto_them(): void
+    {
+        $class = $this->twoPriceClass(member: 3000, nonmember: 4500, materials: 800);
+        $member = $this->member();
+        $this->signAgreement($member);
+        $this->registerWith($member, $class, null)->assertStatus(201);
+        $courseLevel = $this->stored(PricingLevel::class)->where('course_id', $class->course_id)->sole();
+
+        $this->app->make(EventBook::class)->cancel($class, 'The instructor is ill.');
+
+        $copy = $this->stored(PricingLevel::class)->where('event_id', $class->id)->sole();
+        $this->assertSame([3000, 4500, 800], [$copy->member_price_amount, $copy->nonmember_price_amount, $copy->materials_fee_amount]);
+        $this->assertSame($copy->id, $this->stored(Registration::class)->where('event_id', $class->id)->where('person_id', $member->id)->sole()->pricing_level_id, 'The registration names the copy.');
+        $this->assertNotSame($courseLevel->id, $copy->id);
+        $this->callOperation('GET', '/api/v1/events/'.$class->public_id)->assertStatus(200)->assertJsonPath('pricingLevels.0.id', $copy->public_id);
     }
 
     /**

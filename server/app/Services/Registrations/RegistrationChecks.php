@@ -362,11 +362,12 @@ final readonly class RegistrationChecks
      * @param  ?Person  $person  Who joins; null for a caller nobody signed in.
      * @param  int  $quantity  The seats wanted.
      * @param  ?string  $email  The email a caller nobody signed in typed; null for a person.
+     * @param  ?PricingLevelFacts  $level  The level waited for, whose list it is, where the event waits by level; null for the event's one list. Its seats left, not the event's, decide `eventNotFull`.
      * @return ?Refusal `registrationNotHere`, `eventCanceled`, `eventEnded`, `registrationClosed`,
      *                  `registrationBlocked` for a person signed in, `emailRefused` for an address typed,
      *                  `audienceExcludes`, `certificationRequired`, `alreadyRegistered` or `eventNotFull`.
      */
-    public function joinRefusal(Event $event, ?Person $person, int $quantity, ?string $email = null): ?Refusal
+    public function joinRefusal(Event $event, ?Person $person, int $quantity, ?string $email = null, ?PricingLevelFacts $level = null): ?Refusal
     {
         $refusal = $this->openRefusal($event) ?? ($person === null ? $this->emailRefusal($email) : $this->blockedRefusal([$person], $person, false, false));
         if ($refusal !== null) {
@@ -400,6 +401,14 @@ final readonly class RegistrationChecks
             if ($this->registrations->liveOfPeople($event->id, [$person->id]) !== []) {
                 return new Refusal(RefusalCode::AlreadyRegistered, 'You are registered for this event already.', 'The person holds a registration for the event that was not canceled.');
             }
+        }
+        if ($level !== null) {
+            $left = EventSeats::levelLeft($level, $this->seats->ofLevels([$event->id])[$event->id] ?? []);
+            if ($left === null || $left >= $quantity) {
+                return new Refusal(RefusalCode::EventNotFull, 'That option has seats left. Register instead.', 'The pricing level has no number, or the seats asked of it are free.');
+            }
+
+            return null;
         }
         if ($this->events->rulesOf($event)->seats === null || $this->full($event, $quantity) === null) {
             return new Refusal(RefusalCode::EventNotFull, 'There are seats left. Register instead.', 'The event has no limit, or the seats asked are free.');
@@ -562,17 +571,24 @@ final readonly class RegistrationChecks
      * @param  string  $field  The field a refusal names.
      * @param  bool  $list  Whether the field is a list, which each person's place is added to; false for one level's alone.
      * @param  bool  $counted  Whether the numbers are asked; false for a price quote, which gives no seat.
+     * @param  ?EventWaitlistEntry  $offer  The place whose offered seat is taken, of a level's list; its level's seats are then counted without the waitlist's, less the other places' live offers, and never more than it asks (EVT-31). Null for none.
      * @return list<PricingLevelFacts>|Refusal In the order of the people. A refusal: `malformed` for a
      *                                         person with no level named where the event offers several;
      *                                         `unknownReference` for a level not the event's or retired;
      *                                         `pricingLevelSoldOut` for a level whose number is reached.
      */
-    public function chosenLevels(Event $event, array $ids, int $guestCount, string $field, bool $list = true, bool $counted = true): array|Refusal
+    public function chosenLevels(Event $event, array $ids, int $guestCount, string $field, bool $list = true, bool $counted = true, ?EventWaitlistEntry $offer = null): array|Refusal
     {
         $rules = $this->events->rulesOf($event);
         $named = static fn (int $place): string => $list ? "{$field}.{$place}" : $field;
+        $offered = $offer?->pricing_level_id === null ? null : $rules->levelOfKey($offer->pricing_level_id);
         $chosen = [];
         foreach ($ids as $place => $id) {
+            // A seat offered of a level's list is taken at that level (EVT-31).
+            $id ??= $offered?->id;
+            if ($offered !== null && $id !== $offered->id) {
+                return StandardRefusals::malformed([$named($place) => 'The seat offered is for '.($offered->name ?? 'its option').'.'], 'A seat offered of a pricing level\'s list is taken at that level.');
+            }
             if ($id === null) {
                 if ($rules->several()) {
                     return StandardRefusals::malformed([$named($place) => 'Choose an option for each person.'], 'The event offers several pricing levels, and none was named for a seat.');
@@ -594,9 +610,12 @@ final readonly class RegistrationChecks
         foreach ($chosen as $place => $level) {
             $asked[$level->key] = ($asked[$level->key] ?? 0) + 1 + ($place === 0 ? $guestCount : 0);
         }
-        $taken = $this->seats->ofLevels([$event->id])[$event->id] ?? [];
+        $taken = $this->seats->ofLevels([$event->id], $offered === null ? [] : [self::WAITLIST_SEATS])[$event->id] ?? [];
         foreach ($chosen as $place => $level) {
             $left = EventSeats::levelLeft($level, $taken);
+            if ($offered !== null && $left !== null) {
+                $left = min($offer->quantity, $left - $this->waitlist->offeredSeats($event, $offer, $offered->key));
+            }
             if ($left !== null && $left < $asked[$level->key]) {
                 $words = $left <= 0 ? 'That option is sold out. Choose another.' : ($left === 1 ? 'Only one of that option is left, too few for everyone in this registration.' : "Only {$left} of that option are left, too few for everyone in this registration.");
 
@@ -1144,9 +1163,11 @@ final readonly class RegistrationChecks
     private function full(Event $event, int $asked, ?EventWaitlistEntry $offer = null, ?RegistrationCheckReads $reads = null): ?Refusal
     {
         $reads = self::readsOf($event, $reads);
-        // The limit as it is read now: a class's is its course's, and may be lower than what is taken.
-        $limit = $this->rulesIn($reads, $event)->seats;
-        if ($limit === null) {
+        // The limit as it is read now: a class's is its course's, and may be lower than what is taken. An
+        // event limited by its levels is held to each level's number alone ({@see chosenLevels()}).
+        $rules = $this->rulesIn($reads, $event);
+        $limit = $rules->seats;
+        if ($limit === null || $rules->limitedByLevels()) {
             return null;
         }
         $left = $offer === null

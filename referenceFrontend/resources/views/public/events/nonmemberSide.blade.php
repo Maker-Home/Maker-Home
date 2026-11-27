@@ -32,7 +32,8 @@
     - registered: so, what the email holds, and "Register someone else";
     - paid and not given: the server's words, and "Done";
     - the event's waiting list open: "This class is full." where its seats stand full, the email address
-      typed twice, "Email" and "Confirm email", and "Join the waiting list"; once joined, the side says so.
+      typed twice, "Email" and "Confirm email", at an event that waits by pricing level the sold-out level
+      whose list is joined (docs/design.md EVT-31), and "Join the waiting list"; once joined, the side says so.
 
     Holding the seats, paying, finishing, letting them go, changing the address, signing an agreement the
     seats ask and starting again are steps of registering and paying, each a page of its own
@@ -76,6 +77,12 @@
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
             @include('public.events.purchaseField', ['field' => 'email', 'name' => 'email', 'label' => 'Email', 'type' => 'email', 'autocomplete' => 'email'])
             @include('public.events.purchaseField', ['field' => StartEventPurchase::CONFIRM_EMAIL_FIELD, 'name' => StartEventPurchase::CONFIRM_EMAIL_FIELD, 'label' => 'Confirm email', 'type' => 'email', 'autocomplete' => 'email'])
+            @php($waitLevels = \App\Support\Events\PricingLevelChoices::waitable($event))
+            @if ($waitLevels !== [])
+                <x-choices class="mb-3" data-testid="eventWaitlistLevel" :name="\App\Http\Controllers\Public\Events\WaitlistWords::LEVEL_FIELD" id="eventWaitlistLevel" label="Option"
+                           :choices="array_column(array_map(static fn ($level): array => [$level->id, (string) $level->name], $waitLevels), 1, 0)"
+                           :value="old(\App\Http\Controllers\Public\Events\WaitlistWords::LEVEL_FIELD, $waitLevels[0]->id)" />
+            @endif
             <button type="submit" class="btn btn-primary w-100">{{ \App\Http\Controllers\Public\Events\WaitlistWords::JOIN }}</button>
         </form>
     @elseif ($side->state === NonmemberSide::FORM)

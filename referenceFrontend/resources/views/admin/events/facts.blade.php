@@ -277,17 +277,43 @@
             </p>
             @include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $levels ?? null, 'currency' => $currency ?? '', 'nonmemberWhy' => 'Only for an event for members and nonmembers.'])
             @php
-                $eventLevelsSeveral = count(array_filter($levels ?? [], static fn (\App\ApiClient\PricingLevel $level): bool => ! $level->retired)) > 1;
+                $eventTaxLevels = \App\Support\Admin\Events\LevelTaxClasses::drawnLevels($levels ?? null);
             @endphp
-            @if ($eventLevelsSeveral && $taxChoices !== null)
-                <p class="form-hint mb-3" data-testid="eventTaxClassesPerLevel">With several pricing levels, the tax class of each level's lines is not set on this form yet.</p>
-            @endif
-            @if ($eventLevelsSeveral)
-            @elseif ($taxChoices !== null && $taxChoices['refusal'] !== null)
+            @if ($taxChoices !== null && $taxChoices['refusal'] !== null)
                 <x-refusal :refusal="$taxChoices['refusal']" />
             @elseif ($taxChoices !== null && $taxChoices['classes'] !== null)
                 <div data-testid="eventTaxClassFields">
-                    @foreach ([[InvoiceLineType::ClassSeat, 'Tax class of the seat', 'As class seats'], [InvoiceLineType::MaterialsFee, 'Tax class of the materials fee', 'As materials fees']] as [$taxLine, $taxLabel, $taxDefault])
+                    @foreach ($eventTaxLevels as $taxLevel)
+                        <fieldset class="mb-2" data-testid="taxClassLevel">
+                            <legend class="form-label">{{ $taxLevel->name ?? 'Option '.($loop->index + 1) }}</legend>
+                            @foreach ([[InvoiceLineType::ClassSeat, 'Tax class of the seat', 'As class seats'], [InvoiceLineType::MaterialsFee, 'Tax class of the materials fee', 'As materials fees']] as [$taxLine, $taxLabel, $taxDefault])
+                                @php
+                                    $taxHint = $taxChoices['mayTax'] ? null : NoPermission::WORDS;
+                                    $taxField = \App\Support\Admin\Events\LevelTaxClasses::field($taxLevel->id, $taxLine);
+                                    $taxId = $form.'-taxClasses-'.$taxLevel->id.'-'.$taxLine->value;
+                                    $taxChosen = $now($taxField);
+                                @endphp
+                                <div class="mb-3">
+                                    <label class="form-label" for="{{ $taxId }}">{{ $taxLabel }}</label>
+                                    <select @class(['form-select', 'is-invalid' => $fault($taxField) !== null]) id="{{ $taxId }}" name="{{ EventTaxClasses::FIELD }}[{{ \App\Support\Admin\Events\LevelTaxClasses::LEVELS }}][{{ $taxLevel->id }}][{{ $taxLine->value }}]" data-testid="taxClass-{{ $taxLevel->id }}-{{ $taxLine->value }}" {{ $taxChoices['mayTax'] ? '' : 'disabled' }} @if ($taxHint !== null) aria-describedby="{{ $taxId }}-hint" @endif>
+                                        @if ($taxChoices['classes'] !== [] || $taxChosen === '')
+                                            <option value="" @selected($taxChosen === '')>{{ $taxDefault }}</option>
+                                        @endif
+                                        @foreach ($taxChoices['classes'] as $taxClass)
+                                            <option value="{{ $taxClass->key }}" @selected($taxChosen === $taxClass->key)>{{ $taxClass->name }}{{ $taxClass->taxed ? '' : ' (not taxed)' }}</option>
+                                        @endforeach
+                                    </select>
+                                    @if ($taxHint !== null)
+                                        <div class="form-hint" id="{{ $taxId }}-hint">{{ $taxHint }}</div>
+                                    @endif
+                                    @if ($fault($taxField) !== null)
+                                        <div class="invalid-feedback d-block">{{ $fault($taxField) }}</div>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </fieldset>
+                    @endforeach
+                    @foreach ($eventTaxLevels !== [] ? [] : [[InvoiceLineType::ClassSeat, 'Tax class of the seat', 'As class seats'], [InvoiceLineType::MaterialsFee, 'Tax class of the materials fee', 'As materials fees']] as [$taxLine, $taxLabel, $taxDefault])
                         @php
                             $taxHint = $taxChoices['mayTax'] ? null : NoPermission::WORDS;
                             $taxField = EventTaxClasses::FIELD.'.'.$taxLine->value;

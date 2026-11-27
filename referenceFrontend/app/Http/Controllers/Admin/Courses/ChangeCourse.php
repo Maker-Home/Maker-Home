@@ -113,8 +113,8 @@ final readonly class ChangeCourse
         foreach ($lines as $chosen) {
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setCourseTaxClass($courseId, $chosen['line'], $chosen['body'], $tag)));
             if ($refused !== null) {
-                $back = $save->refusedAfterSaving($request, $this->feedback, $this->refusals->forPerson(EventTaxClasses::onItsField($refused, $chosen['line']), 'setCourseTaxClass'), CreateCourse::FORM, $form)
-                    ?? $this->taxClasses->refusedOnForm($request, $refused, $chosen['line'], $courseId, CreateCourse::FORM, $form);
+                $back = $save->refusedAfterSaving($request, $this->feedback, $this->refusals->forPerson(EventTaxClasses::onItsField($refused, $chosen['line'], $chosen['level']), 'setCourseTaxClass'), CreateCourse::FORM, $form)
+                    ?? $this->taxClasses->refusedOnForm($request, $refused, $chosen['line'], $courseId, CreateCourse::FORM, $form, $chosen['level']);
                 $picture->chooseAgain($this->feedback, CreateCourse::FORM);
 
                 return $back;

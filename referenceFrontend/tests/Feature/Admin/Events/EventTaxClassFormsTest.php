@@ -8,6 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\Support\Kit\NoPermission;
 use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\BillingAnswers as B;
+use Tests\Support\PricingLevelAnswers as Levels;
 
 /**
  * The tax class of a general event's seat and of its materials fee on the form that changes the event
@@ -29,6 +30,9 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
     /** The event's tag as createEvent answers it. */
     private const string CREATED_TAG = '"r5c4b3a29180f7e6d5c4b3a2918070605"';
+
+    /** The second pricing level's id. */
+    private const string SECOND_LEVEL = 'LevelLevelLevelLevel02';
 
     /** The idempotency key the form that makes an event carries. */
     private const string KEY = '0123456789abcdef0123456789abcdef';
@@ -218,6 +222,49 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->assertSame(['taxClassKey' => null], $fee[0]['body']);
         $this->assertSame(self::CHANGED_TAG, $fee[0]['headers']['If-Match']);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT), 'Nothing is read again for a tag.');
+    }
+
+    public function test_an_event_with_several_levels_draws_each_levels_lines_and_sets_a_line_changed_with_its_level(): void
+    {
+        $this->managing();
+        $this->scriptChoices();
+        $levels = [Levels::level(Levels::ID, 'Regular', null), Levels::level(self::SECOND_LEVEL, 'VIP', null)];
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['pricingLevels' => $levels,
+            'taxClasses' => [['lineType' => 'materialsFee', 'taxClassKey' => 'supplies', 'pricingLevelId' => self::SECOND_LEVEL]]]));
+        $this->api->answer('GET', '/api/v1/taxTable', 200, self::table());
+
+        $html = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk()->getContent();
+
+        $this->assertSame(2, substr_count($html, 'data-testid="taxClassLevel"'));
+        $this->assertMatchesRegularExpression('/name="taxClasses\[levels\]\['.self::SECOND_LEVEL.'\]\[materialsFee\]".*?<option value="supplies" selected>Supplies</s', $html);
+        $this->assertStringNotContainsString('name="taxClasses[classSeat]"', $html, 'The lines are asked level by level alone.');
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::CHANGED_TAG]));
+        $drawn = [...self::DRAWN, 'taxClasses' => ['levels' => [Levels::ID => ['classSeat' => '', 'materialsFee' => ''], self::SECOND_LEVEL => ['classSeat' => '', 'materialsFee' => 'supplies']]]];
+
+        $this->patch('/admin/events/'.self::EVENT, [...$drawn, 'categoryIds' => [self::CATEGORY], 'drawn' => $drawn, 'etag' => self::READ_TAG,
+            'taxClasses' => ['levels' => [Levels::ID => ['classSeat' => 'supplies', 'materialsFee' => ''], self::SECOND_LEVEL => ['classSeat' => '', 'materialsFee' => 'supplies']]], 'advisedBy' => 'The accountant'])
+            ->assertSessionHas('admin.done', 'The event was changed.');
+
+        $calls = $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass');
+        $this->assertCount(1, $calls, 'Only the line chosen otherwise is set.');
+        $this->assertSame(['taxClassKey' => 'supplies', 'advisedBy' => 'The accountant', 'pricingLevelId' => Levels::ID], $calls[0]['body']);
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass'));
+    }
+
+    public function test_seats_limited_both_on_the_event_and_on_its_levels_are_refused_beside_the_seats(): void
+    {
+        $this->managing();
+        $this->scriptChoices();
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
+        $this->api->fallback('GET', '/api/v1/taxTable', 200, self::table());
+        $words = 'You can\'t limit the seats both here and on the options. Clear the seats, or each option\'s number.';
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 400, self::refused('malformed', 'The seats are limited twice.', ['seats' => $words]));
+
+        $this->patch('/admin/events/'.self::EVENT, self::changeForm(['seats' => '9']))->assertRedirect('/admin/events/'.self::EVENT.'/edit');
+
+        $html = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->getContent();
+        $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="eventFacts-seats" name="seats"/', $html, 'The words are beside the seats.');
+        $this->assertStringContainsString('<div class="invalid-feedback" id="eventFacts-seats-error">'.e($words).'</div>', $html);
     }
 
     public function test_a_save_that_changes_no_class_sends_none(): void

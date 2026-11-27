@@ -37,12 +37,15 @@
       and in the panel's modal assets/modal.js reads the panel again; with script off the link is
       pressed by hand;
     - the event full with its waiting list open to them: "This class is full." where its seats stand full,
-      and "Join the waiting list" (public/events/waitlistButtons.blade.php);
+      and "Join the waiting list" (public/events/waitlistButtons.blade.php), or at an event that waits by
+      pricing level one "Join the waiting list for" each sold-out level with a number (EVT-31); where the
+      form registers at such an event and some of its levels are sold out, the same buttons under the form;
     - on its waiting list: their place in line, or the seat offered and until when with "Take the seat",
       which goes on as registering does, with who is attending where the server names others, the ways to pay offered for the seat where there is more
       than one, and the quiet "Leave the waiting list" behind an "are you sure"
       box; where everyone waiting is told and a seat is open to them, that the first to sign up has it
-      above the form that registers, and "Leave the waiting list" under it;
+      above the form that registers, and "Leave the waiting list" under it; a place in a pricing level's
+      list is said with its level and position over the form, which registers at the levels with seats;
     - blocked from registering for missed classes: "Register" drawn disabled, and the server's words under
       it, unless the refusal at the top of the side already says them;
     - otherwise one sentence: what is missing in the server's words, or that it cannot be told now; and no button. The wait covers the payment of a seat held for another card
@@ -137,12 +140,16 @@
         </form>
         @if ($side->waitlistEntryId !== null)
             @include('public.events.waitlistButtons', ['eventId' => $event->id, 'entryId' => $side->waitlistEntryId, 'entryTag' => $side->waitlistEntryTag, 'offered' => false, 'key' => $side->key, 'join' => false])
+        @elseif ($side->joinKey !== null)
+            <div class="mt-3" data-testid="eventLevelWaitlists">
+                @include('public.events.waitlistButtons', ['eventId' => $event->id, 'entryId' => null, 'offered' => false, 'key' => $side->joinKey, 'join' => true, 'small' => true, 'levels' => \App\Support\Events\PricingLevelChoices::waitable($event)])
+            </div>
         @endif
     @elseif (in_array($side->state, [MemberSide::JOIN, MemberSide::WAITLISTED], true))
         @if ($side->waitlistWords !== null)
             <p data-testid="eventWaitlistPlace">{{ $side->waitlistWords }}</p>
         @endif
-        @include('public.events.waitlistButtons', ['eventId' => $event->id, 'entryId' => $side->waitlistEntryId, 'entryTag' => $side->waitlistEntryTag, 'offered' => $side->offered, 'key' => $side->key, 'join' => $side->state === MemberSide::JOIN, 'payChoice' => $side->payChoice, 'who' => $side->who, 'adultsSign' => $side->adultsSign])
+        @include('public.events.waitlistButtons', ['eventId' => $event->id, 'entryId' => $side->waitlistEntryId, 'entryTag' => $side->waitlistEntryTag, 'offered' => $side->offered, 'key' => $side->key, 'join' => $side->state === MemberSide::JOIN, 'levels' => $side->state === MemberSide::JOIN ? \App\Support\Events\PricingLevelChoices::waitable($event) : [], 'placeLevelId' => $side->waitlistLevelId, 'payChoice' => $side->payChoice, 'who' => $side->who, 'adultsSign' => $side->adultsSign])
     @elseif ($side->registered())
         @if ($side->registeredLine !== null)
             <p data-testid="eventRegisteredWhen">{{ $side->registeredLine }}</p>

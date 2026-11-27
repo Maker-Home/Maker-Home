@@ -34,6 +34,7 @@ use App\Support\EventGround\CourseFacts;
 use App\Support\EventGround\EventAccess;
 use App\Support\EventGround\EventCategoryFacts;
 use App\Support\EventGround\WhoCanCome;
+use App\Support\Events\PricingLevelFacts;
 use App\Support\Events\RosterTypes;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
@@ -119,6 +120,7 @@ final readonly class Courses implements CourseBook
      * @return Course|Refusal A refusal: `currencyRefused` naming the price of a level that is in another
      *                        currency than the organization's; `malformed` naming a level's name missing
      *                        where it has several, or given twice; `ageBandUnknown` for a line of an age that starts no band;
+     *                        `malformed` naming `seats` where the course and a level both have a number;
      *                        `unknownReference` naming `categoryIds` for a category not on record or retired,
      *                        or `rosterType` for a roster type that is not declared.
      */
@@ -132,7 +134,8 @@ final readonly class Courses implements CourseBook
         if ($categoryKeys instanceof Refusal) {
             return $categoryKeys;
         }
-        $refusal = PricingLevels::refusal($course->pricingLevels, $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY)) ?? $this->levels->unknownRefusal(null, null, $course->pricingLevels);
+        $refusal = PricingLevels::refusal($course->pricingLevels, $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY)) ?? $this->levels->unknownRefusal(null, null, $course->pricingLevels)
+            ?? PricingLevels::bothLimitsRefusal($course->seats, $course->pricingLevels);
         if ($refusal !== null) {
             return $refusal;
         }
@@ -208,7 +211,8 @@ final readonly class Courses implements CourseBook
         return $this->connections->connection()->transaction(function () use ($course, $change, $lines, $categoryKeys, $access): Course|Refusal {
             $stored = Course::query()->whereKey($course->id)->lockForUpdate()->firstOrFail();
             $this->records->recordOverOf($this->facts([$stored])[$stored->id]);
-            $needed = $this->neededPriceCleared($stored, $change);
+            $needed = $this->neededPriceCleared($stored, $change)
+                ?? PricingLevels::bothLimitsRefusal($change->seatsSent ? $change->seats : $stored->seats, $change->pricingLevels ?? array_values(array_filter($this->levels->ofCourses([$stored->id])[$stored->id], static fn (PricingLevelFacts $level): bool => ! $level->retired)));
             if ($needed !== null) {
                 return $needed;
             }

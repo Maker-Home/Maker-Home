@@ -12,6 +12,7 @@ use App\Http\Controllers\Public\Waitlist\ShowWaitlistPlace;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\Links\LinkTokens;
+use App\Support\Events\PricingLevelChoices;
 use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
 use Illuminate\Contracts\Session\Session;
@@ -22,6 +23,7 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\CheckoutWayBack;
 use Tests\Support\CreditAnswers;
 use Tests\Support\InPlace;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * The pages a waiting list's link opens, for a place joined without signing in (docs/design.md EVT-31,
@@ -131,6 +133,42 @@ final class WaitlistLinksTest extends PortalTestCase
         $this->assertStringContainsString('data-mh-page', $take);
         $this->assertStringContainsString('name="dateOfBirth"', $take);
         $this->assertMatchesRegularExpression('#name="idempotencyKey" value="[0-9a-f]{32}"#', $take);
+    }
+
+    public function test_a_place_in_the_events_own_list_chooses_a_level_for_each_seat_and_taking_it_sends_them(): void
+    {
+        $this->holdToken();
+        $this->scriptEntry('offered', 1, false);
+        $this->scriptEvent(['severalPricingLevels' => true, 'pricingLevels' => [
+            PricingLevelAnswers::level(PricingLevelAnswers::ID, 'Regular', C::money(0), C::money(0)),
+            PricingLevelAnswers::level('LevelLevelLevelLevel02', 'VIP', C::money(0), C::money(0)),
+        ]]);
+
+        $take = self::element((string) $this->get('/waitlist/'.$this->entryId)->assertOk()->getContent(), 'waitlistTake');
+
+        $this->assertSame(2, substr_count($take, 'data-testid="eventLevelChoice"'), 'One choice for each of the place\'s two seats.');
+        $this->assertStringContainsString('name="'.PricingLevelChoices::OF_FIELD.'[seat2]"', $take);
+        $this->api->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(0));
+        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase(0, ['state' => 'completed', 'completedAt' => A::MOMENT]));
+
+        $this->post('/waitlist/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('d', 32), 'name' => 'Sample Visitor', PricingLevelChoices::OF_FIELD => ['seat1' => PricingLevelAnswers::ID, 'seat2' => 'LevelLevelLevelLevel02']]);
+
+        $this->assertSame(['name' => 'Sample Visitor', 'pricingLevelIds' => [PricingLevelAnswers::ID, 'LevelLevelLevelLevel02']], $this->api->callsTo('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases')[0]['body']);
+    }
+
+    public function test_a_place_in_a_levels_list_says_its_level_and_draws_no_choice(): void
+    {
+        $this->holdToken();
+        $this->api->answer('GET', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, ['etag' => '"rc9d6952d71b2e7c3d1883a66e17a5f63"', ...$this->entry('offered', 1, false), 'pricingLevel' => PricingLevelAnswers::summary('VIP', 'LevelLevelLevelLevel02')]);
+        $this->scriptEvent(['severalPricingLevels' => true, 'pricingLevels' => [
+            PricingLevelAnswers::level(PricingLevelAnswers::ID, 'Regular', C::money(0), C::money(0)),
+            PricingLevelAnswers::level('LevelLevelLevelLevel02', 'VIP', C::money(0), C::money(0), null, ['limit' => 1, 'soldOut' => true]),
+        ]]);
+
+        $html = (string) $this->get('/waitlist/'.$this->entryId)->assertOk()->getContent();
+
+        $this->assertStringContainsString('A seat at VIP is held for you until ', $html);
+        $this->assertStringNotContainsString('eventLevelChoice', self::element($html, 'waitlistTake'));
     }
 
     public function test_taking_a_free_seat_opens_its_purchase_with_the_name_and_key_completes_it_and_goes_to_the_event(): void

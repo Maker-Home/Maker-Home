@@ -701,7 +701,8 @@ final readonly class Registrations
         $ids = $ask->levelIds();
         $levels = $ids === null
             ? StandardRefusals::malformed([$ask->adminReason === null ? 'pricingLevelIds' : 'pricingLevelId' => 'One option for each person registered.'], 'More pricing levels were named than people are registered.')
-            : $this->checks->chosenLevels($event, $ids, $ask->guestCount, $ask->adminReason === null ? 'pricingLevelIds' : 'pricingLevelId', $ask->adminReason === null || $ask->attendees !== []);
+            : $this->checks->chosenLevels($event, $ids, $ask->guestCount, $ask->adminReason === null ? 'pricingLevelIds' : 'pricingLevelId', $ask->adminReason === null || $ask->attendees !== [], offer: $offer);
+        $levels = ! $levels instanceof Refusal && $ask->adminReason === null && $code === null ? ($this->openings->levelsRefusal($event, $standing, $levels) ?? $levels) : $levels;
         if ($levels instanceof Refusal) {
             throw new RegistrationRefused($levels);
         }

@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Purchases\PurchaseState;
 use App\Enums\Registrations\WaitlistEntryState;
 use App\Enums\Registrations\WaitlistPurchaseState;
+use App\Http\Resources\Events\PricingLevelSummary;
 use App\Http\Resources\Registrations\WaitlistEntry as WaitlistEntryAnswer;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Events\Event;
@@ -16,6 +17,7 @@ use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Services\Events\EventRules;
+use App\Services\Events\PricingLevels;
 use App\Services\Purchases\Purchases;
 use App\Support\Api\Caller;
 use App\Support\Events\EventRuleSet;
@@ -34,6 +36,7 @@ final readonly class WaitlistAnswers
      * @param  EventRules  $rules  Each event's title.
      * @param  PermissionAnswer  $permissions  Whether a reader lists who is registered for every event.
      * @param  Purchases  $purchases  Where the purchase an accepted place opened stands.
+     * @param  PricingLevels  $levels  The pricing level each place waits for.
      */
     public function __construct(
         private WaitlistReader $reader,
@@ -41,6 +44,7 @@ final readonly class WaitlistAnswers
         private EventRules $rules,
         private PermissionAnswer $permissions,
         private Purchases $purchases,
+        private PricingLevels $levels,
     ) {}
 
     /**
@@ -99,12 +103,13 @@ final readonly class WaitlistAnswers
         $purchaseKeys = $whole ? array_values(array_unique(array_filter(array_map(static fn (EventWaitlistEntry $entry): ?int => $entry->purchase_id, $entries)))) : [];
         $purchases = $purchaseKeys === [] ? [] : Purchase::query()->whereKey($purchaseKeys)->get()->keyBy('id')->all();
         $positions = $whole ? $this->reader->positionsOf($entries) : [];
+        $levels = $this->levels->byKeys(array_values(array_filter(array_map(static fn (EventWaitlistEntry $entry): ?int => $entry->pricing_level_id, $entries))));
 
-        return array_map(function (EventWaitlistEntry $entry) use ($events, $titles, $open, $people, $whole, $admin, $purchases, $positions): WaitlistEntryAnswer {
+        return array_map(function (EventWaitlistEntry $entry) use ($events, $titles, $open, $people, $whole, $admin, $purchases, $positions, $levels): WaitlistEntryAnswer {
             $event = $events->get($entry->event_id) ?? throw new \LogicException('A place on a waitlist names an event on file.');
             $state = $this->reader->stateOf($entry, $open[$event->id]);
             if (! $whole) {
-                return new WaitlistEntryAnswer($entry->publicId(), $event->publicId(), $titles[$event->id], $entry->quantity, $state);
+                return new WaitlistEntryAnswer($entry->publicId(), $event->publicId(), $titles[$event->id], $entry->quantity, $state, pricingLevel: isset($levels[(int) $entry->pricing_level_id]) ? PricingLevelSummary::of($levels[(int) $entry->pricing_level_id]) : null);
             }
             $person = $entry->person_id === null ? null : $people->get($entry->person_id);
 
@@ -123,6 +128,7 @@ final readonly class WaitlistAnswers
                 $admin ? $entry->address : null,
                 $admin ? $entry->offers_missed : null,
                 $state === WaitlistEntryState::Accepted && $entry->purchase_id !== null && isset($purchases[$entry->purchase_id]) ? $this->purchaseState($purchases[$entry->purchase_id]) : null,
+                isset($levels[(int) $entry->pricing_level_id]) ? PricingLevelSummary::of($levels[(int) $entry->pricing_level_id]) : null,
             );
         }, $entries);
     }

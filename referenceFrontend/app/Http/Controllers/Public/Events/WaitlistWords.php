@@ -33,6 +33,9 @@ final class WaitlistWords
     /** What a person reads once they joined, a visitor on the side, since the server gives a visitor no place in line. */
     public const string JOINED = 'You are on the waiting list.';
 
+    /** The field of the join form that names the pricing level whose list is joined. */
+    public const string LEVEL_FIELD = 'pricingLevelId';
+
     /** What a person reads once they left it. */
     public const string LEFT = 'You left the waiting list.';
 
@@ -52,6 +55,16 @@ final class WaitlistWords
         }
 
         return $event->type === EventType::ClassValue ? 'This class is full.' : 'This event is full.';
+    }
+
+    /**
+     * The button that joins one pricing level's waiting list: "Join the waiting list for VIP".
+     *
+     * @param  string  $level  The level's name.
+     */
+    public static function joinLevel(string $level): string
+    {
+        return self::JOIN.' for '.$level;
     }
 
     /**
@@ -76,7 +89,8 @@ final class WaitlistWords
 
     /**
      * What the place is to the person whose it is: "A seat is offered to you until 3:30 pm.", or "You
-     * are 2nd on the waiting list.", or "You are on the waiting list." where the server gives no place.
+     * are 2nd on the waiting list.", or "You are on the waiting list." where the server gives no place;
+     * a place in a pricing level's list names the level ("You are 2nd on the waiting list for VIP.").
      *
      * @param  WaitlistEntry  $entry  The place, waiting or offered.
      * @param  \DateTimeZone  $zone  The organization's time zone, in which the time is shown.
@@ -84,11 +98,13 @@ final class WaitlistWords
      */
     public static function place(WaitlistEntry $entry, \DateTimeZone $zone, \DateTimeImmutable $now): string
     {
+        $level = $entry->pricingLevel?->name;
         if (self::offered($entry) && $entry->offerExpiresAt !== null) {
-            return 'A seat is offered to you until '.self::until($entry->offerExpiresAt, $zone, $now).'.';
+            return 'A seat'.($level !== null ? ' at '.$level : '').' is offered to you until '.self::until($entry->offerExpiresAt, $zone, $now).'.';
         }
+        $list = 'the waiting list'.($level !== null ? ' for '.$level : '');
 
-        return $entry->position === null ? self::JOINED : 'You are '.self::ordinal($entry->position).' on the waiting list.';
+        return $entry->position === null ? 'You are on '.$list.'.' : 'You are '.self::ordinal($entry->position).' on '.$list.'.';
     }
 
     /**

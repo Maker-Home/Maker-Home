@@ -54,6 +54,25 @@ final readonly class EventRuleSet
     }
 
     /**
+     * Whether it limits its seats by numbers on its levels, so a person waits for a level and not for the
+     * event (EVT-43, EVT-31).
+     */
+    public function limitedByLevels(): bool
+    {
+        return EventFacts::limitedByLevels($this->offered());
+    }
+
+    /**
+     * The levels a person waits for, where it limits its seats by them: those offered with a number.
+     *
+     * @return list<PricingLevelFacts>
+     */
+    public function levelsWithLists(): array
+    {
+        return array_values(array_filter($this->offered(), static fn (PricingLevelFacts $level): bool => $level->limit !== null));
+    }
+
+    /**
      * Whether it offers several levels, so that a person chooses one and a page names it.
      */
     public function several(): bool

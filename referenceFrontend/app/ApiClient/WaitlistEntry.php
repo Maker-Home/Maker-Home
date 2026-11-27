@@ -29,6 +29,7 @@ final readonly class WaitlistEntry
      * @param  string|null  $email  The address of a place made without signing in, for a caller who may list who is registered; left out otherwise.
      * @param  int|null  $offersMissed  How many offers it let run out, for a caller who may list who is registered; left out otherwise.
      * @param  WaitlistPurchaseState|string|null  $purchaseState  Where the purchase it opened to take its seat stands: open, paid, or ended without the seat; given only for a place accepted by a purchase, and left out otherwise.
+     * @param  PricingLevelSummary|null  $pricingLevel  The pricing level it waits for, where its event limits its seats by its levels, so its place is its place in that level's list and a seat it is offered is of that level (EVT-31); left out for a place on the event's one list.
      */
     public function __construct(
         public string $id,
@@ -46,6 +47,7 @@ final readonly class WaitlistEntry
         public ?string $email,
         public ?int $offersMissed,
         public WaitlistPurchaseState|string|null $purchaseState,
+        public ?PricingLevelSummary $pricingLevel,
     ) {}
 
     /**
@@ -73,6 +75,7 @@ final readonly class WaitlistEntry
             email: ($data['email'] ?? null) === null ? null : Decode::asString($data['email'] ?? null),
             offersMissed: ($data['offersMissed'] ?? null) === null ? null : Decode::asInt($data['offersMissed'] ?? null),
             purchaseState: ($data['purchaseState'] ?? null) === null ? null : Decode::caseOrValue(WaitlistPurchaseState::class, Decode::asString($data['purchaseState'] ?? null)),
+            pricingLevel: ($data['pricingLevel'] ?? null) === null ? null : PricingLevelSummary::fromArray(Decode::asObject($data['pricingLevel'] ?? null)),
         );
     }
 
@@ -99,6 +102,7 @@ final readonly class WaitlistEntry
         $fields['email'] = $this->email;
         $fields['offersMissed'] = $this->offersMissed;
         $fields['purchaseState'] = $this->purchaseState === null ? null : ($this->purchaseState instanceof WaitlistPurchaseState ? $this->purchaseState->value : $this->purchaseState);
+        $fields['pricingLevel'] = $this->pricingLevel === null ? null : $this->pricingLevel->toArray();
 
         return $fields;
     }

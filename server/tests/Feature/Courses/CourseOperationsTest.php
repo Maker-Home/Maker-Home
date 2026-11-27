@@ -237,6 +237,17 @@ final class CourseOperationsTest extends CoursesTestCase
             ->assertJsonPath('pricingLevels.0.id', $a)->assertJsonPath('pricingLevels.0.retired', false);
     }
 
+    public function test_a_course_limits_its_seats_by_its_own_number_or_by_its_levels_never_both(): void
+    {
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
+        $words = 'You can\'t limit the seats both here and on the options. Clear the seats, or each option\'s number.';
+        $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Both', 'seats' => 6, 'pricingLevels' => [['limit' => 2]]], $this->making($as))
+            ->assertStatus(400)->assertJsonPath('error.fields', ['seats' => $words]);
+        $made = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'By levels', 'pricingLevels' => [['name' => 'A', 'limit' => 2], ['name' => 'B', 'limit' => 3]]], $this->making($as))->assertStatus(201)->assertJsonPath('seats', null);
+
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$made->json('id'), ['seats' => 4], $as)->assertStatus(400)->assertJsonPath('error.fields', ['seats' => $words]);
+    }
+
     public function test_a_change_may_empty_the_description_and_spaces_alone_are_no_description(): void
     {
         [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);

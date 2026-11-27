@@ -138,6 +138,48 @@ final readonly class EventFacts
     }
 
     /**
+     * Whether some pricing levels limit their event's seats, which is so where one of them has a number
+     * (EVT-43): the event then has no number of its own.
+     *
+     * @param  list<PricingLevelFacts|PricingLevelInput>  $levels  The levels offered.
+     */
+    public static function limitedByLevels(array $levels): bool
+    {
+        foreach ($levels as $level) {
+            if ($level->limit !== null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * An event's seats, the one rule for a general event and a class (EVT-6, EVT-43): its own number, or,
+     * where its levels have numbers, their numbers together, with no limit where one of them has none; and
+     * none where nobody registers.
+     *
+     * @param  EventRegistration  $registration  How a person comes.
+     * @param  ?int  $seats  Its own number; null for none.
+     * @param  list<PricingLevelFacts|PricingLevelInput>  $levels  Its levels offered.
+     */
+    public static function seatsFor(EventRegistration $registration, ?int $seats, array $levels): ?int
+    {
+        if (! self::limitedByLevels($levels)) {
+            return self::seatsOf($registration, $seats);
+        }
+        $sum = 0;
+        foreach ($levels as $level) {
+            if ($level->limit === null) {
+                return null;
+            }
+            $sum += $level->limit;
+        }
+
+        return self::seatsOf($registration, $sum);
+    }
+
+    /**
      * The same facts for another event made from them, as a repeat or an event started from this one: each
      * pricing level a copy, a level of its own with no id, carrying the tax classes of its lines where
      * asked.

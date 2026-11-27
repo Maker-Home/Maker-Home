@@ -9,6 +9,7 @@ use App\Http\Controllers\Public\Events\HeldPurchases;
 use App\Http\Controllers\Public\Events\ShowEvent;
 use App\Http\Controllers\Public\Events\ShowWalkInNotWorking;
 use App\Http\Controllers\Public\Events\WalkInCodes;
+use App\Support\Events\PricingLevelChoices;
 use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -272,6 +273,34 @@ final class WalkInTest extends PortalTestCase
         $this->assertCount(1, $calls);
         $this->assertSame(['amount' => 3500, 'currency' => 'USD'], $calls[0]['body']['expectedTotal'] ?? null, 'The amount the page drew is sent.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases'));
+    }
+
+    public function test_at_an_event_with_several_levels_the_code_is_priced_at_the_level_chosen_and_the_press_sends_it(): void
+    {
+        $this->signInAsMember();
+        $this->keepCode();
+        $this->savedMethod();
+        $this->scriptEvent(['priceFor' => 'member', 'severalPricingLevels' => true, 'pricingLevels' => [
+            PricingLevelAnswers::level(PricingLevelAnswers::ID, 'Regular', C::money(2000), C::money(3500)),
+            PricingLevelAnswers::level('LevelLevelLevelLevel02', 'VIP', C::money(6000), C::money(8000)),
+        ]]);
+        $this->scriptCode('open', ['price' => C::money(100), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => [], 'others' => []]]);
+        $atVip = ['id' => $this->codeId, 'etag' => '"r2b8ec1c6e68e24674eebe4f536840446"', 'eventId' => $this->eventId, 'createdAt' => A::MOMENT, 'expiresAt' => $this->expiresAt->format('Y-m-d\TH:i:s\Z'), 'status' => 'open',
+            'event' => $this->event, 'price' => C::money(8000), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => [], 'others' => []]];
+        $this->api->answerFor('GET', '/api/v1/eventWalkInCodes/'.$this->codeId, ['secret' => self::SECRET, 'pricingLevelId' => PricingLevelAnswers::ID], 200, [...$atVip, 'price' => C::money(3500)]);
+
+        $side = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterMember');
+
+        $this->assertStringContainsString('data-testid="eventLevelChoice"', $side);
+        $this->assertStringContainsString('name="walkInAmount" value="3500 USD"', $side, 'The code is priced at the level the choice starts on.');
+        $this->api->answerFor('GET', '/api/v1/eventWalkInCodes/'.$this->codeId, ['secret' => self::SECRET, 'pricingLevelId' => 'LevelLevelLevelLevel02'], 200, $atVip);
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, ['registrations' => [self::registration('confirmed')], 'charge' => null]);
+
+        $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('b', 32), 'method' => 'saved', 'walkInAmount' => '8000 USD', PricingLevelChoices::OF_FIELD => [PricingLevelChoices::SELF => 'LevelLevelLevelLevel02']])->assertStatus(303);
+
+        $body = $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations')[0]['body'];
+        $this->assertSame(['LevelLevelLevelLevel02'], $body['pricingLevelIds'] ?? null);
+        $this->assertSame(['amount' => 8000, 'currency' => 'USD'], $body['expectedTotal'] ?? null, 'The amount is checked against the code read at the level chosen.');
     }
 
     public function test_the_persons_credit_is_shown_below_the_price_and_the_saved_card_is_charged_what_is_due(): void

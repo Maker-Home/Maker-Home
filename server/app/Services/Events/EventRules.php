@@ -25,8 +25,7 @@ use App\Support\System\SystemSettings;
  * age lines and its levels, and a class's from its course at this moment, so that a change to the course
  * holds for every class of it at once. A class that is over or canceled is answered from what it ran at,
  * recorded on it as its course gave it then ({@see ClassRecords}), so that it shows as it ran whatever its
- * course becomes; its pricing levels are its course's still, since a registration keeps the lines it was
- * priced with (PAY-66). The prices of each level and the seats of any of them then pass the one rule of how
+ * course becomes, its pricing levels among it, copied onto it then. The prices of each level and the seats of any of them then pass the one rule of how
  * a person comes and who it is for ({@see EventFacts::pricesOf()}), which the list's `free` filter applies
  * in its query. Every answer,
  * every check at registering, every price charged and publishing read them here. It writes nothing.
@@ -76,25 +75,37 @@ final readonly class EventRules
         $courses = $this->courses->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null))));
         $categories = self::categoryKeysOf($own);
         $lines = self::ageLinesOf($own);
-        $levels = $this->levels->ofEvents(array_values(array_map(static fn (Event $event): int => $event->id, array_filter($events, static fn (Event $event): bool => $event->course_id === null && $event->exists))));
+        $levels = $this->levels->ofEvents(array_values(array_map(static fn (Event $event): int => $event->id, array_filter($events, static fn (Event $event): bool => ($event->course_id === null || $event->recorded_at !== null) && $event->exists))));
         $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
         $rules = [];
         foreach ($events as $event) {
             $course = $event->course_id === null ? null : ($courses[$event->course_id] ?? throw new \LogicException('A class names a course that is not on record.'));
-            // A class's levels are always its course's (EVT-43), recorded or not.
-            $stated = $course === null ? ($levels[$event->id] ?? []) : $course->pricingLevels;
+            // A class's levels are its course's until it records the ones it ran at ({@see ClassRecords}).
+            $own = $levels[$event->id] ?? [];
+            $stated = $course === null || ($event->recorded_at !== null && $own !== []) ? $own : $course->pricingLevels;
             if ($course === null || self::statesItsOwn($event)) {
                 $whoCanCome = new WhoCanCome($event->audience ?? EventAudience::Everyone, $lines[$event->id] ?? new AgeLines([]));
                 $rules[$event->id] = new EventRuleSet((string) $event->title, (string) $event->description, $categories[$event->id] ?? [], $whoCanCome, (bool) $event->agreements_asked, $course,
-                    EventFacts::seatsOf($event->registration, $event->seat_limit), self::priced($stated, $event, $whoCanCome->audience, $currency), $event->length_seconds);
+                    EventFacts::seatsFor($event->registration, $event->seat_limit, self::offeredOf($stated)), self::priced($stated, $event, $whoCanCome->audience, $currency), $event->length_seconds);
 
                 continue;
             }
             $rules[$event->id] = new EventRuleSet($course->name, $course->description, $course->categoryKeys, $course->whoCanCome, $course->agreementsAsked, $course,
-                EventFacts::seatsOf($event->registration, $course->seats), self::priced($stated, $event, $course->whoCanCome->audience, $currency), $course->lengthSeconds);
+                EventFacts::seatsFor($event->registration, $course->seats, self::offeredOf($stated)), self::priced($stated, $event, $course->whoCanCome->audience, $currency), $course->lengthSeconds);
         }
 
         return $rules;
+    }
+
+    /**
+     * The levels not retired, in order.
+     *
+     * @param  list<PricingLevelFacts>  $levels  The levels.
+     * @return list<PricingLevelFacts>
+     */
+    private static function offeredOf(array $levels): array
+    {
+        return array_values(array_filter($levels, static fn (PricingLevelFacts $level): bool => ! $level->retired));
     }
 
     /**

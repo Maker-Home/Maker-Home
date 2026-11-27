@@ -239,6 +239,12 @@ final readonly class MemberSide
      * @param  bool  $askDateOfBirth  Whether the side asks the person to add their date of birth to their
      *                                profile ({@see ADD_DATE_OF_BIRTH}): they are on a family account, their
      *                                record has none, and the server names nobody else they may register.
+     * @param  ?string  $joinKey  The idempotency key of "Join the waiting list for" a sold-out pricing level,
+     *                            where the side registers at an event that waits by level and the person
+     *                            holds no place (docs/design.md EVT-31); null otherwise.
+     * @param  ?string  $waitlistLevelId  The pricing level of their place, where it waits in a level's list: a
+     *                                    seat offered is taken at that level, so "Take the seat" sends it for
+     *                                    each person and offers no choice; null otherwise.
      */
     public function __construct(
         public string $state,
@@ -279,6 +285,8 @@ final readonly class MemberSide
         public ?string $registrationTag = null,
         public bool $adultsSign = false,
         public bool $askDateOfBirth = false,
+        public ?string $joinKey = null,
+        public ?string $waitlistLevelId = null,
     ) {}
 
     /**

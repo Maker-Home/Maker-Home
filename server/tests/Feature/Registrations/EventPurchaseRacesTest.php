@@ -10,6 +10,7 @@ use App\Contracts\Capabilities\PaymentReports;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\Pricing\PriceQuotes;
+use App\Enums\Events\WaitlistMode;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
@@ -30,6 +31,8 @@ use App\Services\PaymentReports\RefundWorker;
 use App\Services\Pricing\DiscountRedemptions;
 use App\Services\Pricing\PricingQuotes;
 use App\Services\Purchases\PurchasePlacing;
+use App\Services\Registrations\Waitlists;
+use App\Support\EventGround\WaitlistSettings;
 use App\Support\Refusal;
 use Database\Fixtures\PricingFixture;
 use Illuminate\Support\Facades\DB;
@@ -92,6 +95,30 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
         $this->assertSame(['held', 'pricingLevelSoldOut'], $sorted, 'The level\'s number is counted under the event\'s lock, as its seats are.');
         $held = $this->stored(EventPurchase::class)->where('event_id', $event->id)->sole();
         $this->assertSame(1, DB::table('event_purchase_seats')->where('event_purchase_id', $held->id)->sum('seats'));
+    }
+
+    public function test_two_waiting_for_a_level_wanting_its_seat_that_freed_at_once_one_holds_it_and_the_other_is_refused(): void
+    {
+        $this->settings->set(WaitlistSettings::MODE, WaitlistMode::Everyone->value);
+        $event = $this->leveledEvent([['Regular', 2000, 3000, null, 3], ['VIP', 2000, 3000, 2500, 1]]);
+        $vip = $this->levelIds($event)['VIP'];
+        $holding = $this->buy($event, $this->nonmember(['pricingLevelIds' => [$vip]]))->assertStatus(201);
+        $tail = bin2hex(random_bytes(4));
+        foreach (['first', 'second'] as $who) {
+            $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/waitlistEntries', ['email' => "{$who}-{$tail}@example.org", 'pricingLevelId' => $vip], ['Idempotency-Key' => 'join-'.$this->unknownId()->value])->assertStatus(201);
+        }
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$holding->json('purchase.id').'/cancel', ['secret' => (string) $holding->json('secret')])->assertStatus(200);
+        $this->app->make(Waitlists::class)->runAll();
+        $gate = 'test.gate:levelList-'.bin2hex(random_bytes(4));
+
+        $answers = $this->runTogether($gate, [
+            ConcurrentEventPurchase::command($event->public_id, "first-{$tail}@example.org", '192.0.2.10', self::CURRENCY, $gate, levelId: $vip),
+            ConcurrentEventPurchase::command($event->public_id, "second-{$tail}@example.org", '192.0.2.11', self::CURRENCY, $gate, levelId: $vip),
+        ]);
+
+        $sorted = $answers;
+        sort($sorted);
+        $this->assertSame(['held', 'pricingLevelSoldOut'], $sorted, 'The seat that freed in the level goes to one of its list.');
     }
 
     public function test_a_member_completing_their_own_purchase_while_registering_another_way_ends_with_one_registration(): void

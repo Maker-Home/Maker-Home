@@ -174,6 +174,22 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->assertStringContainsString(NoPermission::WORDS, $html);
     }
 
+    public function test_a_course_with_several_levels_sets_a_line_changed_with_its_level(): void
+    {
+        $this->managing();
+        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass', 200, self::taxedCourse(['etag' => self::CHANGED_TAG]));
+        $levels = static fn (string $vipFee): array => ['levels' => ['LevelLevelLevelLevel01' => ['classSeat' => '', 'materialsFee' => ''], 'LevelLevelLevelLevel02' => ['classSeat' => '', 'materialsFee' => $vipFee]]];
+        $drawn = [...self::DRAWN, 'taxClasses' => $levels('')];
+
+        $this->patch('/admin/courses/'.self::COURSE, [...$drawn, 'categoryIds' => [], 'currency' => 'USD', 'drawn' => $drawn, 'etag' => self::READ_TAG, 'taxClasses' => $levels('supplies'), 'advisedBy' => 'The accountant'])
+            ->assertSessionHas('admin.done', 'The course was changed.');
+
+        $calls = $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass');
+        $this->assertCount(1, $calls);
+        $this->assertSame(['taxClassKey' => 'supplies', 'advisedBy' => 'The accountant', 'pricingLevelId' => 'LevelLevelLevelLevel02'], $calls[0]['body']);
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass'));
+    }
+
     public function test_a_save_that_changes_one_line_sets_that_one_first_with_the_tag_the_form_was_drawn_with_and_the_advice(): void
     {
         $this->managing();

@@ -20,8 +20,10 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * name, description, categories, who can attend with the age lines, whether the agreements of its place are asked, the
  * duration of a meeting and the seats are written once onto the class, each as the course gives it at that moment, with the moment they were
  * recorded. From then on they never change, and {@see EventRules} answers them in place of the course's, so
- * a report on a past class shows it as it ran. Its pricing levels are not recorded: they are its course's,
- * kept and never deleted, and what each person paid is on their registration's lines (EVT-43, P6).
+ * a report on a past class shows it as it ran. Its pricing levels are recorded too, as copies of its
+ * course's that are its own, and its registrations, the seats its purchases hold and its places waiting move
+ * onto the copies ({@see PricingLevels::recordOnClass()}), so a later change of the course's levels reaches
+ * none of it (EVT-43, P6).
  *
  * It records in three places: a cancel, in its transaction ({@see EventBook::cancel()}); a change of a
  * course, which first records every class of it that is over ({@see recordOverOf()}), so that a change
@@ -37,8 +39,9 @@ final readonly class ClassRecords
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a batch runs in. Its default connection is asked at each call.
      * @param  EventDays  $days  The time now, the moment recorded.
+     * @param  PricingLevels  $levels  Copies its course's pricing levels onto it.
      */
-    public function __construct(private ConnectionResolverInterface $connections, private EventDays $days) {}
+    public function __construct(private ConnectionResolverInterface $connections, private EventDays $days, private PricingLevels $levels) {}
 
     /**
      * Record every class of a course that is over or canceled and has no record yet, from the course as it
@@ -118,6 +121,7 @@ final readonly class ClassRecords
             'recorded_at' => CarbonImmutable::instance($this->days->now()),
         ]);
         $class->save();
+        $this->levels->recordOnClass($class->id, $course->pricingLevels);
         foreach ($course->categoryKeys as $key) {
             (new EventCategoryLink(['event_id' => $class->id, 'event_category_id' => $key]))->save();
         }

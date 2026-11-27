@@ -131,17 +131,19 @@ final class SampleSetWords
     /**
      * The courses that offer several pricing levels, by key (EVT-43): each level's name, its line of
      * description, its member's price, its nonmember's price, its materials fee (null for none) and its
-     * number (null for none). A course left out has one level of the prices {@see COURSES} gives.
+     * number (null for none). A course whose levels have numbers limits its seats by them, so its own seats
+     * in {@see COURSES} are not sent (EVT-43). A course left out has one level of the prices {@see COURSES}
+     * gives.
      */
     public const array COURSE_LEVELS = [
         'penTurning' => [
-            ['Regular', 'Turn a pen from a wood blank the shop provides.', 4000, 5000, 1000, null],
+            ['Regular', 'Turn a pen from a wood blank the shop provides.', 4000, 5000, 1000, 2],
             ['VIP', 'A premium kit with a hand-cast resin blank, and a gift box to take it home in.', 4000, 5000, 3500, 2],
         ],
         'solderGhost' => [
-            ['Kit A', 'The ghost detector board and its parts.', 3000, 4000, 1500, null],
-            ['Kit B', 'Kit A with a clear case and a battery holder.', 3000, 4000, 2500, null],
-            ['Kit C', 'Two detector kits, one to build in class and one to take home for a friend.', 3000, 4000, 4000, 3],
+            ['Kit A', 'The ghost detector board and its parts.', 3000, 4000, 1500, 4],
+            ['Kit B', 'Kit A with a clear case and a battery holder.', 3000, 4000, 2500, 3],
+            ['Kit C', 'Two detector kits, one to build in class and one to take home for a friend.', 3000, 4000, 4000, 2],
         ],
     ];
 
@@ -174,7 +176,7 @@ final class SampleSetWords
             'description' => "Bring games, bring food, bring a friend and let's have some fun!"],
         'tableTop' => ['title' => 'Table Top and TCG Maker Meetup', 'category' => 'publicEvent', 'registration' => 'here', 'area' => 'classroom', 'weekday' => 5, 'start' => '18:30', 'minutes' => 180, 'every' => 6, 'member' => 0, 'nonmember' => 0, 'seats' => 12,
             'description' => 'This meetup is all about the crafting and making behind your favorite games: painting miniatures, deck boxes, dice trays and towers, dungeon maps and character art. Free admission, and seats are limited.'],
-        'teachToSew' => ['title' => 'Teach The World To Sew Day', 'category' => 'publicEvent', 'registration' => 'here', 'area' => 'textiles', 'weekday' => 6, 'start' => '10:00', 'minutes' => 360, 'weeks' => [3], 'member' => 0, 'nonmember' => 0, 'seats' => 12,
+        'teachToSew' => ['title' => 'Teach The World To Sew Day', 'category' => 'publicEvent', 'registration' => 'here', 'area' => 'textiles', 'weekday' => 6, 'start' => '10:00', 'minutes' => 360, 'weeks' => [3], 'member' => 0, 'nonmember' => 0,
             'description' => "Never sewn before? That's exactly what this day is for! This year's project is a simple sunglass case, a perfect first project for learning to sew."],
         'entrepreneurMeetup' => ['title' => 'Entrepreneur Meetup', 'category' => 'specialEvent', 'audience' => 'members', 'registration' => 'here', 'area' => 'classroom', 'weekday' => 5, 'start' => '10:00', 'minutes' => 60, 'every' => 4, 'member' => 0,
             'description' => 'Come meet other THS members who have started or are considering starting their own business.',

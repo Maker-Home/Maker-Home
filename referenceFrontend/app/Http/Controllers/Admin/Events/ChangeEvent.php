@@ -183,8 +183,8 @@ final readonly class ChangeEvent
         foreach ($lines as $chosen) {
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setEventTaxClass($eventId, $chosen['line'], $chosen['body'], $tag)));
             if ($refused !== null) {
-                $back = $save->refusedAfterSaving($request, $this->feedback, $this->refusals->forPerson(EventTaxClasses::onItsField($refused, $chosen['line']), 'setEventTaxClass'), self::FORM, $form)
-                    ?? $this->taxClasses->refusedOnForm($request, $refused, $chosen['line'], $eventId, self::FORM, $form);
+                $back = $save->refusedAfterSaving($request, $this->feedback, $this->refusals->forPerson(EventTaxClasses::onItsField($refused, $chosen['line'], $chosen['level']), 'setEventTaxClass'), self::FORM, $form)
+                    ?? $this->taxClasses->refusedOnForm($request, $refused, $chosen['line'], $eventId, self::FORM, $form, $chosen['level']);
                 $picture->chooseAgain($this->feedback, self::FORM);
 
                 return $back;

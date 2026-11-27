@@ -6,7 +6,12 @@ namespace App\Services\Events;
 
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Events\PricingLevel;
+use App\Models\Registrations\EventPurchase;
+use App\Models\Registrations\EventPurchaseSeat;
+use App\Models\Registrations\EventWaitlistEntry;
+use App\Models\Registrations\Registration;
 use App\Support\Api\StandardRefusals;
+use App\Support\Events\EventFacts;
 use App\Support\Events\PricingLevelFacts;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Memberships\Money;
@@ -115,6 +120,24 @@ final readonly class PricingLevels
         }
 
         return null;
+    }
+
+    /**
+     * The refusal of a course or a general event that would limit its seats both by its own number and by
+     * numbers on its levels, which is never both (EVT-43, EVT-6).
+     *
+     * @param  ?int  $seats  Its own number, as it would stand; null for none.
+     * @param  list<PricingLevelInput|PricingLevelFacts>  $levels  Its levels offered, as they would stand.
+     * @return ?Refusal `malformed` naming `seats`; null where it limits them one way or not at all.
+     */
+    public static function bothLimitsRefusal(?int $seats, array $levels): ?Refusal
+    {
+        if ($seats === null || ! EventFacts::limitedByLevels($levels)) {
+            return null;
+        }
+        $words = 'You can\'t limit the seats both here and on the options. Clear the seats, or each option\'s number.';
+
+        return StandardRefusals::malformed(['seats' => $words], 'An event limits its seats by its own number or by numbers on its pricing levels, never both.');
     }
 
     /**
@@ -243,6 +266,60 @@ final readonly class PricingLevels
         foreach (PricingLevel::query()->where('event_id', $eventKey)->whereNull('retired_at')->lockForUpdate()->get() as $row) {
             $row->retired_at = $now;
             $row->save();
+        }
+    }
+
+    /**
+     * Give a class that is over or canceled copies of its course's levels as they stand, each a level of
+     * its own with its prices, number, tax classes and retirement, in the open transaction, and move what
+     * names a course's level at that class onto its copy: its registrations, the seats its purchases hold
+     * and its places waiting (EVT-43, P6). A class that has levels of its own already is left as it is.
+     *
+     * @param  int  $eventKey  The class's row key.
+     * @param  list<PricingLevelFacts>  $levels  Its course's levels, the retired among them.
+     *
+     * @throws \LogicException When no transaction is open.
+     */
+    public function recordOnClass(int $eventKey, array $levels): void
+    {
+        if ($this->connections->connection()->transactionLevel() === 0) {
+            throw new \LogicException('A class records its levels inside a transaction.');
+        }
+        if (PricingLevel::query()->where('event_id', $eventKey)->exists()) {
+            return;
+        }
+        $copies = [];
+        foreach ($levels as $level) {
+            $row = new PricingLevel([
+                'event_id' => $eventKey,
+                'position' => $level->position,
+                'name' => $level->name,
+                'description' => $level->description,
+                ...self::columns('member_price', $level->memberPrice),
+                ...self::columns('nonmember_price', $level->nonmemberPrice),
+                ...self::columns('materials_fee', $level->materialsFee),
+                'registration_limit' => $level->limit,
+                'retired_at' => $level->retired ? CarbonImmutable::instance($this->clock->now()) : null,
+                'seat_tax_class_key' => $level->seatTaxClassKey,
+                'seat_tax_class_advised_by' => $level->seatTaxClassAdvisedBy,
+                'materials_fee_tax_class_key' => $level->materialsFeeTaxClassKey,
+                'materials_fee_tax_class_advised_by' => $level->materialsFeeTaxClassAdvisedBy,
+            ]);
+            $row->save();
+            $copies[$level->key] = $row->id;
+        }
+        foreach (Registration::query()->where('event_id', $eventKey)->whereIn('pricing_level_id', array_keys($copies))->orderBy('id')->lockForUpdate()->get() as $registration) {
+            $registration->pricing_level_id = $copies[$registration->pricing_level_id];
+            $registration->save();
+        }
+        $purchases = EventPurchase::query()->where('event_id', $eventKey)->pluck('id')->all();
+        foreach (EventPurchaseSeat::query()->whereIn('event_purchase_id', $purchases)->whereIn('pricing_level_id', array_keys($copies))->orderBy('id')->lockForUpdate()->get() as $seats) {
+            $seats->pricing_level_id = $copies[$seats->pricing_level_id];
+            $seats->save();
+        }
+        foreach (EventWaitlistEntry::query()->where('event_id', $eventKey)->whereIn('pricing_level_id', array_keys($copies))->orderBy('id')->lockForUpdate()->get() as $entry) {
+            $entry->pricing_level_id = $copies[(int) $entry->pricing_level_id];
+            $entry->save();
         }
     }
 

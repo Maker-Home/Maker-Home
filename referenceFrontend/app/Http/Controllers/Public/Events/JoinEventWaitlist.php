@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Public\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\JoinEventWaitlistRequest;
+use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
@@ -19,7 +20,8 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /events/{eventId}/waitlistEntries`: "Join the waiting list" on a full event's panel (docs/design.md
- * EVT-6, EVT-31, `joinEventWaitlist`). Nothing is paid to join. A person signed in joins as themselves
+ * EVT-6, EVT-31, `joinEventWaitlist`). Nothing is paid to join. At an event that waits by pricing level the
+ * press names the sold-out level whose list it joins, which is sent as its `pricingLevelId`. A person signed in joins as themselves
  * and sends nothing more; the panel then reads their place from the server. A visitor joins with the
  * email address the place's messages go to, typed twice as registering asks it, which is checked here and
  * sent once; the server gives a visitor no place in line, so the side says once that they are on it. Either
@@ -52,8 +54,10 @@ final readonly class JoinEventWaitlist
     {
         $backTo = $this->urls->route('events.event', ['eventId' => $eventId]);
         $key = FormInput::text($request, IdempotencyKeys::FIELD);
+        $level = FormInput::text($request, WaitlistWords::LEVEL_FIELD);
+        $level = $level === '' ? Omitted::Field : $level;
         if ($this->session->isSignedIn()) {
-            $joined = $this->api->joinEventWaitlist($eventId, new JoinEventWaitlistRequest, $key);
+            $joined = $this->api->joinEventWaitlist($eventId, new JoinEventWaitlistRequest(pricingLevelId: $level), $key);
 
             return $joined instanceof Refusal
                 ? $this->outcome->refused($request, $joined, 'joinEventWaitlist', MemberSide::WAITLIST_FORM, $backTo)
@@ -63,7 +67,7 @@ final readonly class JoinEventWaitlist
         if (StartEventPurchase::comparable($email) !== StartEventPurchase::comparable(FormInput::text($request, StartEventPurchase::CONFIRM_EMAIL_FIELD))) {
             return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, StartEventPurchase::EMAILS_DIFFER, 'The email address and its confirmation differ.', [StartEventPurchase::CONFIRM_EMAIL_FIELD => StartEventPurchase::EMAILS_DIFFER], null, null, null, null, null, null, null, null, null, null, null, null)), 'joinEventWaitlist', NonmemberSide::START_FORM, $backTo);
         }
-        $joined = $this->api->joinEventWaitlist($eventId, new JoinEventWaitlistRequest(email: $email), $key);
+        $joined = $this->api->joinEventWaitlist($eventId, new JoinEventWaitlistRequest(pricingLevelId: $level, email: $email), $key);
         if ($joined instanceof Refusal) {
             return $this->outcome->refused($request, $joined, 'joinEventWaitlist', NonmemberSide::START_FORM, $backTo);
         }

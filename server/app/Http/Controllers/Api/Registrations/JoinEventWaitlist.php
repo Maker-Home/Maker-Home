@@ -85,7 +85,7 @@ final readonly class JoinEventWaitlist
                 return $over->refusal;
             }
         }
-        $joined = $this->waitlists->join($eventId, $person, $email, $request->quantity(), AddressFacts::of($request)->callerAddress());
+        $joined = $this->waitlists->join($eventId, $person, $email, $request->quantity(), AddressFacts::of($request)->callerAddress(), $request->pricingLevelId());
 
         return $joined instanceof Refusal ? $joined : $this->answers->of([$joined], $person !== null)[0];
     }

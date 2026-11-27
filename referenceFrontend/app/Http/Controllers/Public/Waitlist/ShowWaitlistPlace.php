@@ -22,6 +22,7 @@ use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Events\PricingLevelChoices;
 use App\Support\Payments\ShownChallenge;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -39,6 +40,9 @@ use Psr\Clock\ClockInterface;
  * thanks"; a seat offered to everyone waiting, that the first to take it has it, with "Take the seat" and
  * "Leave the list". Ended, what the state says, and nothing to press.
  *
+ * A place in a pricing level's list names its level, and its seat is taken at that level; a place in the
+ * event's own list, at an event with several levels, chooses one for each seat as the seat is taken.
+ *
  * Take the seat asks the buyer's name, as the server asks it of a place joined without signing in, and
  * their date of birth where the event asks it, and goes on to the purchase's own pages ({@see
  * TakeOfferedSeat}); it is a page of its own. Where the event has a price and public checkout asks this
@@ -53,6 +57,9 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class ShowWaitlistPlace
 {
+    /** The start of each seat's key in the choice of pricing level, numbered from 1. */
+    public const string LEVEL_KEY = 'seat';
+
     /** The page's title. */
     public const string TITLE = 'Your place on the waiting list';
 
@@ -148,7 +155,44 @@ final readonly class ShowWaitlistPlace
             'takeKey' => $offered ? $this->keys->forForm($request, self::FORM) : '',
             'challenge' => $event instanceof CalendarEvent ? $this->challenge($request, $event) : null,
             'payChoice' => $event instanceof CalendarEvent && NonmemberSides::paid($event) ? EventPaymentChoice::of($this->starts->offered($this->links->client(null)), $event) : PaymentChoice::none(),
+            'levelEvent' => $event instanceof CalendarEvent && $entry->pricingLevel === null && PricingLevelChoices::several($event) ? $event : null,
+            'levelPeople' => self::levelPeople($entry->quantity),
         ]);
+    }
+
+    /**
+     * The seats a choice of pricing level is drawn for, where the place waits in the event's own list and
+     * the event offers several levels (docs/design.md EVT-31, EVT-43): each by its key, "seat1" first, and
+     * the words that name it (public.events.levelChoice).
+     *
+     * @param  int  $quantity  The seats the place is for.
+     * @return list<array{0: string, 1: string}>
+     */
+    public static function levelPeople(int $quantity): array
+    {
+        $people = [];
+        for ($seat = 1; $seat <= max(1, $quantity); $seat++) {
+            $people[] = [self::LEVEL_KEY.$seat, 'seat '.$seat];
+        }
+
+        return $people;
+    }
+
+    /**
+     * The levels chosen for the seats, in their order, as {@see TakeOfferedSeat} sends them; none where
+     * the form chose none, so the server takes the place's own level.
+     *
+     * @param  array<array-key, mixed>|string|null  $sent  What the form sent under {@see PricingLevelChoices::OF_FIELD}.
+     * @return list<string>
+     */
+    public static function levelsSent(mixed $sent): array
+    {
+        $keys = [];
+        while (is_array($sent) && array_key_exists(self::LEVEL_KEY.(count($keys) + 1), $sent)) {
+            $keys[] = self::LEVEL_KEY.(count($keys) + 1);
+        }
+
+        return PricingLevelChoices::sentFor($sent, $keys);
     }
 
     /**
@@ -176,12 +220,14 @@ final readonly class ShowWaitlistPlace
      */
     public static function stateWords(WaitlistEntry $entry, \DateTimeZone $zone, \DateTimeImmutable $now): string
     {
+        $level = $entry->pricingLevel?->name;
         if (WaitlistWords::offered($entry) && $entry->offerExpiresAt !== null) {
             $until = WaitlistWords::until($entry->offerExpiresAt, $zone, $now);
+            $seat = 'A seat'.($level !== null ? ' at '.$level : '');
 
             return $entry->offerShared === true
-                ? 'A seat is open. The first person on the list to take it has it, until '.$until.'.'
-                : 'A seat is held for you until '.$until.'.';
+                ? $seat.' is open. The first person on the list to take it has it, until '.$until.'.'
+                : $seat.' is held for you until '.$until.'.';
         }
 
         return match ($entry->state) {
@@ -192,7 +238,7 @@ final readonly class ShowWaitlistPlace
             },
             WaitlistEntryState::Left => self::LEFT,
             WaitlistEntryState::Closed => self::CLOSED,
-            default => $entry->position === null ? WaitlistWords::JOINED : 'You\'re number '.$entry->position.' on the waiting list.',
+            default => $entry->position === null ? ($level !== null ? 'You are on the waiting list for '.$level.'.' : WaitlistWords::JOINED) : 'You\'re number '.$entry->position.' on the waiting list'.($level !== null ? ' for '.$level : '').'.',
         };
     }
 
@@ -229,6 +275,8 @@ final readonly class ShowWaitlistPlace
             'takeKey' => '',
             'challenge' => null,
             'payChoice' => PaymentChoice::none(),
+            'levelEvent' => null,
+            'levelPeople' => [],
             'organizationName' => $this->organization->name(),
             'faults' => FormFaults::fromSession($this->session),
             ...$values,

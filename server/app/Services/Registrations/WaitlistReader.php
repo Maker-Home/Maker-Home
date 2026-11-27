@@ -119,8 +119,8 @@ final readonly class WaitlistReader
     }
 
     /**
-     * A place's place in line: its place among the places of its event waiting or offered, by joining;
-     * null for one ended.
+     * A place's place in line: its place among the places of its event waiting or offered for the same
+     * pricing level, or on the event's one list, by joining (EVT-31); null for one ended.
      *
      * @param  EventWaitlistEntry  $entry  The place.
      */
@@ -150,7 +150,7 @@ final readonly class WaitlistReader
         $positions = [];
         $counted = EventWaitlistEntry::query()->from('event_waitlist_entries as asked')->whereIn('asked.id', array_keys($waiting))
             ->select('asked.id')
-            ->selectSub(EventWaitlistEntry::query()->from('event_waitlist_entries as ahead')->whereColumn('ahead.event_id', 'asked.event_id')->whereNull('ahead.ended_at')->whereColumn('ahead.id', '<=', 'asked.id')->selectRaw('count(*)'), 'position')
+            ->selectSub(EventWaitlistEntry::query()->from('event_waitlist_entries as ahead')->whereColumn('ahead.event_id', 'asked.event_id')->whereRaw('ahead.pricing_level_id IS NOT DISTINCT FROM asked.pricing_level_id')->whereNull('ahead.ended_at')->whereColumn('ahead.id', '<=', 'asked.id')->selectRaw('count(*)'), 'position')
             ->toBase()->get();
         foreach ($counted as $row) {
             $positions[(int) $row->id] = (int) $row->position;
@@ -191,15 +191,53 @@ final readonly class WaitlistReader
     }
 
     /**
-     * The seats the live offers of an event's places hold that are not shared, leaving one place out.
+     * The seats the places waiting or offered for each pricing level ask of some events, as
+     * {@see seatsAsked()} counts them, under the level each waits for (EVT-31, EVT-43); a place on an
+     * event's one list waits for no level and is left out.
+     *
+     * @param  list<int>  $eventKeys  The events' row keys.
+     * @return array<int, array<int, int>> By the events' row keys, then by the levels' row keys.
+     */
+    public function seatsAskedByLevel(array $eventKeys): array
+    {
+        if ($eventKeys === []) {
+            return [];
+        }
+        $everyone = [];
+        foreach (Event::query()->whereKey($eventKeys)->get() as $event) {
+            if ($this->modes->of($event) === WaitlistMode::Everyone) {
+                $everyone[] = $event->id;
+            }
+        }
+        $now = $this->days->now()->format(self::MOMENT_FORMAT);
+        $asked = [];
+        foreach (EventWaitlistEntry::query()->whereIn('event_id', $eventKeys)->whereNull('ended_at')->whereNotNull('pricing_level_id')
+            ->when($everyone !== [], static fn (Builder $places): Builder => $places->where(static function (Builder $held) use ($everyone, $now): void {
+                $held->whereNotIn('event_id', $everyone)->orWhere(static function (Builder $offered) use ($now): void {
+                    $offered->where('offer_shared', false)->where('offer_expires_at', '>', $now);
+                });
+            }))
+            ->selectRaw('event_id, pricing_level_id, sum(quantity) as asked')->groupBy('event_id', 'pricing_level_id')->toBase()->get() as $row) {
+            /** @var object{event_id: int, pricing_level_id: int, asked: int|string} $row */
+            $asked[(int) $row->event_id][(int) $row->pricing_level_id] = (int) $row->asked;
+        }
+
+        return $asked;
+    }
+
+    /**
+     * The seats the live offers of an event's places hold that are not shared, leaving one place out; of
+     * one pricing level's list where one is given (EVT-31).
      *
      * @param  Event  $event  The event.
      * @param  ?EventWaitlistEntry  $except  A place left out; null for none.
+     * @param  ?int  $levelKey  The row key of the level whose list is counted; null for every place of the event.
      */
-    public function offeredSeats(Event $event, ?EventWaitlistEntry $except = null): int
+    public function offeredSeats(Event $event, ?EventWaitlistEntry $except = null, ?int $levelKey = null): int
     {
         return (int) EventWaitlistEntry::query()->where('event_id', $event->id)->whereNull('ended_at')->where('offer_shared', false)
             ->where('offer_expires_at', '>', $this->days->now()->format(self::MOMENT_FORMAT))
+            ->when($levelKey !== null, static fn (Builder $level): Builder => $level->where('pricing_level_id', $levelKey))
             ->when($except !== null, static fn (Builder $others): Builder => $others->whereKeyNot($except?->id))->sum('quantity');
     }
 

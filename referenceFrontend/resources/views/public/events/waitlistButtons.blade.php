@@ -9,7 +9,13 @@
     list; $registrations says they stand on the page of registrations; $payChoice the ways to pay offered
     for the seat, drawn in "Take the seat" above its button where there is more than one (<x-pay-with>),
     none by default; $who who is attending, drawn in "Take the seat" first where the server names others
-    the person may register (public/events/attendees.blade.php, with $adultsSign), none by default.
+    the person may register (public/events/attendees.blade.php, with $adultsSign), none by default;
+    $levels the sold-out pricing levels whose own waiting lists $join offers, at an event that waits by
+    level (docs/design.md EVT-31, App\Support\Events\PricingLevelChoices::waitable): one "Join the waiting
+    list for VIP" for each, sending the level's id, in place of the one button; none by default;
+    $placeLevelId the level of a place in a level's list, whose offered seat is taken at that level, sent
+    for each person with no choice drawn (the place's words name it); null by default, where the event's
+    several levels are chosen among as the seat is taken.
 
     Join and Leave act in place (public/assets/parts.js): on the event's page they redraw the member's side
     and the facts (ShowEvent::WAITLIST) and come back to it; on the page of registrations Leave redraws its
@@ -25,8 +31,19 @@
     $registrations ??= false;
     $payChoice ??= \App\Services\Checkout\PaymentChoice::none();
     $who ??= [];
+    $levels ??= [];
+    $placeLevelId ??= null;
 @endphp
-@if ($join)
+@if ($join && $levels !== [])
+    @foreach ($levels as $joinLevel)
+        <form method="post" action="{{ route('events.joinWaitlist', ['eventId' => $eventId]) }}" @class(['mt-2' => ! $loop->first]) data-mh-target="{{ \App\Http\Controllers\Public\Events\ShowEvent::WAITLIST }}" data-testid="eventJoinLevelWaitlist">
+            @csrf
+            <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
+            <input type="hidden" name="{{ WaitlistWords::LEVEL_FIELD }}" value="{{ $joinLevel->id }}">
+            <button type="submit" @class(['btn btn-outline-primary', 'w-100' => ! $small, 'btn-sm' => $small])>{{ WaitlistWords::joinLevel((string) $joinLevel->name) }}</button>
+        </form>
+    @endforeach
+@elseif ($join)
     <form method="post" action="{{ route('events.joinWaitlist', ['eventId' => $eventId]) }}" data-mh-target="{{ \App\Http\Controllers\Public\Events\ShowEvent::WAITLIST }}" data-testid="eventJoinWaitlist">
         @csrf
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
@@ -40,7 +57,11 @@
             @if ($who !== [])
                 @include('public.events.attendees', ['who' => $who, 'adultsSign' => $adultsSign ?? false, 'idPrefix' => 'takeSeatWho'])
             @endif
-            @if (isset($event) && $event instanceof \App\ApiClient\CalendarEvent)
+            @if ($placeLevelId !== null)
+                @foreach (\App\Http\Controllers\Public\Events\MemberSides::levelPeople($who) as [$placeKey])
+                    <input type="hidden" name="{{ \App\Support\Events\PricingLevelChoices::OF_FIELD }}[{{ $placeKey }}]" value="{{ $placeLevelId }}">
+                @endforeach
+            @elseif (isset($event) && $event instanceof \App\ApiClient\CalendarEvent)
                 @include('public.events.levelChoice', ['event' => $event, 'people' => \App\Http\Controllers\Public\Events\MemberSides::levelPeople($who), 'idPrefix' => 'takeSeatLevel'])
             @endif
             <x-pay-with :choice="$payChoice" />

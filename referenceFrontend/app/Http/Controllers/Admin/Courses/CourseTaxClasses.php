@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Course;
 use App\ApiClient\InvoiceLineType;
 use App\ApiClient\Omitted;
+use App\ApiClient\PricingLevel;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetCourseTaxClassRequest;
 use App\ApiClient\TaxClass;
@@ -16,6 +17,7 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\Events\LevelTaxClasses;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Http\RedirectResponse;
@@ -100,11 +102,35 @@ final readonly class CourseTaxClasses
      * where the form drew them and the person may set them, the seat first ({@see toSet()}).
      *
      * @param  Request  $request  The form, with its drawn values.
-     * @return list<array{line: InvoiceLineType, body: SetCourseTaxClassRequest}>
+     * @return list<array{line: InvoiceLineType, body: SetCourseTaxClassRequest, level: ?string}>
      */
     public function toSetOnChange(Request $request): array
     {
+        $byLevel = LevelTaxClasses::drawn($request, CourseInput::DRAWN);
+        if ($byLevel !== null) {
+            return $this->toSetByLevel($byLevel, LevelTaxClasses::chosen($request), $request);
+        }
+
         return $this->toSet(self::drawn($request), $request);
+    }
+
+    /**
+     * Each line of each level whose class chosen is not the one given, where the person may set them, with
+     * what its write sends: the class, on whose advice and the level's id (EVT-43).
+     *
+     * @param  array<string, array<string, ?string>>  $current  The class of each line of each level to compare with.
+     * @param  array<string, array<string, string>>  $chosen  The classes chosen.
+     * @param  Request  $request  The form.
+     * @return list<array{line: InvoiceLineType, body: SetCourseTaxClassRequest, level: ?string}>
+     */
+    private function toSetByLevel(array $current, array $chosen, Request $request): array
+    {
+        if (! $this->access->mayCall('setCourseTaxClass')) {
+            return [];
+        }
+        $advisedBy = FormInput::filled($request, self::ADVISED_BY);
+
+        return array_map(static fn (array $changed): array => ['line' => $changed['line'], 'body' => new SetCourseTaxClassRequest($changed['key'], $advisedBy ?? Omitted::Field, $changed['level']), 'level' => $changed['level']], LevelTaxClasses::changed($current, $chosen));
     }
 
     /**
@@ -117,7 +143,7 @@ final readonly class CourseTaxClasses
      *
      * @param  string  $courseId  The course just made.
      * @param  Request  $request  The form that made it.
-     * @return list<array{line: InvoiceLineType, body: SetCourseTaxClassRequest}>
+     * @return list<array{line: InvoiceLineType, body: SetCourseTaxClassRequest, level: ?string}>
      */
     public function toSetOnNew(string $courseId, Request $request): array
     {
@@ -125,6 +151,13 @@ final readonly class CourseTaxClasses
             return [];
         }
         $read = $this->api->readCourse($courseId);
+        // Where it was made with several levels, the classes chosen are each level's (EVT-43).
+        $levels = $read instanceof Refusal ? [] : LevelTaxClasses::drawnLevels($read->pricingLevels);
+        if ($levels !== []) {
+            $chosen = FormInput::named($request, self::FIELD);
+
+            return $this->toSetByLevel(LevelTaxClasses::current($read->taxClasses, $levels), array_fill_keys(array_map(static fn (PricingLevel $level): string => $level->id, $levels), $chosen), $request);
+        }
 
         return $this->toSet(($read instanceof Refusal ? null : EventTaxClasses::current($read->taxClasses)) ?? EventTaxClasses::ofTheirTypes(), $request);
     }
@@ -139,10 +172,11 @@ final readonly class CourseTaxClasses
      * @param  string  $courseId  The course.
      * @param  string  $form  The form's name on its page.
      * @param  string  $backTo  The form's page.
+     * @param  ?string  $level  The id of the pricing level whose line was refused, where the form asks them level by level; null otherwise.
      */
-    public function refusedOnForm(Request $request, Refusal $refusal, InvoiceLineType $line, string $courseId, string $form, string $backTo): RedirectResponse
+    public function refusedOnForm(Request $request, Refusal $refusal, InvoiceLineType $line, string $courseId, string $form, string $backTo, ?string $level = null): RedirectResponse
     {
-        return $this->outcome->refused($request, EventTaxClasses::onItsField($refusal, $line), 'setCourseTaxClass', $form, $backTo, ['courseId' => $courseId, 'lineType' => $line->value]);
+        return $this->outcome->refused($request, EventTaxClasses::onItsField($refusal, $line, $level), 'setCourseTaxClass', $form, $backTo, ['courseId' => $courseId, 'lineType' => $line->value]);
     }
 
     /**
@@ -185,7 +219,7 @@ final readonly class CourseTaxClasses
      *
      * @param  ?array<string, ?string>  $current  The class of each line to compare with; null where nothing is to be set.
      * @param  Request  $request  The form.
-     * @return list<array{line: InvoiceLineType, body: SetCourseTaxClassRequest}>
+     * @return list<array{line: InvoiceLineType, body: SetCourseTaxClassRequest, level: ?string}>
      */
     private function toSet(?array $current, Request $request): array
     {
@@ -201,7 +235,7 @@ final readonly class CourseTaxClasses
             }
             $key = $chosen[$line->value] === '' ? null : $chosen[$line->value];
             if ($key !== ($current[$line->value] ?? null)) {
-                $lines[] = ['line' => $line, 'body' => new SetCourseTaxClassRequest($key, $advisedBy ?? Omitted::Field)];
+                $lines[] = ['line' => $line, 'body' => new SetCourseTaxClassRequest($key, $advisedBy ?? Omitted::Field), 'level' => null];
             }
         }
 

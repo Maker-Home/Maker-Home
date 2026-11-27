@@ -1261,6 +1261,10 @@ final readonly class EventBook
             $input->has('guestLimit') && $input->guestLimit !== null ? $input->guestLimit : $base->guestLimit,
             $input->has('waitlistMode') ? $input->waitlistMode : $base->waitlistMode,
         ))->settled($currency, $audience);
+        $both = $settled->courseKey === null ? PricingLevels::bothLimitsRefusal($settled->seats, $settled->pricingLevels) : null;
+        if ($both !== null) {
+            return $both;
+        }
         // Guests are judged only where the change itself asks for some (R569): the stored number is what the
         // admin asked, and the limit in force is derived ({@see GuestRule::limitOf()}), so a change that does
         // not send it is never refused for what stands in the way of guests.

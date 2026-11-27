@@ -302,8 +302,10 @@ final readonly class RegisterForEvent
      * The amount the page the press was made on drew from the event walk-in code's read, where the code's
      * read gives it now, as the call sends it back (`expectedTotal`), so the server charges the saved card
      * that amount or refuses with `priceChanged`: the form carries back the amount its page drew
-     * ({@see MemberSide::AMOUNT_FIELD}), and the code is read again with its secret. Null where the form
-     * carries none, the read fails or gives no amount, or the amount is not the one drawn.
+     * ({@see MemberSide::AMOUNT_FIELD}), and the code is read again with its secret, at the pricing level
+     * the form chose where it offered a choice (EVT-43). Null where the form carries none, the read fails or
+     * gives no amount, or the amount is not the one drawn, as where another level was chosen than the one
+     * the page priced: the press then goes to the checkout, which shows its own total.
      *
      * @param  Request  $request  The form.
      * @param  WalkInCodeInput  $walkIn  The code kept for the event.
@@ -314,7 +316,8 @@ final readonly class RegisterForEvent
         if ($shown === '') {
             return null;
         }
-        $code = $this->api->readEventWalkInCode($walkIn->id, $walkIn->secret);
+        $level = $request->input(PricingLevelChoices::OF_FIELD.'.'.PricingLevelChoices::SELF);
+        $code = $this->api->readEventWalkInCode($walkIn->id, $walkIn->secret, is_string($level) && $level !== '' ? $level : null);
         $amount = $code instanceof Refusal ? null : WalkInCodes::due($code);
 
         return $amount !== null && WalkInCodes::shownAs($amount) === $shown ? WalkInCodes::expected($amount) : null;

@@ -24,6 +24,7 @@ use App\Services\Purchases\Purchases;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
+use App\Support\Events\PricingLevelFacts;
 use App\Support\Events\SeatsTaken;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
@@ -96,14 +97,32 @@ final readonly class Waitlists
      * @param  ?string  $email  The email typed by a caller nobody signed in; null for a person.
      * @param  int  $quantity  The seats wanted, 1 to 9.
      * @param  string  $callerAddress  The caller's address, as the caller-address function gave it.
-     * @return EventWaitlistEntry|Refusal A refusal: what {@see RegistrationChecks::joinRefusal()} refuses,
-     *                                    `emailRefused` among it, after which the email to the address is
-     *                                    pushed; `overLimit` past the places one address holds there.
+     * @param  ?string  $levelId  The pricing level waited for, where the event limits its seats by its levels (EVT-31); null otherwise.
+     * @return EventWaitlistEntry|Refusal A refusal: `malformed` naming `pricingLevelId` where the event waits
+     *                                    by level and none is named; `unknownReference` naming it for a level
+     *                                    it does not offer; `eventNotFull` for a level with no number; what
+     *                                    {@see RegistrationChecks::joinRefusal()} refuses, `emailRefused`
+     *                                    among it, after which the email to the address is pushed;
+     *                                    `overLimit` past the places one address holds there.
      */
-    public function join(Event $event, ?Person $person, ?string $email, int $quantity, string $callerAddress): EventWaitlistEntry|Refusal
+    public function join(Event $event, ?Person $person, ?string $email, int $quantity, string $callerAddress, ?string $levelId = null): EventWaitlistEntry|Refusal
     {
         $address = $person === null && $email !== null ? mb_strtolower(trim($email)) : null;
-        $joined = $this->joining($event, $person, $address, $quantity, $callerAddress);
+        $rules = $this->events->rulesOf($event);
+        $level = null;
+        if ($rules->limitedByLevels()) {
+            if ($levelId === null) {
+                return StandardRefusals::malformed(['pricingLevelId' => 'Choose the option to wait for.'], 'The event waits by pricing level, and none was named.');
+            }
+            $level = $rules->level($levelId);
+            if ($level === null || $level->retired) {
+                return new Refusal(RefusalCode::UnknownReference, 'That option is not offered any more. Choose another.', 'The pricing level named is not one the event offers.', ['pricingLevelId' => 'Not an option of this event.']);
+            }
+            if ($level->limit === null) {
+                return new Refusal(RefusalCode::EventNotFull, 'That option is never sold out. Register instead.', 'The pricing level has no number, so it has no waiting list.', ['pricingLevelId' => 'Register instead.']);
+            }
+        }
+        $joined = $this->joining($event, $person, $address, $quantity, $callerAddress, $level);
         if ($joined instanceof Refusal && $joined->code === RefusalCode::EmailRefused && $email !== null) {
             // Pushed once the outermost transaction has ended, since the refusal rolls the call back.
             $this->after->run(function () use ($email): void {
@@ -122,18 +141,19 @@ final readonly class Waitlists
      * @param  ?string  $address  The address typed, in lower case; null for a person.
      * @param  int  $quantity  The seats wanted.
      * @param  string  $callerAddress  The caller's address.
+     * @param  ?PricingLevelFacts  $level  The level waited for; null for the event's one list.
      */
-    private function joining(Event $event, ?Person $person, ?string $address, int $quantity, string $callerAddress): EventWaitlistEntry|Refusal
+    private function joining(Event $event, ?Person $person, ?string $address, int $quantity, string $callerAddress, ?PricingLevelFacts $level): EventWaitlistEntry|Refusal
     {
         try {
-            return $this->connections->connection()->transaction(function () use ($event, $person, $address, $quantity, $callerAddress): EventWaitlistEntry|Refusal {
+            return $this->connections->connection()->transaction(function () use ($event, $person, $address, $quantity, $callerAddress, $level): EventWaitlistEntry|Refusal {
                 $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
                 $standing = EventWaitlistEntry::query()->where('event_id', $locked->id)->whereNull('ended_at')
                     ->where($person !== null ? 'person_id' : 'address', $person !== null ? $person->id : $address)->first();
                 if ($standing !== null) {
                     return $standing;
                 }
-                $refusal = $this->checks->joinRefusal($locked, $person, $quantity, $address);
+                $refusal = $this->checks->joinRefusal($locked, $person, $quantity, $address, $level);
                 if ($refusal !== null) {
                     return $refusal;
                 }
@@ -147,6 +167,7 @@ final readonly class Waitlists
                 }
                 $entry = new EventWaitlistEntry([
                     'event_id' => $locked->id,
+                    'pricing_level_id' => $level?->key,
                     'person_id' => $person?->id,
                     'address' => $address,
                     'caller_digest' => $digest,
@@ -261,7 +282,31 @@ final readonly class Waitlists
      */
     public function offer(Event $event, ?EventWaitlistEntry $after = null): int
     {
-        $limit = $this->events->rulesOf($event)->seats;
+        $rules = $this->events->rulesOf($event);
+        if (! $rules->limitedByLevels()) {
+            return $this->offerIn($event, null, $after);
+        }
+        $offered = 0;
+        foreach ($rules->levelsWithLists() as $level) {
+            if ($after === null || $after->pricing_level_id === $level->key) {
+                $offered += $this->offerIn($event, $level, $after);
+            }
+        }
+
+        return $offered;
+    }
+
+    /**
+     * Offer the seats free on one list: the event's, or one pricing level's (EVT-31).
+     *
+     * @param  Event  $event  The event, locked.
+     * @param  ?PricingLevelFacts  $level  The level whose list is offered; null for the event's one list.
+     * @param  ?EventWaitlistEntry  $after  The place the walk starts after; null for the top.
+     * @return int How many places were offered a seat.
+     */
+    private function offerIn(Event $event, ?PricingLevelFacts $level, ?EventWaitlistEntry $after): int
+    {
+        $limit = $level === null ? $this->events->rulesOf($event)->seats : $level->limit;
         if ($limit === null || $this->modes->of($event) === WaitlistMode::Everyone || $this->checks->openRefusal($event) !== null) {
             return 0;
         }
@@ -270,11 +315,11 @@ final readonly class Waitlists
             return 0;
         }
         $now = $this->days->now();
-        $free = $limit - ($this->seats->without([RegistrationChecks::WAITLIST_SEATS], [$event->id])[$event->id] ?? 0) - $this->reader->offeredSeats($event);
+        $free = $this->freeForOffers($event, $level, $limit);
         $together = $closesAt->getTimestamp() - $now->getTimestamp() <= $this->settings->integer(RegistrationSettings::WAITLIST_TOGETHER_SECONDS);
         $until = $together ? $closesAt : min($closesAt, $now->modify('+'.$this->settings->integer(RegistrationSettings::WAITLIST_OFFER_SECONDS).' seconds'));
         $offered = 0;
-        $waiting = EventWaitlistEntry::query()->where('event_id', $event->id)->whereNull('ended_at')
+        $waiting = EventWaitlistEntry::query()->where('event_id', $event->id)->where('pricing_level_id', $level?->key)->whereNull('ended_at')
             ->where('id', '>', $after->id ?? 0)->orderBy('id')->lockForUpdate()->get();
         foreach ($waiting as $entry) {
             if ($free <= 0) {
@@ -296,6 +341,23 @@ final readonly class Waitlists
         }
 
         return $offered;
+    }
+
+    /**
+     * The seats free on one list for its offers: the limit less the seats taken but the waitlist's and the
+     * live offers that are not shared.
+     *
+     * @param  Event  $event  The event, locked.
+     * @param  ?PricingLevelFacts  $level  The level whose list it is; null for the event's one list.
+     * @param  int  $limit  The list's limit: the event's, or the level's number.
+     */
+    private function freeForOffers(Event $event, ?PricingLevelFacts $level, int $limit): int
+    {
+        if ($level === null) {
+            return $limit - ($this->seats->without([RegistrationChecks::WAITLIST_SEATS], [$event->id])[$event->id] ?? 0) - $this->reader->offeredSeats($event);
+        }
+
+        return $limit - ($this->seats->ofLevels([$event->id], [RegistrationChecks::WAITLIST_SEATS])[$event->id][$level->key] ?? 0) - $this->reader->offeredSeats($event, null, $level->key);
     }
 
     /**
@@ -346,9 +408,11 @@ final readonly class Waitlists
                     $this->offer($locked, $entry);
                 }
             }
-            $limit = $this->events->rulesOf($locked)->seats;
-            $free = $limit === null ? 0 : $limit - ($this->seats->without([RegistrationChecks::WAITLIST_SEATS], [$locked->id])[$locked->id] ?? 0) - $this->reader->offeredSeats($locked);
+            $rules = $this->events->rulesOf($locked);
             foreach (EventWaitlistEntry::query()->where('event_id', $locked->id)->whereNull('ended_at')->where('offer_shared', true)->orderBy('id')->get() as $entry) {
+                $level = $entry->pricing_level_id === null ? null : $rules->levelOfKey($entry->pricing_level_id);
+                $limit = $level === null ? $rules->seats : $level->limit;
+                $free = $limit === null ? 0 : $this->freeForOffers($locked, $level, $limit);
                 if ($this->reader->offerLive($entry) && $entry->quantity > $free) {
                     $this->clearOffer($entry, false);
                 }
@@ -377,15 +441,36 @@ final readonly class Waitlists
      */
     public function tell(Event $event): int
     {
-        $free = $this->openings->free($event);
+        $rules = $this->events->rulesOf($event);
+        if (! $rules->limitedByLevels()) {
+            return $this->tellIn($event, null);
+        }
+        $told = 0;
+        foreach ($rules->levelsWithLists() as $level) {
+            $told += $this->tellIn($event, $level);
+        }
+
+        return $told;
+    }
+
+    /**
+     * Tell one list of a seat open: the event's, or one pricing level's.
+     *
+     * @param  Event  $event  The event, locked.
+     * @param  ?PricingLevelFacts  $level  The level whose list is told; null for the event's one list.
+     * @return int How many places were told.
+     */
+    private function tellIn(Event $event, ?PricingLevelFacts $level): int
+    {
+        $free = $this->openings->free($event, $level);
         if ($free === null || $free <= 0 || $this->modes->of($event) !== WaitlistMode::Everyone || $this->checks->openRefusal($event) !== null) {
-            $this->clearTold($event);
+            $this->clearTold($event, $level);
 
             return 0;
         }
         $now = CarbonImmutable::instance($this->days->now());
         $told = 0;
-        foreach (EventWaitlistEntry::query()->where('event_id', $event->id)->whereNull('ended_at')->whereNull('opening_told_at')->orderBy('id')->lockForUpdate()->get() as $entry) {
+        foreach (EventWaitlistEntry::query()->where('event_id', $event->id)->where('pricing_level_id', $level?->key)->whereNull('ended_at')->whereNull('opening_told_at')->orderBy('id')->lockForUpdate()->get() as $entry) {
             if ($this->reader->offerLive($entry)) {
                 continue;
             }
@@ -420,20 +505,24 @@ final readonly class Waitlists
         if ($standing !== null) {
             $this->accepted($standing, $by, $purchaseKey);
         }
-        $free = $this->openings->free($event);
-        if ($free !== null && $free <= 0) {
-            $this->clearTold($event);
+        $rules = $this->events->rulesOf($event);
+        foreach ($rules->limitedByLevels() ? $rules->levelsWithLists() : [null] as $level) {
+            $free = $this->openings->free($event, $level);
+            if ($free !== null && $free <= 0) {
+                $this->clearTold($event, $level);
+            }
         }
     }
 
     /**
-     * Clear the marks of being told of a seat open, of every place not ended at an event.
+     * Clear the marks of being told of a seat open, of every place not ended on one list of an event.
      *
      * @param  Event  $event  The event, locked.
+     * @param  ?PricingLevelFacts  $level  The level whose list it is; null for the event's one list.
      */
-    private function clearTold(Event $event): void
+    private function clearTold(Event $event, ?PricingLevelFacts $level = null): void
     {
-        foreach (EventWaitlistEntry::query()->where('event_id', $event->id)->whereNull('ended_at')->whereNotNull('opening_told_at')->orderBy('id')->lockForUpdate()->get() as $entry) {
+        foreach (EventWaitlistEntry::query()->where('event_id', $event->id)->where('pricing_level_id', $level?->key)->whereNull('ended_at')->whereNotNull('opening_told_at')->orderBy('id')->lockForUpdate()->get() as $entry) {
             $entry->opening_told_at = null;
             $entry->save();
         }

@@ -21,6 +21,7 @@ use App\Services\SignIn\SignedInSession;
 use App\Support\Admin\FormFaults;
 use App\Support\Api\ShownRefusal;
 use App\Support\Calendar\CalendarShown;
+use App\Support\Events\PricingLevelChoices;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -182,7 +183,7 @@ final readonly class ShowEvent
             'here' => $this->urls->route('events.event', ['eventId' => $eventId], false),
             'home' => $signedIn ? $this->urls->route('portal.home') : $this->urls->to('/').'/',
         ];
-        $code = $this->walkInCode($eventId, $signedIn);
+        $code = $this->walkInCode($request, $eventId, $signedIn);
         if ($code instanceof ShownRefusal) {
             return new Response($this->views->make('public.events.refused', [...$page, 'refusal' => new ShownRefusal($code->code, self::NOT_LOADED)])->render(), AdminAnswers::statusOf($code));
         }
@@ -249,10 +250,15 @@ final readonly class ShowEvent
      * server says it is not there or it is neither open nor theirs. The words of a read that failed for any
      * other reason, with the code kept.
      *
+     * Where the event offers several pricing levels, the code is read at the level the person's choice
+     * starts on (the last press's, else the first not sold out), so its price is that level's
+     * (docs/design.md EVT-43, `readEventWalkInCode`'s `pricingLevelId`).
+     *
+     * @param  Request  $request  The page's request, for the level the last press chose.
      * @param  string  $eventId  The event.
      * @param  bool  $signedIn  Whether a person is signed in here.
      */
-    private function walkInCode(string $eventId, bool $signedIn): EventWalkInCode|ShownRefusal|null
+    private function walkInCode(Request $request, string $eventId, bool $signedIn): EventWalkInCode|ShownRefusal|null
     {
         $kept = $this->walkIns->find($eventId);
         if ($kept === null) {
@@ -267,6 +273,11 @@ final readonly class ShowEvent
             $this->walkIns->forget($eventId);
 
             return null;
+        }
+        $level = $code->event !== null ? (PricingLevelChoices::chosenFor($code->event, $request->old(PricingLevelChoices::OF_FIELD), [PricingLevelChoices::SELF])[0] ?? null) : null;
+        if ($level !== null) {
+            $atLevel = $this->api->readEventWalkInCode($kept->id, $kept->secret, $level);
+            $code = $atLevel instanceof Refusal ? $code : $atLevel;
         }
         $visitors = ! $signedIn && in_array($code->status, [EventWalkInCodeStatus::Paying, EventWalkInCodeStatus::Used], true) && $this->held->find($eventId) !== null;
         if ($code->eventId === $eventId && ($code->event !== null || $visitors)) {

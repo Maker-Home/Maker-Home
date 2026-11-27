@@ -61,6 +61,35 @@ final readonly class PricingLevelChoices
     }
 
     /**
+     * Whether the event waits by level (docs/design.md EVT-31): it limits its seats by numbers on its levels,
+     * so each level with a number has a waiting list of its own and the event has none.
+     *
+     * @param  CalendarEvent  $event  The answer.
+     */
+    public static function waitsByLevel(CalendarEvent $event): bool
+    {
+        foreach (self::offered($event) as $level) {
+            if ($level->limit !== null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The levels whose waiting list a person may join now: those offered that have a number and are sold
+     * out, in their order; none where the event waits by its own number.
+     *
+     * @param  CalendarEvent  $event  The answer.
+     * @return list<PricingLevel>
+     */
+    public static function waitable(CalendarEvent $event): array
+    {
+        return array_values(array_filter(self::offered($event), static fn (PricingLevel $level): bool => $level->limit !== null && $level->soldOut === true));
+    }
+
+    /**
      * The choices a person is offered, each the level's id, its name, its line of description, what the
      * person pays for a seat of it with its materials, and whether it is sold out; none where the event
      * offers one level.

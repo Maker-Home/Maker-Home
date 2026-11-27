@@ -85,7 +85,7 @@ final readonly class CourseFixture
      * order given (EVT-43).
      *
      * @param  list<array{0: string, 1: int, 2: int, 3: int, 4?: ?int}>  $levels  Each level's name, member's price, nonmember's price and materials fee, in minor units, and its number, where it has one.
-     * @param  int  $seats  Its seats.
+     * @param  int  $seats  Its seats, where no level has a number: one with a number limits its seats by its levels alone.
      */
     public function withLevels(array $levels, int $seats = 12): Course
     {
@@ -94,7 +94,7 @@ final readonly class CourseFixture
             'Build a sample kit and take it home.',
             array_map(fn (array $level): PricingLevelInput => new PricingLevelInput(null, $level[0], null, $this->money($level[1]), $this->money($level[2]), $this->money($level[3]), $level[4] ?? null), $levels),
             10800,
-            $seats,
+            array_filter($levels, static fn (array $level): bool => ($level[4] ?? null) !== null) === [] ? $seats : null,
             [],
         ));
     }

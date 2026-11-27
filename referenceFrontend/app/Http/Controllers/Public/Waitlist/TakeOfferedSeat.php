@@ -24,6 +24,7 @@ use App\Services\Links\LinkTokens;
 use App\Services\Purchases\KeptPurchase;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Events\PricingLevelChoices;
 use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -33,7 +34,9 @@ use Psr\Clock\ClockInterface;
 /**
  * `POST /waitlist/{eventWaitlistEntryId}/purchases`: "Take the seat" on the page a waiting list's link
  * opens, for a place joined without signing in (docs/design.md EVT-31, EVT-4, `acceptWaitlistOffer`). With
- * the link's token, the name typed and the date of birth where the event asks it, and the form's
+ * the link's token, the name typed and the date of birth where the event asks it, the pricing level chosen
+ * for each seat where the page offered a choice (EVT-43; a place in a level's list is taken at its level
+ * and sends none), and the form's
  * idempotency key, the server opens a purchase of the seat with the place's address, which holds it. From
  * there it goes on as the member's Take the seat and the nonmember's side of the event do: the purchase is
  * kept in this browser's session for the event ({@see HeldPurchases}), whose page offers each agreement
@@ -100,6 +103,7 @@ final readonly class TakeOfferedSeat
         $started = $this->links->client($token)->acceptWaitlistOffer($eventWaitlistEntryId, new AcceptWaitlistOfferRequest(
             name: FormInput::text($request, 'name'),
             dateOfBirth: FormInput::filled($request, 'dateOfBirth') ?? Omitted::Field,
+            pricingLevelIds: ShowWaitlistPlace::levelsSent($request->input(PricingLevelChoices::OF_FIELD)) ?: Omitted::Field,
         ), $key);
         if ($started instanceof Refusal) {
             return $this->outcome->refused($request, $started, 'acceptWaitlistOffer', ShowWaitlistPlace::FORM, $place);

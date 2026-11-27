@@ -2,7 +2,8 @@
     The page a waiting list's link opens (App\Http\Controllers\Public\Waitlist\ShowWaitlistPlace): the
     event's title with a link to its page, how many seats the place is for, and where it stands in the
     server's words. Offered, "Take the seat" with the name the server asks and the date of birth where the
-    event asks it: it goes on to the purchase's own pages and the checkout, so it is a page of its own
+    event asks it, and where the place waits in the event's own list at an event with several pricing levels,
+    a choice of level for each seat ($levelEvent, $levelPeople, public/events/levelChoice.blade.php): it goes on to the purchase's own pages and the checkout, so it is a page of its own
     (data-mh-page), with the ways to pay offered for the seat where there is more than one ($payChoice,
     <x-pay-with>); where public checkout asks a check of a seat with a price, its form draws the check
     (<x-challenge>) and the button is disabled until it answers. "No thanks", or "Leave the list", behind the kit's "are you sure" box, acts in place:
@@ -49,6 +50,9 @@
                             @endif
                         </div>
                     @endforeach
+                    @if ($levelEvent !== null)
+                        @include('public.events.levelChoice', ['event' => $levelEvent, 'people' => $levelPeople, 'idPrefix' => 'waitlistTakeLevel'])
+                    @endif
                     <x-pay-with :choice="$payChoice" />
                     @if ($challenge !== null)
                         <x-challenge :challenge="$challenge" />

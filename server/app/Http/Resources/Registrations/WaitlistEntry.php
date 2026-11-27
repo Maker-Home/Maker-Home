@@ -6,6 +6,7 @@ namespace App\Http\Resources\Registrations;
 
 use App\Enums\Registrations\WaitlistEntryState;
 use App\Enums\Registrations\WaitlistPurchaseState;
+use App\Http\Resources\Events\PricingLevelSummary;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
@@ -36,6 +37,7 @@ final readonly class WaitlistEntry
      * @param  ?string  $email  The address of a place made without signing in, for a caller who may list who is registered; left out otherwise.
      * @param  ?int  $offersMissed  How many offers it let run out, for a caller who may list who is registered; left out otherwise.
      * @param  ?WaitlistPurchaseState  $purchaseState  Where the purchase it opened to take its seat stands: open, paid, or ended without the seat; given only for a place accepted by a purchase, and left out otherwise.
+     * @param  ?PricingLevelSummary  $pricingLevel  The pricing level it waits for, where its event limits its seats by its levels, so its place is its place in that level's list and a seat it is offered is of that level (EVT-31); left out for a place on the event's one list.
      */
     public function __construct(
         public PublicId $id,
@@ -52,5 +54,6 @@ final readonly class WaitlistEntry
         #[MayBeLeftOut] public ?string $email = null,
         #[MayBeLeftOut] #[Derived] public ?int $offersMissed = null,
         #[MayBeLeftOut] #[Derived] public ?WaitlistPurchaseState $purchaseState = null,
+        #[MayBeLeftOut] public ?PricingLevelSummary $pricingLevel = null,
     ) {}
 }

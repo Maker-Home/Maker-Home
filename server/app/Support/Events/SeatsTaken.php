@@ -74,13 +74,14 @@ final class SeatsTaken
      * below none.
      *
      * @param  list<int>  $eventKeys  The events' row keys.
+     * @param  list<string>  $without  The counters left out, as a holder of an offered seat is counted without the waitlist's.
      * @return array<int, array<int, int>> By the events' row keys, every event given among them, then by the levels' row keys; a level none takes is left out.
      */
-    public function ofLevels(array $eventKeys): array
+    public function ofLevels(array $eventKeys, array $without = []): array
     {
         $taken = array_fill_keys($eventKeys, []);
         $unique = array_keys($taken);
-        foreach ($this->levelCounters as $name => $counter) {
+        foreach (array_diff_key($this->levelCounters, array_flip($without)) as $name => $counter) {
             foreach ($this->memo->many(self::class.'::levels::'.$name, $unique, $counter) as $key => $byLevel) {
                 if (! isset($taken[$key])) {
                     continue;

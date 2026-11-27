@@ -207,9 +207,17 @@ final readonly class EventPurchases
         $ids = $ask->levelIds();
         $levels = $ids === null
             ? StandardRefusals::malformed(['pricingLevelIds' => 'One option for each person registered.'], 'More pricing levels were named than people are seated.')
-            : $this->checks->chosenLevels($event, $ids, $ask->guestCount, 'pricingLevelIds');
+            : $this->checks->chosenLevels($event, $ids, $ask->guestCount, 'pricingLevelIds', offer: $offer);
+        if ($levels instanceof Refusal && $levels->code === RefusalCode::PricingLevelSoldOut && $offer?->offer_shared === true) {
+            // A seat of a level offered to everyone waiting for it that another place took first.
+            $levels = new Refusal(RefusalCode::OfferRanOut, 'This seat is no longer held for you. You keep your place on the waitlist.', 'A shared offer of a pricing level whose seat another place took.');
+        }
         if ($levels instanceof Refusal) {
             return $undo($levels);
+        }
+        $reserved = $code === null ? $this->openings->levelsRefusal($event, $standing, $levels) : null;
+        if ($reserved !== null) {
+            return $undo($reserved);
         }
         $held = $ask->buyer === null && $code === null ? $this->heldFromAddressRefusal($event, $ask) : null;
         if ($held !== null) {

@@ -120,7 +120,7 @@ abstract class EventPurchasesTestCase extends RegistrationsTestCase
      * the events part.
      *
      * @param  list<array{0: string, 1: int, 2: int, 3: ?int, 4?: ?int}>  $levels  Each level's name, member's price, nonmember's price and materials fee, in minor units, and its number where it has one.
-     * @param  int  $seats  Its seats.
+     * @param  int  $seats  Its seats, where no level has a number: one with a number limits its seats by its levels alone.
      */
     protected function leveledEvent(array $levels, int $seats = 10): Event
     {
@@ -130,7 +130,7 @@ abstract class EventPurchasesTestCase extends RegistrationsTestCase
             title: 'Sample kit class',
             categoryIds: [$this->category->id],
             audience: EventAudience::Everyone,
-            seats: $seats,
+            seats: array_filter($levels, static fn (array $level): bool => ($level[4] ?? null) !== null) === [] ? $seats : null,
             pricingLevels: array_map(fn (array $level): PricingLevelInput => new PricingLevelInput(null, $level[0], null, $this->money($level[1]), $this->money($level[2]), $level[3] === null ? null : $this->money($level[3]), $level[4] ?? null), $levels),
             agreementsAsked: false,
             ageLines: [],

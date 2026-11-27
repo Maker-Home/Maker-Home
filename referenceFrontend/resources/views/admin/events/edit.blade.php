@@ -119,9 +119,10 @@
     $isClass = $event->course !== null;
     if (! $isClass) {
         $values += [
-            'seats' => $event->seats?->limit === null ? '' : (string) $event->seats->limit,
+            // An event limited by its levels' numbers has no number of its own to draw (EVT-43).
+            'seats' => $event->seats?->limit === null || array_filter($event->pricingLevels ?? [], static fn (\App\ApiClient\PricingLevel $level): bool => ! $level->retired && $level->limit !== null) !== [] ? '' : (string) $event->seats->limit,
             \App\Support\Admin\Events\PricingLevelForm::FIELD => \App\Support\Admin\Events\PricingLevelForm::signatureOf($event->pricingLevels),
-            ...EventTaxClasses::values($event->taxClasses),
+            ...EventTaxClasses::values($event->taxClasses, $event->pricingLevels),
         ];
     }
     $published = $event->publishedAt !== null;
