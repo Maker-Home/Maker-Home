@@ -194,14 +194,14 @@ final class LogScreenTest extends SystemScreenTestCase
 
         $response = $this->get('/admin/log')->assertForbidden();
 
-        $response->assertSee('You may not search the log.')->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Log</span>', false);
+        $response->assertSee('You may not search the log.')->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">System log</span>', false);
     }
 
     public function test_the_menu_offers_the_log_to_a_person_who_may_search_it(): void
     {
         $this->signInHolding(PermissionKey::SystemLogEntryView);
         $this->homeWithNoQueues();
-        $this->get('/admin')->assertOk()->assertSee('<span class="nav-link-title">Log</span>', false);
+        $this->get('/admin')->assertOk()->assertSee('<span class="nav-link-title">System log</span>', false);
     }
 
     /**

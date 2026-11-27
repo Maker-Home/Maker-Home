@@ -20,7 +20,7 @@
     <x-slot:scripts>
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-page-header title="System log">What the server noted as it ran: errors, warnings and details for whoever looks after it. You may be asked to confirm it is you.</x-page-header>
+    <x-page-header title="System log">What the server noted as it ran, to find out what went wrong: errors, warnings and details for whoever looks after it. Who changed what is in the Audit trail. Lines are removed after a set time. You may be asked to confirm it is you.</x-page-header>
 
     <x-list-bar :bar="$bar" label="System log" class="mb-3" />
 

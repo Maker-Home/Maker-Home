@@ -35,7 +35,7 @@ final class MenuGroupsTest extends TestCase
         })(array_values(array_filter($this->app->make(AdminMenu::class)->entries(), static fn (AdminMenuEntry $entry): bool => $entry->shownIn() === $group))));
 
         $this->assertSame(['Plans', 'Store', 'Discount codes', 'Tax rates', 'Event categories', 'Profile fields', 'Documents', 'Hardware', 'Roles', 'Needs Attention lists', 'Settings'], $in(AdminMenuGroup::SetUp), 'What the organization offers, then how it runs.');
-        $this->assertSame(['Plugins', 'API keys', 'Apps', 'API documentation', 'Webhooks', 'Jobs', 'System status', 'Log', 'Backups', 'Limits and blocks', 'Search', 'Feedback'], $in(AdminMenuGroup::System));
+        $this->assertSame(['Plugins', 'API keys', 'Apps', 'API documentation', 'Webhooks', 'Jobs', 'System status', 'System log', 'Backups', 'Limits and blocks', 'Search', 'Feedback'], $in(AdminMenuGroup::System));
         $this->assertSame(['Invoices', 'Payments', 'Disputes', 'Instructor pay', 'Referrals', 'Billing', 'Billing switch', 'Shadow billing', 'Payment settings'], $in(AdminMenuGroup::Money));
         $this->assertSame(['Access record', "Who's here", 'Tools', 'Areas', 'Certifications'], $in(AdminMenuGroup::Access));
         $this->assertSame(['Notifications', 'Mailing lists', 'Broadcasts', 'Announcements', 'Directory sync'], $in(AdminMenuGroup::Communications));
@@ -56,7 +56,7 @@ final class MenuGroupsTest extends TestCase
             array_fill_keys(['Notifications', 'Mailing lists', 'Broadcasts', 'Announcements', 'Directory sync'], AdminMenuGroup::Communications),
             array_fill_keys(['Reports', 'Audit trail'], AdminMenuGroup::ReportsAndRecords),
             array_fill_keys(['Plans', 'Store', 'Discount codes', 'Tax rates', 'Event categories', 'Profile fields', 'Documents', 'Hardware', 'Roles', 'Needs Attention lists', 'Settings'], AdminMenuGroup::SetUp),
-            array_fill_keys(['Plugins', 'API keys', 'Apps', 'API documentation', 'Webhooks', 'Jobs', 'System status', 'Log', 'Backups', 'Limits and blocks', 'Search', 'Feedback'], AdminMenuGroup::System),
+            array_fill_keys(['Plugins', 'API keys', 'Apps', 'API documentation', 'Webhooks', 'Jobs', 'System status', 'System log', 'Backups', 'Limits and blocks', 'Search', 'Feedback'], AdminMenuGroup::System),
         );
         ksort($map);
         ksort($groups);
