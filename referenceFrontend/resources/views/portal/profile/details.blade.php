@@ -7,7 +7,9 @@
     details redraws in place (ShowProfile::DETAILS, ShowChild::DETAILS); Add one opens the form in the
     modal and names the parts of the page it stands on.
 
-    The first line is Email (App\Support\Portal\EmailLines). On one's own profile, for a person who signs in,
+    The first lines are the display name, which says that it is what other people see, and the legal name
+    where the record gives one (App\Support\PersonNames), so that a person finds on their profile the names
+    the form changes. Then comes Email (App\Support\Portal\EmailLines). On one's own profile, for a person who signs in,
     it is the address they sign in with, and its Change leads to the page that changes it, a page of its own
     since it asks for the password ($changeEmail). Under it either the link Send messages to a different
     address, which opens its form in the modal (portal.profile.messageEmail), or, where they set one, the
@@ -18,6 +20,7 @@
     sign-in, is the address set for their messages, changed on the form of the details.
 --}}
 @use('App\Http\Controllers\Portal\Profile\RemoveMessageEmail')
+@use('App\Support\PersonNames')
 @use('App\Http\Controllers\Portal\Profile\ShowDateOfBirthForm')
 @use('App\Http\Controllers\Portal\Profile\ShowMessageEmailForm')
 @use('App\Support\Admin\MembershipWords')
@@ -33,7 +36,7 @@
     $relationship = $contact !== null && is_string($contact->relationship) && $contact->relationship !== '' ? $contact->relationship : null;
     $region = $address !== null ? trim($address->city.', '.trim($address->region.' '.$address->postalCode), ', ') : '';
 @endphp
-<x-card :title="$own ? 'Your contact details' : 'Their contact details'" id="detailsTitle" part="profileDetails" testid="details">
+<x-card :title="$own ? 'Your details' : 'Their details'" id="detailsTitle" part="profileDetails" testid="details">
     @if ($person->inChargeElsewhere === true)
         <p class="text-secondary" data-testid="detailsElsewhere">{{ $own ? 'Your' : 'Their' }} legal name, date of birth, email and phone are still kept in the old member system, so they can't be changed here yet.</p>
     @endif
@@ -41,6 +44,15 @@
         <x-refusal :refusal="$removeRefusal" />
     @endif
     <dl class="row mb-0">
+        <dt class="col-12 col-sm-5">{{ PersonNames::DISPLAY_LABEL }}</dt>
+        <dd class="col-12 col-sm-7" data-testid="detailsDisplayName">
+            <span class="text-break">{{ $person->displayName }}</span>
+            <div class="text-secondary small">{{ PersonNames::DISPLAY_HINT_CHANGE }}</div>
+        </dd>
+        @if (is_string($person->legalName) && $person->legalName !== '')
+            <dt class="col-12 col-sm-5">{{ PersonNames::LEGAL_LABEL }}</dt>
+            <dd class="col-12 col-sm-7" data-testid="detailsLegalName"><span class="text-break">{{ $person->legalName }}</span></dd>
+        @endif
         <dt class="col-12 col-sm-5">{{ EmailLines::EMAIL }}</dt>
         <dd class="col-12 col-sm-7" data-testid="detailsEmail">
             <span class="text-break">{{ ($own ? EmailLines::email($person) : $person->email) ?? 'None' }}</span>
