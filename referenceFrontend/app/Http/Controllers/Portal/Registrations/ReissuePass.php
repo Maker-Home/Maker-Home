@@ -46,8 +46,6 @@ final readonly class ReissuePass
 
     /**
      * The registration the last press sent a new pass for, which its row says; null for none.
-     *
-     * @param  AdminFeedback  $feedback  What the last press kept.
      */
     public static function sentTo(AdminFeedback $feedback): ?string
     {
@@ -57,13 +55,11 @@ final readonly class ReissuePass
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the page.
-     * @param  AdminFeedback  $feedback  The row the press was made on, for the page drawn next.
      * @param  UrlGenerator  $urls  The page of registrations.
      */
     public function __construct(
         private ApiClient $api,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private UrlGenerator $urls,
     ) {}
 
@@ -80,7 +76,7 @@ final readonly class ReissuePass
         if ($sent instanceof Refusal) {
             return $this->outcome->refused($request, $sent, 'reissueRegistrationPass', self::form($eventRegistrationId), $backTo);
         }
-        $this->feedback->keep(self::SENT, ['registrationId' => $eventRegistrationId]);
+        $this->outcome->keep(self::SENT, ['registrationId' => $eventRegistrationId]);
 
         return $this->outcome->done($request, $backTo, self::DONE);
     }

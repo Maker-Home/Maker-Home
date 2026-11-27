@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Plugins;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\PluginTestResult;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -33,13 +33,13 @@ final readonly class TestPlugin
     /**
      * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenAnswers  $answers  A refusal sent back to the page.
-     * @param  AdminFeedback  $feedback  What the page says.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
         private IntegrationScreenAnswers $answers,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}
 
@@ -57,12 +57,9 @@ final readonly class TestPlugin
         if (! $answer instanceof PluginTestResult) {
             return $this->answers->settle($answer, 'testPlugin', $page, '', null, $key === null ? [] : [IdempotencyKeys::FIELD => $key], self::FORM);
         }
-        if ($answer->passed) {
-            $this->feedback->done('The test passed. '.$answer->detail);
-        } else {
-            $this->feedback->refused(new ShownRefusal(self::NOT_PASSED, 'The test did not pass. '.$answer->detail));
-        }
 
-        return new RedirectResponse($page, 303);
+        return $answer->passed
+            ? $this->outcome->done($request, $page, 'The test passed. '.$answer->detail)
+            : $this->outcome->refusedShown($request, new ShownRefusal(self::NOT_PASSED, 'The test did not pass. '.$answer->detail), null, $page, []);
     }
 }

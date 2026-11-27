@@ -8,10 +8,12 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\Contracts\AccessTokens;
+use App\Enums\PageReason;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\BadgeSignOut;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\Sessions\SessionRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -23,6 +25,7 @@ use Illuminate\Http\Request;
  * browser is signed in with signs this browser out too, and goes to the home page; this phone's badge,
  * which the form names, is revoked first (ACC-28).
  */
+#[AnswersWith(PageReason::SignOut)]
 final readonly class EndSignInSession
 {
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Theme;
 
 use App\Enums\Theme;
+use App\Services\Admin\FormOutcome;
 use App\Services\Theme\ThemeChoice;
 use App\Support\Admin\RefererPage;
 use App\Support\LocalPath;
@@ -33,9 +34,11 @@ final readonly class ChooseTheme
 
     /**
      * @param  ThemeChoice  $theme  The person's choice.
+     * @param  FormOutcome  $outcome  Back to the page the choice was made on.
      */
     public function __construct(
         private ThemeChoice $theme,
+        private FormOutcome $outcome,
     ) {}
 
     /**
@@ -55,6 +58,6 @@ final readonly class ChooseTheme
         $query = parse_url((string) $request->headers->get('referer'), PHP_URL_QUERY);
         $back = is_string($query) && $query !== '' ? $path.'?'.$query : $path;
 
-        return new RedirectResponse(LocalPath::orHome($back), 303);
+        return $this->outcome->showKept(LocalPath::orHome($back));
     }
 }

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\SignIn;
 
+use App\Enums\PageReason;
 use App\Services\Portal\BadgeSignOut;
 use App\Services\SignIn\SignInFlow;
+use App\Support\Admin\AnswersWith;
 use App\Support\LocalPath;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -30,6 +32,7 @@ use Illuminate\Http\Request;
  * computer. It clears the cache alone: the sign-out deals with its own cookies and with what the portal
  * keeps on the device.
  */
+#[AnswersWith(PageReason::SignOut)]
 final readonly class SignOut
 {
     /**

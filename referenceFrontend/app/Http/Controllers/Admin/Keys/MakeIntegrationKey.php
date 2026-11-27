@@ -9,7 +9,6 @@ use App\ApiClient\MakeIntegrationKeyRequest;
 use App\ApiClient\MakeIntegrationKeyRequestAllowedNetworks;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
@@ -48,7 +47,6 @@ final readonly class MakeIntegrationKey
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the form, or on to the dialog that confirms it is you.
-     * @param  AdminFeedback  $feedback  Where a refusal found before the API is asked is kept for the form.
      * @param  UrlGenerator  $urls  The form's own page.
      * @param  OrganizationTime  $moments  Reads the end in the organization's zone.
      * @param  Factory  $views  Blade.
@@ -56,7 +54,6 @@ final readonly class MakeIntegrationKey
     public function __construct(
         private ApiClient $api,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private UrlGenerator $urls,
         private OrganizationTime $moments,
         private Factory $views,
@@ -103,9 +100,6 @@ final readonly class MakeIntegrationKey
      */
     private function backToForm(ShownRefusal $refusal, Request $request, string $backTo): RedirectResponse
     {
-        $this->feedback->refused($refusal, self::FORM);
-        $request->flashExcept(['_token']);
-
-        return new RedirectResponse($backTo, 303);
+        return $this->outcome->refusedShown($request, $refusal, self::FORM, $backTo);
     }
 }

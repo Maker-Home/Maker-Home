@@ -8,12 +8,13 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeItemRequest;
 use App\ApiClient\ItemPicture;
 use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\RecordTags;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `PUT /admin/store/{itemId}/pictures/{itemPictureId}/first`: make a picture of an item its first, the one
@@ -42,8 +43,6 @@ final readonly class MakeItemPictureFirst
      * @param  Request  $request  The form's request, with the item's tag it was drawn with.
      * @param  string  $itemId  The item.
      * @param  string  $itemPictureId  The picture to put first.
-     *
-     * @throws NotFoundHttpException Where the item has no such picture.
      */
     public function __invoke(Request $request, string $itemId, string $itemPictureId): RedirectResponse
     {
@@ -58,7 +57,7 @@ final readonly class MakeItemPictureFirst
         }
         $others = array_values(array_filter(array_map(static fn (ItemPicture $picture): string => $picture->id, $item->pictures), static fn (string $id): bool => $id !== $itemPictureId));
         if (count($others) === count($item->pictures)) {
-            throw new NotFoundHttpException;
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::NotFound->value, 'That picture is not on this item.'), null, $back, []);
         }
         $changed = $this->api->changeItem($itemId, new ChangeItemRequest(pictureIds: [$itemPictureId, ...$others]), $etag);
         if ($changed instanceof Refusal) {

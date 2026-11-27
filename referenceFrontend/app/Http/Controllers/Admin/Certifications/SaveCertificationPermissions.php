@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Admin\Certifications;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetCertificationPermissionsRequest;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\CertificationPermissionsForm;
 use App\Support\Admin\FormInput;
@@ -33,14 +32,12 @@ final readonly class SaveCertificationPermissions
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  A refusal of a form that cannot be sent.
      * @param  IdempotencyKeys  $keys  A fresh key, where the form sent none.
      * @param  UrlGenerator  $urls  The certification's page and the form's.
      */
     public function __construct(
         private ApiClient $api,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private IdempotencyKeys $keys,
         private UrlGenerator $urls,
     ) {}
@@ -56,10 +53,7 @@ final readonly class SaveCertificationPermissions
         $backTo = $this->urls->route('admin.certifications.permissions', ['certificationId' => $certificationId]);
         $sent = CertificationPermissionsForm::read($request);
         if ($sent instanceof ShownRefusal) {
-            $this->feedback->refused($sent, CertificationPermissionsForm::FORM);
-            $request->flashExcept(['_token']);
-
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->refusedShown($request, $sent, CertificationPermissionsForm::FORM, $backTo);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {

@@ -10,7 +10,6 @@ use App\ApiClient\PostalAddressInput;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\ToolSessionMode;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\Places;
 use App\Support\Admin\FormInput;
@@ -54,13 +53,11 @@ final readonly class SavePlace
      * @param  Places  $places  The tools and areas.
      * @param  UrlGenerator  $urls  The list and the form.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  A time limit that is not a whole number, shown on the form.
      */
     public function __construct(
         private Places $places,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -76,7 +73,7 @@ final readonly class SavePlace
         $tool = $type === HardwareLocationType::Tool;
         $minutes = $tool ? FormInput::wholeNumberOf(FormInput::text($request, self::SESSION_MINUTES)) : null;
         if ($tool && $minutes === null) {
-            return self::notWholeMinutes($request, $this->feedback, $backTo);
+            return self::notWholeMinutes($request, $this->outcome, $backTo);
         }
         $saved = $this->places->create($type, FormInput::text($request, 'name'), FormInput::filled($request, 'areaId'), $tool ? null : self::address($request),
             FormInput::text($request, IdempotencyKeys::FIELD), self::sessionMode($request, $type), $minutes === null ? Omitted::Field : self::seconds($minutes));
@@ -92,15 +89,12 @@ final readonly class SavePlace
      * with it marked and what was typed put back.
      *
      * @param  Request  $request  The form.
-     * @param  AdminFeedback  $feedback  Where the fault is kept for the form's page.
+     * @param  FormOutcome  $outcome  How the write is answered.
      * @param  string  $backTo  The form's page.
      */
-    public static function notWholeMinutes(Request $request, AdminFeedback $feedback, string $backTo): RedirectResponse
+    public static function notWholeMinutes(Request $request, FormOutcome $outcome, string $backTo): RedirectResponse
     {
-        $feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, 'Enter the time limit as a whole number of minutes.', [self::SESSION_SECONDS => 'Give a whole number of minutes.']), self::FORM);
-        $request->flashExcept(['_token']);
-
-        return new RedirectResponse($backTo, 303);
+        return $outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Enter the time limit as a whole number of minutes.', [self::SESSION_SECONDS => 'Give a whole number of minutes.']), self::FORM, $backTo);
     }
 
     /**

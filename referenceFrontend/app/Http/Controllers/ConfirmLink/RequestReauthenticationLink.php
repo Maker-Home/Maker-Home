@@ -6,11 +6,13 @@ namespace App\Http\Controllers\ConfirmLink;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Http\Middleware\MarkCacheControl;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Reauthentications;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\Face;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
@@ -30,6 +32,7 @@ use Illuminate\Http\Response;
  * never read from what the browser sends, so the page the link opens, which may be in another tab, finds
  * it the same way. A reauthentication nothing of the person's waits for is sent no link.
  */
+#[AnswersWith(PageReason::ConfirmItIsYou)]
 final readonly class RequestReauthenticationLink
 {
     /** The field the dialog sends the reauthentication's id in. */

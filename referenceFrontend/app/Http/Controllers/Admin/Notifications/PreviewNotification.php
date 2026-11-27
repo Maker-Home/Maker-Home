@@ -12,7 +12,7 @@ use App\ApiClient\Omitted;
 use App\ApiClient\PreviewNotificationRequest;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\WordingVersion;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\NotificationVersions;
@@ -34,13 +34,13 @@ final readonly class PreviewNotification
     /**
      * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenAnswers  $answers  A refusal sent back to the page.
-     * @param  AdminFeedback  $feedback  Keeps the preview for the page.
+     * @param  FormOutcome  $outcome  Keeps the preview for the page, and draws the form again.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
         private IntegrationScreenAnswers $answers,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}
 
@@ -68,14 +68,12 @@ final readonly class PreviewNotification
         if (! $answer instanceof NotificationPreview) {
             return $this->answers->settle($answer, 'previewNotification', $page, '', null, $kept);
         }
-        $this->feedback->keep(ShowNotification::PREVIEW, [
+        $this->outcome->keep(ShowNotification::PREVIEW, [
             'version' => NotificationVersions::name($answer->version),
             'subject' => $answer->subject,
             'body' => $answer->body,
         ]);
-        $this->answers->keepTyped($kept);
-        $this->feedback->sentBack(ChangeNotification::FORM);
 
-        return new RedirectResponse($page.'#preview', 303);
+        return $this->outcome->shownAgain($request, ChangeNotification::FORM, $page.'#preview', $kept);
     }
 }

@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\StartHardwareDemonstrationRequest;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
@@ -41,14 +40,12 @@ final readonly class StartDemonstration
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the form, on to the hardware, or on to the dialog that confirms it is you.
-     * @param  AdminFeedback  $feedback  Where a refusal found before the API is asked is kept for the form.
      * @param  OrganizationTime  $time  Reads the end typed.
      * @param  UrlGenerator  $urls  The Hardware page and the form's.
      */
     public function __construct(
         private ApiClient $api,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private OrganizationTime $time,
         private UrlGenerator $urls,
     ) {}
@@ -67,10 +64,8 @@ final readonly class StartDemonstration
         $endsAt = $this->time->fromField(FormInput::text($request, 'endsAt'), 'endsAt');
         if ($name === '' || $endsAt instanceof ShownRefusal) {
             $refusal = $endsAt instanceof ShownRefusal ? $endsAt : new ShownRefusal('malformed', 'Nothing was changed: choose a demonstration, or type its name.', ['name' => 'Choose a demonstration, or type its name.']);
-            $this->feedback->refused($refusal, self::FORM);
-            $request->flashExcept(['_token']);
 
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->refusedShown($request, $refusal, self::FORM, $backTo);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {

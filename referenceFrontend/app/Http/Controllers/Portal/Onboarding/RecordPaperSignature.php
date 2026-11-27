@@ -9,7 +9,6 @@ use App\ApiClient\Omitted;
 use App\ApiClient\RecordPaperSignatureRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -45,13 +44,11 @@ final readonly class RecordPaperSignature
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The person's page and the form's.
      * @param  FormOutcome  $outcome  Where the browser goes after the API's answer.
-     * @param  AdminFeedback  $feedback  The refusal for the form's page.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -66,10 +63,7 @@ final readonly class RecordPaperSignature
         $documentId = FormInput::text($request, 'documentId');
         $version = FormInput::wholeNumberOf(FormInput::named($request, self::VERSIONS)[$documentId] ?? '');
         if ($documentId === '' || $version === null) {
-            $this->feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', ['documentId' => 'Choose the agreement.']), self::FORM);
-            $request->flashOnly(self::TYPED);
-
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', ['documentId' => 'Choose the agreement.']), self::FORM, $backTo, $request->only(self::TYPED));
         }
         $minor = FormInput::text($request, 'minor') === '1';
         $guardianName = FormInput::filled($request, 'guardianNameAsSigned');

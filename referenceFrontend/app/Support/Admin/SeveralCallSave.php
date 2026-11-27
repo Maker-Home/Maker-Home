@@ -6,6 +6,7 @@ namespace App\Support\Admin;
 
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Support\Api\ShownRefusal;
 use Closure;
 use Illuminate\Http\RedirectResponse;
@@ -46,9 +47,6 @@ final class SeveralCallSave
      * rest, and the refusal says to open it again.
      */
     public const string SOME_SAVED_STALE = 'Some changes were saved.';
-
-    /** The name under which the form's page is told that the other changes were saved. */
-    private const string KEPT = 'severalCallSaveOthersSaved';
 
     /** Whether a call has saved. */
     private bool $saved = false;
@@ -134,17 +132,17 @@ final class SeveralCallSave
      * Where a file the form sent itself was refused: counted among the files, then as {@see refusedAfterSaving()}.
      *
      * @param  Request  $request  The form's request, what was typed.
-     * @param  AdminFeedback  $feedback  Where the refusal and the sentence are kept for the form's page.
+     * @param  FormOutcome  $outcome  The way back to the form's page.
      * @param  ShownRefusal  $refusal  The refusal as the person reads it, beside the file's field.
      * @param  string  $form  The form's name on its page.
      * @param  string  $backTo  The form's page.
      * @return ?RedirectResponse Null where nothing was saved yet: the form answers the refusal as any.
      */
-    public function fileRefusedAfterSaving(Request $request, AdminFeedback $feedback, ShownRefusal $refusal, string $form, string $backTo): ?RedirectResponse
+    public function fileRefusedAfterSaving(Request $request, FormOutcome $outcome, ShownRefusal $refusal, string $form, string $backTo): ?RedirectResponse
     {
         $this->filesSent++;
 
-        return $this->refusedAfterSaving($request, $feedback, $refusal, $form, $backTo);
+        return $this->refusedAfterSaving($request, $outcome, $refusal, $form, $backTo);
     }
 
     /**
@@ -173,30 +171,25 @@ final class SeveralCallSave
      * now stands.
      *
      * @param  Request  $request  The form's request, what was typed.
-     * @param  AdminFeedback  $feedback  Where the refusal and the sentence are kept for the form's page.
+     * @param  FormOutcome  $outcome  The way back to the form's page.
      * @param  ShownRefusal  $refusal  The refusal as the person reads it, its fields named as the form names them.
      * @param  string  $form  The form's name on its page.
      * @param  string  $backTo  The form's page.
      * @return ?RedirectResponse Null where nothing was saved yet: the form answers the refusal as any.
      */
-    public function refusedAfterSaving(Request $request, AdminFeedback $feedback, ShownRefusal $refusal, string $form, string $backTo): ?RedirectResponse
+    public function refusedAfterSaving(Request $request, FormOutcome $outcome, ShownRefusal $refusal, string $form, string $backTo): ?RedirectResponse
     {
         if (! $this->saved) {
             return null;
         }
         $stale = RecordTags::isStale($refusal->knownCode());
-        if (! $stale && ($this->callRefused || $this->made < $this->calls)) {
-            $request->flashExcept(['_token', RecordTags::FIELD]);
-        }
         $rest = $this->made < $this->calls || $this->filesSent < $this->files;
-        $feedback->refused($refusal, $form);
-        $feedback->keep(self::KEPT, ['saved' => match (true) {
+
+        return $outcome->partlyDone($request, $refusal, $form, $backTo, match (true) {
             ! $rest => self::OTHERS_SAVED,
             $stale => self::SOME_SAVED_STALE,
             default => self::SOME_SAVED,
-        }]);
-
-        return new RedirectResponse($backTo, 303);
+        }, ! $stale && ($this->callRefused || $this->made < $this->calls));
     }
 
     /**
@@ -207,7 +200,7 @@ final class SeveralCallSave
      */
     public static function othersSaved(AdminFeedback $feedback): ?string
     {
-        $saved = $feedback->kept(self::KEPT)['saved'] ?? null;
+        $saved = $feedback->kept(FormOutcome::PARTLY_DONE)['saved'] ?? null;
 
         return in_array($saved, [self::OTHERS_SAVED, self::SOME_SAVED, self::SOME_SAVED_STALE], true) ? $saved : null;
     }

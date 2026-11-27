@@ -10,12 +10,14 @@ use App\ApiClient\CurrentToken;
 use App\ApiClient\PaymentPluginUse;
 use App\ApiClient\Refusal;
 use App\ApiClient\SavePaymentMethodRequest;
+use App\Enums\PageReason;
 use App\Http\Controllers\Portal\Payments\PaymentForms;
 use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\CheckoutStarts;
 use App\Services\Checkout\CheckoutWords;
 use App\Services\Checkout\PaymentChoice;
 use App\Services\Portal\PortalPerson;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\PortalRefusals;
@@ -31,6 +33,7 @@ use Illuminate\Http\Request;
  * to the page that buys the item, with the amount the giver chose, once it is done. Saving where none is saved asks no reauthentication. A refusal goes
  * back to that page in the API's words.
  */
+#[AnswersWith(PageReason::Payment)]
 final readonly class SaveCardToBuy
 {
     /** The back link's words on the checkout page. */

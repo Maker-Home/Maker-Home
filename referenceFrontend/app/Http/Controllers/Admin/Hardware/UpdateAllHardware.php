@@ -10,7 +10,6 @@ use App\ApiClient\HardwareRelease;
 use App\ApiClient\InstallHardwareReleaseRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\HardwareReads;
 use App\Services\Api\RefusalsForPeople;
@@ -56,7 +55,6 @@ final readonly class UpdateAllHardware
      * @param  ApiClient  $api  The API.
      * @param  HardwareReads  $reads  The release chosen and the pieces.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  What was done, or the orders refused.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  ClockInterface  $clock  Now, for when each piece was last seen.
      * @param  UrlGenerator  $urls  The Hardware page and the form.
@@ -65,7 +63,6 @@ final readonly class UpdateAllHardware
         private ApiClient $api,
         private HardwareReads $reads,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private ClockInterface $clock,
         private UrlGenerator $urls,
@@ -220,9 +217,6 @@ final readonly class UpdateAllHardware
      */
     private function sayRefused(Request $request, ShownRefusal $refusal, string $backTo): RedirectResponse
     {
-        $this->feedback->refused($refusal, self::FORM);
-        $request->flashOnly([UpdateHardware::RELEASE_FIELD]);
-
-        return new RedirectResponse($backTo, 303);
+        return $this->outcome->refusedShown($request, $refusal, self::FORM, $backTo, $request->only([UpdateHardware::RELEASE_FIELD]));
     }
 }

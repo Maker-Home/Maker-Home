@@ -8,9 +8,11 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\Contracts\AccessTokens;
+use App\Enums\PageReason;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\Sessions\SessionRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -21,6 +23,7 @@ use Illuminate\Http\Request;
  * docs/design.md SEC-21). Every token issued under each session ends at once; personal tokens do not, a
  * member revoking each by itself (API-18). This browser is signed out too, and goes to the home page.
  */
+#[AnswersWith(PageReason::SignOut)]
 final readonly class EndAllSignInSessions
 {
     /**

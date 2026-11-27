@@ -6,6 +6,8 @@ namespace App\Services\Admin;
 
 use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\RecordTags;
+use App\Support\Api\ShownRefusal;
 use App\Support\Kit\Repeater;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,9 +19,17 @@ use Illuminate\Http\Request;
  * the record the reauthentication is for, or that the second factor is needed again, sends the browser back to the
  * page with the dialog that confirms it is you instead, and its one answer sends the form again
  * ({@see Reauthentications::roundTrip()}). Every answer is a 303, so a reload never sends the form twice.
+ *
+ * It is the one path a write is answered by (docs/codingStandards.md, Pages): a controller, or a service its
+ * constructor takes, answers through it, and nothing else writes AdminFeedback. What was typed goes back with
+ * a refusal as it was sent, the form's idempotency key and version tag with it, so a press sent again is the
+ * same press and a change made meanwhile is still refused.
  */
 final readonly class FormOutcome
 {
+    /** The name under which a form's page is told what a save of several calls saved before a later call was refused. */
+    public const string PARTLY_DONE = 'partlyDone';
+
     /**
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show, logging the developer's message.
      * @param  Reauthentications  $reauthentications  The dialog that confirms it is you.
@@ -66,9 +76,29 @@ final readonly class FormOutcome
         if ($input === null) {
             return null;
         }
-        $this->feedback->sentBack($form);
         $request->replace($input);
-        $request->flash();
+
+        return $this->shownAgain($request, $form, $backTo);
+    }
+
+    /**
+     * Nothing was saved, and the form is drawn again with what was typed and no refusal, beside an answer
+     * kept for it ({@see keep()}), as a preview: a press of Preview, or of Add or Remove under a list of rows.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  string  $form  The form's name on its page.
+     * @param  string  $backTo  The form's page.
+     * @param  ?array<string, mixed>  $typed  What is put back: null for all that was sent but the session's
+     *                                        token; a list of its own where a field may not be drawn back.
+     */
+    public function shownAgain(Request $request, string $form, string $backTo, ?array $typed = null): RedirectResponse
+    {
+        $this->feedback->sentBack($form);
+        if ($typed === null) {
+            $request->flashExcept(['_token']);
+        } elseif ($typed !== []) {
+            $request->session()->flash('_old_input', $typed);
+        }
 
         return new RedirectResponse($backTo, 303);
     }
@@ -115,5 +145,97 @@ final readonly class FormOutcome
         $request->flashExcept(['_token']);
 
         return new RedirectResponse($backTo, 303);
+    }
+
+    /**
+     * A refusal the frontend makes itself, before or without a call, or one already made fit to show (a
+     * service's round trip through the dialog that confirms it is you is done): back to the page with it
+     * beside the form, or as the page's notice where it names none, and what was typed put back.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  ShownRefusal  $refusal  The refusal as the person reads it.
+     * @param  ?string  $form  The form's name on its page; null for a refusal that names no form.
+     * @param  string  $backTo  The page's address.
+     * @param  ?array<string, mixed>  $typed  What is put back in the form: null for all that was sent but
+     *                                        the session's token; a list of its own where a field may not be
+     *                                        drawn back (a secret), empty for nothing.
+     */
+    public function refusedShown(Request $request, ShownRefusal $refusal, ?string $form, string $backTo, ?array $typed = null): RedirectResponse
+    {
+        $this->feedback->refused($refusal, $form);
+        if ($typed === null) {
+            $request->flashExcept(['_token']);
+        } elseif ($typed !== []) {
+            $request->session()->flash('_old_input', $typed);
+        }
+
+        return new RedirectResponse($backTo, 303);
+    }
+
+    /**
+     * A save of several calls where a later call was refused after an earlier one went through
+     * (docs/codingStandards.md, Pages: a save of several calls says what it left unsent): back to the form
+     * with the refusal at its field and, above it, what was saved, kept under {@see PARTLY_DONE}.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  ShownRefusal  $refusal  The refusal as the person reads it, its fields named as the form names them.
+     * @param  string  $form  The form's name on its page.
+     * @param  string  $backTo  The form's page.
+     * @param  string  $saved  What the form says above its fields: that the other changes were saved, or that
+     *                         some were and the rest are to be sent again.
+     * @param  bool  $keepTyped  Whether what was typed is put back but the version tag, so the form reads its
+     *                           tag afresh and nothing typed is dropped unsent; otherwise it is drawn from the
+     *                           record as it now stands.
+     */
+    public function partlyDone(Request $request, ShownRefusal $refusal, string $form, string $backTo, string $saved, bool $keepTyped): RedirectResponse
+    {
+        if ($keepTyped) {
+            $request->flashExcept(['_token', RecordTags::FIELD]);
+        }
+        $this->feedback->refused($refusal, $form);
+        $this->feedback->keep(self::PARTLY_DONE, ['saved' => $saved]);
+
+        return new RedirectResponse($backTo, 303);
+    }
+
+    /**
+     * A press that changed nothing, such as a preview: on to the page, which shows the answer kept for it
+     * ({@see keep()}), with no sentence and the form as it was drawn.
+     *
+     * @param  string  $to  The page's address.
+     */
+    public function showKept(string $to): RedirectResponse
+    {
+        return new RedirectResponse($to, 303);
+    }
+
+    /**
+     * Keep an answer the API gave for the page the write goes back to, beside the sentence or the refusal,
+     * such as a preview or what the server did with an account. Never a secret.
+     *
+     * @param  string  $name  What it is, as the next page asks for it.
+     * @param  array<array-key, mixed>  $values  The answer's fields, or its records.
+     */
+    public function keep(string $name, array $values): void
+    {
+        $this->feedback->keep($name, $values);
+    }
+
+    /**
+     * Where a refusal is already kept for the form's page, have it also stand beside one more field, as a
+     * file chosen that was not sent is asked for again beside its own field. A field the refusal already
+     * names keeps its words.
+     *
+     * @param  string  $form  The form's name on its page.
+     * @param  string  $field  The field.
+     * @param  string  $words  What is said beside it.
+     */
+    public function alsoAtField(string $form, string $field, string $words): void
+    {
+        $kept = $this->feedback->refusal();
+        if ($kept === null || isset($kept->fields[$field])) {
+            return;
+        }
+        $this->feedback->refused(new ShownRefusal($kept->code, $kept->message, [...$kept->fields, $field => $words], $kept->permission), $form);
     }
 }

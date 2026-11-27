@@ -8,6 +8,8 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\SendFeedbackReportRequest;
+use App\Enums\PageReason;
+use App\Support\Admin\AnswersWith;
 use App\Support\Feedback\FeedbackAnswer;
 use App\Support\Kit\FileUploads;
 use Illuminate\Http\JsonResponse;
@@ -22,6 +24,7 @@ use Illuminate\Http\Request;
  * not know is ignored, and a file that did not arrive whole is answered as too large. The forgery check of every form of the frontend stands in front of it, and the
  * widget sends the form's secret with the report.
  */
+#[AnswersWith(PageReason::ScriptCall)]
 final readonly class SendFeedback
 {
     /** The parts of the request that hold a file, as the protocol names them. */

@@ -9,7 +9,6 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SendBroadcastTestRequest;
 use App\ApiClient\WordingVersion;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -41,13 +40,11 @@ final readonly class SendBroadcastTest
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  A press that names no version.
      * @param  UrlGenerator  $urls  The page's address.
      */
     public function __construct(
         private ApiClient $api,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private UrlGenerator $urls,
     ) {}
 
@@ -63,9 +60,7 @@ final readonly class SendBroadcastTest
         $version = WordingVersion::tryFrom(FormInput::sent($request, 'version') ?? '');
         $key = FormInput::filled($request, IdempotencyKeys::FIELD);
         if ($version === null || $key === null) {
-            $this->feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, 'Choose the test to send.'));
-
-            return new RedirectResponse($page, 303);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Choose the test to send.'), null, $page, []);
         }
         $sent = $this->api->sendBroadcastTest($broadcastId, new SendBroadcastTestRequest($version), $key);
         if ($sent instanceof Refusal) {

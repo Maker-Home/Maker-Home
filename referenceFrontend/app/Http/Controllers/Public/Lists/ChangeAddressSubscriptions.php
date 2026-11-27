@@ -8,7 +8,7 @@ use App\ApiClient\ChangeAddressSubscriptionsRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\SinglePurposeLinkType;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
@@ -40,7 +40,7 @@ final readonly class ChangeAddressSubscriptions
      * @param  LinkApi  $links  The API with the link's token.
      * @param  LinkTokens  $tokens  The link's token.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
-     * @param  AdminFeedback  $feedback  The sentence or the refusal for the page.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  ClockInterface  $clock  Now.
      * @param  UrlGenerator  $urls  The link's page.
      */
@@ -48,7 +48,7 @@ final readonly class ChangeAddressSubscriptions
         private LinkApi $links,
         private LinkTokens $tokens,
         private RefusalsForPeople $refusals,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private ClockInterface $clock,
         private UrlGenerator $urls,
     ) {}
@@ -61,29 +61,22 @@ final readonly class ChangeAddressSubscriptions
      */
     public function __invoke(Request $request, string $addressId): RedirectResponse
     {
-        $page = new RedirectResponse($this->urls->route('lists.address', ['addressId' => $addressId], false), 303);
+        $page = $this->urls->route('lists.address', ['addressId' => $addressId], false);
         $token = $this->tokens->tokenFor($addressId, SinglePurposeLinkType::ManageSubscriptions->value, $this->clock->now()->getTimestamp());
         if ($token === null) {
-            return $page;
+            return $this->outcome->showKept($page);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            $this->feedback->refused($this->refusals->untagged('changeAddressSubscriptions'), ShowAddressSubscriptions::FORM);
-            $request->flashOnly([RecordTags::FIELD]);
-
-            return $page;
+            return $this->outcome->refusedShown($request, $this->refusals->untagged('changeAddressSubscriptions'), ShowAddressSubscriptions::FORM, $page, $request->only([RecordTags::FIELD]));
         }
         $leaveAll = FormInput::ticked($request, self::LEAVE_ALL_FIELD);
         $lists = $leaveAll ? [] : array_values(array_unique(array_filter(FormInput::values($request, self::LISTS_FIELD), static fn (string $id): bool => preg_match('/^[A-Za-z0-9]{22}$/', $id) === 1)));
         $changed = $this->links->client($token)->changeAddressSubscriptions(new ChangeAddressSubscriptionsRequest($lists, $leaveAll ? true : Omitted::Field), $etag);
         if ($changed instanceof Refusal) {
-            $this->feedback->refused($this->refusals->forPerson($changed, 'changeAddressSubscriptions'), ShowAddressSubscriptions::FORM);
-            $request->flashOnly([RecordTags::FIELD]);
-
-            return $page;
+            return $this->outcome->refusedShown($request, $this->refusals->forPerson($changed, 'changeAddressSubscriptions'), ShowAddressSubscriptions::FORM, $page, $request->only([RecordTags::FIELD]));
         }
-        $this->feedback->done($leaveAll ? $changed->address.' left every list. No list will be sent to it.' : 'Your choices were saved.');
 
-        return $page;
+        return $this->outcome->done($request, $page, $leaveAll ? $changed->address.' left every list. No list will be sent to it.' : 'Your choices were saved.');
     }
 }

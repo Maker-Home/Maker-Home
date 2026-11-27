@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Checkout;
 
 use App\ApiClient\ApiClient;
 use App\Contracts\RandomSource;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\CheckoutSessions;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -31,7 +31,7 @@ final readonly class ReturnFromCheckout
      * @param  ApiClient  $api  The API.
      * @param  CheckoutSessions  $checkouts  The checkouts this session started.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
-     * @param  AdminFeedback  $feedback  The refusal for the checkout page.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  UrlGenerator  $urls  The checkout page.
      * @param  RandomSource  $random  The key the completion is sent once under.
      */
@@ -39,7 +39,7 @@ final readonly class ReturnFromCheckout
         private ApiClient $api,
         private CheckoutSessions $checkouts,
         private RefusalsForPeople $refusals,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private UrlGenerator $urls,
         private RandomSource $random,
     ) {}
@@ -63,6 +63,6 @@ final readonly class ReturnFromCheckout
             $entry->{$name} = $value;
         }
 
-        return CompleteCheckout::complete($this->api, $this->refusals, $this->feedback, $this->urls, $kept, $entry, bin2hex($this->random->bytes(16)));
+        return CompleteCheckout::complete($this->api, $this->refusals, $this->outcome, $request, $this->urls, $kept, $entry, bin2hex($this->random->bytes(16)));
     }
 }

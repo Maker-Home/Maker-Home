@@ -9,11 +9,13 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\ApiClient\ReplacementForInput;
+use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Purchases\KeptPurchase;
 use App\Services\Purchases\PurchaseSessions;
 use App\Services\SignIn\SignedInSession;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -35,6 +37,7 @@ use Illuminate\Http\Request;
  * with what was typed put back. A referral code typed or carried is sent with the rest, while the
  * organization offers referrals, and dropped while it does not ({@see JoinReferral}).
  */
+#[AnswersWith(PageReason::FlowStep)]
 final readonly class StartJoining
 {
     /** The field of the email address typed a second time. */

@@ -64,7 +64,7 @@ final readonly class AnswerPhoneConfirmation
             return $this->outcome->refused($request, $answered, 'answerPhoneConfirmation', self::FORM, $page);
         }
         if (! $answered->confirmed) {
-            return new RedirectResponse($page, 303);
+            return $this->outcome->showKept($page);
         }
         $this->steps->confirmed((string) $record->phone);
 

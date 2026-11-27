@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Imports;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ImportRun;
 use App\ApiClient\StartImportRunRequest;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Admin\IntegrationScreenAnswers;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -26,13 +26,13 @@ final readonly class StartImportRun
     /**
      * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenAnswers  $answers  Settles a refusal.
-     * @param  AdminFeedback  $feedback  What the run's page says.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
         private IntegrationScreenAnswers $answers,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}
 
@@ -44,7 +44,7 @@ final readonly class StartImportRun
      */
     public function __invoke(Request $request, string $pluginId): RedirectResponse
     {
-        return $this->start($pluginId, true, $this->urls->route('admin.plugins.show', ['pluginId' => $pluginId]));
+        return $this->start($request, $pluginId, true, $this->urls->route('admin.plugins.show', ['pluginId' => $pluginId]));
     }
 
     /**
@@ -57,24 +57,24 @@ final readonly class StartImportRun
     {
         $back = $this->urls->previous($this->urls->route('admin.plugins.show', ['pluginId' => $pluginId]));
 
-        return $this->start($pluginId, false, $back);
+        return $this->start($request, $pluginId, false, $back);
     }
 
     /**
      * Start a run of the source.
      *
+     * @param  Request  $request  The form.
      * @param  string  $pluginId  The import source's id.
      * @param  bool  $dryRun  Whether it writes nothing.
      * @param  string  $back  Where a refusal is shown.
      */
-    private function start(string $pluginId, bool $dryRun, string $back): RedirectResponse
+    private function start(Request $request, string $pluginId, bool $dryRun, string $back): RedirectResponse
     {
         $answer = $this->api->startImportRun(new StartImportRunRequest($pluginId, $dryRun));
         if (! $answer instanceof ImportRun) {
             return $this->answers->settle($answer, 'startImportRun', $back, '', null, ['pluginId' => $pluginId]);
         }
-        $this->feedback->done($answer->dryRun ? 'A dry run was started. It changes nothing.' : 'A real run was started. It saves what it finds.');
 
-        return new RedirectResponse($this->urls->route('admin.plugins.runs.show', ['pluginId' => $pluginId, 'importRunId' => $answer->id]), 303);
+        return $this->outcome->done($request, $this->urls->route('admin.plugins.runs.show', ['pluginId' => $pluginId, 'importRunId' => $answer->id]), $answer->dryRun ? 'A dry run was started. It changes nothing.' : 'A real run was started. It saves what it finds.');
     }
 }

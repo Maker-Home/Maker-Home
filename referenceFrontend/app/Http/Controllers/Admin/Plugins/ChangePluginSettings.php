@@ -10,7 +10,7 @@ use App\ApiClient\Plugin;
 use App\ApiClient\PluginSetting;
 use App\ApiClient\PluginSettingType;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\PluginPage;
@@ -47,13 +47,13 @@ final readonly class ChangePluginSettings
     /**
      * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenAnswers  $answers  Settles the call.
-     * @param  AdminFeedback  $feedback  What the page says when nothing was changed.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
         private IntegrationScreenAnswers $answers,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}
 
@@ -80,16 +80,12 @@ final readonly class ChangePluginSettings
             return $this->answers->untagged('changePluginSettings', $form, $kept);
         }
         if ($changes === []) {
-            $this->feedback->done('Nothing was changed.');
-
-            return new RedirectResponse($page, 303);
+            return $this->outcome->done($request, $page, 'Nothing was changed.');
         }
 
         $changed = $this->api->changePluginSettings($pluginId, new ChangePluginSettingsRequest($changes), $etag);
         if (! $changed instanceof Refusal) {
-            $this->feedback->done('The settings were saved.');
-
-            return new RedirectResponse($page, 303);
+            return $this->outcome->done($request, $page, 'The settings were saved.');
         }
 
         return $this->answers->settle(

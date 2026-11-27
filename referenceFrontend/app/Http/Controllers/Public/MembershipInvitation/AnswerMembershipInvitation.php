@@ -11,7 +11,7 @@ use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SinglePurposeLinkType;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
@@ -49,7 +49,7 @@ final readonly class AnswerMembershipInvitation
      * @param  LinkApi  $links  The API with the link's token.
      * @param  LinkTokens  $tokens  The link's token.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
-     * @param  AdminFeedback  $feedback  The refusal for the page.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  Session  $session  Where what became of the answer is kept.
      * @param  ClockInterface  $clock  Now.
      * @param  UrlGenerator  $urls  The pages.
@@ -58,7 +58,7 @@ final readonly class AnswerMembershipInvitation
         private LinkApi $links,
         private LinkTokens $tokens,
         private RefusalsForPeople $refusals,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private Session $session,
         private ClockInterface $clock,
         private UrlGenerator $urls,
@@ -76,17 +76,14 @@ final readonly class AnswerMembershipInvitation
         $type = SinglePurposeLinkType::MembershipInvitation->value;
         $token = $this->tokens->tokenFor($membershipInvitationId, $type, $this->clock->now()->getTimestamp());
         if ($token === null) {
-            return new RedirectResponse($page, 303);
+            return $this->outcome->showKept($page);
         }
         // The answer goes with the version tag of the invitation as the page showed it, never this read's,
         // which is for the words said after; a form without it is drawn again, and nothing is sent.
         $accept = $request->input('response') === self::ACCEPT;
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            $this->feedback->refused($this->refusals->untagged($accept ? 'acceptMembershipInvitation' : 'declineMembershipInvitation'), ShowMembershipInvitation::FORM);
-            $request->flashExcept(['_token']);
-
-            return new RedirectResponse($page, 303);
+            return $this->outcome->refusedShown($request, $this->refusals->untagged($accept ? 'acceptMembershipInvitation' : 'declineMembershipInvitation'), ShowMembershipInvitation::FORM, $page);
         }
         $api = $this->links->client($token);
         $invitation = $api->readMembershipInvitation($membershipInvitationId);
@@ -100,12 +97,10 @@ final readonly class AnswerMembershipInvitation
             if (in_array(RefusalCode::tryFrom($answered->error->code), self::NOT_WORKING, true)) {
                 $this->tokens->forget($membershipInvitationId, $type);
 
-                return new RedirectResponse($this->urls->route('membershipInvitation.notWorking', [], false), 303);
+                return $this->outcome->showKept($this->urls->route('membershipInvitation.notWorking', [], false));
             }
-            $this->feedback->refused($this->refusals->forPerson($answered, $accept ? 'acceptMembershipInvitation' : 'declineMembershipInvitation'), ShowMembershipInvitation::FORM);
-            $request->flashExcept(['_token']);
 
-            return new RedirectResponse($page, 303);
+            return $this->outcome->refusedShown($request, $this->refusals->forPerson($answered, $accept ? 'acceptMembershipInvitation' : 'declineMembershipInvitation'), ShowMembershipInvitation::FORM, $page);
         }
         $this->tokens->forget($membershipInvitationId, $type);
         $payer = $invitation->payer->name ?? 'The person who invited you';
@@ -116,7 +111,7 @@ final readonly class AnswerMembershipInvitation
             ? 'You are now on '.$payer.'\'s '.$plan.' membership.'.rtrim($ended).' If you do not sign in here yet, a link to set up your sign-in is on its way to your email.'
             : 'You declined the invitation. '.$payer.' has been told.']);
 
-        return new RedirectResponse($page, 303);
+        return $this->outcome->showKept($page);
     }
 
     /**

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\BillingSwitch;
 
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -47,7 +48,7 @@ final readonly class ListBillerSwitches
     public const string ROWS = 'listResults';
 
     /** The flashed key that names the membership whose member a refresh was just started for. */
-    public const string REFRESHING = 'billingSwitch.refreshing';
+    public const string REFRESHING = 'billingSwitchRefreshing';
 
     /** The words of Switch and Hand back for a person who may not switch billing. */
     public const string NO_PERMISSION = 'Needs permission to switch billing';
@@ -92,7 +93,7 @@ final readonly class ListBillerSwitches
         }
         $rows = $this->switches->page($query);
         $refusal = $rows instanceof Refusal ? $this->refusals->forPerson($rows, 'listBillerSwitches') : null;
-        $refreshing = $request->session()->get(self::REFRESHING);
+        $refreshing = $request->session()->get(AdminFeedback::KEPT.'.'.self::REFRESHING)['membershipId'] ?? null;
         $filters = $query->withoutPage();
         $links = ['membership' => [], 'invoice' => [], 'payment' => []];
         if (! $rows instanceof Refusal) {

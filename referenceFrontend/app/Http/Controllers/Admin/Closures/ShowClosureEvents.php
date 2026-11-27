@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Closures;
 
+use App\Enums\PageReason;
 use App\Services\Admin\Closures\ClosurePages;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\Closures\ClosureDraft;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -15,6 +17,7 @@ use Illuminate\Http\Response;
  * button, which draws it again with every row set, or from Back on the check. Nothing is sent to the
  * server but the reads ({@see ClosurePages}).
  */
+#[AnswersWith(PageReason::FlowStep)]
 final readonly class ShowClosureEvents
 {
     /**

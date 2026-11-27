@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeGivenRoleRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
@@ -41,14 +40,12 @@ final readonly class ChangeGivenRole
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the form, on to the person's roles, or on to the dialog that confirms it is you.
-     * @param  AdminFeedback  $feedback  Keeps a fault found before the API is asked.
      * @param  OrganizationTime  $moments  Reads the end in the organization's zone.
      * @param  UrlGenerator  $urls  The person's roles and the form's page.
      */
     public function __construct(
         private ApiClient $api,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private OrganizationTime $moments,
         private UrlGenerator $urls,
     ) {}
@@ -93,9 +90,6 @@ final readonly class ChangeGivenRole
      */
     private function foundHere(Request $request, ShownRefusal $fault, string $backTo): RedirectResponse
     {
-        $this->feedback->refused($fault, self::FORM);
-        $request->flashExcept(['_token']);
-
-        return new RedirectResponse($backTo, 303);
+        return $this->outcome->refusedShown($request, $fault, self::FORM, $backTo);
     }
 }

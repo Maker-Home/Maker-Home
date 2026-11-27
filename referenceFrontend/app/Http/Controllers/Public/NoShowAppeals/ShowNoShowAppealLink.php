@@ -125,7 +125,7 @@ final readonly class ShowNoShowAppealLink
             'lastDay' => '',
             'action' => '',
             'idempotencyKey' => '',
-            'faults' => new FormFaults,
+            'faults' => FormFaults::fromSession($this->session),
             ...$values,
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);
     }

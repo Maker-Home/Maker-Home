@@ -9,7 +9,7 @@ use App\ApiClient\ConfirmAuthenticatorSetUpRequest;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
@@ -45,7 +45,7 @@ final readonly class ConfirmAuthenticatorSetUp
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose app it is.
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show, logging the developer's message.
-     * @param  AdminFeedback  $feedback  Where the refusal is kept for the page drawn next.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  UrlGenerator  $urls  The pages a refusal leads back to.
      * @param  Factory  $views  Blade.
      */
@@ -53,7 +53,7 @@ final readonly class ConfirmAuthenticatorSetUp
         private ApiClient $api,
         private PortalPerson $person,
         private RefusalsForPeople $refusals,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private UrlGenerator $urls,
         private Factory $views,
     ) {}
@@ -98,9 +98,7 @@ final readonly class ConfirmAuthenticatorSetUp
     {
         $shown = $this->refusals->forPerson($refusal, $operation);
         $gone = $shown->knownCode() === RefusalCode::NotFound || preg_match(self::SET_UP_ID, $setUpId) !== 1;
-        $this->feedback->refused($shown, $gone ? BeginAuthenticatorSetUp::FORM : self::FORM);
-        $request->flashOnly(['name']);
 
-        return new RedirectResponse($gone ? $this->urls->route('portal.security.signIn') : $this->urls->route('portal.secondFactors.confirmForm', ['setUpId' => $setUpId]), 303);
+        return $this->outcome->refusedShown($request, $shown, $gone ? BeginAuthenticatorSetUp::FORM : self::FORM, $gone ? $this->urls->route('portal.security.signIn') : $this->urls->route('portal.secondFactors.confirmForm', ['setUpId' => $setUpId]), $request->only(['name']));
     }
 }

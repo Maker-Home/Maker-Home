@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\SignIn;
 
 use App\ApiClient\RefusalCode;
+use App\Enums\PageReason;
 use App\Enums\SignInRefusal;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\SignIn\SignInFlow;
+use App\Support\Admin\AnswersWith;
 use App\Support\Api\ShownRefusal;
 use App\Support\LocalPath;
 use Illuminate\Contracts\View\Factory;
@@ -30,6 +32,7 @@ use Illuminate\Http\Response;
  * them above its form, which is empty, since nothing typed is kept. A `returnTo` that is not a path on
  * the frontend is not used, and the form is answered as the sign-in page's own.
  */
+#[AnswersWith(PageReason::SignInSecret)]
 final readonly class SignInWithPassword
 {
     /** The name a refusal of the registration panel's sign-in is kept under for the page it goes back to. */
@@ -38,12 +41,12 @@ final readonly class SignInWithPassword
     /**
      * @param  SignInFlow  $signIn  The sign-in.
      * @param  Factory  $views  Blade.
-     * @param  AdminFeedback  $feedback  Where a refusal is kept for the page the panel is on.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      */
     public function __construct(
         private SignInFlow $signIn,
         private Factory $views,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
     ) {}
 
     /**
@@ -65,9 +68,7 @@ final readonly class SignInWithPassword
             return new RedirectResponse($next, 303);
         }
         if ($next instanceof ShownRefusal && $returnTo !== null) {
-            $this->feedback->refused($next, self::FORM);
-
-            return new RedirectResponse($returnTo, 303);
+            return $this->outcome->refusedShown($request, $next, self::FORM, $returnTo, []);
         }
         if ($next instanceof ShownRefusal) {
             return new Response(

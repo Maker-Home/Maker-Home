@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SendBroadcastRequest;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
@@ -44,14 +43,12 @@ final readonly class SendBroadcast
      * @param  ApiClient  $api  The API.
      * @param  OrganizationTime  $time  Reads the time typed and says the time scheduled.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  A fault of the form found here.
      * @param  UrlGenerator  $urls  The window and the broadcast's page.
      */
     public function __construct(
         private ApiClient $api,
         private OrganizationTime $time,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private UrlGenerator $urls,
     ) {}
 
@@ -106,9 +103,6 @@ final readonly class SendBroadcast
      */
     private function back(Request $request, string $window, ShownRefusal $refusal): RedirectResponse
     {
-        $this->feedback->refused($refusal, self::FORM);
-        $request->flashExcept(['_token']);
-
-        return new RedirectResponse($window, 303);
+        return $this->outcome->refusedShown($request, $refusal, self::FORM, $window);
     }
 }

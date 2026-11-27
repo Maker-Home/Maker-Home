@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\PausePublicCheckoutRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
@@ -32,14 +32,14 @@ final readonly class PausePublicCheckout
     /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  On to the public checkout page.
-     * @param  AdminFeedback  $feedback  Keeps the refusal for the form's page.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  RefusalsForPeople  $refusals  The API's refusal as the page shows it.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
         private AdminAnswers $answers,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
     ) {}
@@ -57,10 +57,7 @@ final readonly class PausePublicCheckout
         }
         $paused = $this->api->pausePublicCheckout(new PausePublicCheckoutRequest(FormInput::text($request, 'reason')), $etag);
         if ($paused instanceof Refusal) {
-            $this->feedback->refused($this->refusals->forPerson($paused, 'pausePublicCheckout'));
-            $request->flashExcept(['_token', '_method']);
-
-            return new RedirectResponse($this->urls->route('admin.limits.pauseForm'), 303);
+            return $this->outcome->refusedShown($request, $this->refusals->forPerson($paused, 'pausePublicCheckout'), null, $this->urls->route('admin.limits.pauseForm'));
         }
 
         return $this->answers->done($this->urls->route('admin.limits.checkout'), 'Public checkout is paused. Nobody can pay on the public pages until it is resumed.');

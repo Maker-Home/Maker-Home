@@ -11,8 +11,10 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SecondFactorStepType;
 use App\ApiClient\UnexpectedAnswer;
+use App\Enums\PageReason;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\SignIn\SecondFactorStepPage;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,6 +32,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * Anything else draws the step again with its fields empty: a refusal in the server's words above it,
  * and for a sign-in that ran out, the page that says to start again.
  */
+#[AnswersWith(PageReason::SignInSecret)]
 final readonly class AnswerSecondFactorStep
 {
     /**

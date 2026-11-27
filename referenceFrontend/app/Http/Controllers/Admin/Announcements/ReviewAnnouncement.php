@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Announcements;
 
 use App\ApiClient\Omitted;
-use App\Services\Admin\AdminFeedback;
+use App\Enums\PageReason;
+use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
+use App\Support\Admin\AnswersWith;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -24,18 +26,19 @@ use Illuminate\Http\Response;
  * ({@see PostAnnouncement}). Nothing is asked of the API here but the organization's time, and nothing is
  * sent. It is drawn as a form's own page, so the modal that held the form shows it in the form's place.
  */
+#[AnswersWith(PageReason::FlowStep)]
 final readonly class ReviewAnnouncement
 {
     /**
      * @param  Factory  $views  Blade.
      * @param  OrganizationTime  $time  Reads Starts and Ends, and says them.
-     * @param  AdminFeedback  $feedback  A fault of the form found here.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  UrlGenerator  $urls  The form.
      */
     public function __construct(
         private Factory $views,
         private OrganizationTime $time,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}
 
@@ -49,7 +52,7 @@ final readonly class ReviewAnnouncement
         $input = AnnouncementInput::fromFields($request->request->all());
         $post = $input->toPost($this->time);
         if ($post instanceof ShownRefusal) {
-            return self::back($request, $this->feedback, $this->urls, $post);
+            return self::back($request, $this->outcome, $this->urls, $post);
         }
 
         return new Response($this->views->make('admin.announcements.review', [
@@ -62,15 +65,12 @@ final readonly class ReviewAnnouncement
      * Back to the form with a fault found before anything was asked of the API, with what was typed.
      *
      * @param  Request  $request  The form.
-     * @param  AdminFeedback  $feedback  Where the fault is kept for the form.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  UrlGenerator  $urls  The form's address.
      * @param  ShownRefusal  $fault  The fault.
      */
-    public static function back(Request $request, AdminFeedback $feedback, UrlGenerator $urls, ShownRefusal $fault): RedirectResponse
+    public static function back(Request $request, FormOutcome $outcome, UrlGenerator $urls, ShownRefusal $fault): RedirectResponse
     {
-        $feedback->refused($fault, PostAnnouncement::FORM);
-        $request->flashExcept(['_token']);
-
-        return new RedirectResponse($urls->route('admin.announcements.create'), 303);
+        return $outcome->refusedShown($request, $fault, PostAnnouncement::FORM, $urls->route('admin.announcements.create'));
     }
 }

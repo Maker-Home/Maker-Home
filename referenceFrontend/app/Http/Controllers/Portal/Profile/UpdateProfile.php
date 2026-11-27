@@ -10,7 +10,6 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SetPersonProfileFieldsRequest;
 use App\ApiClient\SetPersonProfileFieldsRequestValues;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
@@ -79,7 +78,6 @@ final readonly class UpdateProfile
      * @param  UrlGenerator  $urls  The profile page and the form's own page.
      * @param  FileUploads  $uploads  The picture, as it arrived.
      * @param  RefusalsForPeople  $refusals  A refusal of the photo, as a person reads it.
-     * @param  AdminFeedback  $feedback  What the form says when the photo alone was refused.
      */
     public function __construct(
         private ApiClient $api,
@@ -88,7 +86,6 @@ final readonly class UpdateProfile
         private UrlGenerator $urls,
         private FileUploads $uploads,
         private RefusalsForPeople $refusals,
-        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -125,21 +122,18 @@ final readonly class UpdateProfile
         if ($values !== []) {
             $set = $this->api->setPersonProfileFields($token->personId, new SetPersonProfileFieldsRequest($values), $etag);
             if ($set instanceof Refusal) {
-                $this->feedback->refused($this->aboveTheFields($this->refusals->forPerson($set, 'setPersonProfileFields'), $values, $upload->bytes), self::FORM);
-                $this->feedback->keep(self::NOT_SAVED, ['words' => self::notSaved($upload->bytes !== '' || $remove ? [self::MORE_ABOUT_YOU, 'your photo'] : [self::MORE_ABOUT_YOU])]);
-                // What was typed is put back, but not the tag: the details were saved, and the form is drawn with the tag they left.
-                $request->flashExcept(['_token', RecordTags::FIELD]);
+                $this->outcome->keep(self::NOT_SAVED, ['words' => self::notSaved($upload->bytes !== '' || $remove ? [self::MORE_ABOUT_YOU, 'your photo'] : [self::MORE_ABOUT_YOU])]);
 
-                return new RedirectResponse($backTo, 303);
+                // What was typed is put back, but not the tag: the details were saved, and the form is drawn with the tag they left.
+                return $this->outcome->refusedShown($request, $this->aboveTheFields($this->refusals->forPerson($set, 'setPersonProfileFields'), $values, $upload->bytes), self::FORM, $backTo, $request->except(['_token', RecordTags::FIELD]));
             }
             $etag = $set->etag;
         }
         $photo = $this->sendPhoto($token->personId, $upload->bytes, $remove, $etag);
         if ($photo instanceof ShownRefusal) {
-            $this->feedback->refused($photo, self::FORM);
-            $this->feedback->keep(self::NOT_SAVED, ['words' => self::notSaved(['your photo'])]);
+            $this->outcome->keep(self::NOT_SAVED, ['words' => self::notSaved(['your photo'])]);
 
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->refusedShown($request, $photo, self::FORM, $backTo, []);
         }
 
         return $this->outcome->done($request, $this->urls->route('portal.profile'), 'Your details were saved.');
@@ -238,11 +232,9 @@ final readonly class UpdateProfile
      */
     private function chooseAgain(string $bytes): void
     {
-        $kept = $this->feedback->refusal();
-        if ($bytes === '' || $kept === null) {
-            return;
+        if ($bytes !== '') {
+            $this->outcome->alsoAtField(self::FORM, self::PHOTO_FIELD, self::PHOTO_AGAIN);
         }
-        $this->feedback->refused(new ShownRefusal($kept->code, $kept->message, [...$kept->fields, self::PHOTO_FIELD => self::PHOTO_AGAIN], $kept->permission), self::FORM);
     }
 
     /**

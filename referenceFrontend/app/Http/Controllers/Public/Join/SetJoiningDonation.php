@@ -9,9 +9,10 @@ use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetPurchaseDonationRequest;
 use App\ApiClient\SetPurchaseDonationRequestAmount;
-use App\Services\Admin\AdminFeedback;
+use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Purchases\DonationLine;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -30,6 +31,7 @@ use Illuminate\Http\Response;
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
  * change made since is refused in the server's words.
  */
+#[AnswersWith(PageReason::FlowStep)]
 final readonly class SetJoiningDonation
 {
     /**
@@ -37,7 +39,6 @@ final readonly class SetJoiningDonation
      * @param  JoiningPurchase  $joining  The purchase this session keeps.
      * @param  DonationLine  $donations  What the press chose.
      * @param  FormOutcome  $outcome  Back to the purchase's page.
-     * @param  AdminFeedback  $feedback  Where a choice that cannot be read is kept for the page.
      * @param  UrlGenerator  $urls  The pages.
      */
     public function __construct(
@@ -45,7 +46,6 @@ final readonly class SetJoiningDonation
         private JoiningPurchase $joining,
         private DonationLine $donations,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private UrlGenerator $urls,
     ) {}
 
@@ -64,10 +64,7 @@ final readonly class SetJoiningDonation
         $page = JoinSteps::purchasePage($this->urls, $purchaseId);
         $chosen = $this->donations->chosen($request);
         if ($chosen instanceof ShownRefusal) {
-            $this->feedback->refused($chosen, ShowJoining::DONATION_FORM);
-            $request->flashExcept(['_token']);
-
-            return new RedirectResponse($page, 303);
+            return $this->outcome->refusedShown($request, $chosen, ShowJoining::DONATION_FORM, $page);
         }
         $amount = $chosen['amount'] === null || $chosen['currency'] === null ? Omitted::Field : new SetPurchaseDonationRequestAmount($chosen['amount'], $chosen['currency']);
         $etag = RecordTags::sent($request);

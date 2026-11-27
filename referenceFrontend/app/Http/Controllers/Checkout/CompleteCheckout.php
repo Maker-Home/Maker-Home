@@ -10,10 +10,12 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\Contracts\RandomSource;
-use App\Services\Admin\AdminFeedback;
+use App\Enums\PageReason;
+use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\Checkout\KeptCheckout;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -30,6 +32,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * company's own fields. A checkout this browser's session did not start is not found. The same press twice
  * completes it once: the API answers a checkout completed already as it stands.
  */
+#[AnswersWith(PageReason::Payment)]
 final readonly class CompleteCheckout
 {
     /** The form's field that carries what the fields gave, as JSON. */
@@ -42,7 +45,7 @@ final readonly class CompleteCheckout
      * @param  ApiClient  $api  The API.
      * @param  CheckoutSessions  $checkouts  The checkouts this session started.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
-     * @param  AdminFeedback  $feedback  The refusal for the checkout page.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  UrlGenerator  $urls  The checkout page.
      * @param  RandomSource  $random  A fresh key, where the form sent none.
      */
@@ -50,7 +53,7 @@ final readonly class CompleteCheckout
         private ApiClient $api,
         private CheckoutSessions $checkouts,
         private RefusalsForPeople $refusals,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private UrlGenerator $urls,
         private RandomSource $random,
     ) {}
@@ -69,10 +72,10 @@ final readonly class CompleteCheckout
         $given = $request->request->get(self::ENTRY_FIELD);
         $entry = is_string($given) && strlen($given) <= self::LONGEST_ENTRY ? json_decode($given) : null;
         if (! $entry instanceof \stdClass) {
-            return $this->refused($kept, self::nothingEntered());
+            return $this->refused($request, $kept, self::nothingEntered());
         }
 
-        return self::complete($this->api, $this->refusals, $this->feedback, $this->urls, $kept, $entry, $this->keyOf($request));
+        return self::complete($this->api, $this->refusals, $this->outcome, $request, $this->urls, $kept, $entry, $this->keyOf($request));
     }
 
     /**
@@ -81,20 +84,21 @@ final readonly class CompleteCheckout
      *
      * @param  ApiClient  $api  The API.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
-     * @param  AdminFeedback  $feedback  The refusal for the checkout page.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
+     * @param  Request  $request  The form, or the browser's return from the payment company.
      * @param  UrlGenerator  $urls  The checkout page.
      * @param  KeptCheckout  $kept  The checkout, with its secret.
      * @param  \stdClass  $entry  What the fields, or the company's page, gave, as one object.
      * @param  string  $idempotencyKey  The key the completion is sent once under.
      */
-    public static function complete(ApiClient $api, RefusalsForPeople $refusals, AdminFeedback $feedback, UrlGenerator $urls, KeptCheckout $kept, #[\SensitiveParameter] \stdClass $entry, string $idempotencyKey): RedirectResponse
+    public static function complete(ApiClient $api, RefusalsForPeople $refusals, FormOutcome $outcome, Request $request, UrlGenerator $urls, KeptCheckout $kept, #[\SensitiveParameter] \stdClass $entry, string $idempotencyKey): RedirectResponse
     {
         $completed = $api->completeCheckout($kept->id, new CompleteCheckoutRequest($kept->secret, $entry), $idempotencyKey);
-        if ($completed instanceof Refusal) {
-            $feedback->refused($refusals->forPerson($completed, 'completeCheckout'), ShowCheckout::FORM);
-        }
+        $page = $urls->route('checkout.show', ['checkoutId' => $kept->id], false);
 
-        return new RedirectResponse($urls->route('checkout.show', ['checkoutId' => $kept->id], false), 303);
+        return $completed instanceof Refusal
+            ? $outcome->refusedShown($request, $refusals->forPerson($completed, 'completeCheckout'), ShowCheckout::FORM, $page, [])
+            : $outcome->showKept($page);
     }
 
     /**
@@ -112,14 +116,13 @@ final readonly class CompleteCheckout
     /**
      * Back to the checkout page with a refusal.
      *
+     * @param  Request  $request  The form.
      * @param  KeptCheckout  $kept  The checkout.
      * @param  Refusal  $refusal  The refusal.
      */
-    private function refused(KeptCheckout $kept, Refusal $refusal): RedirectResponse
+    private function refused(Request $request, KeptCheckout $kept, Refusal $refusal): RedirectResponse
     {
-        $this->feedback->refused($this->refusals->forPerson($refusal, 'completeCheckout'), ShowCheckout::FORM);
-
-        return new RedirectResponse($this->urls->route('checkout.show', ['checkoutId' => $kept->id], false), 303);
+        return $this->outcome->refusedShown($request, $this->refusals->forPerson($refusal, 'completeCheckout'), ShowCheckout::FORM, $this->urls->route('checkout.show', ['checkoutId' => $kept->id], false), []);
     }
 
     /**

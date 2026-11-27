@@ -10,9 +10,11 @@ use App\ApiClient\EnrollBadgeRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\Enums\PageReason;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
+use App\Support\Admin\AnswersWith;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\DeviceName;
 use App\Support\Portal\PortalRefusals;
@@ -31,6 +33,7 @@ use Illuminate\Http\Request;
  * "message": <the sentence for the person>}`. The badge page holds no forgery secret, so the request
  * passes the forgery check by the browser's own mark that it comes from the same origin.
  */
+#[AnswersWith(PageReason::ScriptCall)]
 final readonly class EnrollPhone
 {
     /** The field that holds the public key. */

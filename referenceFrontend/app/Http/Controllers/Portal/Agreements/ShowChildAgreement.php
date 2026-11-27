@@ -10,7 +10,7 @@ use App\ApiClient\PersonAgreementList;
 use App\ApiClient\PersonSummary;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
@@ -64,7 +64,7 @@ final readonly class ShowChildAgreement
      * @param  RefusalsForPeople  $refusals  Whether a refusal is not-found.
      * @param  IdempotencyKeys  $keys  The key of the page's form.
      * @param  Session  $session  What the last press left.
-     * @param  AdminFeedback  $feedback  The child's page's notice, where the link names no agreement.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  UrlGenerator  $urls  The way back, and the form's address.
      * @param  Factory  $views  Blade.
      */
@@ -75,7 +75,7 @@ final readonly class ShowChildAgreement
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private Session $session,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private UrlGenerator $urls,
         private Factory $views,
     ) {}
@@ -98,18 +98,18 @@ final readonly class ShowChildAgreement
         }
         $back = ChildAgreementReturn::of($request);
         if (preg_match(ShowSignAgreement::DOCUMENT_ID, $documentId) !== 1) {
-            return $this->moved($personId);
+            return $this->moved($request, $personId);
         }
         $document = $this->api->readDocument($documentId);
         if ($document instanceof Refusal) {
             if ($this->refusals->forPerson($document, 'readDocument')->knownCode() === RefusalCode::NotFound) {
-                return $this->moved($personId);
+                return $this->moved($request, $personId);
             }
 
             return $this->answers->refusedPage($document, 'readDocument', self::PLAIN_TITLE);
         }
         if ($document->signing === null) {
-            return $this->moved($personId);
+            return $this->moved($request, $personId);
         }
         if ((int) $versionNumber < $document->version) {
             return new RedirectResponse($this->urls->route('portal.profile.child.agreement', ['personId' => $personId, 'documentId' => $documentId, 'versionNumber' => $document->version, ...$back->carried()]), 303);
@@ -143,13 +143,12 @@ final readonly class ShowChildAgreement
      * The child's page, with the notice that the link no longer works, for an address that names no
      * agreement the server gives.
      *
+     * @param  Request  $request  The request.
      * @param  string  $personId  The child's id.
      */
-    private function moved(string $personId): RedirectResponse
+    private function moved(Request $request, string $personId): RedirectResponse
     {
-        $this->feedback->done(ShowSignAgreement::MOVED);
-
-        return new RedirectResponse($this->urls->route('portal.profile.child', ['personId' => $personId]), 303);
+        return $this->outcome->done($request, $this->urls->route('portal.profile.child', ['personId' => $personId]), ShowSignAgreement::MOVED);
     }
 
     /**

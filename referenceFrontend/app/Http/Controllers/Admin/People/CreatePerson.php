@@ -9,6 +9,7 @@ use App\ApiClient\CreatePersonRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\PersonSummary;
 use App\ApiClient\Refusal;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -29,8 +30,11 @@ final readonly class CreatePerson
     /** The form's name on its page. */
     public const string FORM = 'create';
 
-    /** Where the people the new person looks like are flashed for their page. */
-    public const string LOOKS_LIKE_KEY = 'adminLooksLike';
+    /** The name the people the new person looks like are kept under for their page. */
+    public const string LOOKS_LIKE = 'looksLike';
+
+    /** Where the session holds them for that page. */
+    public const string LOOKS_LIKE_KEY = AdminFeedback::KEPT.'.'.self::LOOKS_LIKE;
 
     /**
      * @param  ApiClient  $api  The API.
@@ -65,7 +69,7 @@ final readonly class CreatePerson
         if ($made instanceof Refusal) {
             return $this->outcome->refused($request, $made, 'createPerson', self::FORM, $this->urls->route('admin.people.create'));
         }
-        $request->session()->flash(self::LOOKS_LIKE_KEY, array_map(static fn (PersonSummary $person): array => $person->toArray(), $made->possibleDuplicates));
+        $this->outcome->keep(self::LOOKS_LIKE, array_map(static fn (PersonSummary $person): array => $person->toArray(), $made->possibleDuplicates));
 
         return $this->outcome->done($request, $this->pages->person($made->person->id), 'The person was added.');
     }

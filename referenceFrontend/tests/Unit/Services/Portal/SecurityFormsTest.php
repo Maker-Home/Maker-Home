@@ -7,6 +7,7 @@ namespace Tests\Unit\Services\Portal;
 use App\ApiClient\ApiClient;
 use App\ApiClient\BegunReauthentication;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\SecurityForms;
 use App\Support\Api\ShownRefusal;
@@ -15,6 +16,8 @@ use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\Admin\ReauthenticationsHarness;
+use Tests\Support\FakeApiTransport;
 use Tests\Support\MemoryLogger;
 use Tests\Support\ScriptedApiTransport;
 
@@ -128,6 +131,19 @@ final class SecurityFormsTest extends TestCase
      */
     private function forms(): SecurityForms
     {
-        return new SecurityForms(new ApiClient($this->api), new RefusalsForPeople($this->log), new AdminFeedback($this->session), $this->session);
+        return new SecurityForms(new ApiClient($this->api), new RefusalsForPeople($this->log), new FormOutcome(new RefusalsForPeople($this->log), ReauthenticationsHarness::reauthentications($this->session, new FakeApiTransport, signedIn: true), new AdminFeedback($this->session)), self::requestIn($this->session), $this->session);
+    }
+
+    /**
+     * A request in the test's session, as the service is given one.
+     *
+     * @param  Store  $session  The session.
+     */
+    private static function requestIn(Store $session): Request
+    {
+        $request = Request::create('https://frontend.mh.test/form', 'POST');
+        $request->setLaravelSession($session);
+
+        return $request;
     }
 }

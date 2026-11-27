@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\BeginReauthenticationRequest;
 use App\ApiClient\BegunReauthentication;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Admin\Reauthentications;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
@@ -38,13 +38,15 @@ final readonly class SecurityForms
     /**
      * @param  ApiClient  $api  The API.
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show, logging the developer's message.
-     * @param  AdminFeedback  $feedback  Where the refusal or the sentence is kept for the next page.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
+     * @param  Request  $request  The form being answered.
      * @param  Store  $session  The browser's session, given a new id at a reauthentication.
      */
     public function __construct(
         private ApiClient $api,
         private RefusalsForPeople $refusals,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
+        private Request $request,
         private Store $session,
     ) {}
 
@@ -119,12 +121,7 @@ final readonly class SecurityForms
      */
     public function back(Request $request, ShownRefusal $refusal, string $form, string $backTo, array $putBack = []): RedirectResponse
     {
-        $this->feedback->refused($refusal, $form);
-        if ($putBack !== []) {
-            $request->flashOnly($putBack);
-        }
-
-        return new RedirectResponse($backTo, 303);
+        return $this->outcome->refusedShown($request, $refusal, $form, $backTo, $putBack === [] ? [] : $request->only($putBack));
     }
 
     /**
@@ -135,8 +132,6 @@ final readonly class SecurityForms
      */
     public function done(string $to, string $done): RedirectResponse
     {
-        $this->feedback->done($done);
-
-        return new RedirectResponse($to, 303);
+        return $this->outcome->done($this->request, $to, $done);
     }
 }

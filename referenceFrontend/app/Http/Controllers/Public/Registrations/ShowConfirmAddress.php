@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Registrations;
 
 use App\ApiClient\SinglePurposeLinkType;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Links\LinkTokens;
 use App\Support\Admin\FormFaults;
@@ -31,6 +32,9 @@ final readonly class ShowConfirmAddress
     /** The name of the page's form, for a refusal shown above it. */
     public const string FORM = 'confirmRegistrationAddress';
 
+    /** What the page says where the browser holds no token for the registration, and a press with none is refused in. */
+    public const string OPEN_AGAIN = 'This page needs the button from your confirmation email. Press that button again.';
+
     /**
      * @param  LinkTokens  $tokens  The link's token.
      * @param  OrganizationTime  $organization  The organization's name, for the public layout.
@@ -55,7 +59,7 @@ final readonly class ShowConfirmAddress
     {
         $faults = FormFaults::fromSession($this->session);
 
-        $outcome = $this->session->get(ConfirmAddress::OUTCOME);
+        $outcome = (new AdminFeedback($this->session))->kept(ConfirmAddress::OUTCOME)['account'] ?? null;
 
         return new Response($this->views->make('public.registrations.confirmAddress', [
             'eventRegistrationId' => $eventRegistrationId,

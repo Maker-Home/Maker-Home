@@ -9,7 +9,6 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\ApiClient\RequestListSubscriptionRequest;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -35,13 +34,11 @@ final readonly class RequestListSubscription
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the page with a refusal.
-     * @param  AdminFeedback  $feedback  Notes for the page that the email was asked for.
      * @param  UrlGenerator  $urls  The pages.
      */
     public function __construct(
         private ApiClient $api,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private UrlGenerator $urls,
     ) {}
 
@@ -61,8 +58,8 @@ final readonly class RequestListSubscription
         if ($asked instanceof Refusal) {
             return $this->outcome->refused($request, $asked, 'requestListSubscription', JoinCard::FORM, $backTo);
         }
-        $this->feedback->keep(JoinCard::PART, ['mailingListId' => $asked->mailingListId]);
+        $this->outcome->keep(JoinCard::PART, ['mailingListId' => $asked->mailingListId]);
 
-        return new RedirectResponse($backTo, 303);
+        return $this->outcome->showKept($backTo);
     }
 }

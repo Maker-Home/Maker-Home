@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeSettingRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
@@ -37,13 +36,11 @@ final readonly class SetImportedPaymentsPlugin
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  Where a form that names no source is answered.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -57,9 +54,7 @@ final readonly class SetImportedPaymentsPlugin
         $page = $this->urls->route('admin.paymentSettings.index');
         $source = FormInput::filled($request, 'source');
         if ($source === null) {
-            $this->feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was saved. Open the page again, then save.'));
-
-            return new RedirectResponse($page, 303);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was saved. Open the page again, then save.'), null, $page, []);
         }
         $form = self::FORM.$source;
         $etag = RecordTags::sent($request);

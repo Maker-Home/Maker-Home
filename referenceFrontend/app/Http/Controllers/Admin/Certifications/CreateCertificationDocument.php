@@ -9,7 +9,6 @@ use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Documents\DocumentForm;
 use App\Http\Controllers\Admin\Documents\DocumentInput;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -36,7 +35,6 @@ final readonly class CreateCertificationDocument
      * @param  DocumentForm  $form  The form, drawn again for Preview.
      * @param  UrlGenerator  $urls  The document made and the form.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  A fault of the form found here.
      */
     public function __construct(
         private ApiClient $api,
@@ -44,7 +42,6 @@ final readonly class CreateCertificationDocument
         private DocumentForm $form,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -68,10 +65,7 @@ final readonly class CreateCertificationDocument
         $backTo = $this->urls->route('admin.certifications.documents.create', ['certificationId' => $certificationId]);
         $document = $input->toCertificationDocument();
         if ($document instanceof ShownRefusal) {
-            $this->feedback->refused($document, DocumentForm::FORM);
-            $request->flashExcept(['_token']);
-
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->refusedShown($request, $document, DocumentForm::FORM, $backTo);
         }
         $made = $this->api->createCertificationDocument($certificationId, $document, $key);
         if ($made instanceof Refusal) {

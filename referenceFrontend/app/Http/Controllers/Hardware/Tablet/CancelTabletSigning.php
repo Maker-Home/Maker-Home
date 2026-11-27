@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Hardware\Tablet;
 
+use App\Services\Admin\FormOutcome;
 use App\Support\Hardware\TabletSigning;
 use Illuminate\Http\RedirectResponse;
 
@@ -17,10 +18,12 @@ final readonly class CancelTabletSigning
     /**
      * @param  TabletSigning  $signing  The code the tablet keeps.
      * @param  TabletSigningPlace  $place  Where the page goes back to.
+     * @param  FormOutcome  $outcome  Back to the screen the signing was started from.
      */
     public function __construct(
         private TabletSigning $signing,
         private TabletSigningPlace $place,
+        private FormOutcome $outcome,
     ) {}
 
     /**
@@ -33,6 +36,6 @@ final readonly class CancelTabletSigning
         $back = $this->place->back($signatureRequestId);
         $this->signing->forget($signatureRequestId);
 
-        return new RedirectResponse($back, 303);
+        return $this->outcome->showKept($back);
     }
 }

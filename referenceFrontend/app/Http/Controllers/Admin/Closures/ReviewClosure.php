@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Closures;
 
+use App\Enums\PageReason;
 use App\Services\Admin\Closures\ClosurePages;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\Closures\ClosureDraft;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Http\Request;
@@ -15,6 +17,7 @@ use Illuminate\Http\Response;
  * EVT-27), the check of what is about to happen, whose one form carries a new idempotency key and
  * sends the declaration ({@see ClosurePages}). Nothing is declared here.
  */
+#[AnswersWith(PageReason::FlowStep)]
 final readonly class ReviewClosure
 {
     /**

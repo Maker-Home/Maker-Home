@@ -12,10 +12,11 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\ApiClient\SignAgreementRequest;
 use App\ApiClient\SignPurchaseAgreementRequest;
+use App\Enums\PageReason;
 use App\Http\Controllers\Portal\Agreements\NoLongerAsked;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\AgreementTick;
@@ -37,6 +38,7 @@ use Illuminate\Http\Response;
  * page, with the server's words drawn there as its refusal. A purchase this session did not start is the
  * page that says so.
  */
+#[AnswersWith(PageReason::FlowStep)]
 final readonly class SignJoiningAgreement
 {
     /** The form's name on its page, as its refusal names it. */
@@ -48,7 +50,6 @@ final readonly class SignJoiningAgreement
      * @param  PortalPerson  $person  Who signs, for a person signed in.
      * @param  FormOutcome  $outcome  On to the next step, or back to the page with a refusal.
      * @param  NoLongerAsked  $gone  Whether a refusal says the document no longer asks to be signed.
-     * @param  AdminFeedback  $feedback  That refusal, for the purchase's page.
      * @param  UrlGenerator  $urls  The pages.
      */
     public function __construct(
@@ -57,7 +58,6 @@ final readonly class SignJoiningAgreement
         private PortalPerson $person,
         private FormOutcome $outcome,
         private NoLongerAsked $gone,
-        private AdminFeedback $feedback,
         private UrlGenerator $urls,
     ) {}
 
@@ -86,9 +86,7 @@ final readonly class SignJoiningAgreement
         );
         $gone = $signed instanceof Refusal && $kept->onRecord ? $this->gone->refusal($signed, 'signAgreement') : null;
         if ($gone !== null) {
-            $this->feedback->refused($gone, ShowJoining::FORM);
-
-            return new RedirectResponse(JoinSteps::purchasePage($this->urls, $purchaseId), 303);
+            return $this->outcome->refusedShown($request, $gone, ShowJoining::FORM, JoinSteps::purchasePage($this->urls, $purchaseId), []);
         }
         if ($signed instanceof Refusal) {
             return $this->outcome->refused($request, $signed, $kept->onRecord ? 'signAgreement' : 'signPurchaseAgreement', self::FORM, $page);

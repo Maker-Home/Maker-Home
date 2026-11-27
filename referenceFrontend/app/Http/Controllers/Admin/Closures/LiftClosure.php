@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\LiftClosureRequest;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Announcements\AnnouncementInput;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
@@ -45,7 +44,6 @@ final readonly class LiftClosure
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  ShowLiftClosure  $form  The form, drawn again by Back.
      * @param  OrganizationTime  $time  Reads Ends.
-     * @param  AdminFeedback  $feedback  A fault of the form found here.
      */
     public function __construct(
         private ApiClient $api,
@@ -53,7 +51,6 @@ final readonly class LiftClosure
         private FormOutcome $outcome,
         private ShowLiftClosure $form,
         private OrganizationTime $time,
-        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -71,7 +68,7 @@ final readonly class LiftClosure
         }
         $reopening = $input->toReopening($this->time);
         if ($reopening instanceof ShownRefusal) {
-            return ReviewLiftClosure::back($request, $this->feedback, $this->urls, $closureId, $reopening);
+            return ReviewLiftClosure::back($request, $this->outcome, $this->urls, $closureId, $reopening);
         }
         $form = $this->urls->route('admin.closures.reopening', ['closureId' => $closureId]);
         $etag = RecordTags::sent($request);

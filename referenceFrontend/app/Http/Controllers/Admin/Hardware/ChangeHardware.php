@@ -12,7 +12,6 @@ use App\ApiClient\Refusal;
 use App\ApiClient\SetHardwareCredentialTypesRequest;
 use App\ApiClient\SetHardwareLocationRequest;
 use App\ApiClient\SetHardwareScreenRequest;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
@@ -83,7 +82,6 @@ final readonly class ChangeHardware
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The Hardware page and the form's.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  The refusal of a later call, for the form's page.
      * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
      * @param  CurrentPerson  $access  Whether the person may manage hardware, and see the places it goes to.
      */
@@ -91,7 +89,6 @@ final readonly class ChangeHardware
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private CurrentPerson $access,
     ) {}
@@ -291,7 +288,7 @@ final readonly class ChangeHardware
      */
     private function refused(Request $request, SeveralCallSave $save, Refusal $refused, string $operation, string $form, ?array $reauthenticationFor): RedirectResponse
     {
-        return $save->refusedAfterSaving($request, $this->feedback, $this->refusals->forPerson($refused, $operation), self::FORM, $form)
+        return $save->refusedAfterSaving($request, $this->outcome, $this->refusals->forPerson($refused, $operation), self::FORM, $form)
             ?? $this->outcome->refused($request, $refused, $operation, self::FORM, $form, $reauthenticationFor);
     }
 

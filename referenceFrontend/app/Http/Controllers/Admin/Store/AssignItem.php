@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\AssignItemRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -42,14 +41,12 @@ final readonly class AssignItem
      * @param  UrlGenerator  $urls  The person's page and the form's.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  IdempotencyKeys  $keys  A fresh key, where the form sent none.
-     * @param  AdminFeedback  $feedback  Sends the form back to draw its confirm.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
         private IdempotencyKeys $keys,
-        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -69,10 +66,8 @@ final readonly class AssignItem
             if ($keyFor !== null && $keyFor !== ShowAssignItem::choice(FormInput::text($request, 'itemPriceId'), FormInput::ticked($request, 'withoutCharge'))) {
                 $request->merge([IdempotencyKeys::FIELD => $this->keys->fresh()]);
             }
-            $this->feedback->sentBack(self::FORM);
-            $request->flashExcept(['_token', ShowAssignItem::KEY_FOR]);
 
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->shownAgain($request, self::FORM, $backTo, $request->except(['_token', ShowAssignItem::KEY_FOR]));
         }
         $free = FormInput::ticked($request, 'withoutCharge');
         $assigned = $this->api->assignItem(new AssignItemRequest(

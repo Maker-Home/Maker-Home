@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Admin\Documents;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetDocumentSigningRequest;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
@@ -40,13 +39,11 @@ final readonly class SetDocumentSigning
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The document's page and the form.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  A fault of the form found here.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -64,10 +61,7 @@ final readonly class SetDocumentSigning
         }
         $lifetime = AgreementInput::lifetime($request);
         if ($lifetime instanceof ShownRefusal) {
-            $this->feedback->refused($lifetime, self::FORM);
-            $request->flashExcept(['_token']);
-
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->refusedShown($request, $lifetime, self::FORM, $backTo);
         }
         $set = $this->api->setDocumentSigning($documentId, new SetDocumentSigningRequest(FormInput::text($request, self::HOLDS) === '1', $lifetime), $etag);
         if ($set instanceof Refusal) {

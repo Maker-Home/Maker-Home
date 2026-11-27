@@ -9,7 +9,7 @@ use App\ApiClient\BlockAddressRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\Reauthentications;
 use App\Services\Api\RefusalsForPeople;
@@ -34,7 +34,7 @@ final readonly class BlockAddress
     /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  On to the blocked addresses.
-     * @param  AdminFeedback  $feedback  Keeps the refusal for the form's page.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  Reauthentications  $reauthentications  The dialog that confirms it is you, where the API asks for it.
      * @param  RefusalsForPeople  $refusals  The API's refusal as the page shows it.
      * @param  OrganizationTime  $moments  Reads the end in the organization's zone.
@@ -43,7 +43,7 @@ final readonly class BlockAddress
     public function __construct(
         private ApiClient $api,
         private AdminAnswers $answers,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private Reauthentications $reauthentications,
         private RefusalsForPeople $refusals,
         private OrganizationTime $moments,
@@ -84,9 +84,6 @@ final readonly class BlockAddress
      */
     private function backToTheForm(ShownRefusal $refusal, Request $request): RedirectResponse
     {
-        $this->feedback->refused($refusal);
-        $request->flashExcept(['_token', '_method']);
-
-        return new RedirectResponse($this->urls->route('admin.limits.blockForm'), 303);
+        return $this->outcome->refusedShown($request, $refusal, null, $this->urls->route('admin.limits.blockForm'));
     }
 }

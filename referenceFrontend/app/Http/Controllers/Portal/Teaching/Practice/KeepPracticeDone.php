@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Teaching\Practice;
 
+use App\Enums\PageReason;
 use App\Http\Controllers\Tours\KeepTourTaken;
 use App\Services\Tours\ToursTaken;
+use App\Support\Admin\AnswersWith;
 use Illuminate\Http\Response;
 
 /**
@@ -17,6 +19,7 @@ use Illuminate\Http\Response;
  * the server kept it, and otherwise a status that says it did not, the browser's note then standing in
  * its place.
  */
+#[AnswersWith(PageReason::ScriptCall)]
 final readonly class KeepPracticeDone
 {
     /**

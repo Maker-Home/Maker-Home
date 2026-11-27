@@ -9,9 +9,13 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\Reauthentications;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Admin\ReauthenticationsHarness;
 use Tests\Support\FakeApiTransport;
@@ -55,6 +59,64 @@ final class FormOutcomeTest extends TestCase
         $this->assertIsArray($shown);
         $this->assertSame(['sampleForm', 'reauthenticationNeeded'], [$shown['form'] ?? null, $shown['code'] ?? null]);
         $this->assertSame([], $transport->calls, 'No other reauthentication is begun.');
+    }
+
+    public function test_a_refusal_the_frontend_makes_goes_back_beside_its_form_with_what_was_typed_and_its_key(): void
+    {
+        $form = Request::create('https://frontend.mh.test/form', 'POST', ['name' => 'Typed', IdempotencyKeys::FIELD => 'key-1', '_token' => 'secret']);
+        $form->setLaravelSession($this->session);
+
+        $answer = $this->outcome(new FakeApiTransport)->refusedShown($form, new ShownRefusal('malformed', 'Give it a name.', ['name' => 'Too long.']), 'sampleForm', '/form');
+
+        $this->assertSame(['/form', 303], [$answer->getTargetUrl(), $answer->getStatusCode()]);
+        $this->assertSame(['form' => 'sampleForm', 'code' => 'malformed', 'message' => 'Give it a name.', 'fields' => ['name' => 'Too long.']], $this->session->get(AdminFeedback::REFUSAL));
+        $this->assertSame(['name' => 'Typed', IdempotencyKeys::FIELD => 'key-1'], $this->session->get('_old_input'), 'What was typed goes back with its idempotency key, so a press sent again is the same press.');
+        $this->assertNull($this->session->get(AdminFeedback::DONE));
+    }
+
+    public function test_a_refusal_the_frontend_makes_puts_back_only_what_it_is_given(): void
+    {
+        $form = Request::create('https://frontend.mh.test/form', 'POST', ['password' => 'hunter2', 'email' => 'a@b.test']);
+        $form->setLaravelSession($this->session);
+
+        $this->outcome(new FakeApiTransport)->refusedShown($form, new ShownRefusal('malformed', 'Try again.'), null, '/form', ['email' => 'a@b.test']);
+        $this->assertSame(['email' => 'a@b.test'], $this->session->get('_old_input'), 'A secret is never put back.');
+        $this->assertArrayNotHasKey('form', (array) $this->session->get(AdminFeedback::REFUSAL), 'A refusal that names no form is the page\'s notice.');
+
+        $this->session->flush();
+        $this->outcome(new FakeApiTransport)->refusedShown($form, new ShownRefusal('malformed', 'Try again.'), null, '/form', []);
+        $this->assertNull($this->session->get('_old_input'));
+    }
+
+    /**
+     * @return array<string, array{0: bool, 1: ?array<string, string>}>
+     */
+    public static function partlyDoneTyped(): array
+    {
+        return [
+            'what was typed is kept, the tag read afresh' => [true, ['name' => 'Typed', IdempotencyKeys::FIELD => 'key-1']],
+            'drawn from the record as it now stands' => [false, null],
+        ];
+    }
+
+    /**
+     * @param  bool  $keepTyped  Whether what was typed is kept.
+     * @param  ?array<string, string>  $kept  What goes back as typed.
+     */
+    #[DataProvider('partlyDoneTyped')]
+    public function test_a_save_refused_after_an_earlier_call_saved_says_what_was_saved(bool $keepTyped, ?array $kept): void
+    {
+        $form = Request::create('https://frontend.mh.test/form', 'POST', ['name' => 'Typed', RecordTags::FIELD => 'W/"1"', IdempotencyKeys::FIELD => 'key-1']);
+        $form->setLaravelSession($this->session);
+        $feedback = new AdminFeedback($this->session);
+
+        $answer = $this->outcome(new FakeApiTransport)->partlyDone($form, new ShownRefusal('malformed', 'Give it a name.', ['name' => 'Too long.']), 'sampleForm', '/form', 'Some changes were saved. Save again to send the rest.', $keepTyped);
+
+        $this->assertSame(['/form', 303], [$answer->getTargetUrl(), $answer->getStatusCode()]);
+        $this->assertSame('sampleForm', AdminFeedback::formOf((array) $this->session->get(AdminFeedback::REFUSAL)));
+        $this->assertSame(['saved' => 'Some changes were saved. Save again to send the rest.'], $feedback->kept(FormOutcome::PARTLY_DONE));
+        $this->assertSame($kept, $this->session->get('_old_input'), 'The version tag is never put back: the form reads it as the record now stands.');
+        $this->assertNull($this->session->get(AdminFeedback::DONE), 'A save refused part way is never said to be done.');
     }
 
     /**

@@ -7,11 +7,12 @@ namespace App\Http\Controllers\Public\Join;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CancelPurchaseRequest;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Purchases\PurchaseSessions;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
-use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -25,6 +26,7 @@ use Illuminate\Http\Response;
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
  * change made since is refused in the server's words.
  */
+#[AnswersWith(PageReason::FlowStep)]
 final readonly class ChangeJoiningAddress
 {
     /**
@@ -32,7 +34,6 @@ final readonly class ChangeJoiningAddress
      * @param  JoiningPurchase  $joining  The purchase this session keeps.
      * @param  PurchaseSessions  $purchases  Forgets it.
      * @param  FormOutcome  $outcome  Back to the purchase's page with a refusal.
-     * @param  Session  $session  The address put back, for the plan's page.
      * @param  UrlGenerator  $urls  The pages.
      */
     public function __construct(
@@ -40,7 +41,6 @@ final readonly class ChangeJoiningAddress
         private JoiningPurchase $joining,
         private PurchaseSessions $purchases,
         private FormOutcome $outcome,
-        private Session $session,
         private UrlGenerator $urls,
     ) {}
 
@@ -67,7 +67,7 @@ final readonly class ChangeJoiningAddress
         }
         $this->purchases->forget($purchaseId, $page);
         if ($kept->email !== null) {
-            $this->session->flash(ShowPlan::EMAIL_PUT_BACK, $kept->email);
+            $this->outcome->keep(ShowPlan::EMAIL_PUT_BACK, ['email' => $kept->email]);
         }
 
         return new RedirectResponse($this->urls->route('join.plan', ['planId' => $kept->planId], false), 303);

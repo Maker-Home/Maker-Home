@@ -9,7 +9,6 @@ use App\ApiClient\PaymentPluginUse;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SetSettingRequest;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
@@ -40,13 +39,11 @@ final readonly class SetPluginUse
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  Where a form that says nothing is answered.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -63,9 +60,7 @@ final readonly class SetPluginUse
         $pluginId = FormInput::filled($request, 'pluginId');
         $change = UseChange::tryFrom(FormInput::text($request, 'change'));
         if ($matrix === null || $use === null || $pluginId === null || $change === null) {
-            $this->feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was saved. Open the page again, then press the switch.'), self::FORM);
-
-            return new RedirectResponse($page, 303);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was saved. Open the page again, then press the switch.'), self::FORM, $page, []);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {

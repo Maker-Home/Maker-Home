@@ -8,7 +8,6 @@ use App\Contracts\ProvenAction;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Session\Store;
 
 /**
  * How an admin screen answers what a person sent, and how it carries on after a reauthentication
@@ -24,19 +23,17 @@ use Illuminate\Session\Store;
  * given. What the person typed into a secret field
  * is never put back into a form.
  *
- * The sentence and the refusal travel to the next page in the session, flashed for that one request.
+ * Each answer goes through {@see FormOutcome}, the one path.
  */
 final readonly class SystemScreenAnswers
 {
     /**
      * @param  Reauthentications  $reauthentications  The dialog that confirms it is you.
-     * @param  Store  $session  Carries what was typed to the next page.
-     * @param  AdminFeedback  $feedback  Carries the sentence or the refusal to the next page.
+     * @param  FormOutcome  $outcome  Carries the sentence or the refusal, and what was typed, to the next page.
      */
     public function __construct(
         private Reauthentications $reauthentications,
-        private Store $session,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
     ) {}
 
     /**
@@ -79,7 +76,7 @@ final readonly class SystemScreenAnswers
             }
         }
 
-        return $this->answer($outcome, $input, $backTo, $doneTo);
+        return $this->answer($outcome, $request, $input, $backTo, $doneTo);
     }
 
     /**
@@ -101,20 +98,17 @@ final readonly class SystemScreenAnswers
      * Send the browser on with what came of the action.
      *
      * @param  string|ShownRefusal  $outcome  The sentence that says it was done, or the refusal.
+     * @param  Request  $request  The form the person sent.
      * @param  array<string, string>  $input  What the form is filled with again.
      * @param  string  $backTo  The form's page.
      * @param  string  $doneTo  The page for what was done.
      */
-    private function answer(string|ShownRefusal $outcome, array $input, string $backTo, string $doneTo): RedirectResponse
+    private function answer(string|ShownRefusal $outcome, Request $request, array $input, string $backTo, string $doneTo): RedirectResponse
     {
         if (is_string($outcome)) {
-            $this->feedback->done($outcome);
-
-            return new RedirectResponse($doneTo);
+            return $this->outcome->done($request, $doneTo, $outcome);
         }
-        $this->feedback->refused($outcome);
-        $this->session->flashInput($input);
 
-        return new RedirectResponse($backTo);
+        return $this->outcome->refusedShown($request, $outcome, null, $backTo, $input);
     }
 }

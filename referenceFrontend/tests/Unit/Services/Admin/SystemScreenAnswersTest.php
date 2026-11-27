@@ -6,8 +6,10 @@ namespace Tests\Unit\Services\Admin;
 
 use App\Contracts\ProvenAction;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Admin\Reauthentications;
 use App\Services\Admin\SystemScreenAnswers;
+use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +18,7 @@ use Illuminate\Session\Store;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Admin\ReauthenticationsHarness;
 use Tests\Support\FakeApiTransport;
+use Tests\Support\MemoryLogger;
 
 final class SystemScreenAnswersTest extends TestCase
 {
@@ -37,7 +40,7 @@ final class SystemScreenAnswersTest extends TestCase
     {
         $this->outcomes = ['It is done.'];
 
-        $answer = $this->answers()->carryOut($this->action(), self::form(), 'sampleOperation', [], ['a' => 1], ['a' => '1'], '/form', '/done');
+        $answer = $this->answers()->carryOut($this->action(), $this->form(), 'sampleOperation', [], ['a' => 1], ['a' => '1'], '/form', '/done');
 
         $this->assertSame('/done', $answer->getTargetUrl());
         $this->assertSame([['a' => 1]], $this->performed);
@@ -49,7 +52,7 @@ final class SystemScreenAnswersTest extends TestCase
     {
         $this->outcomes = [new ShownRefusal('malformed', 'Check it.', ['a' => 'Not this.'])];
 
-        $answer = $this->answers()->carryOut($this->action(), self::form(), 'sampleOperation', [], ['a' => 1], ['a' => '1'], '/form', '/done');
+        $answer = $this->answers()->carryOut($this->action(), $this->form(), 'sampleOperation', [], ['a' => 1], ['a' => '1'], '/form', '/done');
 
         $this->assertSame('/form', $answer->getTargetUrl());
         $this->assertEquals(new ShownRefusal('malformed', 'Check it.', ['a' => 'Not this.']), (new AdminFeedback($this->session))->refusal());
@@ -61,14 +64,14 @@ final class SystemScreenAnswersTest extends TestCase
         $this->outcomes = [new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'It is done.'];
         $transport = new FakeApiTransport([[200, ReauthenticationsHarness::token()], [200, ReauthenticationsHarness::begun()]]);
 
-        $answer = $this->answers($transport)->carryOut($this->action(), self::form(), 'sampleOperation', ['recordId' => 'R'], ['a' => 1], [], '/form', '/done');
+        $answer = $this->answers($transport)->carryOut($this->action(), $this->form(), 'sampleOperation', ['recordId' => 'R'], ['a' => 1], [], '/form', '/done');
 
         $this->assertSame('/page?tab=a', $answer->getTargetUrl());
         $this->assertSame('/form', $this->session->get(Reauthentications::DIALOG_KEY.'.sendTo'));
         $waiting = $this->session->get(Reauthentications::SESSION_KEY);
         $this->assertIsArray($waiting);
         $this->assertCount(1, $waiting);
-        $this->assertSame('/done', $this->answers()->carryOut($this->action(), self::form(resumed: true), 'sampleOperation', ['recordId' => 'R'], ['a' => 1], [], '/form', '/done')->getTargetUrl());
+        $this->assertSame('/done', $this->answers()->carryOut($this->action(), $this->form(resumed: true), 'sampleOperation', ['recordId' => 'R'], ['a' => 1], [], '/form', '/done')->getTargetUrl());
         $this->assertSame([['a' => 1], ['a' => 1]], $this->performed);
     }
 
@@ -77,7 +80,7 @@ final class SystemScreenAnswersTest extends TestCase
         $this->outcomes = [new ShownRefusal('reauthenticationNeeded', 'Prove it.')];
         $transport = new FakeApiTransport;
 
-        $answer = $this->answers($transport)->carryOut($this->action(), self::form(resumed: true), 'sampleOperation', [], ['a' => 1], [], '/form', '/done');
+        $answer = $this->answers($transport)->carryOut($this->action(), $this->form(resumed: true), 'sampleOperation', [], ['a' => 1], [], '/form', '/done');
 
         $this->assertSame('/form', $answer->getTargetUrl());
         $this->assertSame('reauthenticationNeeded', (new AdminFeedback($this->session))->refusal()?->code);
@@ -109,7 +112,10 @@ final class SystemScreenAnswersTest extends TestCase
      */
     private function answers(?FakeApiTransport $transport = null): SystemScreenAnswers
     {
-        return new SystemScreenAnswers(ReauthenticationsHarness::reauthentications($this->session, $transport ?? new FakeApiTransport, signedIn: true), $this->session, new AdminFeedback($this->session));
+        return new SystemScreenAnswers(
+            $reauthentications = ReauthenticationsHarness::reauthentications($this->session, $transport ?? new FakeApiTransport, signedIn: true),
+            new FormOutcome(new RefusalsForPeople(new MemoryLogger), $reauthentications, new AdminFeedback($this->session)),
+        );
     }
 
     /**
@@ -117,9 +123,10 @@ final class SystemScreenAnswersTest extends TestCase
      *
      * @param  bool  $resumed  Whether it is the form sent again after a reauthentication.
      */
-    private static function form(bool $resumed = false): Request
+    private function form(bool $resumed = false): Request
     {
         $form = Request::create('https://frontend.mh.test/form', 'POST', ['a' => '1']);
+        $form->setLaravelSession($this->session);
         $form->attributes->set(Reauthentications::RESUMED, $resumed);
 
         return $form;

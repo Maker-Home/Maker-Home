@@ -121,7 +121,7 @@ final readonly class ShowPayLink
             'guardWords' => null,
             'challenge' => null,
             'guardRefusal' => null,
-            'faults' => new FormFaults,
+            'faults' => FormFaults::fromSession($this->session),
             'idempotencyKey' => '',
             'payChoice' => PaymentChoice::none(),
             ...$values,

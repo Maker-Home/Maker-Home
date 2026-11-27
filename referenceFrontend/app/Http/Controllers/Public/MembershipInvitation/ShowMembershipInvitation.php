@@ -139,7 +139,7 @@ final readonly class ShowMembershipInvitation
             'hasToken' => true,
             'invitation' => null,
             'answered' => null,
-            'faults' => new FormFaults,
+            'faults' => FormFaults::fromSession($this->session),
             'organizationName' => $this->organization->name(),
             ...$values,
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);

@@ -10,7 +10,6 @@ use App\ApiClient\MakePersonalTokenRequest;
 use App\ApiClient\MakePersonalTokenRequestScopes;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
@@ -66,7 +65,6 @@ final readonly class MakePersonalToken
      * @param  FormOutcome  $outcome  Back to the security page, or on to give a reauthentication.
      * @param  UrlGenerator  $urls  The security page.
      * @param  Factory  $views  Blade.
-     * @param  AdminFeedback  $feedback  A refusal of the form's own, back beside it.
      */
     public function __construct(
         private ApiClient $api,
@@ -74,7 +72,6 @@ final readonly class MakePersonalToken
         private FormOutcome $outcome,
         private UrlGenerator $urls,
         private Factory $views,
-        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -91,10 +88,7 @@ final readonly class MakePersonalToken
         }
         $scopes = self::scopes($request);
         if ($scopes instanceof ShownRefusal) {
-            $this->feedback->refused($scopes, self::FORM);
-            $request->flashExcept(['_token']);
-
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->refusedShown($request, $scopes, self::FORM, $backTo);
         }
         $made = $this->api->makePersonalToken($token->personId, new MakePersonalTokenRequest(FormInput::text($request, 'name'), $scopes));
         if ($made instanceof Refusal) {

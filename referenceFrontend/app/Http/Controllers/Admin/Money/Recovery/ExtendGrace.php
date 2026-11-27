@@ -8,15 +8,16 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ExtendGraceRequest;
 use App\ApiClient\InvoiceLineType;
 use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\MembershipWords;
 use App\Support\Admin\RecordTags;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `PUT /admin/recoveryCases/{recoveryCaseId}/graceExtension`: extend the grace of the membership a case
@@ -48,8 +49,6 @@ final readonly class ExtendGrace
      *
      * @param  Request  $request  The form, with `until` and `reason`.
      * @param  string  $recoveryCaseId  The case's id, from the path.
-     *
-     * @throws NotFoundHttpException For a case that is not of a membership's term, which has no grace.
      */
     public function __invoke(Request $request, string $recoveryCaseId): RedirectResponse
     {
@@ -71,7 +70,7 @@ final readonly class ExtendGrace
             return $this->outcome->refused($request, $case, 'readRecoveryCase', ShowExtendGrace::FORM, $backTo);
         }
         if ($case->type !== InvoiceLineType::MembershipTerm) {
-            throw new NotFoundHttpException('Only a case of a membership has grace to extend.');
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::NotFound->value, 'Only a case of a membership has grace to extend.'), ShowExtendGrace::FORM, $backTo);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {

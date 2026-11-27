@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Registrations;
 
 use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
 use App\ApiClient\RegistrationAccountOutcome;
 use App\ApiClient\SinglePurposeLinkType;
 use App\Services\Admin\FormOutcome;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +23,9 @@ use Psr\Clock\ClockInterface;
  * link's token, the server marks the address proven on every registration of the same purchase, and says
  * what it did with the account: gave the address as a sign-in address, moved the registrations to the
  * account already on file, or neither. It signs nobody in. It goes back to the page with that answer
- * kept for the next draw, and the page says it; a refusal goes back there in the server's words. Where
+ * kept for the next draw, and the page says it; a refusal goes back there in the server's words. Where the
+ * server answers that it proved nothing, as for an address no longer the one the purchase was made with, the
+ * press is refused beside its button in those words, and never said to be done. Where
  * the browser holds no token for the registration, the page says to open the button in the email again. It
  * sends no version tag: a second press changes nothing and is answered as the first.
  */
@@ -30,11 +34,11 @@ final readonly class ConfirmAddress
     /** What the page says once the address is confirmed. */
     public const string DONE = 'Your email address is confirmed.';
 
-    /** The session key the press's answer is kept under for the page's next draw. */
-    public const string OUTCOME = 'registrationLinks.addressOutcome';
+    /** The name the press's answer is kept under for the page's next draw. */
+    public const string OUTCOME = 'registrationAddress';
 
-    /** The answer kept where the address was not confirmed, as no longer the registration's. */
-    public const string NOT_MATCHED = 'notMatched';
+    /** What the page says where the server proved nothing: the address is no longer the registration's. */
+    public const string NOT_MATCHED = 'Your email address was not confirmed: it is no longer the address this registration was made with.';
 
     /**
      * @param  LinkApi  $links  The API with the link's token.
@@ -62,15 +66,17 @@ final readonly class ConfirmAddress
         $page = $this->urls->route('registrationLinks.address', ['eventRegistrationId' => $eventRegistrationId], false);
         $token = $this->tokens->tokenFor($eventRegistrationId, SinglePurposeLinkType::ConfirmRegistrationAddress->value, $this->clock->now()->getTimestamp());
         if ($token === null) {
-            return new RedirectResponse($page, 303);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::LinkRefused->value, ShowConfirmAddress::OPEN_AGAIN), ShowConfirmAddress::FORM, $page, []);
         }
         $confirmed = $this->links->client($token)->confirmRegistrationAddress($eventRegistrationId);
         if ($confirmed instanceof Refusal) {
             return $this->outcome->refused($request, $confirmed, 'confirmRegistrationAddress', ShowConfirmAddress::FORM, $page);
         }
 
-        $account = $confirmed->account instanceof RegistrationAccountOutcome ? $confirmed->account->value : $confirmed->account;
-        $request->session()->flash(self::OUTCOME, $confirmed->confirmedAt === null ? self::NOT_MATCHED : $account);
+        if ($confirmed->confirmedAt === null) {
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::LinkRefused->value, self::NOT_MATCHED), ShowConfirmAddress::FORM, $page, []);
+        }
+        $this->outcome->keep(self::OUTCOME, ['account' => $confirmed->account instanceof RegistrationAccountOutcome ? $confirmed->account->value : $confirmed->account]);
 
         return $this->outcome->done($request, $page, self::DONE);
     }

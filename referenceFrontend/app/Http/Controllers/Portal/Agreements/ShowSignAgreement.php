@@ -10,7 +10,7 @@ use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonAgreementList;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
@@ -77,7 +77,7 @@ final readonly class ShowSignAgreement
      * @param  IdempotencyKeys  $keys  The key of the page's form.
      * @param  OrganizationTime  $time  The day a signature was given, in the organization's time.
      * @param  Session  $session  What the last press left.
-     * @param  AdminFeedback  $feedback  The profile's notice, where the link names no agreement.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  UrlGenerator  $urls  The way back, and the form's address.
      * @param  Factory  $views  Blade.
      */
@@ -89,7 +89,7 @@ final readonly class ShowSignAgreement
         private IdempotencyKeys $keys,
         private OrganizationTime $time,
         private Session $session,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private UrlGenerator $urls,
         private Factory $views,
     ) {}
@@ -107,18 +107,18 @@ final readonly class ShowSignAgreement
     {
         $back = AgreementReturn::of($request);
         if (preg_match(self::DOCUMENT_ID, $documentId) !== 1) {
-            return $this->moved();
+            return $this->moved($request);
         }
         $document = $this->api->readDocument($documentId);
         if ($document instanceof Refusal) {
             if ($this->refusals->forPerson($document, 'readDocument')->knownCode() === RefusalCode::NotFound) {
-                return $this->moved();
+                return $this->moved($request);
             }
 
             return $this->answers->refusedPage($document, 'readDocument', self::PLAIN_TITLE);
         }
         if ($document->signing === null) {
-            return $this->moved();
+            return $this->moved($request);
         }
         if ((int) $versionNumber < $document->version) {
             return new RedirectResponse($this->urls->route('portal.agreements.sign', ['documentId' => $documentId, 'versionNumber' => $document->version, ...$back->carried()]), 303);
@@ -156,12 +156,12 @@ final readonly class ShowSignAgreement
     /**
      * The profile, with the notice that the link no longer works, for an address that names no agreement
      * the server gives.
+     *
+     * @param  Request  $request  The request.
      */
-    private function moved(): RedirectResponse
+    private function moved(Request $request): RedirectResponse
     {
-        $this->feedback->done(self::MOVED);
-
-        return new RedirectResponse($this->urls->route('portal.profile'), 303);
+        return $this->outcome->done($request, $this->urls->route('portal.profile'), self::MOVED);
     }
 
     /**

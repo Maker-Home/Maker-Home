@@ -15,7 +15,6 @@ use App\ApiClient\RefusalError;
 use App\ApiClient\SetAreaHoursRequest;
 use App\ApiClient\SetAreaHoursRequestHours;
 use App\ApiClient\ToolSessionMode;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\PlaceRequirements;
@@ -93,7 +92,6 @@ final readonly class ChangePlace
      * @param  Places  $places  The tools and areas.
      * @param  UrlGenerator  $urls  The list and the form.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  A fault of the form found here, and the refusal of a later call.
      * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
      * @param  CurrentPerson  $access  Whether the person may manage the tool or the area.
      */
@@ -102,7 +100,6 @@ final readonly class ChangePlace
         private Places $places,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private CurrentPerson $access,
     ) {}
@@ -126,16 +123,13 @@ final readonly class ChangePlace
         $manages = $this->access->mayCall(Places::operation('change', $type));
         $minutes = $manages && $tool ? FormInput::wholeNumberOf(trim(FormInput::text($request, SavePlace::SESSION_MINUTES))) : null;
         if ($manages && $tool && $minutes === null) {
-            return SavePlace::notWholeMinutes($request, $this->feedback, $backTo);
+            return SavePlace::notWholeMinutes($request, $this->outcome, $backTo);
         }
         // A tool's area is chosen only by a person who may see areas; for anyone else it is drawn in words and kept.
         $areaSent = ! $tool || $this->access->mayCall('listAreas');
         $lines = $manages ? self::ageLinesToSet($request) : null;
         if ($lines instanceof ShownRefusal) {
-            $this->feedback->refused($lines, self::FORM);
-            $request->flashExcept(['_token']);
-
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->refusedShown($request, $lines, self::FORM, $backTo);
         }
         $hours = $manages && ! $tool ? HoursInput::changed($request, self::DRAWN_HOURS) : null;
         if ($hours instanceof Refusal) {
@@ -321,7 +315,7 @@ final readonly class ChangePlace
      */
     private function refused(Request $request, SeveralCallSave $save, Refusal $refused, string $operation, string $backTo, ?array $reauthenticationFor): RedirectResponse
     {
-        return $save->refusedAfterSaving($request, $this->feedback, $this->refusals->forPerson($refused, $operation), self::FORM, $backTo)
+        return $save->refusedAfterSaving($request, $this->outcome, $this->refusals->forPerson($refused, $operation), self::FORM, $backTo)
             ?? $this->outcome->refused($request, $refused, $operation, self::FORM, $backTo, $reauthenticationFor);
     }
 

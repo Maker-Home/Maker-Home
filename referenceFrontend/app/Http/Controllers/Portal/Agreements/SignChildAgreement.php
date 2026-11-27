@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Portal\Agreements;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\SignAgreementRequest;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
@@ -45,7 +44,6 @@ final readonly class SignChildAgreement
      * @param  PortalAnswers  $answers  The page when the child is not theirs.
      * @param  FormOutcome  $outcome  On to the way back, or back to the form.
      * @param  NoLongerAsked  $gone  Whether a refusal says the document no longer asks to be signed.
-     * @param  AdminFeedback  $feedback  That refusal, for the page the person goes on to.
      * @param  UrlGenerator  $urls  The page, and the child's page.
      */
     public function __construct(
@@ -54,7 +52,6 @@ final readonly class SignChildAgreement
         private PortalAnswers $answers,
         private FormOutcome $outcome,
         private NoLongerAsked $gone,
-        private AdminFeedback $feedback,
         private UrlGenerator $urls,
     ) {}
 
@@ -84,9 +81,7 @@ final readonly class SignChildAgreement
         );
         $gone = $signed instanceof Refusal ? $this->gone->refusal($signed, 'signAgreement') : null;
         if ($gone !== null) {
-            $this->feedback->refused($gone);
-
-            return new RedirectResponse($back->address($this->urls, $personId), 303);
+            return $this->outcome->refusedShown($request, $gone, null, $back->address($this->urls, $personId), []);
         }
         if ($signed instanceof Refusal) {
             return $this->outcome->refused($request, $signed, 'signAgreement', self::FORM, $page);

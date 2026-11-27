@@ -71,13 +71,13 @@ final readonly class BeginPhoneConfirmation
         if ($asked->confirmed) {
             $this->steps->confirmed($phone);
 
-            return new RedirectResponse($page, 303);
+            return $this->outcome->showKept($page);
         }
         $this->steps->codeSent($phone, $asked->phone);
         if (FormInput::filled($request, self::AGAIN_FIELD) !== null) {
             return $this->outcome->done($request, $page, self::SENT_AGAIN);
         }
 
-        return new RedirectResponse($page, 303);
+        return $this->outcome->showKept($page);
     }
 }

@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\GiveRoleRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
@@ -34,14 +33,12 @@ final readonly class GiveRole
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  On to the person's roles, or back to the form.
-     * @param  AdminFeedback  $feedback  Keeps a fault found before the API is asked.
      * @param  OrganizationTime  $moments  Reads the end in the organization's zone.
      * @param  UrlGenerator  $urls  The person's roles and the form's page.
      */
     public function __construct(
         private ApiClient $api,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private OrganizationTime $moments,
         private UrlGenerator $urls,
     ) {}
@@ -57,17 +54,11 @@ final readonly class GiveRole
         $backTo = $this->urls->route('admin.roles.giveForm', ['personId' => $personId]);
         $endsAt = $this->moments->fromField(FormInput::text($request, 'endsAt'), 'endsAt');
         if ($endsAt instanceof ShownRefusal) {
-            $this->feedback->refused($endsAt, self::FORM);
-            $request->flashExcept(['_token']);
-
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->refusedShown($request, $endsAt, self::FORM, $backTo);
         }
         $limit = LimitChoice::readSent(FormInput::sent($request, LimitChoice::FIELD));
         if ($limit instanceof ShownRefusal) {
-            $this->feedback->refused($limit, self::FORM);
-            $request->flashExcept(['_token']);
-
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->refusedShown($request, $limit, self::FORM, $backTo);
         }
         $given = $this->api->giveRole($personId, new GiveRoleRequest(FormInput::text($request, 'roleId'), $endsAt ?? Omitted::Field, $limit ?? Omitted::Field));
         if ($given instanceof Refusal) {

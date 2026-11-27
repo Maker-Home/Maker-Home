@@ -183,7 +183,7 @@ final readonly class ChangeEvent
         foreach ($lines as $chosen) {
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setEventTaxClass($eventId, $chosen['line'], $chosen['body'], $tag)));
             if ($refused !== null) {
-                $back = $save->refusedAfterSaving($request, $this->feedback, $this->refusals->forPerson(EventTaxClasses::onItsField($refused, $chosen['line'], $chosen['level']), 'setEventTaxClass'), self::FORM, $form)
+                $back = $save->refusedAfterSaving($request, $this->outcome, $this->refusals->forPerson(EventTaxClasses::onItsField($refused, $chosen['line'], $chosen['level']), 'setEventTaxClass'), self::FORM, $form)
                     ?? $this->taxClasses->refusedOnForm($request, $refused, $chosen['line'], $eventId, self::FORM, $form, $chosen['level']);
                 $picture->chooseAgain($this->feedback, self::FORM);
 
@@ -225,7 +225,7 @@ final readonly class ChangeEvent
         $sent = $general ? $picture->sendPicture($eventId, $save->etag(), $this->api, $this->refusals) : null;
         if ($sent instanceof ShownRefusal) {
             $this->keepTimesSaved($timesSaved);
-            $back = $save->fileRefusedAfterSaving($request, $this->feedback, $sent, self::FORM, $form);
+            $back = $save->fileRefusedAfterSaving($request, $this->outcome, $sent, self::FORM, $form);
             if ($back === null) {
                 $this->feedback->refused($sent, self::FORM);
                 if ($repeat !== null) {
@@ -456,7 +456,7 @@ final readonly class ChangeEvent
     private function refusedLater(Request $request, SeveralCallSave $save, Refusal $refused, string $operation, string $form, ?EventPictureInput $picture, ?string $timesSaved): RedirectResponse
     {
         $this->keepTimesSaved($timesSaved);
-        $back = $save->refusedAfterSaving($request, $this->feedback, $this->refusals->forPerson($refused, $operation), self::FORM, $form)
+        $back = $save->refusedAfterSaving($request, $this->outcome, $this->refusals->forPerson($refused, $operation), self::FORM, $form)
             ?? $this->outcome->refused($request, $refused, $operation, self::FORM, $form);
         $picture?->chooseAgain($this->feedback, self::FORM);
 

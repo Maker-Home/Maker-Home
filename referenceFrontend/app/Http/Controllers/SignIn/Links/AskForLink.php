@@ -8,7 +8,9 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\FrontendLinkType;
 use App\ApiClient\Refusal;
 use App\ApiClient\RequestSignInLinkRequest;
+use App\Enums\PageReason;
 use App\Services\SignIn\LinkPages;
+use App\Support\Admin\AnswersWith;
 use App\Support\SignIn\LinkPaths;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,6 +25,7 @@ use Illuminate\Http\Response;
  *
  * The route gives the type of link and the form's page, so one class serves both forms.
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class AskForLink
 {
     /** The name of the sign-in form's link region, which a refusal answers on the sign-in page. */
@@ -51,9 +54,7 @@ final readonly class AskForLink
         $address = is_string($address) ? $address : '';
         $asked = $this->api->requestSignInLink(new RequestSignInLinkRequest($address, $type));
         if ($asked instanceof Refusal) {
-            $request->flashOnly(['address']);
-
-            return $this->pages->refused($asked, 'requestSignInLink', $backTo, $type === FrontendLinkType::SignIn ? self::SIGN_IN_FORM : null);
+            return $this->pages->refused($asked, 'requestSignInLink', $backTo, $type === FrontendLinkType::SignIn ? self::SIGN_IN_FORM : null, $request->only(['address']));
         }
 
         return new RedirectResponse(LinkPaths::LINK_SENT, 303);

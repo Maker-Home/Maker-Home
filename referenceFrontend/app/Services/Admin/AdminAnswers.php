@@ -11,11 +11,11 @@ use App\ApiClient\RefusalCode;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\OperationPermission;
 use App\Support\Api\ShownRefusal;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Routing\Redirector;
 
 /**
  * How an admin screen answers the browser after it has called the API (docs/design.md API-3, SEC-59).
@@ -25,7 +25,7 @@ use Illuminate\Routing\Redirector;
  * the fields as they were typed, so each field at fault is marked on its field; an action that needs a
  * reauthentication or the second factor again goes back to its page with the dialog that confirms it is you
  * ({@see Reauthentications::roundTrip()}). An action that was done goes on to the page it names, with a
- * sentence that says so. What is shown once, a secret the API made, is never handed through here: a
+ * sentence that says so. Each action is answered through {@see FormOutcome}, the one path. What is shown once, a secret the API made, is never handed through here: a
  * screen draws it in the answer to the action itself.
  *
  * A page of the admin's whose read the API also answers to people who hold no role, such as the
@@ -39,17 +39,19 @@ final readonly class AdminAnswers
      * @param  Factory  $views  Blade.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what a person sees.
      * @param  Reauthentications  $reauthentications  The dialog that confirms it is you.
-     * @param  Redirector  $redirect  Sends the browser on.
-     * @param  AdminFeedback  $feedback  Where the sentence or the refusal is kept for the next page.
+     * @param  UrlGenerator  $urls  The page a refused form came from.
+     * @param  FormOutcome  $outcome  How an action is answered.
      * @param  CurrentPerson  $person  The permissions the person's roles give, and whether they count now.
+     * @param  Request  $request  The request being answered.
      */
     public function __construct(
         private Factory $views,
         private RefusalsForPeople $refusals,
         private Reauthentications $reauthentications,
-        private Redirector $redirect,
-        private AdminFeedback $feedback,
+        private UrlGenerator $urls,
+        private FormOutcome $outcome,
         private CurrentPerson $person,
+        private Request $request,
     ) {}
 
     /**
@@ -154,11 +156,8 @@ final readonly class AdminAnswers
     {
         $input = $request->request->all();
         unset($input['_token'], $input['_method']);
-        $from = Reauthentications::resumedFrom($request);
 
-        $this->feedback->refused($refusal);
-
-        return ($from === null ? $this->redirect->back() : $this->redirect->to($from))->withInput($input);
+        return $this->outcome->refusedShown($request, $refusal, null, Reauthentications::resumedFrom($request) ?? $this->urls->previous(), $input);
     }
 
     /**
@@ -169,9 +168,7 @@ final readonly class AdminAnswers
      */
     public function done(string $address, string $sentence): RedirectResponse
     {
-        $this->feedback->done($sentence);
-
-        return $this->redirect->to($address);
+        return $this->outcome->done($this->request, $address, $sentence);
     }
 
     /**

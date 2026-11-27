@@ -11,8 +11,10 @@ use App\ApiClient\HookName;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\WebhookSubscription;
-use App\Services\Admin\AdminFeedback;
+use App\Enums\PageReason;
+use App\Services\Admin\FormOutcome;
 use App\Services\Admin\IntegrationScreenAnswers;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\ReauthenticationFor;
 use App\Support\Admin\RecordTags;
@@ -34,19 +36,20 @@ use Illuminate\Http\Response;
  * subscription's page, which says so. Refused, the form's own page ({@see ShowWebhookSubscriptionForm})
  * comes back with the address, the hooks and the personal-data tick as they were sent.
  */
+#[AnswersWith(PageReason::ShownOnce)]
 final readonly class ChangeWebhookSubscription
 {
     /**
      * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenAnswers  $answers  Settles a refusal or a reauthentication.
-     * @param  AdminFeedback  $feedback  What the page says.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
         private IntegrationScreenAnswers $answers,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private Factory $views,
         private UrlGenerator $urls,
     ) {}
@@ -78,16 +81,15 @@ final readonly class ChangeWebhookSubscription
         }
         $body = self::changes(self::drawnOrCurrent($current, $drawn), $address, $hookNames, $carriesPersonalData);
         if ($body === null) {
-            $this->feedback->done('Nothing was changed.');
-
-            return new RedirectResponse($page, 303);
+            return $this->outcome->done($request, $page, 'Nothing was changed.');
         }
 
         return self::answer(
             $this->api->changeWebhookSubscription($webhookSubscriptionId, $body, $etag),
             $webhookSubscriptionId,
+            $request,
             $this->answers,
-            $this->feedback,
+            $this->outcome,
             $this->views,
             $this->urls,
             new ReauthenticationFor(['webhookSubscriptionId' => $webhookSubscriptionId], $request),
@@ -147,14 +149,15 @@ final readonly class ChangeWebhookSubscription
      *
      * @param  ChangedWebhookSubscription|Refusal  $answer  The answer.
      * @param  string  $webhookSubscriptionId  The subscription's id.
+     * @param  Request  $request  The form.
      * @param  IntegrationScreenAnswers  $answers  Settles a refusal.
-     * @param  AdminFeedback  $feedback  What the page says.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  ?ReauthenticationFor  $reauthentication  The record and the form, for a reauthentication the API asks for.
      * @param  array<string, string|list<string>>  $typed  What was typed and ticked, to fill the form again after a refusal.
      */
-    public static function answer(ChangedWebhookSubscription|Refusal $answer, string $webhookSubscriptionId, IntegrationScreenAnswers $answers, AdminFeedback $feedback, Factory $views, UrlGenerator $urls, ?ReauthenticationFor $reauthentication, array $typed = []): View|RedirectResponse
+    public static function answer(ChangedWebhookSubscription|Refusal $answer, string $webhookSubscriptionId, Request $request, IntegrationScreenAnswers $answers, FormOutcome $outcome, Factory $views, UrlGenerator $urls, ?ReauthenticationFor $reauthentication, array $typed = []): View|RedirectResponse
     {
         $page = $urls->route('admin.webhooks.show', ['webhookSubscriptionId' => $webhookSubscriptionId]);
         if ($answer instanceof Refusal) {
@@ -167,8 +170,7 @@ final readonly class ChangeWebhookSubscription
                 'heading' => 'The URL was changed. It has a new signing secret',
             ]);
         }
-        $feedback->done('The webhook was saved.');
 
-        return new RedirectResponse($page, 303);
+        return $outcome->done($request, $page, 'The webhook was saved.');
     }
 }

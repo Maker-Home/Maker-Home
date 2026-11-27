@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeIntegrationKeyRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetIntegrationKeyAllowedNetworksRequest;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\KeyNetworks;
@@ -51,13 +50,11 @@ final readonly class ChangeIntegrationKey
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the form, on to the key, or on to the dialog that confirms it is you.
-     * @param  AdminFeedback  $feedback  Where a refusal found before the API is asked is kept for the form.
      * @param  UrlGenerator  $urls  The key's page and the form's.
      */
     public function __construct(
         private ApiClient $api,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private UrlGenerator $urls,
     ) {}
 
@@ -72,10 +69,7 @@ final readonly class ChangeIntegrationKey
         $backTo = $this->urls->route('admin.keys.edit', ['integrationKeyId' => $integrationKeyId]);
         $every = FormInput::wholeNumber($request, 'heartbeatIntervalSeconds', 'Enter a whole number of seconds.');
         if ($every instanceof ShownRefusal) {
-            $this->feedback->refused($every, self::FORM);
-            $request->flashExcept(['_token']);
-
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->refusedShown($request, $every, self::FORM, $backTo);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {

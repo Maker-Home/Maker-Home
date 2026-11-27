@@ -14,6 +14,7 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\SignatureRequestDelivery;
 use App\Contracts\RandomSource;
 use App\Enums\ScanTone;
+use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\IdempotencyKeys;
@@ -59,6 +60,7 @@ final readonly class TabletCheckIns
     /**
      * @param  TabletState  $state  The tablet's key.
      * @param  TabletAnswers  $answers  Where the answer is kept for the screen.
+     * @param  FormOutcome  $outcome  How a press is answered: the tablet's page, which shows the answer kept.
      * @param  TabletSigning  $signing  Where the code to sign is kept.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it, the developer's message logged.
      * @param  ClockInterface  $clock  Today, against which the day check-in opens is written.
@@ -68,6 +70,7 @@ final readonly class TabletCheckIns
     public function __construct(
         private TabletState $state,
         private TabletAnswers $answers,
+        private FormOutcome $outcome,
         private TabletSigning $signing,
         private RefusalsForPeople $refusals,
         private ClockInterface $clock,
@@ -129,7 +132,7 @@ final readonly class TabletCheckIns
         }
         $this->signing->keep($made->id, $made->secret, $made->expiresAt, $eventId, $checkInId);
 
-        return new RedirectResponse($this->urls->route('hardware.sign', ['signatureRequestId' => $made->id]), 303);
+        return $this->outcome->showKept($this->urls->route('hardware.sign', ['signatureRequestId' => $made->id]));
     }
 
     /**
@@ -163,7 +166,7 @@ final readonly class TabletCheckIns
         }
         $this->signing->keep($made->id, $made->secret, $made->expiresAt, $eventId, null);
 
-        return new RedirectResponse($this->urls->route('hardware.sign', ['signatureRequestId' => $made->id]), 303);
+        return $this->outcome->showKept($this->urls->route('hardware.sign', ['signatureRequestId' => $made->id]));
     }
 
     /**
@@ -189,7 +192,7 @@ final readonly class TabletCheckIns
         }
         $pointed = $current->hardware?->pointedAt;
         if ($pointed === null || $pointed->eventId !== $eventId) {
-            return new RedirectResponse($this->urls->route('hardware.tablet'), 303);
+            return $this->outcome->showKept($this->urls->route('hardware.tablet'));
         }
         $window = $pointed->checkIn;
         if ($window === null) {
@@ -266,7 +269,7 @@ final readonly class TabletCheckIns
      */
     private function backToSign(?string $eventId): RedirectResponse
     {
-        return new RedirectResponse($eventId === null ? $this->urls->route('hardware.tablet') : $this->urls->route('hardware.tablet.agreements', ['eventId' => $eventId]), 303);
+        return $this->outcome->showKept($eventId === null ? $this->urls->route('hardware.tablet') : $this->urls->route('hardware.tablet.agreements', ['eventId' => $eventId]));
     }
 
     /**
@@ -276,6 +279,6 @@ final readonly class TabletCheckIns
      */
     private function back(string $eventId): RedirectResponse
     {
-        return new RedirectResponse($this->urls->route('hardware.tablet.class', ['eventId' => $eventId]), 303);
+        return $this->outcome->showKept($this->urls->route('hardware.tablet.class', ['eventId' => $eventId]));
     }
 }

@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Documents;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
@@ -46,14 +46,14 @@ final readonly class AddDocumentFile
     /**
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The document's page and the form.
-     * @param  AdminFeedback  $feedback  The sentence, or the refusal for the form.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  RefusalsForPeople  $refusals  The API's refusal, as the form shows it.
      * @param  FileUploads  $uploads  The file, as it arrived.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private RefusalsForPeople $refusals,
         private FileUploads $uploads,
     ) {}
@@ -84,9 +84,8 @@ final readonly class AddDocumentFile
         if ($put instanceof Refusal) {
             return $this->refused($request, $this->refusals->forPerson($put, 'addDocumentFile'), $backTo);
         }
-        $this->feedback->done($put->name.' was added to the document.');
 
-        return new RedirectResponse($this->urls->route('admin.documents.show', ['documentId' => $documentId]), 303);
+        return $this->outcome->done($request, $this->urls->route('admin.documents.show', ['documentId' => $documentId]), $put->name.' was added to the document.');
     }
 
     /**
@@ -115,9 +114,6 @@ final readonly class AddDocumentFile
      */
     private function refused(Request $request, ShownRefusal $refusal, string $backTo): RedirectResponse
     {
-        $this->feedback->refused($refusal, self::FORM);
-        $request->flashOnly([self::NAME_FIELD, RecordTags::FIELD]);
-
-        return new RedirectResponse($backTo, 303);
+        return $this->outcome->refusedShown($request, $refusal, self::FORM, $backTo, $request->only([self::NAME_FIELD, RecordTags::FIELD]));
     }
 }

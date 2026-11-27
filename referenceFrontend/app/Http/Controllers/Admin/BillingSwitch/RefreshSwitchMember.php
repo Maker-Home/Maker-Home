@@ -59,7 +59,7 @@ final readonly class RefreshSwitchMember
         if ($run instanceof Refusal) {
             return $this->outcome->refused($request, $run, 'refreshPersonFromImport', self::form($membershipId), $backTo);
         }
-        $request->session()->flash(ListBillerSwitches::REFRESHING, $membershipId);
+        $this->outcome->keep(ListBillerSwitches::REFRESHING, ['membershipId' => $membershipId]);
 
         return $this->outcome->done($request, $backTo, 'The refresh from the source has started.');
     }

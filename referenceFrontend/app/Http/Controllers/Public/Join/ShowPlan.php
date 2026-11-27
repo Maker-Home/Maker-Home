@@ -9,6 +9,7 @@ use App\ApiClient\Person;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
@@ -43,7 +44,7 @@ final readonly class ShowPlan
     public const string FORM = 'join';
 
     /** The session key of the address put back by "Change it", flashed for this page. */
-    public const string EMAIL_PUT_BACK = 'join.emailPutBack';
+    public const string EMAIL_PUT_BACK = 'joinEmailPutBack';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -88,7 +89,7 @@ final readonly class ShowPlan
 
         $signedIn = $this->signedIn->isSignedIn();
         $record = $signedIn && ! $plan instanceof Refusal ? $this->person->record() : null;
-        $putBack = $this->session->get(self::EMAIL_PUT_BACK);
+        $putBack = (new AdminFeedback($this->session))->kept(self::EMAIL_PUT_BACK)['email'] ?? null;
 
         return new Response($this->views->make('public.join.plan', [
             'organizationName' => $this->organization->name(),

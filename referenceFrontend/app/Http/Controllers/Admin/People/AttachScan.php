@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Admin\People;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
@@ -33,14 +32,12 @@ final readonly class AttachScan
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The person's page and the form's.
      * @param  FormOutcome  $outcome  Where the browser goes after the API's answer.
-     * @param  AdminFeedback  $feedback  The refusal for the form's page.
      * @param  FileUploads  $uploads  The scan, as it arrived.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private FileUploads $uploads,
     ) {}
 
@@ -58,9 +55,7 @@ final readonly class AttachScan
         $request->files->remove(RecordPaperSignature::FILE_FIELD);
         $scan = $this->uploads->read($file, 'Choose the scan of the paper.');
         if ($scan->fault !== null) {
-            $this->feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', [RecordPaperSignature::FILE_FIELD => $scan->fault]), self::FORM);
-
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', [RecordPaperSignature::FILE_FIELD => $scan->fault]), self::FORM, $backTo, []);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {

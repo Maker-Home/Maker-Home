@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\ChosenFiles;
 use App\Support\Admin\FormInput;
@@ -118,16 +118,14 @@ final readonly class PersonPhotoInput
      * After a refusal of something else, which was kept for the form's page, say beside the field that the file
      * must be chosen again, where one was, or one was lost on the way through the dialog.
      *
-     * @param  AdminFeedback  $feedback  Where the refusal was kept.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  string  $form  The form's name on its page.
      */
-    public function chooseAgain(AdminFeedback $feedback, string $form): void
+    public function chooseAgain(FormOutcome $outcome, string $form): void
     {
-        $kept = $feedback->refusal();
-        if (($this->bytes === '' && ! $this->lost) || $kept === null || isset($kept->fields[$this->field])) {
-            return;
+        if ($this->bytes !== '' || $this->lost) {
+            $outcome->alsoAtField($form, $this->field, $this->again());
         }
-        $feedback->refused(new ShownRefusal($kept->code, $kept->message, [...$kept->fields, $this->field => $this->again()], $kept->permission), $form);
     }
 
     /**

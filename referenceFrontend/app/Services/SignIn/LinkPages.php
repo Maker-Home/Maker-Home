@@ -10,7 +10,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Enums\SignInRefusal;
 use App\Http\Controllers\SignIn\SignInWithPassword;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 use App\Support\SignIn\LinkPaths;
@@ -18,6 +18,7 @@ use App\Support\SignIn\OpenedLink;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -53,13 +54,15 @@ final readonly class LinkPages
     /**
      * @param  Session  $session  The browser's session.
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show, logging the developer's message.
-     * @param  AdminFeedback  $feedback  Where a refusal is kept for the next page.
+     * @param  FormOutcome  $outcome  How a press is answered: the one path.
+     * @param  Request  $request  The request being answered.
      * @param  Factory  $views  Blade, for the page of a key that may not sign people in.
      */
     public function __construct(
         private Session $session,
         private RefusalsForPeople $refusals,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
+        private Request $request,
         private Factory $views,
     ) {}
 
@@ -102,11 +105,11 @@ final readonly class LinkPages
     {
         $open = $this->opened();
         if ($open === null) {
-            return new RedirectResponse(LinkPaths::LINK_NOT_WORKING, 303);
+            return $this->outcome->showKept(LinkPaths::LINK_NOT_WORKING);
         }
         $this->session->flash(self::OTHER_OPENING, true);
 
-        return new RedirectResponse($open->signsIn() ? LinkPaths::EMAILED_LINK : LinkPaths::NEW_PASSWORD, 303);
+        return $this->outcome->showKept($open->signsIn() ? LinkPaths::EMAILED_LINK : LinkPaths::NEW_PASSWORD);
     }
 
     /**
@@ -127,13 +130,12 @@ final readonly class LinkPages
     public function landingRefused(Refusal $refusal): RedirectResponse
     {
         $shown = $this->refusals->forPerson($refusal, 'openSignInLink');
-        if ($shown->knownCode() === RefusalCode::LinkNotWorking) {
-            $this->forget();
-        } else {
-            $this->feedback->refused($shown);
+        if ($shown->knownCode() !== RefusalCode::LinkNotWorking) {
+            return $this->outcome->refusedShown($this->request, $shown, null, LinkPaths::LINK_NOT_WORKING, []);
         }
+        $this->forget();
 
-        return new RedirectResponse(LinkPaths::LINK_NOT_WORKING, 303);
+        return $this->outcome->showKept(LinkPaths::LINK_NOT_WORKING);
     }
 
     /**
@@ -142,9 +144,7 @@ final readonly class LinkPages
      */
     public function landingFailed(): RedirectResponse
     {
-        $this->feedback->refused(new ShownRefusal(RefusalCode::Unavailable->value, self::LANDING_FAILED));
-
-        return new RedirectResponse(LinkPaths::LINK_NOT_WORKING, 303);
+        return $this->outcome->refusedShown($this->request, new ShownRefusal(RefusalCode::Unavailable->value, self::LANDING_FAILED), null, LinkPaths::LINK_NOT_WORKING, []);
     }
 
     /**
@@ -159,7 +159,7 @@ final readonly class LinkPages
             $this->forget();
         }
 
-        return new RedirectResponse(LinkPaths::after($answer), 303);
+        return $this->outcome->showKept(LinkPaths::after($answer));
     }
 
     /**
@@ -172,8 +172,9 @@ final readonly class LinkPages
      * @param  string  $operation  The operation that refused, for the log.
      * @param  string  $backTo  The page the form came from.
      * @param  ?string  $form  The form it answered, on a page of several; null for the page's one.
+     * @param  array<string, mixed>  $typed  What is put back in the form, never a secret.
      */
-    public function refused(Refusal $refusal, string $operation, string $backTo, ?string $form = null): RedirectResponse|Response
+    public function refused(Refusal $refusal, string $operation, string $backTo, ?string $form = null, array $typed = []): RedirectResponse|Response
     {
         $shown = $this->refusals->forPerson($refusal, $operation);
         if ($shown->knownCode() === RefusalCode::PermissionMissing) {
@@ -182,10 +183,9 @@ final readonly class LinkPages
         if ($shown->knownCode() === RefusalCode::LinkNotWorking) {
             $this->forget();
 
-            return new RedirectResponse(LinkPaths::LINK_NOT_WORKING, 303);
+            return $this->outcome->showKept(LinkPaths::LINK_NOT_WORKING);
         }
-        $this->feedback->refused($shown, $form);
 
-        return new RedirectResponse($backTo, 303);
+        return $this->outcome->refusedShown($this->request, $shown, $form, $backTo, $typed);
     }
 }

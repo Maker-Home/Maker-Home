@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Public\Links;
 use App\ApiClient\ExchangeSinglePurposeLinkRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\SinglePurposeLinkType;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
@@ -36,14 +36,14 @@ final readonly class OpenPayLink
      * @param  LinkApi  $links  The API with no token, for the exchange.
      * @param  LinkTokens  $tokens  Where the token is kept.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
-     * @param  AdminFeedback  $feedback  The refusal for the page that says the link does not work.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  UrlGenerator  $urls  The pages it leads to.
      */
     public function __construct(
         private LinkApi $links,
         private LinkTokens $tokens,
         private RefusalsForPeople $refusals,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}
 
@@ -61,9 +61,7 @@ final readonly class OpenPayLink
         }
         $exchanged = $this->links->client(null)->exchangeSinglePurposeLink(new ExchangeSinglePurposeLinkRequest($secret));
         if ($exchanged instanceof Refusal) {
-            $this->feedback->refused($this->refusals->forPerson($exchanged, 'exchangeSinglePurposeLink'));
-
-            return $notWorking;
+            return $this->outcome->refusedShown($request, $this->refusals->forPerson($exchanged, 'exchangeSinglePurposeLink'), null, $notWorking->getTargetUrl(), []);
         }
         if ($exchanged->type !== SinglePurposeLinkType::PayOverdue) {
             return $notWorking;

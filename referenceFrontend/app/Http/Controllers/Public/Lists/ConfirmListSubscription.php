@@ -7,12 +7,13 @@ namespace App\Http\Controllers\Public\Lists;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SinglePurposeLinkType;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -28,7 +29,7 @@ final readonly class ConfirmListSubscription
      * @param  LinkApi  $links  The API with the link's token.
      * @param  LinkTokens  $tokens  The link's token.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
-     * @param  AdminFeedback  $feedback  The sentence or the refusal for the page.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  ClockInterface  $clock  Now.
      * @param  UrlGenerator  $urls  The link's page.
      */
@@ -36,7 +37,7 @@ final readonly class ConfirmListSubscription
         private LinkApi $links,
         private LinkTokens $tokens,
         private RefusalsForPeople $refusals,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private ClockInterface $clock,
         private UrlGenerator $urls,
     ) {}
@@ -44,14 +45,15 @@ final readonly class ConfirmListSubscription
     /**
      * Confirm it.
      *
+     * @param  Request  $request  The press.
      * @param  string  $requestId  The sign-up the link is for.
      */
-    public function __invoke(string $requestId): RedirectResponse
+    public function __invoke(Request $request, string $requestId): RedirectResponse
     {
-        $page = new RedirectResponse($this->urls->route('lists.confirmation', ['requestId' => $requestId], false), 303);
+        $page = $this->urls->route('lists.confirmation', ['requestId' => $requestId], false);
         $token = $this->tokens->tokenFor($requestId, SinglePurposeLinkType::ConfirmSubscription->value, $this->clock->now()->getTimestamp());
         if ($token === null) {
-            return $page;
+            return $this->outcome->showKept($page);
         }
         $confirmed = $this->links->client($token)->confirmListSubscription();
         if ($confirmed instanceof Refusal) {
@@ -60,13 +62,11 @@ final readonly class ConfirmListSubscription
                 // The token stopped: the sign-up ran out, or it is confirmed already.
                 $this->tokens->forget($requestId, SinglePurposeLinkType::ConfirmSubscription->value);
             }
-            $this->feedback->refused($shown, ShowListConfirmation::FORM);
 
-            return $page;
+            return $this->outcome->refusedShown($request, $shown, ShowListConfirmation::FORM, $page, []);
         }
         $this->tokens->forget($requestId, SinglePurposeLinkType::ConfirmSubscription->value);
-        $this->feedback->done('You are subscribed to '.$confirmed->name.'. Thank you.');
 
-        return $page;
+        return $this->outcome->done($request, $page, 'You are subscribed to '.$confirmed->name.'. Thank you.');
     }
 }

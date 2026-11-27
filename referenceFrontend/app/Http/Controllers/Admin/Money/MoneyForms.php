@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money;
 
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MoneyAmount;
@@ -29,9 +29,9 @@ final readonly class MoneyForms
     public const string CURRENCY = 'currency';
 
     /**
-     * @param  AdminFeedback  $feedback  Where the fault is kept for the form's page.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      */
-    public function __construct(private AdminFeedback $feedback) {}
+    public function __construct(private FormOutcome $outcome) {}
 
     /**
      * An amount above nothing, typed in whole units of a currency.
@@ -128,9 +128,6 @@ final readonly class MoneyForms
      */
     public function notSent(Request $request, string $form, string $backTo, array $fields): RedirectResponse
     {
-        $this->feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, self::NOT_SENT, $fields), $form);
-        $request->flashExcept(['_token']);
-
-        return new RedirectResponse($backTo, 303);
+        return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, self::NOT_SENT, $fields), $form, $backTo);
     }
 }

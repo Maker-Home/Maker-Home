@@ -11,7 +11,6 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\SignatureRequestStatus;
 use App\ApiClient\SignSignatureRequestAgreementRequest;
 use App\Http\Controllers\Portal\Agreements\NoLongerAsked;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
@@ -81,7 +80,6 @@ final readonly class SignSignatureRequest
      * @param  SigningCredentials  $credentials  What this browser keeps for the request.
      * @param  FormOutcome  $outcome  Back to the page, with the server's words.
      * @param  NoLongerAsked  $gone  Whether a refusal says the document no longer asks to be signed.
-     * @param  AdminFeedback  $feedback  The words for the page after the press.
      * @param  OrganizationTime  $time  The class's day on the person's own phone, in the organization's time zone.
      * @param  UrlGenerator  $urls  The page, and the page that says it no longer works.
      */
@@ -89,7 +87,6 @@ final readonly class SignSignatureRequest
         private SigningCredentials $credentials,
         private FormOutcome $outcome,
         private NoLongerAsked $gone,
-        private AdminFeedback $feedback,
         private OrganizationTime $time,
         private UrlGenerator $urls,
     ) {}
@@ -118,7 +115,7 @@ final readonly class SignSignatureRequest
         $page = $place->page;
         $credential = $place->keeper->for($signatureRequestId);
         if ($credential === null) {
-            return new RedirectResponse($place->notWorking, 303);
+            return $this->outcome->showKept($place->notWorking);
         }
         $signer = FormInput::text($request, self::SIGNER_FIELD) === AgreementSigner::Guardian->value ? AgreementSigner::Guardian : AgreementSigner::Person;
         $form = $signer === AgreementSigner::Guardian ? self::GUARDIAN_FORM : self::FORM;
@@ -128,10 +125,7 @@ final readonly class SignSignatureRequest
             self::NAME_FIELD => $name === '' ? self::NO_NAME : null,
         ]);
         if ($faults !== []) {
-            $this->feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, (string) reset($faults), $faults, null), $form);
-            $request->flashExcept(['_token']);
-
-            return new RedirectResponse($page, 303);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, (string) reset($faults), $faults, null), $form, $page);
         }
         $version = FormInput::text($request, self::VERSION_FIELD);
         $signed = $credential->api->signSignatureRequestAgreement(
@@ -142,9 +136,8 @@ final readonly class SignSignatureRequest
         $gone = $signed instanceof Refusal ? $this->gone->refusal($signed, 'signSignatureRequestAgreement') : null;
         if ($gone !== null) {
             $place->keeper->forget($signatureRequestId);
-            $this->feedback->refused($gone, $form);
 
-            return new RedirectResponse($page, 303);
+            return $this->outcome->refusedShown($request, $gone, $form, $page, []);
         }
         if ($signed instanceof Refusal) {
             if (in_array(RefusalCode::tryFrom($signed->error->code), self::FORGOTTEN_ON, true)) {
@@ -154,18 +147,15 @@ final readonly class SignSignatureRequest
             return $this->outcome->refused($request, $signed, 'signSignatureRequestAgreement', $form, $page);
         }
         if ($signed->status === SignatureRequestStatus::Open && $signed->stillToSign !== []) {
-            $this->feedback->done($signer === AgreementSigner::Guardian ? self::guardianSigned($signed->forName) : self::personSigned($signed->forName));
-
-            return new RedirectResponse($page, 303);
+            return $this->outcome->done($request, $page, $signer === AgreementSigner::Guardian ? self::guardianSigned($signed->forName) : self::personSigned($signed->forName));
         }
         $place->keeper->forget($signatureRequestId);
         if ($place->finished !== null) {
             return ($place->finished)($signed);
         }
-        $this->feedback->keep(self::SIGNED, ShowSignatureRequest::heading($signed, $place->time->zone()));
-        $this->feedback->done($signed->event === null ? self::DONE_FOR_PERSON : self::DONE);
+        $this->outcome->keep(self::SIGNED, ShowSignatureRequest::heading($signed, $place->time->zone()));
 
-        return new RedirectResponse($page, 303);
+        return $this->outcome->done($request, $page, $signed->event === null ? self::DONE_FOR_PERSON : self::DONE);
     }
 
     /**

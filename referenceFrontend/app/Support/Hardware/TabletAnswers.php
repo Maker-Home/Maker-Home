@@ -6,6 +6,7 @@ namespace App\Support\Hardware;
 
 use App\Enums\ScanTone;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 
 /**
  * The answer a check-in tablet shows the person at it after a press (docs/design.md HW-11, EVT-9): one
@@ -31,7 +32,7 @@ final readonly class TabletAnswers
     /**
      * @param  AdminFeedback  $feedback  Where an answer is kept for the next page.
      */
-    public function __construct(private AdminFeedback $feedback) {}
+    public function __construct(private FormOutcome $outcome, private AdminFeedback $feedback) {}
 
     /**
      * Keep an answer for the next page.
@@ -43,7 +44,7 @@ final readonly class TabletAnswers
      */
     public function keep(string $words, ScanTone $tone, ?string $checkInId = null, ?string $title = null): void
     {
-        $this->feedback->keep(self::KEPT, ['words' => $words, 'tone' => $tone->value, 'checkInId' => $checkInId, 'title' => $title]);
+        $this->outcome->keep(self::KEPT, ['words' => $words, 'tone' => $tone->value, 'checkInId' => $checkInId, 'title' => $title]);
     }
 
     /**

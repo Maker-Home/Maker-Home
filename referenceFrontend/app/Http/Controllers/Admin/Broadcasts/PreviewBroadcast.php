@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\BroadcastChannel;
 use App\ApiClient\BroadcastPreview;
 use App\ApiClient\PreviewBroadcastRequest;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -27,13 +26,11 @@ final readonly class PreviewBroadcast
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminFeedback  $feedback  Keeps the preview for the page.
      * @param  FormOutcome  $outcome  Where the browser goes on a refusal.
      * @param  UrlGenerator  $urls  The page's address.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminFeedback $feedback,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}
@@ -61,9 +58,9 @@ final readonly class PreviewBroadcast
             $kept[$channel.'.recipients'] = (string) $message->recipients;
         }
         $kept['channels'] = implode(' ', $channels);
-        $this->feedback->keep(ShowBroadcast::PREVIEW_KEPT, $kept);
+        $this->outcome->keep(ShowBroadcast::PREVIEW_KEPT, $kept);
 
-        return new RedirectResponse($page.'#preview', 303);
+        return $this->outcome->showKept($page.'#preview');
     }
 
     /**

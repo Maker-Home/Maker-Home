@@ -15,7 +15,6 @@ use App\ApiClient\RefusalError;
 use App\ApiClient\SharedPlace;
 use App\ApiClient\SharedPlaceInput;
 use App\ApiClient\WordingVersion;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
@@ -53,14 +52,12 @@ final readonly class ChangeNotification
     /**
      * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenAnswers  $answers  Settles the call.
-     * @param  AdminFeedback  $feedback  What the page says when nothing changed.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  FormOutcome  $outcome  The form sent back to add or remove a row.
      */
     public function __construct(
         private ApiClient $api,
         private IntegrationScreenAnswers $answers,
-        private AdminFeedback $feedback,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
     ) {}
@@ -98,9 +95,7 @@ final readonly class ChangeNotification
             isset($drawn['placeCount']) ? self::placesSent(is_array($drawn['places'] ?? null) ? $drawn['places'] : []) : null,
         );
         if ($body === null) {
-            $this->feedback->done('Nothing was changed.');
-
-            return new RedirectResponse($page, 303);
+            return $this->outcome->done($request, $page, 'Nothing was changed.');
         }
         $etag = RecordTags::sent($request);
         $typed = [...self::typed($wording), 'places' => self::placeRows($sentPlaces), RecordTags::FIELD => $etag ?? ''];

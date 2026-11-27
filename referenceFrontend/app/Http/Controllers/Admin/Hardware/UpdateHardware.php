@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\InstallHardwareReleaseRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
@@ -39,13 +38,11 @@ final readonly class UpdateHardware
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  A refusal before the API is asked.
      * @param  UrlGenerator  $urls  The Hardware page and the form.
      */
     public function __construct(
         private ApiClient $api,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private UrlGenerator $urls,
     ) {}
 
@@ -64,9 +61,7 @@ final readonly class UpdateHardware
         }
         $releaseId = FormInput::filled($request, self::RELEASE_FIELD);
         if ($releaseId === null) {
-            $this->feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, 'Choose a version.', [self::RELEASE_FIELD => 'Choose a version.']), self::FORM);
-
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Choose a version.', [self::RELEASE_FIELD => 'Choose a version.']), self::FORM, $backTo, []);
         }
         $ordered = $this->api->installHardwareRelease($hardwareId, new InstallHardwareReleaseRequest($releaseId, FormInput::filled($request, self::STATED_FIELD)), $etag);
         if ($ordered instanceof Refusal) {

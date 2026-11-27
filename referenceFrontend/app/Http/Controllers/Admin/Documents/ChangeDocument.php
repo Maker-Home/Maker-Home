@@ -11,7 +11,6 @@ use App\ApiClient\Omitted;
 use App\ApiClient\PublishDocumentVersionRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -84,7 +83,6 @@ final readonly class ChangeDocument
      * @param  DocumentForm  $form  The form, drawn again for Preview.
      * @param  UrlGenerator  $urls  The document's page and the form.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  A fault of the form found here, and the refusal of a later call.
      * @param  FileUploads  $uploads  The PDF file, as it arrived.
      * @param  DocumentScreen  $screen  Whether the person's roles manage the document, which its menu's tick asks.
      * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
@@ -94,7 +92,6 @@ final readonly class ChangeDocument
         private DocumentForm $form,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private FileUploads $uploads,
         private DocumentScreen $screen,
         private RefusalsForPeople $refusals,
@@ -230,10 +227,7 @@ final readonly class ChangeDocument
      */
     private function unsendable(Request $request, ShownRefusal $refusal, string $backTo): RedirectResponse
     {
-        $this->feedback->refused($refusal, DocumentForm::FORM);
-        $request->flashExcept(['_token']);
-
-        return new RedirectResponse($backTo, 303);
+        return $this->outcome->refusedShown($request, $refusal, DocumentForm::FORM, $backTo);
     }
 
     /**
@@ -255,7 +249,7 @@ final readonly class ChangeDocument
             $request->request->remove(IdempotencyKeys::FIELD);
         }
 
-        return $save->refusedAfterSaving($request, $this->feedback, $this->refusals->forPerson($refused, $operation), DocumentForm::FORM, $backTo)
+        return $save->refusedAfterSaving($request, $this->outcome, $this->refusals->forPerson($refused, $operation), DocumentForm::FORM, $backTo)
             ?? $this->outcome->refused($request, $refused, $operation, DocumentForm::FORM, $backTo);
     }
 

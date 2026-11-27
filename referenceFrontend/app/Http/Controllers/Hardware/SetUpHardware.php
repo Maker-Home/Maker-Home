@@ -6,8 +6,9 @@ namespace App\Http\Controllers\Hardware;
 
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminFeedback;
+use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\AnswersWith;
 use App\Support\Api\ShownRefusal;
 use App\Support\Hardware\HardwareApi;
 use App\Support\Hardware\HardwareKeys;
@@ -29,6 +30,7 @@ use Illuminate\Http\Request;
  * to the set-up page in the server's words beside the field. The key is a secret, so it is never put back
  * (App\Support\SecretFields): the field's name, `credential`, is one of the secret fields.
  */
+#[AnswersWith(PageReason::SignInSecret)]
 final readonly class SetUpHardware
 {
     /** The form's name on its page. */
@@ -41,14 +43,12 @@ final readonly class SetUpHardware
      * @param  HardwareApi  $hardware  The client that carries the key, and no person's token.
      * @param  HardwareKeys  $keys  Where the key is kept.
      * @param  FormOutcome  $outcome  Where the browser goes when the API refuses.
-     * @param  AdminFeedback  $feedback  Where a refusal found here is kept for the form.
      * @param  UrlGenerator  $urls  The addresses the browser is sent to.
      */
     public function __construct(
         private HardwareApi $hardware,
         private HardwareKeys $keys,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private UrlGenerator $urls,
     ) {}
 
@@ -62,14 +62,14 @@ final readonly class SetUpHardware
         $sent = $request->input(self::FIELD);
         $key = self::keyOf(is_string($sent) ? $sent : '');
         if ($key === '') {
-            return $this->refusedHere(PresenceWords::NO_KEY);
+            return $this->refusedHere($request, PresenceWords::NO_KEY);
         }
         $current = $this->hardware->client($key)->readCurrentIntegrationKey();
         if ($current instanceof Refusal) {
             return $this->outcome->refused($request, $current, 'readCurrentIntegrationKey', self::FORM, $this->urls->route('hardware.setUp'));
         }
         if ($current->hardware === null) {
-            return $this->refusedHere(PresenceWords::NOT_A_DEVICE);
+            return $this->refusedHere($request, PresenceWords::NOT_A_DEVICE);
         }
         $this->keys->keep($key, $current->hardware, $current->heartbeatIntervalSeconds);
 
@@ -92,12 +92,11 @@ final readonly class SetUpHardware
     /**
      * Back to the set-up page with a refusal found here, beside the field.
      *
+     * @param  Request  $request  The form.
      * @param  string  $words  What the person reads.
      */
-    private function refusedHere(string $words): RedirectResponse
+    private function refusedHere(Request $request, string $words): RedirectResponse
     {
-        $this->feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, $words, [self::FIELD => $words]), self::FORM);
-
-        return new RedirectResponse($this->urls->route('hardware.setUp'), 303);
+        return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, $words, [self::FIELD => $words]), self::FORM, $this->urls->route('hardware.setUp'), []);
     }
 }

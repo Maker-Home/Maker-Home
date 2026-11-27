@@ -11,7 +11,8 @@ use App\ApiClient\Refusal;
 use App\ApiClient\SinglePurposeLinkType;
 use App\ApiClient\StartCheckoutRequest;
 use App\Contracts\RandomSource;
-use App\Services\Admin\AdminFeedback;
+use App\Enums\PageReason;
+use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\ChallengePages;
 use App\Services\Checkout\CheckoutStarts;
@@ -19,6 +20,7 @@ use App\Services\Checkout\CheckoutWords;
 use App\Services\Checkout\PaymentChoice;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -35,6 +37,7 @@ use Psr\Clock\ClockInterface;
  * A refusal goes back to the link's page in plain words. Where the browser holds no token for the case, the
  * link's page says to open the link again.
  */
+#[AnswersWith(PageReason::Payment)]
 final readonly class PayByLink
 {
     /** Where the checkout page leads once it is done: the public home, since the link's work is over. */
@@ -45,7 +48,7 @@ final readonly class PayByLink
      * @param  LinkTokens  $tokens  The link's token.
      * @param  CheckoutStarts  $starts  The plugin, and the checkout kept for its page.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
-     * @param  AdminFeedback  $feedback  The refusal for the link's page.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  RandomSource  $random  A fresh key, where the form sent none.
      * @param  ClockInterface  $clock  Now.
      * @param  UrlGenerator  $urls  The pages.
@@ -55,7 +58,7 @@ final readonly class PayByLink
         private LinkTokens $tokens,
         private CheckoutStarts $starts,
         private RefusalsForPeople $refusals,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private RandomSource $random,
         private ClockInterface $clock,
         private UrlGenerator $urls,
@@ -77,11 +80,11 @@ final readonly class PayByLink
         $api = $this->links->client($token);
         $case = $api->readRecoveryCase($recoveryCaseId);
         if ($case instanceof Refusal) {
-            return $this->refused($case, 'readRecoveryCase', $page);
+            return $this->refused($request, $case, 'readRecoveryCase', $page);
         }
         $plugin = $this->starts->plugin($api, $request, PaymentPluginUse::RecurringCharges, true);
         if (! $plugin instanceof CheckoutsPlugin) {
-            return $this->refused($plugin ?? CheckoutWords::noWayToPay(), 'listPaymentPlugins', $page);
+            return $this->refused($request, $plugin ?? CheckoutWords::noWayToPay(), 'listPaymentPlugins', $page);
         }
         $invoiceIds = array_values(array_unique(array_map(static fn (RecoveryCaseLine $line): string => $line->invoiceId, $case->lines ?? [])));
         $sent = $request->request->get(IdempotencyKeys::FIELD);
@@ -89,7 +92,7 @@ final readonly class PayByLink
         $redirect = $this->starts->redirectFor($plugin, $request, $key);
         $started = $api->startCheckout(new StartCheckoutRequest($invoiceIds, $plugin->id, true, $redirect, ChallengePages::answer($request)), $key);
         if ($started instanceof Refusal) {
-            return $this->refused($started, 'startCheckout', $page);
+            return $this->refused($request, $started, 'startCheckout', $page);
         }
 
         return new RedirectResponse($this->starts->keep($started, $redirect, $this->urls->route('public.home', [], false), self::BACK_LABEL, $recoveryCaseId), 303);
@@ -98,14 +101,13 @@ final readonly class PayByLink
     /**
      * Back to the link's page, with a refusal.
      *
+     * @param  Request  $request  The form.
      * @param  Refusal  $refusal  The refusal.
      * @param  string  $operation  The operation refused.
      * @param  string  $page  The link's page.
      */
-    private function refused(Refusal $refusal, string $operation, string $page): RedirectResponse
+    private function refused(Request $request, Refusal $refusal, string $operation, string $page): RedirectResponse
     {
-        $this->feedback->refused($this->refusals->forPerson($refusal, $operation), ShowPayLink::FORM);
-
-        return new RedirectResponse($page, 303);
+        return $this->outcome->refusedShown($request, $this->refusals->forPerson($refusal, $operation), ShowPayLink::FORM, $page, []);
     }
 }

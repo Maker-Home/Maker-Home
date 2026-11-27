@@ -51,7 +51,7 @@ final readonly class SaveStatedAge
         $page = $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]);
         $age = StatedAge::tryFrom(FormInput::text($request, self::FIELD));
         if ($age === null) {
-            return new RedirectResponse($page, 303);
+            return $this->outcome->showKept($page);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {

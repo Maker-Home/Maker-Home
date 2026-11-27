@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\GiveFreeMonthsRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -35,13 +34,11 @@ final readonly class GiveFreeMonths
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The membership's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  The refusal of a form that was not sent.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -55,10 +52,7 @@ final readonly class GiveFreeMonths
         $backTo = $this->urls->route('admin.memberships.show', ['membershipId' => $membershipId]);
         $months = FormInput::wholeNumberOf(FormInput::text($request, 'months'));
         if ($months === null) {
-            $this->feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', ['months' => 'Give a whole number of months, from 1 to 12.']), self::FORM);
-            $request->flashExcept(['_token']);
-
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', ['months' => 'Give a whole number of months, from 1 to 12.']), self::FORM, $backTo);
         }
         $given = $this->api->giveFreeMonths($membershipId, new GiveFreeMonthsRequest($months, FormInput::text($request, 'reason')), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($given instanceof Refusal) {

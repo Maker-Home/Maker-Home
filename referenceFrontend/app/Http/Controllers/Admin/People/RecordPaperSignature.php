@@ -9,7 +9,6 @@ use App\ApiClient\Omitted;
 use App\ApiClient\RecordPaperSignatureRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -56,7 +55,6 @@ final readonly class RecordPaperSignature
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The person's page and the form's.
      * @param  FormOutcome  $outcome  Where the browser goes after the API's answer.
-     * @param  AdminFeedback  $feedback  The sentence or the refusal for the page.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  FileUploads  $uploads  The scan, as it arrived.
      */
@@ -64,7 +62,6 @@ final readonly class RecordPaperSignature
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private FileUploads $uploads,
     ) {}
@@ -107,9 +104,7 @@ final readonly class RecordPaperSignature
         foreach ($signatures->items as $signature) {
             $kept = $this->api->setSignatureScan($signature->id, $scan->bytes, $signature->etag);
             if ($kept instanceof Refusal) {
-                $this->feedback->refused($this->refusals->forPerson($kept, 'setSignatureScan'), self::CARD);
-
-                return new RedirectResponse($person, 303);
+                return $this->outcome->refusedShown($request, $this->refusals->forPerson($kept, 'setSignatureScan'), self::CARD, $person, []);
             }
         }
 
@@ -125,9 +120,6 @@ final readonly class RecordPaperSignature
      */
     private function back(Request $request, ShownRefusal $refusal, string $backTo): RedirectResponse
     {
-        $this->feedback->refused($refusal, self::FORM);
-        $request->flashOnly(self::TYPED);
-
-        return new RedirectResponse($backTo, 303);
+        return $this->outcome->refusedShown($request, $refusal, self::FORM, $backTo, $request->only(self::TYPED));
     }
 }

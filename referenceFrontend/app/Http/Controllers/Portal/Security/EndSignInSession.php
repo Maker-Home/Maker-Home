@@ -8,9 +8,11 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\Contracts\AccessTokens;
+use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\BadgeSignOut;
 use App\Services\Portal\PortalPerson;
+use App\Support\Admin\AnswersWith;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -23,6 +25,7 @@ use Illuminate\Http\Request;
  * script forgets what it kept on the phone as the form is sent (POR-3), and this phone's badge is revoked
  * first (ACC-28).
  */
+#[AnswersWith(PageReason::SignOut)]
 final readonly class EndSignInSession
 {
     /** The form's name on the security page. */

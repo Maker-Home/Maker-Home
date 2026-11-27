@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\HardwareType;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\FormInput;
@@ -46,14 +45,12 @@ final readonly class UploadHardwareRelease
      * @param  ApiClient  $api  The API.
      * @param  FileUploads  $uploads  The program, as it arrived.
      * @param  FormOutcome  $outcome  Back to the Hardware page or the form, or on to the dialog that confirms it is you.
-     * @param  AdminFeedback  $feedback  A refusal before the API is asked.
      * @param  UrlGenerator  $urls  The Hardware page and the form's own.
      */
     public function __construct(
         private ApiClient $api,
         private FileUploads $uploads,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private UrlGenerator $urls,
     ) {}
 
@@ -98,9 +95,6 @@ final readonly class UploadHardwareRelease
      */
     private function refused(Request $request, ShownRefusal $refusal, string $back): RedirectResponse
     {
-        $this->feedback->refused($refusal, self::FORM);
-        $request->flashOnly([self::TYPE_FIELD, self::VERSION_FIELD]);
-
-        return new RedirectResponse($back, 303);
+        return $this->outcome->refusedShown($request, $refusal, self::FORM, $back, $request->only([self::TYPE_FIELD, self::VERSION_FIELD]));
     }
 }

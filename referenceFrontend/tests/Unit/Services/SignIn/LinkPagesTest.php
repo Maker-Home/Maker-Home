@@ -7,15 +7,19 @@ namespace Tests\Unit\Services\SignIn;
 use App\ApiClient\FrontendSignIn;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\SignIn\LinkPages;
 use App\Support\SignIn\OpenedLink;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\Admin\ReauthenticationsHarness;
+use Tests\Support\FakeApiTransport;
 use Tests\Support\MemoryLogger;
 
 final class LinkPagesTest extends TestCase
@@ -135,6 +139,19 @@ final class LinkPagesTest extends TestCase
      */
     private function pages(): LinkPages
     {
-        return new LinkPages($this->session, new RefusalsForPeople($this->log), new AdminFeedback($this->session), $this->createStub(Factory::class));
+        return new LinkPages($this->session, new RefusalsForPeople($this->log), new FormOutcome(new RefusalsForPeople($this->log), ReauthenticationsHarness::reauthentications($this->session, new FakeApiTransport, signedIn: true), new AdminFeedback($this->session)), self::requestIn($this->session), $this->createStub(Factory::class));
+    }
+
+    /**
+     * A request in the test's session, as the service is given one.
+     *
+     * @param  Store  $session  The session.
+     */
+    private static function requestIn(Store $session): Request
+    {
+        $request = Request::create('https://frontend.mh.test/form', 'POST');
+        $request->setLaravelSession($session);
+
+        return $request;
     }
 }

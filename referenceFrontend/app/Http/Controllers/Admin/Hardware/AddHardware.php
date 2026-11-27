@@ -11,7 +11,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\HardwareType;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -47,13 +46,11 @@ final readonly class AddHardware
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the form, or on to the dialog that confirms it is you.
-     * @param  AdminFeedback  $feedback  Where a refusal found before the API is asked is kept for the form.
      * @param  UrlGenerator  $urls  The form's own page and the Hardware page.
      */
     public function __construct(
         private ApiClient $api,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private UrlGenerator $urls,
     ) {}
 
@@ -67,10 +64,7 @@ final readonly class AddHardware
         $backTo = $this->urls->route('admin.hardware.new');
         $type = HardwareType::tryFrom(FormInput::text($request, 'type'));
         if ($type === null) {
-            $this->feedback->refused(new ShownRefusal('malformed', 'Nothing was added: choose what type of hardware it is.', ['type' => 'Choose what type of hardware it is.']), self::FORM);
-            $request->flashExcept(['_token']);
-
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->refusedShown($request, new ShownRefusal('malformed', 'Nothing was added: choose what type of hardware it is.', ['type' => 'Choose what type of hardware it is.']), self::FORM, $backTo);
         }
         $location = LocationChoice::parse(FormInput::filled($request, 'location'));
         $added = $this->api->addHardware(new AddHardwareRequest(

@@ -7,10 +7,12 @@ namespace App\Http\Controllers\Search;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\Enums\PageReason;
 use App\Enums\SearchArea;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Search\GoToEntries;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
 use App\Support\Search\ResultsGroup;
@@ -35,6 +37,7 @@ use Illuminate\Http\Response;
  * drawn in the page in the server's words, so "not set up" and "not working" each say what is so, and
  * every other part of the page works ({@see statusOf()}).
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class ShowSearchResults
 {
     /**

@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\ApiClient\RegisterPasskeyRequest;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
@@ -37,7 +37,7 @@ final readonly class RegisterPasskey
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose passkey it is.
      * @param  RefusalsForPeople  $refusals  A refusal as the page shows it, logged without the answer.
-     * @param  AdminFeedback  $feedback  Where the refusal is kept for How you sign in.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  UrlGenerator  $urls  How you sign in.
      * @param  Factory  $views  Blade.
      */
@@ -45,7 +45,7 @@ final readonly class RegisterPasskey
         private ApiClient $api,
         private PortalPerson $person,
         private RefusalsForPeople $refusals,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private UrlGenerator $urls,
         private Factory $views,
     ) {}
@@ -78,9 +78,6 @@ final readonly class RegisterPasskey
      */
     private function refused(Request $request, Refusal $refusal, string $operation): RedirectResponse
     {
-        $this->feedback->refused($this->refusals->forPerson($refusal, $operation), BeginPasskey::FORM);
-        $request->flashOnly(['name']);
-
-        return new RedirectResponse($this->urls->route('portal.security.signIn'), 303);
+        return $this->outcome->refusedShown($request, $this->refusals->forPerson($refusal, $operation), BeginPasskey::FORM, $this->urls->route('portal.security.signIn'), $request->only(['name']));
     }
 }

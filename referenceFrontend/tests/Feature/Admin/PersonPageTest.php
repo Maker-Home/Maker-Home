@@ -681,7 +681,7 @@ final class PersonPageTest extends AdminTestCase
         $this->from(self::PAGE)->post($action)->assertStatus(303);
         $state = session(Reauthentications::DIALOG_KEY.'.state');
         $this->assertIsString($state, 'The dialog was drawn.');
-        $this->from(self::PAGE)->post($action, [Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])->assertStatus(302);
+        $this->from(self::PAGE)->post($action, [Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])->assertStatus(303);
         $page = $this->get(self::PAGE)->assertOk();
 
         $this->assertCount(2, $this->api->callsTo('POST', $reset));

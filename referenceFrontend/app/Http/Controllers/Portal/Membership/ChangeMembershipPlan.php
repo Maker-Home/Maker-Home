@@ -8,8 +8,10 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeMembershipPlanRequest;
 use App\ApiClient\PlanChangeState;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Http\Controllers\Portal\Payments\PaymentForms;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RecordTags;
@@ -29,6 +31,7 @@ use Illuminate\Http\Request;
  * fresh preview with the server's words at the top. A refusal goes back to the review, in the API's words.
  * The press goes with the version tag of the membership the review was drawn from ({@see RecordTags}).
  */
+#[AnswersWith(PageReason::Payment)]
 final readonly class ChangeMembershipPlan
 {
     /**

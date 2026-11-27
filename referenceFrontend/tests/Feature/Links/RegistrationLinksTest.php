@@ -6,6 +6,7 @@ namespace Tests\Feature\Links;
 
 use App\Http\Controllers\Public\Registrations\ConfirmAddress;
 use App\Http\Controllers\Public\Registrations\ShowManagedRegistration;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Links\LinkTokens;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
@@ -326,7 +327,6 @@ final class RegistrationLinksTest extends PortalTestCase
         return [
             'linked' => [['confirmedAt' => A::MOMENT, 'account' => 'linked'], [ConfirmAddress::DONE, 'This registration is now on the account you already had. Details typed with it were not copied to your account. To add them, or a child registered with you, ask an admin. If the class asks you to sign an agreement, sign it after you sign in.', '>Sign in</a>'], 'Send me a sign-in link'],
             'not linked' => [['confirmedAt' => A::MOMENT, 'account' => 'notLinked'], [ConfirmAddress::DONE, 'To change or cancel this registration, use the link in your confirmation email.'], 'data-testid="confirmAddressSignIn"'],
-            'no longer matches' => [['confirmedAt' => null, 'account' => 'notLinked'], ['This link no longer matches the registration.'], ConfirmAddress::DONE],
         ];
     }
 
@@ -347,6 +347,18 @@ final class RegistrationLinksTest extends PortalTestCase
         $page->assertSeeInOrder($seen, false);
         $page->assertDontSee($unseen, false);
         $page->assertDontSee('Confirm my email address</button>', false);
+    }
+
+    public function test_an_address_the_server_proved_nothing_for_is_refused_and_never_said_to_be_confirmed(): void
+    {
+        $this->holdToken('confirmRegistrationAddress');
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/confirmAddress', 200, ['confirmedAt' => null, 'account' => 'notLinked']);
+
+        $this->post('/registrations/'.$this->registrationId.'/addressConfirmation')->assertRedirect('/registrations/'.$this->registrationId.'/addressConfirmation')->assertSessionMissing(AdminFeedback::DONE);
+
+        $page = $this->get('/registrations/'.$this->registrationId.'/addressConfirmation')->assertOk();
+        $page->assertSeeInOrder(['role="alert"', 'Your email address was not confirmed: it is no longer the address this registration was made with.', 'Confirm my email address</button>'], false);
+        $page->assertDontSee(ConfirmAddress::DONE, false);
     }
 
     public function test_a_refused_press_is_drawn_in_the_servers_words_above_the_button(): void

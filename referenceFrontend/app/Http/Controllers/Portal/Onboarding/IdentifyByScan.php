@@ -10,7 +10,6 @@ use App\ApiClient\IdentifyPersonRequest;
 use App\ApiClient\Person;
 use App\ApiClient\RefusalCode;
 use App\Enums\ScanTone;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
@@ -45,7 +44,6 @@ final readonly class IdentifyByScan
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the page, with the dialog where one is needed.
-     * @param  AdminFeedback  $feedback  Where the scan's answer is kept for the next page.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it, the developer's message logged.
      * @param  UrlGenerator  $urls  The first page and the person's.
      * @param  CurrentPerson  $caller  Whether the caller lists every person, and their id.
@@ -53,7 +51,6 @@ final readonly class IdentifyByScan
     public function __construct(
         private ApiClient $api,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
         private CurrentPerson $caller,
@@ -69,18 +66,18 @@ final readonly class IdentifyByScan
         $backTo = $this->urls->route('portal.onboarding');
         $code = FormInput::text($request, RosterActions::CREDENTIAL);
         if ($code === '') {
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->showKept($backTo);
         }
         $found = $this->api->identifyPerson(new IdentifyPersonRequest($code));
         if ($found instanceof Person) {
-            return new RedirectResponse($this->urls->route('portal.onboarding.person', ['personId' => $found->id, ...$this->byCourse()]), 303);
+            return $this->outcome->showKept($this->urls->route('portal.onboarding.person', ['personId' => $found->id, ...$this->byCourse()]));
         }
         if (in_array(RefusalCode::tryFrom($found->error->code), self::LEADING, true)) {
             return $this->outcome->refused($request, $found, 'identifyPerson', ShowOnboarding::SCANNED, $backTo);
         }
-        $this->feedback->keep(ShowOnboarding::SCANNED, ['answer' => $this->refusals->forPerson($found, 'identifyPerson')->message, 'tone' => ScanTone::Refused->value]);
+        $this->outcome->keep(ShowOnboarding::SCANNED, ['answer' => $this->refusals->forPerson($found, 'identifyPerson')->message, 'tone' => ScanTone::Refused->value]);
 
-        return new RedirectResponse($backTo, 303);
+        return $this->outcome->showKept($backTo);
     }
 
     /**
@@ -102,7 +99,7 @@ final readonly class IdentifyByScan
         if (count($courses) === 1) {
             return [OnboardingFrom::COURSE => $courses[0]->id];
         }
-        $this->feedback->keep(ShowOnboardingPerson::SCAN_COURSES, array_combine(array_map(static fn (Course $course): string => $course->id, $courses), array_map(static fn (Course $course): string => $course->name, $courses)));
+        $this->outcome->keep(ShowOnboardingPerson::SCAN_COURSES, array_combine(array_map(static fn (Course $course): string => $course->id, $courses), array_map(static fn (Course $course): string => $course->name, $courses)));
 
         return [];
     }

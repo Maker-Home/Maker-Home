@@ -7,9 +7,11 @@ namespace App\Http\Controllers\Portal\SignInSecurity;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Services\Admin\Reauthentications;
 use App\Services\Portal\PortalPerson;
 use App\Services\Portal\SecurityForms;
+use App\Support\Admin\AnswersWith;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +28,7 @@ use Illuminate\Http\Request;
  * the change from there, which the reauthentication given lets through while it counts. Nothing the form holds goes
  * with this press or is kept: only the page's address and the reauthentication's id wait.
  */
+#[AnswersWith(PageReason::ConfirmItIsYou)]
 final readonly class SendReauthenticationLink
 {
     /** The route's default that names the form's page it comes back to. */

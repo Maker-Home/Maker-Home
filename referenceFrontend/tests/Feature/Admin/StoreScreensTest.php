@@ -1131,7 +1131,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 400, A::refusal('malformed', 'The pictures have changed. Try again.'));
         $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, $item);
 
-        $this->put('/admin/store/'.$toteId.'/pictures/'.A::id('other').'/first', ['etag' => self::TAG])->assertNotFound();
+        $this->assertBackWithRefusal($this->put('/admin/store/'.$toteId.'/pictures/'.A::id('other').'/first', ['etag' => self::TAG]), '/admin/store/'.$toteId, 'That picture is not on this item.');
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/items/'.$toteId));
         $this->assertBackWithRefusal($this->put('/admin/store/'.$toteId.'/pictures/'.A::id('pic2').'/first', ['etag' => self::TAG]), '/admin/store/'.$toteId, 'The pictures have changed. Try again.');
     }

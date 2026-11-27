@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Closures;
 
+use App\Enums\PageReason;
 use App\Http\Controllers\Admin\Announcements\AnnouncementInput;
 use App\Http\Controllers\Admin\Announcements\AnnouncementWords;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Closures\ClosurePages;
+use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -28,18 +30,19 @@ use Illuminate\Http\Response;
  * organization's time. It is drawn as a form's own page, so the modal that held the form shows it in the
  * form's place.
  */
+#[AnswersWith(PageReason::FlowStep)]
 final readonly class ReviewLiftClosure
 {
     /**
      * @param  Factory  $views  Blade.
      * @param  OrganizationTime  $time  Reads Ends, and says it.
-     * @param  AdminFeedback  $feedback  A fault of the form found here.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  UrlGenerator  $urls  The form.
      */
     public function __construct(
         private Factory $views,
         private OrganizationTime $time,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}
 
@@ -54,7 +57,7 @@ final readonly class ReviewLiftClosure
         $input = AnnouncementInput::fromFields($request->request->all());
         $reopening = $input->toReopening($this->time);
         if ($reopening instanceof ShownRefusal) {
-            return self::back($request, $this->feedback, $this->urls, $closureId, $reopening);
+            return self::back($request, $this->outcome, $this->urls, $closureId, $reopening);
         }
 
         return new Response($this->views->make('admin.closures.liftReview', [
@@ -70,20 +73,18 @@ final readonly class ReviewLiftClosure
      * field it names named as the operation names the announcement's (`announcement.endsAt`).
      *
      * @param  Request  $request  The form.
-     * @param  AdminFeedback  $feedback  Where the fault is kept for the form.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  UrlGenerator  $urls  The form's address.
      * @param  string  $closureId  The closure's id.
      * @param  ShownRefusal  $fault  The fault.
      */
-    public static function back(Request $request, AdminFeedback $feedback, UrlGenerator $urls, string $closureId, ShownRefusal $fault): RedirectResponse
+    public static function back(Request $request, FormOutcome $outcome, UrlGenerator $urls, string $closureId, ShownRefusal $fault): RedirectResponse
     {
         $fields = [];
         foreach ($fault->fields as $field => $message) {
             $fields[ClosurePages::ANNOUNCEMENT.$field] = $message;
         }
-        $feedback->refused(new ShownRefusal($fault->code, $fault->message, $fields, $fault->permission), LiftClosure::FORM);
-        $request->flashExcept(['_token']);
 
-        return new RedirectResponse($urls->route('admin.closures.reopening', ['closureId' => $closureId]), 303);
+        return $outcome->refusedShown($request, new ShownRefusal($fault->code, $fault->message, $fields, $fault->permission), LiftClosure::FORM, $urls->route('admin.closures.reopening', ['closureId' => $closureId]));
     }
 }

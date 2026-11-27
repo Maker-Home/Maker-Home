@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\PreviewCertificationPermissionsRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\PermissionCatalogue;
 use App\Support\Admin\CertificationPermissionsForm;
@@ -40,7 +39,6 @@ final readonly class ReviewCertificationPermissions
      * @param  PermissionCatalogue  $catalogue  The grid the change is listed by.
      * @param  AdminAnswers  $answers  The page when the API refuses a read.
      * @param  FormOutcome  $outcome  Back to the form with a refusal.
-     * @param  AdminFeedback  $feedback  A refusal of a form that cannot be sent.
      * @param  UrlGenerator  $urls  The form's page.
      * @param  Factory  $views  Blade.
      */
@@ -49,7 +47,6 @@ final readonly class ReviewCertificationPermissions
         private PermissionCatalogue $catalogue,
         private AdminAnswers $answers,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private UrlGenerator $urls,
         private Factory $views,
     ) {}
@@ -69,10 +66,7 @@ final readonly class ReviewCertificationPermissions
         }
         $sent = CertificationPermissionsForm::read($request);
         if ($sent instanceof ShownRefusal) {
-            $this->feedback->refused($sent, CertificationPermissionsForm::FORM);
-            $request->flashExcept(['_token']);
-
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->refusedShown($request, $sent, CertificationPermissionsForm::FORM, $backTo);
         }
         $grid = $this->catalogue->grid();
         if ($grid instanceof Refusal) {

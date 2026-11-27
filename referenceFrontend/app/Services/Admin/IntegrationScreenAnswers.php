@@ -9,7 +9,6 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\ReauthenticationFor;
 use App\Support\Api\ShownRefusal;
-use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -29,17 +28,15 @@ final readonly class IntegrationScreenAnswers
 {
     /**
      * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
-     * @param  AdminFeedback  $feedback  What the next page says.
+     * @param  FormOutcome  $outcome  How a write is answered, the one path.
      * @param  Reauthentications  $reauthentications  The dialog that confirms it is you.
-     * @param  Session  $session  Where what was typed is kept for the next page.
      * @param  AdminAnswers  $answers  The one refused page.
      * @param  Request  $request  The browser's request, kept for the second factor where no reauthentication names it.
      */
     public function __construct(
         private RefusalsForPeople $refusals,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private Reauthentications $reauthentications,
-        private Session $session,
         private AdminAnswers $answers,
         private Request $request,
     ) {}
@@ -61,9 +58,7 @@ final readonly class IntegrationScreenAnswers
     public function settle(object|true $answer, string $operationId, string $pageAddress, string $doneSentence, ?ReauthenticationFor $reauthentication = null, array $typed = [], ?string $form = null): RedirectResponse
     {
         if (! $answer instanceof Refusal) {
-            $this->feedback->done($doneSentence);
-
-            return new RedirectResponse($pageAddress, 303);
+            return $this->outcome->done($this->request, $pageAddress, $doneSentence);
         }
         $shown = $this->reauthentications->roundTrip($this->refusals->forPerson($answer, $operationId), $operationId, $reauthentication?->pathParameters, $reauthentication === null ? $this->request : $reauthentication->request);
 
@@ -95,22 +90,7 @@ final readonly class IntegrationScreenAnswers
      */
     public function back(ShownRefusal $refusal, string $pageAddress, array $typed = [], ?string $form = null): RedirectResponse
     {
-        $this->feedback->refused($refusal, $form);
-        $this->keepTyped($typed);
-
-        return new RedirectResponse($pageAddress, 303);
-    }
-
-    /**
-     * Keep what the person typed for the next page's form, as Laravel's old input. Never a secret.
-     *
-     * @param  array<string, mixed>  $typed  What was typed, by field.
-     */
-    public function keepTyped(array $typed): void
-    {
-        if ($typed !== []) {
-            $this->session->flash('_old_input', $typed);
-        }
+        return $this->outcome->refusedShown($this->request, $refusal, $form, $pageAddress, $typed);
     }
 
     /**

@@ -9,7 +9,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SinglePurposeLinkType;
 use App\Http\Controllers\Admin\NoShows\NoShowForms;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
@@ -40,7 +40,7 @@ final readonly class SendNoShowAppealLink
      * @param  LinkApi  $links  The API with the link's token.
      * @param  LinkTokens  $tokens  The link's token.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
-     * @param  AdminFeedback  $feedback  The refusal for the page.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  Session  $session  Where it is kept that the appeal was sent.
      * @param  ClockInterface  $clock  Now.
      * @param  UrlGenerator  $urls  The pages.
@@ -49,7 +49,7 @@ final readonly class SendNoShowAppealLink
         private LinkApi $links,
         private LinkTokens $tokens,
         private RefusalsForPeople $refusals,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private Session $session,
         private ClockInterface $clock,
         private UrlGenerator $urls,
@@ -78,7 +78,7 @@ final readonly class SendNoShowAppealLink
         $type = SinglePurposeLinkType::NoShowAppeal->value;
         $token = $this->tokens->tokenFor($eventRegistrationId, $type, $this->clock->now()->getTimestamp());
         if ($token === null) {
-            return new RedirectResponse($page, 303);
+            return $this->outcome->showKept($page);
         }
         $reason = FormInput::text($request, 'reason');
         $appealed = $reason === ''
@@ -88,16 +88,14 @@ final readonly class SendNoShowAppealLink
             if (self::spent($appealed)) {
                 $this->tokens->forget($eventRegistrationId, $type);
 
-                return new RedirectResponse($this->urls->route('noShowAppealLinks.notWorking', [], false), 303);
+                return $this->outcome->showKept($this->urls->route('noShowAppealLinks.notWorking', [], false));
             }
-            $this->feedback->refused($this->refusals->forPerson($appealed, 'appealNoShow'), ShowNoShowAppealLink::FORM);
-            $request->flashExcept(['_token']);
 
-            return new RedirectResponse($page, 303);
+            return $this->outcome->refusedShown($request, $this->refusals->forPerson($appealed, 'appealNoShow'), ShowNoShowAppealLink::FORM, $page);
         }
         $this->tokens->forget($eventRegistrationId, $type);
         $this->session->put(ShowNoShowAppealLink::SENT, $eventRegistrationId);
 
-        return new RedirectResponse($page, 303);
+        return $this->outcome->showKept($page);
     }
 }

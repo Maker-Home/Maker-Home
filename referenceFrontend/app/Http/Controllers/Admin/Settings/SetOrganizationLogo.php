@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Kit\FileUploads;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -35,14 +35,14 @@ final readonly class SetOrganizationLogo
     /**
      * @param  ApiClient  $api  The API.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
-     * @param  AdminFeedback  $feedback  The sentence or the refusal for the page.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  UrlGenerator  $urls  The Settings page.
      * @param  FileUploads  $uploads  The logo, as it arrived.
      */
     public function __construct(
         private ApiClient $api,
         private RefusalsForPeople $refusals,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private UrlGenerator $urls,
         private FileUploads $uploads,
     ) {}
@@ -60,12 +60,9 @@ final readonly class SetOrganizationLogo
             ? new Refusal(new RefusalError(RefusalCode::Malformed->value, $upload->fault,
                 'The logo form carried no file that was uploaded whole.', [], null, null, null, null, null, null, null, null, null, null, null, null))
             : $this->api->setOrganizationLogo($upload->bytes);
-        if ($set instanceof Refusal) {
-            $this->feedback->refused($this->refusals->forPerson($set, 'setOrganizationLogo'), self::FORM);
-        } else {
-            $this->feedback->done('The logo was set.');
-        }
 
-        return new RedirectResponse($back, 303);
+        return $set instanceof Refusal
+            ? $this->outcome->refusedShown($request, $this->refusals->forPerson($set, 'setOrganizationLogo'), self::FORM, $back, [])
+            : $this->outcome->done($request, $back, 'The logo was set.');
     }
 }

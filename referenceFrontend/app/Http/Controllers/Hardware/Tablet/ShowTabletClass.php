@@ -7,8 +7,10 @@ namespace App\Http\Controllers\Hardware\Tablet;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RegistrationMatch;
+use App\Enums\PageReason;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
@@ -49,6 +51,7 @@ use Illuminate\Http\Response;
  * ({@see ShowTabletAgreements}), for a person who came to sign and not for the class. The page is never
  * stored.
  */
+#[AnswersWith(PageReason::FlowStep)]
 final readonly class ShowTabletClass
 {
     /** The line under the heading, which reads the page again. */

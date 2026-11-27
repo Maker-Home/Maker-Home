@@ -11,8 +11,10 @@ use App\ApiClient\Omitted;
 use App\ApiClient\PlanChangeState;
 use App\ApiClient\PlanChangeTimeframe;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Http\Controllers\Portal\Payments\PaymentForms;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RecordTags;
@@ -37,6 +39,7 @@ use Illuminate\Http\Request;
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
  * change made since is refused in the server's words.
  */
+#[AnswersWith(PageReason::Payment)]
 final readonly class ChangeMembershipPlan
 {
     /**

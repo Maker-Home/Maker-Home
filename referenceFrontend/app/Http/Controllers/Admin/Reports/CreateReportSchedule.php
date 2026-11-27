@@ -10,7 +10,6 @@ use App\ApiClient\CreateReportScheduleRequestPlace;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\ReportScheduleFrequency;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -42,13 +41,11 @@ final readonly class CreateReportSchedule
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  What the form's page says when the form is sent without a frequency.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -61,10 +58,7 @@ final readonly class CreateReportSchedule
         $form = $this->urls->route('admin.reports.schedules.create');
         $frequency = ReportScheduleFrequency::tryFrom(FormInput::text($request, 'frequency'));
         if ($frequency === null) {
-            $this->feedback->refused(new ShownRefusal('malformed', 'Choose how often it is sent.', ['frequency' => 'Choose Daily, Weekly or Monthly.']), self::FORM);
-            $request->flashExcept(['_token']);
-
-            return new RedirectResponse($form, 303);
+            return $this->outcome->refusedShown($request, new ShownRefusal('malformed', 'Choose how often it is sent.', ['frequency' => 'Choose Daily, Weekly or Monthly.']), self::FORM, $form);
         }
         $made = $this->api->createReportSchedule(self::body($request, $frequency), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {

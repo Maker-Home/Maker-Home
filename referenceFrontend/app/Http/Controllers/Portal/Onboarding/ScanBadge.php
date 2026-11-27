@@ -9,7 +9,6 @@ use App\ApiClient\IdentifyPersonRequest;
 use App\ApiClient\Person;
 use App\ApiClient\RefusalCode;
 use App\Enums\ScanTone;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Events\RosterActions;
@@ -40,14 +39,12 @@ final readonly class ScanBadge
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the page, with the dialog where one is needed.
-     * @param  AdminFeedback  $feedback  Where the scan's answer is kept for the person's page.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it, the developer's message logged.
      * @param  UrlGenerator  $urls  The person's page.
      */
     public function __construct(
         private ApiClient $api,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
     ) {}
@@ -63,21 +60,21 @@ final readonly class ScanBadge
         $backTo = $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]);
         $code = FormInput::text($request, RosterActions::CREDENTIAL);
         if ($code === '') {
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->showKept($backTo);
         }
         $found = $this->api->identifyPerson(new IdentifyPersonRequest($code));
         if ($found instanceof Person) {
-            $this->feedback->keep(ShowOnboardingPerson::BADGE_SCANNED, $found->id === $personId
+            $this->outcome->keep(ShowOnboardingPerson::BADGE_SCANNED, $found->id === $personId
                 ? ['answer' => 'The badge is '.$found->displayName.'\'s.', 'tone' => ScanTone::Accepted->value]
                 : ['answer' => OnboardingWords::SOMEONE_ELSES_BADGE, 'tone' => ScanTone::Refused->value]);
 
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->showKept($backTo);
         }
         if (in_array(RefusalCode::tryFrom($found->error->code), self::LEADING, true)) {
             return $this->outcome->refused($request, $found, 'identifyPerson', ShowOnboardingPerson::BADGE_SCANNED, $backTo);
         }
-        $this->feedback->keep(ShowOnboardingPerson::BADGE_SCANNED, ['answer' => $this->refusals->forPerson($found, 'identifyPerson')->message, 'tone' => ScanTone::Refused->value]);
+        $this->outcome->keep(ShowOnboardingPerson::BADGE_SCANNED, ['answer' => $this->refusals->forPerson($found, 'identifyPerson')->message, 'tone' => ScanTone::Refused->value]);
 
-        return new RedirectResponse($backTo, 303);
+        return $this->outcome->showKept($backTo);
     }
 }

@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Announcements;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
@@ -41,7 +40,6 @@ final readonly class PostAnnouncement
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  ShowAnnouncementForm  $form  The form, drawn again by Back.
      * @param  OrganizationTime  $time  Reads Starts and Ends.
-     * @param  AdminFeedback  $feedback  A fault of the form found here.
      */
     public function __construct(
         private ApiClient $api,
@@ -49,7 +47,6 @@ final readonly class PostAnnouncement
         private FormOutcome $outcome,
         private ShowAnnouncementForm $form,
         private OrganizationTime $time,
-        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -66,7 +63,7 @@ final readonly class PostAnnouncement
         }
         $post = $input->toPost($this->time);
         if ($post instanceof ShownRefusal) {
-            return ReviewAnnouncement::back($request, $this->feedback, $this->urls, $post);
+            return ReviewAnnouncement::back($request, $this->outcome, $this->urls, $post);
         }
         $posted = $this->api->postAnnouncement($post, $input->idempotencyKey);
         if ($posted instanceof Refusal) {

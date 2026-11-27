@@ -10,7 +10,6 @@ use App\ApiClient\Omitted;
 use App\ApiClient\RecordIdentityCheckRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -38,13 +37,11 @@ final readonly class RecordIdentityCheck
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The person's page and the form's.
      * @param  FormOutcome  $outcome  Where the browser goes after the API's answer.
-     * @param  AdminFeedback  $feedback  The refusal for the form's page.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -58,10 +55,7 @@ final readonly class RecordIdentityCheck
         $backTo = $this->urls->route('admin.people.identityChecks.create', ['personId' => $personId]);
         $type = IdentityDocumentType::tryFrom(FormInput::text($request, 'documentType'));
         if ($type === null) {
-            $this->feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', ['documentType' => 'Choose the document type.']), self::FORM);
-            $request->flashExcept(['_token']);
-
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', ['documentType' => 'Choose the document type.']), self::FORM, $backTo);
         }
         $input = new PersonInput($request);
         $legalName = IdentityDocuments::isGovernmentId($type) && $input->changed('legalName') ? $input->text('legalName') : Omitted::Field;

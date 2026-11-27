@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\ApiClient\SignAgreementRequest;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
@@ -43,7 +42,6 @@ final readonly class SignAgreement
      * @param  PortalPerson  $person  Who signs.
      * @param  FormOutcome  $outcome  Back to where it came from, or to the page.
      * @param  NoLongerAsked  $gone  Whether a refusal says the document no longer asks to be signed.
-     * @param  AdminFeedback  $feedback  That refusal, for the page the person goes on to.
      * @param  UrlGenerator  $urls  The page, and the way back.
      */
     public function __construct(
@@ -51,7 +49,6 @@ final readonly class SignAgreement
         private PortalPerson $person,
         private FormOutcome $outcome,
         private NoLongerAsked $gone,
-        private AdminFeedback $feedback,
         private UrlGenerator $urls,
     ) {}
 
@@ -80,9 +77,7 @@ final readonly class SignAgreement
         );
         $gone = $signed instanceof Refusal ? $this->gone->refusal($signed, 'signAgreement') : null;
         if ($gone !== null) {
-            $this->feedback->refused($gone);
-
-            return new RedirectResponse($back->address($this->urls), 303);
+            return $this->outcome->refusedShown($request, $gone, null, $back->address($this->urls), []);
         }
         if ($signed instanceof Refusal) {
             return $this->outcome->refused($request, $signed, 'signAgreement', self::FORM, $page);

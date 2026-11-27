@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -39,7 +39,7 @@ final readonly class AddItemPicture
      * @param  ApiClient  $api  The API.
      * @param  IdempotencyKeys  $keys  A fresh key, where the form sent none.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
-     * @param  AdminFeedback  $feedback  The sentence or the refusal for the page.
+     * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  UrlGenerator  $urls  The item's page and the form's.
      * @param  FileUploads  $uploads  The picture, as it arrived.
      */
@@ -47,7 +47,7 @@ final readonly class AddItemPicture
         private ApiClient $api,
         private IdempotencyKeys $keys,
         private RefusalsForPeople $refusals,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private UrlGenerator $urls,
         private FileUploads $uploads,
     ) {}
@@ -73,9 +73,8 @@ final readonly class AddItemPicture
         if ($added instanceof Refusal) {
             return $this->refused($request, $added, $key, $form);
         }
-        $this->feedback->done('The picture was added.');
 
-        return new RedirectResponse($back, 303);
+        return $this->outcome->done($request, $back, 'The picture was added.');
     }
 
     /**
@@ -88,9 +87,6 @@ final readonly class AddItemPicture
      */
     private function refused(Request $request, Refusal $refusal, string $key, string $back): RedirectResponse
     {
-        $this->feedback->refused($this->refusals->forPerson($refusal, 'addItemPicture'), self::FORM);
-        $request->session()->flash('_old_input', [IdempotencyKeys::FIELD => $key]);
-
-        return new RedirectResponse($back, 303);
+        return $this->outcome->refusedShown($request, $this->refusals->forPerson($refusal, 'addItemPicture'), self::FORM, $back, [IdempotencyKeys::FIELD => $key]);
     }
 }

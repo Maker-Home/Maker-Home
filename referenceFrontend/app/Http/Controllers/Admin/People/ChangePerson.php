@@ -12,7 +12,6 @@ use App\ApiClient\Refusal;
 use App\ApiClient\SetPersonLegalNameRequest;
 use App\ApiClient\SetPersonProfileFieldsRequest;
 use App\ApiClient\SetPersonProfileFieldsRequestValues;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
@@ -61,7 +60,6 @@ final readonly class ChangePerson
      * @param  PersonPages  $pages  The person's page.
      * @param  UrlGenerator  $urls  The form's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  The refusal of a later call, for the form's page.
      * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
      * @param  FileUploads  $uploads  The one reader of the files chosen.
      * @param  CurrentPerson  $access  Whether the person may change the photo, and set the private photo.
@@ -71,7 +69,6 @@ final readonly class ChangePerson
         private PersonPages $pages,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private FileUploads $uploads,
         private CurrentPerson $access,
@@ -136,13 +133,10 @@ final readonly class ChangePerson
         foreach ($photos as $place => $photo) {
             $sent = $photo->sendChosen($personId, $save->etag(), $this->api, $this->refusals);
             if ($sent instanceof ShownRefusal) {
-                $back = $save->fileRefusedAfterSaving($request, $this->feedback, $sent, self::FORM, $form);
-                if ($back === null) {
-                    $this->feedback->refused($sent, self::FORM);
-                    $request->flashExcept(['_token']);
-                }
+                $back = $save->fileRefusedAfterSaving($request, $this->outcome, $sent, self::FORM, $form)
+                    ?? $this->outcome->refusedShown($request, $sent, self::FORM, $form);
 
-                return $this->backWithFiles($back ?? new RedirectResponse($form, 303), array_slice($photos, $place + 1));
+                return $this->backWithFiles($back, array_slice($photos, $place + 1));
             }
             if ($sent !== null) {
                 $save->fileSaved($sent['etag']);
@@ -195,7 +189,7 @@ final readonly class ChangePerson
      */
     private function refusedLater(Request $request, SeveralCallSave $save, Refusal $refused, string $operation, string $form, array $photos): RedirectResponse
     {
-        $back = $save->refusedAfterSaving($request, $this->feedback, $this->refusals->forPerson($refused, $operation), self::FORM, $form)
+        $back = $save->refusedAfterSaving($request, $this->outcome, $this->refusals->forPerson($refused, $operation), self::FORM, $form)
             ?? $this->outcome->refused($request, $refused, $operation, self::FORM, $form);
 
         return $this->backWithFiles($back, $photos);
@@ -210,7 +204,7 @@ final readonly class ChangePerson
     private function backWithFiles(RedirectResponse $back, array $photos): RedirectResponse
     {
         foreach ($photos as $photo) {
-            $photo->chooseAgain($this->feedback, self::FORM);
+            $photo->chooseAgain($this->outcome, self::FORM);
         }
 
         return $back;

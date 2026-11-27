@@ -227,7 +227,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $refused = $this->from('/admin/jobs/schedulable')->post('/admin/jobs/schedulable/integrationKeys.announceQuietKeys', ['runNow' => '1', 'schedule' => 'hourly', 'parameters' => ['days' => 'x'], 'types' => ['days' => 'number']], $fromModal);
 
         $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/jobs');
-        $refused->assertStatus(302)->assertRedirect('http://localhost/admin/jobs/schedulable/integrationKeys.announceQuietKeys');
+        $refused->assertStatus(303)->assertRedirect('http://localhost/admin/jobs/schedulable/integrationKeys.announceQuietKeys');
         $again = $this->get('/admin/jobs/schedulable/integrationKeys.announceQuietKeys', $fromModal)->assertOk();
         $again->assertSee('data-mh-modal-refusal', false)->assertSee('This is a whole number of days.');
         $this->assertMatchesRegularExpression('#name="runNow" value="1"\s+checked>#', (string) $again->getContent(), 'Running now is put back as it was chosen.');

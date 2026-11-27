@@ -10,7 +10,6 @@ use App\ApiClient\ChangeAnnouncementRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
@@ -43,14 +42,12 @@ final readonly class ChangeAnnouncement
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The form and the announcement's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  A fault of the form found here.
      * @param  OrganizationTime  $time  Reads Starts and Ends.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private OrganizationTime $time,
     ) {}
 
@@ -97,10 +94,7 @@ final readonly class ChangeAnnouncement
      */
     private function back(Request $request, string $form, ShownRefusal $fault): RedirectResponse
     {
-        $this->feedback->refused($fault, self::FORM);
-        $request->flashExcept(['_token']);
-
-        return new RedirectResponse($form, 303);
+        return $this->outcome->refusedShown($request, $fault, self::FORM, $form);
     }
 
     /**

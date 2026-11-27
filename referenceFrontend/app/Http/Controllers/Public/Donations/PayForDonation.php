@@ -8,9 +8,11 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CompletePurchaseRequest;
 use App\ApiClient\Purchase;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\PurchaseCheckouts;
 use App\Services\Purchases\PurchaseSessions;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RecordTags;
@@ -30,6 +32,7 @@ use Illuminate\Http\Request;
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
  * change made since is refused in the server's words.
  */
+#[AnswersWith(PageReason::Payment)]
 final readonly class PayForDonation
 {
     /**

@@ -132,7 +132,7 @@ final readonly class AdminFeedback
      * Keep an answer the API gave for the next page to show, such as a preview. Never a secret.
      *
      * @param  string  $name  What it is, as the next page asks for it.
-     * @param  array<string, string|null>  $values  The answer's fields.
+     * @param  array<array-key, mixed>  $values  The answer's fields, or its records.
      */
     public function keep(string $name, array $values): void
     {

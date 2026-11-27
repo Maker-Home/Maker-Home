@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Admin\MailingLists;
 use App\ApiClient\ApiClient;
 use App\ApiClient\MailingListType;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -35,14 +34,12 @@ final readonly class SaveMailingList
      * @param  MailingListChoices  $choices  The sets of people, which say the type of record each is chosen with.
      * @param  UrlGenerator  $urls  The list's page and the form.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  A fault of the form found here.
      */
     public function __construct(
         private ApiClient $api,
         private MailingListChoices $choices,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -61,10 +58,8 @@ final readonly class SaveMailingList
         $create = MailingListInput::toCreate($request, $sets instanceof ShownRefusal ? [] : $sets);
         if ($create instanceof ShownRefusal) {
             $computed = FormInput::text($request, MailingListInput::TYPE) === MailingListType::Computed->value;
-            $this->feedback->refused($computed && $sets instanceof ShownRefusal ? $sets : $create, self::FORM);
-            $request->flashExcept(['_token']);
 
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->refusedShown($request, $computed && $sets instanceof ShownRefusal ? $sets : $create, self::FORM, $backTo);
         }
         $made = $this->api->createMailingList($create, FormInput::text($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {
