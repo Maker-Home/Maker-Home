@@ -41,6 +41,7 @@ use Illuminate\Validation\Validator;
 #[NamedInput(WalkInCodeFields::FIELD, WalkInCodeFields::SCHEMA)]
 #[Describes(WalkInCodeFields::WORDS, field: WalkInCodeFields::FIELD)]
 #[Describes('The code\'s id.', field: 'walkInCode.id')]
+#[Describes('The pricing level of each person\'s seat, by its id, in the order they are seated: the buyer\'s first where they attend, then each person of attendeeIds or children in order (EVT-43). The buyer\'s guests take the buyer\'s. Needed where the event offers several levels, and left out where it offers one. A level that is not one the event offers is refused with unknownReference, one sold out with pricingLevelSoldOut, and more ids than people seated, or none for a person where the event offers several, with malformed.', field: 'pricingLevelIds')]
 #[Describes('The code\'s secret.', field: 'walkInCode.secret')]
 final class StartEventPurchaseRequest extends ApiRequest
 {
@@ -67,6 +68,8 @@ final class StartEventPurchaseRequest extends ApiRequest
             'attendeeIds' => ['sometimes', 'list', 'max:'.self::MOST_ATTENDEES],
             'attendeeIds.*' => ['string', PlanFields::ID_PATTERN, 'distinct'],
             'guestCount' => ['sometimes', 'integer:strict', 'min:0', 'max:'.GuestRule::MOST],
+            'pricingLevelIds' => ['sometimes', 'list', 'max:'.GuestRule::MOST_SEATS_A_CALL],
+            'pricingLevelIds.*' => ['string', 'regex:/^[A-Za-z0-9]{22}$/'],
             'replacementFor' => ['sometimes', 'array', 'min:1'],
             'replacementFor.purchaseId' => ['required_with:replacementFor', 'string', StartCheckoutRequest::ID_PATTERN],
             'replacementFor.secret' => ['required_with:replacementFor', 'string', 'max:'.PurchaseSecretRequest::SECRET_MAX_LENGTH],
@@ -226,5 +229,17 @@ final class StartEventPurchaseRequest extends ApiRequest
         $validated = $this->validated();
 
         return WalkInCodeFields::of($validated);
+    }
+
+    /**
+     * The pricing level of each person's seat, in the order they are seated, as sent; none where none was sent.
+     *
+     * @return list<string>
+     */
+    public function pricingLevelIds(): array
+    {
+        $ids = $this->validated('pricingLevelIds');
+
+        return is_array($ids) ? array_values(array_filter($ids, 'is_string')) : [];
     }
 }

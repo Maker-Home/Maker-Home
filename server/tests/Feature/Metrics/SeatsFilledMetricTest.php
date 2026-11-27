@@ -15,6 +15,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Registrations\Registrations;
 use App\Support\Events\EventInput;
 use App\Support\Events\MeetingInput;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Events\SeatsTaken;
 use App\Support\Metrics\MetricValue;
 use App\Support\Registrations\RegistrationAsk;
@@ -178,13 +179,12 @@ final class SeatsFilledMetricTest extends EventsTestCase
     {
         $book = $this->app->make(EventBook::class);
         $event = $book->create(new EventInput(
-            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'prices.member', 'prices.nonmember', 'agreementsAsked', 'guestLimit'],
+            pricingLevels: [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)],
+            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'pricingLevels', 'agreementsAsked', 'guestLimit'],
             title: 'Sample open night',
             categoryIds: [$this->ground->category()->id],
             audience: EventAudience::Everyone,
             seats: $seats,
-            memberPrice: $this->money(0),
-            nonmemberPrice: $this->money(0),
             agreementsAsked: false,
             ageLines: [],
             guestLimit: 2,

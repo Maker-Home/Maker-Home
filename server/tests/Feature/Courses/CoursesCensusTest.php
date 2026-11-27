@@ -18,8 +18,8 @@ use Tests\TestCase;
 /**
  * The courses part's records pass the audit census (docs/design.md AUD-9, R51): every column and every
  * reference declared, no column the database fills, no foreign key that acts; and the database holds a
- * price to nothing or more with its currency beside it, a length and seats above nothing, and one line
- * at most for a band of a course.
+ * length and seats above nothing, and one line at most for a band of a course. A course's prices are its
+ * pricing levels', which the events part keeps.
  */
 final class CoursesCensusTest extends TestCase
 {
@@ -54,13 +54,10 @@ final class CoursesCensusTest extends TestCase
         $this->assertNotContains('jsonb', $types);
     }
 
-    public function test_a_price_is_nothing_or_more_with_its_currency_and_a_band_has_one_line_at_most(): void
+    public function test_a_length_and_seats_are_above_nothing_and_a_band_has_one_line_at_most(): void
     {
         $definition = static fn (string $name): string => (string) DB::scalar('select pg_get_constraintdef(oid) from pg_constraint where conname = ?', [$name]);
 
-        $this->assertSame('CHECK ((member_price_amount >= 0))', $definition('courses_member_price_not_below_nothing'));
-        $this->assertSame('CHECK (((member_price_amount IS NULL) = (member_price_currency IS NULL)))', $definition('courses_member_price_whole'));
-        $this->assertSame('CHECK ((materials_fee_amount >= 0))', $definition('courses_materials_fee_not_below_nothing'));
         $this->assertSame('CHECK ((seats > 0))', $definition('courses_seats_above_nothing'));
         $this->assertSame('CHECK ((length_seconds > 0))', $definition('courses_length_above_nothing'));
         $this->assertSame('UNIQUE (course_id, from_age)', $definition('course_age_lines_course_id_from_age_unique'));

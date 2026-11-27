@@ -107,6 +107,7 @@
             'type' => $from !== null && $from->course !== null ? EventInput::CLASS_TYPE : '',
             'privateOffered' => true, 'fromLabel' => $fromLabel, 'currency' => $organization->organization()?->currency,
             'classCourse' => $classCourse, 'ownPrices' => $classCourse === null, 'taxChoices' => $taxChoices, 'classTaxClasses' => $classTaxClasses,
+            'levels' => null,
         ])
         @include('admin.events.place', ['form' => $form, 'values' => $values, 'areas' => $areas, 'keptArea' => null, 'leftLabel' => $from !== null ? 'As in the event it starts from' : 'Not yet'])
         @include('admin.events.doubleBooking', ['refusal' => $refusal])

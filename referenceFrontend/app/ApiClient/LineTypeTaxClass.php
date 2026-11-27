@@ -16,10 +16,12 @@ final readonly class LineTypeTaxClass
      *
      * @param  InvoiceLineType|string  $lineType  The type.
      * @param  string|null  $taxClassKey  The key of its class; null for none, so its lines are not taxed.
+     * @param  string|null  $pricingLevelId  The pricing level whose line it is, for a line of an event or of every class of a course set apart (EVT-43); left out for a type of line.
      */
     public function __construct(
         public InvoiceLineType|string $lineType,
         public ?string $taxClassKey,
+        public ?string $pricingLevelId,
     ) {}
 
     /**
@@ -34,6 +36,7 @@ final readonly class LineTypeTaxClass
         return new self(
             lineType: Decode::caseOrValue(InvoiceLineType::class, Decode::asString(Decode::field($data, 'lineType'))),
             taxClassKey: (Decode::field($data, 'taxClassKey')) === null ? null : Decode::asString(Decode::field($data, 'taxClassKey')),
+            pricingLevelId: ($data['pricingLevelId'] ?? null) === null ? null : Decode::asString($data['pricingLevelId'] ?? null),
         );
     }
 
@@ -47,6 +50,7 @@ final readonly class LineTypeTaxClass
         $fields = [];
         $fields['lineType'] = ($this->lineType instanceof InvoiceLineType ? $this->lineType->value : $this->lineType);
         $fields['taxClassKey'] = $this->taxClassKey;
+        $fields['pricingLevelId'] = $this->pricingLevelId;
 
         return $fields;
     }

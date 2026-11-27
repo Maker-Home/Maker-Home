@@ -49,7 +49,7 @@ use App\Support\Contract\Filter;
 #[Filter('instructorId', reads: 'instructors')]
 #[Filter('firstOfRunId')]
 #[Filter('needsTeacher', reads: 'instructors')]
-#[Filter('free', reads: 'prices')]
+#[Filter('free', reads: 'pricingLevels')]
 #[Filter('registration')]
 #[Filter('coming', reads: 'meetings')]
 #[Filter('mine', reads: 'yours')]

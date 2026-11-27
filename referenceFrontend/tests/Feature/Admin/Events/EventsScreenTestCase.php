@@ -10,6 +10,7 @@ use Dom\HTMLDocument;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * The base of the admin event screens' tests: answers of the events operations as the contract
@@ -204,7 +205,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
             'meetings' => [['id' => self::MEETING, 'etag' => '"rfdb290a91ce05945ebb714c029ed42ae"', 'startsAt' => $starts, 'endsAt' => $ends, 'day' => substr($starts, 0, 10)]],
             'registration' => 'here',
             'seats' => ['limit' => 6, 'left' => 6, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
-            'prices' => ['member' => ['amount' => 2000, 'currency' => 'USD'], 'nonmember' => ['amount' => 3500, 'currency' => 'USD'], 'materialsFee' => null],
+            'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], ['amount' => 3500, 'currency' => 'USD'], null),
             'priceFor' => 'nonmember',
             'asks' => [['type' => 'agreements', 'words' => 'You sign the liability waiver.']],
             'ageLines' => [['fromAge' => 0, 'untilAge' => 18, 'line' => 'withGuardian'], ['fromAge' => 18, 'untilAge' => null, 'line' => 'alone']],
@@ -241,8 +242,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     {
         return [
             'id' => $id,
-            'etag' => '"rf371eb1b77066eaae54a8f29a4c8ff01"', 'name' => $name, 'description' => '', 'memberPrice' => ['amount' => 2000, 'currency' => 'USD'],
-            'nonmemberPrice' => ['amount' => 3500, 'currency' => 'USD'], 'materialsFee' => null, 'lengthSeconds' => 7200, 'seats' => 6,
+            'etag' => '"rf371eb1b77066eaae54a8f29a4c8ff01"', 'name' => $name, 'description' => '', 'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], ['amount' => 3500, 'currency' => 'USD'], null), 'lengthSeconds' => 7200, 'seats' => 6,
             'categories' => [], 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]], 'agreementsAsked' => true,
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []],
             'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [], 'instructorCertification' => null, 'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => false, 'lastClass' => null,

@@ -10,7 +10,7 @@
     not needed, or on another site, each a radio button with a short line where it needs one), and, where
     people register here, the guests each person may bring, when a seat frees whether everyone on the
     waiting list is messaged or it is offered to the next in line (chosen as the event has it, or, for a new
-    event, as the organization's default) and, for a general event, its prices and seats;
+    event, as the organization's default) and, for a general event, its pricing levels and seats;
     and a note for this one event. A class's prices, materials fee, seats and duration are its course's:
     they are drawn read only from $classCourse, the course as readCourse answered it (or a ShownRefusal, or
     null where no course is known yet), with a link to the course. A field left empty is sent as no value,
@@ -27,7 +27,9 @@
     or null for a new event; $type what type the event drawn for or started from is (EventInput::TYPE), or
     empty; $privateOffered whether private is offered, which it is not on a published event; $fromLabel,
     where not null, says under each choice that one left unchosen is the event's it starts from; $currency
-    the organization's currency, in which prices are typed, or null where it could not be read; $ownPrices
+    the organization's currency, in which prices are typed, or null where it could not be read; $levels the
+    general event's pricing levels as the API answered them, which admin.shared.pricingLevels edits, or
+    null for a new event; $ownPrices
     whether the general event's price and seat fields are drawn, which they are not where the course is
     known as the form is drawn; $taxChoices, beside them, the tax classes of the tax table for the seat and
     the materials fee (App\Http\Controllers\Admin\Events\EventTaxClasses::choices()), or null where
@@ -243,9 +245,18 @@
                 <x-refusal :refusal="$classCourse" />
             @else
                 <dl class="row mb-1">
-                    <dt class="col-7">A member's price</dt><dd class="col-5" data-testid="classMemberPrice">{{ CourseWords::price($classCourse->memberPrice) }}</dd>
-                    <dt class="col-7">A nonmember's price</dt><dd class="col-5" data-testid="classNonmemberPrice">{{ CourseWords::price($classCourse->nonmemberPrice) }}</dd>
-                    <dt class="col-7">Materials fee</dt><dd class="col-5" data-testid="classMaterialsFee">{{ CourseWords::fee($classCourse->materialsFee) }}</dd>
+                    @php
+                        $classLevels = CourseWords::offered($classCourse->pricingLevels);
+                    @endphp
+                    @if (count($classLevels) <= 1)
+                        <dt class="col-7">A member's price</dt><dd class="col-5" data-testid="classMemberPrice">{{ CourseWords::price(($classLevels[0] ?? null)?->memberPrice) }}</dd>
+                        <dt class="col-7">A nonmember's price</dt><dd class="col-5" data-testid="classNonmemberPrice">{{ CourseWords::price(($classLevels[0] ?? null)?->nonmemberPrice) }}</dd>
+                        <dt class="col-7">Materials fee</dt><dd class="col-5" data-testid="classMaterialsFee">{{ CourseWords::fee(($classLevels[0] ?? null)?->materialsFee) }}</dd>
+                    @else
+                        @foreach ($classLevels as $classLevel)
+                            <dt class="col-7" data-testid="classPricingLevelName">{{ $classLevel->name }}</dt><dd class="col-5" data-testid="classPricingLevelPrices">{{ CourseWords::levelPrices($classLevel) }}</dd>
+                        @endforeach
+                    @endif
                     <dt class="col-7">Seats</dt><dd class="col-5" data-testid="classSeats">{{ CourseWords::seats($classCourse->seats) }}</dd>
                     <dt class="col-7">Duration of a meeting</dt><dd class="col-5" data-testid="classLength">{{ CourseWords::length($classCourse->lengthSeconds) }}</dd>
                     @foreach ($classTaxClasses['lines'] ?? [] as [$taxLine, $taxLabel, $taxName])
@@ -262,13 +273,17 @@
     @if ($ownPrices)
         <div data-testid="ownPricesAndSeats"@if ($ownPricesWhen !== null) data-mh-shown-when="{{ $ownPricesWhen }}"@endif>
             <p class="form-hint mt-0">
-                Each before tax{{ $currency !== null ? ', in '.$currency : '' }}. Give zero where it is free.{{ $fromLabel !== null ? ' Left empty, it is the price of the event it starts from.' : '' }}
-                Where registration is not needed or is on another site, none is sent. An event for members takes no nonmember's price.
+                {{ $fromLabel !== null ? 'Left empty, its pricing levels are those of the event it starts from. ' : '' }}Where registration is not needed, none is sent. An event for members takes no nonmember's price.
             </p>
-            @include('admin.shared.field', ['form' => $form, 'field' => 'prices.member', 'name' => 'prices[member]', 'label' => 'A member\'s price', 'value' => $values['prices.member'] ?? '', 'autocomplete' => 'off'])
-            @include('admin.shared.field', ['form' => $form, 'field' => 'prices.nonmember', 'name' => 'prices[nonmember]', 'label' => 'A nonmember\'s price', 'value' => $values['prices.nonmember'] ?? '', 'autocomplete' => 'off', 'hint' => 'Only for an event for members and nonmembers.'])
-            @include('admin.shared.field', ['form' => $form, 'field' => 'prices.materialsFee', 'name' => 'prices[materialsFee]', 'label' => 'A materials fee', 'value' => $values['prices.materialsFee'] ?? '', 'autocomplete' => 'off', 'hint' => 'Beside either price, where one is charged.'])
-            @if ($taxChoices !== null && $taxChoices['refusal'] !== null)
+            @include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $levels ?? null, 'currency' => $currency ?? '', 'nonmemberWhy' => 'Only for an event for members and nonmembers.'])
+            @php
+                $eventLevelsSeveral = count(array_filter($levels ?? [], static fn (\App\ApiClient\PricingLevel $level): bool => ! $level->retired)) > 1;
+            @endphp
+            @if ($eventLevelsSeveral && $taxChoices !== null)
+                <p class="form-hint mb-3" data-testid="eventTaxClassesPerLevel">With several pricing levels, the tax class of each level's lines is not set on this form yet.</p>
+            @endif
+            @if ($eventLevelsSeveral)
+            @elseif ($taxChoices !== null && $taxChoices['refusal'] !== null)
                 <x-refusal :refusal="$taxChoices['refusal']" />
             @elseif ($taxChoices !== null && $taxChoices['classes'] !== null)
                 <div data-testid="eventTaxClassFields">

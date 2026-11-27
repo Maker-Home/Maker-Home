@@ -6,6 +6,7 @@ namespace Tests\Feature\Registrations;
 
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
+use App\Models\Events\PricingLevel;
 use App\Services\Events\EventBook;
 use App\Support\Events\EventInput;
 use Carbon\CarbonImmutable;
@@ -80,7 +81,7 @@ final class EventCheckoutUseTest extends WaitlistTestCase
         [, $nonmember] = $this->signedIn(person: $this->people->withSignIn());
 
         $read = $this->readEvent($event, $nonmember);
-        $this->assertNull($read->json('prices.nonmember'), 'The event has no nonmember\'s price.');
+        $this->assertNull($read->json('pricingLevels.0.nonmemberPrice'), 'The event has no nonmember\'s price.');
         $this->assertSame(['singlePayments', false], $this->checkoutOf($read));
         $this->assertSame(['singlePayments', false], $this->checkoutOf($this->readEvent($event)));
         $this->assertSame(['singlePayments', false], $this->startedCheckout($this->buy($event, [], $nonmember)));
@@ -119,17 +120,18 @@ final class EventCheckoutUseTest extends WaitlistTestCase
     /**
      * A published event for everyone with a member's price alone and no nonmember's price, as an imported
      * event may carry, which charges a nonmember the member's price. The book asks both of an event it
-     * makes, so the nonmember's price is taken off its record, as an import leaves it.
+     * makes, so the nonmember's price is taken off its level, as an import leaves it.
      *
      * @param  int  $member  The member's price, in minor units.
      */
     private function memberPriceAlone(int $member): Event
     {
         $event = $this->openClass(member: $member);
-        DB::transaction(static function () use ($event): void {
-            $event->nonmember_price_amount = null;
-            $event->nonmember_price_currency = null;
-            $event->save();
+        $level = $this->stored(PricingLevel::class)->where('event_id', $event->id)->sole();
+        DB::transaction(static function () use ($level): void {
+            $level->nonmember_price_amount = null;
+            $level->nonmember_price_currency = null;
+            $level->save();
         });
 
         return $event;

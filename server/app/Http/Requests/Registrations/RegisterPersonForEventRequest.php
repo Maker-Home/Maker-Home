@@ -19,6 +19,7 @@ use App\Support\Events\GuestRule;
 #[Describes('Why the admin registers them, kept with the registration.', field: 'reason')]
 #[Describes('True to give the seat at no charge, which confirms the registration at once. False raises an invoice to the person for the seat and the materials, left for them to pay; nobody\'s saved method is charged.', field: 'withoutCharge')]
 #[Example(['personId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'reason' => 'Helping the instructor set up.', 'withoutCharge' => true])]
+#[Describes('The pricing level of the person\'s seat, by its id (EVT-43): needed where the event offers several, and left out where it offers one. A level that is not one the event offers is refused with unknownReference, one sold out with pricingLevelSoldOut, and none where the event offers several with malformed.', field: 'pricingLevelId')]
 #[Describes('How many guests the person brings, 0 to 8, where the event takes them: each takes a seat, and none is named. Left out for none.', field: 'guestCount')]
 final class RegisterPersonForEventRequest extends ApiRequest
 {
@@ -38,6 +39,7 @@ final class RegisterPersonForEventRequest extends ApiRequest
             'reason' => ['required', 'string', 'min:1', 'max:'.self::REASON_MAX],
             'withoutCharge' => ['required', 'boolean:strict'],
             'guestCount' => ['sometimes', 'integer:strict', 'min:0', 'max:'.GuestRule::MOST],
+            'pricingLevelId' => ['sometimes', 'string', 'regex:/^[A-Za-z0-9]{22}$/'],
         ];
     }
 
@@ -73,5 +75,15 @@ final class RegisterPersonForEventRequest extends ApiRequest
         $count = $this->validated('guestCount');
 
         return is_int($count) ? $count : 0;
+    }
+
+    /**
+     * The pricing level of the person's seat, as sent; null where none was sent.
+     */
+    public function pricingLevelId(): ?string
+    {
+        $id = $this->validated('pricingLevelId');
+
+        return is_string($id) ? $id : null;
     }
 }

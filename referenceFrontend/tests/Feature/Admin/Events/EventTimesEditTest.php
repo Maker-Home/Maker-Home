@@ -183,7 +183,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $general(['etag' => '"r1111111111111111111111111111111a"']));
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed(), self::managed()]]);
         $drawn = ['title' => 'Open evening', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none', 'private' => '0',
-            'registration' => 'here', 'seats' => '6', 'guestLimit' => '0', 'prices' => ['member' => '20.00', 'nonmember' => '35.00', 'materialsFee' => ''], 'agreementsAsked' => '1', 'note' => '',
+            'registration' => 'here', 'seats' => '6', 'guestLimit' => '0', 'pricingLevels' => '', 'agreementsAsked' => '1', 'note' => '',
             'taxClasses' => ['classSeat' => '', 'materialsFee' => '']];
         $form = self::unchangedEdit($general([]));
         $form['meetings'][0]['startsAt'] = self::typed(self::at('+3 days'));

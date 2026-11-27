@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Resources\Pricing;
 
 use App\Enums\Ledger\InvoiceLineType;
+use App\Support\Contract\MayBeLeftOut;
+use App\Support\Events\PricingLevelFacts;
+use App\Support\PublicId;
 
 /**
  * The tax class a type of invoice line is in, or the class one thing's own line of that type is set apart
@@ -15,28 +18,32 @@ final readonly class LineTypeTaxClass
     /**
      * @param  InvoiceLineType  $lineType  The type.
      * @param  ?string  $taxClassKey  The key of its class; null for none, so its lines are not taxed.
+     * @param  ?PublicId  $pricingLevelId  The pricing level whose line it is, for a line of an event or of every class of a course set apart (EVT-43); left out for a type of line.
      */
     public function __construct(
         public InvoiceLineType $lineType,
         public ?string $taxClassKey,
+        #[MayBeLeftOut] public ?PublicId $pricingLevelId = null,
     ) {}
 
     /**
-     * The lines of an event, or of every class of a course, that are set apart, the seat before the
-     * materials fee; none where neither is.
+     * The lines of an event, or of every class of a course, that are set apart, level by level in the
+     * levels' order, the seat before the materials fee; none where none is.
      *
-     * @param  ?string  $seatKey  The class the seat is set apart in; null for none.
-     * @param  ?string  $materialsFeeKey  The class the materials fee is set apart in; null for none.
+     * @param  list<PricingLevelFacts>  $levels  The levels.
      * @return list<self>
      */
-    public static function setApart(?string $seatKey, ?string $materialsFeeKey): array
+    public static function setApart(array $levels): array
     {
         $lines = [];
-        if ($seatKey !== null) {
-            $lines[] = new self(InvoiceLineType::ClassSeat, $seatKey);
-        }
-        if ($materialsFeeKey !== null) {
-            $lines[] = new self(InvoiceLineType::MaterialsFee, $materialsFeeKey);
+        foreach ($levels as $level) {
+            $id = $level->publicId();
+            if ($level->seatTaxClassKey !== null) {
+                $lines[] = new self(InvoiceLineType::ClassSeat, $level->seatTaxClassKey, $id);
+            }
+            if ($level->materialsFeeTaxClassKey !== null) {
+                $lines[] = new self(InvoiceLineType::MaterialsFee, $level->materialsFeeTaxClassKey, $id);
+            }
         }
 
         return $lines;

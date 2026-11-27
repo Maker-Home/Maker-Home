@@ -47,6 +47,7 @@ use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\EventGround\RegistrationTerms;
 use App\Support\Events\GuestRule;
+use App\Support\Events\PricingLevelFacts;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PaidLine;
 use App\Support\Ledger\PayerNoLongerStands;
@@ -262,15 +263,17 @@ final readonly class Registrations
      * @param  Event  $event  The event.
      * @param  Person  $person  Who is registered.
      * @param  Person  $registrar  The buyer, who registered them.
+     * @param  int  $levelKey  The row key of the pricing level the seat is of.
      * @param  EventPriceFor  $for  Whether the seat was priced as a member's or a nonmember's.
      * @param  Money  $price  The seat's price the purchase gave.
      * @param  int  $purchaseKey  The purchase's row key.
      * @param  int  $guestCount  How many guests the person brings: the buyer's, and none for a child.
      */
-    public function makeForPurchase(Event $event, Person $person, Person $registrar, EventPriceFor $for, Money $price, int $purchaseKey, int $guestCount = 0): Registration
+    public function makeForPurchase(Event $event, Person $person, Person $registrar, int $levelKey, EventPriceFor $for, Money $price, int $purchaseKey, int $guestCount = 0): Registration
     {
         $registration = new Registration([
             'event_id' => $event->id,
+            'pricing_level_id' => $levelKey,
             'person_id' => $person->id,
             'registered_by_person_id' => $registrar->id,
             'price_for' => $for,
@@ -358,6 +361,8 @@ final readonly class Registrations
             }
             $registration = new Registration([
                 'event_id' => $locked->id,
+                // The source names no level, so it is brought as the event's first.
+                'pricing_level_id' => $this->events->rulesOf($locked)->first()->key,
                 'person_id' => $person->id,
                 'registered_by_person_id' => $person->id,
                 'price_for' => $this->checks->priceFor($person),
@@ -693,6 +698,13 @@ final readonly class Registrations
         if ($refusal !== null) {
             throw new RegistrationRefused($refusal);
         }
+        $ids = $ask->levelIds();
+        $levels = $ids === null
+            ? StandardRefusals::malformed([$ask->adminReason === null ? 'pricingLevelIds' : 'pricingLevelId' => 'One option for each person registered.'], 'More pricing levels were named than people are registered.')
+            : $this->checks->chosenLevels($event, $ids, $ask->guestCount, $ask->adminReason === null ? 'pricingLevelIds' : 'pricingLevelId', $ask->adminReason === null || $ask->attendees !== []);
+        if ($levels instanceof Refusal) {
+            throw new RegistrationRefused($levels);
+        }
         // An admin's registration takes the person's seat whether or not their place holds an offer, so it
         // ends their place, and those behind them move up; it names the admin or the key.
         $registrar = $ask->registrarKey === null ? ActedBy::personOrSystem($ask->registrar) : ActedBy::key($ask->registrarKey);
@@ -706,10 +718,11 @@ final readonly class Registrations
         $rules = $this->events->rulesOf($event);
         foreach ($people as $place => $person) {
             $for = $this->checks->priceFor($person);
-            $price = $ask->withoutCharge ? null : RegistrationChecks::seatCharge($rules, $for)->seat;
-            $currency = $price === null ? ($rules->memberPrice->currency ?? $this->ledgerReader->currency()) : $price->currency;
+            $price = $ask->withoutCharge ? null : RegistrationChecks::seatCharge($rules, $levels[$place], $for)->seat;
+            $currency = $price === null ? $this->ledgerReader->currency() : $price->currency;
             $registration = new Registration([
                 'event_id' => $event->id,
+                'pricing_level_id' => $levels[$place]->key,
                 'person_id' => $person->id,
                 'registered_by_person_id' => $ask->registrar?->id,
                 // Written only where a key registers, since none does while its column is pending.
@@ -734,9 +747,9 @@ final readonly class Registrations
 
             return new RegistrationsMade($made, null);
         }
-        $fee = $rules->materialsFee;
+        $fees = array_filter($levels, static fn (PricingLevelFacts $level): bool => $level->materialsFee !== null && $level->materialsFee->amount > 0);
         $added = $ask->discountCode !== null || $ask->donationPriceId !== null;
-        if (! $added && ($fee === null || $fee->amount <= 0) && array_sum(array_map(static fn (Registration $registration): int => $registration->price_amount, $made)) <= 0) {
+        if (! $added && $fees === [] && array_sum(array_map(static fn (Registration $registration): int => $registration->price_amount, $made)) <= 0) {
             // Nothing to price: every seat is free and nothing is charged for materials.
             $this->heldToShown($ask, 0, $made[0]->price_currency);
             array_map($this->confirm(...), $made);
@@ -855,7 +868,8 @@ final readonly class Registrations
         foreach ($registrations as [$registration]) {
             // The seat at the price it was given, and the fee by the rule a code's read asks the quote of.
             $price = $registration->price();
-            $charge = RegistrationChecks::seatCharge($rules, $registration->price_for)->withSeat($price);
+            $level = $rules->levelOfKey($registration->pricing_level_id) ?? throw new \LogicException('A registration names a pricing level of its event.');
+            $charge = RegistrationChecks::seatCharge($rules, $level, $registration->price_for)->withSeat($price);
             array_push($items, ...$charge->items($registration->public_id, $title, $price));
         }
         if ($ask->donationPriceId !== null) {

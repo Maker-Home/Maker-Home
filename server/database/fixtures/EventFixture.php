@@ -26,6 +26,8 @@ use App\Support\EventGround\EventCategoryFacts;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\MeetingInput;
+use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Events\RecurrenceRule;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -44,6 +46,9 @@ use App\Support\System\SystemSettings;
  */
 final readonly class EventFixture
 {
+    /** The fixture's own names of one level's prices. */
+    private const array PRICES = ['prices.member', 'prices.nonmember', 'prices.materialsFee'];
+
     /**
      * @param  EventBook  $book  The events.
      * @param  EventRepeats  $repeats  Their repeats.
@@ -76,7 +81,9 @@ final readonly class EventFixture
      * @param  ?EventPlaceInput  $place  Where it is; null for none.
      * @param  \DateTimeImmutable  $start  Its first meeting's start.
      * @param  array<string, mixed>  $facts  Any other facts, by the names {@see EventInput} takes, with
-     *                                       `prices.member` and the like as {@see Money}.
+     *                                       `pricingLevels` as a list of {@see PricingLevelInput}; or one level's
+     *                                       `prices.member`, `prices.nonmember` and `prices.materialsFee` as
+     *                                       {@see Money}, which the event's first level is given.
      * @param  int  $minutes  How long each meeting lasts.
      * @param  int  $meetings  How many meetings, a week apart.
      * @param  bool  $publish  Whether it is published.
@@ -88,7 +95,8 @@ final readonly class EventFixture
     {
         $courseId = is_string($facts['courseId'] ?? null) ? $facts['courseId'] : null;
         $audience = ($facts['audience'] ?? null) instanceof EventAudience ? $facts['audience'] : null;
-        $sent = ['title', 'categoryIds', ...array_keys($facts)];
+        $levels = self::levelsOf($facts);
+        $sent = ['title', 'categoryIds', ...array_diff(array_keys($facts), self::PRICES), ...($levels === null ? [] : ['pricingLevels'])];
         if ($courseId !== null) {
             $this->courseTakes($courseId, $categories, $audience, is_bool($facts['agreementsAsked'] ?? null) ? $facts['agreementsAsked'] : null, $facts);
             $sent = array_values(array_diff($sent, [...EventInput::COURSE_FACTS, 'audience']));
@@ -105,9 +113,7 @@ final readonly class EventFixture
             private: is_bool($facts['private'] ?? null) ? $facts['private'] : null,
             registration: ($facts['registration'] ?? null) instanceof EventRegistration ? $facts['registration'] : null,
             seats: is_int($facts['seats'] ?? null) ? $facts['seats'] : null,
-            memberPrice: ($facts['prices.member'] ?? null) instanceof Money ? $facts['prices.member'] : null,
-            nonmemberPrice: ($facts['prices.nonmember'] ?? null) instanceof Money ? $facts['prices.nonmember'] : null,
-            materialsFee: ($facts['prices.materialsFee'] ?? null) instanceof Money ? $facts['prices.materialsFee'] : null,
+            pricingLevels: $levels,
             agreementsAsked: is_bool($facts['agreementsAsked'] ?? null) ? $facts['agreementsAsked'] : null,
             description: is_string($facts['description'] ?? null) ? $facts['description'] : null,
         );
@@ -386,23 +392,42 @@ final readonly class EventFixture
         $course = $this->courses->record($courseId) ?? throw new \LogicException('The sample course is not on record.');
         $facts = $this->courses->find($courseId) ?? throw new \LogicException('The sample course is not on record.');
         $wanted = array_values(array_unique([...$facts->categoryKeys, ...array_map(static fn (EventCategoryFacts $category): int => $category->key, $categories)]));
-        $money = static fn (string $field): ?Money => ($sent[$field] ?? null) instanceof Money ? $sent[$field] : null;
-        $priced = array_intersect(['seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee'], array_keys($sent)) !== [];
+        $levels = self::levelsOf($sent, $facts->pricingLevels[0] ?? null);
+        $priced = $levels !== null || array_key_exists('seats', $sent);
         if (! $priced && $wanted === $facts->categoryKeys && ($audience === null || $audience === $facts->whoCanCome->audience) && ($agreementsAsked === null || $agreementsAsked === $facts->agreementsAsked)) {
             return;
         }
         $ids = array_map(static fn (EventCategoryFacts $category): string => $category->id, $categories);
         $known = $this->courses->categoryIdsOf($course);
         $changed = $this->courses->change($course, new CourseChange(null, null,
-            array_key_exists('prices.member', $sent), $money('prices.member'),
-            array_key_exists('prices.nonmember', $sent), $money('prices.nonmember'),
-            array_key_exists('prices.materialsFee', $sent), $money('prices.materialsFee'),
+            $levels,
             false, null,
             array_key_exists('seats', $sent), is_int($sent['seats'] ?? null) ? $sent['seats'] : null,
             $audience === null ? null : $this->linesOf($facts), $audience, $agreementsAsked, array_values(array_unique([...$known, ...$ids]))));
         if ($changed instanceof Refusal) {
             throw new \LogicException("The sample course was refused: {$changed->devMessage}");
         }
+    }
+
+    /**
+     * The pricing levels a fixture's facts give: `pricingLevels` whole, or one level of the prices given,
+     * each price not given kept from the level it changes; null where neither is given.
+     *
+     * @param  array<string, mixed>  $facts  The facts.
+     * @param  ?PricingLevelFacts  $first  The first level of the record the prices change, kept by its id; null for a new one.
+     * @return ?list<PricingLevelInput>
+     */
+    private static function levelsOf(array $facts, ?PricingLevelFacts $first = null): ?array
+    {
+        if (is_array($facts['pricingLevels'] ?? null)) {
+            return array_values(array_filter($facts['pricingLevels'], static fn (mixed $level): bool => $level instanceof PricingLevelInput));
+        }
+        if (array_intersect(self::PRICES, array_keys($facts)) === []) {
+            return null;
+        }
+        $money = static fn (string $field, ?Money $kept): ?Money => array_key_exists($field, $facts) ? (($facts[$field] ?? null) instanceof Money ? $facts[$field] : null) : $kept;
+
+        return [new PricingLevelInput($first?->id, $first?->name, $first?->description, $money('prices.member', $first?->memberPrice), $money('prices.nonmember', $first?->nonmemberPrice), $money('prices.materialsFee', $first?->materialsFee), $first?->limit)];
     }
 
     /**

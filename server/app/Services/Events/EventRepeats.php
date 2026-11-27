@@ -49,8 +49,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * class repeats only while one of them is left: a class is never published with nobody teaching it (EVT-18).
  * Each repeat of a general event begins with a copy of the event's picture, its own, read once and kept
  * under each repeat in the act that makes them (EVT-38); a class's picture is its course's, so its repeats
- * copy none. A repeat of a general event is given the tax classes its seat and its materials fee are set
- * apart in, with their advice, as it is given its prices (PAY-67); a class's are its course's. Each repeat lists
+ * copy none. A repeat of a general event is given copies of its pricing levels, each carrying the tax
+ * classes its seat and its materials fee are set apart in, with their advice (EVT-43, PAY-67); a class's are its course's. Each repeat lists
  * the links the event it copies lists (EVT-11), so a run's links stay within it.
  *
  * A recurrence that never ends keeps its events made a number of days ahead of today where the
@@ -81,7 +81,6 @@ final readonly class EventRepeats
      * @param  CourseBook  $courses  Whether the course is retired.
      * @param  EventInstructors  $instructors  Who teaches the event, named on each repeat.
      * @param  EventPictures  $pictures  The event's picture, copied to each repeat.
-     * @param  EventTaxClasses  $taxClasses  The classes a general event's lines are set apart in, carried to each repeat.
      * @param  EventLinks  $links  The links the event lists, carried to each repeat.
      * @param  SettingsReader  $settings  How many days ahead a recurrence that never ends keeps its events made.
      */
@@ -94,7 +93,6 @@ final readonly class EventRepeats
         private CourseBook $courses,
         private EventInstructors $instructors,
         private EventPictures $pictures,
-        private EventTaxClasses $taxClasses,
         private EventLinks $links,
         private SettingsReader $settings,
     ) {}
@@ -418,7 +416,6 @@ final readonly class EventRepeats
             // Registration closes as long before each repeat as it closes before the event repeated, and
             // each repeat's registrations open what the event's open (R412).
             $repeat = $this->book->make($facts->closingAt($closings[$index]), $place, $spans, $firstOfRun, $published, $access);
-            $this->taxClasses->carryToRepeat($source, $repeat);
             if ($picture !== null) {
                 $this->pictures->giveCopy($repeat, $picture);
             }

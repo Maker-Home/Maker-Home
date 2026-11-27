@@ -46,6 +46,7 @@ use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Api\ShownRefusal;
+use App\Support\Events\PricingLevelChoices;
 use App\Support\Payments\AmountShown;
 use App\Support\Portal\AttendanceWords;
 use App\Support\Portal\NoShowAppealWords;
@@ -243,7 +244,10 @@ final readonly class MemberSides
                 $paying ? MemberSide::PAYING : MemberSide::REGISTERED,
                 $this->keys->forForm($request, MemberSide::CANCEL_FORM), $closing, $refusal, $done,
                 givenBack: $paying || ! $registration->mayCancel ? null : TermsWords::givenBack($terms, $now, $paid),
-                registeredLine: self::whenAndWhere($panel),
+                // Where the event offers several pricing levels, the line names the one they registered as (EVT-43).
+                registeredLine: PricingLevelChoices::several($event) && $registration->pricingLevel?->name !== null
+                    ? implode(' · ', array_filter([self::whenAndWhere($panel), $registration->pricingLevel->name], static fn (?string $part): bool => $part !== null && $part !== ''))
+                    : self::whenAndWhere($panel),
                 registrationId: $registration->id,
                 toSign: $toSign,
                 mayCancel: $registration->mayCancel,
@@ -266,7 +270,7 @@ final readonly class MemberSides
                 $party = self::paid($event);
 
                 return $this->registering($event, $key, $closing, $refusal, $done, $party, $toSign, $who, walkInAmount: $party ? null : $amount, people: self::party($request, $who), walkInParty: true,
-                    adultsSign: self::adultsSign($event, $walkIn->others));
+                    adultsSign: self::adultsSign($event, $walkIn->others), levelsSent: $request->old(PricingLevelChoices::OF_FIELD));
             }
             if ($amount === null && $code->event !== null) {
                 // The price cannot be said: no amount and no saved card, so the press goes to the checkout, which shows its own total.
@@ -305,7 +309,7 @@ final readonly class MemberSides
 
         return $this->registering($event, $key, $closing, $refusal, $done, $paid, $toSign, $who, $entry?->id, people: $who !== [] ? self::party($request, $who) : null,
             waitlistEntryTag: $entry?->etag, choosing: $request, codeRefusal: $faults->refusalFor(MemberSide::CODE_FORM), donationRefusal: $faults->refusalFor(MemberSide::DONATION_FORM), codeDone: $codeDone,
-            adultsSign: self::adultsSign($event, $others), askDateOfBirth: $this->asksDateOfBirth($others));
+            adultsSign: self::adultsSign($event, $others), askDateOfBirth: $this->asksDateOfBirth($others), levelsSent: $request->old(PricingLevelChoices::OF_FIELD));
     }
 
     /**
@@ -344,8 +348,9 @@ final readonly class MemberSides
      *                             place of the server's words.
      * @param  bool  $adultsSign  Whether the side says that each adult signs their own agreements ({@see adultsSign()}).
      * @param  bool  $askDateOfBirth  Whether the side asks the person to add their date of birth ({@see asksDateOfBirth()}).
+     * @param  array<array-key, mixed>|string|null  $levelsSent  What the last press chose of each person's pricing level, by key; null where nothing was sent back (EVT-43).
      */
-    private function registering(CalendarEvent $event, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, bool $paid, array $toSign, array $who, ?string $waitlistEntryId = null, ?Money $walkInAmount = null, ?array $walkInCredit = null, ?array $people = null, ?Request $choosing = null, ?ShownRefusal $codeRefusal = null, ?ShownRefusal $donationRefusal = null, ?string $codeDone = null, ?string $waitlistEntryTag = null, bool $walkInParty = false, bool $adultsSign = false, bool $askDateOfBirth = false): MemberSide
+    private function registering(CalendarEvent $event, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, bool $paid, array $toSign, array $who, ?string $waitlistEntryId = null, ?Money $walkInAmount = null, ?array $walkInCredit = null, ?array $people = null, ?Request $choosing = null, ?ShownRefusal $codeRefusal = null, ?ShownRefusal $donationRefusal = null, ?string $codeDone = null, ?string $waitlistEntryTag = null, bool $walkInParty = false, bool $adultsSign = false, bool $askDateOfBirth = false, mixed $levelsSent = null): MemberSide
     {
         $method = null;
         $button = 'Register';
@@ -357,8 +362,8 @@ final readonly class MemberSides
                 return self::side(MemberSide::MISSING, $key, $closing, $refusal, $done, $saved->message);
             }
             if ($walkInAmount === null) {
-                $choices = $choosing === null ? null : $this->kept($event, $people, $codeRefusal, $donationRefusal);
-                $quoted = $choices === null ? $this->quoted($event, $people) : $choices['quoted'];
+                $choices = $choosing === null ? null : $this->kept($event, $people, $codeRefusal, $donationRefusal, $levelsSent);
+                $quoted = $choices === null ? $this->quoted($event, $people, levelsSent: $levelsSent) : $choices['quoted'];
             }
             if ($quoted instanceof ShownRefusal && $walkInParty) {
                 return self::side(MemberSide::REGISTER, $key, $closing, $refusal, $done, button: 'Register and pay', who: $who, toSign: $toSign, paid: true, payChoice: $this->payChoice($event, true), adultsSign: $adultsSign);
@@ -429,22 +434,23 @@ final readonly class MemberSides
      * @param  ?list<string>  $people  Whom the seats are for; null for the person alone.
      * @param  ?ShownRefusal  $codeRefusal  The refusal of the last press of the code.
      * @param  ?ShownRefusal  $donationRefusal  The refusal of the last press of the donation line.
+     * @param  array<array-key, mixed>|string|null  $levelsSent  What the last press chose of each person's pricing level, by key; null for none.
      * @return array{quoted: array{words: string, due: ?Money, credit: ?array{0: string, 1: string}, quote: ?PricingQuoteWithCredit}|ShownRefusal, code: ?string, donation: ?array{priceId: string, amount: ?int, currency: ?string}, codeRefusal: ?ShownRefusal, donationRefusal: ?ShownRefusal}
      */
-    private function kept(CalendarEvent $event, ?array $people, ?ShownRefusal $codeRefusal, ?ShownRefusal $donationRefusal): array
+    private function kept(CalendarEvent $event, ?array $people, ?ShownRefusal $codeRefusal, ?ShownRefusal $donationRefusal, mixed $levelsSent = null): array
     {
         $code = $this->choices->code($event->id);
         $donation = $this->choices->donation($event->id);
-        $quoted = $this->quoted($event, $people, $code, $donation);
+        $quoted = $this->quoted($event, $people, $code, $donation, $levelsSent);
         if ($quoted instanceof ShownRefusal && $code !== null && in_array($quoted->knownCode(), [RefusalCode::CodeRefused, RefusalCode::OverLimit], true)) {
             $this->choices->forgetCode($event->id);
             [$code, $codeRefusal] = [null, $quoted];
-            $quoted = $this->quoted($event, $people, null, $donation);
+            $quoted = $this->quoted($event, $people, null, $donation, $levelsSent);
         }
         if ($quoted instanceof ShownRefusal && $donation !== null) {
             $this->choices->forgetDonation($event->id);
             [$donation, $donationRefusal] = [null, $quoted];
-            $quoted = $this->quoted($event, $people, $code, null);
+            $quoted = $this->quoted($event, $people, $code, null, $levelsSent);
         }
 
         return ['quoted' => $quoted, 'code' => $code, 'donation' => $donation, 'codeRefusal' => $codeRefusal, 'donationRefusal' => $donationRefusal];
@@ -558,18 +564,42 @@ final readonly class MemberSides
     }
 
     /**
-     * Whether registering has anything to pay: the price the server says the person pays, or the
-     * materials fee, is more than nothing.
+     * Whether registering has anything to pay: of any level the event offers, the price the server says
+     * the person pays, or the materials fee, is more than nothing.
      *
      * @param  CalendarEvent  $event  The event.
      */
     public static function paid(CalendarEvent $event): bool
     {
-        $prices = $event->prices;
-        $price = $event->priceFor === EventPriceFor::Member ? $prices?->member : $prices?->nonmember;
-        $fee = $prices?->materialsFee;
+        foreach (PricingLevelChoices::offered($event) as $level) {
+            $price = $event->priceFor === EventPriceFor::Member ? $level->memberPrice : $level->nonmemberPrice;
+            $fee = $level->materialsFee;
+            if (($price !== null && $price->amount > 0) || ($fee !== null && $fee->amount > 0)) {
+                return true;
+            }
+        }
 
-        return ($price !== null && $price->amount > 0) || ($fee !== null && $fee->amount > 0);
+        return false;
+    }
+
+    /**
+     * The people a choice of pricing level is drawn for on the member's side, each by its key and the
+     * words that name it (public.events.levelChoice): the person who registers first, as "Me", then each
+     * other person the server names who may be ticked, in its order.
+     *
+     * @param  list<array{id: string, name: string, own: bool, disabled: bool, words: ?string}>  $who  Who may attend ({@see who()}); empty for the person alone.
+     * @return list<array{0: string, 1: string}>
+     */
+    public static function levelPeople(array $who): array
+    {
+        $people = [[PricingLevelChoices::SELF, 'me']];
+        foreach ($who as $coming) {
+            if (! $coming['own'] && ! $coming['disabled']) {
+                $people[] = [$coming['id'], $coming['name']];
+            }
+        }
+
+        return $people;
     }
 
     /**
@@ -646,15 +676,16 @@ final readonly class MemberSides
      *                                 null for the person alone.
      * @param  ?string  $code  The discount code applied on the panel; null for none.
      * @param  ?array{priceId: string, amount: ?int, currency: ?string}  $donation  The donation chosen on the panel; null for none.
+     * @param  array<array-key, mixed>|string|null  $levelsSent  What the last press chose of each person's pricing level, by key; null for none.
      * @return array{words: string, due: ?Money, credit: ?array{0: string, 1: string}, quote: ?PricingQuoteWithCredit}|ShownRefusal
      *                                                                                                                              What the button says ("$60", or "Free"), the amount the card is charged, which the
      *                                                                                                                              form carries back, null where nothing was quoted, the credit that comes off and
      *                                                                                                                              what is paid, in words, null where none comes off, and the quote itself; the
      *                                                                                                                              server's refusal where it would not quote.
      */
-    private function quoted(CalendarEvent $event, ?array $people = null, ?string $code = null, ?array $donation = null): array|ShownRefusal
+    private function quoted(CalendarEvent $event, ?array $people = null, ?string $code = null, ?array $donation = null, mixed $levelsSent = null): array|ShownRefusal
     {
-        $quote = $this->quote($event, $people, $code, $donation);
+        $quote = $this->quote($event, $people, $code, $donation, $levelsSent);
         if ($quote === null) {
             return ['words' => 'Free', 'due' => null, 'credit' => null, 'quote' => null];
         }
@@ -680,16 +711,20 @@ final readonly class MemberSides
      * @param  ?list<string>  $people  Who is registered; null for the person alone.
      * @param  ?string  $code  The discount code; null for none.
      * @param  ?array{priceId: string, amount: ?int, currency: ?string}  $donation  The donation; null for none.
+     * @param  array<array-key, mixed>|string|null  $levelsSent  What the form chose of each person's pricing level, by key ({@see PricingLevelChoices::OF_FIELD}); null for none, so each starts on the first not sold out.
      * @return PricingQuoteWithCredit|Refusal|null Null where nothing is to pay, so nothing is quoted.
      */
-    public function quote(CalendarEvent $event, ?array $people = null, ?string $code = null, ?array $donation = null): PricingQuoteWithCredit|Refusal|null
+    public function quote(CalendarEvent $event, ?array $people = null, ?string $code = null, ?array $donation = null, mixed $levelsSent = null): PricingQuoteWithCredit|Refusal|null
     {
-        $prices = $event->prices;
-        $price = $event->priceFor === EventPriceFor::Member ? $prices?->member : $prices?->nonmember;
-        $fee = $prices?->materialsFee;
+        if (PricingLevelChoices::several($event)) {
+            return $this->quoteLevels($event, $people, $code, $donation, $levelsSent);
+        }
+        $level = PricingLevelChoices::first($event);
+        $price = $event->priceFor === EventPriceFor::Member ? $level?->memberPrice : $level?->nonmemberPrice;
+        $fee = $level?->materialsFee;
         $asks = [];
         // A party's seats may each be at another price, so a seat is asked where either price is above nothing.
-        $anyPrice = $people === null ? ($price !== null && $price->amount > 0) : (($prices?->member->amount ?? 0) > 0 || ($prices?->nonmember->amount ?? 0) > 0);
+        $anyPrice = $people === null ? ($price !== null && $price->amount > 0) : (($level?->memberPrice->amount ?? 0) > 0 || ($level?->nonmemberPrice->amount ?? 0) > 0);
         if ($anyPrice) {
             $asks[] = InvoiceLineType::ClassSeat;
         }
@@ -710,6 +745,53 @@ final readonly class MemberSides
             foreach ($asks as $type) {
                 $items[] = new QuotePriceRequestItems($type, $event->id, personId: $id === null || $id === $own ? Omitted::Field : $id);
             }
+        }
+        if ($donation !== null) {
+            $items[] = new QuotePriceRequestItems(InvoiceLineType::Donation, $donation['priceId'],
+                amount: $donation['amount'] === null || $donation['currency'] === null ? Omitted::Field : new QuotePriceRequestItemsAmount($donation['amount'], $donation['currency']));
+        }
+
+        return $this->api->quotePrice(new QuotePriceRequest(items: $items, code: $code ?? Omitted::Field));
+    }
+
+    /**
+     * The quote of an event that offers several pricing levels: each person's seat and materials fee at
+     * the level chosen for them (EVT-43), where the level has a price or a fee above nothing, as
+     * {@see quote()} asks it of one level, with the code and the donation.
+     *
+     * @param  CalendarEvent  $event  The event.
+     * @param  ?list<string>  $people  Who is registered; null for the person alone.
+     * @param  ?string  $code  The discount code; null for none.
+     * @param  ?array{priceId: string, amount: ?int, currency: ?string}  $donation  The donation; null for none.
+     * @param  array<array-key, mixed>|string|null  $levelsSent  What the form sent of each person's level, by key ({@see PricingLevelChoices::OF_FIELD}); null where nothing was sent, so each starts on the first not sold out.
+     */
+    private function quoteLevels(CalendarEvent $event, ?array $people, ?string $code, ?array $donation, mixed $levelsSent): PricingQuoteWithCredit|Refusal|null
+    {
+        $token = $this->person->token();
+        $own = $token instanceof CurrentToken ? $token->personId : null;
+        $ids = $people ?? [$own];
+        $keys = array_map(static fn (?string $id): string => $id === null || $id === $own ? PricingLevelChoices::SELF : $id, $ids);
+        $chosen = PricingLevelChoices::chosenFor($event, $levelsSent, $keys);
+        $levels = [];
+        foreach (PricingLevelChoices::offered($event) as $level) {
+            $levels[$level->id] = $level;
+        }
+        $items = [];
+        foreach ($ids as $place => $id) {
+            $level = $levels[$chosen[$place] ?? ''] ?? null;
+            if ($level === null) {
+                continue;
+            }
+            $person = $id === null || $id === $own ? Omitted::Field : $id;
+            if (($level->memberPrice->amount ?? 0) > 0 || ($level->nonmemberPrice->amount ?? 0) > 0) {
+                $items[] = new QuotePriceRequestItems(InvoiceLineType::ClassSeat, $event->id, personId: $person, pricingLevelId: $level->id);
+            }
+            if (($level->materialsFee->amount ?? 0) > 0) {
+                $items[] = new QuotePriceRequestItems(InvoiceLineType::MaterialsFee, $event->id, personId: $person, pricingLevelId: $level->id);
+            }
+        }
+        if ($items === []) {
+            return null;
         }
         if ($donation !== null) {
             $items[] = new QuotePriceRequestItems(InvoiceLineType::Donation, $donation['priceId'],

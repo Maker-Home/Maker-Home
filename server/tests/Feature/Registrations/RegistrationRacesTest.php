@@ -19,6 +19,7 @@ use App\Services\Events\EventBook;
 use App\Services\Registrations\RegistrationNotices;
 use App\Support\Events\EventInput;
 use App\Support\Events\MeetingInput;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Events\SeatsTaken;
 use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
@@ -87,9 +88,10 @@ final class RegistrationRacesTest extends RegistrationsTestCase
         $book = $this->app->make(EventBook::class);
         $start = $this->at(10);
         $event = $book->create(new EventInput(
-            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'prices.member', 'prices.nonmember', 'agreementsAsked', 'guestLimit'],
+            pricingLevels: [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)],
+            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'pricingLevels', 'agreementsAsked', 'guestLimit'],
             title: 'Sample open night', categoryIds: [$this->category->id], audience: EventAudience::Everyone, seats: 3,
-            memberPrice: $this->money(0), nonmemberPrice: $this->money(0), agreementsAsked: false, ageLines: [], guestLimit: 2,
+            agreementsAsked: false, ageLines: [], guestLimit: 2,
         ), null, EventFixture::area($this->ground->area()), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
         $this->assertInstanceOf(Event::class, $event);
         $this->assertInstanceOf(Event::class, $book->publish($event));

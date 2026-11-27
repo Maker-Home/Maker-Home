@@ -17,6 +17,7 @@ use App\Services\Checkout\CheckoutStarts;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Events\PricingLevelChoices;
 use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -90,6 +91,7 @@ final readonly class TakeWaitlistSeat
         $started = $this->api->acceptWaitlistOffer($eventWaitlistEntryId, new AcceptWaitlistOfferRequest(
             attends: in_array($ownId, $coming, true) ? Omitted::Field : false,
             attendeeIds: $attendeeIds === [] ? Omitted::Field : $attendeeIds,
+            pricingLevelIds: PricingLevelChoices::sentFor($request->input(PricingLevelChoices::OF_FIELD), [...(in_array($ownId, $coming, true) ? [PricingLevelChoices::SELF] : []), ...$attendeeIds]) ?: Omitted::Field,
         ), $key);
         if ($started instanceof Refusal) {
             return $this->outcome->refused($request, $started, 'acceptWaitlistOffer', MemberSide::WAITLIST_FORM, $backTo);

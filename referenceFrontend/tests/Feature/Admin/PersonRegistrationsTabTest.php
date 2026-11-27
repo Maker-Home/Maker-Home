@@ -7,6 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\ShowPersonRegistrations;
 use App\Support\Kit\NoPermission;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * The Registrations tab of a person's page as an admin reads it (docs/design.md ADM-2, EVT-7, EVT-8,
@@ -178,7 +179,7 @@ final class PersonRegistrationsTabTest extends AdminTestCase
             'id' => $id,
             'etag' => '"reb040768a7d89d727da3fc72e58c0f1e"', 'eventId' => self::EVENT, 'eventTitle' => $title, 'eventStartsAt' => self::at('+7 days'), 'person' => $person, 'registeredBy' => $person, 'registeredByIntegrationKeyId' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => self::at('-7 days'), 'confirmedAt' => self::at('-7 days'), 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null,
+            'reason' => null, 'createdAt' => self::at('-7 days'), 'confirmedAt' => self::at('-7 days'), 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null,
             'mayCancel' => true, 'mayCancelUntil' => self::at('+7 days'), 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
             ...$fields,
         ];

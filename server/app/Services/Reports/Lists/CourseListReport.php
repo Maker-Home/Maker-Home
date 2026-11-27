@@ -20,6 +20,8 @@ use App\Services\ClassRequests\LastClasses;
 use App\Services\ClassRequests\NextClasses;
 use App\Services\Courses\CourseAnswers;
 use App\Services\Courses\Courses;
+use App\Services\Events\PricingLevels;
+use App\Support\Events\PricingLevelFacts;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
@@ -57,6 +59,7 @@ final readonly class CourseListReport implements ListReport, SortedReport, Whole
      * @param  ClassDemand  $demand  Each course's demand, as the list gives it.
      * @param  PersonRecords  $people  The person a filter names.
      * @param  ListFilters  $filters  Checks the filters by the list's own rules.
+     * @param  PricingLevels  $levels  Each course's pricing levels.
      */
     public function __construct(
         private Courses $courses,
@@ -65,6 +68,7 @@ final readonly class CourseListReport implements ListReport, SortedReport, Whole
         private ClassDemand $demand,
         private PersonRecords $people,
         private ListFilters $filters,
+        private PricingLevels $levels,
     ) {}
 
     /**
@@ -150,6 +154,7 @@ final readonly class CourseListReport implements ListReport, SortedReport, Whole
     {
         return [
             new ReportColumn('name', 'Name', ReportColumnType::Text),
+            new ReportColumn('pricingLevels', 'Pricing levels', ReportColumnType::Integer),
             new ReportColumn('memberPrice', 'A member\'s price', ReportColumnType::Money),
             new ReportColumn('nonmemberPrice', 'A nonmember\'s price', ReportColumnType::Money),
             new ReportColumn('materialsFee', 'Materials fee', ReportColumnType::Money),
@@ -290,12 +295,16 @@ final readonly class CourseListReport implements ListReport, SortedReport, Whole
             $next = $this->next->of($batch);
             $last = $this->last->of($batch);
             $demand = $this->demand->of($batch);
+            $levels = $this->levels->ofCourses(array_map(static fn (Course $course): int => $course->id, $batch));
             foreach ($batch as $course) {
+                // The prices are its first level's, which is its only one where it offers one (EVT-43).
+                $offered = array_values(array_filter($levels[$course->id], static fn (PricingLevelFacts $level): bool => ! $level->retired));
                 $rows[] = new ReportRowValues(null, [
                     'name' => $course->name,
-                    'memberPrice' => $course->memberPrice(),
-                    'nonmemberPrice' => $course->nonmemberPrice(),
-                    'materialsFee' => $course->materialsFee(),
+                    'pricingLevels' => count($offered),
+                    'memberPrice' => ($offered[0] ?? null)?->memberPrice,
+                    'nonmemberPrice' => ($offered[0] ?? null)?->nonmemberPrice,
+                    'materialsFee' => ($offered[0] ?? null)?->materialsFee,
                     'durationMinutes' => self::minutes($course->lengthSeconds()),
                     'seats' => $course->seats,
                     'lastClassAt' => self::moment($last[$course->id]->startsAt ?? null),

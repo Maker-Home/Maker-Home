@@ -39,7 +39,7 @@ final class RegistrationChecksTest extends RegistrationsTestCase
         $record = $this->app->make(Courses::class)->record($course->id);
         $this->assertNotNull($record);
 
-        $changed = $this->app->make(Courses::class)->change($record, new CourseChange(null, null, false, null, false, null, false, null, false, null, false, null,
+        $changed = $this->app->make(Courses::class)->change($record, new CourseChange(null, null, null, false, null, false, null,
             [['fromAge' => 0, 'line' => AgeLine::NotAtAll], ['fromAge' => 18, 'line' => AgeLine::NotAtAll]], EventAudience::Members));
         $this->assertNotInstanceOf(Refusal::class, $changed);
         $refused = $this->registrations->attempt($class, $this->member());
@@ -47,7 +47,7 @@ final class RegistrationChecksTest extends RegistrationsTestCase
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame('ageLineExcludes', $refused->code->value, 'The class follows its course\'s new line from that moment.');
         $this->assertSame(RegistrationState::Confirmed, $this->stored(Registration::class)->whereKey($before->id)->sole()->state(), 'The seat taken before the change is kept.');
-        $this->app->make(Courses::class)->change($record, new CourseChange(null, null, false, null, false, null, false, null, false, null, false, null,
+        $this->app->make(Courses::class)->change($record, new CourseChange(null, null, null, false, null, false, null,
             [['fromAge' => 0, 'line' => AgeLine::NotAtAll]], EventAudience::Members));
     }
 

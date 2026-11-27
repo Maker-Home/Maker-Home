@@ -13,21 +13,24 @@ use App\Models\Events\EventInstructor;
 use App\Models\Events\EventLink;
 use App\Models\Events\EventMeeting;
 use App\Models\Events\EventPicture;
+use App\Models\Events\PricingLevel;
+use App\Models\Registrations\EventPurchaseSeat;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
  * The events part's records pass the audit census (docs/design.md AUD-9, R51): every column has its audit
  * class and every reference is declared, no column has a default, and no reference acts by itself. An
- * event keeps no status, no count of seats and no day (P6).
+ * event keeps no status, no count of seats and no day (P6), and a pricing level no count of what it sold
+ * (EVT-43): its seats taken are counted when asked.
  */
 final class EventsCensusTest extends EventsTestCase
 {
     /** The part's records. */
-    private const array MODELS = [Event::class, EventMeeting::class, EventAgeLine::class, EventCategoryLink::class, EventAccessArea::class, EventAccessTool::class, EventInstructor::class, EventPicture::class, EventLink::class];
+    private const array MODELS = [Event::class, EventMeeting::class, EventAgeLine::class, EventCategoryLink::class, EventAccessArea::class, EventAccessTool::class, EventInstructor::class, EventPicture::class, EventLink::class, PricingLevel::class, EventPurchaseSeat::class];
 
     /** The part's record tables. */
-    private const array TABLES = ['events', 'event_meetings', 'event_age_lines', 'event_category_links', 'event_access_areas', 'event_access_tools', 'event_instructors', 'event_pictures', 'event_links'];
+    private const array TABLES = ['events', 'event_meetings', 'event_age_lines', 'event_category_links', 'event_access_areas', 'event_access_tools', 'event_instructors', 'event_pictures', 'event_links', 'pricing_levels', 'event_purchase_seats'];
 
     public function test_every_events_model_declares_every_column_and_reference(): void
     {

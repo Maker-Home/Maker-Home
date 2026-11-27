@@ -8,6 +8,7 @@ use App\Support\Portal\CourseCard;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * The visitor's Classes page (docs/design.md POR-8): read from listEvents as a visitor reads it, asking only
@@ -51,7 +52,7 @@ final class ClassesTest extends PortalTestCase
             self::classOf('laserOne', 'laser', 'Laser cutter intro', self::at(2), [
                 'etag' => '"r4ba5ee8ec780dd04a43fcd8ea3ac70dc"',
                 'categories' => [C::category('laserCategory', 'Laser'), C::category('other', 'Another category')],
-                'prices' => ['member' => C::money(2500), 'nonmember' => C::money(3500), 'materialsFee' => null],
+                'pricingLevels' => PricingLevelAnswers::one(C::money(2500), C::money(3500), null),
                 'asks' => [['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'agreements', 'words' => 'You sign the liability waiver first.']],
                 'seats' => ['limit' => 6, 'left' => 3, 'standing' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             ]),

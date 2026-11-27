@@ -7,6 +7,7 @@ namespace Tests\Feature\Portal;
 use App\Http\Controllers\Portal\Documents\ShowDocuments;
 use App\Services\Admin\AdminFeedback;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * The member's Documents page in parts (docs/design.md POR-15, CNT-7, EVT-11), with the client faked: a person
@@ -212,7 +213,7 @@ final class DocumentsForYouTest extends PortalTestCase
             'etag' => '"r'.md5($word.json_encode($fields)).'"', 'eventId' => A::id($word.'Event'), 'eventTitle' => $title,
             'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false,
             'eventStartsAt' => self::at($starts), 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
             'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
             'course' => $course === null ? null : ['id' => A::id(strtolower(strtr($course, [' ' => '']))), 'etag' => '"r'.md5($course).'"', 'name' => $course],

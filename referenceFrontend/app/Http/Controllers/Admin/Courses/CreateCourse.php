@@ -70,6 +70,11 @@ final readonly class CreateCourse
     public function __invoke(Request $request): RedirectResponse
     {
         $backTo = $this->urls->route('admin.courses.create');
+        // A press of Add or Remove of a pricing level with script off draws the form again, saving nothing.
+        $rows = $this->outcome->rowsChanged($request, self::FORM, $backTo);
+        if ($rows !== null) {
+            return $rows;
+        }
         $picture = CoursePictureInput::of($request, false, $this->uploads);
         $early = $picture->refusedBeforeSending();
         if ($early !== null) {

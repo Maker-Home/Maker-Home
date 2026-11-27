@@ -23,7 +23,7 @@ use App\Support\Refusal;
 
 /**
  * Set one of the lines of every class of a course, the seat (`classSeat`) or the materials fee
- * (`materialsFee`), apart in a tax class, or put it back in the class of its type (docs/design.md PAY-66,
+ * (`materialsFee`) of one of its pricing levels (EVT-43), apart in a tax class, or put it back in the class of its type (docs/design.md PAY-66,
  * PAY-67, PAY-72, EVT-1): a class's prices are its course's, and so is the class each of its lines is
  * taxed in, from then on, at every class of the course. Setting it apart in a taxed class takes the advice
  * it was set apart on, which the course's row keeps, so its audit entry carries it. A price already worked
@@ -61,7 +61,9 @@ final readonly class SetCourseTaxClass
      * @return Course|Refusal The course as reading it gives it to the caller now. A refusal:
      *                        `permissionMissing` naming `events.course.view` for a course the caller does not
      *                        read; `notFound` for one gone by the time it is locked; `malformed` naming `lineType` for a type that is
-     *                        not the seat or the materials fee; `unknownReference` naming `taxClassKey` for a
+     *                        not the seat or the materials fee; `unknownReference` naming `pricingLevelId`
+     *                        for none of its levels, or `malformed` naming it where none is named and it
+     *                        offers several; `unknownReference` naming `taxClassKey` for a
      *                        key no class has; `malformed` naming `advisedBy` for a taxed class with nobody's
      *                        advice.
      */
@@ -75,7 +77,7 @@ final readonly class SetCourseTaxClass
             return StandardRefusals::notFound();
         }
         $course = CourseForAudience::courseOf($courseId);
-        $set = $this->taxClasses->set($course, $lineType->type, $request->taxClassKey(), $request->advisedBy());
+        $set = $this->taxClasses->set($course, $request->pricingLevelId(), $lineType->type, $request->taxClassKey(), $request->advisedBy());
 
         return $set instanceof Refusal ? $set : $this->answers->course($course->refresh(), $caller);
     }

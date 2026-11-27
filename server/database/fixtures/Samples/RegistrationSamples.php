@@ -388,16 +388,23 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
         $live = $this->registrations->liveOf($event);
         $holding = array_map(static fn (Registration $registration): int => $registration->person_id, $live);
         $made = [];
+        // Where the event offers several pricing levels, each person takes the next, so a roster holds a mix (EVT-43).
+        $offered = $this->events->rulesOf($event)->offered();
+        $turn = 0;
         foreach ($candidates as [$person, $children]) {
             if (count($live) + count($made) >= $wanted) {
                 break;
+            }
+            $levels = [];
+            for ($seat = 0; $seat <= count($children); $seat++) {
+                $levels[] = count($offered) > 1 ? $offered[$turn++ % count($offered)]->id : null;
             }
             if (in_array($person->id, $holding, true) || count($live) + count($made) + 1 + count($children) > $wanted) {
                 continue;
             }
             $answer = $asThemselves && $this->methods->savedFor($person) !== null
-                ? $this->registrations->register(new RegistrationAsk($event, $person, $children, $person))
-                : $this->registrations->register(new RegistrationAsk($event, $person, $children, $context->admin(), adminReason: SampleSetWords::REASONS['registered']));
+                ? $this->registrations->register(new RegistrationAsk($event, $person, $children, $person, pricingLevelIds: $levels))
+                : $this->registrations->register(new RegistrationAsk($event, $person, $children, $context->admin(), adminReason: SampleSetWords::REASONS['registered'], pricingLevelIds: $levels));
             if ($answer instanceof Refusal) {
                 continue;
             }

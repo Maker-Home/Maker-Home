@@ -14,6 +14,7 @@ use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\OperationPermission;
+use App\Support\Events\PricingLevelChoices;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -87,6 +88,7 @@ final readonly class ShowAddRegistration
             'key' => $this->keys->forForm($request, self::FORM),
             'required' => array_map(static fn (CertificationSummary $certification): string => $certification->name, $required),
             'lacking' => $this->lacking($required, $personId),
+            'levels' => $event instanceof Refusal ? [] : PricingLevelChoices::options($event),
         ])->render());
     }
 

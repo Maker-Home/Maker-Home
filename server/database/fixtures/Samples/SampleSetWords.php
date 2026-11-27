@@ -129,6 +129,34 @@ final class SampleSetWords
     ];
 
     /**
+     * The courses that offer several pricing levels, by key (EVT-43): each level's name, its line of
+     * description, its member's price, its nonmember's price, its materials fee (null for none) and its
+     * number (null for none). A course left out has one level of the prices {@see COURSES} gives.
+     */
+    public const array COURSE_LEVELS = [
+        'penTurning' => [
+            ['Regular', 'Turn a pen from a wood blank the shop provides.', 4000, 5000, 1000, null],
+            ['VIP', 'A premium kit with a hand-cast resin blank, and a gift box to take it home in.', 4000, 5000, 3500, 2],
+        ],
+        'solderGhost' => [
+            ['Kit A', 'The ghost detector board and its parts.', 3000, 4000, 1500, null],
+            ['Kit B', 'Kit A with a clear case and a battery holder.', 3000, 4000, 2500, null],
+            ['Kit C', 'Two detector kits, one to build in class and one to take home for a friend.', 3000, 4000, 4000, 3],
+        ],
+    ];
+
+    /**
+     * The general events that offer several pricing levels, by key, as {@see COURSE_LEVELS} gives a
+     * course's. A row left out has one level of its own member's and nonmember's prices.
+     */
+    public const array EVENT_LEVELS = [
+        'teachToSew' => [
+            ['Bring your own machine', 'Sew on the machine you bring.', 0, 0, null, null],
+            ['Borrow a machine', 'Sew on one of the shop\'s machines, threaded and ready.', 0, 0, 500, 6],
+        ],
+    ];
+
+    /**
      * The rows of events, by key. Each gives its title, its course (null for a general event), its
      * category, its audience, how a person comes, its place, its weekday, its start and its length in
      * minutes, its meetings a week apart, its prices and seats where it has no course, how often (a

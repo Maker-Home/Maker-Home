@@ -31,7 +31,6 @@ use App\Http\Resources\Calendar\CalendarMove;
 use App\Http\Resources\Calendar\CalendarNamed;
 use App\Http\Resources\Calendar\CalendarOther;
 use App\Http\Resources\Calendar\CalendarPlace;
-use App\Http\Resources\Calendar\CalendarPrices;
 use App\Http\Resources\Calendar\CalendarTerms;
 use App\Http\Resources\Calendar\CalendarToSign;
 use App\Http\Resources\Calendar\CalendarYours;
@@ -41,6 +40,7 @@ use App\Http\Resources\Courses\WhoCanComeLine;
 use App\Http\Resources\EventChangeRequests\PendingChangeRequest;
 use App\Http\Resources\Events\EventPicture;
 use App\Http\Resources\Events\EventRecurrence;
+use App\Http\Resources\Events\PricingLevel;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\People\PostalAddress;
 use App\Http\Resources\Pricing\LineTypeTaxClass;
@@ -70,6 +70,7 @@ use App\Support\Events\CalendarViewer;
 use App\Support\Events\EventRuleSet;
 use App\Support\Events\GuestRule;
 use App\Support\Events\ManagedEventFacts;
+use App\Support\Events\PricingLevelFacts;
 use App\Support\Events\RosterTypes;
 use App\Support\PublicId;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -312,6 +313,7 @@ final readonly class EventAnswers
         $meetings = $this->book->meetingsOf($events);
         $rules ??= $this->rules->of($events);
         $seats = $this->seats->of($events, $rules);
+        $soldOut = $this->seats->soldOutLevels($events, $rules);
         $areas = $this->areas->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->area_id, $events), static fn (?int $key): bool => $key !== null))));
         $courses = $this->courses->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null))));
         $categories = $this->categories->byKeys(array_values(array_unique(array_merge([], ...array_values(array_map(static fn (EventRuleSet $set): array => $set->categoryKeys, $rules))))));
@@ -356,7 +358,7 @@ final readonly class EventAnswers
         // What each event asks to be signed, read for the page at once by the one function that decides it.
         $agreements = array_map(static fn (array $asked): array => array_map(static fn (array $one): CalendarToSign => CalendarToSign::of(['documentId' => $one['document']->public_id, 'versionNumber' => $one['version']->number, 'title' => $one['version']->title]), $asked), $this->agreements->ofEach($events));
 
-        return array_map(function (Event $event) use ($agreements, $meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $messagers, $counts, $submitted, $granted, $pending, $movable, $closed, $pictures, $documents, $presentedTo, $managed, $setters, $linked, $links, $submitters, $others): CalendarEvent {
+        return array_map(function (Event $event) use ($agreements, $meetings, $rules, $seats, $soldOut, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $messagers, $counts, $submitted, $granted, $pending, $movable, $closed, $pictures, $documents, $presentedTo, $managed, $setters, $linked, $links, $submitters, $others): CalendarEvent {
             $own = $meetings[$event->id] ?? [];
             $facts = $managed[$event->id] ?? null;
             $set = $rules[$event->id];
@@ -364,6 +366,9 @@ final readonly class EventAnswers
             $area = $event->area_id === null ? null : ($areas[$event->area_id] ?? null);
             // What the checkout of its seats asks, for anyone, given only where a seat at it can cost anything (PAY-4).
             $pays = self::seatCanCost($event, $set);
+            // A retired level is shown to whoever manages the event alone (EVT-43).
+            $shownLevels = $facts !== null ? $set->pricingLevels : $set->offered();
+            $lowest = $set->lowest($viewer->priceFor(), $soldOut[$event->id])?->totalMoney($viewer->priceFor());
             $named = [];
             foreach ($set->categoryKeys as $key) {
                 if (isset($categories[$key])) {
@@ -385,12 +390,10 @@ final readonly class EventAnswers
                 place: self::placeOf($event, $area),
                 registration: $event->registration,
                 seats: $seats[$event->id]->withWaitlist($this->takesRegistrations($event, $own), $reserved[$event->id] ?? null),
-                prices: new CalendarPrices(
-                    $set->memberPrice === null ? null : Money::of($set->memberPrice),
-                    $set->nonmemberPrice === null ? null : Money::of($set->nonmemberPrice),
-                    $set->materialsFee === null ? null : Money::of($set->materialsFee),
-                ),
+                pricingLevels: array_map(static fn (PricingLevelFacts $level): PricingLevel => PricingLevel::of($level, in_array($level->key, $soldOut[$event->id], true)), $shownLevels),
                 priceFor: $viewer->priceFor(),
+                lowestPrice: $lowest === null ? null : Money::of($lowest),
+                severalPricingLevels: $set->several(),
                 checkoutUse: $pays ? PaymentPluginUse::forCheckout(false, EventPurchases::SAVES_METHOD, []) : null,
                 savesMethod: $pays ? EventPurchases::SAVES_METHOD : null,
                 asks: $this->asks($set, $agreements[$event->id] ?? []),
@@ -443,8 +446,8 @@ final readonly class EventAnswers
     }
 
     /**
-     * Whether a seat at an event can cost anything, whoever buys it: it is registered for here, and its
-     * member's price, its nonmember's price or its materials fee is above zero. It does not depend on who
+     * Whether a seat at an event can cost anything, whoever buys it: it is registered for here, and a
+     * member's price, a nonmember's price or a materials fee of a level it offers is above zero. It does not depend on who
      * reads it, so no rule of who pays which price is repeated here. A price or a fee that is not set is
      * nothing to pay.
      *
@@ -456,9 +459,11 @@ final readonly class EventAnswers
         if ($event->registration !== EventRegistration::Here) {
             return false;
         }
-        foreach ([$set->memberPrice, $set->nonmemberPrice, $set->materialsFee] as $amount) {
-            if ($amount !== null && $amount->amount > 0) {
-                return true;
+        foreach ($set->offered() as $level) {
+            foreach ([$level->memberPrice, $level->nonmemberPrice, $level->materialsFee] as $amount) {
+                if ($amount !== null && $amount->amount > 0) {
+                    return true;
+                }
             }
         }
 
@@ -525,8 +530,8 @@ final readonly class EventAnswers
                 in_array($event->id, $readers, true) ? in_array($event->id, $submitters, true) : null,
                 $pay[$event->id] ?? null,
                 $rows ? null : ($listings[$event->id] ?? null),
-                // Read from the event's own row; a class's lines are its course's to set apart.
-                $event->course_id === null ? LineTypeTaxClass::setApart($event->seat_tax_class_key, $event->materials_fee_tax_class_key) : null,
+                // Read from the event's own levels; a class's lines are its course's to set apart.
+                $event->course_id === null ? LineTypeTaxClass::setApart($rules[$event->id]->pricingLevels) : null,
                 $rows ? null : ($ranges[$event->id] ?? null),
             );
         }

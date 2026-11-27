@@ -18,6 +18,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\AnswersTogetherInTurn;
 use Tests\Support\CalendarAnswers;
 use Tests\Support\MemoryLogger;
+use Tests\Support\PricingLevelAnswers;
 use Tests\Support\RoutedApiTransport;
 use Tests\TestCase;
 
@@ -139,7 +140,7 @@ final class NothingSecretKeptTest extends TestCase
             'place' => ['type' => 'area', 'area' => ['id' => A::id('area'), 'etag' => '"r2337b9f0a67cfd9ffbca4fa1124aec63"', 'name' => 'Area one'], 'address' => null, 'words' => null],
             'meetings' => [['id' => A::id('meeting'), 'etag' => '"rc7a448e2293c4ed6d15d9c8f55f9ec1f"', 'startsAt' => $starts->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $starts->addHours(3)->format('Y-m-d\TH:i:s\Z'), 'day' => $starts->format('Y-m-d')]],
             'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
-            'prices' => ['member' => ['amount' => 0, 'currency' => 'USD'], 'nonmember' => ['amount' => 4000, 'currency' => 'USD'], 'materialsFee' => null],
+            'pricingLevels' => PricingLevelAnswers::one(['amount' => 0, 'currency' => 'USD'], ['amount' => 4000, 'currency' => 'USD'], null),
             'priceFor' => 'nonmember', 'asks' => [], 'ageLines' => [], 'whole' => true, 'agreementsAsked' => false, 'over' => false, 'move' => null, 'cancellation' => null,
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => null, 'registrationClosesAt' => null], 'yours' => null,
         ]));

@@ -14,6 +14,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\CreditAnswers;
 use Tests\Support\InPlace;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * The presses of an event's page act in place (public/assets/parts.js): each is sent as the page's
@@ -107,7 +108,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
             'id' => A::id('first'),
             'etag' => '"r6a5ea846378ba6d5b05d2ac75466672a"', 'eventId' => self::EVENT, 'eventTitle' => 'Safety class one', 'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => 'canceled', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => true,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => A::MOMENT, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => A::MOMENT, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ], 'givenBack' => null, 'refundOrderId' => null]);
 
         $this->call('POST', self::PAGE.'/registrations/'.A::id('first').'/cancellation', ['etag' => self::ROW_TAG, 'reason' => '', 'idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::pressed(ShowEvent::REGISTRATIONS, self::PAGE))
@@ -256,8 +257,8 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
     {
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['payArrangement' => self::pay(), ...$managed], $event));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([
-            ['id' => A::id('first'), 'etag' => '"r6a5ea846378ba6d5b05d2ac75466672a"', 'person' => A::personSummary('member', 'Sample Member'), 'state' => 'confirmed', 'toSign' => [], 'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []],
-            ['id' => A::id('second'), 'etag' => '"r0039dee42dad7f96e563c40455e6ab5d"', 'person' => A::personSummary('second', 'Second Person'), 'state' => 'confirmed', 'toSign' => [], 'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []],
+            ['id' => A::id('first'), 'etag' => '"r6a5ea846378ba6d5b05d2ac75466672a"', 'person' => A::personSummary('member', 'Sample Member'), 'state' => 'confirmed', 'toSign' => [], 'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => []],
+            ['id' => A::id('second'), 'etag' => '"r0039dee42dad7f96e563c40455e6ab5d"', 'person' => A::personSummary('second', 'Second Person'), 'state' => 'confirmed', 'toSign' => [], 'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => []],
         ]));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([self::hold('open')]));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/waitlistEntries', 200, A::list([]));

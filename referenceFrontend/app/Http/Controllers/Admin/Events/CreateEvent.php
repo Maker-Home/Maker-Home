@@ -92,6 +92,11 @@ final readonly class CreateEvent
     {
         $from = FormInput::filled($request, 'fromEventId');
         $backTo = $this->urls->route('admin.events.new', $from === null ? (FormInput::text($request, 'hold') === '1' ? ['hold' => '1'] : []) : ['from' => $from]);
+        // A press of Add or Remove of a pricing level with script off draws the form again, saving nothing.
+        $rows = $this->outcome->rowsChanged($request, self::FORM, $backTo);
+        if ($rows !== null) {
+            return $rows;
+        }
         $input = new EventInput($request, $this->time);
         $picture = EventPictureInput::of($request, false, $this->uploads);
         $general = $input->isGeneral();

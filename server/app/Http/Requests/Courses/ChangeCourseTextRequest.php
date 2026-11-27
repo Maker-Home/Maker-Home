@@ -51,12 +51,7 @@ final class ChangeCourseTextRequest extends ApiRequest
         return new CourseChange(
             name: null,
             description: trim($description) === '' ? '' : CourseFields::description($description),
-            memberPriceSent: false,
-            memberPrice: null,
-            nonmemberPriceSent: false,
-            nonmemberPrice: null,
-            materialsFeeSent: false,
-            materialsFee: null,
+            pricingLevels: null,
             lengthSecondsSent: false,
             lengthSeconds: null,
             seatsSent: false,

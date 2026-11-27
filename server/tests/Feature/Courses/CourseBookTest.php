@@ -34,14 +34,14 @@ final class CourseBookTest extends CoursesTestCase
         $forMembers = $book->find($members->public_id);
         $this->assertInstanceOf(CourseFacts::class, $forMembers);
         $this->assertSame([$members->id, $members->public_id, $members->name, false], [$forMembers->key, $forMembers->id, $forMembers->name, $forMembers->retired]);
-        $this->assertEquals(new Money(0, self::CURRENCY), $forMembers->memberPrice);
-        $this->assertSame([null, null, 4, 7200], [$forMembers->nonmemberPrice, $forMembers->materialsFee, $forMembers->seats, $forMembers->lengthSeconds]);
+        $this->assertEquals(new Money(0, self::CURRENCY), $forMembers->pricingLevels[0]->memberPrice);
+        $this->assertSame([null, null, 4, 7200], [$forMembers->pricingLevels[0]->nonmemberPrice, $forMembers->pricingLevels[0]->materialsFee, $forMembers->seats, $forMembers->lengthSeconds]);
         $this->assertSame(AgeLine::NotAtAll, $forMembers->whoCanCome->ageLines->lineFor(0));
         $this->assertSame(AgeLine::Alone, $forMembers->whoCanCome->ageLines->lineFor(16));
 
         $byKeys = $book->byKeys([$twoPrices->id, $members->id, $twoPrices->id]);
         $this->assertSame([$members->id, $twoPrices->id], array_keys($byKeys));
-        $this->assertEquals([new Money(2000, self::CURRENCY), new Money(3500, self::CURRENCY), new Money(1500, self::CURRENCY)], [$byKeys[$twoPrices->id]->memberPrice, $byKeys[$twoPrices->id]->nonmemberPrice, $byKeys[$twoPrices->id]->materialsFee]);
+        $this->assertEquals([new Money(2000, self::CURRENCY), new Money(3500, self::CURRENCY), new Money(1500, self::CURRENCY)], [$byKeys[$twoPrices->id]->pricingLevels[0]->memberPrice, $byKeys[$twoPrices->id]->pricingLevels[0]->nonmemberPrice, $byKeys[$twoPrices->id]->pricingLevels[0]->materialsFee]);
         $this->assertSame([], $byKeys[$twoPrices->id]->whoCanCome->ageLines->all());
     }
 

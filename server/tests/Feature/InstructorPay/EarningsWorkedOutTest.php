@@ -34,6 +34,7 @@ use App\Support\Courses\NewCourse;
 use App\Support\EventGround\ClassEndings;
 use App\Support\Events\EventInput;
 use App\Support\Events\MeetingInput;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
@@ -474,7 +475,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
      */
     private function guestClass(int $guestLimit): Event
     {
-        $course = $this->app->make(Courses::class)->create(new NewCourse('Sample open course '.bin2hex(random_bytes(3)), 'Text.', $this->money(0), $this->money(0), null, 7200, 10, [], EventAudience::Everyone, false, [$this->category->id]));
+        $course = $this->app->make(Courses::class)->create(new NewCourse('Sample open course '.bin2hex(random_bytes(3)), 'Text.', [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], 7200, 10, [], EventAudience::Everyone, false, [$this->category->id]));
         $this->assertInstanceOf(Course::class, $course);
         $book = $this->app->make(EventBook::class);
         $start = $this->at(3);

@@ -46,10 +46,10 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
             $this->assertGreaterThan($now, new \DateTimeImmutable((string) $read($made[$name])['meetings'][0]['startsAt']), "The {$name} is after the moved clock.");
         }
         $free = $read($made['freeClass']);
-        $this->assertSame(['member', 0], [$free['priceFor'], $free['prices']['member']['amount']]);
+        $this->assertSame(['member', 0], [$free['priceFor'], $free['pricingLevels'][0]['memberPrice']['amount']]);
         $this->assertSame(['registration' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'others' => []], ApiTestCase::withoutTags($free['yours']));
         $priced = $read($made['pricedClass']);
-        $this->assertSame([16000, 22000, true], [$priced['prices']['member']['amount'], $priced['prices']['nonmember']['amount'], $priced['agreementsAsked']]);
+        $this->assertSame([16000, 22000, true], [$priced['pricingLevels'][0]['memberPrice']['amount'], $priced['pricingLevels'][0]['nonmemberPrice']['amount'], $priced['agreementsAsked']]);
         $this->assertTrue($priced['yours']['mayRegister'], 'Not having signed the agreement holds nobody back.');
         $this->assertSame([['documentId' => $made['placeAgreement']->public_id, 'versionNumber' => 1, 'title' => $this->app->make(TestAgreements::class)->currentVersions([$made['placeAgreement']])[$made['placeAgreement']->id]->title]], ApiTestCase::withoutTags($priced['yours']['toSign']), 'The server names the agreement to sign, then or later.');
         $full = $read($made['fullClass']);

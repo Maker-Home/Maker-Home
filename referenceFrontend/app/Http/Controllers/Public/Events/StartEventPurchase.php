@@ -17,6 +17,7 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\CheckoutStarts;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Events\PricingLevelChoices;
 use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -139,6 +140,7 @@ final readonly class StartEventPurchase
             guestCount: $attends && $walkIn === null ? Guests::chosen($request) : Omitted::Field,
             replacementFor: $earlier === null ? Omitted::Field : new ReplacementForInput($earlier['purchaseId'], $earlier['secret']),
             walkInCode: $walkIn ?? Omitted::Field,
+            pricingLevelIds: self::levels($request, $attends, $rows > 0),
         ), $key);
         if ($started instanceof Refusal) {
             $this->walkIns->forgetWhereRefused($eventId, $started);
@@ -200,6 +202,31 @@ final readonly class StartEventPurchase
     {
         return array_values(array_filter(FormInput::group($request, 'children'), static fn (mixed $row): bool => is_array($row)
             && ((is_string($row['name'] ?? null) && trim($row['name']) !== '') || (is_string($row['dateOfBirth'] ?? null) && $row['dateOfBirth'] !== ''))));
+    }
+
+    /**
+     * The pricing level of each person seated, in the order they are seated, as the form chose them
+     * (docs/design.md EVT-43): the buyer's where they attend, then each child's, from the child's own row;
+     * left out where nothing was chosen, as for an event with one level, so the server gives its one level
+     * or says a choice is needed.
+     *
+     * @param  Request  $request  The form, its children's rows already the filled ones.
+     * @param  bool  $attends  Whether the buyer attends.
+     * @param  bool  $withChildren  Whether the form drew rows for children.
+     * @return list<string>|Omitted
+     */
+    private static function levels(Request $request, bool $attends, bool $withChildren): array|Omitted
+    {
+        $own = FormInput::group($request, PricingLevelChoices::OF_FIELD)[PricingLevelChoices::SELF] ?? null;
+        $chosen = $attends && is_string($own) && $own !== '' ? [$own] : [];
+        foreach ($withChildren ? FormInput::group($request, 'children') : [] as $row) {
+            $id = is_array($row) ? ($row['pricingLevelId'] ?? null) : null;
+            if (is_string($id) && $id !== '') {
+                $chosen[] = $id;
+            }
+        }
+
+        return $chosen === [] ? Omitted::Field : $chosen;
     }
 
     /**

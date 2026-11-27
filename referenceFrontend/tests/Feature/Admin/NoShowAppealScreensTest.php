@@ -12,6 +12,7 @@ use App\Http\Middleware\AnswerModal;
 use Tests\Feature\Admin\Events\EventsScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * The admin's page of an appeal of a no-show (docs/design.md EVT-22), with the client faked: the person,
@@ -317,7 +318,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
             'etag' => '"r9d1b3240a8235544491890305eb342d0"', 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics',
             'person' => ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'name' => 'Sample Appealing'], 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
             'noShow' => ['counts' => false, 'step' => null, 'acknowledgedAt' => null, 'excusedAt' => self::at('-1 minute')], 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null,
         ];
     }

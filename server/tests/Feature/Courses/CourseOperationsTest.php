@@ -7,7 +7,9 @@ namespace Tests\Feature\Courses;
 use App\Enums\Catalogue\Permission;
 use App\Enums\EventGround\AgeLine;
 use App\Models\Courses\Course;
+use App\Models\Events\PricingLevel;
 use App\Support\Courses\NewCourse;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Memberships\Money;
 use App\Support\People\PeopleSettings;
 use Database\Fixtures\EventCategoryFixture;
@@ -28,8 +30,7 @@ final class CourseOperationsTest extends CoursesTestCase
         $body = [
             'name' => 'Safety class one',
             'description' => "Bring closed shoes.\r\nAsk at the desk.",
-            'memberPrice' => self::money(0),
-            'nonmemberPrice' => self::money(2500),
+            'pricingLevels' => [['memberPrice' => self::money(0), 'nonmemberPrice' => self::money(2500)]],
             'lengthSeconds' => 7200,
             'seats' => 6,
             'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 16, 'line' => 'withGuardian']]],
@@ -38,10 +39,11 @@ final class CourseOperationsTest extends CoursesTestCase
         $response = $this->callOperationFromRead('POST', '/api/v1/courses', $body, $this->making($as));
 
         $response->assertStatus(201);
-        $this->assertSame(['id', 'etag', 'name', 'description', 'memberPrice', 'nonmemberPrice', 'materialsFee', 'lengthSeconds', 'seats', 'access', 'categories', 'whoCanCome', 'agreementsAsked', 'rosterType', 'rosterTypeDeclared', 'rosterScope', 'instructorEditableFields', 'grantedCertifications', 'refreshedCertifications', 'requiredCertifications', 'instructorCertification', 'needsMoreInstructors', 'lastClass', 'nextClass', 'yours', 'demand', 'retiredAt', 'createdAt', 'updatedAt', 'documents'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'name', 'description', 'pricingLevels', 'lengthSeconds', 'seats', 'access', 'categories', 'whoCanCome', 'agreementsAsked', 'rosterType', 'rosterTypeDeclared', 'rosterScope', 'instructorEditableFields', 'grantedCertifications', 'refreshedCertifications', 'requiredCertifications', 'instructorCertification', 'needsMoreInstructors', 'lastClass', 'nextClass', 'yours', 'demand', 'retiredAt', 'createdAt', 'updatedAt', 'documents'], array_keys((array) $response->json()));
         $response->assertJsonPath('whoCanCome.audience', 'everyone')->assertJsonPath('agreementsAsked', true)->assertJsonPath('categories', []);
         $response->assertJsonPath('name', 'Safety class one')->assertJsonPath('description', "Bring closed shoes.\nAsk at the desk.")
-            ->assertJsonPath('memberPrice', self::money(0))->assertJsonPath('nonmemberPrice', self::money(2500))->assertJsonPath('materialsFee', null)
+            ->assertJsonPath('pricingLevels.0.memberPrice', self::money(0))->assertJsonPath('pricingLevels.0.nonmemberPrice', self::money(2500))->assertJsonPath('pricingLevels.0.materialsFee', null)
+            ->assertJsonPath('pricingLevels.0.name', null)->assertJsonPath('pricingLevels.0.retired', false)->assertJsonCount(1, 'pricingLevels')
             ->assertJsonPath('lengthSeconds', 7200)->assertJsonPath('seats', 6)->assertJsonPath('retiredAt', null)
             ->assertJsonPath('whoCanCome.ageLines', [
                 ['fromAge' => 0, 'untilAge' => 16, 'line' => 'notAtAll'],
@@ -52,6 +54,7 @@ final class CourseOperationsTest extends CoursesTestCase
         $entry = DB::table('audit_entries')->where('record_type', 'course')->where('record_public_id', $id)->sole();
         $this->assertSame(['created', $admin->public_id, 'createCourse'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
         $this->assertSame(2, DB::table('audit_entries')->where('record_type', 'courseAgeLine')->where('operation_id', 'createCourse')->where('actor_person_id', $admin->public_id)->count());
+        $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'pricingLevel')->where('operation_id', 'createCourse')->where('actor_person_id', $admin->public_id)->count(), 'Its one level is made with it, through the one audit path.');
     }
 
     public function test_a_course_states_its_categories_who_can_come_and_the_agreement_and_a_change_replaces_them_whole(): void
@@ -80,14 +83,17 @@ final class CourseOperationsTest extends CoursesTestCase
     {
         [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
 
-        $response = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Bare course', 'materialsFee' => self::money(0), 'seats' => null], $this->making($as))->assertStatus(201);
+        $response = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Bare course', 'pricingLevels' => [['materialsFee' => self::money(0)]], 'seats' => null], $this->making($as))->assertStatus(201);
 
-        $response->assertJsonPath('description', '')->assertJsonPath('memberPrice', null)->assertJsonPath('nonmemberPrice', null)
-            ->assertJsonPath('materialsFee', self::money(0))->assertJsonPath('lengthSeconds', null)->assertJsonPath('seats', null);
+        $response->assertJsonPath('description', '')->assertJsonPath('pricingLevels.0.memberPrice', null)->assertJsonPath('pricingLevels.0.nonmemberPrice', null)
+            ->assertJsonPath('pricingLevels.0.materialsFee', self::money(0))->assertJsonPath('lengthSeconds', null)->assertJsonPath('seats', null);
         $course = $this->stored(Course::class)->where('public_id', (string) $response->json('id'))->sole();
-        $this->assertSame([null, null, 0, self::CURRENCY, null, null], [$course->member_price_amount, $course->nonmember_price_amount, $course->materials_fee_amount, $course->materials_fee_currency, $course->length_seconds, $course->seats]);
+        $level = $this->stored(PricingLevel::class)->where('course_id', $course->id)->sole();
+        $this->assertSame([null, null, 0, self::CURRENCY, null, null], [$level->member_price_amount, $level->nonmember_price_amount, $level->materials_fee_amount, $level->materials_fee_currency, $course->length_seconds, $course->seats]);
         $this->callOperation('GET', '/api/v1/courses/'.$course->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('memberPrice', null)->assertJsonPath('materialsFee', self::money(0));
+            ->assertJsonPath('pricingLevels.0.memberPrice', null)->assertJsonPath('pricingLevels.0.materialsFee', self::money(0));
+        $bare = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Course with nothing sent'], $this->making($as))->assertStatus(201);
+        $bare->assertJsonCount(1, 'pricingLevels')->assertJsonPath('pricingLevels.0.memberPrice', null);
     }
 
     public function test_a_course_is_made_once_under_one_idempotency_key_and_not_at_all_without_one(): void
@@ -115,9 +121,12 @@ final class CourseOperationsTest extends CoursesTestCase
             'certification' => ['certification' => 'x'],
             'name' => ['name' => ''],
             'description' => ['description' => "Bell \x07 rings."],
-            'memberPrice.amount' => ['memberPrice' => ['amount' => -1, 'currency' => self::CURRENCY]],
-            'nonmemberPrice.amount' => ['nonmemberPrice' => ['amount' => '25', 'currency' => self::CURRENCY]],
-            'materialsFee' => ['materialsFee' => []],
+            'memberPrice' => ['memberPrice' => 0],
+            'pricingLevels' => ['pricingLevels' => []],
+            'pricingLevels.0.memberPrice.amount' => ['pricingLevels' => [['memberPrice' => ['amount' => -1, 'currency' => self::CURRENCY]]]],
+            'pricingLevels.0.nonmemberPrice.amount' => ['pricingLevels' => [['nonmemberPrice' => ['amount' => '25', 'currency' => self::CURRENCY]]]],
+            'pricingLevels.0.materialsFee' => ['pricingLevels' => [['materialsFee' => []]]],
+            'pricingLevels.0.limit' => ['pricingLevels' => [['limit' => 0]]],
             'seats' => ['seats' => 0],
             'lengthSeconds' => ['lengthSeconds' => 1.5],
             'whoCanCome.ageLines' => ['whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 16, 'line' => 'alone'], ['fromAge' => 16, 'line' => 'notAtAll']]]],
@@ -143,14 +152,15 @@ final class CourseOperationsTest extends CoursesTestCase
         $before = DB::table('courses')->count();
         $other = ['amount' => 500, 'currency' => 'EUR'];
 
-        $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Elsewhere', 'nonmemberPrice' => $other], $this->making($as))
-            ->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused')->assertJsonStructure(['error' => ['fields' => ['nonmemberPrice']]]);
-        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['name' => 'Renamed', 'materialsFee' => $other], $as)
-            ->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused')->assertJsonStructure(['error' => ['fields' => ['materialsFee']]]);
+        $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Elsewhere', 'pricingLevels' => [['nonmemberPrice' => $other]]], $this->making($as))
+            ->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused')->assertJsonStructure(['error' => ['fields' => ['pricingLevels.0.nonmemberPrice']]]);
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['name' => 'Renamed', 'pricingLevels' => [['name' => 'One', 'memberPrice' => self::money(500)], ['name' => 'Two', 'materialsFee' => $other]]], $as)
+            ->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused')->assertJsonStructure(['error' => ['fields' => ['pricingLevels.1.materialsFee']]]);
 
         $this->assertSame($before, DB::table('courses')->count());
         $stored = $this->stored(Course::class)->whereKey($course->id)->sole();
-        $this->assertSame([$course->name, null, 500], [$stored->name, $stored->materials_fee_amount, $stored->member_price_amount]);
+        $level = $this->stored(PricingLevel::class)->where('course_id', $course->id)->sole();
+        $this->assertSame([$course->name, null, 500], [$stored->name, $level->materials_fee_amount, $level->member_price_amount]);
     }
 
     public function test_a_line_for_an_age_that_starts_no_band_is_refused_with_its_field_named_and_nothing_is_written(): void
@@ -180,18 +190,51 @@ final class CourseOperationsTest extends CoursesTestCase
         [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
         $course = $this->courses->withTwoPrices(memberPrice: 2000, nonmemberPrice: 3500, materialsFee: 1500, seats: 12);
         $path = '/api/v1/courses/'.$course->public_id;
+        $levelId = $this->stored(PricingLevel::class)->where('course_id', $course->id)->sole()->public_id;
+        $level = ['id' => $levelId, 'memberPrice' => self::money(0), 'materialsFee' => self::money(1500)];
 
-        $this->callOperationFromRead('PATCH', $path, ['nonmemberPrice' => null, 'memberPrice' => self::money(0), 'seats' => 4], $as)->assertStatus(200)
-            ->assertJsonPath('name', $course->name)->assertJsonPath('memberPrice', self::money(0))->assertJsonPath('nonmemberPrice', null)
-            ->assertJsonPath('materialsFee', self::money(1500))->assertJsonPath('seats', 4)->assertJsonPath('lengthSeconds', 10800);
+        $this->callOperationFromRead('PATCH', $path, ['pricingLevels' => [$level], 'seats' => 4], $as)->assertStatus(200)
+            ->assertJsonPath('name', $course->name)->assertJsonPath('pricingLevels.0.id', $levelId)->assertJsonPath('pricingLevels.0.memberPrice', self::money(0))->assertJsonPath('pricingLevels.0.nonmemberPrice', null)
+            ->assertJsonPath('pricingLevels.0.materialsFee', self::money(1500))->assertJsonPath('seats', 4)->assertJsonPath('lengthSeconds', 10800);
         $this->callOperationFromRead('PATCH', $path, ['lengthSeconds' => null, 'description' => "One\rTwo"], $as)->assertStatus(200)
             ->assertJsonPath('lengthSeconds', null)->assertJsonPath('seats', 4)->assertJsonPath('description', "One\nTwo");
-        $entries = DB::table('audit_entries')->where('record_type', 'course')->where('record_public_id', $course->public_id)->count();
-        $this->callOperationFromRead('PATCH', $path, ['seats' => 4, 'memberPrice' => self::money(0)], $as)->assertStatus(200);
+        $entries = DB::table('audit_entries')->whereIn('record_type', ['course', 'pricingLevel'])->count();
+        $this->callOperationFromRead('PATCH', $path, ['seats' => 4, 'pricingLevels' => [$level]], $as)->assertStatus(200);
 
-        $this->assertSame($entries, DB::table('audit_entries')->where('record_type', 'course')->where('record_public_id', $course->public_id)->count());
-        $stored = $this->stored(Course::class)->whereKey($course->id)->sole();
+        $this->assertSame($entries, DB::table('audit_entries')->whereIn('record_type', ['course', 'pricingLevel'])->count(), 'A change that changes nothing writes nothing.');
+        $stored = $this->stored(PricingLevel::class)->where('course_id', $course->id)->sole();
         $this->assertSame([0, null, null, 1500], [$stored->member_price_amount, $stored->nonmember_price_amount, $stored->nonmember_price_currency, $stored->materials_fee_amount]);
+    }
+
+    public function test_a_courses_pricing_levels_are_given_whole_kept_by_id_made_new_and_retired_when_left_out(): void
+    {
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
+        $made = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Kit class', 'pricingLevels' => [
+            ['name' => 'Kit A', 'description' => 'The board and its parts.', 'memberPrice' => self::money(3000), 'nonmemberPrice' => self::money(4000), 'materialsFee' => self::money(1500)],
+            ['name' => 'Kit B', 'memberPrice' => self::money(3000), 'nonmemberPrice' => self::money(4000), 'materialsFee' => self::money(2500), 'limit' => 3],
+        ]], $this->making($as))->assertStatus(201);
+        $made->assertJsonCount(2, 'pricingLevels')->assertJsonPath('pricingLevels.0.name', 'Kit A')->assertJsonPath('pricingLevels.0.description', 'The board and its parts.')
+            ->assertJsonPath('pricingLevels.1.limit', 3)->assertJsonPath('pricingLevels.1.materialsFee', self::money(2500));
+        $path = '/api/v1/courses/'.$made->json('id');
+        [$a, $b] = [(string) $made->json('pricingLevels.0.id'), (string) $made->json('pricingLevels.1.id')];
+
+        $this->callOperationFromRead('PATCH', $path, ['pricingLevels' => [['name' => 'Kit B', 'memberPrice' => self::money(3000)], ['memberPrice' => self::money(0)]]], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['pricingLevels.1.name']]]);
+        $this->callOperationFromRead('PATCH', $path, ['pricingLevels' => [['name' => 'One'], ['name' => 'one']]], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['pricingLevels.1.name']]]);
+        $this->callOperationFromRead('PATCH', $path, ['pricingLevels' => [['id' => $this->unknownId()->value, 'name' => 'Lost']]], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['pricingLevels.0.id']]]);
+        $changed = $this->callOperationFromRead('PATCH', $path, ['pricingLevels' => [
+            ['id' => $b, 'name' => 'Kit B', 'memberPrice' => self::money(3200), 'nonmemberPrice' => self::money(4000), 'materialsFee' => self::money(2500), 'limit' => 3],
+            ['name' => 'Kit C', 'memberPrice' => self::money(3000), 'nonmemberPrice' => self::money(4000), 'materialsFee' => self::money(4000)],
+        ]], $as)->assertStatus(200);
+
+        $changed->assertJsonCount(3, 'pricingLevels')
+            ->assertJsonPath('pricingLevels.0.id', $b)->assertJsonPath('pricingLevels.0.memberPrice', self::money(3200))
+            ->assertJsonPath('pricingLevels.1.name', 'Kit C')->assertJsonPath('pricingLevels.2.id', $a)->assertJsonPath('pricingLevels.2.retired', true);
+        $this->assertNotNull($this->stored(PricingLevel::class)->where('public_id', $a)->sole()->retired_at, 'A level left out is retired, never deleted.');
+        [, $reader] = $this->signedIn([Permission::EventsCourseView]);
+        $this->callOperation('GET', $path, headers: $reader)->assertStatus(200)->assertJsonCount(2, 'pricingLevels');
+        $this->callOperationFromRead('PATCH', $path, ['pricingLevels' => [['id' => $a, 'name' => 'Kit A', 'memberPrice' => self::money(3000)]]], $as)->assertStatus(200)
+            ->assertJsonPath('pricingLevels.0.id', $a)->assertJsonPath('pricingLevels.0.retired', false);
     }
 
     public function test_a_change_may_empty_the_description_and_spaces_alone_are_no_description(): void
@@ -232,7 +275,7 @@ final class CourseOperationsTest extends CoursesTestCase
     public function test_the_lines_follow_the_bands_as_the_setting_sets_them_now(): void
     {
         [, $as] = $this->signedIn([Permission::EventsCourseView, Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
-        $course = $this->courses->course(new NewCourse('Banded '.$this->unknownId()->value, '', null, null, null, null, null, [['fromAge' => 16, 'line' => AgeLine::WithGuardian]]));
+        $course = $this->courses->course(new NewCourse('Banded '.$this->unknownId()->value, '', [new PricingLevelInput(null, null, null, null, null, null, null)], null, null, [['fromAge' => 16, 'line' => AgeLine::WithGuardian]]));
         $path = '/api/v1/courses/'.$course->public_id;
 
         $this->settings->set(PeopleSettings::AGE_BANDS, [0, 12, 16]);
@@ -252,7 +295,7 @@ final class CourseOperationsTest extends CoursesTestCase
         $tail = $this->unknownId()->value;
         $made = [];
         foreach (['Course C '.$tail, 'Course A '.$tail, 'Course B '.$tail] as $name) {
-            $made[$name] = $this->courses->course(new NewCourse($name, '', new Money(0, self::CURRENCY), null, null, 3600, 5, []));
+            $made[$name] = $this->courses->course(new NewCourse($name, '', [new PricingLevelInput(null, null, null, new Money(0, self::CURRENCY), null, null, null)], 3600, 5, []));
         }
 
         $first = $this->callOperation('GET', '/api/v1/courses?limit=2', headers: $as)->assertStatus(200);
@@ -271,12 +314,12 @@ final class CourseOperationsTest extends CoursesTestCase
         [, $as] = $this->signedIn([Permission::EventsCourseView]);
         $few = $this->unknownId()->value;
         $many = $this->unknownId()->value;
-        $wanted = $this->courses->course(new NewCourse("Welding basics {$few}", '', new Money(0, self::CURRENCY), null, null, 3600, 5, []));
+        $wanted = $this->courses->course(new NewCourse("Welding basics {$few}", '', [new PricingLevelInput(null, null, null, new Money(0, self::CURRENCY), null, null, null)], 3600, 5, []));
         foreach (["Welding further {$few}", "Lathe basics {$few}"] as $name) {
-            $this->courses->course(new NewCourse($name, '', new Money(0, self::CURRENCY), null, null, 3600, 5, []));
+            $this->courses->course(new NewCourse($name, '', [new PricingLevelInput(null, null, null, new Money(0, self::CURRENCY), null, null, null)], 3600, 5, []));
         }
         foreach (range(1, 6) as $n) {
-            $this->courses->course(new NewCourse("Course {$many} {$n}", '', new Money(0, self::CURRENCY), null, null, 3600, 5, []));
+            $this->courses->course(new NewCourse("Course {$many} {$n}", '', [new PricingLevelInput(null, null, null, new Money(0, self::CURRENCY), null, null, null)], 3600, 5, []));
         }
         $searched = fn (string $words): array => array_column((array) $this->callOperation('GET', '/api/v1/courses?'.http_build_query(['limit' => 200, 'search' => $words]), headers: $as)->assertStatus(200)->json('items'), 'id');
         $searched($few);

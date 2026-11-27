@@ -436,7 +436,7 @@ final class RetireAreaUsesTest extends CertificationsTestCase
     private function courseOpening(array $areas): Course
     {
         $course = $this->app->make(CourseFixture::class)->forMembers();
-        $changed = $this->app->make(Courses::class)->change($course, new CourseChange(null, null, false, null, false, null, false, null, false, null, false, null, null), $this->access($areas));
+        $changed = $this->app->make(Courses::class)->change($course, new CourseChange(null, null, null, false, null, false, null, null), $this->access($areas));
         $this->assertInstanceOf(Course::class, $changed);
 
         return $course;

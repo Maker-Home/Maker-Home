@@ -22,6 +22,7 @@ use App\Support\Courses\CourseChange;
 use App\Support\Courses\NewCourse;
 use App\Support\Events\EventInput;
 use App\Support\Events\MeetingInput;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Events\SeatsTaken;
 use App\Support\Refusal;
 use Database\Fixtures\EventFixture;
@@ -43,7 +44,7 @@ final class GuestsTest extends EventPurchasesTestCase
         $book = $this->app->make(EventBook::class);
 
         foreach ([
-            'prices.member' => $this->input(2, memberPrice: 500),
+            'pricingLevels.0.memberPrice' => $this->input(2, memberPrice: 500),
             'agreementsAsked' => $this->input(2, agreementsAsked: true),
             'whoCanCome.ageLines' => $this->input(2, ageLines: [['fromAge' => 0, 'line' => AgeLine::WithGuardian]]),
         ] as $field => $input) {
@@ -54,13 +55,13 @@ final class GuestsTest extends EventPurchasesTestCase
             $this->assertArrayHasKey('guestLimit', $made->fields);
         }
         $event = $this->guestEvent(2);
-        $priced = $book->change($event, new EventInput(['prices.member'], memberPrice: $this->money(500)));
+        $priced = $book->change($event, new EventInput(['pricingLevels'], pricingLevels: [new PricingLevelInput(null, null, null, $this->money(500), null, null, null)]));
         $this->assertInstanceOf(Event::class, $priced, 'A change that does not send the guest limit is not judged for guests.');
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('guestLimit', 0);
         $asked = $book->change($priced, new EventInput(['guestLimit'], guestLimit: 2));
         $this->assertInstanceOf(Refusal::class, $asked);
         $this->assertSame('guestsNotAllowed', $asked->code->value);
-        $this->assertArrayHasKey('prices.member', $asked->fields);
+        $this->assertArrayHasKey('pricingLevels.0.memberPrice', $asked->fields);
     }
 
     public function test_the_operations_take_and_refuse_a_guest_limit_and_the_event_reads_it(): void
@@ -94,7 +95,7 @@ final class GuestsTest extends EventPurchasesTestCase
         [, $as] = $this->signedIn(person: $member);
         $this->register($member, $class, ['guestCount' => 2], $as)->assertStatus(201);
 
-        $changed = $this->app->make(Courses::class)->change($course, new CourseChange(null, null, false, null, false, null, false, null, false, null, false, null, null, null, true, null));
+        $changed = $this->app->make(Courses::class)->change($course, new CourseChange(null, null, null, false, null, false, null, null, null, true, null));
 
         $this->assertNotInstanceOf(Refusal::class, $changed, 'A course\'s later change is not refused.');
         $this->callOperation('GET', '/api/v1/events/'.$class->public_id)->assertJsonPath('guestLimit', 0);
@@ -110,7 +111,7 @@ final class GuestsTest extends EventPurchasesTestCase
         $this->assertSame('guestsNotAllowed', $asked->code->value);
         $this->assertArrayHasKey('agreementsAsked', $asked->fields);
 
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Courses::class)->change($course, new CourseChange(null, null, false, null, false, null, false, null, false, null, false, null, null, null, false, null)));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Courses::class)->change($course, new CourseChange(null, null, null, false, null, false, null, null, null, false, null)));
         $this->callOperation('GET', '/api/v1/events/'.$class->public_id)->assertJsonPath('guestLimit', 2);
     }
 
@@ -222,13 +223,12 @@ final class GuestsTest extends EventPurchasesTestCase
     private function input(int $guestLimit, int $seats = 10, int $memberPrice = 0, bool $agreementsAsked = false, array $ageLines = []): EventInput
     {
         return new EventInput(
-            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'prices.member', 'prices.nonmember', 'agreementsAsked', 'guestLimit'],
+            pricingLevels: [new PricingLevelInput(null, null, null, $this->money($memberPrice), $this->money(0), null, null)],
+            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'pricingLevels', 'agreementsAsked', 'guestLimit'],
             title: 'Sample open night',
             categoryIds: [$this->category->id],
             audience: EventAudience::Everyone,
             seats: $seats,
-            memberPrice: $this->money($memberPrice),
-            nonmemberPrice: $this->money(0),
             agreementsAsked: $agreementsAsked,
             ageLines: $ageLines,
             guestLimit: $guestLimit,
@@ -250,7 +250,7 @@ final class GuestsTest extends EventPurchasesTestCase
      */
     private function freeCourse(): Course
     {
-        $made = $this->app->make(Courses::class)->create(new NewCourse('Sample open course '.bin2hex(random_bytes(3)), 'Text.', $this->money(0), $this->money(0), null, 7200, 10, [], EventAudience::Everyone, false, [$this->category->id]));
+        $made = $this->app->make(Courses::class)->create(new NewCourse('Sample open course '.bin2hex(random_bytes(3)), 'Text.', [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], 7200, 10, [], EventAudience::Everyone, false, [$this->category->id]));
         $this->assertInstanceOf(Course::class, $made);
 
         return $made;

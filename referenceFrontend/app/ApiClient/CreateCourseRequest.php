@@ -14,9 +14,7 @@ final readonly class CreateCourseRequest
      *
      * @param  string  $name  What the course is called.
      * @param  string|Omitted  $description  What every class of the course shares, as plain text, shown as text and never as markup.
-     * @param  CreateCourseRequestMemberPrice|null|Omitted  $memberPrice  The price for a member at every class of it, before tax and any discount. Left out or null, it is not set; zero is free.
-     * @param  CreateCourseRequestNonmemberPrice|null|Omitted  $nonmemberPrice  The price for a nonmember at every class of it, before tax and any discount. Left out or null, it is not set; zero is free.
-     * @param  CreateCourseRequestMaterialsFee|null|Omitted  $materialsFee  The materials fee of every class of it. Left out or null, there is none; zero is none charged.
+     * @param  list<PricingLevelInput>|Omitted  $pricingLevels  Its pricing levels, whole: one to eight, in the order a page shows them, each one of the ways it is registered for, such as Regular and VIP, or a class with one of three kits. A level sent with the id of one of its own is kept and changed; one with no id is new; one of its own left out is retired, never deleted, and stays with the people registered as it. A record always keeps one level. Where there are several, each has a name, and no two the same, or the call is refused with malformed; where there is one, it may have none, and no page names it. An id that is not one of its own levels is refused with unknownReference. Each price is in the organization's currency, or the call is refused with currencyRefused. Left out, every class of it has one level with no price set.
      * @param  int|null|Omitted  $lengthSeconds  The length of a meeting of every class of it, in seconds, which a meeting sent with no end takes. Left out or null, it is not set.
      * @param  int|null|Omitted  $seats  The seats of every class of it, counting the people who attend and never an instructor. Left out or null, there is no limit.
      * @param  list<string>|Omitted  $categoryIds  The categories every class of the course is listed under, none to eight. A category not on record, or retired, is refused with unknownReference.
@@ -32,9 +30,7 @@ final readonly class CreateCourseRequest
     public function __construct(
         public string $name,
         public string|Omitted $description = Omitted::Field,
-        public CreateCourseRequestMemberPrice|null|Omitted $memberPrice = Omitted::Field,
-        public CreateCourseRequestNonmemberPrice|null|Omitted $nonmemberPrice = Omitted::Field,
-        public CreateCourseRequestMaterialsFee|null|Omitted $materialsFee = Omitted::Field,
+        public array|Omitted $pricingLevels = Omitted::Field,
         public int|null|Omitted $lengthSeconds = Omitted::Field,
         public int|null|Omitted $seats = Omitted::Field,
         public array|Omitted $categoryIds = Omitted::Field,
@@ -60,9 +56,7 @@ final readonly class CreateCourseRequest
         return new self(
             name: Decode::asString(Decode::field($data, 'name')),
             description: array_key_exists('description', $data) ? (Decode::asString($data['description'])) : Omitted::Field,
-            memberPrice: array_key_exists('memberPrice', $data) ? (($data['memberPrice']) === null ? null : CreateCourseRequestMemberPrice::fromArray(Decode::asObject($data['memberPrice']))) : Omitted::Field,
-            nonmemberPrice: array_key_exists('nonmemberPrice', $data) ? (($data['nonmemberPrice']) === null ? null : CreateCourseRequestNonmemberPrice::fromArray(Decode::asObject($data['nonmemberPrice']))) : Omitted::Field,
-            materialsFee: array_key_exists('materialsFee', $data) ? (($data['materialsFee']) === null ? null : CreateCourseRequestMaterialsFee::fromArray(Decode::asObject($data['materialsFee']))) : Omitted::Field,
+            pricingLevels: array_key_exists('pricingLevels', $data) ? (array_map(static fn (mixed $item): PricingLevelInput => PricingLevelInput::fromArray(Decode::asObject($item)), Decode::asList($data['pricingLevels']))) : Omitted::Field,
             lengthSeconds: array_key_exists('lengthSeconds', $data) ? (($data['lengthSeconds']) === null ? null : Decode::asInt($data['lengthSeconds'])) : Omitted::Field,
             seats: array_key_exists('seats', $data) ? (($data['seats']) === null ? null : Decode::asInt($data['seats'])) : Omitted::Field,
             categoryIds: array_key_exists('categoryIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['categoryIds']))) : Omitted::Field,
@@ -89,14 +83,8 @@ final readonly class CreateCourseRequest
         if ($this->description !== Omitted::Field) {
             $fields['description'] = $this->description;
         }
-        if ($this->memberPrice !== Omitted::Field) {
-            $fields['memberPrice'] = $this->memberPrice === null ? null : $this->memberPrice->toArray();
-        }
-        if ($this->nonmemberPrice !== Omitted::Field) {
-            $fields['nonmemberPrice'] = $this->nonmemberPrice === null ? null : $this->nonmemberPrice->toArray();
-        }
-        if ($this->materialsFee !== Omitted::Field) {
-            $fields['materialsFee'] = $this->materialsFee === null ? null : $this->materialsFee->toArray();
+        if ($this->pricingLevels !== Omitted::Field) {
+            $fields['pricingLevels'] = array_map(static fn (PricingLevelInput $item): array => $item->toArray(), $this->pricingLevels);
         }
         if ($this->lengthSeconds !== Omitted::Field) {
             $fields['lengthSeconds'] = $this->lengthSeconds;

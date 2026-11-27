@@ -56,8 +56,8 @@ final class TaxClassRefusedForReadTest extends EventWalkInsTestCase
         }
 
         $this->assertSame($entries, $this->auditEntries());
-        $this->assertNull(DB::table('events')->where('id', $draft->id)->value('seat_tax_class_key'));
-        $this->assertNull(DB::table('courses')->where('id', $membersCourse->id)->value('seat_tax_class_key'));
+        $this->assertNull(DB::table('pricing_levels')->where('event_id', $draft->id)->value('seat_tax_class_key'));
+        $this->assertNull(DB::table('pricing_levels')->where('course_id', $membersCourse->id)->value('seat_tax_class_key'));
     }
 
     public function test_a_keeper_who_reads_every_event_sets_a_drafts_line(): void
@@ -69,6 +69,6 @@ final class TaxClassRefusedForReadTest extends EventWalkInsTestCase
 
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$draft->public_id.'/lineTypes/classSeat/taxClass', ['taxClassKey' => $class->key], $reader)->assertStatus(200);
 
-        $this->assertSame($class->key, DB::table('events')->where('id', $draft->id)->value('seat_tax_class_key'));
+        $this->assertSame($class->key, DB::table('pricing_levels')->where('event_id', $draft->id)->value('seat_tax_class_key'));
     }
 }

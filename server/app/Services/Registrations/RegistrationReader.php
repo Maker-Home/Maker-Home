@@ -73,6 +73,28 @@ final readonly class RegistrationReader
     }
 
     /**
+     * The seats the registrations not canceled take of each pricing level at some events, as
+     * {@see SeatsTaken()} counts them: each registration and its guests, under the level it names.
+     *
+     * @param  list<int>  $eventKeys  The events' row keys.
+     * @return array<int, array<int, int>> By the events' row keys, then by the levels' row keys; an event or a level none takes is left out.
+     */
+    public function seatsTakenByLevel(array $eventKeys): array
+    {
+        if ($eventKeys === []) {
+            return [];
+        }
+        $taken = [];
+        foreach (Registration::query()->whereIn('event_id', $eventKeys)->whereNull('canceled_at')
+            ->selectRaw('event_id, pricing_level_id, count(*) + sum(guest_count) as taken')->groupBy('event_id', 'pricing_level_id')->toBase()->get() as $row) {
+            /** @var object{event_id: int, pricing_level_id: int, taken: int|string} $row */
+            $taken[(int) $row->event_id][(int) $row->pricing_level_id] = (int) $row->taken;
+        }
+
+        return $taken;
+    }
+
+    /**
      * The registrations a purchase made, the oldest first.
      *
      * @param  int  $purchaseKey  The purchase's row key.

@@ -629,6 +629,9 @@ enum RefusalCode: string
     /** Every seat of the event is taken, so nobody more can register (EVT-6). */
     case EventFull = 'eventFull';
 
+    /** The pricing level chosen has reached its number at the event, so nobody more registers as it; another level may still have room (EVT-43). */
+    case PricingLevelSoldOut = 'pricingLevelSoldOut';
+
     /** The event has seats left for the caller, so they register instead of joining its waitlist (EVT-31). */
     case EventNotFull = 'eventNotFull';
 
@@ -1222,6 +1225,7 @@ enum RefusalCode: string
             self::NotCourseInstructor => RefusalType::Rule,
             // The registrations part.
             self::EventFull,
+            self::PricingLevelSoldOut,
             self::EventNotFull,
             self::RegistrationClosed,
             self::AlreadyRegistered,

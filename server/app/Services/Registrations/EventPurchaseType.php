@@ -218,7 +218,7 @@ final readonly class EventPurchaseType implements PurchaseType
         $made = [];
         foreach ($details->seated() as $attendee) {
             $person = $people[$attendee] ?? throw new \LogicException('A seat of a purchase names nobody.');
-            $registrations[$attendee] = $this->registrations->makeForPurchase($event, $person, $buyer, $details->priceFor[$attendee], $details->prices[$attendee], $purchase->purchase->id, $attendee === 0 ? $details->guestCount : 0);
+            $registrations[$attendee] = $this->registrations->makeForPurchase($event, $person, $buyer, $details->levelKeys[$attendee] ?? throw new \LogicException('A seat of a purchase names its pricing level.'), $details->priceFor[$attendee], $details->prices[$attendee], $purchase->purchase->id, $attendee === 0 ? $details->guestCount : 0);
             $made[] = new PurchaseMadeItem(PurchaseMadeType::EventRegistration, $registrations[$attendee]->public_id);
         }
         $items = [];

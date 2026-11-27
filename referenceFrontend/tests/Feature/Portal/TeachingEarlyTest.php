@@ -11,6 +11,7 @@ use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * A check-in, a scan and Start class too early, on the teacher card (docs/design.md EVT-9, INS-2), with
@@ -244,7 +245,7 @@ final class TeachingEarlyTest extends PortalTestCase
         return [
             'id' => A::id($word),
             'etag' => '"r342469b3caebf62a244531d55948d502"', 'person' => ['id' => A::id($word.'P'), 'etag' => '"r99fa3711dfc0e83e6a98eff172263f04"', 'name' => $name], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
-            'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [],
+            'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [],
         ];
     }
 

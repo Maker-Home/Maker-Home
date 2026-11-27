@@ -10,6 +10,7 @@ use App\Support\Admin\EventAccessWords;
 use App\Support\Kit\NoPermission;
 use Tests\Feature\Admin\Events\EventsScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * What a class's registrations open, on the course form (docs/design.md EVT-34, R392): the fieldset Access
@@ -199,9 +200,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
             'id' => self::COURSE,
             'name' => 'Safety class one',
             'description' => '',
-            'memberPrice' => null,
-            'nonmemberPrice' => null,
-            'materialsFee' => null,
+            'pricingLevels' => PricingLevelAnswers::one(null, null, null),
             'lengthSeconds' => null,
             'seats' => null,
             'categories' => [],

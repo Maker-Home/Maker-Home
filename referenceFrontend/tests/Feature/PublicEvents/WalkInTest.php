@@ -16,6 +16,7 @@ use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\CreditAnswers;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * An event walk-in registering and paying on their own phone (docs/design.md EVT-40), with the client's
@@ -202,7 +203,7 @@ final class WalkInTest extends PortalTestCase
         $this->signInAsMember();
         $this->keepCode();
         $this->savedMethod();
-        $this->scriptMembersEvent(['prices' => ['member' => C::money(2500), 'nonmember' => null, 'materialsFee' => C::money(700)]]);
+        $this->scriptMembersEvent(['pricingLevels' => PricingLevelAnswers::one(C::money(2500), null, C::money(700))]);
         $this->scriptCode('open', ['price' => C::money(3200), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => [], 'others' => []]]);
 
         $side = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterMember');
@@ -216,7 +217,7 @@ final class WalkInTest extends PortalTestCase
         $this->signInAsMember();
         $this->keepCode();
         $this->savedMethod();
-        $this->scriptMembersEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(0), 'nonmember' => null, 'materialsFee' => C::money(700)]]);
+        $this->scriptMembersEvent(['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(0), null, C::money(700))]);
         $this->scriptCode('open', ['price' => C::money(700), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => [], 'others' => []]]);
 
         $side = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterMember');
@@ -420,7 +421,7 @@ final class WalkInTest extends PortalTestCase
         $this->signInAsMember();
         $this->savedMethod();
         $this->keepCode();
-        $this->scriptEvent(['etag' => '"rffb60232699f992eb045845299ee03fb"', 'priceFor' => 'member', 'prices' => ['member' => C::money(3000), 'nonmember' => C::money(3500), 'materialsFee' => null], 'guestLimit' => 2,
+        $this->scriptEvent(['etag' => '"rffb60232699f992eb045845299ee03fb"', 'priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(3000), C::money(3500), null), 'guestLimit' => 2,
             'seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null], 'yours' => self::yours(false, 'eventFull', 'This class is full.')]);
         $this->scriptCode('open', ['price' => C::money(3000), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => [], 'others' => [C::other($child, under18: true)]]]);
         $both = C::money(6500);
@@ -495,7 +496,7 @@ final class WalkInTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->keepCode();
-        $this->scriptEvent(['etag' => '"rffb60232699f992eb045845299ee03fb"', 'priceFor' => 'member', 'prices' => ['member' => C::money(0), 'nonmember' => C::money(3500), 'materialsFee' => null],
+        $this->scriptEvent(['etag' => '"rffb60232699f992eb045845299ee03fb"', 'priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(3500), null),
             'seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null],
             'yours' => self::yours(false, 'eventFull', 'This class is full.')]);
         $this->scriptCode('open', ['price' => C::money(0), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => [], 'others' => []]]);
@@ -516,7 +517,7 @@ final class WalkInTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->keepCode();
-        $this->scriptEvent(['etag' => '"r8586889d810bc305c84524947a013eee"', 'agreementsAsked' => true, 'priceFor' => 'member', 'prices' => ['member' => C::money(0), 'nonmember' => C::money(3500), 'materialsFee' => null],
+        $this->scriptEvent(['etag' => '"r8586889d810bc305c84524947a013eee"', 'agreementsAsked' => true, 'priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(3500), null),
             'documents' => [['id' => A::id('laserRules'), 'etag' => '"re35475ca82535ac4c89a64f3a3e88d78"', 'title' => 'Laser safety rules', 'mustBeSigned' => true, 'linkAddress' => null]], 'yours' => self::yours(true)]);
         $this->scriptCode('open', ['price' => C::money(0), 'yours' => ['mayRegister' => true, 'missing' => null,
             'toSign' => [['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'title' => 'Liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']], 'others' => []]]);
@@ -862,7 +863,7 @@ final class WalkInTest extends PortalTestCase
             'etag' => '"r6253b01cd5ceecddd77f1d06bd54a427"', 'eventId' => A::id('event'), 'eventTitle' => 'Sample class',
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKeyId' => null,
             'state' => $state, 'priceFor' => 'member', 'price' => C::money(0), 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null,
             'mayCancel' => true, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ];
     }

@@ -20,6 +20,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\CheckoutWayBack;
 use Tests\Support\CreditAnswers;
+use Tests\Support\PricingLevelAnswers;
 use Tests\Support\RefundStates;
 use Tests\Support\VersionPdfs;
 
@@ -122,7 +123,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
     public function test_a_free_event_says_register_and_that_the_confirmation_comes_by_email(): void
     {
-        $this->scriptEvent(['prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);
+        $this->scriptEvent(['pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null)]);
 
         $side = $this->side();
 
@@ -132,7 +133,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
     public function test_the_press_holds_the_seats_sending_what_was_typed_and_the_held_step_says_until_when(): void
     {
-        $this->scriptEvent(['agreementsAsked' => true, 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);
+        $this->scriptEvent(['agreementsAsked' => true, 'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null)]);
         $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started(['agreements' => [self::agreement(0)], 'price' => self::price(0)]));
         $key = $this->keyOf($this->side());
 
@@ -385,7 +386,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
     public function test_where_the_event_takes_guests_a_visitor_chooses_how_many_people_they_bring_and_they_are_sent(): void
     {
-        $this->scriptEvent(['guestLimit' => 3, 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);
+        $this->scriptEvent(['guestLimit' => 3, 'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null)]);
 
         $side = $this->side();
 
@@ -400,7 +401,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
     public function test_a_free_event_with_nothing_to_sign_is_completed_by_the_press_with_nothing_between(): void
     {
-        $this->scriptEvent(['prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);
+        $this->scriptEvent(['pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null)]);
         $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started(['price' => self::price(0)]));
         $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase(['state' => 'completed', 'price' => self::price(0)]));
 
@@ -416,7 +417,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
     public function test_a_held_seat_with_an_address_typed_asks_no_tick_and_finishes_or_pays_at_the_press(): void
     {
-        $this->scriptEvent(['prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);
+        $this->scriptEvent(['pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null)]);
         $this->withSession([HeldPurchases::SESSION => [$this->eventId => ['purchaseId' => $this->purchaseId, 'secret' => self::SECRET, 'children' => 0, 'email' => 'visitor@example.org']]]);
         $this->scriptPurchase(['price' => self::price(0)]);
         $side = $this->side();
@@ -432,7 +433,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     public function test_finishing_sends_the_tag_the_held_side_was_drawn_with_and_a_change_made_since_is_drawn_in_the_side(): void
     {
         $changed = 'Someone changed this since you opened it. Open it again and make your change there.';
-        $this->scriptEvent(['prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);
+        $this->scriptEvent(['pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null)]);
         $this->withSession([HeldPurchases::SESSION => [$this->eventId => ['purchaseId' => $this->purchaseId, 'secret' => self::SECRET, 'children' => 0, 'email' => 'visitor@example.org']]]);
         $this->scriptPurchase(['price' => self::price(0)]);
         $tag = $this->purchase(['price' => self::price(0)])['etag'];
@@ -482,7 +483,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
     public function test_a_registration_made_is_said_again_on_a_reload_for_a_while_and_register_someone_else_forgets_it_with_its_checkouts(): void
     {
-        $this->scriptEvent(['prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);
+        $this->scriptEvent(['pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null)]);
         $this->withSession([
             HeldPurchases::SESSION => [$this->eventId => ['purchaseId' => $this->purchaseId, 'secret' => self::SECRET, 'children' => 0, 'email' => 'visitor@example.org']],
             CheckoutSessions::SESSION => ['checkoutOne' => ['id' => 'checkoutOne', 'secret' => 'checkoutSecret', 'presentation' => null, 'returnState' => null, 'backTo' => '/events/'.$this->eventId, 'backLabel' => PayForEventPurchase::BACK_LABEL]],
@@ -644,7 +645,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
     public function test_signing_later_finishes_a_free_class_with_nothing_signed(): void
     {
-        $this->scriptEvent(['agreementsAsked' => true, 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);
+        $this->scriptEvent(['agreementsAsked' => true, 'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null)]);
         $this->hold(0);
         $this->scriptPurchase(['agreements' => [self::agreement(0)], 'price' => self::price(0)]);
         $side = $this->side();
@@ -660,7 +661,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     public function test_a_purchase_that_asks_two_agreements_of_a_buyer_and_a_child_offers_each_of_each_in_turn(): void
     {
         $rules = A::id('laserRules');
-        $this->scriptEvent(['etag' => '"rc99ae0cef6342e1c53616a6f39f32777"', 'agreementsAsked' => true, 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null],
+        $this->scriptEvent(['etag' => '"rc99ae0cef6342e1c53616a6f39f32777"', 'agreementsAsked' => true, 'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null),
             'documents' => [['id' => $rules, 'etag' => '"rf4454e76f581ab84cabf4335343f00d2"', 'title' => 'Laser safety rules', 'mustBeSigned' => true, 'linkAddress' => null]]]);
         $this->hold(1);
         $laser = static fn (int $attendee, bool $signed): array => ['documentId' => $rules, 'versionNumber' => 2, 'title' => 'Laser safety rules', 'attendee' => $attendee, 'required' => false, 'signed' => $signed, 'guardianSigns' => false];
@@ -679,7 +680,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
     public function test_a_buyer_under_18_is_told_a_parent_or_guardian_signs_each_agreement_by_its_title_and_is_offered_no_signing(): void
     {
-        $this->scriptEvent(['agreementsAsked' => true, 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);
+        $this->scriptEvent(['agreementsAsked' => true, 'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null)]);
         $this->hold(0);
         $this->scriptPurchase(['agreements' => [self::agreement(0, false, true)], 'price' => self::price(0)]);
 
@@ -692,7 +693,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
     public function test_an_agreement_that_must_be_signed_holds_the_button_back_until_it_is(): void
     {
-        $this->scriptEvent(['prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);
+        $this->scriptEvent(['pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null)]);
         $this->hold(0);
         $this->scriptPurchase(['agreements' => [[...self::agreement(0), 'required' => true]], 'price' => self::price(0)]);
 
@@ -705,7 +706,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
     public function test_a_refused_finish_is_drawn_on_the_held_step(): void
     {
-        $this->scriptEvent(['prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);
+        $this->scriptEvent(['pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null)]);
         $this->hold(0);
         $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 409, A::refusal('registrationClosed', 'Registration for this event has closed.'));
 

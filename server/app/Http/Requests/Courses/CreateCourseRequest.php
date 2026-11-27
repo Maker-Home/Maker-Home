@@ -9,6 +9,7 @@ use App\Enums\Events\EventAudience;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Events\AgreementsAskedFields;
 use App\Http\Requests\Events\EventAccessFields;
+use App\Http\Requests\Events\PricingLevelFields;
 use App\Services\Courses\CourseEditableFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
@@ -17,27 +18,34 @@ use App\Support\Contract\NamedInput;
 use App\Support\Courses\EditableFieldItem;
 use App\Support\Courses\NewCourse;
 use App\Support\EventGround\EventAccessInput;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Events\RosterTypes;
 use Illuminate\Validation\Validator;
 
 /**
  * The input of making a course (docs/design.md EVT-1, EVT-5, AGE-4, R570): its name, and any of its
- * description, its categories, who can come, whether the agreements of its place are asked, its three prices, its length
+ * description, its categories, who can come, whether the agreements of its place are asked, its pricing levels, its length
  * and seats, which every class of it reads, and its roster type. Who can come left out is everyone, with every band alone.
- * A price, the fee, the length or the seats left out or sent as null is none, which is never zero: zero is free. Numbers are taken
+ * A price of a level, the length or the seats left out or sent as null is none, which is never zero: zero is free. Numbers are taken
  * only as JSON numbers.
  */
 #[Describes('What the course is called.', field: 'name')]
 #[Describes('What every class of the course shares, as plain text, shown as text and never as markup.', field: 'description')]
-#[Describes('The price for a member at every class of it, before tax and any discount. Left out or null, it is not set; zero is free.', field: 'memberPrice')]
-#[Describes('A count of minor units, nothing or more.', field: 'memberPrice.amount')]
-#[Describes('An ISO 4217 currency code: the organization\'s own, or the course is refused with currencyRefused.', field: 'memberPrice.currency')]
-#[Describes('The price for a nonmember at every class of it, before tax and any discount. Left out or null, it is not set; zero is free.', field: 'nonmemberPrice')]
-#[Describes('A count of minor units, nothing or more.', field: 'nonmemberPrice.amount')]
-#[Describes('An ISO 4217 currency code: the organization\'s own, or the course is refused with currencyRefused.', field: 'nonmemberPrice.currency')]
-#[Describes('The materials fee of every class of it. Left out or null, there is none; zero is none charged.', field: 'materialsFee')]
-#[Describes('A count of minor units, nothing or more.', field: 'materialsFee.amount')]
-#[Describes('An ISO 4217 currency code: the organization\'s own, or the course is refused with currencyRefused.', field: 'materialsFee.currency')]
+#[Describes(PricingLevelFields::WORDS.' Left out, every class of it has one level with no price set.', field: PricingLevelFields::FIELD)]
+#[Describes(PricingLevelFields::ID_WORDS, field: PricingLevelFields::FIELD.'.*.id')]
+#[Describes(PricingLevelFields::NAME_WORDS, field: PricingLevelFields::FIELD.'.*.name')]
+#[Describes(PricingLevelFields::DESCRIPTION_WORDS, field: PricingLevelFields::FIELD.'.*.description')]
+#[Describes(PricingLevelFields::MEMBER_WORDS, field: PricingLevelFields::FIELD.'.*.memberPrice')]
+#[Describes(PricingLevelFields::AMOUNT_WORDS, field: PricingLevelFields::FIELD.'.*.memberPrice.amount')]
+#[Describes(PricingLevelFields::CURRENCY_WORDS, field: PricingLevelFields::FIELD.'.*.memberPrice.currency')]
+#[Describes(PricingLevelFields::NONMEMBER_WORDS, field: PricingLevelFields::FIELD.'.*.nonmemberPrice')]
+#[Describes(PricingLevelFields::AMOUNT_WORDS, field: PricingLevelFields::FIELD.'.*.nonmemberPrice.amount')]
+#[Describes(PricingLevelFields::CURRENCY_WORDS, field: PricingLevelFields::FIELD.'.*.nonmemberPrice.currency')]
+#[Describes(PricingLevelFields::MATERIALS_WORDS, field: PricingLevelFields::FIELD.'.*.materialsFee')]
+#[Describes(PricingLevelFields::AMOUNT_WORDS, field: PricingLevelFields::FIELD.'.*.materialsFee.amount')]
+#[Describes(PricingLevelFields::CURRENCY_WORDS, field: PricingLevelFields::FIELD.'.*.materialsFee.currency')]
+#[Describes(PricingLevelFields::LIMIT_WORDS, field: PricingLevelFields::FIELD.'.*.limit')]
+#[NamedInput(PricingLevelFields::FIELD.'.*', PricingLevelFields::SCHEMA)]
 #[Describes('The length of a meeting of every class of it, in seconds, which a meeting sent with no end takes. Left out or null, it is not set.', field: 'lengthSeconds')]
 #[Describes('The seats of every class of it, counting the people who attend and never an instructor. Left out or null, there is no limit.', field: 'seats')]
 #[InputDefault('agreementsAsked', true)]
@@ -71,7 +79,7 @@ use Illuminate\Validation\Validator;
 #[Describes(EventAccessFields::UNLOCK_SECONDS_WORDS, field: 'access.unlockAreas.*.unlockSeconds')]
 #[NamedInput(EventAccessFields::FIELD, EventAccessFields::SCHEMA)]
 #[InputDefault('description', '')]
-#[Example(['name' => 'Safety class one', 'description' => 'How to use the machine safely.', 'memberPrice' => ['amount' => 0, 'currency' => 'USD'], 'lengthSeconds' => 7200, 'seats' => 6, 'agreementsAsked' => true, 'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 16, 'line' => 'withGuardian']]]])]
+#[Example(['name' => 'Safety class one', 'description' => 'How to use the machine safely.', 'pricingLevels' => [['memberPrice' => ['amount' => 0, 'currency' => 'USD']]], 'lengthSeconds' => 7200, 'seats' => 6, 'agreementsAsked' => true, 'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 16, 'line' => 'withGuardian']]]])]
 final class CreateCourseRequest extends ApiRequest
 {
     /**
@@ -105,9 +113,7 @@ final class CreateCourseRequest extends ApiRequest
         return new NewCourse(
             name: (string) $this->validated('name'),
             description: CourseFields::description((string) $this->validated('description', InputDefault::of(self::class, 'description'))),
-            memberPrice: CourseFields::price($this, 'memberPrice'),
-            nonmemberPrice: CourseFields::price($this, 'nonmemberPrice'),
-            materialsFee: CourseFields::price($this, 'materialsFee'),
+            pricingLevels: PricingLevelFields::input($this) ?? [PricingLevelInput::blank()],
             lengthSeconds: CourseFields::number($this, 'lengthSeconds'),
             seats: CourseFields::number($this, 'seats'),
             ageLines: WhoCanComeFields::ageLines($this) ?? [],

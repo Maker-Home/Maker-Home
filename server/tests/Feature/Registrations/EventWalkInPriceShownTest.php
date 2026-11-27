@@ -7,6 +7,7 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Events\Event;
+use App\Models\Events\PricingLevel;
 use App\Models\Ledger\Credit;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
@@ -55,7 +56,7 @@ final class EventWalkInPriceShownTest extends EventWalkInsTestCase
         $member = $this->member();
         $code = $this->code($event);
         $shown = $this->priceRead($code, $member);
-        $this->byHand($event, ['member_price_amount' => 3100]);
+        $this->byHand($this->stored(PricingLevel::class)->where('event_id', $event->id)->sole(), ['member_price_amount' => 3100]);
 
         $this->assertPriceChanged(fn (): TestResponse => $this->registerWith($member, $event, $code, ['expectedTotal' => $shown]), $event, $code, 3100);
 

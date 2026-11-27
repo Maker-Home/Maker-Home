@@ -18,9 +18,7 @@ final readonly class Course
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What it is called.
      * @param  string  $description  Its description: plain text, every line ended by a line feed, shown as text and never as markup.
-     * @param  Money|null  $memberPrice  The price for a member at every class of it, before tax and any discount; null for not set.
-     * @param  Money|null  $nonmemberPrice  The price for a nonmember at every class of it, before tax and any discount; null for not set.
-     * @param  Money|null  $materialsFee  The materials fee of every class of it; null for none.
+     * @param  list<PricingLevel>  $pricingLevels  The pricing levels of every class of it, in order, each with its prices before tax and any discount (EVT-43). A retired level is answered only to a caller who holds the permission to manage every course.
      * @param  int|null  $lengthSeconds  The length of a meeting, in seconds, which a meeting of a class sent with no end takes; null for not set.
      * @param  int|null  $seats  The seats of every class of it, counting the people who attend and never an instructor; null for no limit.
      * @param  EventAccess|null  $access  What a class's registrations open: a usual arrangement, which a class takes when it is made; given only to a caller who holds the permission to read or to manage every course.
@@ -47,16 +45,14 @@ final readonly class Course
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
      * @param  CoursePicture|null  $picture  Its picture, which every class of it shows as its own, read by its own operation as a file; left out for none.
      * @param  list<DocumentSummary>  $documents  The documents it carries that the caller may read, in the order they are shown; every one to whoever manages courses, since they set the list (CNT-7, CNT-2). None where it carries none, as a course starts.
-     * @param  list<LineTypeTaxClass>|null  $taxClasses  The lines of every class of it set apart in a tax class of their own (PAY-67), the seat (`classSeat`) before the materials fee (`materialsFee`); empty where neither is. Given only to a caller who holds the permission to read the tax table or to manage it.
+     * @param  list<LineTypeTaxClass>|null  $taxClasses  The lines of every class of it set apart in a tax class of their own (PAY-67), level by level, each naming its level, the seat (`classSeat`) before the materials fee (`materialsFee`); empty where none is. Given only to a caller who holds the permission to read the tax table or to manage it.
      */
     public function __construct(
         public string $id,
         public string $etag,
         public string $name,
         public string $description,
-        public ?Money $memberPrice,
-        public ?Money $nonmemberPrice,
-        public ?Money $materialsFee,
+        public array $pricingLevels,
         public ?int $lengthSeconds,
         public ?int $seats,
         public ?EventAccess $access,
@@ -100,9 +96,7 @@ final readonly class Course
             etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             description: Decode::asString(Decode::field($data, 'description')),
-            memberPrice: (Decode::field($data, 'memberPrice')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'memberPrice'))),
-            nonmemberPrice: (Decode::field($data, 'nonmemberPrice')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'nonmemberPrice'))),
-            materialsFee: (Decode::field($data, 'materialsFee')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'materialsFee'))),
+            pricingLevels: array_map(static fn (mixed $item): PricingLevel => PricingLevel::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'pricingLevels'))),
             lengthSeconds: (Decode::field($data, 'lengthSeconds')) === null ? null : Decode::asInt(Decode::field($data, 'lengthSeconds')),
             seats: (Decode::field($data, 'seats')) === null ? null : Decode::asInt(Decode::field($data, 'seats')),
             access: ($data['access'] ?? null) === null ? null : EventAccess::fromArray(Decode::asObject($data['access'] ?? null)),
@@ -145,9 +139,7 @@ final readonly class Course
         $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
         $fields['description'] = $this->description;
-        $fields['memberPrice'] = $this->memberPrice === null ? null : $this->memberPrice->toArray();
-        $fields['nonmemberPrice'] = $this->nonmemberPrice === null ? null : $this->nonmemberPrice->toArray();
-        $fields['materialsFee'] = $this->materialsFee === null ? null : $this->materialsFee->toArray();
+        $fields['pricingLevels'] = array_map(static fn (PricingLevel $item): array => $item->toArray(), $this->pricingLevels);
         $fields['lengthSeconds'] = $this->lengthSeconds;
         $fields['seats'] = $this->seats;
         $fields['access'] = $this->access === null ? null : $this->access->toArray();

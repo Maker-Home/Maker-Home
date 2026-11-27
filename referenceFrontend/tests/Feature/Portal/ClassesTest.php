@@ -10,6 +10,7 @@ use App\Http\Middleware\AnswerModal;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * A person asks for a class, on the member's side (docs/design.md EVT-17, POR-8), with the client faked:
@@ -57,9 +58,7 @@ final class ClassesTest extends PortalTestCase
             'etag' => '"ra3bf401e6aa071788ac791516b1a43c4"',
             'name' => $name,
             'description' => "How to use the sample machine safely.\nBring closed shoes.",
-            'memberPrice' => ['amount' => 0, 'currency' => 'USD'],
-            'nonmemberPrice' => ['amount' => 4000, 'currency' => 'USD'],
-            'materialsFee' => null,
+            'pricingLevels' => PricingLevelAnswers::one(['amount' => 0, 'currency' => 'USD'], ['amount' => 4000, 'currency' => 'USD'], null),
             'lengthSeconds' => 7200,
             'seats' => 6,
             'categories' => [],

@@ -21,6 +21,7 @@ use App\Services\Registrations\Registrations;
 use App\Support\Courses\NewCourse;
 use App\Support\Events\EventInput;
 use App\Support\Events\MeetingInput;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Registrations\RegistrationAsk;
 use App\Support\Registrations\RegistrationsMade;
 use Carbon\CarbonImmutable;
@@ -181,7 +182,7 @@ final class CheckInGuestsTest extends AttendanceTestCase
      */
     private function guestClass(int $guestLimit, int $meetings = 1): Event
     {
-        $course = $this->app->make(Courses::class)->create(new NewCourse('Sample open course '.bin2hex(random_bytes(3)), 'Text.', $this->money(0), $this->money(0), null, 7200, 20, [], EventAudience::Everyone, false, [$this->category->id]));
+        $course = $this->app->make(Courses::class)->create(new NewCourse('Sample open course '.bin2hex(random_bytes(3)), 'Text.', [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], 7200, 20, [], EventAudience::Everyone, false, [$this->category->id]));
         $this->assertInstanceOf(Course::class, $course);
         $start = CarbonImmutable::instance($this->at(3));
         $book = $this->app->make(EventBook::class);

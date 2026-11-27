@@ -297,7 +297,7 @@ final readonly class NoShowSamples implements SampleChapter
             if ($person === null || (new Registration)->newQuery()->where('person_id', $person->id)->where('reason', $reason)->whereNull('canceled_at')->count() >= self::MISSED[$purpose]) {
                 continue;
             }
-            $answer = $this->registrations->register(new RegistrationAsk($class, $person, [], $context->admin(), adminReason: $reason, withoutCharge: true));
+            $answer = $this->registrations->register(new RegistrationAsk($class, $person, [], $context->admin(), adminReason: $reason, withoutCharge: true, pricingLevelIds: [$this->book->rulesOf($class)->first()->id]));
             if (! $answer instanceof Refusal) {
                 $made += count($answer->registrations);
             }

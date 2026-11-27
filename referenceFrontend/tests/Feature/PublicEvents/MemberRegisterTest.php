@@ -22,6 +22,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\CheckoutWayBack;
 use Tests\Support\CreditAnswers;
+use Tests\Support\PricingLevelAnswers;
 use Tests\Support\RefundStates;
 
 /**
@@ -50,7 +51,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_a_free_class_offers_register_alone_with_the_closing_line_and_asks_no_card_and_no_quote(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(0), 'nonmember' => C::money(4000), 'materialsFee' => null]]);
+        $this->scriptEvent(['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(4000), null)]);
 
         $side = $this->side();
 
@@ -67,7 +68,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_a_priced_class_draws_the_saved_card_as_the_chosen_row_and_the_amount_the_server_quotes_on_the_button(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
+        $this->scriptEvent(['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null),
             'terms' => ['cancelHoursBefore' => 48, 'refundPercentAfter' => 0, 'fullRefundUntil' => null, 'registrationClosesAt' => null]]);
         $this->scriptCard();
         $this->api->answer('POST', '/api/v1/quotePrice', 200, self::quote('classSeat', 16000));
@@ -83,7 +84,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_a_materials_fee_is_quoted_too_and_the_button_carries_both_totals(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(2000), 'nonmember' => C::money(3500), 'materialsFee' => C::money(1500)],
+        $this->scriptEvent(['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(2000), C::money(3500), C::money(1500)),
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 50, 'fullRefundUntil' => null, 'registrationClosesAt' => null]]);
         $this->scriptCard();
         $seat = C::money(2100);
@@ -260,7 +261,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_with_something_to_pay_and_no_saved_card_the_side_offers_another_card_alone(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null]]);
+        $this->scriptEvent(['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null)]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([]));
         $this->api->answer('POST', '/api/v1/quotePrice', 200, self::quote('classSeat', 16000));
 
@@ -273,7 +274,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_another_card_holds_the_seat_at_the_members_price_and_goes_to_the_checkout_which_comes_back_to_the_event(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null]]);
+        $this->scriptEvent(['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null)]);
         $purchaseId = A::id('purchase');
         $checkoutId = A::id('checkout');
         $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, $this->eventId), 'secret' => self::PURCHASE_SECRET]);
@@ -295,7 +296,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_another_card_for_a_seat_the_members_credit_covers_completes_it_with_no_checkout(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null]]);
+        $this->scriptEvent(['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null)]);
         $purchaseId = A::id('purchase');
         $covered = ['creditApplied' => C::money(16000), 'amountDue' => C::money(0)];
         $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, $this->eventId, $covered), 'secret' => self::PURCHASE_SECRET]);
@@ -312,7 +313,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->signInAsMember();
         $purchaseId = A::id('purchase');
         $this->withSession([HeldPurchases::SESSION => [A::id('event') => ['purchaseId' => $purchaseId, 'secret' => self::PURCHASE_SECRET, 'children' => 0]]]);
-        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null]]);
+        $this->scriptEvent(['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null)]);
         $this->api->answer('GET', '/api/v1/purchases/'.$purchaseId, 200, self::purchase($purchaseId, $this->eventId, ['paymentUnderWay' => true]));
 
         $side = $this->side();
@@ -355,7 +356,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->signInAsMember();
         $kept = A::id('kept');
         $this->withSession([HeldPurchases::SESSION => [A::id('event') => ['purchaseId' => $kept, 'secret' => 'aVisitorsOwnPurchaseSecret', 'children' => 0, 'email' => 'visitor@example.org']]]);
-        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null]]);
+        $this->scriptEvent(['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null)]);
         $purchaseId = A::id('purchase');
         $checkoutId = A::id('checkout');
         $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, $this->eventId), 'secret' => self::PURCHASE_SECRET]);
@@ -375,7 +376,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->signInAsMember();
         $kept = A::id('kept');
         $this->withSession([HeldPurchases::SESSION => [A::id('event') => ['purchaseId' => $kept, 'secret' => self::PURCHASE_SECRET, 'children' => 0]]]);
-        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null]]);
+        $this->scriptEvent(['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null)]);
         $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 409, A::refusal('paymentUnderWay', MemberSide::UNDER_WAY_WORDS));
 
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('e', 32), 'method' => 'another'])->assertStatus(303);
@@ -389,7 +390,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->signInAsMember();
         $purchaseId = A::id('purchase');
         $this->withSession([HeldPurchases::SESSION => [A::id('event') => ['purchaseId' => $purchaseId, 'secret' => self::PURCHASE_SECRET, 'children' => 0]]]);
-        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null]]);
+        $this->scriptEvent(['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null)]);
         $this->scriptEvent(['yours' => self::yours(false, registered: 'confirmed')]);
         $this->api->answer('GET', '/api/v1/purchases/'.$purchaseId, 200, self::purchase($purchaseId, $this->eventId, ['expiresAt' => CarbonImmutable::now('UTC')->subMinute()->format('Y-m-d\TH:i:s\Z')]))
             ->answer('GET', '/api/v1/purchases/'.$purchaseId, 200, self::purchase($purchaseId, $this->eventId, ['state' => 'completed']));
@@ -413,7 +414,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->signInAsMember();
         $purchaseId = A::id('purchase');
         $this->withSession([HeldPurchases::SESSION => [A::id('event') => ['purchaseId' => $purchaseId, 'secret' => self::PURCHASE_SECRET, 'children' => 0]]]);
-        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null]]);
+        $this->scriptEvent(['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null)]);
         $this->api->answer('GET', '/api/v1/purchases/'.$purchaseId, 200, self::purchase($purchaseId, $this->eventId, ['state' => 'unfulfilled', ...$fields]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([]));
         $this->api->answer('POST', '/api/v1/quotePrice', 200, self::quote('classSeat', 16000));
@@ -486,7 +487,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_registered_the_panel_says_so_with_when_and_where_and_offers_cancel_behind_a_box_that_says_what_is_given_back(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['etag' => '"rd179f575e9f51f6048f133b37c608865"', 'priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
+        $this->scriptEvent(['etag' => '"rd179f575e9f51f6048f133b37c608865"', 'priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null),
             'yours' => self::yours(false, registered: 'confirmed'),
             'terms' => ['cancelHoursBefore' => 48, 'refundPercentAfter' => 0, 'fullRefundUntil' => CarbonImmutable::now('UTC')->addDays(5)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]]);
 
@@ -525,7 +526,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_after_the_full_refund_ends_the_box_says_the_share_given_back(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['etag' => '"rd179f575e9f51f6048f133b37c608865"', 'priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
+        $this->scriptEvent(['etag' => '"rd179f575e9f51f6048f133b37c608865"', 'priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null),
             'yours' => self::yours(false, registered: 'confirmed', fullRefundUntil: CarbonImmutable::now('UTC')->subHour()->format('Y-m-d\TH:i:s\Z')),
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 25, 'fullRefundUntil' => CarbonImmutable::now('UTC')->subHour()->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]]);
 
@@ -539,7 +540,7 @@ final class MemberRegisterTest extends PortalTestCase
         $starts = CarbonImmutable::now('UTC')->addHours(5)->startOfMinute();
         $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts->toDateTimeImmutable(), [
             'etag' => '"rd179f575e9f51f6048f133b37c608865"',
-            'priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
+            'priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null),
             'yours' => self::yours(false, registered: 'confirmed', fullRefundUntil: $starts->format('Y-m-d\TH:i:s\Z')),
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 25, 'fullRefundUntil' => $starts->subHours(24)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null],
         ]));
@@ -553,7 +554,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_after_the_full_refund_ends_with_nothing_given_back_the_cancel_stays_and_the_box_says_nothing_is_given_back(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['etag' => '"rd179f575e9f51f6048f133b37c608865"', 'priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
+        $this->scriptEvent(['etag' => '"rd179f575e9f51f6048f133b37c608865"', 'priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null),
             'yours' => self::yours(false, registered: 'confirmed', fullRefundUntil: CarbonImmutable::now('UTC')->subHour()->format('Y-m-d\TH:i:s\Z')),
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => CarbonImmutable::now('UTC')->subHour()->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]]);
 
@@ -566,7 +567,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_where_the_server_says_the_person_may_cancel_no_more_the_panel_says_it_is_too_late_and_offers_no_cancel(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['etag' => '"rd179f575e9f51f6048f133b37c608865"', 'priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
+        $this->scriptEvent(['etag' => '"rd179f575e9f51f6048f133b37c608865"', 'priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null),
             'yours' => self::yours(false, registered: 'confirmed', mayCancel: false),
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 50, 'fullRefundUntil' => CarbonImmutable::now('UTC')->addDays(5)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]]);
 
@@ -582,7 +583,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_a_free_seat_that_may_be_canceled_no_more_keeps_its_words_and_says_nothing_of_a_refund(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['etag' => '"rd179f575e9f51f6048f133b37c608865"', 'priceFor' => 'member', 'prices' => ['member' => C::money(0), 'nonmember' => C::money(4000), 'materialsFee' => null],
+        $this->scriptEvent(['etag' => '"rd179f575e9f51f6048f133b37c608865"', 'priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(4000), null),
             'yours' => self::yours(false, registered: 'confirmed', mayCancel: false),
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => CarbonImmutable::now('UTC')->addDays(5)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]]);
 
@@ -633,7 +634,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_credit_that_comes_off_is_drawn_under_the_price_and_the_press_is_held_to_what_the_card_is_charged(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null]]);
+        $this->scriptEvent(['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null)]);
         $this->scriptCard();
         $quote = self::quote('classSeat', 16000);
         $this->api->answer('POST', '/api/v1/quotePrice', 200, [...$quote, 'creditApplied' => C::money(6000), 'amountDue' => C::money(10000)]);
@@ -797,7 +798,7 @@ final class MemberRegisterTest extends PortalTestCase
     {
         $child = A::personSummary('child', 'Sample Child');
         $this->signInAsMember();
-        $this->scriptEvent(['etag' => '"rd179f575e9f51f6048f133b37c608865"', 'priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null], 'guestLimit' => 2,
+        $this->scriptEvent(['etag' => '"rd179f575e9f51f6048f133b37c608865"', 'priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null), 'guestLimit' => 2,
             'yours' => [...self::yours(true), 'others' => [C::other($child, under18: true)]]]);
         $this->scriptCard();
         $this->api->answer('POST', '/api/v1/quotePrice', 200, self::quote('classSeat', 16000));
@@ -915,7 +916,7 @@ final class MemberRegisterTest extends PortalTestCase
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
         $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, [
             'priceFor' => 'member',
-            'prices' => ['member' => C::money(0), 'nonmember' => C::money(4000), 'materialsFee' => null],
+            'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(4000), null),
             'yours' => self::yours(true),
             ...$fields,
         ]));
@@ -1064,7 +1065,7 @@ final class MemberRegisterTest extends PortalTestCase
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKeyId' => null,
             'state' => $state, 'priceFor' => 'member', 'price' => C::money(16000), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => $state === 'confirmed' ? A::MOMENT : null,
-            'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => $state !== 'canceled', 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
+            'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => $state !== 'canceled', 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ];
     }
 

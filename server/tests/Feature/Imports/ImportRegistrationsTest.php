@@ -402,6 +402,7 @@ final class ImportRegistrationsTest extends ImportsTestCase
     {
         $registration = new Registration([
             'event_id' => $event->id,
+            'pricing_level_id' => $this->app->make(EventBook::class)->rulesOf($event)->first()->key,
             'person_id' => $person->id,
             'registered_by_person_id' => $person->id,
             'price_for' => EventPriceFor::Member,

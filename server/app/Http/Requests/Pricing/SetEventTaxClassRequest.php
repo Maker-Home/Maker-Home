@@ -18,6 +18,7 @@ use Illuminate\Validation\Validator;
  */
 #[Describes('The key of the tax class to set the event\'s line apart in; null puts it back in the class of its type, classSeat or materialsFee. Nothing follows the last letter or digit, not even a line feed.', field: 'taxClassKey', checkedBeyondRules: true)]
 #[Describes('On whose advice the event\'s line is set apart in the class, such as the accountant who confirmed it. Required where the class is taxed; left out, no advice is recorded.', field: 'advisedBy')]
+#[Describes('The pricing level whose line is set apart, by its id. Left out where the event offers one level, which is then the one; required where it offers several, or the call is refused with malformed.', field: 'pricingLevelId')]
 #[Example(['taxClassKey' => 'goodsTakenHome', 'advisedBy' => 'The accountant, by letter.'])]
 final class SetEventTaxClassRequest extends ApiRequest
 {
@@ -32,6 +33,7 @@ final class SetEventTaxClassRequest extends ApiRequest
         return [
             'taxClassKey' => ['present', 'nullable', 'string', 'max:'.TaxClassPathResolver::KEY_MAX_LENGTH, 'regex:/'.TaxClassPathResolver::KEY_PATTERN.'/'],
             'advisedBy' => ['sometimes', 'string', 'min:1', 'max:500'],
+            'pricingLevelId' => ['sometimes', 'string'],
         ];
     }
 
@@ -59,6 +61,16 @@ final class SetEventTaxClassRequest extends ApiRequest
         $key = $this->validated('taxClassKey');
 
         return is_string($key) ? $key : null;
+    }
+
+    /**
+     * The pricing level whose line is set apart; null for the one level offered.
+     */
+    public function pricingLevelId(): ?string
+    {
+        $id = $this->validated('pricingLevelId');
+
+        return is_string($id) ? $id : null;
     }
 
     /**

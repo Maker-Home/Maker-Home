@@ -35,7 +35,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
     /** The values the change form of the general event below is drawn with. */
     private const array DRAWN = ['title' => 'Open evening', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none',
-        'private' => '0', 'registration' => 'here', 'seats' => '6', 'guestLimit' => '0', 'prices' => ['member' => '20.00', 'nonmember' => '35.00', 'materialsFee' => ''],
+        'private' => '0', 'registration' => 'here', 'seats' => '6', 'guestLimit' => '0', 'pricingLevels' => '',
         'agreementsAsked' => '1', 'note' => '', 'taxClasses' => ['classSeat' => '', 'materialsFee' => 'supplies']];
 
     /**
@@ -121,7 +121,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
         $page = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
 
-        $page->assertSeeInOrder(['A materials fee', 'Tax class of the seat', 'As class seats', 'Goods (not taxed)', 'Supplies',
+        $page->assertSeeInOrder(['Materials fee', 'Tax class of the seat', 'As class seats', 'Goods (not taxed)', 'Supplies',
             'Tax class of the materials fee', 'As materials fees', 'Goods (not taxed)', 'Supplies', 'Advised by', 'Seats']);
         $html = (string) $page->getContent();
         $this->assertMatchesRegularExpression('/name="taxClasses\[classSeat\]"[^>]*>\s*<option value="" selected>As class seats/', $html);
@@ -139,7 +139,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
         $page = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
 
-        $page->assertSee('A materials fee')->assertDontSee('Tax class of the seat')->assertDontSee('name="advisedBy"', false)->assertDontSee('data-testid="eventTaxClassFields"', false);
+        $page->assertSee('Materials fee')->assertDontSee('Tax class of the seat')->assertDontSee('name="advisedBy"', false)->assertDontSee('data-testid="eventTaxClassFields"', false);
     }
 
     public function test_a_person_who_may_not_set_the_classes_is_drawn_them_disabled_with_the_kits_words(): void
@@ -284,7 +284,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
         $page = $this->get('/admin/events/new')->assertOk();
 
-        $page->assertSeeInOrder(['A materials fee', 'Tax class of the seat', 'As class seats', 'Supplies', 'Tax class of the materials fee', 'As materials fees', 'Supplies', 'Advised by', 'Seats']);
+        $page->assertSeeInOrder(['Materials fee', 'Tax class of the seat', 'As class seats', 'Supplies', 'Tax class of the materials fee', 'As materials fees', 'Supplies', 'Advised by', 'Seats']);
         $html = (string) $page->getContent();
         $this->assertMatchesRegularExpression('/name="taxClasses\[classSeat\]"[^>]*>\s*<option value="" selected>As class seats/', $html);
         $this->assertMatchesRegularExpression('/name="taxClasses\[materialsFee\]"[^>]*>\s*<option value="" selected>As materials fees/', $html);
@@ -297,7 +297,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/taxTable', 200, self::table(false));
 
-        $this->get('/admin/events/new')->assertOk()->assertSee('A materials fee')->assertDontSee('Tax class of the seat')->assertDontSee('name="advisedBy"', false);
+        $this->get('/admin/events/new')->assertOk()->assertSee('Materials fee')->assertDontSee('Tax class of the seat')->assertDontSee('name="advisedBy"', false);
     }
 
     public function test_the_new_form_draws_the_fields_disabled_with_the_kits_words_for_a_person_who_may_not_set_them(): void

@@ -96,7 +96,7 @@ final readonly class RetireUseMoves
         }
         $courseAccess = $this->courses->accessOf($contents->courseAccess);
         foreach ($contents->courseAccess as $course) {
-            $none = new CourseChange(null, null, false, null, false, null, false, null, false, null, false, null, null);
+            $none = new CourseChange(null, null, null, false, null, false, null, null);
             $changed = $this->courses->change($course, $none, self::accessMoved($courseAccess[$course->id], $retired->id, $moveTo->id));
             if ($changed instanceof Refusal) {
                 return $changed;

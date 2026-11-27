@@ -82,6 +82,7 @@
     @elseif ($rows === [])
         <x-empty icon="user" testid="nobodyRegistered">No one is registered.</x-empty>
     @else
+        @include('portal.teaching.levelCounts', ['event' => $event, 'lines' => array_map(static fn (array $row): \App\Support\Events\RosterLine => $row['line'], $rows)])
         <x-roster label="Registered">
             @foreach ($rows as $row)
                 <x-roster.row :id="'rosterRow-'.$row['line']->registrationId" :name="$row['line']->name" :guests="$row['line']->guests" :signed="$row['line']->signed"
@@ -92,7 +93,7 @@
                               :completion-tag="\App\Support\Admin\RecordTags::forForm(request(), \App\Services\Events\RosterActions::form('completion', $row['line']->registrationId), $row['line']->registrationTag)"
                               :guests-present="$row['line']->guestsPresent" :more="$row['more']"
                               :signing="$row['signing']" :sent="$row['sent']" :refusal="$refused['rows'][$row['line']->registrationId] ?? null"
-                              :waiting-line="$row['line']->waitingLine()" />
+                              :waiting-line="$row['line']->waitingLine()" :level="($event->severalPricingLevels ?? false) ? $row['line']->level : null" />
             @endforeach
         </x-roster>
     @endif

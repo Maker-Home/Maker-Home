@@ -11,10 +11,12 @@ use App\Http\Resources\Calendar\CalendarSeats;
 use App\Models\Events\Event;
 use App\Support\Events\EventRuleSet;
 use App\Support\Events\EventsSettings;
+use App\Support\Events\PricingLevelFacts;
 use App\Support\Events\SeatsTaken;
 
 /**
- * The one decider of an event's seats (docs/design.md EVT-6; decision 11 of the plan): the seats left are
+ * The one decider of an event's seats, and of which of its pricing levels are sold out (docs/design.md
+ * EVT-6, EVT-43; decision 11 of the plan): the seats left are
  * the limit less the seats taken, which {@see SeatsTaken} sums, never below none, and how the seats stand
  * follows from them and the setting for few. The limit is as {@see EventRules} reads it, a class's its
  * course's at this moment, so a limit lowered below what is sold leaves the event full and takes nothing
@@ -48,6 +50,43 @@ final readonly class EventSeats
         }
 
         return $seats;
+    }
+
+    /**
+     * The pricing levels of some events whose number is reached (EVT-43): those with a number whose seats
+     * taken, counted as seats are, leave none of it, worked out now and never stored.
+     *
+     * @param  list<Event>  $events  The events.
+     * @param  array<int, EventRuleSet>  $rules  What each is, by the events' row keys, with its levels.
+     * @return array<int, list<int>> By the events' row keys, every event given among them: the row keys of its levels sold out.
+     */
+    public function soldOutLevels(array $events, array $rules): array
+    {
+        $limited = array_values(array_filter($events, static fn (Event $event): bool => array_filter($rules[$event->id]->pricingLevels, static fn (PricingLevelFacts $level): bool => $level->limit !== null) !== []));
+        $taken = $limited === [] ? [] : $this->taken->ofLevels(array_map(static fn (Event $event): int => $event->id, $limited));
+        $soldOut = [];
+        foreach ($events as $event) {
+            $soldOut[$event->id] = [];
+            foreach ($rules[$event->id]->pricingLevels as $level) {
+                if ($level->limit !== null && self::levelLeft($level, $taken[$event->id] ?? []) <= 0) {
+                    $soldOut[$event->id][] = $level->key;
+                }
+            }
+        }
+
+        return $soldOut;
+    }
+
+    /**
+     * How many registrations of a level are left at an event: its number less the seats of it taken,
+     * never below none; null for a level with no number.
+     *
+     * @param  PricingLevelFacts  $level  The level.
+     * @param  array<int, int>  $taken  The seats taken of each level at the event, by the levels' row keys, as {@see SeatsTaken::ofLevels()} counts them.
+     */
+    public static function levelLeft(PricingLevelFacts $level, array $taken): ?int
+    {
+        return $level->limit === null ? null : max(0, $level->limit - ($taken[$level->key] ?? 0));
     }
 
     /**

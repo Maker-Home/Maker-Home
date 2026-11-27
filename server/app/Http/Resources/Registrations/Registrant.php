@@ -8,6 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\EventGround\Attendance;
 use App\Enums\EventGround\RegistrationState;
 use App\Http\Resources\Certifications\CertificationSummary;
+use App\Http\Resources\Events\PricingLevelSummary;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Events\Event;
 use App\Support\Contract\Derived;
@@ -57,6 +58,7 @@ final readonly class Registrant implements ShownForRecord
      * @param  ?RegistrantMoney  $money  What was paid for it and is not refunded yet, and the payment it is owed on (EVT-8); left out for a caller who may not see the person's money.
      * @param  ?bool  $courseCompleted  Whether the person has completed the class's course: holds, counting now, every certification it grants, so nobody has completed one that grants none (EVT-1). Given to a caller who may view the holdings of every certification it grants, a holding limited to the course counting, and left out for anyone else and for an event of no course or of one that grants nothing.
      * @param  ?Event  $record  The event, which the fields shown with a permission are asked of; never written in the answer.
+     * @param  ?PricingLevelSummary  $pricingLevel  The pricing level they registered as, which the roster shows, with a count of each level, where the event offers several (EVT-43).
      */
     public function __construct(
         public PublicId $id,
@@ -80,6 +82,7 @@ final readonly class Registrant implements ShownForRecord
         #[MayBeLeftOut] #[Derived] public ?RegistrantMoney $money = null,
         #[MayBeLeftOut] #[Derived] public ?bool $courseCompleted = null,
         private ?Event $record = null,
+        public ?PricingLevelSummary $pricingLevel = null,
     ) {}
 
     /**

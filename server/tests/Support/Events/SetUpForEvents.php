@@ -12,6 +12,7 @@ use App\Support\Courses\CourseChange;
 use App\Support\EventGround\AreaFacts;
 use App\Support\EventGround\CourseFacts;
 use App\Support\EventGround\EventCategoryFacts;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Database\Fixtures\AreaFixture;
@@ -153,7 +154,8 @@ final readonly class SetUpForEvents
     public function changeCourse(CourseFacts $course, string $description, ?Money $memberPrice, ?int $seats): CourseFacts
     {
         $record = $this->courses->record($course->id) ?? throw new \LogicException('The sample course is not on record.');
-        $changed = $this->courses->change($record, new CourseChange(null, $description, true, $memberPrice, false, null, false, null, false, null, true, $seats, null));
+        $first = $course->pricingLevels[0];
+        $changed = $this->courses->change($record, new CourseChange(null, $description, [new PricingLevelInput($first->id, $first->name, $first->description, $memberPrice, $first->nonmemberPrice, $first->materialsFee, $first->limit)], false, null, true, $seats, null));
         if ($changed instanceof Refusal) {
             throw new \LogicException("The change was refused: {$changed->code->value}, {$changed->devMessage}");
         }

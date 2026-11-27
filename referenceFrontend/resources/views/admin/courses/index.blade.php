@@ -81,9 +81,9 @@
                                     @endif
                                 </td>
                             @endif
-                            <td>{{ CourseWords::price($course->memberPrice) }}</td>
-                            <td>{{ CourseWords::price($course->nonmemberPrice) }}</td>
-                            <td>{{ CourseWords::fee($course->materialsFee) }}</td>
+                            <td>{{ CourseWords::across($course->pricingLevels, 'memberPrice') }}</td>
+                            <td>{{ CourseWords::across($course->pricingLevels, 'nonmemberPrice') }}</td>
+                            <td>{{ CourseWords::across($course->pricingLevels, 'materialsFee') }}</td>
                             <td>{{ CourseWords::length($course->lengthSeconds) }}</td>
                             <td>{{ CourseWords::seats($course->seats) }}</td>
                         </tr>

@@ -12,6 +12,7 @@ use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers;
 use Tests\Support\InPlace;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * Who is registered, on the admins' page of an event (docs/design.md ADM-1, EVT-7): each person with how
@@ -206,7 +207,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
             'id' => $id,
             'etag' => '"r074b58100354afb8845bc8f1e0ac8b73"', 'eventId' => self::EVENT, 'eventTitle' => 'Safety class one', 'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => 'canceled', 'priceFor' => 'member', 'price' => ['amount' => 2000, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => A::MOMENT, 'cancelReason' => 'Asked by phone.', 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => A::MOMENT, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => 'Asked by phone.', 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ], 'givenBack' => ['amount' => 2000, 'currency' => 'USD'], 'refundOrderId' => A::id('refund')]);
 
         $this->post('/admin/events/'.self::EVENT.'/registrations/'.$id.'/cancellation', ['etag' => self::ROW_TAG, 'reason' => 'Asked by phone.', 'idempotencyKey' => str_repeat('ef', 16)])
@@ -225,9 +226,9 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
     {
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([
-            ['id' => A::id('first'), 'etag' => '"r202a155f97e2597f80e930ad7854a596"', 'person' => A::personSummary('member', 'Sample Member'), 'state' => 'confirmed', 'toSign' => [], 'createdAt' => A::MOMENT, 'guestCount' => 2, 'passIssuedAt' => null, 'hasPhoto' => true, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$first],
-            ['id' => A::id('second'), 'etag' => '"rdc32e1c3f29ab33d85a69bb8de768065"', 'person' => A::personSummary('second', 'Second Person'), 'state' => 'awaitingPayment', 'toSign' => [['documentId' => A::id('liabilityWaiver'), 'title' => 'Liability waiver', 'stillToSign' => ['person'], 'signers' => ['person']], ['documentId' => A::id('laserRules'), 'title' => 'Laser safety rules', 'stillToSign' => ['person'], 'signers' => ['person']]], 'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []],
-            ['id' => A::id('third'), 'etag' => '"rf70ec38e416a6311d8827699cecea13b"', 'person' => A::personSummary('gone', 'Gone Person'), 'state' => 'canceled', 'toSign' => [], 'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []],
+            ['id' => A::id('first'), 'etag' => '"r202a155f97e2597f80e930ad7854a596"', 'person' => A::personSummary('member', 'Sample Member'), 'state' => 'confirmed', 'toSign' => [], 'createdAt' => A::MOMENT, 'guestCount' => 2, 'passIssuedAt' => null, 'hasPhoto' => true, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$first],
+            ['id' => A::id('second'), 'etag' => '"rdc32e1c3f29ab33d85a69bb8de768065"', 'person' => A::personSummary('second', 'Second Person'), 'state' => 'awaitingPayment', 'toSign' => [['documentId' => A::id('liabilityWaiver'), 'title' => 'Liability waiver', 'stillToSign' => ['person'], 'signers' => ['person']], ['documentId' => A::id('laserRules'), 'title' => 'Laser safety rules', 'stillToSign' => ['person'], 'signers' => ['person']]], 'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => []],
+            ['id' => A::id('third'), 'etag' => '"rf70ec38e416a6311d8827699cecea13b"', 'person' => A::personSummary('gone', 'Gone Person'), 'state' => 'canceled', 'toSign' => [], 'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => []],
         ]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/waitlistEntries', 200, A::list([]));

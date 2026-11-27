@@ -12,6 +12,7 @@ use App\Services\Events\RosterActions;
 use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * Taking an event's attendance on the admin's side (docs/design.md EVT-9, EVT-10), with the client faked:
@@ -60,7 +61,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         return [
             'id' => A::id($word),
             'etag' => '"rd8274e06c269d93839acb3d9ed584bbd"', 'person' => ['id' => A::id($word.'P'), 'etag' => '"rddbe1f051453a4cfa81fcca4d1d834d9"', 'name' => $name], 'state' => 'confirmed', 'toSign' => [], 'createdAt' => A::MOMENT,
-            'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$fields,
+            'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$fields,
         ];
     }
 

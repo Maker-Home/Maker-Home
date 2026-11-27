@@ -16,12 +16,14 @@ final readonly class RegisterPersonForEventRequest
      * @param  string  $reason  Why the admin registers them, kept with the registration.
      * @param  bool  $withoutCharge  True to give the seat at no charge, which confirms the registration at once. False raises an invoice to the person for the seat and the materials, left for them to pay; nobody's saved method is charged.
      * @param  int|Omitted  $guestCount  How many guests the person brings, 0 to 8, where the event takes them: each takes a seat, and none is named. Left out for none.
+     * @param  string|Omitted  $pricingLevelId  The pricing level of the person's seat, by its id (EVT-43): needed where the event offers several, and left out where it offers one. A level that is not one the event offers is refused with unknownReference, one sold out with pricingLevelSoldOut, and none where the event offers several with malformed.
      */
     public function __construct(
         public string $personId,
         public string $reason,
         public bool $withoutCharge,
         public int|Omitted $guestCount = Omitted::Field,
+        public string|Omitted $pricingLevelId = Omitted::Field,
     ) {}
 
     /**
@@ -38,6 +40,7 @@ final readonly class RegisterPersonForEventRequest
             reason: Decode::asString(Decode::field($data, 'reason')),
             withoutCharge: Decode::asBool(Decode::field($data, 'withoutCharge')),
             guestCount: array_key_exists('guestCount', $data) ? (Decode::asInt($data['guestCount'])) : Omitted::Field,
+            pricingLevelId: array_key_exists('pricingLevelId', $data) ? (Decode::asString($data['pricingLevelId'])) : Omitted::Field,
         );
     }
 
@@ -54,6 +57,9 @@ final readonly class RegisterPersonForEventRequest
         $fields['withoutCharge'] = $this->withoutCharge;
         if ($this->guestCount !== Omitted::Field) {
             $fields['guestCount'] = $this->guestCount;
+        }
+        if ($this->pricingLevelId !== Omitted::Field) {
+            $fields['pricingLevelId'] = $this->pricingLevelId;
         }
 
         return $fields;

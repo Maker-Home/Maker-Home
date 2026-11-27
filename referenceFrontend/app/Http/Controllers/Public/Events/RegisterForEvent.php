@@ -29,6 +29,7 @@ use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
+use App\Support\Events\PricingLevelChoices;
 use App\Support\Payments\AmountShown;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -166,7 +167,9 @@ final readonly class RegisterForEvent
         $donation = $walkIn === null ? $this->choices->donation($eventId) : null;
         $made = $this->api->registerForEvent(
             $personId,
-            new RegisterForEventRequest($eventId, $attendeeIds === [] ? Omitted::Field : $attendeeIds, $guests, $walkIn ?? Omitted::Field, $expected ?? Omitted::Field,
+            new RegisterForEventRequest($eventId, $attendeeIds === [] ? Omitted::Field : $attendeeIds, $guests,
+                pricingLevelIds: $this->levels($request, $eventId, [$personId === $token->personId ? PricingLevelChoices::SELF : $personId, ...$attendeeIds]),
+                walkInCode: $walkIn ?? Omitted::Field, expectedTotal: $expected ?? Omitted::Field,
                 code: $code ?? Omitted::Field,
                 donation: $donation === null ? Omitted::Field : new RegisterForEventRequestDonation($donation['priceId'],
                     $donation['amount'] === null || $donation['currency'] === null ? Omitted::Field : new RegisterForEventRequestDonationAmount($donation['amount'], $donation['currency']))),
@@ -220,6 +223,7 @@ final readonly class RegisterForEvent
             attendeeIds: $attendeeIds === [] ? Omitted::Field : $attendeeIds,
             guestCount: in_array($ownId, $coming, true) && $walkIn === null ? Guests::chosen($request) : Omitted::Field,
             walkInCode: $walkIn ?? Omitted::Field,
+            pricingLevelIds: $this->levels($request, $eventId, [...(in_array($ownId, $coming, true) ? [PricingLevelChoices::SELF] : []), ...$attendeeIds]),
         ), $key);
         if ($purchase instanceof Refusal) {
             $this->walkIns->forgetWhereRefused($eventId, $purchase);
@@ -392,5 +396,30 @@ final readonly class RegisterForEvent
         }
 
         return array_values(array_unique(FormInput::values($request, 'who')));
+    }
+
+    /**
+     * The pricing level of each person registered, in the order they are seated, as the form chose them
+     * (docs/design.md EVT-43); left out where the event offers one level, or cannot be read, so the server
+     * gives its one level or says a choice is needed.
+     *
+     * @param  Request  $request  The form, with each person's choice by key.
+     * @param  string  $eventId  The event.
+     * @param  list<string>  $keys  Each person's key, in the order they are seated.
+     * @return list<string>|Omitted
+     */
+    private function levels(Request $request, string $eventId, array $keys): array|Omitted
+    {
+        $sent = $request->input(PricingLevelChoices::OF_FIELD);
+        if (! is_array($sent) || $sent === []) {
+            return Omitted::Field;
+        }
+        $event = $this->api->readEvent($eventId);
+        if ($event instanceof Refusal) {
+            return Omitted::Field;
+        }
+        $chosen = PricingLevelChoices::chosenFor($event, $sent, $keys);
+
+        return $chosen === [] ? Omitted::Field : $chosen;
     }
 }

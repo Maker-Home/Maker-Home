@@ -98,15 +98,16 @@ final readonly class EventWalkInCodeAnswers
      * @param  EventWalkInCode  $code  The code, its secret proven.
      * @param  Caller  $caller  Who reads it.
      * @param  ?Person  $reader  The person signed in, who is told what it is to them; null for none.
+     * @param  ?string  $levelId  The pricing level the price is for; null, or one the event does not offer, for its first offered (EVT-43).
      */
-    public function read(EventWalkInCode $code, Caller $caller, ?Person $reader): EventWalkInCodeAnswer
+    public function read(EventWalkInCode $code, Caller $caller, ?Person $reader, ?string $levelId = null): EventWalkInCodeAnswer
     {
         $standing = $this->codes->statusesOf([$code])[$code->id];
         $event = Event::query()->whereKey($code->event_id)->firstOrFail();
         $theirs = $standing->status === EventWalkInCodeStatus::Open || ($reader !== null && $standing->isOwnedBy($reader->id));
         $shown = $theirs && $event->published_at !== null && ! $event->private;
         $answer = $shown ? $this->events->calendar([$event], $this->audiences->viewerOf($caller), $reader, byId: true, asking: $caller, audienceLifted: true)[0] : null;
-        $price = $shown ? $this->charged($event, $reader) : null;
+        $price = $shown ? $this->charged($event, $reader, $levelId) : null;
         // The reader's credit comes off it, as registering with the code works it out (PAY-32).
         $credit = $price === null ? null : new MoneyAnswer($reader === null ? 0 : $this->ledger->creditApplied($reader, $price->amount), $price->currency);
 
@@ -133,14 +134,17 @@ final readonly class EventWalkInCodeAnswers
      *
      * @param  Event  $event  The event.
      * @param  ?Person  $reader  The person signed in; null for none.
+     * @param  ?string  $levelId  The pricing level of the seat; null, or one the event does not offer, for its first offered.
      */
-    private function charged(Event $event, ?Person $reader): ?MoneyAnswer
+    private function charged(Event $event, ?Person $reader, ?string $levelId): ?MoneyAnswer
     {
         $rules = $this->book->rulesOf($event);
-        $charge = RegistrationChecks::seatCharge($rules, $reader === null ? EventPriceFor::Nonmember : $this->checks->priceFor($reader));
+        $level = $levelId === null ? null : $rules->level($levelId);
+        $level = $level === null || $level->retired ? $rules->first() : $level;
+        $charge = RegistrationChecks::seatCharge($rules, $level, $reader === null ? EventPriceFor::Nonmember : $this->checks->priceFor($reader));
         $beforeTax = $charge->total();
         if ($beforeTax === null) {
-            return new MoneyAnswer(0, $rules->memberPrice->currency ?? $rules->nonmemberPrice->currency ?? $this->ledger->currency());
+            return new MoneyAnswer(0, $this->ledger->currency());
         }
         $currency = $beforeTax->currency;
         $lines = $this->quotes->quote(new PriceRequest($charge->items($event->public_id, mb_substr($rules->title, 0, self::TITLE_LENGTH), new Money(0, $currency)), $this->days->today(), $reader?->public_id));

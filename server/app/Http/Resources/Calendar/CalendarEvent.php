@@ -21,7 +21,9 @@ use App\Http\Resources\Events\EventLink;
 use App\Http\Resources\Events\EventPicture;
 use App\Http\Resources\Events\EventRangeCounts;
 use App\Http\Resources\Events\EventRecurrence;
+use App\Http\Resources\Events\PricingLevel;
 use App\Http\Resources\InstructorPay\EventPayArrangement;
+use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Pricing\LineTypeTaxClass;
 use App\Services\Events\EventAudiences;
 use App\Support\Contract\Derived;
@@ -33,7 +35,7 @@ use App\Support\PublicId;
 /**
  * An event as the calendar answers it (docs/design.md EVT-1, EVT-2, EVT-5, EVT-6, EVT-8, EVT-12, EVT-15,
  * EVT-28, EVT-29, EVT-11, EVT-38): what it is, its picture, where and when, who teaches it, how a person comes, how its seats
- * stand, its prices and which the caller would pay, what the checkout of its seats will ask, what it asks, and whether it was moved or canceled. It
+ * stand, its pricing levels and which price the caller would pay, what the checkout of its seats will ask, what it asks, and whether it was moved or canceled. It
  * names no person but those who teach it, and never carries an online event's link. A list, a week and a month are this one answer drawn three ways.
  *
  * Every event is answered in this one shape whatever its type (R570): a class's title, text, categories,
@@ -78,9 +80,11 @@ final readonly class CalendarEvent
      * @param  ?CalendarPlace  $place  Where it is; left out for a draft with no place yet, and of the short answer.
      * @param  ?EventRegistration  $registration  How a person comes: registration none is a thing to simply come to, and free; left out of the short answer.
      * @param  ?CalendarSeats  $seats  How its seats stand; left out of the short answer.
-     * @param  ?CalendarPrices  $prices  Its prices, the member's and the nonmember's both; left out of the short answer.
-     * @param  ?EventPriceFor  $priceFor  Which of the two the caller would pay today; left out of the short answer.
-     * @param  ?PaymentPluginUse  $checkoutUse  What the checkout of a purchase of seats at this event is for, the use listPaymentPlugins is asked with: singlePayments, since a purchase of seats saves no card; the purchase of seats opened answers the same. The same for every caller: given where registration is here and a seat at it can cost anything, its member's price, its nonmember's price or its materials fee above zero; left out otherwise, and of the short answer.
+     * @param  ?list<PricingLevel>  $pricingLevels  Its pricing levels, in order, each with the member's price and the nonmember's both and whether it is sold out (EVT-43): a class's its course's. A retired level is answered only to a caller who reads every event. Where there is one, no page names it. Left out of the short answer.
+     * @param  ?EventPriceFor  $priceFor  Which of each level's two prices the caller would pay today; left out of the short answer.
+     * @param  ?Money  $lowestPrice  The least the caller would pay for a seat with its materials, across the levels not retired and not sold out, which a list shows as "from" that amount where there are several; null where every level is sold out. Left out of the short answer.
+     * @param  ?bool  $severalPricingLevels  Whether it offers several levels, so a person chooses one; left out of the short answer.
+     * @param  ?PaymentPluginUse  $checkoutUse  What the checkout of a purchase of seats at this event is for, the use listPaymentPlugins is asked with: singlePayments, since a purchase of seats saves no card; the purchase of seats opened answers the same. The same for every caller: given where registration is here and a seat at it can cost anything, a member's price, a nonmember's price or a materials fee of a level above zero; left out otherwise, and of the short answer.
      * @param  ?bool  $savesMethod  Whether that purchase saves the card entered, so only a plugin that saves one is offered: false, since a seat is paid once. Given where checkoutUse is.
      * @param  ?list<CalendarAsk>  $asks  What it asks of a person who comes, in the server's words; left out of the short answer.
      * @param  ?bool  $agreementsAsked  Whether it asks the agreements the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. Its course's on/off for a class, its own for a general event; a class's course's documents are asked either way. Left out of the short answer.
@@ -125,7 +129,7 @@ final readonly class CalendarEvent
      * @param  ?EventPayArrangement  $payArrangement  How its instructors are paid, as in force, with each one's share, and once its attendance is submitted as it was then; given only to a caller who reads every event and holds the permission to read the pay of instructors or to set it.
      * @param  ?list<EventListing>  $listings  Where it is posted, one for each place it has, by the place's name: until it is published every place an event can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone, only to a caller who reads every event.
      * @param  ?EventRangeCounts  $ranges  How many events, and how many people registered on them, a cancel or a move would change for each of the three choices: this event, this and following events, and all events of its run, the last two null for an event of no run. Given by the read alone, only to a caller who reads every event.
-     * @param  ?list<LineTypeTaxClass>  $taxClasses  The lines of a general event set apart in a tax class of their own (PAY-67), its seat (`classSeat`) before its materials fee (`materialsFee`); empty where neither is, and left out for a class, whose lines its course sets apart. Given only to a caller who reads every event and holds the permission to read the tax table or to manage it.
+     * @param  ?list<LineTypeTaxClass>  $taxClasses  The lines of a general event set apart in a tax class of their own (PAY-67), level by level, each naming its level, its seat (`classSeat`) before its materials fee (`materialsFee`); empty where none is, and left out for a class, whose lines its course sets apart. Given only to a caller who reads every event and holds the permission to read the tax table or to manage it.
      */
     public function __construct(
         public PublicId $id,
@@ -142,8 +146,10 @@ final readonly class CalendarEvent
         #[MayBeLeftOut] public ?CalendarPlace $place = null,
         #[MayBeLeftOut] public ?EventRegistration $registration = null,
         #[MayBeLeftOut] #[Derived] public ?CalendarSeats $seats = null,
-        #[MayBeLeftOut] public ?CalendarPrices $prices = null,
+        #[MayBeLeftOut] public ?array $pricingLevels = null,
         #[MayBeLeftOut] #[Derived] public ?EventPriceFor $priceFor = null,
+        #[MayBeLeftOut] #[Derived] public ?Money $lowestPrice = null,
+        #[MayBeLeftOut] public ?bool $severalPricingLevels = null,
         #[MayBeLeftOut] #[Derived] public ?PaymentPluginUse $checkoutUse = null,
         #[MayBeLeftOut] #[Derived] public ?bool $savesMethod = null,
         #[MayBeLeftOut] public ?array $asks = null,
@@ -191,7 +197,7 @@ final readonly class CalendarEvent
         #[MayBeLeftOut, ReadAlone, ShownWith(Permission::EventsEventView, countsAsUse: false)] public ?array $listings = null,
         /** @var ?EventRangeCounts How many events, and how many people registered on them, a cancel or a move would change for each of the three choices: this event, this and following events, and all events of its run, the last two null for an event of no run. Given by the read alone, only to a caller who reads every event. */
         #[MayBeLeftOut, ReadAlone, ShownWith(Permission::EventsEventView, countsAsUse: false)] #[Derived] public ?EventRangeCounts $ranges = null,
-        /** @var ?list<LineTypeTaxClass> The lines of a general event set apart in a tax class of their own (PAY-67), its seat (`classSeat`) before its materials fee (`materialsFee`); empty where neither is, and left out for a class, whose lines its course sets apart. Given only to a caller who reads every event and holds the permission to read the tax table or to manage it. */
+        /** @var ?list<LineTypeTaxClass> The lines of a general event set apart in a tax class of their own (PAY-67), level by level, each naming its level, its seat (`classSeat`) before its materials fee (`materialsFee`); empty where none is, and left out for a class, whose lines its course sets apart. Given only to a caller who reads every event and holds the permission to read the tax table or to manage it. */
         #[MayBeLeftOut, ShownWith(Permission::MoneyTaxTableView, Permission::MoneyTaxClassEdit, countsAsUse: false)] public ?array $taxClasses = null,
     ) {}
 }

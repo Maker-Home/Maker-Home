@@ -10,6 +10,7 @@ use App\Support\EventGround\AgeLines;
 use App\Support\EventGround\CourseFacts;
 use App\Support\EventGround\EventAccess;
 use App\Support\EventGround\WhoCanCome;
+use App\Support\Events\PricingLevelFacts;
 use App\Support\Memberships\Money;
 use App\Support\PublicId;
 
@@ -59,9 +60,7 @@ final class FakeCourseBook implements CourseBook
             PublicId::fromBits(random_bytes(16))->value,
             $name,
             $description,
-            $memberPrice,
-            $nonmemberPrice,
-            $materialsFee,
+            [new PricingLevelFacts((count($this->courses) + 1) * 10, PublicId::fromBits(random_bytes(16))->value, 0, null, null, $memberPrice, $nonmemberPrice, $materialsFee, null, false)],
             $lengthSeconds,
             $seats,
             new WhoCanCome($audience, $ageLines),

@@ -135,8 +135,10 @@ final readonly class WalkInCodes
         if ($code->price !== null) {
             return $code->price;
         }
-        $prices = $code->event->prices;
-        $priced = array_filter([$prices?->member, $prices?->nonmember, $prices?->materialsFee], static fn (?Money $price): bool => $price !== null && $price->amount > 0);
+        $priced = [];
+        foreach ($code->event->pricingLevels ?? [] as $level) {
+            array_push($priced, ...array_filter([$level->memberPrice, $level->nonmemberPrice, $level->materialsFee], static fn (?Money $price): bool => $price !== null && $price->amount > 0));
+        }
 
         return $priced === [] ? new Money(0, '') : null;
     }

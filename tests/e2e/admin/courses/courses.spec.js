@@ -2,7 +2,7 @@
 // a course made in the modal over the list, with a price left empty read back as not set and a
 // price of zero read back as free; edited in the modal, who can come among the rest of its form, one row
 // for who it is for and one for each band the server answers, saved together with the rest; and retired
-// from behind the box that asks first. A person whose role only views events sees the courses and no way to change one.
+// from behind the box that asks first; one made with two pricing levels lists both on its page. A person whose role only views events sees the courses and no way to change one.
 // Edit's save and Delete redraw the course's page in place (public/assets/parts.js): a mark set on the
 // window survives both, and each says what it did in the notice.
 
@@ -107,4 +107,30 @@ test('a person whose role only views events sees the courses and no way to chang
     await expect(page.getByTestId('retireCourse')).toHaveCount(0);
     await expect(page.getByTestId('courseWhoCanCome').locator('input')).toHaveCount(0);
     await expect(page.getByTestId('nonmemberPrice')).toHaveText(/^35\.00 /);
+});
+
+test('a course offers two pricing levels, each with its name and prices, and its page lists both', async ({ page, request }) => {
+    await signInAsAdmin(page, request, AS_ADMIN);
+    const name = ownWord('Course');
+
+    await openPage(page, '/admin/courses');
+    await page.getByTestId('newCourse').click();
+    const modal = page.getByTestId('modalDialog');
+    await expect(modal).toBeVisible();
+    await modal.getByLabel('Name', { exact: true }).fill(name);
+    await modal.getByRole('button', { name: '+ Add pricing level' }).click();
+    const rows = modal.getByTestId('pricingLevelRow');
+    await expect(rows).toHaveCount(2);
+    await rows.nth(0).getByLabel('Level name').fill('Regular');
+    await rows.nth(0).getByLabel('A member\'s price').fill('20');
+    await rows.nth(0).getByLabel('A nonmember\'s price').fill('35');
+    await rows.nth(1).getByLabel('Level name').fill('VIP');
+    await rows.nth(1).getByLabel('A member\'s price').fill('40');
+    await rows.nth(1).getByLabel('A nonmember\'s price').fill('55');
+    await rows.nth(1).getByLabel('Materials fee').fill('15');
+    await modal.getByRole('button', { name: 'Create the course' }).click();
+
+    await expect(modal).toBeHidden();
+    await expect(page.getByTestId('done')).toHaveText('The course was created.');
+    await expect(page.getByTestId('pricingLevelName')).toHaveText(['Regular', 'VIP']);
 });

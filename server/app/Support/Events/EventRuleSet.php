@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace App\Support\Events;
 
+use App\Enums\Events\EventPriceFor;
 use App\Support\EventGround\CourseFacts;
 use App\Support\EventGround\WhoCanCome;
-use App\Support\Memberships\Money;
 
 /**
  * What an event is, who can come and what it costs, as it is read at this moment (docs/design.md EVT-1,
- * EVT-2, EVT-6, R570, P6): its title, its text, its categories, who can come, whether its place's agreements are asked,
- * its prices, its materials fee, the length of a meeting and its seats. A general event's are its own; a
- * class's are its course's until it is over or canceled, and then what it ran at, recorded on it once. The
- * prices and seats are as how a person comes and who it is for leave them
- * ({@see EventFacts::pricesAndSeats()}). The tax class its seat and its materials fee are set apart in
- * (PAY-67) are a general event's own and a class's course's always, never recorded on a class: a line
- * already priced keeps the class it was priced in (PAY-66).
+ * EVT-2, EVT-6, EVT-43, R570, P6): its title, its text, its categories, who can come, whether its place's
+ * agreements are asked, its pricing levels, the length of a meeting and its seats. A general event's are its
+ * own; a class's are its course's until it is over or canceled, and then what it ran at, recorded on it
+ * once, all but its pricing levels, which are always its course's. The prices of each level and the seats
+ * are as how a person comes and who it is for leave them ({@see EventFacts::pricesOf()}). The tax class each
+ * level's seat and materials fee are set apart in (PAY-67) is on the level: a line already priced keeps the
+ * class it was priced in (PAY-66).
  */
 final readonly class EventRuleSet
 {
@@ -28,13 +28,8 @@ final readonly class EventRuleSet
      * @param  bool  $agreementsAsked  Whether it asks the agreements the place it is held in requires (its course's documents are asked either way): its course's for a class, its own for a general event.
      * @param  ?CourseFacts  $course  A class's course; null for a general event.
      * @param  ?int  $seats  How many people may attend, an instructor never among them; null for no limit.
-     * @param  ?Money  $memberPrice  A member's price; null for none.
-     * @param  ?Money  $nonmemberPrice  A nonmember's price; null for none.
-     * @param  ?Money  $materialsFee  The materials fee; null for none.
+     * @param  list<PricingLevelFacts>  $pricingLevels  Its pricing levels, those offered first in their order, then the retired, each priced as the rule leaves it.
      * @param  ?int  $lengthSeconds  How long a meeting lasts where its end is not given; null for none.
-     * @param  ?string  $seatTaxClassKey  The tax class its seat is set apart in; null for the class of its type.
-     * @param  ?string  $materialsFeeTaxClassKey  The tax class its materials fee is set apart in; null for the
-     *                                            class of its type.
      */
     public function __construct(
         public string $title,
@@ -44,11 +39,86 @@ final readonly class EventRuleSet
         public bool $agreementsAsked,
         public ?CourseFacts $course,
         public ?int $seats,
-        public ?Money $memberPrice,
-        public ?Money $nonmemberPrice,
-        public ?Money $materialsFee,
+        public array $pricingLevels,
         public ?int $lengthSeconds,
-        public ?string $seatTaxClassKey,
-        public ?string $materialsFeeTaxClassKey,
     ) {}
+
+    /**
+     * The levels offered to anyone new: those not retired, in their order.
+     *
+     * @return list<PricingLevelFacts>
+     */
+    public function offered(): array
+    {
+        return array_values(array_filter($this->pricingLevels, static fn (PricingLevelFacts $level): bool => ! $level->retired));
+    }
+
+    /**
+     * Whether it offers several levels, so that a person chooses one and a page names it.
+     */
+    public function several(): bool
+    {
+        return count($this->offered()) > 1;
+    }
+
+    /**
+     * The level of an id, retired or not; null for an id of none of its levels.
+     *
+     * @param  string  $id  The level's public id.
+     */
+    public function level(string $id): ?PricingLevelFacts
+    {
+        foreach ($this->pricingLevels as $level) {
+            if ($level->id === $id) {
+                return $level;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The level of a row key, retired or not; null for a key of none of its levels.
+     *
+     * @param  int  $key  The level's row key.
+     */
+    public function levelOfKey(int $key): ?PricingLevelFacts
+    {
+        foreach ($this->pricingLevels as $level) {
+            if ($level->key === $key) {
+                return $level;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The level a person takes where none is named: its first offered, which is the one where it offers one.
+     *
+     * @throws \LogicException When it offers none, which a record never does.
+     */
+    public function first(): PricingLevelFacts
+    {
+        return $this->offered()[0] ?? throw new \LogicException('An event offers one pricing level at least.');
+    }
+
+    /**
+     * The least a person priced so would pay for a seat with its materials, among the levels offered that
+     * are not left out; null where every level is left out.
+     *
+     * @param  EventPriceFor  $for  Which price the person pays.
+     * @param  list<int>  $leftOut  The row keys of the levels left out, as those sold out.
+     */
+    public function lowest(EventPriceFor $for, array $leftOut = []): ?PricingLevelFacts
+    {
+        $lowest = null;
+        foreach ($this->offered() as $level) {
+            if (! in_array($level->key, $leftOut, true) && ($lowest === null || $level->total($for) < $lowest->total($for))) {
+                $lowest = $level;
+            }
+        }
+
+        return $lowest;
+    }
 }

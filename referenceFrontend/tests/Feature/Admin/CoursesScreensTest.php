@@ -18,6 +18,7 @@ use Carbon\CarbonImmutable;
 use Tests\Feature\Admin\Events\EventsScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * The admin screens for courses (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13): the list, a new course and
@@ -29,6 +30,9 @@ use Tests\Support\InPlace;
  */
 final class CoursesScreensTest extends AdminScreenTestCase
 {
+    /** The key of a form row's id, which names the level the row keeps: a field of the form, no record. */
+    private const string ROW_ID = 'id';
+
     private const string VIEW = 'events.course.view';
 
     private const array MANAGE = ['events.course.create', 'events.course.delete', 'events.course.edit', 'events.courseInstructor.create', 'events.courseInstructor.delete'];
@@ -57,9 +61,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
             'id' => A::id($word),
             'name' => 'Safety class one',
             'description' => "How to use the sample machine safely.\nBring closed shoes.\n",
-            'memberPrice' => ['amount' => 0, 'currency' => 'USD'],
-            'nonmemberPrice' => null,
-            'materialsFee' => null,
+            'pricingLevels' => PricingLevelAnswers::one(['amount' => 0, 'currency' => 'USD'], null, null),
             'lengthSeconds' => 7200,
             'seats' => 6,
             'categories' => [],
@@ -95,9 +97,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         return self::course($word, [
             'name' => 'Make and take class',
-            'memberPrice' => ['amount' => 2000, 'currency' => 'USD'],
-            'nonmemberPrice' => ['amount' => 3500, 'currency' => 'USD'],
-            'materialsFee' => ['amount' => 1500, 'currency' => 'USD'],
+            'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], ['amount' => 3500, 'currency' => 'USD'], ['amount' => 1500, 'currency' => 'USD']),
             'lengthSeconds' => 5400,
             'seats' => 12,
         ]);
@@ -108,13 +108,15 @@ final class CoursesScreensTest extends AdminScreenTestCase
      * the fields given put in place.
      *
      * @param  array<string, string>  $typed  What was typed otherwise.
+     * @param  array<string, string>  $level  What was typed otherwise in its one pricing level's row.
      * @return array<string, mixed>
      */
-    private static function edited(array $typed): array
+    private static function edited(array $typed, array $level = []): array
     {
-        $drawn = ['name' => 'Make and take class', 'description' => "How to use the sample machine safely.\nBring closed shoes.\n", 'memberPrice' => '20.00', 'nonmemberPrice' => '35.00', 'materialsFee' => '15.00', 'lengthMinutes' => '90', 'seats' => '12'];
+        $row = [self::ROW_ID => PricingLevelAnswers::ID, 'name' => '', 'description' => '', 'memberPrice' => '20.00', 'nonmemberPrice' => '35.00', 'materialsFee' => '15.00', 'limit' => ''];
+        $drawn = ['name' => 'Make and take class', 'description' => "How to use the sample machine safely.\nBring closed shoes.\n", 'lengthMinutes' => '90', 'seats' => '12'];
 
-        return [...$drawn, 'currency' => 'USD', 'drawn' => $drawn, 'etag' => self::COURSE_TAG, ...$typed];
+        return [...$drawn, 'pricingLevels' => [[...$row, ...$level]], 'currency' => 'USD', 'drawn' => [...$drawn, 'pricingLevels' => json_encode([$row], JSON_THROW_ON_ERROR)], 'etag' => self::COURSE_TAG, ...$typed];
     }
 
     /**
@@ -569,7 +571,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertSame(1, substr_count($html, 'data-mh-modal-body'));
         $this->assertStringContainsString('data-mh-modal-title="New course"', $html);
         $this->assertStringContainsString('<input type="hidden" name="currency" value="USD">', $html);
-        $this->assertStringContainsString('<span class="input-group-text">USD</span>', $html);
+        $this->assertStringContainsString('<legend class="form-label">Pricing levels, in USD</legend>', $html);
         $this->assertStringContainsString('>Create the course</button>', $html);
         $this->assertStringContainsString('href="http://localhost/admin/courses" data-mh-modal-close>Cancel</a>', $html);
         $this->assertMatchesRegularExpression('/name="idempotencyKey" value="[^"]{16,}"/', $html);
@@ -583,7 +585,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
 
         $sent = $this->from('/admin/courses/new')->post('/admin/courses', [
             'name' => 'Safety class one', 'description' => '', 'currency' => 'USD',
-            'memberPrice' => '0', 'nonmemberPrice' => '', 'materialsFee' => '12.5',
+            'pricingLevels' => [['memberPrice' => '0', 'nonmemberPrice' => '', 'materialsFee' => '12.5']],
             'lengthMinutes' => '120', 'seats' => '', 'idempotencyKey' => str_repeat('k', 20),
         ]);
 
@@ -591,8 +593,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $call = $this->api->callsTo('POST', '/api/v1/courses')[0];
         $this->assertSame([
             'name' => 'Safety class one',
-            'memberPrice' => ['amount' => 0, 'currency' => 'USD'],
-            'materialsFee' => ['amount' => 1250, 'currency' => 'USD'],
+            'pricingLevels' => [['memberPrice' => ['amount' => 0, 'currency' => 'USD'], 'materialsFee' => ['amount' => 1250, 'currency' => 'USD']]],
             'lengthSeconds' => 7200,
         ], $call['body'], 'An empty price, an empty description and empty seats are left out; zero is sent as zero.');
         $this->assertSame(str_repeat('k', 20), $call['headers']['Idempotency-Key']);
@@ -602,13 +603,13 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
 
-        $sent = $this->from('/admin/courses/new')->post('/admin/courses', ['name' => 'Safety class one', 'currency' => 'USD', 'memberPrice' => '12.345', 'seats' => 'six', 'idempotencyKey' => str_repeat('k', 20)]);
+        $sent = $this->from('/admin/courses/new')->post('/admin/courses', ['name' => 'Safety class one', 'currency' => 'USD', 'pricingLevels' => [['memberPrice' => '12.345']], 'seats' => 'six', 'idempotencyKey' => str_repeat('k', 20)]);
 
         $sent->assertRedirect('http://localhost/admin/courses/new');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/courses'));
         $page = $this->get('/admin/courses/new');
         $html = (string) $page->getContent();
-        $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="course-memberPrice" name="memberPrice" value="12.345"/', $html);
+        $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="course-pricingLevels-0-memberPrice" name="pricingLevels\[0\]\[memberPrice\]"\s+value="12.345"/', $html);
         $page->assertSee('Enter an amount, with at most 2 decimal places, or leave it empty.');
         $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="course-seats"/', $html);
     }
@@ -616,16 +617,16 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_a_price_in_another_currency_is_refused_on_its_field_in_the_servers_words(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('POST', '/api/v1/courses', 422, A::refusal('currencyRefused', 'This is not in the currency the organization charges in.', ['nonmemberPrice' => 'A price in EUR.']));
+        $this->api->answer('POST', '/api/v1/courses', 422, A::refusal('currencyRefused', 'This is not in the currency the organization charges in.', ['pricingLevels.0.nonmemberPrice' => 'A price in EUR.']));
 
-        $sent = $this->from('/admin/courses/new')->post('/admin/courses', ['name' => 'Safety class one', 'currency' => 'USD', 'nonmemberPrice' => '35', 'idempotencyKey' => str_repeat('k', 20)], self::FROM_MODAL);
+        $sent = $this->from('/admin/courses/new')->post('/admin/courses', ['name' => 'Safety class one', 'currency' => 'USD', 'pricingLevels' => [['nonmemberPrice' => '35']], 'idempotencyKey' => str_repeat('k', 20)], self::FROM_MODAL);
 
         $sent->assertRedirect('http://localhost/admin/courses/new')->assertSessionHas(AdminFeedback::REFUSAL);
         $again = $this->get('/admin/courses/new', self::FROM_MODAL);
         $again->assertSee('data-mh-modal-refusal', false)->assertSee('This is not in the currency the organization charges in.');
-        $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="course-nonmemberPrice"/', (string) $again->getContent());
-        $again->assertSee('<div class="invalid-feedback" id="course-nonmemberPrice-error">A price in EUR.</div>', false);
-        $again->assertSee('name="nonmemberPrice" value="35"', false);
+        $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="course-pricingLevels-0-nonmemberPrice"/', (string) $again->getContent());
+        $again->assertSee('<div class="invalid-feedback" id="course-pricingLevels-0-nonmemberPrice-error">A price in EUR.</div>', false);
+        $again->assertSee('value="35"', false);
     }
 
     public function test_the_course_page_leads_with_its_actions_and_tells_no_default_from_free(): void
@@ -768,11 +769,11 @@ final class CoursesScreensTest extends AdminScreenTestCase
 
         $form = (string) $this->get('/admin/courses/new')->getContent();
         $this->patch('/admin/courses/'.A::id('two'), [...self::edited(['name' => 'Renamed']), 'currency' => '']);
-        $this->from('/admin/courses/new')->post('/admin/courses', ['name' => 'Sample', 'currency' => '', 'memberPrice' => '5', 'idempotencyKey' => str_repeat('k', 20)])
+        $this->from('/admin/courses/new')->post('/admin/courses', ['name' => 'Sample', 'currency' => '', 'pricingLevels' => [['memberPrice' => '5']], 'idempotencyKey' => str_repeat('k', 20)])
             ->assertRedirect('http://localhost/admin/courses/new');
 
         $this->assertStringContainsString('data-testid="noCurrency"', $form);
-        $this->assertMatchesRegularExpression('/id="course-memberPrice" name="memberPrice" value="" autocomplete="off"\s+readonly/', $form);
+        $this->assertMatchesRegularExpression('/id="course-pricingLevels-0-memberPrice" name="pricingLevels\[0\]\[memberPrice\]"\s+value=""\s+autocomplete="off"\s+readonly/', $form);
         $this->assertSame(['name' => 'Renamed'], $this->api->callsTo('PATCH', $this->coursePath('two'))[0]['body']);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/courses'));
         $this->get('/admin/courses/new')->assertSee('so a price cannot be sent now');
@@ -834,17 +835,47 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
 
         $form = $this->get('/admin/courses/'.A::id('two').'/edit', self::FROM_MODAL);
-        $saved = $this->patch('/admin/courses/'.A::id('two'), self::edited(['nonmemberPrice' => '', 'seats' => '10', 'materialsFee' => '0']), self::FROM_MODAL);
+        $saved = $this->patch('/admin/courses/'.A::id('two'), self::edited(['seats' => '10'], ['nonmemberPrice' => '', 'materialsFee' => '0']), self::FROM_MODAL);
 
         self::assertAdminPage($form);
-        $form->assertSee('name="memberPrice" value="20.00"', false)->assertSee('name="drawn[lengthMinutes]" value="90"', false)->assertSee('data-mh-modal-title="Edit the course"', false);
-        $form->assertSee('A person already registered keeps their seat and what they paid.')->assertSee('<legend class="form-label">Prices, in USD</legend>', false)->assertDontSee('Default prices')->assertDontSee('no default');
+        $this->assertMatchesRegularExpression('/name="pricingLevels\[0\]\[memberPrice\]"\s+value="20.00"/', (string) $form->getContent());
+        $form->assertSee('name="drawn[lengthMinutes]" value="90"', false)->assertSee('data-mh-modal-title="Edit the course"', false);
+        $form->assertSee('A person already registered keeps their seat and what they paid.')->assertSee('<legend class="form-label">Pricing levels, in USD</legend>', false)->assertDontSee('Default prices')->assertDontSee('no default');
         $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/courses/'.A::id('two'));
         $this->assertSame([
-            'nonmemberPrice' => null,
-            'materialsFee' => ['amount' => 0, 'currency' => 'USD'],
+            'pricingLevels' => [['id' => PricingLevelAnswers::ID, 'memberPrice' => ['amount' => 2000, 'currency' => 'USD'], 'materialsFee' => ['amount' => 0, 'currency' => 'USD']]],
             'seats' => 10,
         ], $this->api->callsTo('PATCH', $this->coursePath('two'))[0]['body'], 'An emptied price takes the default away; zero is free.');
+    }
+
+    public function test_a_course_with_two_pricing_levels_sends_them_whole_keeping_the_first_by_its_id(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
+        $this->api->answer('GET', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+
+        $edited = self::edited([], ['name' => 'Regular']);
+        $edited['pricingLevels'][] = [self::ROW_ID => '', 'name' => 'VIP', 'description' => 'With a kit to take home.', 'memberPrice' => '40', 'nonmemberPrice' => '', 'materialsFee' => '', 'limit' => '4'];
+        $this->patch('/admin/courses/'.A::id('two'), $edited, self::FROM_MODAL)->assertNoContent();
+
+        $this->assertSame(['pricingLevels' => [
+            ['id' => PricingLevelAnswers::ID, 'name' => 'Regular', 'memberPrice' => ['amount' => 2000, 'currency' => 'USD'], 'nonmemberPrice' => ['amount' => 3500, 'currency' => 'USD'], 'materialsFee' => ['amount' => 1500, 'currency' => 'USD']],
+            ['name' => 'VIP', 'description' => 'With a kit to take home.', 'limit' => 4, 'memberPrice' => ['amount' => 4000, 'currency' => 'USD']],
+        ]], $this->api->callsTo('PATCH', $this->coursePath('two'))[0]['body'], 'A row with an id keeps that level; a row with none is new.');
+    }
+
+    public function test_a_course_with_two_pricing_levels_shows_each_by_name_and_its_list_says_from_the_lowest(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
+        $levels = [
+            PricingLevelAnswers::level(PricingLevelAnswers::ID, 'Regular', ['amount' => 2000, 'currency' => 'USD']),
+            PricingLevelAnswers::level('LevelLevelLevelLevel02', 'VIP', ['amount' => 4000, 'currency' => 'USD']),
+        ];
+        $this->api->fallback('GET', $this->coursePath('two'), 200, ['etag' => '"r3db048a626795ff6b24aecf2e593449a"', ...self::twoPrices('two'), 'pricingLevels' => $levels]);
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([['etag' => '"r3db048a626795ff6b24aecf2e593449a"', ...self::twoPrices('two'), 'pricingLevels' => $levels]]));
+
+        $this->get('/admin/courses/'.A::id('two'))->assertOk()->assertSeeInOrder(['data-testid="pricingLevelName">Regular', 'data-testid="pricingLevelName">VIP'], false);
+        $this->get('/admin/courses')->assertOk()->assertSee('From $20.00');
     }
 
     public function test_an_edit_with_nothing_changed_calls_nothing_and_an_emptied_description_is_sent_empty(): void

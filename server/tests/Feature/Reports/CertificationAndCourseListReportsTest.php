@@ -27,6 +27,7 @@ use App\Services\Reports\ReportDefinitions;
 use App\Support\Certifications\CertificationFacts;
 use App\Support\ClassDemand\ClassDemandSettings;
 use App\Support\Courses\NewCourse;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Memberships\Money;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Reports\ReportQuery;
@@ -257,14 +258,11 @@ final class CertificationAndCourseListReportsTest extends ReportsTestCase
         return $this->app->make(CourseFixture::class)->course(new NewCourse(
             $name,
             'A course of the test\'s own.',
-            new Money($memberPrice, $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY)),
-            null,
-            null,
+            [new PricingLevelInput(null, null, null, new Money($memberPrice, $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY)), null, null, null)],
             $lengthSeconds,
             4,
             [['fromAge' => 0, 'line' => AgeLine::Alone]],
-            EventAudience::Everyone,
-        ));
+            EventAudience::Everyone));
     }
 
     /**

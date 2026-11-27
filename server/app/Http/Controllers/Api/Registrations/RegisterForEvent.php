@@ -161,7 +161,7 @@ final readonly class RegisterForEvent
 
             return DiscountRedemptions::refused();
         }
-        $made = $this->registrations->register(new RegistrationAsk($event, $personId, $attendees, $by, guestCount: $request->guestCount(), walkInCode: $code, expectedTotal: $expected, discountCode: $discountCode, donationPriceId: $request->donationPriceId(), donationAmount: $request->donationAmount(), shownTotalRequired: true));
+        $made = $this->registrations->register(new RegistrationAsk($event, $personId, $attendees, $by, guestCount: $request->guestCount(), walkInCode: $code, expectedTotal: $expected, discountCode: $discountCode, donationPriceId: $request->donationPriceId(), donationAmount: $request->donationAmount(), shownTotalRequired: true, pricingLevelIds: $request->pricingLevelIds()));
         if ($made instanceof Refusal) {
             return $made;
         }

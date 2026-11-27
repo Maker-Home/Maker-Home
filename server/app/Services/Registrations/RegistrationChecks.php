@@ -31,11 +31,14 @@ use App\Services\EventGround\EventAgreements;
 use App\Services\EventGround\EventTermsReader;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventSeats;
 use App\Services\Memberships\MembershipDays;
+use App\Support\Api\StandardRefusals;
 use App\Support\EventGround\AgeLines;
 use App\Support\Events\EventRuleSet;
 use App\Support\Events\EventsForMembers;
 use App\Support\Events\GuestRule;
+use App\Support\Events\PricingLevelFacts;
 use App\Support\Events\SeatsTaken;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Refusal;
@@ -546,6 +549,65 @@ final readonly class RegistrationChecks
     }
 
     /**
+     * The pricing level each person's seat is of, as the call chose them (docs/design.md EVT-43): the one
+     * named for each, or, where none is named and the event offers one level, that one. A level that is not
+     * one of the event's, or is retired, is refused, and so is a seat with none named where the event offers
+     * several. Where the numbers are asked, as they are under the event's lock as a seat is given, each
+     * level chosen with a number must still take its seats, the first person's guests at that person's
+     * level, counted as seats are ({@see SeatsTaken::ofLevels()}).
+     *
+     * @param  Event  $event  The event, locked where the numbers are relied on.
+     * @param  list<?string>  $ids  The level named for each person, in the order the people are given; null where none was named.
+     * @param  int  $guestCount  How many guests come with the first person, at their level.
+     * @param  string  $field  The field a refusal names.
+     * @param  bool  $list  Whether the field is a list, which each person's place is added to; false for one level's alone.
+     * @param  bool  $counted  Whether the numbers are asked; false for a price quote, which gives no seat.
+     * @return list<PricingLevelFacts>|Refusal In the order of the people. A refusal: `malformed` for a
+     *                                         person with no level named where the event offers several;
+     *                                         `unknownReference` for a level not the event's or retired;
+     *                                         `pricingLevelSoldOut` for a level whose number is reached.
+     */
+    public function chosenLevels(Event $event, array $ids, int $guestCount, string $field, bool $list = true, bool $counted = true): array|Refusal
+    {
+        $rules = $this->events->rulesOf($event);
+        $named = static fn (int $place): string => $list ? "{$field}.{$place}" : $field;
+        $chosen = [];
+        foreach ($ids as $place => $id) {
+            if ($id === null) {
+                if ($rules->several()) {
+                    return StandardRefusals::malformed([$named($place) => 'Choose an option for each person.'], 'The event offers several pricing levels, and none was named for a seat.');
+                }
+                $chosen[] = $rules->first();
+
+                continue;
+            }
+            $level = $rules->level($id);
+            if ($level === null || $level->retired) {
+                return new Refusal(RefusalCode::UnknownReference, 'That option is not offered any more. Choose another.', 'The pricing level named is not one the event offers.', [$named($place) => 'Not an option of this event.']);
+            }
+            $chosen[] = $level;
+        }
+        if (! $counted || array_filter($chosen, static fn (PricingLevelFacts $level): bool => $level->limit !== null) === []) {
+            return $chosen;
+        }
+        $asked = [];
+        foreach ($chosen as $place => $level) {
+            $asked[$level->key] = ($asked[$level->key] ?? 0) + 1 + ($place === 0 ? $guestCount : 0);
+        }
+        $taken = $this->seats->ofLevels([$event->id])[$event->id] ?? [];
+        foreach ($chosen as $place => $level) {
+            $left = EventSeats::levelLeft($level, $taken);
+            if ($left !== null && $left < $asked[$level->key]) {
+                $words = $left <= 0 ? 'That option is sold out. Choose another.' : ($left === 1 ? 'Only one of that option is left, too few for everyone in this registration.' : "Only {$left} of that option are left, too few for everyone in this registration.");
+
+                return new Refusal(RefusalCode::PricingLevelSoldOut, $words, "Seats left of the level: {$left}; asked: {$asked[$level->key]}.", [$named($place) => $words]);
+            }
+        }
+
+        return $chosen;
+    }
+
+    /**
      * Whether a person is priced as a member now: in good standing or in grace (EVT-2, EVT-3).
      *
      * @param  Person  $person  The person.
@@ -556,23 +618,26 @@ final readonly class RegistrationChecks
     }
 
     /**
-     * What one seat is billed, the one rule of both ways of registering (EVT-3, EVT-5): the member's price
-     * for a person priced as a member, and otherwise the nonmember's, or the member's where the event has
-     * none; and the event's materials fee beside it where it is more than nothing; each in the tax class the
-     * event's rules set it apart in (PAY-67).
+     * What one seat is billed, the one rule of every way of registering (EVT-3, EVT-5, EVT-43): of the
+     * pricing level the seat is of, the member's price for a person priced as a member, and otherwise the
+     * nonmember's, or the member's where the level has none; and the level's materials fee beside it where
+     * it is more than nothing; each in the tax class the level sets it apart in (PAY-67), and each line
+     * naming the level where the event offers several.
      *
      * @param  EventRuleSet  $rules  The event's rules as they stand.
+     * @param  PricingLevelFacts  $level  The level, one of the rules' own, as they price it.
      * @param  EventPriceFor  $for  Which price the person pays.
      */
-    public static function seatCharge(EventRuleSet $rules, EventPriceFor $for): SeatCharge
+    public static function seatCharge(EventRuleSet $rules, PricingLevelFacts $level, EventPriceFor $for): SeatCharge
     {
-        $fee = $rules->materialsFee;
+        $fee = $level->materialsFee;
 
         return new SeatCharge(
-            $for === EventPriceFor::Member ? $rules->memberPrice : ($rules->nonmemberPrice ?? $rules->memberPrice),
+            $level->seatPrice($for),
             $fee !== null && $fee->amount > 0 ? $fee : null,
-            $rules->seatTaxClassKey,
-            $rules->materialsFeeTaxClassKey,
+            $level->seatTaxClassKey,
+            $level->materialsFeeTaxClassKey,
+            $rules->several() ? $level->name : null,
         );
     }
 

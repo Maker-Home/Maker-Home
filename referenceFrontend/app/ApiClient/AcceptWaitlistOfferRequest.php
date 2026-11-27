@@ -18,6 +18,7 @@ final readonly class AcceptWaitlistOfferRequest
      * @param  list<AcceptWaitlistOfferRequestChildren>|Omitted  $children  Children a place made without signing in registers along with themselves, each a name and a day of birth under 18 years ago, each taking a seat. Refused for a person's place.
      * @param  list<string>|Omitted  $attendeeIds  Other people on record the caller may register by their own sign-in, the people of their household and the children they are guardian of, registered along with the place's person, each taking a seat at their own price, at most 8, each once. Refused for a place made without signing in.
      * @param  int|Omitted  $guestCount  How many guests the buyer brings, 0 to 8, where the event takes them: each takes a seat, and none is named. A buyer who does not attend brings none. Left out for none.
+     * @param  list<string>|Omitted  $pricingLevelIds  The pricing level of each person's seat, by its id, in the order they are seated: the buyer's first where they attend, then each person of attendeeIds or children in order (EVT-43). The buyer's guests take the buyer's. Needed where the event offers several levels, and left out where it offers one. A level that is not one the event offers is refused with unknownReference, one sold out with pricingLevelSoldOut, and more ids than people seated, or none for a person where the event offers several, with malformed.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
@@ -26,6 +27,7 @@ final readonly class AcceptWaitlistOfferRequest
         public array|Omitted $children = Omitted::Field,
         public array|Omitted $attendeeIds = Omitted::Field,
         public int|Omitted $guestCount = Omitted::Field,
+        public array|Omitted $pricingLevelIds = Omitted::Field,
     ) {}
 
     /**
@@ -44,6 +46,7 @@ final readonly class AcceptWaitlistOfferRequest
             children: array_key_exists('children', $data) ? (array_map(static fn (mixed $item): AcceptWaitlistOfferRequestChildren => AcceptWaitlistOfferRequestChildren::fromArray(Decode::asObject($item)), Decode::asList($data['children']))) : Omitted::Field,
             attendeeIds: array_key_exists('attendeeIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['attendeeIds']))) : Omitted::Field,
             guestCount: array_key_exists('guestCount', $data) ? (Decode::asInt($data['guestCount'])) : Omitted::Field,
+            pricingLevelIds: array_key_exists('pricingLevelIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['pricingLevelIds']))) : Omitted::Field,
         );
     }
 
@@ -72,6 +75,9 @@ final readonly class AcceptWaitlistOfferRequest
         }
         if ($this->guestCount !== Omitted::Field) {
             $fields['guestCount'] = $this->guestCount;
+        }
+        if ($this->pricingLevelIds !== Omitted::Field) {
+            $fields['pricingLevelIds'] = $this->pricingLevelIds;
         }
 
         return $fields;

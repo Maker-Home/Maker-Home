@@ -14,6 +14,7 @@ use App\Models\People\Person;
 use App\Services\Events\EventBook;
 use App\Support\Events\EventInput;
 use App\Support\Events\MeetingInput;
+use App\Support\Events\PricingLevelInput;
 use App\Support\System\SystemSettings;
 use Database\Fixtures\EventFixture;
 use Illuminate\Database\Eloquent\Model;
@@ -83,13 +84,12 @@ abstract class EventWalkInCodesTestCase extends AttendanceTestCase
         $start = $this->at(10);
         $book = $this->app->make(EventBook::class);
         $event = $book->create(new EventInput(
-            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'prices.member', 'prices.nonmember'],
+            pricingLevels: [new PricingLevelInput(null, null, null, $this->money(2500), $this->money(4000), null, null)],
+            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'pricingLevels'],
             title: 'Sample event for anyone',
             categoryIds: [$this->category->id],
             audience: EventAudience::Everyone,
             seats: 5,
-            memberPrice: $this->money(2500),
-            nonmemberPrice: $this->money(4000),
         ), null, EventFixture::area($this->ground->area()), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
         $this->assertInstanceOf(Event::class, $event);
         $published = $book->publish($event);

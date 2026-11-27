@@ -284,6 +284,7 @@
                 @elseif ($groups === [] && $summary['submitted'] === null)
                     <x-empty icon="user" testid="nobodyRegistered">No one is registered.</x-empty>
                 @else
+                    @include('portal.teaching.levelCounts', ['event' => $event, 'lines' => array_map(static fn (array $row): \App\Support\Events\RosterLine => $row['line'], array_merge([], ...array_map(static fn (array $group): array => $group['rows'], $groups)))])
                     @foreach ($groups as $group)
                         <x-roster :heading="$group['heading']" :count="count($group['rows'])" :testid="$group['testid']">
                             @foreach ($group['rows'] as $row)
@@ -296,7 +297,7 @@
                                               :guests-present="$row['line']->guestsPresent" :more="$row['more']"
                                               :signing="$row['signing'] ?? null" :sent="$row['sent'] ?? null" :permitted="$permitted"
                                               :refusal="$refused['rows'][$row['line']->registrationId] ?? null"
-                                              :onboard="$row['onboard'] ?? null" :onboarded="$row['onboarded'] ?? false" :waiting-line="$row['line']->waitingLine()" />
+                                              :onboard="$row['onboard'] ?? null" :onboarded="$row['onboarded'] ?? false" :waiting-line="$row['line']->waitingLine()" :level="($event->severalPricingLevels ?? false) ? $row['line']->level : null" />
                             @endforeach
                         </x-roster>
                     @endforeach

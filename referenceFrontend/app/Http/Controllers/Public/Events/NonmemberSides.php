@@ -29,6 +29,7 @@ use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Api\ShownRefusal;
+use App\Support\Events\PricingLevelChoices;
 use App\Support\Payments\AmountShown;
 use App\Support\Payments\ShownChallenge;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -185,7 +186,7 @@ final readonly class NonmemberSides
                 takesChildren: self::takesChildren($event),
                 childRows: self::takesChildren($event) ? self::childRows($request) : 0,
                 attends: self::attends($request),
-                paid: $paid = $walkInAmount !== null ? $walkInAmount->amount > 0 : $event->prices === null || self::paid($event),
+                paid: $paid = $walkInAmount !== null ? $walkInAmount->amount > 0 : $event->pricingLevels === null || self::paid($event),
                 challenge: $this->challenge($request, $paid),
                 payChoice: $paid ? EventPaymentChoice::of($this->starts->offered($this->api), $event) : PaymentChoice::none(),
             );
@@ -382,16 +383,20 @@ final readonly class NonmemberSides
     }
 
     /**
-     * Whether a nonmember has anything to pay: the nonmember's price or the materials fee is more than
-     * nothing.
+     * Whether a nonmember has anything to pay: of any pricing level the event offers, the nonmember's
+     * price or the materials fee is more than nothing.
      *
      * @param  CalendarEvent  $event  The event.
      */
     public static function paid(CalendarEvent $event): bool
     {
-        $prices = $event->prices;
+        foreach (PricingLevelChoices::offered($event) as $level) {
+            if (($level->nonmemberPrice !== null && $level->nonmemberPrice->amount > 0) || ($level->materialsFee !== null && $level->materialsFee->amount > 0)) {
+                return true;
+            }
+        }
 
-        return ($prices?->nonmember !== null && $prices->nonmember->amount > 0) || ($prices?->materialsFee !== null && $prices->materialsFee->amount > 0);
+        return false;
     }
 
     /**

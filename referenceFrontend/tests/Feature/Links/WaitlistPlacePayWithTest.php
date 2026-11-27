@@ -13,6 +13,7 @@ use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\CreditAnswers;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * The ways to pay of "Take the seat" on the page a waiting list's link opens (docs/design.md PAY-4,
@@ -136,7 +137,7 @@ final class WaitlistPlacePayWithTest extends CheckoutTestCase
     private function scriptEvent(bool $names, ?array $prices = null): void
     {
         $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0),
-            ['dateOfBirthAsked' => false, ...($names ? ['checkoutUse' => 'singlePayments', 'savesMethod' => false] : []), ...($prices === null ? [] : ['prices' => $prices])]));
+            ['dateOfBirthAsked' => false, ...($names ? ['checkoutUse' => 'singlePayments', 'savesMethod' => false] : []), ...($prices === null ? [] : ['pricingLevels' => PricingLevelAnswers::one($prices['member'] ?? null, $prices['nonmember'] ?? null, $prices['materialsFee'] ?? null)])]));
     }
 
     /**

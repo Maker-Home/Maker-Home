@@ -14,6 +14,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\ReportDefinitions;
 use App\Support\Events\EventInput;
 use App\Support\Events\MeetingInput;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Reports\ReportQuery;
 use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
@@ -179,13 +180,12 @@ final class AgreementsUnsignedForEventsReportTest extends AttendanceTestCase
     {
         $book = $this->app->make(EventBook::class);
         $input = new EventInput(
-            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'prices.member', 'prices.nonmember', 'agreementsAsked'],
+            pricingLevels: [new PricingLevelInput(null, null, null, $this->money($price), $this->money($price), null, null)],
+            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'pricingLevels', 'agreementsAsked'],
             title: 'Sample open night',
             categoryIds: [$this->category->id],
             audience: EventAudience::Everyone,
             seats: 3 + self::MORE_REGISTRATIONS,
-            memberPrice: $this->money($price),
-            nonmemberPrice: $this->money($price),
             agreementsAsked: true,
         );
         $start = $this->at(3);

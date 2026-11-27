@@ -4,7 +4,8 @@
     head, "Register", "As" and their name, and the price the server says they pay with "member price"
     under it; then, as $side says (App\Http\Controllers\Public\Events\MemberSide):
 
-    - to register: one form, sent once, with who is attending wherever the server names other people the person may register
+    - to register: one form, sent once, with who is attending wherever the server names other people the person may register,
+      and where the event offers several pricing levels the option each of them registers as (public.events.levelChoice)
       (public/events/attendees.blade.php), or, for a person on a family account with no date of birth on record, a line asking
       them to add it on their profile, the saved card as the chosen
       row and "Another card" under it, or "Another card" alone where none is saved (typed at the checkout
@@ -116,6 +117,7 @@
                 @if (! ($walkIn ?? false) && ($event->guestLimit ?? 0) > 0)
                     @include('public.events.guestsField', ['limit' => $event->guestLimit, 'id' => 'eventGuestCount'])
                 @endif
+                @include('public.events.levelChoice', ['event' => $event, 'people' => \App\Http\Controllers\Public\Events\MemberSides::levelPeople($side->who)])
                 @if ($side->paid)
                     @php
                         $chosenMethod = old('method');

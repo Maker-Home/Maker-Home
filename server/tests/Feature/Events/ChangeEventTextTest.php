@@ -42,7 +42,7 @@ final class ChangeEventTextTest extends InstructorClassActsTestCase
         [, $as] = $this->signedIn(person: $teacher);
         $before = $this->stored(Event::class)->whereKey($event->id)->sole()->getAttributes();
 
-        foreach ([['seats' => 2], ['cancelHoursBefore' => 1], ['private' => true], ['listingChoices' => []], ['prices' => ['member' => ['amount' => 1, 'currency' => 'USD']]], ['title' => 'Another']] as $body) {
+        foreach ([['seats' => 2], ['cancelHoursBefore' => 1], ['private' => true], ['listingChoices' => []], ['pricingLevels' => [['memberPrice' => ['amount' => 1, 'currency' => 'USD']]]], ['title' => 'Another']] as $body) {
             $this->changeText($event, ['description' => 'New words.', ...$body], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         }
         $this->changeText($event, [], $as)->assertStatus(400);

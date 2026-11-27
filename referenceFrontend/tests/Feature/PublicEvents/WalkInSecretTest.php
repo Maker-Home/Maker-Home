@@ -17,6 +17,7 @@ use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\MemoryLogger;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * The secret of an event walk-in code passes through the frontend's pages and is kept in the session
@@ -52,7 +53,7 @@ final class WalkInSecretTest extends PortalTestCase
         $this->codeId = A::id('walkInCode');
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
         $this->event = C::event('event', 'Sample class', $starts, [
-            'dateOfBirthAsked' => false, 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null],
+            'dateOfBirthAsked' => false, 'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null),
         ]);
         $this->api->fallback('GET', '/api/v1/events/'.$this->eventId, 200, $this->event);
     }
@@ -172,7 +173,7 @@ final class WalkInSecretTest extends PortalTestCase
     {
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
         $this->event = C::event('event', 'Sample class', $starts, [
-            'priceFor' => 'member', 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null],
+            'priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null),
             'yours' => ['registration' => C::yoursRegistration(A::id('registration')), 'mayRegister' => false, 'missing' => null, 'toSign' => [],
                 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false],
         ]);
@@ -191,7 +192,7 @@ final class WalkInSecretTest extends PortalTestCase
             'etag' => '"rdf645ff6253e95168a266c70478a6bc2"', 'eventId' => A::id('event'), 'eventTitle' => 'Sample class',
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKeyId' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => C::money(0), 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null,
             'mayCancel' => true, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ];
     }

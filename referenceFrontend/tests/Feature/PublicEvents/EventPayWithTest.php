@@ -15,6 +15,7 @@ use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\CreditAnswers;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * The ways to pay of the forms that open a purchase of seats and start its checkout in one press
@@ -250,7 +251,7 @@ final class EventPayWithTest extends CheckoutTestCase
 
     public function test_take_the_seat_on_the_panel_of_a_seat_free_to_the_member_draws_no_choice_and_reads_no_plugins(): void
     {
-        $this->memberOffered(true, ['member' => C::money(0), 'nonmember' => C::money(22000), 'materialsFee' => null]);
+        $this->memberOffered(true, PricingLevelAnswers::one(C::money(0), C::money(22000), null));
 
         $form = $this->part('eventTakeSeat');
 
@@ -323,7 +324,7 @@ final class EventPayWithTest extends CheckoutTestCase
 
     public function test_the_page_of_registrations_with_seats_free_to_the_member_draws_no_choice_and_reads_no_plugins(): void
     {
-        $this->registrationsOffering(true, ['priceFor' => 'member', 'prices' => ['member' => C::money(0), 'nonmember' => C::money(22000), 'materialsFee' => null]]);
+        $this->registrationsOffering(true, ['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(22000), null)]);
 
         $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
 
@@ -364,7 +365,7 @@ final class EventPayWithTest extends CheckoutTestCase
     private function memberRegistering(bool $names = true): void
     {
         $this->signInAsMember();
-        $this->scriptEvent($names, ['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null], 'yours' => self::yours(true)]);
+        $this->scriptEvent($names, ['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null), 'yours' => self::yours(true)]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[
             'id' => A::id('method'), 'etag' => '"rf13cc6191e59b377f29526fb44504541"', 'personId' => A::id('signedIn'), 'pluginId' => 'samplePayments', 'pluginName' => 'samplePayments', 'type' => 'card',
             'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => 2040, 'savedAt' => A::MOMENT, 'runsOutBeforeNextRenewal' => false,
@@ -380,14 +381,14 @@ final class EventPayWithTest extends CheckoutTestCase
      * The member signed in, at a full class whose waiting list offers them a seat.
      *
      * @param  bool  $names  Whether the event names the use of its seats' checkout.
-     * @param  ?array<string, mixed>  $prices  The event's prices; null for a member's price above nothing.
+     * @param  ?list<array<string, mixed>>  $prices  The event's pricing levels; null for one level with a member's price above nothing.
      */
     private function memberOffered(bool $names = true, ?array $prices = null): void
     {
         $this->signInAsMember();
         $this->scriptEvent($names, [
             'etag' => '"ra1e0cc41c905218c11d5bb7b0e2de357"',
-            'priceFor' => 'member', 'prices' => $prices ?? ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null], 'waitlistMode' => 'inTurn',
+            'priceFor' => 'member', 'pricingLevels' => $prices ?? PricingLevelAnswers::one(C::money(16000), C::money(22000), null), 'waitlistMode' => 'inTurn',
             'seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null],
             'yours' => [...self::yours(false, 'eventFull', 'This event is full.'), 'waitlistEntry' => self::entry($this->entryId, $this->eventId, 'Sample class')],
         ]);

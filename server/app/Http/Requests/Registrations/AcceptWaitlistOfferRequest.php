@@ -28,6 +28,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Children a place made without signing in registers along with themselves, each a name and a day of birth under 18 years ago, each taking a seat. Refused for a person\'s place.', field: 'children', checkedBeyondRules: true)]
 #[Describes('Other people on record the caller may register by their own sign-in, the people of their household and the children they are guardian of, registered along with the place\'s person, each taking a seat at their own price, at most 8, each once. Refused for a place made without signing in.', field: 'attendeeIds')]
 #[Example(['name' => 'Example Person', 'attends' => true])]
+#[Describes('The pricing level of each person\'s seat, by its id, in the order they are seated: the buyer\'s first where they attend, then each person of attendeeIds or children in order (EVT-43). The buyer\'s guests take the buyer\'s. Needed where the event offers several levels, and left out where it offers one. A level that is not one the event offers is refused with unknownReference, one sold out with pricingLevelSoldOut, and more ids than people seated, or none for a person where the event offers several, with malformed.', field: 'pricingLevelIds')]
 #[Describes('How many guests the buyer brings, 0 to 8, where the event takes them: each takes a seat, and none is named. A buyer who does not attend brings none. Left out for none.', field: 'guestCount')]
 final class AcceptWaitlistOfferRequest extends ApiRequest
 {
@@ -53,6 +54,8 @@ final class AcceptWaitlistOfferRequest extends ApiRequest
             'attendeeIds' => ['sometimes', 'list', 'max:'.self::MOST_ATTENDEES],
             'attendeeIds.*' => ['string', PlanFields::ID_PATTERN, 'distinct'],
             'guestCount' => ['sometimes', 'integer:strict', 'min:0', 'max:'.GuestRule::MOST],
+            'pricingLevelIds' => ['sometimes', 'list', 'max:'.GuestRule::MOST_SEATS_A_CALL],
+            'pricingLevelIds.*' => ['string', 'regex:/^[A-Za-z0-9]{22}$/'],
         ];
     }
 
@@ -176,5 +179,17 @@ final class AcceptWaitlistOfferRequest extends ApiRequest
         $count = $this->validated('guestCount');
 
         return is_int($count) ? $count : 0;
+    }
+
+    /**
+     * The pricing level of each person's seat, in the order they are seated, as sent; none where none was sent.
+     *
+     * @return list<string>
+     */
+    public function pricingLevelIds(): array
+    {
+        $ids = $this->validated('pricingLevelIds');
+
+        return is_array($ids) ? array_values(array_filter($ids, 'is_string')) : [];
     }
 }

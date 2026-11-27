@@ -223,12 +223,24 @@
                             <dt>When a seat frees</dt>
                             <dd data-testid="waitlistMode">{{ EventWords::waitlistMode($event->waitlistMode) }}</dd>
                         @endif
-                        <dt>A member's price</dt>
-                        <dd data-testid="memberPrice">{{ $money($event->prices->member) }}</dd>
-                        <dt>A nonmember's price</dt>
-                        <dd data-testid="nonmemberPrice">{{ $money($event->prices->nonmember) }}</dd>
-                        <dt>Materials fee</dt>
-                        <dd data-testid="materialsFee">{{ $event->prices->materialsFee === null ? 'None' : $money($event->prices->materialsFee) }}</dd>
+                        @php
+                            $shownLevels = \App\Http\Controllers\Admin\Courses\CourseWords::offered($event->pricingLevels ?? []);
+                        @endphp
+                        @if (count($shownLevels) <= 1)
+                            <dt>A member's price</dt>
+                            <dd data-testid="memberPrice">{{ $money(($shownLevels[0] ?? null)?->memberPrice) }}</dd>
+                            <dt>A nonmember's price</dt>
+                            <dd data-testid="nonmemberPrice">{{ $money(($shownLevels[0] ?? null)?->nonmemberPrice) }}</dd>
+                            <dt>Materials fee</dt>
+                            <dd data-testid="materialsFee">{{ ($shownLevels[0] ?? null)?->materialsFee === null ? 'None' : $money($shownLevels[0]->materialsFee) }}</dd>
+                        @else
+                            <dt>Pricing levels</dt>
+                            <dd data-testid="pricingLevels">
+                                @foreach ($shownLevels as $shownLevel)
+                                    <div data-testid="pricingLevel"><strong>{{ $shownLevel->name }}</strong>: {{ \App\Http\Controllers\Admin\Courses\CourseWords::levelPrices($shownLevel) }}{{ $shownLevel->soldOut === true ? ' (sold out)' : '' }}</div>
+                                @endforeach
+                            </dd>
+                        @endif
                         <dt>Categories</dt>
                         <dd data-testid="categories">{{ implode(', ', array_map(static fn ($category): string => $category->name, $event->categories ?? [])) ?: 'None' }}</dd>
                         <dt>Documents</dt>

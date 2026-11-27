@@ -352,6 +352,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $html = (string) $this->get(self::COURSE_PAGE.'/edit')->assertOk()->getContent();
 
         $this->assertTrue(self::element($html, 'fieldset[data-testid="courseOwnFields"]')->hasAttribute('disabled'));
+        $this->assertNotNull(self::element($html, 'fieldset[data-testid="courseOwnFields"]')->querySelector('[data-testid="pricingLevelRow"]'), 'The pricing levels are drawn, disabled with the course\'s own fields.');
         $this->assertStringContainsString('data-testid="courseNoPermission">'.NoPermission::WORDS.'</div>', $html);
         $this->assertFalse(self::element($html, 'fieldset[data-testid="instructorPayGroup"]')->hasAttribute('disabled'));
         $form = self::fieldsOf($html, 'courseForm');

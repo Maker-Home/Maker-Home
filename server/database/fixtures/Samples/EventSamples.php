@@ -23,6 +23,7 @@ use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\MeetingInput;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Events\RecurrenceRule;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -311,7 +312,7 @@ final readonly class EventSamples implements SampleChapter
         $answer = match ($state[0]) {
             'canceled' => $this->book->cancel($event, (string) $state[1]),
             'moved' => $this->moved($context, $event, $row, $planned, (string) $state[1]),
-            'forEveryone' => $this->book->change($event, new EventInput(['whoCanCome', 'prices.nonmember'], audience: EventAudience::Everyone, ageLines: $this->linesOf($event), nonmemberPrice: $this->money(0))),
+            'forEveryone' => $this->book->change($event, new EventInput(['whoCanCome', 'pricingLevels'], audience: EventAudience::Everyone, ageLines: $this->linesOf($event), pricingLevels: array_map(fn (PricingLevelInput $level): PricingLevelInput => $level->withPrices($level->memberPrice, $this->money(0), $level->materialsFee), $this->book->factsOf($event)->pricingLevels))),
             default => $event,
         };
         self::made($answer, $title);
@@ -433,14 +434,11 @@ final readonly class EventSamples implements SampleChapter
             $sent[] = 'description';
             $values['description'] = $facts['description'];
         }
-        // A class is sent none of its course's prices and seats: it reads them from its course.
-        if (! is_string($course) && is_int($facts['member'] ?? null)) {
-            $sent[] = 'prices.member';
-            $values['memberPrice'] = $this->money($facts['member']);
-        }
-        if (! is_string($course) && is_int($facts['nonmember'] ?? null)) {
-            $sent[] = 'prices.nonmember';
-            $values['nonmemberPrice'] = $this->money($facts['nonmember']);
+        // A class is sent none of its course's pricing levels and seats: it reads them from its course.
+        $levels = SampleSetWords::EVENT_LEVELS[(string) array_search($facts, SampleSetWords::EVENTS, true)] ?? null;
+        if (! is_string($course) && (is_int($facts['member'] ?? null) || $levels !== null)) {
+            $sent[] = 'pricingLevels';
+            $values['pricingLevels'] = CourseSamples::levelsOf($levels ?? [[null, null, (int) $facts['member'], is_int($facts['nonmember'] ?? null) ? $facts['nonmember'] : null, null, null]], $this->money(0)->currency);
         }
         if (! is_string($course) && (array_key_exists('seats', $facts) || $registration === EventRegistration::Here)) {
             $sent[] = 'seats';

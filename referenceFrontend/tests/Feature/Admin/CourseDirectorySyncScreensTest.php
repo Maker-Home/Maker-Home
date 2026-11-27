@@ -11,6 +11,7 @@ use App\Support\Admin\IdempotencyKeys;
 use Tests\Feature\Admin\Events\EventsScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * A course's Synced course directory card (docs/design.md SLK-4, SLK-12), with the client faked: the
@@ -302,7 +303,7 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
     {
         return [
             'id' => A::id('course'),
-            'etag' => '"rbaa78d20cb7b7a1f236fa2f3a024a216"', 'name' => 'Laser cutting', 'description' => '', 'memberPrice' => null, 'nonmemberPrice' => null, 'materialsFee' => null,
+            'etag' => '"rbaa78d20cb7b7a1f236fa2f3a024a216"', 'name' => 'Laser cutting', 'description' => '', 'pricingLevels' => PricingLevelAnswers::one(null, null, null),
             'lengthSeconds' => 7200, 'seats' => 6, 'categories' => [],
             'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
             'agreementsAsked' => false, 'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [],

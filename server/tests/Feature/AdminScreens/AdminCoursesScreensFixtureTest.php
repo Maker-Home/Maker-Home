@@ -48,8 +48,8 @@ final class AdminCoursesScreensFixtureTest extends CoursesTestCase
         $members = $this->callOperation('GET', '/api/v1/courses/'.$fixture->forMembers()->public_id, null, $as)->assertOk();
         $twoPrices = $this->callOperation('GET', '/api/v1/courses/'.$fixture->withTwoPrices()->public_id, null, $as)->assertOk();
 
-        $members->assertJsonPath('memberPrice', self::money(0))->assertJsonPath('nonmemberPrice', null)->assertJsonPath('materialsFee', null)->assertJsonPath('seats', 4);
-        $twoPrices->assertJsonPath('memberPrice', self::money(2000))->assertJsonPath('nonmemberPrice', self::money(3500))->assertJsonPath('materialsFee', self::money(1500));
+        $members->assertJsonPath('pricingLevels.0.memberPrice', self::money(0))->assertJsonPath('pricingLevels.0.nonmemberPrice', null)->assertJsonPath('pricingLevels.0.materialsFee', null)->assertJsonPath('seats', 4);
+        $twoPrices->assertJsonPath('pricingLevels.0.memberPrice', self::money(2000))->assertJsonPath('pricingLevels.0.nonmemberPrice', self::money(3500))->assertJsonPath('pricingLevels.0.materialsFee', self::money(1500));
         $this->assertStringStartsWith('Safety class one ', (string) $members->json('name'));
         $this->assertStringStartsWith('Make and take class ', (string) $twoPrices->json('name'));
     }

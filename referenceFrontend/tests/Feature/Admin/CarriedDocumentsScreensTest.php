@@ -155,7 +155,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([self::heading('rules', 'Shop rules'), self::heading('handout', 'Handout')]));
         $first = ['documentIdsDrawn' => '1', 'documentIdsCarried' => A::id('rules'), 'documentIds' => [A::id('rules')], 'documentPositions' => [A::id('rules') => '1']];
 
-        $this->from(url($this->coursePage().'/edit'))->patch($this->coursePage(), [...self::courseForm(['memberPrice' => 'abc']), ...$first])->assertRedirect($this->coursePage().'/edit');
+        $this->from(url($this->coursePage().'/edit'))->patch($this->coursePage(), [...self::courseForm(['pricingLevels' => [['memberPrice' => 'abc']]]), ...$first])->assertRedirect($this->coursePage().'/edit');
         $html = (string) $this->get($this->coursePage().'/edit')->assertOk()->getContent();
 
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/courses/'.A::id('course')), 'The frontend refuses the price before sending anything.');
@@ -430,12 +430,12 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     /**
      * A course's Edit sent with each field as it was drawn, but those typed otherwise.
      *
-     * @param  array<string, string>  $typed  The fields typed otherwise than drawn.
+     * @param  array<string, mixed>  $typed  The fields typed otherwise than drawn.
      * @return array<string, mixed>
      */
     private static function courseForm(array $typed = []): array
     {
-        $drawn = ['name' => 'Safety class one', 'description' => 'Sample text.', 'memberPrice' => '20.00', 'nonmemberPrice' => '35.00', 'materialsFee' => '15.00', 'lengthMinutes' => '90', 'seats' => '12'];
+        $drawn = ['name' => 'Safety class one', 'description' => 'Sample text.', 'lengthMinutes' => '90', 'seats' => '12'];
 
         return [...$drawn, 'currency' => 'USD', 'drawn' => $drawn, 'etag' => CourseAnswers::ETAG, ...$typed];
     }

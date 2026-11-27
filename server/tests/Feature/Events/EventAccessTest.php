@@ -35,6 +35,7 @@ use App\Support\Courses\NewCourse;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\MeetingInput;
+use App\Support\Events\PricingLevelInput;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Refusal;
@@ -107,7 +108,7 @@ final class EventAccessTest extends EventsTestCase
         $response = $this->sendAccess($path, self::body([$shop, $front], [[$saw, false], [$lathe, true]], 600, 1800, false), $as)->assertStatus(200);
 
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'description', 'type', 'categories', 'place', 'registration', 'seats', 'prices', 'priceFor', 'asks', 'agreementsAsked', 'agreements', 'dateOfBirthAsked', 'over', 'started', 'terms', 'yours', 'guestLimit', 'requiredCertifications', 'grantedCertifications', 'waitlistMode', 'instructors', 'registeredCount', 'registeredGuestCount', 'rosterType', 'links', 'inRun', 'state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'recurrence', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance', 'maySubmitAttendance', 'listings', 'ranges'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'description', 'type', 'categories', 'place', 'registration', 'seats', 'pricingLevels', 'priceFor', 'severalPricingLevels', 'asks', 'agreementsAsked', 'agreements', 'dateOfBirthAsked', 'over', 'started', 'terms', 'yours', 'guestLimit', 'requiredCertifications', 'grantedCertifications', 'waitlistMode', 'instructors', 'registeredCount', 'registeredGuestCount', 'rosterType', 'links', 'inRun', 'state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'recurrence', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance', 'maySubmitAttendance', 'listings', 'ranges'], array_keys((array) $response->json()));
         $response->assertJsonPath('access', [
             'areas' => [['id' => $front, 'name' => $this->names[$front]], ['id' => $shop, 'name' => $this->names[$shop]]],
             'tools' => [['tool' => ['id' => $lathe, 'name' => $this->names[$lathe]], 'instructorFirst' => true], ['tool' => ['id' => $saw, 'name' => $this->names[$saw]], 'instructorFirst' => false]],
@@ -403,7 +404,7 @@ final class EventAccessTest extends EventsTestCase
     public function test_a_class_whose_stored_facts_its_course_now_refuses_takes_the_access_alone_for_one_event_and_a_range_and_refuses_a_guest_limit_beside_it(): void
     {
         [, $as] = $this->seeingAdmin();
-        $course = $this->app->make(Courses::class)->create(new NewCourse('Guest course '.$this->unknownId()->value, 'Text.', $this->money(0), $this->money(0), null, 7200, 10, [], EventAudience::Everyone, false, [$this->ground->category()->id]));
+        $course = $this->app->make(Courses::class)->create(new NewCourse('Guest course '.$this->unknownId()->value, 'Text.', [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], 7200, 10, [], EventAudience::Everyone, false, [$this->ground->category()->id]));
         $this->assertInstanceOf(Course::class, $course);
         $start = $this->at(10);
         $class = $this->app->make(EventBook::class)->create(new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: 2), null, self::elsewhere(), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
@@ -639,8 +640,7 @@ final class EventAccessTest extends EventsTestCase
         $courseId = (string) $this->callOperationFromRead('POST', '/api/v1/courses', [
             'name' => 'Brought class '.$this->unknownId()->value,
             'lengthSeconds' => 3600,
-            'memberPrice' => ['amount' => 0, 'currency' => $currency],
-            'nonmemberPrice' => ['amount' => 0, 'currency' => $currency],
+            'pricingLevels' => [['memberPrice' => ['amount' => 0, 'currency' => $currency], 'nonmemberPrice' => ['amount' => 0, 'currency' => $currency]]],
             'access' => self::body([$door], [], 900, 900, true, [$door => 3600]),
         ], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201)->json('id');
         $instructor = $this->people->withSignIn();

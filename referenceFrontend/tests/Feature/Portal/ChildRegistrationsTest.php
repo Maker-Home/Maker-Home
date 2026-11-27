@@ -13,6 +13,7 @@ use App\Support\Portal\PortalRefusals;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * A guardian's page of their child's registrations (docs/design.md POR-8, EVT-22), with the client faked:
@@ -387,7 +388,7 @@ final class ChildRegistrationsTest extends PortalTestCase
             'etag' => '"r'.md5($word.json_encode($fields)).'"', 'eventId' => A::id($word.'Event'), 'eventTitle' => $title,
             'person' => A::personSummary('child', self::CHILD), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false,
             'eventStartsAt' => self::at('-10 days'), 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
             'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
             ...$fields,

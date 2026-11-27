@@ -85,7 +85,7 @@ final class ClassRequestPublishingTest extends ClassRequestsTestCase
         $courses = $this->app->make(Courses::class);
         $record = $courses->record($course->id);
         $this->assertInstanceOf(Course::class, $record);
-        $renamed = $courses->change($record, new CourseChange('Renamed '.$course->name, null, false, null, false, null, false, null, false, null, false, null, null));
+        $renamed = $courses->change($record, new CourseChange('Renamed '.$course->name, null, null, false, null, false, null, null));
         $this->assertInstanceOf(Course::class, $renamed);
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/classRequests?status=scheduled', headers: $as)->assertStatus(200)

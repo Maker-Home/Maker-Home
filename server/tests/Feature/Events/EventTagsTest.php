@@ -10,6 +10,7 @@ use App\Models\Events\Event;
 use App\Services\Events\EventBook;
 use App\Support\Events\EventInput;
 use App\Support\Events\MeetingInput;
+use App\Support\Events\PricingLevelInput;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
@@ -138,13 +139,12 @@ final class EventTagsTest extends InstructorClassActsTestCase
     private function draft(): Event
     {
         $input = new EventInput(
-            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'prices.member', 'prices.nonmember'],
+            pricingLevels: [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)],
+            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'pricingLevels'],
             title: 'A draft night',
             categoryIds: [$this->category->id],
             audience: EventAudience::Everyone,
             seats: 10,
-            memberPrice: $this->money(0),
-            nonmemberPrice: $this->money(0),
         );
         $start = $this->at(9);
         $event = $this->app->make(EventBook::class)->create($input, null, EventFixture::area($this->ground->area()), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);

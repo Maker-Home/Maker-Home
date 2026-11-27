@@ -54,19 +54,24 @@ final readonly class RegistrationQuotes
         $event = $this->offered($ask);
 
         // The rule bills no fee of nothing.
-        return $event === null ? null : $this->charge($event, $ask)->materialsItem($event->public_id, $this->title($event));
+        return $event === null ? null : $this->charge($event, $ask)?->materialsItem($event->public_id, $this->title($event));
     }
 
     /**
-     * What one seat at an event bills the person an ask is for, by the rule registering bills it by; the
-     * member's price where it is for nobody.
+     * What one seat of the level the ask names at an event bills the person it is for, by the rule
+     * registering bills it by; the member's price where it is for nobody. The level is the one named, or the
+     * event's one level where it offers one and none is named (EVT-43).
      *
      * @param  Event  $event  The event.
      * @param  QuoteAsk  $ask  The ask.
+     * @return ?SeatCharge Null for a level that is not one the event offers, or none named where it offers several.
      */
-    private function charge(Event $event, QuoteAsk $ask): SeatCharge
+    private function charge(Event $event, QuoteAsk $ask): ?SeatCharge
     {
-        return RegistrationChecks::seatCharge($this->events->rulesOf($event), $ask->for === null ? EventPriceFor::Member : $this->checks->priceFor($ask->for));
+        $rules = $this->events->rulesOf($event);
+        $level = $ask->pricingLevelId === null ? ($rules->several() ? null : $rules->first()) : $rules->level($ask->pricingLevelId);
+
+        return $level === null || $level->retired ? null : RegistrationChecks::seatCharge($rules, $level, $ask->for === null ? EventPriceFor::Member : $this->checks->priceFor($ask->for));
     }
 
     /**

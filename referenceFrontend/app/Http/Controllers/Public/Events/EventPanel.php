@@ -15,9 +15,11 @@ use App\ApiClient\EventRegistration;
 use App\ApiClient\EventSeatsStanding;
 use App\ApiClient\EventType;
 use App\ApiClient\Money;
+use App\ApiClient\PricingLevel;
 use App\ApiClient\WaitlistMode;
 use App\Enums\CalendarTone;
 use App\Support\Admin\MoneyAmount;
+use App\Support\Events\PricingLevelChoices;
 
 /**
  * What one event's page shows (docs/design.md EVT-2, EVT-12, EVT-28), put in words from what readEvent
@@ -119,8 +121,9 @@ final readonly class EventPanel
             $meeting->endsAt->setTimezone($zone),
         ], $event->meetings);
         [$mark, $tone, $marks] = self::marks($event, $meetings);
-        $prices = $event->prices;
-        $yours = $event->priceFor === EventPriceFor::Member ? $prices?->member : $prices?->nonmember;
+        $level = PricingLevelChoices::first($event);
+        $several = PricingLevelChoices::several($event);
+        $yours = $event->priceFor === EventPriceFor::Member ? $level?->memberPrice : $level?->nonmemberPrice;
         $registration = $event->registration;
         $open = $event->cancellation === null && $event->over !== true;
 
@@ -139,12 +142,12 @@ final readonly class EventPanel
                 $registration === EventRegistration::None => self::JUST_COME,
                 default => null,
             },
-            nonmemberPrice: self::price($prices?->nonmember),
-            memberPrice: self::price($prices?->member),
-            memberFree: $prices?->member?->amount === 0,
-            yourPrice: self::price($yours),
+            nonmemberPrice: $several ? self::fromLeast($event, 'nonmemberPrice') : self::price($level?->nonmemberPrice),
+            memberPrice: $several ? self::fromLeast($event, 'memberPrice') : self::price($level?->memberPrice),
+            memberFree: ! $several && $level?->memberPrice?->amount === 0,
+            yourPrice: $several ? ($event->lowestPrice === null ? null : 'From '.self::price($event->lowestPrice)) : self::price($yours),
             yourPriceIsMembers: $event->priceFor === EventPriceFor::Member,
-            yourFree: $yours?->amount === 0,
+            yourFree: ! $several && $yours?->amount === 0,
             waitlist: $open ? self::waitlist($event, $zone) : null,
         );
     }
@@ -259,6 +262,24 @@ final readonly class EventPanel
     }
 
     /**
+     * One of the prices of an event that offers several pricing levels, as "From" the least of them; null
+     * where no level states it (EVT-43).
+     *
+     * @param  CalendarEvent  $event  The answer.
+     * @param  string  $which  `memberPrice` or `nonmemberPrice`.
+     */
+    public static function fromLeast(CalendarEvent $event, string $which): ?string
+    {
+        $prices = array_values(array_filter(array_map(static fn (PricingLevel $level): ?Money => $level->{$which}, PricingLevelChoices::offered($event)), static fn (?Money $price): bool => $price !== null));
+        if ($prices === []) {
+            return null;
+        }
+        usort($prices, static fn (Money $a, Money $b): int => $a->amount <=> $b->amount);
+
+        return 'From '.self::price($prices[0]);
+    }
+
+    /**
      * An amount as the page shows it: "Free" for nothing, else as every page writes an amount (`$40.00`, `$12.50`).
      *
      * @param  ?Money  $money  The amount; null for none stated.
@@ -341,7 +362,8 @@ final readonly class EventPanel
                 'attention' => $full || $seats->standing === EventSeatsStanding::Few,
             ];
         }
-        $fee = $event->prices?->materialsFee;
+        // A materials fee is a fact of an event with one level; with several, each choice says its own.
+        $fee = PricingLevelChoices::several($event) ? null : PricingLevelChoices::first($event)?->materialsFee;
         if ($fee !== null && $fee->amount !== 0) {
             $facts[] = ['label' => 'Materials', 'value' => MoneyAmount::shown($fee->amount, $fee->currency), 'attention' => false];
         }

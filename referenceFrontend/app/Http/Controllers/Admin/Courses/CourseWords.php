@@ -6,13 +6,15 @@ namespace App\Http\Controllers\Admin\Courses;
 
 use App\ApiClient\AgeLine;
 use App\ApiClient\Money;
+use App\ApiClient\PricingLevel;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Admin\Words;
 
 /**
  * A course's facts as its screens say them (docs/design.md EVT-1, EVT-5, AGE-4). A price or a duration
  * the course does not set reads "Not set", which is never the same as zero: a price of zero reads "Free".
- * A materials fee not set, or of zero, reads "None", and seats not set "No limit". An age band is said from the ages readCourse answers for it, and its line
+ * A materials fee not set, or of zero, reads "None", and seats not set "No limit". A list shows one price
+ * across a record's pricing levels, as "From" the least where it offers several (EVT-43). An age band is said from the ages readCourse answers for it, and its line
  * as a plain answer to whether a person of that band may attend; a line a newer server sends that this
  * frontend does not know reads as its own words. The list of courses writes the day a class starts, and
  * draws a count of instructors of one or none in the warning tone (CERT-11).
@@ -31,6 +33,64 @@ final class CourseWords
         'withGuardian' => 'With a guardian',
         'notAtAll' => 'Not at all',
     ];
+
+    /**
+     * The pricing levels offered, those retired left out, in their order (EVT-43).
+     *
+     * @param  list<PricingLevel>  $levels  The levels the API answered.
+     * @return list<PricingLevel>
+     */
+    public static function offered(array $levels): array
+    {
+        return array_values(array_filter($levels, static fn (PricingLevel $level): bool => ! $level->retired));
+    }
+
+    /**
+     * One of the three prices of a record's pricing levels as a list shows it: the one level's, or, where it
+     * offers several, the least of them, as "from" that amount; "Not set" where no level states it.
+     *
+     * @param  list<PricingLevel>  $levels  The levels the API answered.
+     * @param  string  $which  `memberPrice`, `nonmemberPrice` or `materialsFee`.
+     */
+    public static function across(array $levels, string $which): string
+    {
+        $offered = self::offered($levels);
+        $prices = array_values(array_filter(array_map(static fn (PricingLevel $level): ?Money => $level->{$which}, $offered), static fn (?Money $price): bool => $price !== null));
+        if (count($offered) <= 1) {
+            $one = $offered[0] ?? null;
+
+            return $which === 'materialsFee' ? self::fee($one?->materialsFee) : self::price($one?->{$which});
+        }
+        if ($prices === []) {
+            return $which === 'materialsFee' ? self::fee(null) : self::NOT_SET;
+        }
+        usort($prices, static fn (Money $a, Money $b): int => $a->amount <=> $b->amount);
+        $lowest = $which === 'materialsFee' ? self::fee($prices[0]) : self::price($prices[0]);
+
+        return 'From '.$lowest;
+    }
+
+    /**
+     * A pricing level's prices as one line: its member's price, its nonmember's price where it has one, its
+     * materials fee where it has one, and its number where it has one.
+     *
+     * @param  PricingLevel  $level  The level.
+     */
+    public static function levelPrices(PricingLevel $level): string
+    {
+        $parts = ['Member '.self::price($level->memberPrice)];
+        if ($level->nonmemberPrice !== null) {
+            $parts[] = 'nonmember '.self::price($level->nonmemberPrice);
+        }
+        if ($level->materialsFee !== null && $level->materialsFee->amount > 0) {
+            $parts[] = 'materials '.self::fee($level->materialsFee);
+        }
+        if ($level->limit !== null) {
+            $parts[] = 'at most '.$level->limit;
+        }
+
+        return implode(', ', $parts);
+    }
 
     /**
      * A course's price as a page shows it.

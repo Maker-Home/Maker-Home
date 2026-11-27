@@ -16,6 +16,7 @@ use App\Enums\EventGround\RegistrationState;
 use App\Http\Resources\Calendar\CalendarToSign;
 use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\Courses\CourseSummary;
+use App\Http\Resources\Events\PricingLevelSummary;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Payments\PaymentsCharge;
 use App\Http\Resources\Registrations\AttendeeSummary;
@@ -44,6 +45,7 @@ use App\Services\Documents\AttachedDocumentAnswers;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventLinks;
 use App\Services\Events\EventRules;
+use App\Services\Events\PricingLevels;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\PaymentsReader;
 use App\Support\Api\Caller;
@@ -65,6 +67,7 @@ final readonly class RegistrationAnswers
      * @param  RegistrationChecks  $checks  What an event asks to be signed.
      * @param  PaymentsReader  $payments  The charge a call ordered.
      * @param  EventRules  $rules  Each event's title, a class's its course's name.
+     * @param  PricingLevels  $levels  The pricing level each registration names.
      * @param  EventBook  $events  Each event's meetings.
      * @param  RegistrationTermsReader  $terms  The terms that hold for each registration, which say until when a person cancels it.
      * @param  MembershipDays  $days  Now.
@@ -90,6 +93,7 @@ final readonly class RegistrationAnswers
         private RegistrationChecks $checks,
         private PaymentsReader $payments,
         private EventRules $rules,
+        private PricingLevels $levels,
         private EventBook $events,
         private RegistrationTermsReader $terms,
         private MembershipDays $days,
@@ -188,8 +192,9 @@ final readonly class RegistrationAnswers
         $linked = $presentedTo === null ? [] : $this->links->givenTo($presentedTo, array_values($events->all()));
         $links = $this->links->of($linked);
         $toSign = $presentedTo === null ? [] : $this->toSignOf($registrations, $events->all(), $people, $meetings, $presentedTo);
+        $levels = $this->levels->byKeys(array_map(static fn (Registration $registration): int => $registration->pricing_level_id, $registrations));
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links, $courses, $heldUpGiven): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links, $courses, $heldUpGiven, $levels): RegistrationAnswer {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
@@ -237,6 +242,7 @@ final readonly class RegistrationAnswers
                 $presentedTo === null || $event->course_id === null ? null : $documents[$event->course_id] ?? [],
                 isset($toSign[$registration->id]) ? array_map(CalendarToSign::of(...), $toSign[$registration->id]) : null,
                 in_array($event->id, $linked, true) ? $links[$event->id] ?? [] : null,
+                PricingLevelSummary::of($levels[$registration->pricing_level_id] ?? throw new \LogicException('A registration names a pricing level on record.')),
             );
         }, $registrations);
     }
@@ -440,8 +446,9 @@ final readonly class RegistrationAnswers
         $owed = $this->refundsNotMade->owedWithPaymentOfEach($registrations);
         $passes = $this->passes->issuedAtOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
         $completed = $this->completedOf($event, array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))), $caller);
+        $levels = $this->levels->byKeys(array_map(static fn (Registration $registration): int => $registration->pricing_level_id, $registrations));
 
-        return array_map(static function (Registration $registration) use ($event, $people, $toSign, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord, $owed, $completed, $passes): Registrant {
+        return array_map(static function (Registration $registration) use ($event, $people, $toSign, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord, $owed, $completed, $passes, $levels): Registrant {
             $person = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
             $standing = $attended[$registration->id];
 
@@ -471,6 +478,7 @@ final readonly class RegistrationAnswers
                 ),
                 $completed === null ? null : ($completed[$registration->person_id] ?? false),
                 $event,
+                PricingLevelSummary::of($levels[$registration->pricing_level_id] ?? throw new \LogicException('A registration names a pricing level on record.')),
             );
         }, $registrations);
     }

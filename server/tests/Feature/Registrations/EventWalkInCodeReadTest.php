@@ -15,6 +15,7 @@ use App\Services\Pricing\PricingQuotes;
 use App\Services\Pricing\TaxTable;
 use App\Support\Events\EventInput;
 use App\Support\Events\MeetingInput;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Purchases\PurchasesSettings;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
@@ -201,14 +202,12 @@ final class EventWalkInCodeReadTest extends EventWalkInsTestCase
         $start = $this->at(10);
         $book = $this->app->make(EventBook::class);
         $event = $book->create(new EventInput(
-            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee'],
+            pricingLevels: [new PricingLevelInput(null, null, null, $this->money($member), $nonmember === null ? null : $this->money($nonmember), $fee === null ? null : $this->money($fee), null)],
+            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'pricingLevels'],
             title: 'Sample priced event',
             categoryIds: [$this->category->id],
             audience: $audience,
             seats: 10,
-            memberPrice: $this->money($member),
-            nonmemberPrice: $nonmember === null ? null : $this->money($nonmember),
-            materialsFee: $fee === null ? null : $this->money($fee),
         ), null, EventFixture::area($this->ground->area()), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
         $this->assertInstanceOf(Event::class, $event);
         $published = $book->publish($event);
@@ -239,7 +238,7 @@ final class EventWalkInCodeReadTest extends EventWalkInsTestCase
     private function assertWhole(TestResponse $read, Event $event, string $what): void
     {
         $this->assertSame($event->public_id, $read->json('event.id'), $what);
-        $this->assertIsArray($read->json('event.prices'), "{$what}: the event is given whole.");
+        $this->assertIsArray($read->json('event.pricingLevels'), "{$what}: the event is given whole.");
     }
 
     /**

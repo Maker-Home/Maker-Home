@@ -12,6 +12,7 @@ use App\Enums\Events\EventAudience;
 use App\Enums\Events\RecurrenceFrequency;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
+use App\Models\Events\PricingLevel;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\InvoiceLineTax;
 use App\Models\Pricing\TaxClass;
@@ -73,15 +74,15 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
             $path = $this->eventPath($event, $type);
             $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key], $this->withEventTag($event, $as))
                 ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['advisedBy']]]);
-            $this->assertNull($this->stored(Event::class)->whereKey($event->id)->value($keyColumn), "{$type}: nothing is set apart without advice");
+            $this->assertNull($this->stored(PricingLevel::class)->where('event_id', $event->id)->value($keyColumn), "{$type}: nothing is set apart without advice");
 
             $response = $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key, 'advisedBy' => self::ADVICE], $this->withEventTag($event, $as));
 
             $response->assertStatus(200)->assertJsonPath('id', $event->public_id);
             $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-            $stored = $this->stored(Event::class)->whereKey($event->id)->sole();
+            $stored = $this->stored(PricingLevel::class)->where('event_id', $event->id)->sole();
             $this->assertSame([$class->key, self::ADVICE], [$stored->{$keyColumn}, $stored->{$adviceColumn}], $type);
-            $entry = DB::table('audit_entries')->where('record_type', 'event')->where('record_public_id', $event->public_id)->orderByDesc('id')->first();
+            $entry = DB::table('audit_entries')->where('record_type', 'pricingLevel')->where('record_public_id', $stored->public_id)->orderByDesc('id')->first();
             $this->assertNotNull($entry);
             $this->assertSame([$treasurer->public_id, 'setEventTaxClass'], [$entry->actor_person_id, $entry->operation_id], $type);
             $fields = array_column((array) json_decode((string) $entry->changes, true, 512, JSON_THROW_ON_ERROR), 'after', 'field');
@@ -93,7 +94,7 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
 
         // A line put back keeps no advice, even where some is sent, since it is not set apart.
         $this->callOperationFromRead('PUT', $this->eventPath($event, 'classSeat'), ['taxClassKey' => null, 'advisedBy' => self::ADVICE], $this->withEventTag($event, $as))->assertStatus(200);
-        $back = $this->stored(Event::class)->whereKey($event->id)->sole();
+        $back = $this->stored(PricingLevel::class)->where('event_id', $event->id)->sole();
         $this->assertSame([null, null, $class->key], [$back->seat_tax_class_key, $back->seat_tax_class_advised_by, $back->materials_fee_tax_class_key], 'Only the seat is put back, with no advice.');
         $this->quote('classSeat', $event)->assertJsonPath('lines.0.taxes', []);
     }
@@ -108,27 +109,27 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
             $path = $this->coursePath($course, $type);
             $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $taxed->key], $this->withCourseTag($course, $as))
                 ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['advisedBy']]]);
-            $this->assertNull($this->stored(Course::class)->whereKey($course->id)->value($keyColumn));
+            $this->assertNull($this->stored(PricingLevel::class)->where('course_id', $course->id)->value($keyColumn));
 
             $response = $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $taxed->key, 'advisedBy' => self::ADVICE], $this->withCourseTag($course, $as));
 
             $response->assertStatus(200);
             $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-            $stored = $this->stored(Course::class)->whereKey($course->id)->sole();
+            $stored = $this->stored(PricingLevel::class)->where('course_id', $course->id)->sole();
             $this->assertSame([$taxed->key, self::ADVICE], [$stored->{$keyColumn}, $stored->{$adviceColumn}], $type);
-            $entry = DB::table('audit_entries')->where('record_type', 'course')->where('record_public_id', $course->public_id)->orderByDesc('id')->first();
+            $entry = DB::table('audit_entries')->where('record_type', 'pricingLevel')->where('record_public_id', $stored->public_id)->orderByDesc('id')->first();
             $this->assertNotNull($entry);
             $this->assertSame([$treasurer->public_id, 'setCourseTaxClass'], [$entry->actor_person_id, $entry->operation_id], $type);
         }
-        // The class's own row keeps nothing: its lines are its course's. 7.5% of the member's 30.00 is 2.25;
+        // The class keeps no level of its own: its lines are its course's. 7.5% of the member's 30.00 is 2.25;
         // of the fee's 8.00, 0.60.
-        $this->assertSame([null, null], array_values((array) DB::table('events')->where('id', $class->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
+        $this->assertFalse(DB::table('pricing_levels')->where('event_id', $class->id)->exists());
         $this->quote('classSeat', $class)->assertJsonPath('lines.0.taxes.0.amount.amount', 225);
         $this->quote('materialsFee', $class)->assertJsonPath('lines.0.taxes.0.amount.amount', 60);
 
         $this->callOperationFromRead('PUT', $this->coursePath($course, 'materialsFee'), ['taxClassKey' => null, 'advisedBy' => self::ADVICE], $this->withCourseTag($course, $as))->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/courses/'.$course->public_id, headers: $as)->assertStatus(200)->assertJsonPath('taxClasses', [['lineType' => 'classSeat', 'taxClassKey' => $taxed->key]]);
-        $this->assertSame([null, null], array_values((array) DB::table('courses')->where('id', $course->id)->first(['materials_fee_tax_class_key', 'materials_fee_tax_class_advised_by'])));
+        $this->callOperation('GET', '/api/v1/courses/'.$course->public_id, headers: $as)->assertStatus(200)->assertJsonPath('taxClasses', [['lineType' => 'classSeat', 'taxClassKey' => $taxed->key, 'pricingLevelId' => $this->levelIdOf('course_id', $course->id)]]);
+        $this->assertSame([null, null], array_values((array) DB::table('pricing_levels')->where('course_id', $course->id)->first(['materials_fee_tax_class_key', 'materials_fee_tax_class_advised_by'])));
         $this->quote('materialsFee', $class)->assertJsonPath('lines.0.taxes', []);
     }
 
@@ -153,12 +154,12 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         $this->callOperationFromRead('PUT', $seat, ['taxClassKey' => $untaxed->key, 'advice' => 'Typed under another name.'], $this->withEventTag($event, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['advice']]]);
         $this->callOperationFromRead('PUT', $seat, [], $this->withEventTag($event, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
         $this->callOperationFromRead('PUT', $seat, ['taxClassKey' => "{$untaxed->key}\n"], $this->withEventTag($event, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
-        $this->assertSame([null, null], array_values((array) DB::table('events')->where('id', $event->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
-        $this->assertSame([null, null], array_values((array) DB::table('events')->where('id', $class->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
-        $this->assertSame([null, null], array_values((array) DB::table('courses')->where('id', $course->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
+        $this->assertSame([null, null], array_values((array) DB::table('pricing_levels')->where('event_id', $event->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
+        $this->assertFalse(DB::table('pricing_levels')->where('event_id', $class->id)->exists());
+        $this->assertSame([null, null], array_values((array) DB::table('pricing_levels')->where('course_id', $course->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
 
         $this->callOperationFromRead('PUT', $seat, ['taxClassKey' => $untaxed->key], $this->withEventTag($event, $as))->assertStatus(200);
-        $this->assertSame([$untaxed->key, null], array_values((array) DB::table('events')->where('id', $event->id)->first(['seat_tax_class_key', 'seat_tax_class_advised_by'])));
+        $this->assertSame([$untaxed->key, null], array_values((array) DB::table('pricing_levels')->where('event_id', $event->id)->first(['seat_tax_class_key', 'seat_tax_class_advised_by'])));
         $entries = $this->auditEntries();
         $this->callOperationFromRead('PUT', $seat, ['taxClassKey' => $untaxed->key], $this->withEventTag($event, $as))->assertStatus(200);
         $this->assertSame($entries, $this->auditEntries(), 'A setting that changes nothing writes nothing.');
@@ -190,8 +191,8 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
             $this->reauthentications->given = true;
         }
 
-        $this->assertNull($this->stored(Event::class)->whereKey($event->id)->value('seat_tax_class_key'));
-        $this->assertNull($this->stored(Course::class)->whereKey($course->id)->value('seat_tax_class_key'));
+        $this->assertNull($this->stored(PricingLevel::class)->where('event_id', $event->id)->value('seat_tax_class_key'));
+        $this->assertNull($this->stored(PricingLevel::class)->where('course_id', $course->id)->value('seat_tax_class_key'));
     }
 
     public function test_a_reader_of_the_record_sends_its_tag_is_answered_the_record_with_its_new_tag_and_one_who_cannot_read_it_is_refused(): void
@@ -214,10 +215,11 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         ];
 
         foreach ($records as $what => [$path, $next, $read, $headers]) {
+            $level = $this->levelIdOf($what === 'the event' ? 'event_id' : 'course_id', $what === 'the event' ? $event->id : $course->id);
             $tagged = $this->withTagOf($read, $headers);
             $this->assertArrayHasKey('If-Match', $tagged, "{$what}: its reader is given a tag");
             $this->callOperation('PUT', $path, ['taxClassKey' => $class->key], $headers)->assertStatus(428)->assertJsonPath('error.code', 'ifMatchNeeded');
-            $set = $this->callOperation('PUT', $path, ['taxClassKey' => $class->key], $tagged)->assertStatus(200)->assertJsonPath('taxClasses', [['lineType' => 'classSeat', 'taxClassKey' => $class->key]]);
+            $set = $this->callOperation('PUT', $path, ['taxClassKey' => $class->key], $tagged)->assertStatus(200)->assertJsonPath('taxClasses', [['lineType' => 'classSeat', 'taxClassKey' => $class->key, 'pricingLevelId' => $level]]);
             $this->assertSame('no-store', $set->headers->get('Cache-Control'));
             $after = $this->callOperation('GET', $read, headers: $headers)->assertStatus(200);
             $this->assertSame([(string) $after->headers->get('ETag'), (string) $after->headers->get('ETag')], [$set->json('etag'), (string) $set->headers->get('ETag')], "{$what}: it is answered as its read now gives it");
@@ -225,7 +227,7 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
             $this->callOperation('PUT', $path, ['taxClassKey' => $other->key], $tagged)->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
             // The next write of the record is made from the tag answered, with no read between.
             $this->callOperation('PUT', $next, ['taxClassKey' => $other->key], [...$headers, 'If-Match' => (string) $set->json('etag')])->assertStatus(200)
-                ->assertJsonPath('taxClasses', [['lineType' => 'classSeat', 'taxClassKey' => $class->key], ['lineType' => 'materialsFee', 'taxClassKey' => $other->key]]);
+                ->assertJsonPath('taxClasses', [['lineType' => 'classSeat', 'taxClassKey' => $class->key, 'pricingLevelId' => $level], ['lineType' => 'materialsFee', 'taxClassKey' => $other->key, 'pricingLevelId' => $level]]);
         }
         // Who may set the line and not read the record drew no version, and may not write what they are not
         // given: they are refused naming the read's permission, and nothing is written.
@@ -234,10 +236,10 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
             $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key], $treasurer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
         $this->assertSame($entries, $this->auditEntries());
-        $this->assertSame([null, null], array_values((array) DB::table('events')->where('id', $draft->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
-        $this->assertSame([null, null], array_values((array) DB::table('courses')->where('id', $membersCourse->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
-        $this->assertSame([$class->key, $other->key], array_values((array) DB::table('events')->where('id', $event->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
-        $this->assertSame([$class->key, $other->key], array_values((array) DB::table('courses')->where('id', $course->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
+        $this->assertSame([null, null], array_values((array) DB::table('pricing_levels')->where('event_id', $draft->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
+        $this->assertSame([null, null], array_values((array) DB::table('pricing_levels')->where('course_id', $membersCourse->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
+        $this->assertSame([$class->key, $other->key], array_values((array) DB::table('pricing_levels')->where('event_id', $event->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
+        $this->assertSame([$class->key, $other->key], array_values((array) DB::table('pricing_levels')->where('course_id', $course->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
     }
 
     public function test_a_seat_and_a_materials_fee_are_taxed_by_the_events_classes_wherever_they_are_priced(): void
@@ -313,7 +315,7 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
 
         $this->assertIsArray($repeats);
         foreach ($repeats as $repeat) {
-            $this->assertSame([$seatClass->key, self::ADVICE, $feeClass->key, self::ADVICE], array_values((array) DB::table('events')->where('id', $repeat->id)->first(['seat_tax_class_key', 'seat_tax_class_advised_by', 'materials_fee_tax_class_key', 'materials_fee_tax_class_advised_by'])));
+            $this->assertSame([$seatClass->key, self::ADVICE, $feeClass->key, self::ADVICE], array_values((array) DB::table('pricing_levels')->where('event_id', $repeat->id)->first(['seat_tax_class_key', 'seat_tax_class_advised_by', 'materials_fee_tax_class_key', 'materials_fee_tax_class_advised_by'])));
             // 7.5% of the member's 25.00 is 1.88, as at the event repeated.
             $this->quote('classSeat', $repeat)->assertJsonPath('lines.0.taxes.0.amount.amount', 188);
         }
@@ -331,12 +333,12 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         $plain = $this->callOperation('GET', '/api/v1/events/'.$this->openClass()->public_id, headers: $taxReader)->assertStatus(200);
 
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $taxReader)->assertStatus(200)
-            ->assertJsonPath('taxClasses', [['lineType' => 'classSeat', 'taxClassKey' => $seatClass->key], ['lineType' => 'materialsFee', 'taxClassKey' => $feeClass->key]]);
+            ->assertJsonPath('taxClasses', [['lineType' => 'classSeat', 'taxClassKey' => $seatClass->key, 'pricingLevelId' => $this->levelIdOf('event_id', $event->id)], ['lineType' => 'materialsFee', 'taxClassKey' => $feeClass->key, 'pricingLevelId' => $this->levelIdOf('event_id', $event->id)]]);
         $this->assertSame([], $plain->json('taxClasses'), 'An event with no line set apart gives none.');
         $read = $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $taxReader)->assertStatus(200);
         $this->assertArrayNotHasKey('taxClasses', (array) $read->json(), 'A class gives none of its own, and leaves the field out: its course answers it.');
         $this->callOperation('GET', '/api/v1/courses/'.$course->public_id, headers: $taxReader)->assertStatus(200)
-            ->assertJsonPath('taxClasses', [['lineType' => 'materialsFee', 'taxClassKey' => $feeClass->key]]);
+            ->assertJsonPath('taxClasses', [['lineType' => 'materialsFee', 'taxClassKey' => $feeClass->key, 'pricingLevelId' => $this->levelIdOf('course_id', $course->id)]]);
         $this->assertArrayNotHasKey('taxClasses', (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $eventsAdmin)->assertStatus(200)->json());
         $this->assertArrayNotHasKey('taxClasses', (array) $this->callOperation('GET', '/api/v1/courses/'.$course->public_id, headers: $eventsAdmin)->assertStatus(200)->json());
     }
@@ -372,6 +374,17 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         $this->assertInstanceOf(Course::class, $course);
 
         return [$this->events->twoPriceClass($this->ground->area(), $this->category, $facts, $this->at(10)), $course];
+    }
+
+    /**
+     * The public id of the one pricing level of an event or a course.
+     *
+     * @param  string  $owner  `event_id` or `course_id`.
+     * @param  int  $key  The owner's row key.
+     */
+    private function levelIdOf(string $owner, int $key): string
+    {
+        return (string) DB::table('pricing_levels')->where($owner, $key)->value('public_id');
     }
 
     /**

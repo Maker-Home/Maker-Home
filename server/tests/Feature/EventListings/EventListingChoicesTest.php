@@ -263,7 +263,7 @@ final class EventListingChoicesTest extends EventListingsTestCase
         return $this->callOperationFromRead('POST', '/api/v1/events', [
             'title' => 'Intro to soldering',
             'categoryIds' => [$this->category->id],
-            'prices' => ['member' => ['amount' => 0, 'currency' => $this->money(0)->currency], 'nonmember' => ['amount' => 0, 'currency' => $this->money(0)->currency]],
+            'pricingLevels' => [['memberPrice' => ['amount' => 0, 'currency' => $this->money(0)->currency], 'nonmemberPrice' => ['amount' => 0, 'currency' => $this->money(0)->currency]]],
             'place' => ['type' => 'elsewhere', 'words' => 'The back room'],
             'meetings' => [['startsAt' => self::iso($this->at(7)), 'endsAt' => self::iso($this->at(7, 20))]],
             ...$body,

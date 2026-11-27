@@ -15,6 +15,7 @@ use App\ApiClient\EventRegistration;
 use App\ApiClient\EventSeatsStanding;
 use App\ApiClient\EventType;
 use App\ApiClient\Money;
+use App\ApiClient\PricingLevel;
 use App\Enums\CalendarSeats;
 use App\Enums\CalendarTone;
 use App\Support\Admin\MoneyAmount;
@@ -221,7 +222,8 @@ final class CalendarLines
     }
 
     /**
-     * The price the caller pays, as the server says which: "Free" where it is zero.
+     * The price the caller pays, as the server says which: "Free" where it is zero; where the event offers
+     * several pricing levels, "From" the least the caller would pay.
      *
      * @param  Answer  $event  The event.
      * @param  bool  $member  Whether the server says the caller pays the member's price.
@@ -229,32 +231,54 @@ final class CalendarLines
      */
     private static function price(Answer $event, bool $member): ?string
     {
-        $own = $member ? $event->prices?->member : $event->prices?->nonmember;
+        if ($event->severalPricingLevels === true) {
+            // Several levels: the least the caller would pay, as "From" that amount (EVT-43).
+            return $event->lowestPrice === null ? null : 'From '.self::amount($event->lowestPrice);
+        }
+        $level = self::level($event);
+        $own = $member ? $level?->memberPrice : $level?->nonmemberPrice;
 
         return $own === null ? null : self::amount($own);
+    }
+
+    /**
+     * The event's one pricing level, where it offers one; null where none is given.
+     *
+     * @param  Answer  $event  The event.
+     */
+    private static function level(Answer $event): ?PricingLevel
+    {
+        foreach ($event->pricingLevels ?? [] as $level) {
+            if (! $level->retired) {
+                return $level;
+            }
+        }
+
+        return null;
     }
 
     /**
      * The line small under the price: "member price" for a member, once, under the amount they pay, and
      * none under "Free", which says all there is; for anyone else, the member's price,
      * "members $160.00" or "members free". None for an event nobody registers for, nor where both prices
-     * are free.
+     * are free, nor where the event offers several pricing levels.
      *
      * @param  Answer  $event  The event.
      * @param  bool  $member  Whether the server says the caller pays the member's price.
      */
     private static function otherPrice(Answer $event, bool $member): ?string
     {
-        if ($event->registration !== EventRegistration::Here) {
+        if ($event->registration !== EventRegistration::Here || $event->severalPricingLevels === true) {
             return null;
         }
+        $level = self::level($event);
         if ($member) {
-            $own = $event->prices?->member;
+            $own = $level?->memberPrice;
 
             return $own === null || $own->amount === 0 ? null : 'member price';
         }
-        $members = $event->prices?->member;
-        $own = $event->prices?->nonmember;
+        $members = $level?->memberPrice;
+        $own = $level?->nonmemberPrice;
         if ($members === null || $own === null || ($members->amount === 0 && $own->amount === 0)) {
             return null;
         }

@@ -8,14 +8,21 @@
     disabled with the kit's sentence for a person who may not set them, and the table's refusal in their
     place where it could not be read. The change form carries, under its drawn values, the class each line was
     drawn with, so only a class chosen otherwise is set. A select drawn disabled is never sent, so it always
-    shows the class the course holds, after a refusal too.
+    shows the class the course holds, after a refusal too. The two lines are those of the course's one pricing
+    level (EVT-43); where it offers several, one sentence says that each level's classes are not set here yet,
+    and nothing is drawn or sent.
 --}}
 @use('App\ApiClient\InvoiceLineType')
 @use('App\Http\Controllers\Admin\Courses\CourseInput')
 @use('App\Http\Controllers\Admin\Courses\CourseTaxClasses')
 @use('App\Http\Controllers\Admin\Events\EventTaxClasses')
 @use('App\Support\Kit\NoPermission')
-@if ($taxChoices !== null && $taxChoices['refusal'] !== null)
+@php
+    $taxSeveral = count(array_filter($course?->pricingLevels ?? [], static fn (\App\ApiClient\PricingLevel $level): bool => ! $level->retired)) > 1;
+@endphp
+@if ($taxSeveral && $taxChoices !== null)
+    <p class="form-hint mb-3" data-testid="courseTaxClassesPerLevel">With several pricing levels, the tax class of each level's lines is not set on this form yet.</p>
+@elseif ($taxChoices !== null && $taxChoices['refusal'] !== null)
     <x-refusal :refusal="$taxChoices['refusal']" />
 @elseif ($taxChoices !== null && $taxChoices['classes'] !== null)
     @php

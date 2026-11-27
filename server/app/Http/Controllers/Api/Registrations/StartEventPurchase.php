@@ -175,6 +175,7 @@ final readonly class StartEventPurchase
             $request->guestCount(),
             $earlier,
             walkInCode: $code,
+            pricingLevelIds: $request->pricingLevelIds(),
         ));
 
         return $started instanceof Refusal ? $started : PurchaseStarted::of($started);

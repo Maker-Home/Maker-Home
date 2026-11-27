@@ -107,9 +107,10 @@
                     @unless ($side->asksDateOfBirth)
                         @include('public.events.purchaseField', ['field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Your date of birth', 'type' => 'date', 'autocomplete' => 'bday'])
                     @endunless
-                    <x-repeater name="children" thing="child" :rows="array_fill_keys(array_map(intval(...), array_keys(is_array(old('children')) ? old('children') : [])), [])" :blank="[]" row="public.events.childRow" :with="['faults' => $faults]" />
+                    <x-repeater name="children" thing="child" :rows="array_fill_keys(array_map(intval(...), array_keys(is_array(old('children')) ? old('children') : [])), [])" :blank="[]" row="public.events.childRow" :with="['faults' => $faults, 'event' => $event]" />
                 </fieldset>
             @endif
+            @include('public.events.levelChoice', ['event' => $event, 'people' => [[\App\Support\Events\PricingLevelChoices::SELF, 'you']], 'idPrefix' => 'eventPurchaseLevel'])
             <x-pay-with :choice="$side->payChoice" />
             @if ($side->challenge !== null)
                 <x-challenge :challenge="$side->challenge" />

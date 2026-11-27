@@ -223,7 +223,7 @@ final class SampleCardsTest extends ApiTestCase
             Once::flush();
             $answer = $this->callOperation('GET', $query.($cursor === null ? '' : '&cursor='.$cursor), headers: $headers)->assertStatus(200);
             foreach ((array) $answer->json('items') as $item) {
-                if (($item['prices']['member']['amount'] ?? 0) > 0 && $item['yours']['mayRegister'] === true) {
+                if (($item['pricingLevels'][0]['memberPrice']['amount'] ?? 0) > 0 && $item['yours']['mayRegister'] === true) {
                     $found[] = $item;
                 }
             }

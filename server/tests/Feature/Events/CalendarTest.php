@@ -61,7 +61,7 @@ final class CalendarTest extends EventsTestCase
         $this->assertEqualsCanonicalizing($justCome, $this->listed($this->span($category->id).'&free=true'));
         $this->assertEqualsCanonicalizing([$mix['twoPriceClass']->public_id, $mix['onlineClass']->public_id], $this->listed($this->span($category->id).'&type=class'));
         $priced = $this->callOperation('GET', '/api/v1/events/'.$mix['twoPriceClass']->public_id)->assertStatus(200);
-        $priced->assertJsonPath('priceFor', 'nonmember')->assertJsonPath('prices.member.amount', 1500)->assertJsonPath('prices.nonmember.amount', 3000)->assertJsonPath('prices.materialsFee.amount', 500);
+        $priced->assertJsonPath('priceFor', 'nonmember')->assertJsonPath('pricingLevels.0.memberPrice.amount', 1500)->assertJsonPath('pricingLevels.0.nonmemberPrice.amount', 3000)->assertJsonPath('pricingLevels.0.materialsFee.amount', 500);
         $this->callOperation('GET', '/api/v1/events/'.$mix['openNights'][0]->public_id)->assertStatus(200)->assertJsonPath('registration', 'none')->assertJsonPath('seats.standing', 'notNeeded');
     }
 
@@ -77,7 +77,7 @@ final class CalendarTest extends EventsTestCase
         foreach ([$good, $grace] as $member) {
             $this->assertContains($class->public_id, $this->listed($this->span($category->id), $member));
             $read = $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $member)->assertStatus(200);
-            $read->assertJsonPath('priceFor', EventPriceFor::Member->value)->assertJsonPath('whoCanCome.audience', 'members')->assertJsonPath('prices.member.amount', 1000)->assertJsonPath('seats', ['limit' => 4, 'left' => 4, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]);
+            $read->assertJsonPath('priceFor', EventPriceFor::Member->value)->assertJsonPath('whoCanCome.audience', 'members')->assertJsonPath('pricingLevels.0.memberPrice.amount', 1000)->assertJsonPath('seats', ['limit' => 4, 'left' => 4, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]);
             $this->assertSame('no-store', $read->headers->get('Cache-Control'), 'A signed-in caller\'s answer is not stored along the way.');
         }
     }

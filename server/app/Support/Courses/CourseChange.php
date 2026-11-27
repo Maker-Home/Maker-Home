@@ -7,7 +7,7 @@ namespace App\Support\Courses;
 use App\Enums\Courses\RosterScope;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
-use App\Support\Memberships\Money;
+use App\Support\Events\PricingLevelInput;
 
 /**
  * A change of a course (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13): only what was sent changes. A default
@@ -19,12 +19,7 @@ final readonly class CourseChange
     /**
      * @param  ?string  $name  The new name; null where none was sent.
      * @param  ?string  $description  The new description; null where none was sent.
-     * @param  bool  $memberPriceSent  Whether the member's price was sent.
-     * @param  ?Money  $memberPrice  The member's price sent; null for no default.
-     * @param  bool  $nonmemberPriceSent  Whether the nonmember's price was sent.
-     * @param  ?Money  $nonmemberPrice  The nonmember's price sent; null for no default.
-     * @param  bool  $materialsFeeSent  Whether the materials fee was sent.
-     * @param  ?Money  $materialsFee  The materials fee sent; null for no default.
+     * @param  ?list<PricingLevelInput>  $pricingLevels  The pricing levels of every class of it from now, whole; null where they were not sent (EVT-43).
      * @param  bool  $lengthSecondsSent  Whether the length was sent.
      * @param  ?int  $lengthSeconds  The length sent, in seconds; null for no default.
      * @param  bool  $seatsSent  Whether the seats were sent.
@@ -40,12 +35,7 @@ final readonly class CourseChange
     public function __construct(
         public ?string $name,
         public ?string $description,
-        public bool $memberPriceSent,
-        public ?Money $memberPrice,
-        public bool $nonmemberPriceSent,
-        public ?Money $nonmemberPrice,
-        public bool $materialsFeeSent,
-        public ?Money $materialsFee,
+        public ?array $pricingLevels,
         public bool $lengthSecondsSent,
         public ?int $lengthSeconds,
         public bool $seatsSent,

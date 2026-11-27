@@ -71,10 +71,10 @@ final class EventReadersTest extends EventsTestCase
     use LocalStorageInTest;
 
     /** The statements one page of the list costs a visitor, whatever the events on it number: what each event asks to be signed is read for the page at once. */
-    private const int VISITOR_STATEMENTS = 21;
+    private const int VISITOR_STATEMENTS = 22;
 
     /** The statements one page of the list costs a key that reads every event, likewise. */
-    private const int KEY_STATEMENTS = 73;
+    private const int KEY_STATEMENTS = 74;
 
     /** The statements one page costs a person who reads every event beyond what it costs a member, likewise: a difference of two sets that happen to be the same size. The holder alone reads what manages each event (its instructors, pay, access, seats taken, change requests, links and the end of its run, ten statements); the member alone reads their own standing (seven) and which events they or a child of theirs is registered for or teaches, for their links (three). */
     private const int HOLDER_OVER_MEMBER = 0;

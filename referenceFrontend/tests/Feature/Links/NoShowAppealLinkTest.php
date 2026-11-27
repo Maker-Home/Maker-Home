@@ -10,6 +10,7 @@ use Illuminate\Contracts\Session\Session;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * The pages the link in a no-show's notice opens (docs/design.md EVT-22, SEC-32), with the client faked:
@@ -170,7 +171,7 @@ final class NoShowAppealLinkTest extends PortalTestCase
             'etag' => '"r5e0c667e0efc4c2a33df76be87374593"', 'eventId' => A::id('missedEvent'), 'eventTitle' => 'Sample laser class',
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
             'noShow' => ['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null, 'appealUntil' => (new \DateTimeImmutable('+4 days', new \DateTimeZone('UTC')))->setTime(0, 0)->format('Y-m-d\TH:i:s\Z'), 'appeal' => null, ...$noShow],
             'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null,
         ]);

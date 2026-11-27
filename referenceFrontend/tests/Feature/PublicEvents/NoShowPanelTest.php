@@ -12,6 +12,7 @@ use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * The panel of a missed class, as its registrant reads it (docs/design.md EVT-21, EVT-22), with the client
@@ -121,7 +122,7 @@ final class NoShowPanelTest extends PortalTestCase
     {
         $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('missedEvent', 'Sample laser class', self::ended(), [
             'priceFor' => 'member',
-            'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null],
+            'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null),
             'yours' => ['registration' => C::yoursRegistration(A::id('missed'), mayCancel: false, noShow: $noShow), 'mayRegister' => false, 'missing' => null, 'toSign' => [],
                 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false],
         ]));
@@ -159,7 +160,7 @@ final class NoShowPanelTest extends PortalTestCase
             'etag' => '"rd151bc60d49ec31104fe6204258ae82b"', 'eventId' => A::id('missedEvent'), 'eventTitle' => 'Sample laser class',
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
             'noShow' => self::noShow(), 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null,
         ];
     }

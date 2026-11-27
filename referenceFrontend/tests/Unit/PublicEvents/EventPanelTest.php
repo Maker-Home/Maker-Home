@@ -10,6 +10,7 @@ use App\Enums\CalendarTone;
 use App\Http\Controllers\Public\Events\EventPanel;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * The words of an event's page, from readEvent's answer (App\Http\Controllers\Public\Events\EventPanel):
@@ -82,8 +83,8 @@ final class EventPanelTest extends TestCase
 
     public function test_a_materials_fee_is_a_fact_only_where_one_is_stated_and_is_not_nothing(): void
     {
-        $this->assertSame(['label' => 'Materials', 'value' => '$15.00', 'attention' => false], self::panel(['prices' => self::prices(0, 4000, 1500)])->facts[3]);
-        $this->assertNotContains('Materials', array_column(self::panel(['prices' => self::prices(0, 4000, 0)])->facts, 'label'));
+        $this->assertSame(['label' => 'Materials', 'value' => '$15.00', 'attention' => false], self::panel(['pricingLevels' => self::prices(0, 4000, 1500)])->facts[3]);
+        $this->assertNotContains('Materials', array_column(self::panel(['pricingLevels' => self::prices(0, 4000, 0)])->facts, 'label'));
         $this->assertNotContains('Materials', array_column(self::panel()->facts, 'label'));
     }
 
@@ -119,16 +120,16 @@ final class EventPanelTest extends TestCase
 
     public function test_each_side_has_its_price_and_the_caller_pays_the_one_the_server_names(): void
     {
-        $visitor = self::panel(['prices' => self::prices(0, 4000, null)]);
+        $visitor = self::panel(['pricingLevels' => self::prices(0, 4000, null)]);
         $this->assertSame(['$40.00', 'Free', true, '$40.00', false, false], [$visitor->nonmemberPrice, $visitor->memberPrice, $visitor->memberFree, $visitor->yourPrice, $visitor->yourPriceIsMembers, $visitor->yourFree]);
 
-        $member = self::panel(['priceFor' => 'member', 'prices' => self::prices(16000, 22000, null)]);
+        $member = self::panel(['priceFor' => 'member', 'pricingLevels' => self::prices(16000, 22000, null)]);
         $this->assertSame(['$160.00', false, '$160.00', true, false], [$member->memberPrice, $member->memberFree, $member->yourPrice, $member->yourPriceIsMembers, $member->yourFree]);
 
         $freeForMember = self::panel(['priceFor' => 'member']);
         $this->assertSame(['Free', true, true], [$freeForMember->yourPrice, $freeForMember->yourPriceIsMembers, $freeForMember->yourFree]);
 
-        $forMembersOnly = self::panel(['prices' => self::prices(1000, null, null)]);
+        $forMembersOnly = self::panel(['pricingLevels' => self::prices(1000, null, null)]);
         $this->assertNull($forMembersOnly->nonmemberPrice);
     }
 
@@ -180,7 +181,7 @@ final class EventPanelTest extends TestCase
             'place' => ['type' => 'area', 'area' => ['id' => str_repeat('r', 22), 'etag' => '"rb12b7158cfbad877174a04d8969cacda"', 'name' => 'Area one'], 'address' => null, 'words' => null],
             'meetings' => [self::meeting('2030-01-02T18:00:00Z')],
             'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
-            'prices' => self::prices(0, 4000, null), 'priceFor' => 'nonmember', 'asks' => [], 'ageLines' => [],
+            'pricingLevels' => self::prices(0, 4000, null), 'priceFor' => 'nonmember', 'asks' => [], 'ageLines' => [],
             'whole' => true, 'agreementsAsked' => false, 'over' => false, 'move' => null, 'cancellation' => null,
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => null, 'registrationClosesAt' => null], 'yours' => null,
             ...$fields,
@@ -217,12 +218,12 @@ final class EventPanelTest extends TestCase
      * @param  ?int  $member  The member's price.
      * @param  ?int  $nonmember  The nonmember's price.
      * @param  ?int  $materialsFee  The materials fee.
-     * @return array<string, ?array{amount: int, currency: string}>
+     * @return list<array<string, mixed>>
      */
     private static function prices(?int $member, ?int $nonmember, ?int $materialsFee): array
     {
         $money = static fn (?int $amount): ?array => $amount === null ? null : ['amount' => $amount, 'currency' => 'USD'];
 
-        return ['member' => $money($member), 'nonmember' => $money($nonmember), 'materialsFee' => $money($materialsFee)];
+        return PricingLevelAnswers::one($money($member), $money($nonmember), $money($materialsFee));
     }
 }

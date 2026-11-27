@@ -12,6 +12,7 @@ use App\Services\Registrations\WaitlistLinks;
 use App\Services\Registrations\WaitlistNotices;
 use App\Support\Courses\CourseChange;
 use App\Support\EventGround\CourseFacts;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 
@@ -117,8 +118,9 @@ final class ClassPricesFollowCourseTest extends WaitlistTestCase
         $course = $courses->byKeys([(int) $event->course_id])[(int) $event->course_id] ?? null;
         $record = $course === null ? null : $courses->record($course->id);
         $this->assertNotNull($record);
-        $changed = $courses->change($record, new CourseChange(null, null, $memberPrice !== null, $memberPrice, $nonmemberPrice !== false, $nonmemberPrice === false ? null : $nonmemberPrice,
-            $materialsFee !== false, $materialsFee === false ? null : $materialsFee, false, null, $seats !== null, $seats, null));
+        $first = $course?->pricingLevels[0] ?? null;
+        $level = new PricingLevelInput($first?->id, $first?->name, $first?->description, $memberPrice ?? $first?->memberPrice, $nonmemberPrice === false ? $first?->nonmemberPrice : $nonmemberPrice, $materialsFee === false ? $first?->materialsFee : $materialsFee, $first?->limit);
+        $changed = $courses->change($record, new CourseChange(null, null, [$level], false, null, $seats !== null, $seats, null));
         $this->assertNotInstanceOf(Refusal::class, $changed);
 
         return $courses->find($record->public_id) ?? throw new \LogicException('The course is not on record.');

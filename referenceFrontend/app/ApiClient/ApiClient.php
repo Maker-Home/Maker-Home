@@ -3965,7 +3965,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Set one of the lines of every class of a course, the seat (`classSeat`) or the materials fee (`materialsFee`), apart in a tax class, or put it back in the class of its type.
+     * Set one of the lines of every class of a course, the seat (`classSeat`) or the materials fee (`materialsFee`) of one of its pricing levels (EVT-43), apart in a tax class, or put it back in the class of its type.
      *
      * `PUT /api/v1/courses/{courseId}/lineTypes/{lineType}/taxClass`, permission money.taxClass.edit.
      *
@@ -4136,7 +4136,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Set one of a general event's own lines, its seat (`classSeat`) or its materials fee (`materialsFee`), apart in a tax class, or put it back in the class of its type.
+     * Set one of a general event's own lines, the seat (`classSeat`) or the materials fee (`materialsFee`) of one of its pricing levels (EVT-43), apart in a tax class, or put it back in the class of its type.
      *
      * `PUT /api/v1/events/{eventId}/lineTypes/{lineType}/taxClass`, permission money.taxClass.edit.
      *
@@ -8058,13 +8058,17 @@ final readonly class ApiClient
      *
      * @param  string  $eventWalkInCodeId  The event walk in code's id.
      * @param  string  $secret  The secret the code was made with, which with its id is the credential: its id alone is none.
+     * @param  string|null  $pricingLevelId  The pricing level whose seat the price is for, by its id, where the event offers several (EVT-43). Left out, the price is for its first level offered. An id that is not one of the event's levels offered is the same as one left out.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readEventWalkInCode(string $eventWalkInCodeId, string $secret): EventWalkInCode|Refusal
+    public function readEventWalkInCode(string $eventWalkInCodeId, string $secret, ?string $pricingLevelId = null): EventWalkInCode|Refusal
     {
         $query = [];
         $query['secret'] = $secret;
+        if ($pricingLevelId !== null) {
+            $query['pricingLevelId'] = $pricingLevelId;
+        }
         $response = $this->transport->send('GET', strtr('/api/v1/eventWalkInCodes/{eventWalkInCodeId}', ['{eventWalkInCodeId}' => rawurlencode((string) $eventWalkInCodeId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);

@@ -16,6 +16,7 @@ final readonly class QuotePriceRequestItems
      * @param  string|Omitted  $thingId  The id of the thing, for a type priced by what it is.
      * @param  int|Omitted  $quantity  How many of the thing, each its own line, as each seat is. Left out, one. The lines of all the items are 25 at most.
      * @param  string|Omitted  $personId  Whom a seat at an event, or its materials, is for: the caller, or a child the caller may register. It is priced as registering that person charges it, at the member's price for a person in good standing or in grace and at the nonmember's otherwise. Left out, the caller signed in, or the member's price where nobody is. Another person is refused with unknownReference.
+     * @param  string|Omitted  $pricingLevelId  The pricing level of a seat at an event, or of its materials, by its id (EVT-43): needed where the event offers several, and left out where it offers one. A level that is not one the event offers, or none named where it offers several, prices nothing, and is refused with unknownReference.
      */
     public function __construct(
         public InvoiceLineType $type,
@@ -23,6 +24,7 @@ final readonly class QuotePriceRequestItems
         public QuotePriceRequestItemsAmount|Omitted $amount = Omitted::Field,
         public int|Omitted $quantity = Omitted::Field,
         public string|Omitted $personId = Omitted::Field,
+        public string|Omitted $pricingLevelId = Omitted::Field,
     ) {}
 
     /**
@@ -40,6 +42,7 @@ final readonly class QuotePriceRequestItems
             amount: array_key_exists('amount', $data) ? (QuotePriceRequestItemsAmount::fromArray(Decode::asObject($data['amount']))) : Omitted::Field,
             quantity: array_key_exists('quantity', $data) ? (Decode::asInt($data['quantity'])) : Omitted::Field,
             personId: array_key_exists('personId', $data) ? (Decode::asString($data['personId'])) : Omitted::Field,
+            pricingLevelId: array_key_exists('pricingLevelId', $data) ? (Decode::asString($data['pricingLevelId'])) : Omitted::Field,
         );
     }
 
@@ -63,6 +66,9 @@ final readonly class QuotePriceRequestItems
         }
         if ($this->personId !== Omitted::Field) {
             $fields['personId'] = $this->personId;
+        }
+        if ($this->pricingLevelId !== Omitted::Field) {
+            $fields['pricingLevelId'] = $this->pricingLevelId;
         }
 
         return $fields;

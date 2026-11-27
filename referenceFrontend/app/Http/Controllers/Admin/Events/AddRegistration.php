@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RegisterPersonForEventRequest;
 use App\Services\Admin\FormOutcome;
@@ -51,6 +52,8 @@ final readonly class AddRegistration
             $personId,
             FormInput::text($request, 'reason'),
             FormInput::text($request, 'charge') !== 'invoice',
+            // The pricing level chosen where the event offers several (EVT-43); left out where it offers one.
+            pricingLevelId: FormInput::filled($request, 'pricingLevelId') ?? Omitted::Field,
         ), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {
             return $this->outcome->refused($request, $made, 'registerPersonForEvent', ShowAddRegistration::FORM, $this->urls->route('admin.events.registrations.new', ['eventId' => $eventId, 'personId' => $personId]));

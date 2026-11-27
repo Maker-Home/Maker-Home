@@ -6,14 +6,8 @@ namespace App\Http\Controllers\Admin\Courses;
 
 use App\ApiClient\ChangeCourseRequest;
 use App\ApiClient\ChangeCourseRequestInstructorEditableFields;
-use App\ApiClient\ChangeCourseRequestMaterialsFee;
-use App\ApiClient\ChangeCourseRequestMemberPrice;
-use App\ApiClient\ChangeCourseRequestNonmemberPrice;
 use App\ApiClient\CreateCourseRequest;
 use App\ApiClient\CreateCourseRequestInstructorEditableFields;
-use App\ApiClient\CreateCourseRequestMaterialsFee;
-use App\ApiClient\CreateCourseRequestMemberPrice;
-use App\ApiClient\CreateCourseRequestNonmemberPrice;
 use App\ApiClient\EventAccessInput;
 use App\ApiClient\InstructorEditableField;
 use App\ApiClient\Omitted;
@@ -23,9 +17,9 @@ use App\ApiClient\RefusalError;
 use App\ApiClient\RosterScope;
 use App\Http\Controllers\Admin\Documents\CarriedDocuments;
 use App\Support\Admin\Events\EventAccessFields;
+use App\Support\Admin\Events\PricingLevelForm;
 use App\Support\Admin\Events\WhoCanComeForm;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\MoneyAmount;
 use App\Support\Events\EditableFieldWords;
 use App\Support\Events\RosterTypeWords;
 use Illuminate\Http\Request;
@@ -33,7 +27,7 @@ use Illuminate\Http\Request;
 /**
  * A course form's fields as the course operations take them (createCourse, changeCourse): its name, text,
  * categories, who can come ({@see WhoCanComeForm}), whether agreements are required, the certifications it grants and those it
- * requires before registering, its roster type, its roster scope and the fields its instructors can edit, and the prices, materials fee, length and seats every class of it takes,
+ * requires before registering, its roster type, its roster scope and the fields its instructors can edit, and the pricing levels ({@see PricingLevelForm}), length and seats every class of it takes,
  * saved together. A group of certifications is sent whole, and on a change only where its ticks changed. A price is typed in whole units of the organization's
  * currency, which the form carries as the page drew it from readOrganization ({@see CURRENCY}), and is sent
  * as the minor units the API counts ({@see MoneyAmount}). A field left empty is not set: on a new
@@ -67,9 +61,6 @@ final readonly class CourseInput
 
     /** The field that holds the organization's currency, as the page drew it. */
     public const string CURRENCY = 'currency';
-
-    /** The three price fields, as the operations name them. */
-    public const array PRICES = ['memberPrice', 'nonmemberPrice', 'materialsFee'];
 
     /** The field the length is typed in, in minutes. */
     public const string LENGTH = 'lengthMinutes';
@@ -131,17 +122,17 @@ final readonly class CourseInput
      */
     public function toCreate(): CreateCourseRequest|Refusal
     {
-        $read = $this->read(static fn (string $field): bool => true);
         $faults = [];
+        $read = $this->read($faults);
         $whoCanCome = WhoCanComeForm::read($this->request, $faults);
-        if ($read instanceof Refusal || $faults !== []) {
-            return $read instanceof Refusal ? $read : self::malformed($faults);
+        $levels = PricingLevelForm::typed($this->request) ? PricingLevelForm::read($this->request, $this->currency(), true, $faults) : Omitted::Field;
+        if ($faults !== []) {
+            return self::malformed($faults);
         }
         $access = $this->access(false);
         if ($access instanceof Refusal) {
             return $access;
         }
-        $currency = $this->currency();
         $agreements = FormInput::text($this->request, self::AGREEMENTS);
         $rosterType = FormInput::text($this->request, self::ROSTER_TYPE);
         $rosterScope = RosterScope::tryFrom(FormInput::text($this->request, self::ROSTER_SCOPE));
@@ -153,9 +144,7 @@ final readonly class CourseInput
         return new CreateCourseRequest(
             $read['name'],
             $read['description'] === '' ? Omitted::Field : $read['description'],
-            $read['memberPrice'] === null ? Omitted::Field : new CreateCourseRequestMemberPrice($read['memberPrice'], $currency),
-            $read['nonmemberPrice'] === null ? Omitted::Field : new CreateCourseRequestNonmemberPrice($read['nonmemberPrice'], $currency),
-            $read['materialsFee'] === null ? Omitted::Field : new CreateCourseRequestMaterialsFee($read['materialsFee'], $currency),
+            $levels,
             $read['lengthSeconds'] ?? Omitted::Field,
             $read['seats'] ?? Omitted::Field,
             FormInput::values($this->request, self::CATEGORIES) === [] ? Omitted::Field : FormInput::values($this->request, self::CATEGORIES),
@@ -188,17 +177,18 @@ final readonly class CourseInput
                 return ! is_string($was) || self::oneEnding($was) !== self::oneEnding(FormInput::text($this->request, $typed));
             };
         }
-        $read = $this->read($changed);
         $faults = [];
+        $read = $this->read($faults);
         $whoCanCome = WhoCanComeForm::read($this->request, $faults);
-        if ($read instanceof Refusal || $faults !== []) {
-            return $read instanceof Refusal ? $read : self::malformed($faults);
+        $drawnLevels = FormInput::group($this->request, self::DRAWN)[PricingLevelForm::FIELD] ?? null;
+        $levels = PricingLevelForm::changed($this->request, is_string($drawnLevels) ? $drawnLevels : null) ? PricingLevelForm::read($this->request, $this->currency(), true, $faults) : Omitted::Field;
+        if ($faults !== []) {
+            return self::malformed($faults);
         }
         $access = $this->access(true);
         if ($access instanceof Refusal) {
             return $access;
         }
-        $currency = $this->currency();
         $categories = FormInput::values($this->request, self::CATEGORIES);
         $agreements = FormInput::text($this->request, self::AGREEMENTS);
         $rosterType = FormInput::text($this->request, self::ROSTER_TYPE);
@@ -212,9 +202,7 @@ final readonly class CourseInput
         $change = new ChangeCourseRequest(
             $changed('name') ? $read['name'] : Omitted::Field,
             $changed('description') ? $read['description'] : Omitted::Field,
-            $changed('memberPrice') ? ($read['memberPrice'] === null ? null : new ChangeCourseRequestMemberPrice($read['memberPrice'], $currency)) : Omitted::Field,
-            $changed('nonmemberPrice') ? ($read['nonmemberPrice'] === null ? null : new ChangeCourseRequestNonmemberPrice($read['nonmemberPrice'], $currency)) : Omitted::Field,
-            $changed('materialsFee') ? ($read['materialsFee'] === null ? null : new ChangeCourseRequestMaterialsFee($read['materialsFee'], $currency)) : Omitted::Field,
+            $levels,
             $changed(self::LENGTH) ? $read['lengthSeconds'] : Omitted::Field,
             $changed('seats') ? $read['seats'] : Omitted::Field,
             $this->categoriesChanged($categories) ? $categories : Omitted::Field,
@@ -334,47 +322,23 @@ final readonly class CourseInput
     }
 
     /**
-     * Every field of the course form, read as the operations take them: a price in minor units, the
-     * length in seconds, and null for each default left empty.
+     * Every plain field of the course form, read as the operations take them: the length in seconds, and
+     * null for each default left empty.
      *
-     * @param  \Closure(string): bool  $sent  Whether a field, by its name as typed, is to be sent: a field that
-     *                                        is not is not judged, so a price drawn and left as it was is
-     *                                        never refused for want of the currency.
-     * @return array{name: string, description: string, memberPrice: ?int, nonmemberPrice: ?int, materialsFee: ?int, lengthSeconds: ?int, seats: ?int}|Refusal
+     * @param  array<string, string>  $faults  The fields at fault, which a number that cannot be read joins.
+     * @return array{name: string, description: string, lengthSeconds: ?int, seats: ?int}
      */
-    private function read(\Closure $sent): array|Refusal
+    private function read(array &$faults): array
     {
-        $faults = [];
         $read = [];
         foreach (self::TEXTS as $field) {
             $read[$field] = FormInput::text($this->request, $field);
         }
-        $currency = $this->currency();
-        foreach (self::PRICES as $field) {
-            $typed = trim(FormInput::text($this->request, $field));
-            $read[$field] = null;
-            if ($typed === '' || ! $sent($field)) {
-                continue;
-            }
-            if ($currency === '') {
-                $faults[$field] = 'The organization\'s currency could not be read, so a price cannot be sent now. Try again in a moment.';
-
-                continue;
-            }
-            $read[$field] = MoneyAmount::minorUnits($typed, $currency);
-            if ($read[$field] === null) {
-                $decimals = MoneyAmount::decimals($currency);
-                $faults[$field] = $decimals === 0 ? 'Enter a whole amount, or leave it empty.' : 'Enter an amount, with at most '.$decimals.' decimal places, or leave it empty.';
-            }
-        }
         $minutes = $this->whole(self::LENGTH, self::LENGTH_SENT, 'Enter a whole number of minutes, or leave it empty.', $faults);
         $read[self::LENGTH_SENT] = $minutes === null ? null : $minutes * self::MINUTE;
         $read['seats'] = $this->whole('seats', 'seats', 'Enter a whole number, or leave it empty.', $faults);
-        if ($faults !== []) {
-            return self::malformed($faults);
-        }
 
-        /** @var array{name: string, description: string, memberPrice: ?int, nonmemberPrice: ?int, materialsFee: ?int, lengthSeconds: ?int, seats: ?int} $read Every field was read above. */
+        /** @var array{name: string, description: string, lengthSeconds: ?int, seats: ?int} $read Every field was read above. */
         return $read;
     }
 

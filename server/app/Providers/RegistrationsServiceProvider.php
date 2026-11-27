@@ -174,6 +174,8 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->make(RosterTypes::class)->declare(new RosterType(RosterTypes::STANDARD, 'Standard roster'));
         $this->app->make(SeatsTaken::class)->add('registrations', fn (array $eventKeys): array => $this->app->make(RegistrationReader::class)->seatsTaken($eventKeys), 1);
         $this->app->make(SeatsTaken::class)->add('heldSeats', fn (array $eventKeys): array => $this->app->make(EventPurchases::class)->heldSeats($eventKeys), 1);
+        $this->app->make(SeatsTaken::class)->addByLevel('registrations', fn (array $eventKeys): array => $this->app->make(RegistrationReader::class)->seatsTakenByLevel($eventKeys));
+        $this->app->make(SeatsTaken::class)->addByLevel('heldSeats', fn (array $eventKeys): array => $this->app->make(EventPurchases::class)->heldSeatsByLevel($eventKeys));
         $this->app->make(SeatsTaken::class)->add(RegistrationChecks::WAITLIST_SEATS, fn (array $eventKeys): array => $this->app->make(WaitlistReader::class)->seatsAsked($eventKeys), 2);
         $this->app->make(PurchaseTypes::class)->add(PurchaseType::EventRegistration, fn (): EventPurchaseType => $this->app->make(EventPurchaseType::class));
         $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::EventRegistration, fn (string $id): ?LinkSubject => $this->app->make(RegistrationLinks::class)->subject($id));

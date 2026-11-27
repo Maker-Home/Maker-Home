@@ -44,6 +44,7 @@ final readonly class RosterLine
      * @param  ?string  $registrationTag  The version tag of their row of the roster, as the list of the event's
      *                                    registrations gives it, which Mark completed and its undoing send
      *                                    back; null where none is given.
+     * @param  ?string  $level  The name of the pricing level they registered as, which the roster shows where the event offers several (EVT-43); null for none named.
      */
     public function __construct(
         public string $registrationId,
@@ -68,7 +69,28 @@ final readonly class RosterLine
         public array $toSign = [],
         public ?string $checkInTag = null,
         public ?string $registrationTag = null,
+        public ?string $level = null,
     ) {}
+
+    /**
+     * How many people the roster holds of each pricing level, by the level's name, in the order the names
+     * first stand in it (docs/design.md EVT-43), a guest counted with the level of the person who brings
+     * them; a line with no level named is not counted.
+     *
+     * @param  list<self>  $lines  The roster.
+     * @return list<array{name: string, count: int}>
+     */
+    public static function levelCounts(array $lines): array
+    {
+        $counts = [];
+        foreach ($lines as $line) {
+            if ($line->level !== null && $line->level !== '') {
+                $counts[$line->level] = ($counts[$line->level] ?? 0) + 1 + $line->guests;
+            }
+        }
+
+        return array_map(static fn (string $name, int $count): array => ['name' => $name, 'count' => $count], array_keys($counts), array_values($counts));
+    }
 
     /**
      * Whether they arrived at the meeting and wait to sign: a check-in there with no moment of being

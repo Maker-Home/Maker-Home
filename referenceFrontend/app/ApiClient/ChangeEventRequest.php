@@ -17,12 +17,12 @@ final readonly class ChangeEventRequest
      * @param  string|Omitted  $title  What a general event is called, one line. A class is never sent it: that is refused with setOnTheCourse.
      * @param  string|Omitted  $description  What a general event is, as plain text, whole. A class is never sent it.
      * @param  list<string>|Omitted  $categoryIds  The public ids of a general event's categories, one to eight; a retired one it names already may stay. A class is never sent them.
-     * @param  string|null|Omitted  $courseId  The course a class teaches; null for a general event. It changes only while the event is not published, or it is refused with courseFixed. An event given a course drops its own prices and seats and reads its course's; an event made general starts from its course's name, text, categories, who can come, whether agreements are asked, prices, length and seats where the call sends none.
+     * @param  string|null|Omitted  $courseId  The course a class teaches; null for a general event. It changes only while the event is not published, or it is refused with courseFixed. An event given a course drops its own pricing levels and seats and reads its course's; an event made general starts from its course's name, text, categories, who can come, whether agreements are asked, copies of its pricing levels, length and seats where the call sends none.
      * @param  bool|Omitted  $private  Whether it is a private use of an area. A published event is never made private: that is refused with privateNotPublished.
      * @param  string|null|Omitted  $note  A word for this one event, as plain text; null or empty takes it away.
-     * @param  EventRegistration|Omitted  $registration  How a person comes. With none its prices are zero and it has no seat limit.
+     * @param  EventRegistration|Omitted  $registration  How a person comes. With none the prices of its levels are zero and it has no seat limit.
      * @param  int|null|Omitted  $seats  How many people may attend a general event; null for no limit. A class is never sent it: that is refused with setOnTheCourse.
-     * @param  ChangeEventRequestPrices|Omitted  $prices  A general event's prices sent change, each in the organization's currency; null for none stated. A class is never sent one: that is refused with setOnTheCourse.
+     * @param  list<PricingLevelInput>|Omitted  $pricingLevels  Its pricing levels, whole: one to eight, in the order a page shows them, each one of the ways it is registered for, such as Regular and VIP, or a class with one of three kits. A level sent with the id of one of its own is kept and changed; one with no id is new; one of its own left out is retired, never deleted, and stays with the people registered as it. A record always keeps one level. Where there are several, each has a name, and no two the same, or the call is refused with malformed; where there is one, it may have none, and no page names it. An id that is not one of its own levels is refused with unknownReference. Each price is in the organization's currency, or the call is refused with currencyRefused. A class is never sent them: its levels are its course's, and sending them is refused with setOnTheCourse. Left out, they are unchanged.
      * @param  bool|Omitted  $agreementsAsked  Whether a general event asks the agreements the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. A door asks what its area requires either way. A class is never sent it: it is its course's, and sending it is refused with setOnTheCourse.
      * @param  WhoCanComeInput|Omitted  $whoCanCome  Who can come, sent whole: who it is for, and the line for each age band. What it holds from then is what is sent.
      * @param  int|Omitted  $cancelHoursBefore  The hours before its first meeting until which a person who cancels is given back everything they paid.
@@ -43,7 +43,7 @@ final readonly class ChangeEventRequest
         public string|null|Omitted $note = Omitted::Field,
         public EventRegistration|Omitted $registration = Omitted::Field,
         public int|null|Omitted $seats = Omitted::Field,
-        public ChangeEventRequestPrices|Omitted $prices = Omitted::Field,
+        public array|Omitted $pricingLevels = Omitted::Field,
         public bool|Omitted $agreementsAsked = Omitted::Field,
         public WhoCanComeInput|Omitted $whoCanCome = Omitted::Field,
         public int|Omitted $cancelHoursBefore = Omitted::Field,
@@ -74,7 +74,7 @@ final readonly class ChangeEventRequest
             note: array_key_exists('note', $data) ? (($data['note']) === null ? null : Decode::asString($data['note'])) : Omitted::Field,
             registration: array_key_exists('registration', $data) ? (Decode::case(EventRegistration::class, Decode::asString($data['registration']))) : Omitted::Field,
             seats: array_key_exists('seats', $data) ? (($data['seats']) === null ? null : Decode::asInt($data['seats'])) : Omitted::Field,
-            prices: array_key_exists('prices', $data) ? (ChangeEventRequestPrices::fromArray(Decode::asObject($data['prices']))) : Omitted::Field,
+            pricingLevels: array_key_exists('pricingLevels', $data) ? (array_map(static fn (mixed $item): PricingLevelInput => PricingLevelInput::fromArray(Decode::asObject($item)), Decode::asList($data['pricingLevels']))) : Omitted::Field,
             agreementsAsked: array_key_exists('agreementsAsked', $data) ? (Decode::asBool($data['agreementsAsked'])) : Omitted::Field,
             whoCanCome: array_key_exists('whoCanCome', $data) ? (WhoCanComeInput::fromArray(Decode::asObject($data['whoCanCome']))) : Omitted::Field,
             cancelHoursBefore: array_key_exists('cancelHoursBefore', $data) ? (Decode::asInt($data['cancelHoursBefore'])) : Omitted::Field,
@@ -120,8 +120,8 @@ final readonly class ChangeEventRequest
         if ($this->seats !== Omitted::Field) {
             $fields['seats'] = $this->seats;
         }
-        if ($this->prices !== Omitted::Field) {
-            $fields['prices'] = $this->prices->toArray();
+        if ($this->pricingLevels !== Omitted::Field) {
+            $fields['pricingLevels'] = array_map(static fn (PricingLevelInput $item): array => $item->toArray(), $this->pricingLevels);
         }
         if ($this->agreementsAsked !== Omitted::Field) {
             $fields['agreementsAsked'] = $this->agreementsAsked;

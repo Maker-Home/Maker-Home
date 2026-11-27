@@ -10,20 +10,19 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Documents\AttachedDocumentFields;
 use App\Http\Requests\Events\AgreementsAskedFields;
 use App\Http\Requests\Events\EventAccessFields;
-use App\Http\Requests\Memberships\PlanFields;
+use App\Http\Requests\Events\PricingLevelFields;
 use App\Http\Requests\OneLine;
 use App\Http\Requests\People\ProfileFieldRules;
 use App\Services\Courses\CourseCertifications;
 use App\Services\Courses\CourseEditableFields;
 use App\Support\Courses\EditableFieldItem;
 use App\Support\Events\RosterType;
-use App\Support\Memberships\Money;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
  * What the input of making and changing a course shares (docs/design.md EVT-1, EVT-5, AGE-4, R570): its
- * name, its description, its categories, who can come, whether the agreements of its place are asked, its three prices, its
+ * name, its description, its categories, who can come, whether the agreements of its place are asked, its pricing levels, its
  * length and seats, what a class's registrations open, its roster type and its roster scope, with the checks the rules
  * cannot state. A
  * price, the length or the seats sent as null is none, and zero is free. The certifications it grants and
@@ -83,9 +82,6 @@ final class CourseFields
     /** What an item's key says. */
     public const string EDITABLE_KEY_WORDS = 'The key of the organization\'s field: sent exactly where the field is `profileField`, or the item is refused with malformed.';
 
-    /** The three price fields. */
-    public const array PRICES = ['memberPrice', 'nonmemberPrice', 'materialsFee'];
-
     /**
      * The rules of every field: the name required where a course is made, and every other field optional.
      *
@@ -98,11 +94,7 @@ final class CourseFields
             'name' => [$creating ? 'required' : 'sometimes', 'string', 'min:1', 'max:'.self::NAME_MAX, self::NAME_PATTERN],
             'description' => ['sometimes', 'string', 'max:'.self::DESCRIPTION_MAX, self::DESCRIPTION_PATTERN],
         ];
-        foreach (self::PRICES as $price) {
-            $rules[$price] = ['sometimes', 'nullable', 'array', 'min:1'];
-            $rules[$price.'.amount'] = ['required_with:'.$price, 'integer:strict', 'min:0', 'max:'.self::MOST_MINOR_UNITS];
-            $rules[$price.'.currency'] = ['required_with:'.$price, 'string', PlanFields::CURRENCY_PATTERN];
-        }
+        $rules = [...$rules, ...PricingLevelFields::rules()];
 
         return [
             ...$rules,
@@ -248,19 +240,6 @@ final class CourseFields
         $ids = $request->validated($field);
 
         return is_array($ids) ? array_values(array_map('strval', $ids)) : null;
-    }
-
-    /**
-     * A price as validated: null for none.
-     *
-     * @param  ApiRequest  $request  The request, validated.
-     * @param  string  $field  The price's field.
-     */
-    public static function price(ApiRequest $request, string $field): ?Money
-    {
-        $price = $request->validated($field);
-
-        return is_array($price) ? new Money((int) $price['amount'], (string) $price['currency']) : null;
     }
 
     /**

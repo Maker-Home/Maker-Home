@@ -138,8 +138,8 @@ final readonly class ShowCourse
 
         return array_values(array_filter([
             $course->lengthSeconds === null ? null : ['label' => 'Length', 'value' => CourseWords::length($course->lengthSeconds)],
-            $course->memberPrice === null ? null : ['label' => 'Member price', 'value' => CourseWords::price($course->memberPrice)],
-            $course->nonmemberPrice === null ? null : ['label' => 'Price', 'value' => CourseWords::price($course->nonmemberPrice)],
+            ($course->pricingLevels[0] ?? null)?->memberPrice === null ? null : ['label' => 'Member price', 'value' => CourseWords::across($course->pricingLevels, 'memberPrice')],
+            ($course->pricingLevels[0] ?? null)?->nonmemberPrice === null ? null : ['label' => 'Price', 'value' => CourseWords::across($course->pricingLevels, 'nonmemberPrice')],
             $who === [] ? null : ['label' => 'Who can come', 'value' => $who],
         ]));
     }

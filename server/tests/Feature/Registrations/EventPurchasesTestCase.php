@@ -23,6 +23,7 @@ use App\Services\Checkouts\CheckoutOutcomes;
 use App\Services\Events\EventBook;
 use App\Support\Events\EventInput;
 use App\Support\Events\MeetingInput;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\System\SystemSettings;
 use Database\Fixtures\EventFixture;
@@ -96,14 +97,12 @@ abstract class EventPurchasesTestCase extends RegistrationsTestCase
     {
         $start = $this->at(10);
         $input = new EventInput(
-            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee', 'agreementsAsked'],
+            pricingLevels: [new PricingLevelInput(null, null, null, $this->money($member), $this->money($nonmember), $materials === null ? null : $this->money($materials), null)],
+            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'pricingLevels', 'agreementsAsked'],
             title: 'Sample class for anyone',
             categoryIds: [$this->category->id],
             audience: $audience,
             seats: $seats,
-            memberPrice: $this->money($member),
-            nonmemberPrice: $this->money($nonmember),
-            materialsFee: $materials === null ? null : $this->money($materials),
             agreementsAsked: $agreementsAsked,
             ageLines: $lines,
         );
@@ -114,6 +113,46 @@ abstract class EventPurchasesTestCase extends RegistrationsTestCase
         $this->assertInstanceOf(Event::class, $published);
 
         return $published;
+    }
+
+    /**
+     * A published event for everyone with several pricing levels (EVT-43), ten days from now, made through
+     * the events part.
+     *
+     * @param  list<array{0: string, 1: int, 2: int, 3: ?int, 4?: ?int}>  $levels  Each level's name, member's price, nonmember's price and materials fee, in minor units, and its number where it has one.
+     * @param  int  $seats  Its seats.
+     */
+    protected function leveledEvent(array $levels, int $seats = 10): Event
+    {
+        $start = $this->at(10);
+        $input = new EventInput(
+            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'pricingLevels', 'agreementsAsked'],
+            title: 'Sample kit class',
+            categoryIds: [$this->category->id],
+            audience: EventAudience::Everyone,
+            seats: $seats,
+            pricingLevels: array_map(fn (array $level): PricingLevelInput => new PricingLevelInput(null, $level[0], null, $this->money($level[1]), $this->money($level[2]), $level[3] === null ? null : $this->money($level[3]), $level[4] ?? null), $levels),
+            agreementsAsked: false,
+            ageLines: [],
+        );
+        $book = $this->app->make(EventBook::class);
+        $event = $book->create($input, null, EventFixture::area($this->ground->area()), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
+        $this->assertInstanceOf(Event::class, $event);
+        $published = $book->publish($event);
+        $this->assertInstanceOf(Event::class, $published);
+
+        return $published;
+    }
+
+    /**
+     * The public ids of an event's own pricing levels, by name.
+     *
+     * @param  Event  $event  The event.
+     * @return array<string, string>
+     */
+    protected function levelIds(Event $event): array
+    {
+        return DB::table('pricing_levels')->where('event_id', $event->id)->pluck('public_id', 'name')->all();
     }
 
     /**

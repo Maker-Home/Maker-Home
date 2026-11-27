@@ -11,8 +11,8 @@ use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\ClassRequests\ClassSummary;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Events\EventAccess;
+use App\Http\Resources\Events\PricingLevel;
 use App\Http\Resources\InstructorPay\PayArrangement;
-use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Pricing\LineTypeTaxClass;
 use App\Models\Courses\Course as CourseRecord;
 use App\Support\Contract\Derived;
@@ -23,9 +23,9 @@ use App\Support\PublicId;
 
 /**
  * A course, as the API gives it (docs/design.md EVT-1, EVT-5, AGE-4, R570): what is taught. Its name, its
- * description and its categories, who can come, whether the agreements of its place are asked, its prices, its materials fee,
- * the length of a meeting and its seats hold for every class of it, read from here, so a change holds for
- * those on the calendar at once. A price, the fee, the length or the seats are null where the course gives
+ * description and its categories, who can come, whether the agreements of its place are asked, its pricing
+ * levels, the length of a meeting and its seats hold for every class of it, read from here, so a change holds for
+ * those on the calendar at once. A price of a level, the length or the seats are null where the course gives
  * none, and zero where it is free. What a class's registrations open is taken when the class is made.
  * Its certifications are three lists, always given, each not deleted, by name: what completing a class of
  * it grants, what it refreshes, and what a person must hold before registering for a class of it (CERT-1,
@@ -59,11 +59,7 @@ final readonly class Course implements ShownForRecord
      * @param  string  $name  What it is called.
      * @param  string  $description  Its description: plain text, every line ended by a line feed, shown as
      *                               text and never as markup.
-     * @param  ?Money  $memberPrice  The price for a member at every class of it, before tax and any
-     *                               discount; null for not set.
-     * @param  ?Money  $nonmemberPrice  The price for a nonmember at every class of it, before tax and any
-     *                                  discount; null for not set.
-     * @param  ?Money  $materialsFee  The materials fee of every class of it; null for none.
+     * @param  list<PricingLevel>  $pricingLevels  The pricing levels of every class of it, in order, each with its prices before tax and any discount (EVT-43). A retired level is answered only to a caller who holds the permission to manage every course.
      * @param  ?int  $lengthSeconds  The length of a meeting, in seconds, which a meeting of a class sent
      *                               with no end takes; null for not set.
      * @param  ?int  $seats  The seats of every class of it, counting the people who attend and never an
@@ -94,15 +90,13 @@ final readonly class Course implements ShownForRecord
      * @param  ?CoursePicture  $picture  Its picture, which every class of it shows as its own, read by its own operation as a file; left out for none.
      * @param  list<DocumentSummary>  $documents  The documents it carries that the caller may read, in the order they are shown; every one to whoever manages courses, since they set the list (CNT-7, CNT-2). None where it carries none, as a course starts.
      * @param  ?CourseRecord  $record  The course the permission of a field shown with one is asked of; null where the caller is to be given none of them.
-     * @param  list<LineTypeTaxClass>  $taxClasses  The lines of every class of it set apart in a tax class of their own (PAY-67), the seat (`classSeat`) before the materials fee (`materialsFee`); empty where neither is. Given only to a caller who holds the permission to read the tax table or to manage it.
+     * @param  list<LineTypeTaxClass>  $taxClasses  The lines of every class of it set apart in a tax class of their own (PAY-67), level by level, each naming its level, the seat (`classSeat`) before the materials fee (`materialsFee`); empty where none is. Given only to a caller who holds the permission to read the tax table or to manage it.
      */
     public function __construct(
         public PublicId $id,
         public string $name,
         public string $description,
-        public ?Money $memberPrice,
-        public ?Money $nonmemberPrice,
-        public ?Money $materialsFee,
+        public array $pricingLevels,
         public ?int $lengthSeconds,
         public ?int $seats,
         #[ShownWith(Permission::EventsCourseView, Permission::EventsCourseEdit)] public EventAccess $access,

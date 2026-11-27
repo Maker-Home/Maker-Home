@@ -7,8 +7,8 @@ namespace App\Support\Courses;
 use App\Enums\Courses\RosterScope;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Events\RosterTypes;
-use App\Support\Memberships\Money;
 
 /**
  * A course to make (docs/design.md EVT-1, EVT-5, AGE-4, R570): its name, its description, its categories,
@@ -20,9 +20,7 @@ final readonly class NewCourse
     /**
      * @param  string  $name  What it is called.
      * @param  string  $description  Its description, plain text.
-     * @param  ?Money  $memberPrice  The default price for a member; null for none.
-     * @param  ?Money  $nonmemberPrice  The default price for a nonmember; null for none.
-     * @param  ?Money  $materialsFee  The default materials fee; null for none.
+     * @param  list<PricingLevelInput>  $pricingLevels  The pricing levels of every class of it, in order, one or more (EVT-43).
      * @param  ?int  $lengthSeconds  The default length of a meeting, in seconds; null for none.
      * @param  ?int  $seats  The default number of seats; null for none.
      * @param  list<array{fromAge: int, line: AgeLine}>  $ageLines  Its lines, each for the band that
@@ -36,9 +34,7 @@ final readonly class NewCourse
     public function __construct(
         public string $name,
         public string $description,
-        public ?Money $memberPrice,
-        public ?Money $nonmemberPrice,
-        public ?Money $materialsFee,
+        public array $pricingLevels,
         public ?int $lengthSeconds,
         public ?int $seats,
         public array $ageLines,

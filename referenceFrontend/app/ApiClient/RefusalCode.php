@@ -159,6 +159,7 @@ enum RefusalCode: string
     case CourseFixed = 'courseFixed';
     case NotCourseInstructor = 'notCourseInstructor';
     case EventFull = 'eventFull';
+    case PricingLevelSoldOut = 'pricingLevelSoldOut';
     case EventNotFull = 'eventNotFull';
     case RegistrationClosed = 'registrationClosed';
     case AlreadyRegistered = 'alreadyRegistered';

@@ -40,6 +40,9 @@
             @if ($who !== [])
                 @include('public.events.attendees', ['who' => $who, 'adultsSign' => $adultsSign ?? false, 'idPrefix' => 'takeSeatWho'])
             @endif
+            @if (isset($event) && $event instanceof \App\ApiClient\CalendarEvent)
+                @include('public.events.levelChoice', ['event' => $event, 'people' => \App\Http\Controllers\Public\Events\MemberSides::levelPeople($who), 'idPrefix' => 'takeSeatLevel'])
+            @endif
             <x-pay-with :choice="$payChoice" />
             <button type="submit" @class(['btn btn-primary', 'w-100' => ! $small, 'btn-sm' => $small])>{{ WaitlistWords::TAKE }}</button>
         </form>

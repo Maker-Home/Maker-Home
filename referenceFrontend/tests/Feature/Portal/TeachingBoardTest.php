@@ -14,6 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * The instructor's cards on the page of classes (docs/design.md POR-12, EVT-18, CERT-11), with the client
@@ -78,7 +79,7 @@ final class TeachingBoardTest extends PortalTestCase
     {
         $course = [
             'id' => A::id($word),
-            'etag' => '"r91d85826378750229087405325c230cd"', 'name' => $name, 'description' => "A sample course.\n", 'memberPrice' => null, 'nonmemberPrice' => null, 'materialsFee' => null,
+            'etag' => '"r91d85826378750229087405325c230cd"', 'name' => $name, 'description' => "A sample course.\n", 'pricingLevels' => PricingLevelAnswers::one(null, null, null),
             'lengthSeconds' => 7200, 'seats' => 6, 'categories' => [],
             'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
             'agreementsAsked' => false, 'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [],

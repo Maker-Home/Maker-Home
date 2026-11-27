@@ -55,7 +55,7 @@ final class CalendarAnswers
             'meetings' => $times,
             'registration' => 'here',
             'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
-            'prices' => ['member' => self::money(2000), 'nonmember' => self::money(3500), 'materialsFee' => null],
+            'pricingLevels' => PricingLevelAnswers::one(self::money(2000), self::money(3500), null),
             'priceFor' => 'nonmember',
             'asks' => [],
             'ageLines' => [],
@@ -109,7 +109,7 @@ final class CalendarAnswers
             'course' => null,
             'registration' => 'none',
             'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
-            'prices' => ['member' => self::money(0), 'nonmember' => self::money(0), 'materialsFee' => null],
+            'pricingLevels' => PricingLevelAnswers::one(self::money(0), self::money(0), null),
             ...$fields,
         ]);
     }
@@ -172,7 +172,7 @@ final class CalendarAnswers
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKeyId' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => self::money(16000), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT,
-            'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
+            'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ];
     }
 

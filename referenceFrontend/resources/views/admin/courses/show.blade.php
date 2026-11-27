@@ -109,9 +109,7 @@
             <x-slot:side>
                 <x-card title="Prices and seats, for every class of it" id="defaultsTitle" testid="defaults">
                     <dl class="row mb-0">
-                        <dt class="col-7">A member's price</dt><dd class="col-5" data-testid="memberPrice">{{ CourseWords::price($course->memberPrice) }}</dd>
-                        <dt class="col-7">A nonmember's price</dt><dd class="col-5" data-testid="nonmemberPrice">{{ CourseWords::price($course->nonmemberPrice) }}</dd>
-                        <dt class="col-7">Materials fee</dt><dd class="col-5" data-testid="materialsFee">{{ CourseWords::fee($course->materialsFee) }}</dd>
+                        @include('admin.shared.pricingLevelFacts', ['levels' => $course->pricingLevels])
                         <dt class="col-7">Duration of a meeting</dt><dd class="col-5" data-testid="length">{{ CourseWords::length($course->lengthSeconds) }}</dd>
                         <dt class="col-7">Seats</dt><dd class="col-5" data-testid="seats">{{ CourseWords::seats($course->seats) }}</dd>
                         <dt class="col-7">Created</dt><dd class="col-5"><x-moment :at="$course->createdAt" /></dd>

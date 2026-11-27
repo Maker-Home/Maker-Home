@@ -17,7 +17,6 @@ use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\GuestRule;
 use App\Support\Events\MeetingInput;
-use App\Support\Memberships\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -70,9 +69,6 @@ final class EventFields
     /** The most hours before an event that the full refund may end: a year. */
     private const int MOST_CANCEL_HOURS = 8760;
 
-    /** The most minor units of one price. */
-    private const int MOST_MINOR_UNITS = 100000000;
-
     /**
      * The rules of an event's facts.
      *
@@ -93,7 +89,7 @@ final class EventFields
             'note' => ['sometimes', 'nullable', 'string', 'max:'.self::NOTE_MAX, PlainDocumentText::body()],
             'registration' => ['sometimes', Rule::enum(EventRegistration::class)],
             'seats' => ['sometimes', 'nullable', 'integer:strict', 'min:1', 'max:'.self::MOST_SEATS],
-            'prices' => ['sometimes', 'array', 'min:1'],
+            ...PricingLevelFields::rules(),
             ...AgreementsAskedFields::rules(),
             ...WhoCanComeFields::rules(false),
             'cancelHoursBefore' => ['sometimes', 'integer:strict', 'min:0', 'max:'.self::MOST_CANCEL_HOURS],
@@ -102,11 +98,6 @@ final class EventFields
             'guestLimit' => ['sometimes', 'integer:strict', 'min:0', 'max:'.GuestRule::MOST],
             'waitlistMode' => ['sometimes', 'nullable', Rule::enum(WaitlistMode::class)],
         ];
-        foreach (['member', 'nonmember', 'materialsFee'] as $price) {
-            $rules["prices.{$price}"] = ['sometimes', 'nullable', 'array', 'min:1'];
-            $rules["prices.{$price}.amount"] = ["required_with:prices.{$price}", 'integer:strict', 'min:0', 'max:'.self::MOST_MINOR_UNITS];
-            $rules["prices.{$price}.currency"] = ["required_with:prices.{$price}", 'string', self::CURRENCY_PATTERN];
-        }
 
         return $rules;
     }
@@ -301,12 +292,6 @@ final class EventFields
         /** @var array<string, mixed> $body */
         $body = $request->validated();
         $sent = array_values(array_intersect(EventInput::FIELDS, array_keys($body)));
-        $prices = is_array($body['prices'] ?? null) ? $body['prices'] : [];
-        foreach (['member', 'nonmember', 'materialsFee'] as $price) {
-            if (array_key_exists($price, $prices)) {
-                $sent[] = 'prices.'.$price;
-            }
-        }
         $note = $body['note'] ?? null;
         $categoryIds = is_array($body['categoryIds'] ?? null) ? array_values(array_map('strval', $body['categoryIds'])) : null;
 
@@ -319,9 +304,7 @@ final class EventFields
             audience: WhoCanComeFields::audience($request),
             registration: is_string($body['registration'] ?? null) ? EventRegistration::from($body['registration']) : null,
             seats: is_int($body['seats'] ?? null) ? $body['seats'] : null,
-            memberPrice: self::money($prices['member'] ?? null),
-            nonmemberPrice: self::money($prices['nonmember'] ?? null),
-            materialsFee: self::money($prices['materialsFee'] ?? null),
+            pricingLevels: is_array($body[PricingLevelFields::FIELD] ?? null) ? PricingLevelFields::levels($body[PricingLevelFields::FIELD]) : null,
             agreementsAsked: AgreementsAskedFields::of($body),
             ageLines: WhoCanComeFields::ageLines($request),
             cancelHoursBefore: is_int($body['cancelHoursBefore'] ?? null) ? $body['cancelHoursBefore'] : null,
@@ -369,15 +352,5 @@ final class EventFields
         }
 
         return $meetings;
-    }
-
-    /**
-     * An amount as validated; null for none.
-     *
-     * @param  array<array-key, mixed>|null  $money  Its fields, checked by the rules, or null.
-     */
-    private static function money(mixed $money): ?Money
-    {
-        return is_array($money) ? new Money((int) $money['amount'], (string) $money['currency']) : null;
     }
 }

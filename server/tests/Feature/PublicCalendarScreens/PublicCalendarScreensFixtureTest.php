@@ -34,7 +34,7 @@ final class PublicCalendarScreensFixtureTest extends EventsTestCase
         }
         $justCome = $this->listed($this->span($made['category']['id'], 0, 40).'&registration=none');
         $this->assertEqualsCanonicalizing([...$ids(...$made['openNights']), ...$ids(...$made['meetups'])], $justCome);
-        $this->callOperation('GET', '/api/v1/events/'.$made['twoPriceClass']->public_id)->assertStatus(200)->assertJsonPath('priceFor', 'nonmember')->assertJsonPath('prices.nonmember.amount', 3500)->assertJsonPath('prices.member.amount', 2000);
+        $this->callOperation('GET', '/api/v1/events/'.$made['twoPriceClass']->public_id)->assertStatus(200)->assertJsonPath('priceFor', 'nonmember')->assertJsonPath('pricingLevels.0.nonmemberPrice.amount', 3500)->assertJsonPath('pricingLevels.0.memberPrice.amount', 2000);
         $this->callOperation('GET', '/api/v1/events/'.$made['canceledNight']->public_id)->assertStatus(200)->assertJsonPath('cancellation.reason', PublicCalendarScreensFixture::CANCEL_REASON);
         $this->callOperation('GET', '/api/v1/events/'.$made['fourMeetings']->public_id)->assertStatus(200)->assertJsonCount(4, 'meetings');
         $this->callOperation('GET', '/api/v1/events/'.$made['fairElsewhere']->public_id)->assertStatus(200)->assertJsonPath('registration', 'none')->assertJsonPath('place.words', PublicCalendarScreensFixture::ELSEWHERE);
@@ -53,7 +53,7 @@ final class PublicCalendarScreensFixtureTest extends EventsTestCase
         $this->assertContains($made['membersClass']->public_id, $listed);
         $this->assertContains($made['pricedMembersClass']->public_id, $listed);
         $this->assertNotContains($made['privateBooking']->public_id, $listed);
-        $this->callOperation('GET', '/api/v1/events/'.$made['pricedMembersClass']->public_id, headers: $headers)->assertStatus(200)->assertJsonPath('priceFor', 'member')->assertJsonPath('prices.member.amount', 1000);
+        $this->callOperation('GET', '/api/v1/events/'.$made['pricedMembersClass']->public_id, headers: $headers)->assertStatus(200)->assertJsonPath('priceFor', 'member')->assertJsonPath('pricingLevels.0.memberPrice.amount', 1000);
     }
 
     public function test_its_category_with_nothing_lists_nothing(): void

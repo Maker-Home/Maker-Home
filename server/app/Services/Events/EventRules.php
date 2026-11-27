@@ -15,20 +15,20 @@ use App\Support\EventGround\AgeLines;
 use App\Support\EventGround\WhoCanCome;
 use App\Support\Events\EventFacts;
 use App\Support\Events\EventRuleSet;
-use App\Support\Memberships\Money;
+use App\Support\Events\PricingLevelFacts;
 use App\Support\System\SystemSettings;
 
 /**
- * The one place an event's title, text, categories, who can come, whether agreements are asked, its prices, its materials
- * fee, the length of a meeting, its seats and the tax class each of its two lines is set apart in are read
- * (docs/design.md EVT-1, EVT-2, EVT-6, PAY-67, R570, P6): a general event's from its own record, its
- * categories and its age lines, and a class's from its course at this moment, so that a change to the course
+ * The one place an event's title, text, categories, who can come, whether agreements are asked, its pricing
+ * levels with their prices and tax classes, the length of a meeting and its seats are read (docs/design.md
+ * EVT-1, EVT-2, EVT-6, EVT-43, PAY-67, R570, P6): a general event's from its own record, its categories, its
+ * age lines and its levels, and a class's from its course at this moment, so that a change to the course
  * holds for every class of it at once. A class that is over or canceled is answered from what it ran at,
  * recorded on it as its course gave it then ({@see ClassRecords}), so that it shows as it ran whatever its
- * course becomes; the tax classes of its lines are its course's still, since a line already priced keeps
- * the class it was priced in (PAY-66). The prices and seats of any of them then pass the
- * one rule of how a person comes and who it is for
- * ({@see EventFacts::pricesAndSeats()}), which the list's `free` filter applies in its query. Every answer,
+ * course becomes; its pricing levels are its course's still, since a registration keeps the lines it was
+ * priced with (PAY-66). The prices of each level and the seats of any of them then pass the one rule of how
+ * a person comes and who it is for ({@see EventFacts::pricesOf()}), which the list's `free` filter applies
+ * in its query. Every answer,
  * every check at registering, every price charged and publishing read them here. It writes nothing.
  */
 final readonly class EventRules
@@ -37,8 +37,9 @@ final readonly class EventRules
      * @param  CourseBook  $courses  A class's course.
      * @param  SettingsReader  $settings  The organization's currency, for a price of zero.
      * @param  RequestMemo  $memo  Keeps each event's rules for a request that only reads, so the answer, its checks and its prices read them once.
+     * @param  PricingLevels  $levels  A general event's pricing levels.
      */
-    public function __construct(private CourseBook $courses, private SettingsReader $settings, private RequestMemo $memo) {}
+    public function __construct(private CourseBook $courses, private SettingsReader $settings, private RequestMemo $memo, private PricingLevels $levels) {}
 
     /**
      * What each event is and who can come.
@@ -75,31 +76,43 @@ final readonly class EventRules
         $courses = $this->courses->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null))));
         $categories = self::categoryKeysOf($own);
         $lines = self::ageLinesOf($own);
+        $levels = $this->levels->ofEvents(array_values(array_map(static fn (Event $event): int => $event->id, array_filter($events, static fn (Event $event): bool => $event->course_id === null && $event->exists))));
         $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
         $rules = [];
         foreach ($events as $event) {
             $course = $event->course_id === null ? null : ($courses[$event->course_id] ?? throw new \LogicException('A class names a course that is not on record.'));
+            // A class's levels are always its course's (EVT-43), recorded or not.
+            $stated = $course === null ? ($levels[$event->id] ?? []) : $course->pricingLevels;
             if ($course === null || self::statesItsOwn($event)) {
                 $whoCanCome = new WhoCanCome($event->audience ?? EventAudience::Everyone, $lines[$event->id] ?? new AgeLines([]));
-                [$member, $nonmember, $materials, $seats] = EventFacts::pricesAndSeats($event->registration, $event->private, $whoCanCome->audience, $currency,
-                    self::money($event->member_price_amount, $event->member_price_currency),
-                    self::money($event->nonmember_price_amount, $event->nonmember_price_currency),
-                    self::money($event->materials_fee_amount, $event->materials_fee_currency),
-                    $event->seat_limit);
-                // A class's lines are set apart as its course sets them, recorded or not (PAY-66, PAY-67).
                 $rules[$event->id] = new EventRuleSet((string) $event->title, (string) $event->description, $categories[$event->id] ?? [], $whoCanCome, (bool) $event->agreements_asked, $course,
-                    $seats, $member, $nonmember, $materials, $event->length_seconds,
-                    $course === null ? $event->seat_tax_class_key : $course->seatTaxClassKey,
-                    $course === null ? $event->materials_fee_tax_class_key : $course->materialsFeeTaxClassKey);
+                    EventFacts::seatsOf($event->registration, $event->seat_limit), self::priced($stated, $event, $whoCanCome->audience, $currency), $event->length_seconds);
 
                 continue;
             }
-            [$member, $nonmember, $materials, $seats] = EventFacts::pricesAndSeats($event->registration, $event->private, $course->whoCanCome->audience, $currency, $course->memberPrice, $course->nonmemberPrice, $course->materialsFee, $course->seats);
             $rules[$event->id] = new EventRuleSet($course->name, $course->description, $course->categoryKeys, $course->whoCanCome, $course->agreementsAsked, $course,
-                $seats, $member, $nonmember, $materials, $course->lengthSeconds, $course->seatTaxClassKey, $course->materialsFeeTaxClassKey);
+                EventFacts::seatsOf($event->registration, $course->seats), self::priced($stated, $event, $course->whoCanCome->audience, $currency), $course->lengthSeconds);
         }
 
         return $rules;
+    }
+
+    /**
+     * Each level priced as how a person comes to the event and who it is for leave it.
+     *
+     * @param  list<PricingLevelFacts>  $levels  The levels as stated.
+     * @param  Event  $event  The event.
+     * @param  EventAudience  $audience  Who it is for.
+     * @param  string  $currency  The organization's currency.
+     * @return list<PricingLevelFacts>
+     */
+    private static function priced(array $levels, Event $event, EventAudience $audience, string $currency): array
+    {
+        return array_map(static function (PricingLevelFacts $level) use ($event, $audience, $currency): PricingLevelFacts {
+            [$member, $nonmember, $materials] = EventFacts::pricesOf($event->registration, $event->private, $audience, $currency, $level->memberPrice, $level->nonmemberPrice, $level->materialsFee);
+
+            return $level->withPrices($member, $nonmember, $materials);
+        }, $levels);
     }
 
     /**
@@ -161,16 +174,5 @@ final readonly class EventRules
         }
 
         return array_map(static fn (array $byAge): AgeLines => new AgeLines($byAge), $lines);
-    }
-
-    /**
-     * An amount from its two columns.
-     *
-     * @param  ?int  $amount  Minor units.
-     * @param  ?string  $currency  The ISO 4217 code.
-     */
-    private static function money(?int $amount, ?string $currency): ?Money
-    {
-        return $amount === null || $currency === null ? null : new Money($amount, $currency);
     }
 }

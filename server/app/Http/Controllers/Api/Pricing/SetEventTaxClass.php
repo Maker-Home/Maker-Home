@@ -19,7 +19,8 @@ use App\Support\Pricing\LineTypeInPath;
 use App\Support\Refusal;
 
 /**
- * Set one of a general event's own lines, its seat (`classSeat`) or its materials fee (`materialsFee`),
+ * Set one of a general event's own lines, the seat (`classSeat`) or the materials fee (`materialsFee`) of
+ * one of its pricing levels (EVT-43),
  * apart in a tax class, or put it back in the class of its type (docs/design.md PAY-66, PAY-67, PAY-72,
  * EVT-1): the line is taxed from then on as that class is, wherever the event's seat is priced. Setting it
  * apart in a taxed class takes the advice it was set apart on, which the event's row keeps, so its audit
@@ -57,7 +58,9 @@ final readonly class SetEventTaxClass
      *                               `permissionMissing` naming `events.event.view` for an event the caller does
      *                               not read; `notFound` for one gone by the time it is locked; `malformed` naming `lineType` for a
      *                               type that is not the seat or the materials fee; `setOnTheCourse` naming
-     *                               `lineType` for a class; `unknownReference` naming `taxClassKey` for a key no
+     *                               `lineType` for a class; `unknownReference` naming `pricingLevelId` for none
+     *                               of its levels, or `malformed` naming it where none is named and it offers
+     *                               several; `unknownReference` naming `taxClassKey` for a key no
      *                               class has; `malformed` naming `advisedBy` for a taxed class with nobody's
      *                               advice.
      */
@@ -70,7 +73,7 @@ final readonly class SetEventTaxClass
         if ($this->events->lockAndAnswer(ResolvedPath::of($request), $caller) === null) {
             return StandardRefusals::notFound();
         }
-        $event = $this->taxClasses->set($eventId, $lineType->type, $request->taxClassKey(), $request->advisedBy());
+        $event = $this->taxClasses->set($eventId, $request->pricingLevelId(), $lineType->type, $request->taxClassKey(), $request->advisedBy());
 
         return $event instanceof Refusal ? $event : $this->answers->of([$eventId->refresh()], $caller)[0];
     }

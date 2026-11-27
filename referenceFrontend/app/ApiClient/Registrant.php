@@ -35,6 +35,7 @@ final readonly class Registrant
      * @param  bool|null  $guardianOnRecord  Whether the person is under 18 with a parent or guardian on record who has an email address, whom the link to sign goes to as well (AGR-8); false where `toSign` is empty.
      * @param  RegistrantMoney|null  $money  What was paid for it and is not refunded yet, and the payment it is owed on (EVT-8); left out for a caller who may not see the person's money.
      * @param  bool|null  $courseCompleted  Whether the person has completed the class's course: holds, counting now, every certification it grants, so nobody has completed one that grants none (EVT-1). Given to a caller who may view the holdings of every certification it grants, a holding limited to the course counting, and left out for anyone else and for an event of no course or of one that grants nothing.
+     * @param  PricingLevelSummary|null  $pricingLevel  The pricing level they registered as, which the roster shows, with a count of each level, where the event offers several (EVT-43).
      */
     public function __construct(
         public string $id,
@@ -58,6 +59,7 @@ final readonly class Registrant
         public ?bool $guardianOnRecord,
         public ?RegistrantMoney $money,
         public ?bool $courseCompleted,
+        public ?PricingLevelSummary $pricingLevel,
     ) {}
 
     /**
@@ -91,6 +93,7 @@ final readonly class Registrant
             guardianOnRecord: ($data['guardianOnRecord'] ?? null) === null ? null : Decode::asBool($data['guardianOnRecord'] ?? null),
             money: ($data['money'] ?? null) === null ? null : RegistrantMoney::fromArray(Decode::asObject($data['money'] ?? null)),
             courseCompleted: ($data['courseCompleted'] ?? null) === null ? null : Decode::asBool($data['courseCompleted'] ?? null),
+            pricingLevel: (Decode::field($data, 'pricingLevel')) === null ? null : PricingLevelSummary::fromArray(Decode::asObject(Decode::field($data, 'pricingLevel'))),
         );
     }
 
@@ -123,6 +126,7 @@ final readonly class Registrant
         $fields['guardianOnRecord'] = $this->guardianOnRecord;
         $fields['money'] = $this->money === null ? null : $this->money->toArray();
         $fields['courseCompleted'] = $this->courseCompleted;
+        $fields['pricingLevel'] = $this->pricingLevel === null ? null : $this->pricingLevel->toArray();
 
         return $fields;
     }

@@ -11,6 +11,7 @@ use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * The teaching card of a class that asks the agreement of its place and one of its course (docs/design.md
@@ -238,7 +239,7 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
     {
         $this->signInTeaching();
         $amy = ['id' => A::id('amy'), 'etag' => '"r2df4c5e9cb9d120d23c7550895dd764d"', 'person' => ['id' => A::id('amyP'), 'etag' => '"r9339867862e30fc52275e35c94e186ff"', 'name' => 'Amy Later'], 'state' => 'confirmed',
-            'toSign' => [self::rules(['person'], ['person'])], 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []];
+            'toSign' => [self::rules(['person'], ['person'])], 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => []];
         $this->scriptClass(['toSign' => [self::agreement(['person'], ['person'])]], [], [$amy]);
         $this->scriptRequests([]);
 
@@ -340,7 +341,7 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
             'id' => A::id('zed'),
             'etag' => '"r5990c168679d5dcfe1044a27c7212f20"', 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'], 'state' => 'confirmed', 'toSign' => [self::agreement(['person'], ['person']), self::rules(['person'], ['person'])], 'guestCount' => 0,
-            'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$registrant,
+            'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$registrant,
         ], ...$others]));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([[
             'id' => A::id('zedC'),

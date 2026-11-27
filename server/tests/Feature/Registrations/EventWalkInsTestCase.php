@@ -114,7 +114,7 @@ abstract class EventWalkInsTestCase extends WaitlistTestCase
     protected function registerWith(Person $person, Event $event, ?array $code, array $more = []): TestResponse
     {
         $shown = $code === null || array_key_exists('expectedTotal', $more) ? null : $this->callOperation('GET', '/api/v1/eventWalkInCodes/'.$code['id'].'?secret='.urlencode($code['secret']), headers: $this->signedIn(person: $person)[1])->json('amountDue');
-        $quoted = $code !== null || array_key_exists('expectedTotal', $more) ? [] : $this->shownTotal($event, $person, $more['attendeeIds'] ?? [], $more['code'] ?? null, $more['donation'] ?? null);
+        $quoted = $code !== null || array_key_exists('expectedTotal', $more) ? [] : $this->shownTotal($event, $person, $more['attendeeIds'] ?? [], $more['code'] ?? null, $more['donation'] ?? null, $more['pricingLevelIds'] ?? []);
         $body = ['eventId' => $event->public_id, ...($code === null ? [] : ['walkInCode' => $code]), ...($code === null || array_key_exists('expectedTotal', $more) ? [] : ['expectedTotal' => is_array($shown) ? $shown : ['amount' => 0, 'currency' => self::CURRENCY]]), ...$quoted, ...$more];
 
         return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', $body, [...$this->signedIn(person: $person)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);

@@ -43,6 +43,7 @@ final readonly class RegistrationAsk
      * @param  ?string  $donationPriceId  The public id of the donation item's price paid once a donation goes toward, as it arrived; null for no donation.
      * @param  ?Money  $donationAmount  The amount of the donation, where its price has none; null where it has its own, or for no donation.
      * @param  bool  $shownTotalRequired  Whether a call that would charge, or spend credit, must carry the amount the person was shown, as a member's own registration with their saved method must; false where the caller is the system's own.
+     * @param  list<?string>  $pricingLevelIds  The pricing level of each person's seat, the person first, then each other person; null, or none given, where the event offers one level (EVT-43).
      *
      * @throws \InvalidArgumentException When a person's own registration is given at no charge, when another person is
      *                                   named twice or is the person, when not exactly one of a person and a
@@ -65,6 +66,7 @@ final readonly class RegistrationAsk
         public ?string $donationPriceId = null,
         public ?Money $donationAmount = null,
         public bool $shownTotalRequired = false,
+        public array $pricingLevelIds = [],
     ) {
         if (($registrar === null) === ($registrarKey === null)) {
             throw new \InvalidArgumentException('A registration is made by a person or by an integration key, and by one of them alone.');
@@ -93,6 +95,18 @@ final readonly class RegistrationAsk
     public function seats(): int
     {
         return count($this->attendees) + 1 + $this->guestCount;
+    }
+
+    /**
+     * The level named for each person, in the order of {@see people()}, null where none was named.
+     *
+     * @return list<?string>|null The ids; null where more were sent than people are registered.
+     */
+    public function levelIds(): ?array
+    {
+        $people = count($this->attendees) + 1;
+
+        return count($this->pricingLevelIds) > $people ? null : array_pad($this->pricingLevelIds, $people, null);
     }
 
     /**

@@ -42,6 +42,8 @@ use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\MeetingInput;
+use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Imports\CourseNameMatch;
 use App\Support\Imports\ImportEventsRead;
 use App\Support\Imports\ImportFields;
@@ -460,7 +462,7 @@ final readonly class EventImport
                 return false;
             }
             $made = $this->book->bring(
-                $this->input($wanted, $categories, ['title', 'description', 'categoryIds', 'whoCanCome', 'registration', 'seats', 'prices.member', 'prices.nonmember']),
+                $this->input($wanted, $categories, ['title', 'description', 'categoryIds', 'whoCanCome', 'registration', 'seats', 'pricingLevels']),
                 new EventPlaceInput(EventPlaceType::Elsewhere, words: $wanted['place']),
                 array_map(static fn (array $span): MeetingInput => new MeetingInput(null, $span[0], $span[1]), $wanted['meetings']),
                 $wanted['published'],
@@ -608,7 +610,9 @@ final readonly class EventImport
     {
         $shown = static fn (?Money $price): string => $price === null ? 'none' : LedgerAmounts::words($price);
         $notes = [];
-        foreach ([["member's price", $wanted['memberPrice'], $course->memberPrice], ["nonmember's price", $wanted['nonmemberPrice'], $course->nonmemberPrice]] as [$what, $source, $here]) {
+        // The source has one price of each, which is held to the course's first level offered (EVT-43).
+        $first = array_values(array_filter($course->pricingLevels, static fn (PricingLevelFacts $level): bool => ! $level->retired))[0] ?? null;
+        foreach ([["member's price", $wanted['memberPrice'], $first?->memberPrice], ["nonmember's price", $wanted['nonmemberPrice'], $first?->nonmemberPrice]] as [$what, $source, $here]) {
             if ($source?->amount !== $here?->amount || $source?->currency !== $here?->currency) {
                 $notes[] = "Its {$what} at the source, {$shown($source)}, is not its course's, {$shown($here)}. A class's prices are its course's.";
             }
@@ -785,7 +789,10 @@ final readonly class EventImport
         if ($categories !== null) {
             $current = $this->book->factsOf($event);
             $registration = self::registrationOf($wanted['memberPrice']?->amount, $wanted['nonmemberPrice']?->amount);
-            [$member, $nonmember, , $seats] = EventFacts::pricesAndSeats($registration, $event->private, $wanted['audience'], $currency, $wanted['memberPrice'], $wanted['nonmemberPrice'], null, $wanted['seats']);
+            [$member, $nonmember] = EventFacts::pricesOf($registration, $event->private, $wanted['audience'], $currency, $wanted['memberPrice'], $wanted['nonmemberPrice'], null);
+            $seats = EventFacts::seatsOf($registration, $wanted['seats']);
+            // The source has one price of each: the event's first level holds them, and it keeps no other.
+            $level = $current->pricingLevels[0] ?? null;
             $same = static fn (?Money $a, ?Money $b): bool => $a?->amount === $b?->amount && $a?->currency === $b?->currency;
             $keys = array_map(static fn (EventCategory $category): int => $category->id, $categories);
             $had = $current->categoryKeys;
@@ -804,17 +811,17 @@ final readonly class EventImport
             if ($current->whoCanCome?->audience !== $wanted['audience']) {
                 $sent[] = 'whoCanCome';
             }
-            if ($current->registration !== $registration || $current->seats !== $seats || ! $same($current->memberPrice, $member) || ! $same($current->nonmemberPrice, $nonmember)) {
-                array_push($sent, 'registration', 'seats', 'prices.member', 'prices.nonmember');
+            if ($current->registration !== $registration || $current->seats !== $seats || count($current->pricingLevels) !== 1 || ! $same($level?->memberPrice, $member) || ! $same($level?->nonmemberPrice, $nonmember)) {
+                array_push($sent, 'registration', 'seats', 'pricingLevels');
             }
             if ($published && ! $over) {
-                $lacks = EventBook::lacksToPublish(true, true, true, $registration, $wanted['audience'], $member, $nonmember, false);
+                $lacks = EventBook::lacksToPublish(true, true, true, $registration, $wanted['audience'], [new PricingLevelInput(null, null, null, $member, $nonmember, null, null)], false);
                 if ($lacks !== []) {
                     return EventBook::incomplete($lacks);
                 }
             }
             if ($sent !== []) {
-                $changed = $this->book->change($event, $this->input($wanted, $categories, $sent, $current->whoCanCome?->ageLines->all() ?? []));
+                $changed = $this->book->change($event, $this->input($wanted, $categories, $sent, $current->whoCanCome?->ageLines->all() ?? [], $level));
                 if ($changed instanceof Refusal) {
                     return $changed;
                 }
@@ -823,7 +830,7 @@ final readonly class EventImport
         } elseif ($published && ! $over) {
             // A class's prices are its course's and the import changes none, so it is held to the same check as it stands.
             $rules = $this->book->rulesOf($event);
-            $lacks = EventBook::lacksToPublish(true, true, true, $event->registration, $rules->whoCanCome->audience, $rules->memberPrice, $rules->nonmemberPrice, true);
+            $lacks = EventBook::lacksToPublish(true, true, true, $event->registration, $rules->whoCanCome->audience, $rules->offered(), true);
             if ($lacks !== []) {
                 return EventBook::incomplete($lacks);
             }
@@ -966,8 +973,8 @@ final readonly class EventImport
                     $event->description,
                     ($event->audience ?? EventAudience::Everyone)->value,
                     $event->registration->value,
-                    $money($rules[$event->id]->memberPrice),
-                    $money($rules[$event->id]->nonmemberPrice),
+                    $money($rules[$event->id]->first()->memberPrice),
+                    $money($rules[$event->id]->first()->nonmemberPrice),
                     $rules[$event->id]->seats,
                     $named,
                 ];
@@ -1008,8 +1015,9 @@ final readonly class EventImport
      * @param  list<EventCategory>  $categories  The categories its tags bring.
      * @param  list<string>  $sent  The facts sent, each one of {@see EventInput::FIELDS}.
      * @param  array<int, AgeLine>  $ageLines  The age lines sent with who can come, keyed by the age each band starts at: the event's own as they stand, since a run changes only what the source gives, and none for an event made.
+     * @param  ?PricingLevelInput  $level  The event's first pricing level as it stands, which keeps the prices read, for a change; null for an event made, which is given one.
      */
-    private function input(array $wanted, array $categories, array $sent, array $ageLines = []): EventInput
+    private function input(array $wanted, array $categories, array $sent, array $ageLines = [], ?PricingLevelInput $level = null): EventInput
     {
         return new EventInput(
             $sent,
@@ -1019,8 +1027,7 @@ final readonly class EventImport
             audience: $wanted['audience'],
             registration: self::registrationOf($wanted['memberPrice']?->amount, $wanted['nonmemberPrice']?->amount),
             seats: $wanted['seats'],
-            memberPrice: $wanted['memberPrice'],
-            nonmemberPrice: $wanted['nonmemberPrice'],
+            pricingLevels: [new PricingLevelInput($level?->id, $level?->name, $level?->description, $wanted['memberPrice'], $wanted['nonmemberPrice'], $level?->materialsFee, $level?->limit)],
             ageLines: array_map(static fn (int $fromAge, AgeLine $line): array => ['fromAge' => $fromAge, 'line' => $line], array_keys($ageLines), array_values($ageLines)),
         );
     }
@@ -1173,11 +1180,13 @@ final readonly class EventImport
         if ($seats !== null) {
             $body['seats'] = $seats;
         }
+        $level = [];
         foreach ($prices as $who => $price) {
             if ($price !== null) {
-                $body['prices'][$who] = ['amount' => $price->amount, 'currency' => $price->currency];
+                $level[$who.'Price'] = ['amount' => $price->amount, 'currency' => $price->currency];
             }
         }
+        $body['pricingLevels'] = [$level];
         $validator = $this->validation->make($body, [...EventFields::factRules(), ...EventFields::placeRules(true), ...EventFields::meetingRules(false)]);
 
         return $validator->fails() ? (string) $validator->errors()->first() : null;

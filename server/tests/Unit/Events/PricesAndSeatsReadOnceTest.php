@@ -8,6 +8,7 @@ use App\Services\Events\ClassRecords;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventLists;
 use App\Services\Events\EventRules;
+use App\Services\Events\PricingLevels;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -15,8 +16,9 @@ use PHPUnit\Framework\TestCase;
  * EVT-6, P6): a class's are its course's until it records what it ran at, so a read of an event's eight
  * columns anywhere but the reader ({@see EventRules}), the writers ({@see EventBook}, {@see ClassRecords})
  * and the calendar's `free` filter ({@see EventLists}) would answer a class with nothing, or with its
- * course's where it ran at its own. The model declares them, and the courses part names its own columns
- * of the same names on a course.
+ * course's where it ran at its own. The model declares them, the courses part names its own columns
+ * of the same names on a course, and the prices are a pricing level's, which its own reader and writer
+ * name ({@see PricingLevels}).
  */
 final class PricesAndSeatsReadOnceTest extends TestCase
 {
@@ -35,6 +37,9 @@ final class PricesAndSeatsReadOnceTest extends TestCase
         'Models/Courses/Course.php',
         'Services/Courses/Courses.php',
         'Services/Courses/CourseAnswers.php',
+        // A pricing level's own columns, which every event and course reads through its one reader (EVT-43).
+        'Models/Events/PricingLevel.php',
+        'Services/Events/PricingLevels.php',
     ];
 
     public function test_no_file_but_the_reader_the_writer_and_the_filter_reads_an_events_prices_and_seats(): void

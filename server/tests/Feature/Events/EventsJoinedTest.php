@@ -48,9 +48,7 @@ final class EventsJoinedTest extends EventsTestCase
         $category = $this->callOperationFromRead('POST', '/api/v1/eventCategories', ['name' => 'Sample category'], $this->making($as))->assertStatus(201);
         $course = $this->callOperationFromRead('POST', '/api/v1/courses', [
             'name' => 'Make and take class',
-            'memberPrice' => ['amount' => 2000, 'currency' => $currency],
-            'nonmemberPrice' => ['amount' => 3500, 'currency' => $currency],
-            'materialsFee' => ['amount' => 1500, 'currency' => $currency],
+            'pricingLevels' => [['memberPrice' => ['amount' => 2000, 'currency' => $currency], 'nonmemberPrice' => ['amount' => 3500, 'currency' => $currency], 'materialsFee' => ['amount' => 1500, 'currency' => $currency]]],
             'lengthSeconds' => 7200,
             'seats' => 8,
             'categoryIds' => [(string) $category->json('id')],
@@ -79,7 +77,7 @@ final class EventsJoinedTest extends EventsTestCase
             $this->assertSame([['id' => $categoryId, 'name' => 'Sample category']], ApiTestCase::withoutTags($answer['categories']));
             $this->assertSame(['id' => $areaId, 'name' => $area->name], ApiTestCase::withoutTags($answer['place']['area']));
             $this->assertSame(['lines' => ['1 Sample Street'], 'city' => 'Sample City', 'region' => 'FL', 'postalCode' => '33600', 'country' => 'US'], ApiTestCase::withoutTags($answer['place']['address']), 'The area takes the building\'s address.');
-            $this->assertSame([2000, 3500, 1500], [$answer['prices']['member']['amount'], $answer['prices']['nonmember']['amount'], $answer['prices']['materialsFee']['amount']]);
+            $this->assertSame([2000, 3500, 1500], [$answer['pricingLevels'][0]['memberPrice']['amount'], $answer['pricingLevels'][0]['nonmemberPrice']['amount'], $answer['pricingLevels'][0]['materialsFee']['amount']]);
             $this->assertSame(['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], ApiTestCase::withoutTags($answer['seats']));
             $this->assertSame(self::iso($this->at(3, 20)), $answer['meetings'][0]['endsAt'], 'The meeting takes the course\'s length.');
         }

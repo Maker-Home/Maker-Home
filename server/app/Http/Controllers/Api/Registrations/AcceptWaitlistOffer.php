@@ -90,6 +90,7 @@ final readonly class AcceptWaitlistOffer
             AddressFacts::of($request)->callerAddress(),
             $request->guestCount(),
             waitlistEntry: $entry,
+            pricingLevelIds: $request->pricingLevelIds(),
         ));
 
         return $started instanceof Refusal ? $started : PurchaseStarted::of($started);

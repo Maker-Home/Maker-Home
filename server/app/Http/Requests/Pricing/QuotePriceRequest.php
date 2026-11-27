@@ -32,6 +32,8 @@ use Illuminate\Validation\Validator;
 #[Describes('An ISO 4217 currency code.', field: 'items.*.amount.currency')]
 #[Describes('How many of the thing, each its own line, as each seat is. Left out, one. The lines of all the items are 25 at most.', field: 'items.*.quantity')]
 #[Describes('Whom a seat at an event, or its materials, is for: the caller, or a child the caller may register. It is priced as registering that person charges it, at the member\'s price for a person in good standing or in grace and at the nonmember\'s otherwise. Left out, the caller signed in, or the member\'s price where nobody is. Another person is refused with unknownReference.', field: 'items.*.personId')]
+#[Describes('The pricing level of a seat at an event, or of its materials, by its id (EVT-43): needed where the event offers several, and left out where it offers one. A level that is not one the event offers, or none named where it offers several, prices nothing, and is refused with unknownReference.', field: 'items.*.pricingLevelId')]
+#[Describes('The pricing level of the one thing, a seat at an event or its materials, as for an item.', field: 'pricingLevelId')]
 #[Describes('A discount code the payer typed, in any case. A code that cannot be used is refused, whatever the reason, and counted as a wrong guess against the caller\'s address.', field: 'code')]
 #[Example(['type' => 'membershipTerm', 'thingId' => 'h4Tq9ZsLw2RxK7nVb5McJp', 'code' => 'SPRING-25'])]
 final class QuotePriceRequest extends ApiRequest
@@ -62,6 +64,8 @@ final class QuotePriceRequest extends ApiRequest
             'items.*.amount.currency' => ['required_with:items.*.amount', 'string', PlanFields::CURRENCY_PATTERN],
             'items.*.quantity' => ['sometimes', 'integer:strict', 'min:1', 'max:'.self::MOST_LINES],
             'items.*.personId' => ['sometimes', 'string', PlanFields::ID_PATTERN],
+            'items.*.pricingLevelId' => ['sometimes', 'string', PlanFields::ID_PATTERN],
+            'pricingLevelId' => ['sometimes', 'string', PlanFields::ID_PATTERN],
             'code' => ['sometimes', 'string', 'min:1', 'max:40'],
         ];
     }
@@ -104,14 +108,15 @@ final class QuotePriceRequest extends ApiRequest
      * What is asked, in the order it is billed: each thing's type, its id, the amount chosen, how many and
      * whom it is for, the one thing sent alone as one item.
      *
-     * @return list<array{type: InvoiceLineType, thingId: ?string, amount: ?Money, quantity: int, personId: ?string}>
+     * @return list<array{type: InvoiceLineType, thingId: ?string, amount: ?Money, quantity: int, personId: ?string, pricingLevelId: ?string}>
      */
     public function items(): array
     {
         if (! $this->has('items')) {
             $thingId = $this->validated('thingId');
+            $levelId = $this->validated('pricingLevelId');
 
-            return [['type' => InvoiceLineType::from((string) $this->validated('type')), 'thingId' => is_string($thingId) ? $thingId : null, 'amount' => $this->has('amount') ? new Money((int) $this->validated('amount.amount'), (string) $this->validated('amount.currency')) : null, 'quantity' => 1, 'personId' => null]];
+            return [['type' => InvoiceLineType::from((string) $this->validated('type')), 'thingId' => is_string($thingId) ? $thingId : null, 'amount' => $this->has('amount') ? new Money((int) $this->validated('amount.amount'), (string) $this->validated('amount.currency')) : null, 'quantity' => 1, 'personId' => null, 'pricingLevelId' => is_string($levelId) ? $levelId : null]];
         }
         $items = [];
         foreach ((array) $this->validated('items') as $item) {
@@ -123,6 +128,7 @@ final class QuotePriceRequest extends ApiRequest
                 'amount' => $amount === null ? null : new Money((int) $amount['amount'], (string) $amount['currency']),
                 'quantity' => is_int($item['quantity'] ?? null) ? $item['quantity'] : 1,
                 'personId' => isset($item['personId']) && is_string($item['personId']) ? $item['personId'] : null,
+                'pricingLevelId' => isset($item['pricingLevelId']) && is_string($item['pricingLevelId']) ? $item['pricingLevelId'] : null,
             ];
         }
 

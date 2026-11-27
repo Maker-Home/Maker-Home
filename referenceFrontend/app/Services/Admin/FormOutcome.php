@@ -58,7 +58,11 @@ final readonly class FormOutcome
     public function rowsChanged(Request $request, string $form, string $backTo): ?RedirectResponse
     {
         $pressed = $request->input(Repeater::FIELD);
-        $input = Repeater::changed($request->except(['_token', Repeater::FIELD]), is_string($pressed) ? $pressed : null);
+        // Read nothing more of a form that pressed no list's button: its files are the save's to take.
+        if (! is_string($pressed)) {
+            return null;
+        }
+        $input = Repeater::changed($request->except(['_token', Repeater::FIELD]), $pressed);
         if ($input === null) {
             return null;
         }

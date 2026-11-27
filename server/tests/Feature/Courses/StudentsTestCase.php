@@ -67,7 +67,7 @@ abstract class StudentsTestCase extends AttendanceTestCase
      */
     protected function scope(Course $course, RosterScope $scope): void
     {
-        $changed = $this->app->make(Courses::class)->change($course, new CourseChange(null, null, false, null, false, null, false, null, false, null, false, null, null, rosterScope: $scope));
+        $changed = $this->app->make(Courses::class)->change($course, new CourseChange(null, null, null, false, null, false, null, null, rosterScope: $scope));
         $this->assertInstanceOf(Course::class, $changed);
     }
 

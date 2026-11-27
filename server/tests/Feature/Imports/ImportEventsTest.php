@@ -50,6 +50,7 @@ use App\Support\EventGround\CourseFacts;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\MeetingInput;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\ImportSettings;
@@ -128,7 +129,7 @@ final class ImportEventsTest extends ImportsTestCase
         $this->assertNull($event->course_id, 'A general event.');
         $this->assertNotNull($event->published_at);
         $this->assertSame(['Sample Event ev-1', 'A sample description.', EventPlaceType::Elsewhere, 'The sample hall', null], [$event->title, $event->description, $event->place_type, $event->place_words, $event->area_id]);
-        $this->assertSame([EventAudience::Everyone, EventRegistration::Here, 12, 1500, 2500], [$event->audience, $event->registration, $event->seat_limit, $event->member_price_amount, $event->nonmember_price_amount]);
+        $this->assertSame([EventAudience::Everyone, EventRegistration::Here, 12, 1500, 2500], [$event->audience, $event->registration, $event->seat_limit, ...$this->levelPrices($event)]);
         $this->assertSame([[$start->getTimestamp(), $start->addHours(2)->getTimestamp()], [$start->addDays(7)->getTimestamp(), $start->addDays(7)->addHours(2)->getTimestamp()]], $this->meetingsOf($event));
         $this->assertSame(["Evenings {$tail}", "Workshops {$tail}"], $this->categoryNames($event));
         $this->assertSame(1, $run->madeCount);
@@ -223,8 +224,8 @@ final class ImportEventsTest extends ImportsTestCase
         $both = $this->broughtEvent($source, 'ev-both');
         $member = $this->broughtEvent($source, 'ev-member');
         $free = $this->broughtEvent($source, 'ev-free');
-        $this->assertSame([EventRegistration::Here, 1500, 2500], [$both->registration, $both->member_price_amount, $both->nonmember_price_amount]);
-        $this->assertSame([EventRegistration::Here, 1500, null], [$member->registration, $member->member_price_amount, $member->nonmember_price_amount], 'A price not given is not offered.');
+        $this->assertSame([EventRegistration::Here, 1500, 2500], [$both->registration, ...$this->levelPrices($both)]);
+        $this->assertSame([EventRegistration::Here, 1500, null], [$member->registration, ...$this->levelPrices($member)], 'A price not given is not offered.');
         $this->assertSame([EventRegistration::None, null], [$free->registration, $free->seat_limit]);
         $this->assertSame([[
             'events',
@@ -548,7 +549,7 @@ final class ImportEventsTest extends ImportsTestCase
         $this->assertNotNull($event->published_at);
         $this->assertFalse($this->stored(EventPicture::class)->where('event_id', $event->id)->exists(), 'No picture of its own.');
         $rules = $this->app->make(EventBook::class)->rulesOf($event);
-        $this->assertSame([$course->name, 1500, 2500, 12], [$rules->title, $rules->memberPrice?->amount, $rules->nonmemberPrice?->amount, $rules->seats], 'Its course\'s name, prices and seats.');
+        $this->assertSame([$course->name, 1500, 2500, 12], [$rules->title, $rules->first()->memberPrice?->amount, $rules->first()->nonmemberPrice?->amount, $rules->seats], 'Its course\'s name, prices and seats.');
         $this->assertSame([$host->id], $this->instructorKeys($event));
         $this->assertSame([], $this->categoryNames($event), 'The tags bring no category.');
         $this->assertSame([], $this->eventDifferencesOf($run));
@@ -700,7 +701,7 @@ final class ImportEventsTest extends ImportsTestCase
         $tail = $this->tail();
         $courses = $this->app->make(CourseFixture::class);
         foreach (["Router Basics {$tail}", "Router-Basics {$tail}"] as $name) {
-            $courses->course(new NewCourse($name, 'A sample course.', null, null, null, 7200, 6, []));
+            $courses->course(new NewCourse($name, 'A sample course.', [new PricingLevelInput(null, null, null, null, null, null, null)], 7200, 6, []));
         }
         $this->held->hold(
             $source->name(),
@@ -727,7 +728,7 @@ final class ImportEventsTest extends ImportsTestCase
         $tail = $this->tail();
         $courses = $this->app->make(CourseFixture::class);
         foreach (["Intro to Brazing {$tail}", "Shop Safety {$tail}"] as $name) {
-            $courses->course(new NewCourse($name, 'A sample course.', null, null, null, 7200, 6, []));
+            $courses->course(new NewCourse($name, 'A sample course.', [new PricingLevelInput(null, null, null, null, null, null, null)], 7200, 6, []));
         }
         $this->held->hold(
             $source->name(),
@@ -756,7 +757,7 @@ final class ImportEventsTest extends ImportsTestCase
         $source = $this->eventSource();
         $tail = $this->tail();
         foreach (["Router Basics {$tail}", "Router-Basics {$tail}", "Lathe Basics {$tail}"] as $name) {
-            $this->app->make(CourseFixture::class)->course(new NewCourse($name, 'A sample course.', null, null, null, 7200, 6, []));
+            $this->app->make(CourseFixture::class)->course(new NewCourse($name, 'A sample course.', [new PricingLevelInput(null, null, null, null, null, null, null)], 7200, 6, []));
         }
         $this->held->hold(
             $source->name(),
@@ -790,7 +791,7 @@ final class ImportEventsTest extends ImportsTestCase
         $tail = $this->tail();
         $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(5), [ImportFields::TITLE => "Lathe Basics {$tail}"]));
         $this->importFrom($source);
-        $this->app->make(CourseFixture::class)->course(new NewCourse("Lathe Basics {$tail}", 'A sample course.', null, null, null, 7200, 6, []));
+        $this->app->make(CourseFixture::class)->course(new NewCourse("Lathe Basics {$tail}", 'A sample course.', [new PricingLevelInput(null, null, null, null, null, null, null)], 7200, 6, []));
 
         $run = $this->importFrom($source);
 
@@ -1259,5 +1260,18 @@ final class ImportEventsTest extends ImportsTestCase
     private static function lines(array $entries): array
     {
         return array_map(static fn (UnplacedEntry $entry): array => [$entry->type, $entry->sourceReference, $entry->reason], $entries);
+    }
+
+    /**
+     * An event's own first pricing level's member's and nonmember's prices, in minor units.
+     *
+     * @param  Event  $event  The event.
+     * @return list<?int>
+     */
+    private function levelPrices(Event $event): array
+    {
+        $level = DB::table('pricing_levels')->where('event_id', $event->id)->whereNull('retired_at')->orderBy('position')->first(['member_price_amount', 'nonmember_price_amount']);
+
+        return [$level?->member_price_amount, $level?->nonmember_price_amount];
     }
 }

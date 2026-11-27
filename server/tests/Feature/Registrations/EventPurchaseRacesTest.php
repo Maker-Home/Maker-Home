@@ -75,6 +75,25 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
         $this->assertSame(1, $this->stored(Purchase::class)->whereKey($held->purchase_id)->sole()->quantity, 'One purchase holds the one seat.');
     }
 
+    public function test_two_nonmembers_wanting_the_last_of_a_level_at_once_one_holds_it_and_the_other_is_refused_with_seats_left(): void
+    {
+        $event = $this->leveledEvent([['Regular', 2000, 3000, null], ['VIP', 2000, 3000, 2500, 1]], seats: 5);
+        $vip = $this->levelIds($event)['VIP'];
+        $gate = 'test.gate:levelPurchase-'.bin2hex(random_bytes(4));
+        $tail = bin2hex(random_bytes(4));
+
+        $answers = $this->runTogether($gate, [
+            ConcurrentEventPurchase::command($event->public_id, "first-{$tail}@example.org", '192.0.2.10', self::CURRENCY, $gate, levelId: $vip),
+            ConcurrentEventPurchase::command($event->public_id, "second-{$tail}@example.org", '192.0.2.11', self::CURRENCY, $gate, levelId: $vip),
+        ]);
+
+        $sorted = $answers;
+        sort($sorted);
+        $this->assertSame(['held', 'pricingLevelSoldOut'], $sorted, 'The level\'s number is counted under the event\'s lock, as its seats are.');
+        $held = $this->stored(EventPurchase::class)->where('event_id', $event->id)->sole();
+        $this->assertSame(1, DB::table('event_purchase_seats')->where('event_purchase_id', $held->id)->sum('seats'));
+    }
+
     public function test_a_member_completing_their_own_purchase_while_registering_another_way_ends_with_one_registration(): void
     {
         $event = $this->openClass(seats: 1, nonmember: 0, member: 0);

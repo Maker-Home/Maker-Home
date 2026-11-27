@@ -13,9 +13,9 @@ use Tests\Support\FakeActorContext;
 
 /**
  * A class keeps a record of what it ran at (docs/design.md EVT-1, P6, P7): a class follows its course until
- * it is over or canceled, and then its course's name, text, categories, who can attend, whether the agreements of its place are asked, prices,
- * materials fee, length and seats are written once onto it, with the moment, and are answered from then on
- * whatever the course becomes. A change of a course records its classes that are over first; a cancel
+ * it is over or canceled, and then its course's name, text, categories, who can attend, whether the agreements of its place are asked,
+ * length and seats are written once onto it, with the moment, and are answered from then on whatever the
+ * course becomes; its pricing levels stay its course's (EVT-43). A change of a course records its classes that are over first; a cancel
  * records in its own transaction; the scheduled job records what is over and does nothing the second time;
  * and a general event keeps no record.
  */
@@ -34,22 +34,24 @@ final class ClassRecordTest extends EventsTestCase
         [, $courses] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
         $this->assertNull($this->fresh($past)->recorded_at, 'Nothing is recorded until it is needed.');
 
-        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['name' => 'Renamed course', 'memberPrice' => ['amount' => 1500, 'currency' => $this->money(0)->currency], 'seats' => 4], $courses)->assertStatus(200);
+        $level = $course->pricingLevels[0];
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['name' => 'Renamed course', 'pricingLevels' => [['id' => $level->id, 'memberPrice' => ['amount' => 1500, 'currency' => $this->money(0)->currency], 'nonmemberPrice' => ['amount' => 2000, 'currency' => $this->money(0)->currency]]], 'seats' => 4], $courses)->assertStatus(200);
 
+        // Its pricing levels are its course's always (EVT-43): what each person paid is on their own lines.
         $this->callOperation('GET', '/api/v1/events/'.$past->public_id)->assertStatus(200)
-            ->assertJsonPath('title', $course->name)->assertJsonPath('prices.member.amount', 1000)->assertJsonPath('prices.nonmember.amount', 2000)
-            ->assertJsonPath('prices.materialsFee.amount', 300)->assertJsonPath('seats.limit', 12)->assertJsonPath('categories.0.id', $category->id);
+            ->assertJsonPath('title', $course->name)->assertJsonPath('pricingLevels.0.id', $level->id)->assertJsonPath('pricingLevels.0.memberPrice.amount', 1500)
+            ->assertJsonPath('seats.limit', 12)->assertJsonPath('categories.0.id', $category->id);
         $this->callOperation('GET', '/api/v1/events/'.$past->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('recordedAt', self::iso($changed))->assertJsonPath('lengthSeconds', 10800);
         $this->callOperation('GET', '/api/v1/events/'.$coming->public_id)->assertStatus(200)
-            ->assertJsonPath('title', 'Renamed course')->assertJsonPath('prices.member.amount', 1500)->assertJsonPath('seats.limit', 4);
+            ->assertJsonPath('title', 'Renamed course')->assertJsonPath('pricingLevels.0.memberPrice.amount', 1500)->assertJsonPath('seats.limit', 4);
         $this->callOperation('GET', '/api/v1/events/'.$coming->public_id, headers: $as)->assertStatus(200)->assertJsonPath('recordedAt', null);
 
         $this->travelTo($later);
         [, $courses] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
-        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['memberPrice' => ['amount' => 1700, 'currency' => $this->money(0)->currency]], $courses)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['seats' => 9], $courses)->assertStatus(200);
         $kept = $this->fresh($past);
-        $this->assertSame([1000, $changed->getTimestamp()], [$kept->member_price_amount, $kept->recorded_at?->getTimestamp()], 'Recorded once, and never again.');
+        $this->assertSame([12, $changed->getTimestamp()], [$kept->seat_limit, $kept->recorded_at?->getTimestamp()], 'Recorded once, and never again.');
     }
 
     public function test_a_canceled_class_is_recorded_at_its_cancel(): void
@@ -65,7 +67,7 @@ final class ClassRecordTest extends EventsTestCase
         $this->ground->changeCourse($course, 'Other words.', $this->money(9900), 2);
 
         $this->callOperation('GET', '/api/v1/events/'.$class->public_id)->assertStatus(200)
-            ->assertJsonPath('prices.member.amount', 800)->assertJsonPath('seats.limit', 12)->assertJsonPath('description', $course->description);
+            ->assertJsonPath('pricingLevels.0.memberPrice.amount', 9900)->assertJsonPath('seats.limit', 12)->assertJsonPath('description', $course->description);
         $this->assertSame($canceled->getTimestamp(), $this->fresh($class)->recorded_at?->getTimestamp());
     }
 
@@ -103,7 +105,7 @@ final class ClassRecordTest extends EventsTestCase
         [$first] = $this->runCommand('mh:scheduling:run-job', ['job' => RecordWhatClassesRanAt::key()]);
         $this->assertSame(0, $first);
         $recorded = $this->fresh($past);
-        $this->assertSame([$course->name, 1200, 2400, 500, 12, 10800, $ran->getTimestamp()], [$recorded->title, $recorded->member_price_amount, $recorded->nonmember_price_amount, $recorded->materials_fee_amount, $recorded->seat_limit, $recorded->length_seconds, $recorded->recorded_at?->getTimestamp()]);
+        $this->assertSame([$course->name, 12, 10800, $ran->getTimestamp()], [$recorded->title, $recorded->seat_limit, $recorded->length_seconds, $recorded->recorded_at?->getTimestamp()]);
         $this->assertNull($this->fresh($coming)->recorded_at);
         $this->assertSame($generalBefore, $this->fresh($general)->getAttributes(), 'A general event states its own and keeps no record.');
         $links = $this->stored(EventCategoryLink::class)->where('event_id', $past->id)->count();
@@ -114,7 +116,7 @@ final class ClassRecordTest extends EventsTestCase
         [$second] = $this->runCommand('mh:scheduling:run-job', ['job' => RecordWhatClassesRanAt::key()]);
         $this->assertSame(0, $second);
         $again = $this->fresh($past);
-        $this->assertSame([1200, 12, $ran->getTimestamp()], [$again->member_price_amount, $again->seat_limit, $again->recorded_at?->getTimestamp()]);
+        $this->assertSame([12, $ran->getTimestamp()], [$again->seat_limit, $again->recorded_at?->getTimestamp()]);
         $this->assertSame($links, $this->stored(EventCategoryLink::class)->where('event_id', $past->id)->count());
     }
 }

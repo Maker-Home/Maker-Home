@@ -13,6 +13,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * The two pages a registration's confirmation leads to (docs/design.md EVT-4, EVT-7, SEC-32), with the
@@ -414,7 +415,7 @@ final class RegistrationLinksTest extends PortalTestCase
             'person' => A::personSummary('visitor', 'Sample Visitor'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => $state, 'priceFor' => 'nonmember', 'price' => C::money(3500), 'invoiceId' => A::id('invoice'), 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT,
-            'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null,
+            'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null,
             'fullRefundUntil' => null,
             'mayCancel' => $state !== 'canceled' && ($mayCancelUntil === null || new \DateTimeImmutable($mayCancelUntil) > new \DateTimeImmutable),
             'eventStartsAt' => $mayCancelUntil, 'mayCancelUntil' => $mayCancelUntil, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,

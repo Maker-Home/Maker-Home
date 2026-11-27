@@ -446,7 +446,7 @@ final class SampleSetTest extends ApiTestCase
                 $this->assertSame('none', $item['registration']);
             }
             if ($item['title'] === $twoPrices) {
-                $this->assertSame([0, 4000], [$item['prices']['member']['amount'], $item['prices']['nonmember']['amount']]);
+                $this->assertSame([0, 4000], [$item['pricingLevels'][0]['memberPrice']['amount'], $item['pricingLevels'][0]['nonmemberPrice']['amount']]);
                 $this->assertSame('nonmember', $item['priceFor']);
             }
         }
@@ -615,14 +615,14 @@ final class SampleSetTest extends ApiTestCase
                 Once::flush();
                 $answer = $this->callOperation('GET', $query.($cursor === null ? '' : '&cursor='.$cursor), headers: $signedIn['headers'])->assertStatus(200);
                 foreach ((array) $answer->json('items') as $item) {
-                    if ($item['whoCanCome']['audience'] === 'everyone' && $item['registration'] === 'here' && ($item['prices']['member']['amount'] ?? null) === 0 && $item['yours']['mayRegister'] === true) {
+                    if ($item['whoCanCome']['audience'] === 'everyone' && $item['registration'] === 'here' && ($item['pricingLevels'][0]['memberPrice']['amount'] ?? null) === 0 && $item['yours']['mayRegister'] === true) {
                         $free[] = $item;
                     }
                 }
                 $cursor = $answer->json('nextCursor');
             } while (is_string($cursor));
             $this->assertNotEmpty($free, 'The calendar says the sample member may register for a free public class.');
-            $this->assertSame(0, $free[0]['prices']['member']['amount']);
+            $this->assertSame(0, $free[0]['pricingLevels'][0]['memberPrice']['amount']);
 
             $this->callOperation('POST', '/api/v1/people/'.$ada->public_id.'/eventRegistrations', ['eventId' => $free[0]['id']], [...$signedIn['headers'], 'Idempotency-Key' => 'sample-'.bin2hex(random_bytes(8))])
                 ->assertStatus(201)->assertJsonPath('registrations.0.state', 'confirmed')->assertJsonPath('charge', null);

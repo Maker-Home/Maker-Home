@@ -22,6 +22,7 @@ use App\Services\ClassDemand\ClassDemand;
 use App\Services\ClassRequests\ClassRequestReader;
 use App\Services\EventGround\AgeLineCheck;
 use App\Services\Events\ClassRecords;
+use App\Services\Events\PricingLevels;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -34,7 +35,6 @@ use App\Support\EventGround\EventAccess;
 use App\Support\EventGround\EventCategoryFacts;
 use App\Support\EventGround\WhoCanCome;
 use App\Support\Events\RosterTypes;
-use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
@@ -51,18 +51,18 @@ use Psr\Clock\ClockInterface;
  * come and whether the agreements of its place are asked, and its name, text and categories are read by every class of it
  * from here, so a change holds for them all from that moment.
  *
- * A price, the materials fee, the length or the seats are null where the course gives none, and zero is
- * free: nothing here turns one into the other.
- * Every price is in the organization's currency, or the call is refused. A line names its band by the age
+ * A price of a pricing level, the materials fee, the length or the seats are null where the course gives
+ * none, and zero is free: nothing here turns one into the other. Its pricing levels are given whole
+ * ({@see PricingLevels}). Every price is in the organization's currency, or the call is refused. A line names its band by the age
  * the band starts at, as the bands are set at the moment it is given ({@see AgeLineCheck}); the lines sent
  * replace the course's whole, and a band left out has no row and reads alone, but for a new course, where
  * a band left out starts from its default line ({@see AgeLineCheck::startingFrom()}). A change takes the course's
  * row for update, so two changes of one course take turns. A course is retired, never deleted, and a
  * retired one is still answered by {@see find()} and {@see byKeys()}, since a class made from it names it.
- * Nothing here writes an event but the record of a class that is over, before a change. A course's prices, materials fee, length and seats are every class's of it,
+ * Nothing here writes an event but the record of a class that is over, before a change. A course's pricing levels, length and seats are every class's of it,
  * read from here at each moment (EVT-1, P6), so a change holds for every class of it at once; what a person
  * has paid, and a purchase already open, keep their own amounts (P7). A price a published class still to
- * come needs is never cleared ({@see change()}). What a class's registrations open (EVT-34) is taken when
+ * come needs is never cleared from a level ({@see change()}). What a class's registrations open (EVT-34) is taken when
  * the class is made: a course made with none sent starts with {@see EventAccess::starting()}, one sent
  * replaces it whole, and a later change of it changes no class.
  * Its places come here found and reached by the caller; this decides nothing of who may enter.
@@ -72,9 +72,6 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class Courses implements CourseBook
 {
-    /** The price fields, each by its column's stem, as a refusal names it. */
-    private const array PRICE_FIELDS = ['member_price' => 'memberPrice', 'nonmember_price' => 'nonmemberPrice', 'materials_fee' => 'materialsFee'];
-
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the list.
@@ -91,6 +88,7 @@ final readonly class Courses implements CourseBook
      * @param  RosterTypeColumn  $rosterTypeColumn  Whether a course keeps its roster type yet.
      * @param  RosterScopeColumn  $rosterScopeColumn  Whether a course keeps its roster scope yet.
      * @param  CourseClassChanges  $classChanges  Announces a change of the name or description to the classes that show it.
+     * @param  PricingLevels  $levels  The pricing levels of every class of a course.
      * @param  RequestMemo  $memo  Keeps each course read by its row key for a request that only reads, so a page's several readers read it once.
      */
     public function __construct(
@@ -109,6 +107,7 @@ final readonly class Courses implements CourseBook
         private RosterTypeColumn $rosterTypeColumn,
         private RosterScopeColumn $rosterScopeColumn,
         private CourseClassChanges $classChanges,
+        private PricingLevels $levels,
         private RequestMemo $memo,
     ) {}
 
@@ -117,8 +116,9 @@ final readonly class Courses implements CourseBook
      *
      * @param  NewCourse  $course  Its facts.
      * @param  ?EventAccess  $access  What a class's registrations open, its places found; null for what a new arrangement starts with.
-     * @return Course|Refusal A refusal: `currencyRefused` naming the price that is in another currency than
-     *                        the organization's; `ageBandUnknown` for a line of an age that starts no band;
+     * @return Course|Refusal A refusal: `currencyRefused` naming the price of a level that is in another
+     *                        currency than the organization's; `malformed` naming a level's name missing
+     *                        where it has several, or given twice; `ageBandUnknown` for a line of an age that starts no band;
      *                        `unknownReference` naming `categoryIds` for a category not on record or retired,
      *                        or `rosterType` for a roster type that is not declared.
      */
@@ -132,7 +132,7 @@ final readonly class Courses implements CourseBook
         if ($categoryKeys instanceof Refusal) {
             return $categoryKeys;
         }
-        $refusal = $this->pricesRefusal(['member_price' => $course->memberPrice, 'nonmember_price' => $course->nonmemberPrice, 'materials_fee' => $course->materialsFee]);
+        $refusal = PricingLevels::refusal($course->pricingLevels, $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY)) ?? $this->levels->unknownRefusal(null, null, $course->pricingLevels);
         if ($refusal !== null) {
             return $refusal;
         }
@@ -148,9 +148,6 @@ final readonly class Courses implements CourseBook
             $record = new Course([
                 'name' => $course->name,
                 'description' => $course->description,
-                ...self::priceColumns('member_price', $course->memberPrice),
-                ...self::priceColumns('nonmember_price', $course->nonmemberPrice),
-                ...self::priceColumns('materials_fee', $course->materialsFee),
                 'length_seconds' => $course->lengthSeconds,
                 'seats' => $course->seats,
                 'audience' => $course->audience,
@@ -160,6 +157,7 @@ final readonly class Courses implements CourseBook
                 ...($this->rosterScopeColumn->isThere() ? ['roster_scope' => $course->rosterScope] : []),
             ]);
             $record->save();
+            $this->levels->write($record->id, null, $course->pricingLevels);
             $this->setLines($record, $lines);
             $this->setCategories($record, $categoryKeys);
             $this->setAccessPlaces($record, $access);
@@ -178,11 +176,13 @@ final readonly class Courses implements CourseBook
      * @param  Course  $course  The course, retired or not; it is given the stored values after the change.
      * @param  CourseChange  $change  What changes.
      * @param  ?EventAccess  $access  What a class's registrations open from now, whole, its places found; null where it was not sent.
-     * @return Course|Refusal A refusal: `currencyRefused` naming the price that is in another currency than
-     *                        the organization's; `ageBandUnknown` for a line of an age that starts no band;
+     * @return Course|Refusal A refusal: `currencyRefused` naming the price of a level that is in another
+     *                        currency than the organization's; `malformed` naming a level's name missing
+     *                        where it has several, or given twice; `unknownReference` naming a level's id
+     *                        that is not one of the course's; `ageBandUnknown` for a line of an age that starts no band;
      *                        `unknownReference` naming `categoryIds` for a category not on record, or
      *                        retired and not the course's already; `eventIncomplete` naming
-     *                        `memberPrice`, or `nonmemberPrice` on a course for everyone, cleared while a
+     *                        a level's `memberPrice`, or `nonmemberPrice` on a course for everyone, missing while a
      *                        published class of it that is not over takes registrations here;
      *                        `unknownReference` naming `rosterType` for a roster type that is not declared.
      */
@@ -196,17 +196,7 @@ final readonly class Courses implements CourseBook
         if ($categoryKeys instanceof Refusal) {
             return $categoryKeys;
         }
-        $prices = [];
-        if ($change->memberPriceSent) {
-            $prices['member_price'] = $change->memberPrice;
-        }
-        if ($change->nonmemberPriceSent) {
-            $prices['nonmember_price'] = $change->nonmemberPrice;
-        }
-        if ($change->materialsFeeSent) {
-            $prices['materials_fee'] = $change->materialsFee;
-        }
-        $refusal = $this->pricesRefusal($prices);
+        $refusal = $change->pricingLevels === null ? null : PricingLevels::refusal($change->pricingLevels, $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY));
         if ($refusal !== null) {
             return $refusal;
         }
@@ -215,7 +205,7 @@ final readonly class Courses implements CourseBook
             return $lines;
         }
 
-        return $this->connections->connection()->transaction(function () use ($course, $change, $prices, $lines, $categoryKeys, $access): Course|Refusal {
+        return $this->connections->connection()->transaction(function () use ($course, $change, $lines, $categoryKeys, $access): Course|Refusal {
             $stored = Course::query()->whereKey($course->id)->lockForUpdate()->firstOrFail();
             $this->records->recordOverOf($this->facts([$stored])[$stored->id]);
             $needed = $this->neededPriceCleared($stored, $change);
@@ -223,8 +213,12 @@ final readonly class Courses implements CourseBook
                 return $needed;
             }
             $columns = array_filter(['name' => $change->name, 'description' => $change->description], static fn (?string $value): bool => $value !== null);
-            foreach ($prices as $stem => $price) {
-                $columns = [...$columns, ...self::priceColumns($stem, $price)];
+            if ($change->pricingLevels !== null) {
+                $unknown = $this->levels->unknownRefusal($stored->id, null, $change->pricingLevels);
+                if ($unknown !== null) {
+                    return $unknown;
+                }
+                $this->levels->write($stored->id, null, $change->pricingLevels);
             }
             if ($change->lengthSecondsSent) {
                 $columns['length_seconds'] = $change->lengthSeconds;
@@ -281,20 +275,24 @@ final readonly class Courses implements CourseBook
 
     /**
      * Why a change may not clear a price: a published class of the course that is not over takes
-     * registrations here, so it needs a member's price and, on a course for everyone, a nonmember's.
+     * registrations here, so each level it offers needs a member's price and, on a course for everyone, a
+     * nonmember's.
      *
      * @param  Course  $stored  The course, locked.
      * @param  CourseChange  $change  What changes.
-     * @return ?Refusal A refusal with code `eventIncomplete` naming each price; null where none is cleared that a class needs.
+     * @return ?Refusal A refusal with code `eventIncomplete` naming each price of a level; null where none is cleared that a class needs.
      */
     private function neededPriceCleared(Course $stored, CourseChange $change): ?Refusal
     {
         $cleared = [];
-        if ($change->memberPriceSent && $change->memberPrice === null && $stored->member_price_amount !== null) {
-            $cleared[] = 'memberPrice';
-        }
-        if ($change->nonmemberPriceSent && $change->nonmemberPrice === null && $stored->nonmember_price_amount !== null && ($change->audience ?? $stored->audience) === EventAudience::Everyone) {
-            $cleared[] = 'nonmemberPrice';
+        $everyone = ($change->audience ?? $stored->audience) === EventAudience::Everyone;
+        foreach ($change->pricingLevels ?? [] as $place => $level) {
+            if ($level->memberPrice === null) {
+                $cleared[] = PricingLevels::FIELD.".{$place}.memberPrice";
+            }
+            if ($everyone && $level->nonmemberPrice === null) {
+                $cleared[] = PricingLevels::FIELD.".{$place}.nonmemberPrice";
+            }
         }
         if ($cleared === []) {
             return null;
@@ -569,6 +567,7 @@ final readonly class Courses implements CourseBook
         $lines = $this->linesOf($courses);
         $categoryKeys = $this->categoryKeysOf($courses);
         $access = $this->accessOf($courses);
+        $levels = $this->levels->ofCourses(array_map(static fn (Course $course): int => $course->id, $courses));
         $facts = [];
         foreach ($courses as $course) {
             $facts[$course->id] = new CourseFacts(
@@ -576,9 +575,7 @@ final readonly class Courses implements CourseBook
                 $course->public_id,
                 $course->name,
                 $course->description,
-                $course->memberPrice(),
-                $course->nonmemberPrice(),
-                $course->materialsFee(),
+                $levels[$course->id],
                 $course->length_seconds,
                 $course->seats,
                 new WhoCanCome($course->audience, $lines[$course->id]),
@@ -587,8 +584,6 @@ final readonly class Courses implements CourseBook
                 $course->retired_at !== null,
                 $access[$course->id],
                 $course->roster_type,
-                $course->seat_tax_class_key,
-                $course->materials_fee_tax_class_key,
             );
         }
 
@@ -728,36 +723,5 @@ final readonly class Courses implements CourseBook
         }
 
         return array_values(array_unique($keys));
-    }
-
-    /**
-     * The refusal of a price in another currency than the organization's, if one is.
-     *
-     * @param  array<string, ?Money>  $prices  The prices given, by their column's stem; null for none.
-     */
-    private function pricesRefusal(array $prices): ?Refusal
-    {
-        $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
-        foreach ($prices as $stem => $price) {
-            if ($price !== null && $price->currency !== $currency) {
-                $field = self::PRICE_FIELDS[$stem];
-
-                return new Refusal(RefusalCode::CurrencyRefused, 'This is not in the currency the organization charges in.', "The {$field} is in {$price->currency}, and the organization charges in {$currency}.", [$field => "A price in {$currency}."]);
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * The two columns of a price: both null for none.
-     *
-     * @param  string  $stem  The columns' stem.
-     * @param  ?Money  $price  The price; null for none.
-     * @return array<string, int|string|null>
-     */
-    private static function priceColumns(string $stem, ?Money $price): array
-    {
-        return ["{$stem}_amount" => $price?->amount, "{$stem}_currency" => $price?->currency];
     }
 }

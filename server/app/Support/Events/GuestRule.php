@@ -12,7 +12,7 @@ use App\Support\Memberships\Money;
 
 /**
  * When an event takes guests (docs/design.md R569): only where a guest can never be billed or held to a
- * rule, so where a person registers here, nothing has a price or a materials fee above zero, the agreements
+ * rule, so where a person registers here, no pricing level has a price or a materials fee above zero, the agreements
  * of its place are not asked, every age line is alone, and a class's course requires no certification before registering
  * (CERT-5), since nobody judges a guest's holdings.
  */
@@ -38,9 +38,14 @@ final readonly class GuestRule
         if ($event->guest_limit === 0) {
             return 0;
         }
+        $prices = [];
+        foreach ($set->offered() as $place => $level) {
+            $field = 'pricingLevels.'.$place;
+            $prices = [...$prices, $field.'.memberPrice' => $level->memberPrice, $field.'.nonmemberPrice' => $level->nonmemberPrice, $field.'.materialsFee' => $level->materialsFee];
+        }
         $inTheWay = self::inTheWay(
             $event->registration,
-            ['prices.member' => $set->memberPrice, 'prices.nonmember' => $set->nonmemberPrice, 'prices.materialsFee' => $set->materialsFee],
+            $prices,
             $set->agreementsAsked,
             $set->whoCanCome->ageLines,
             $certificationsRequired,
@@ -53,7 +58,7 @@ final readonly class GuestRule
      * What stands in the way of guests, by the field of the event that holds it, each with its words.
      *
      * @param  EventRegistration  $registration  How a person comes.
-     * @param  array<string, ?Money>  $prices  The member's and nonmember's price and the materials fee, by field.
+     * @param  array<string, ?Money>  $prices  The member's and nonmember's price and the materials fee of each pricing level offered, by field.
      * @param  bool  $agreementsAsked  Whether the event asks the agreements its place requires.
      * @param  AgeLines  $ageLines  Who can come by age.
      * @param  bool  $certificationsRequired  Whether a class's course requires any certification before registering.

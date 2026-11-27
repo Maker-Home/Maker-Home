@@ -37,6 +37,7 @@ use App\Support\Registrations\WalkInCodeSent;
 #[Describes('The price paid once of the donation item the gift goes toward, as the item lists it: an item that anyone may give, offered at that price.', field: 'donation.itemPriceId')]
 #[Describes('The amount given once, above nothing, in the currency the organization charges in: given where the price has no amount of its own, and only there, or the call is refused with malformed.', field: 'donation.amount')]
 #[Describes('A count of minor units above nothing.', field: 'donation.amount.amount')]
+#[Describes('The pricing level of each person\'s seat, by its id: the person the path names first, then each person of attendeeIds in order (EVT-43). The person\'s guests take the person\'s. Needed where the event offers several levels, and left out where it offers one. A level that is not one the event offers is refused with unknownReference, one sold out with pricingLevelSoldOut, and more ids than people registered, or none for a person where the event offers several, with malformed.', field: 'pricingLevelIds')]
 #[Describes('An ISO 4217 currency code.', field: 'donation.amount.currency')]
 final class RegisterForEventRequest extends ApiRequest
 {
@@ -77,6 +78,8 @@ final class RegisterForEventRequest extends ApiRequest
             'attendeeIds' => ['sometimes', 'list', 'max:'.self::MOST_ATTENDEES],
             'attendeeIds.*' => ['string', PlanFields::ID_PATTERN, 'distinct'],
             'guestCount' => ['sometimes', 'integer:strict', 'min:0', 'max:'.GuestRule::MOST],
+            'pricingLevelIds' => ['sometimes', 'list', 'max:'.GuestRule::MOST_SEATS_A_CALL],
+            'pricingLevelIds.*' => ['string', 'regex:/^[A-Za-z0-9]{22}$/'],
             ...WalkInCodeFields::rules(),
             ...ExpectedTotalField::rules(false),
             self::CODE => ['sometimes', 'string', 'min:1', 'max:'.self::CODE_MOST_CHARACTERS],
@@ -165,5 +168,17 @@ final class RegisterForEventRequest extends ApiRequest
         $validated = $this->validated();
 
         return WalkInCodeFields::of($validated);
+    }
+
+    /**
+     * The pricing level of each person's seat, in the order they are seated, as sent; none where none was sent.
+     *
+     * @return list<string>
+     */
+    public function pricingLevelIds(): array
+    {
+        $ids = $this->validated('pricingLevelIds');
+
+        return is_array($ids) ? array_values(array_filter($ids, 'is_string')) : [];
     }
 }

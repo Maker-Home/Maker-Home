@@ -44,8 +44,8 @@ final class EventPriceChangeTest extends RegistrationsTestCase
         $notices = array_map(fn (Registration $registration): array => $this->noticesFor($registration->public_id), $registrations);
         [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
 
-        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['prices' => ['member' => ['amount' => 4000, 'currency' => $this->money(0)->currency], 'nonmember' => ['amount' => 500, 'currency' => $this->money(0)->currency]]], $as)
-            ->assertStatus(200)->assertJsonPath('prices.member.amount', 4000)->assertJsonPath('prices.nonmember.amount', 500);
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['pricingLevels' => [['memberPrice' => ['amount' => 4000, 'currency' => $this->money(0)->currency], 'nonmemberPrice' => ['amount' => 500, 'currency' => $this->money(0)->currency]]]], $as)
+            ->assertStatus(200)->assertJsonPath('pricingLevels.0.memberPrice.amount', 4000)->assertJsonPath('pricingLevels.0.nonmemberPrice.amount', 500);
         $this->fanOut($event, [TellRegistrationsOfMovedEvent::class, ChangeListingsOfChangedEvent::class]);
         $this->travel(5)->minutes();
         $this->work();
@@ -76,10 +76,10 @@ final class EventPriceChangeTest extends RegistrationsTestCase
         $notices = array_map(fn (Registration $registration): array => $this->noticesFor($registration->public_id), $registrations);
         $currency = $this->money(0)->currency;
 
-        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[0]->public_id, ['prices' => ['member' => ['amount' => 4000, 'currency' => $currency], 'nonmember' => ['amount' => 500, 'currency' => $currency]], 'seats' => 1, 'range' => 'allEvents'], $as)
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[0]->public_id, ['pricingLevels' => [['memberPrice' => ['amount' => 4000, 'currency' => $currency], 'nonmemberPrice' => ['amount' => 500, 'currency' => $currency]]], 'seats' => 1, 'range' => 'allEvents'], $as)
             ->assertStatus(200);
         foreach ($run as $event) {
-            $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->assertJsonPath('prices.member.amount', 4000)->assertJsonPath('seats.limit', 1);
+            $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->assertJsonPath('pricingLevels.0.memberPrice.amount', 4000)->assertJsonPath('seats.limit', 1);
             $this->fanOut($event, [TellRegistrationsOfMovedEvent::class, ChangeListingsOfChangedEvent::class]);
         }
         $this->travel(5)->minutes();

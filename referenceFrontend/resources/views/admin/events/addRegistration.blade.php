@@ -1,6 +1,8 @@
 {{--
     Registering a person for an event (App\Http\Controllers\Admin\Events\ShowAddRegistration, ADM-1): the
-    reason, and whether at no charge or with an invoice left for the person to pay. It is a form's own page
+    reason, where the event offers several the pricing level they register as ($levels, from
+    App\Support\Events\PricingLevelChoices::options(), one sold out drawn disabled), and whether at no
+    charge or with an invoice left for the person to pay. It is a form's own page
     (<x-modal-page>): the people found open it in a modal, and it is a page of its own with script off. A
     refusal comes back here, drawn in the server's words with what was typed. $name is the person's name
     where the admin may read it; $key the form's idempotency key; $required the names of the certifications
@@ -28,6 +30,21 @@
             <div class="form-hint" id="addRegistrationReasonHint">It is kept with the registration.</div>
             <x-admin.field-error field="reason" id="addRegistrationReasonError" />
         </div>
+        @if ($levels !== [])
+            <fieldset class="mb-3" data-testid="addRegistrationLevels">
+                <legend class="form-label">Pricing level</legend>
+                @foreach ($levels as $levelIndex => $levelOption)
+                    <label @class(['form-check', 'text-secondary' => $levelOption['soldOut']]) data-testid="addRegistrationLevel">
+                        <input class="form-check-input" type="radio" name="pricingLevelId" value="{{ $levelOption['id'] }}" @checked(old('pricingLevelId') === $levelOption['id']) @disabled($levelOption['soldOut'])>
+                        <span class="form-check-label">{{ $levelOption['name'] }}{{ $levelOption['soldOut'] ? ' (sold out)' : '' }}</span>
+                        @if ($levelOption['description'] !== null)
+                            <small class="form-hint d-block">{{ $levelOption['description'] }}</small>
+                        @endif
+                    </label>
+                @endforeach
+                <x-admin.field-error field="pricingLevelId" id="addRegistrationLevelError" />
+            </fieldset>
+        @endif
         <x-choices name="charge" id="addRegistrationCharge" label="What they pay" stacked
                    :choices="['none' => 'Nothing: they attend at no charge', 'invoice' => 'Their price: an invoice is left for them to pay']" :value="old('charge', 'none')" />
         <p class="form-hint mb-0">Nobody's saved card is charged. Every check of registering runs.</p>

@@ -5,23 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ChangeEventRequest;
-use App\ApiClient\ChangeEventRequestPrices;
-use App\ApiClient\ChangeEventRequestPricesMaterialsFee;
-use App\ApiClient\ChangeEventRequestPricesMember;
-use App\ApiClient\ChangeEventRequestPricesNonmember;
 use App\ApiClient\CreateEventRequest;
 use App\ApiClient\CreateEventRequestMeetings;
 use App\ApiClient\CreateEventRequestPlace;
-use App\ApiClient\CreateEventRequestPrices;
-use App\ApiClient\CreateEventRequestPricesMaterialsFee;
-use App\ApiClient\CreateEventRequestPricesMember;
-use App\ApiClient\CreateEventRequestPricesNonmember;
 use App\ApiClient\EventAccessInput;
 use App\ApiClient\EventAudience;
 use App\ApiClient\EventPlaceType;
 use App\ApiClient\EventRange;
 use App\ApiClient\EventRegistration;
 use App\ApiClient\Omitted;
+use App\ApiClient\PricingLevelInput;
 use App\ApiClient\RecurrenceFrequency;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
@@ -36,6 +29,7 @@ use App\Http\Controllers\Admin\Events\Listings\ListingChoices;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\Events\EventWords;
 use App\Support\Admin\Events\MonthlyRepeat;
+use App\Support\Admin\Events\PricingLevelForm;
 use App\Support\Admin\Events\RepeatEnd;
 use App\Support\Admin\Events\RepeatPreset;
 use App\Support\Admin\Events\RepeatStart;
@@ -52,7 +46,7 @@ use Illuminate\Http\Request;
  * where one is named (decision 24 of the events plan). The frontend fills nothing itself. What does not
  * fit is not sent: no price and no seat limit where people just come, no
  * nonmember's price for an event for members, and for a class none of its course's facts, its title,
- * text, categories, who can come, whether agreements are required, prices, materials fee and seats, which the server refuses for a
+ * text, categories, who can come, whether agreements are required, pricing levels and seats, which the server refuses for a
  * class (EVT-1, R570), whatever the form held when script was off.
  *
  * A time is typed as a day and a time of day where the organization is, and read into a moment in UTC
@@ -161,7 +155,7 @@ final readonly class EventInput
             seats: $seats ?? Omitted::Field,
             guestLimit: $guests ?? Omitted::Field,
             waitlistMode: $waitlistMode instanceof WaitlistMode && $this->changed('waitlistMode') ? $waitlistMode : Omitted::Field,
-            prices: $prices ?? Omitted::Field,
+            pricingLevels: $prices ?? Omitted::Field,
             agreementsAsked: $agreements ?? Omitted::Field,
             whoCanCome: $whoCanCome ?? Omitted::Field,
             fromEventId: $this->text('fromEventId') === '' ? Omitted::Field : $this->text('fromEventId'),
@@ -219,7 +213,7 @@ final readonly class EventInput
             seats: $ownPrices && $this->changed('seats') ? $seats : Omitted::Field,
             guestLimit: $guests !== null && $this->changed('guestLimit') ? $guests : Omitted::Field,
             waitlistMode: $waitlistMode instanceof WaitlistMode && $this->changed('waitlistMode') ? $waitlistMode : Omitted::Field,
-            prices: $prices,
+            pricingLevels: $prices,
             agreementsAsked: $agreements !== null && $this->changed('agreementsAsked') ? $agreements : Omitted::Field,
             whoCanCome: $whoCanCome !== null && WhoCanComeForm::changed($this->request, $whoCanCome) ? $whoCanCome : Omitted::Field,
             listingChoices: $alone ? ListingChoices::toChange($this->request, $general) : Omitted::Field,
@@ -540,73 +534,48 @@ final readonly class EventInput
     }
 
     /**
-     * The prices of a new event: each one typed, and none for one that does not fit.
+     * The pricing levels of a new event, whole, where any row was typed and prices fit how a person comes;
+     * null where none is sent, so a new event has one level stating nothing, or the levels of the event it
+     * starts from ({@see PricingLevelForm}).
      *
      * @param  ?EventRegistration  $registration  How a person comes, as chosen.
      * @param  ?EventAudience  $audience  Who it is for, as chosen.
      * @param  array<string, string>  $faults  The fields at fault, which a price that is not an amount joins.
-     * @return CreateEventRequestPrices|Refusal|null Null where no price is sent; unavailable when an
-     *                                               amount was typed and the currency could not be read.
+     * @return list<PricingLevelInput>|Refusal|null Unavailable when an amount was typed and the currency could not be read.
      */
-    private function createPrices(?EventRegistration $registration, ?EventAudience $audience, array &$faults): CreateEventRequestPrices|Refusal|null
+    private function createPrices(?EventRegistration $registration, ?EventAudience $audience, array &$faults): array|Refusal|null
     {
-        if (! self::fits($registration)) {
-            return null;
-        }
-        $member = $this->text('prices.member');
-        $nonmember = self::nonmemberFits($audience) ? $this->text('prices.nonmember') : '';
-        $fee = $this->text('prices.materialsFee');
-        if ($member === '' && $nonmember === '' && $fee === '') {
+        if (! self::fits($registration) || ! PricingLevelForm::typed($this->request)) {
             return null;
         }
         $currency = $this->currency();
         if ($currency instanceof Refusal) {
             return $currency;
         }
-        $memberAmount = $this->amount('prices.member', $member, $currency, $faults);
-        $nonmemberAmount = $this->amount('prices.nonmember', $nonmember, $currency, $faults);
-        $feeAmount = $this->amount('prices.materialsFee', $fee, $currency, $faults);
 
-        return new CreateEventRequestPrices(
-            $memberAmount === null ? Omitted::Field : new CreateEventRequestPricesMember($memberAmount, $currency),
-            $nonmemberAmount === null ? Omitted::Field : new CreateEventRequestPricesNonmember($nonmemberAmount, $currency),
-            $feeAmount === null ? Omitted::Field : new CreateEventRequestPricesMaterialsFee($feeAmount, $currency),
-        );
+        return PricingLevelForm::read($this->request, $currency, self::nonmemberFits($audience), $faults);
     }
 
     /**
-     * The prices to change: each typed otherwise than drawn, an emptied one as none stated, and a
-     * nonmember's price only where it fits.
+     * The pricing levels to change, whole, where the rows were typed otherwise than drawn; a nonmember's
+     * price only where it fits.
      *
      * @param  ?EventAudience  $audience  Who it is for, as chosen.
      * @param  array<string, string>  $faults  The fields at fault.
-     * @return ChangeEventRequestPrices|Refusal|Omitted Omitted where no price changed.
+     * @return list<PricingLevelInput>|Refusal|Omitted Omitted where no level changed.
      */
-    private function changePrices(?EventAudience $audience, array &$faults): ChangeEventRequestPrices|Refusal|Omitted
+    private function changePrices(?EventAudience $audience, array &$faults): array|Refusal|Omitted
     {
-        $changed = [];
-        foreach (['member', 'nonmember', 'materialsFee'] as $which) {
-            if (($which !== 'nonmember' || self::nonmemberFits($audience)) && $this->changed('prices.'.$which)) {
-                $changed[$which] = $this->text('prices.'.$which);
-            }
-        }
-        if ($changed === []) {
+        $drawn = $this->request->input(self::DRAWN.'.'.PricingLevelForm::FIELD);
+        if (! PricingLevelForm::changed($this->request, is_string($drawn) ? $drawn : null)) {
             return Omitted::Field;
         }
         $currency = $this->currency();
         if ($currency instanceof Refusal) {
             return $currency;
         }
-        $amounts = [];
-        foreach ($changed as $which => $typed) {
-            $amounts[$which] = $this->amount('prices.'.$which, $typed, $currency, $faults);
-        }
 
-        return new ChangeEventRequestPrices(
-            array_key_exists('member', $amounts) ? ($amounts['member'] === null ? null : new ChangeEventRequestPricesMember($amounts['member'], $currency)) : Omitted::Field,
-            array_key_exists('nonmember', $amounts) ? ($amounts['nonmember'] === null ? null : new ChangeEventRequestPricesNonmember($amounts['nonmember'], $currency)) : Omitted::Field,
-            array_key_exists('materialsFee', $amounts) ? ($amounts['materialsFee'] === null ? null : new ChangeEventRequestPricesMaterialsFee($amounts['materialsFee'], $currency)) : Omitted::Field,
-        );
+        return PricingLevelForm::read($this->request, $currency, self::nonmemberFits($audience), $faults);
     }
 
     /**
@@ -779,30 +748,6 @@ final readonly class EventInput
         }
 
         return (int) $typed;
-    }
-
-    /**
-     * An amount typed in whole units, as minor units.
-     *
-     * @param  string  $field  The field, as the operation names it.
-     * @param  string  $typed  What was typed.
-     * @param  string  $currency  The organization's currency.
-     * @param  array<string, string>  $faults  The fields at fault.
-     * @return ?int Null where it is empty or not an amount.
-     */
-    private function amount(string $field, string $typed, string $currency, array &$faults): ?int
-    {
-        if (trim($typed) === '') {
-            return null;
-        }
-        $amount = MoneyAmount::minorUnits($typed, $currency);
-        if ($amount === null) {
-            $decimals = MoneyAmount::decimals($currency);
-
-            return self::fault($faults, $field, $decimals === 0 ? 'Give a whole amount, or leave it empty.' : 'Give an amount with at most '.$decimals.' decimal places, or leave it empty.');
-        }
-
-        return $amount;
     }
 
     /**

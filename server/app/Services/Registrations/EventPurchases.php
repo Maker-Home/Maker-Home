@@ -15,6 +15,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\EventPurchase;
+use App\Models\Registrations\EventPurchaseSeat;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Services\EventGround\AgeLineCheck;
 use App\Services\Events\EventBook;
@@ -25,6 +26,7 @@ use App\Services\RateLimits\AfterTransactions;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Events\GuestRule;
+use App\Support\Events\PricingLevelFacts;
 use App\Support\Ledger\DueItem;
 use App\Support\Memberships\Money;
 use App\Support\Purchases\NewPurchase;
@@ -202,11 +204,18 @@ final readonly class EventPurchases
         if ($refusal !== null) {
             return $undo($refusal);
         }
+        $ids = $ask->levelIds();
+        $levels = $ids === null
+            ? StandardRefusals::malformed(['pricingLevelIds' => 'One option for each person registered.'], 'More pricing levels were named than people are seated.')
+            : $this->checks->chosenLevels($event, $ids, $ask->guestCount, 'pricingLevelIds');
+        if ($levels instanceof Refusal) {
+            return $undo($levels);
+        }
         $held = $ask->buyer === null && $code === null ? $this->heldFromAddressRefusal($event, $ask) : null;
         if ($held !== null) {
             return $undo($held);
         }
-        $details = $this->priced($event, $ask);
+        $details = $this->priced($event, $ask, $levels);
         $items = $this->items($event, $details);
         if ($items === [] && $ask->waitlistEntry === null && $code === null) {
             $over = $this->freeSeatsOver($event, $ask);
@@ -237,7 +246,16 @@ final readonly class EventPurchases
             return $undo($opened);
         }
         // The code is written only where one is given, since none exists while its column is pending.
-        (new EventPurchase(['purchase_id' => $opened->view->purchase->id, 'event_id' => $event->id, ...($code === null ? [] : ['event_walk_in_code_id' => $code->id])]))->save();
+        $eventPurchase = new EventPurchase(['purchase_id' => $opened->view->purchase->id, 'event_id' => $event->id, ...($code === null ? [] : ['event_walk_in_code_id' => $code->id])]);
+        $eventPurchase->save();
+        // The seats it holds of each level, the buyer's guests at the buyer's, counted with the level's own (EVT-43).
+        $byLevel = [];
+        foreach ($levels as $place => $level) {
+            $byLevel[$level->key] = ($byLevel[$level->key] ?? 0) + 1 + ($place === 0 ? $ask->guestCount : 0);
+        }
+        foreach ($byLevel as $levelKey => $seats) {
+            (new EventPurchaseSeat(['event_purchase_id' => $eventPurchase->id, 'pricing_level_id' => $levelKey, 'seats' => $seats]))->save();
+        }
         if ($offer !== null) {
             $this->waitlists->accepted($offer, ActedBy::personOrSystem($ask->buyer), $opened->view->purchase->id);
         }
@@ -359,6 +377,32 @@ final readonly class EventPurchases
             ->whereIn('event_purchases.event_id', $eventKeys)
             ->selectRaw('event_purchases.event_id, sum(purchases.quantity) as held')
             ->groupBy('event_purchases.event_id')->pluck('held', 'event_purchases.event_id')->all());
+    }
+
+    /**
+     * The seats the open purchases of some events hold of each pricing level, as {@see heldSeats()} counts
+     * them: each purchase's seats of each level while it is open.
+     *
+     * @param  list<int>  $eventKeys  The events' row keys.
+     * @return array<int, array<int, int>> By the events' row keys, then by the levels' row keys; an event or a level none holds is left out.
+     */
+    public function heldSeatsByLevel(array $eventKeys): array
+    {
+        if ($eventKeys === []) {
+            return [];
+        }
+        $held = [];
+        foreach ($this->purchases->openNow()
+            ->join('event_purchases', 'event_purchases.purchase_id', '=', 'purchases.id')
+            ->join('event_purchase_seats', 'event_purchase_seats.event_purchase_id', '=', 'event_purchases.id')
+            ->whereIn('event_purchases.event_id', $eventKeys)
+            ->selectRaw('event_purchases.event_id, event_purchase_seats.pricing_level_id, sum(event_purchase_seats.seats) as held')
+            ->groupBy('event_purchases.event_id', 'event_purchase_seats.pricing_level_id')->toBase()->get() as $row) {
+            /** @var object{event_id: int, pricing_level_id: int, held: int|string} $row */
+            $held[(int) $row->event_id][(int) $row->pricing_level_id] = (int) $row->held;
+        }
+
+        return $held;
     }
 
     /**
@@ -542,14 +586,15 @@ final readonly class EventPurchases
     }
 
     /**
-     * The details a purchase keeps: who attends, what was typed, and each seat's price: the member's for a
-     * person on record in good standing or in grace, and the nonmember's otherwise, or the member's where
-     * the event has none for nonmembers.
+     * The details a purchase keeps: who attends, what was typed, and each seat's level and price: of the
+     * level chosen, the member's for a person on record in good standing or in grace, and the nonmember's
+     * otherwise, or the member's where the level has none for nonmembers.
      *
      * @param  Event  $event  The event.
      * @param  EventPurchaseAsk  $ask  The call.
+     * @param  list<PricingLevelFacts>  $levels  The level of each person seated, in order.
      */
-    private function priced(Event $event, EventPurchaseAsk $ask): EventPurchaseDetails
+    private function priced(Event $event, EventPurchaseAsk $ask, array $levels): EventPurchaseDetails
     {
         $people = [];
         if ($ask->attends) {
@@ -560,22 +605,27 @@ final readonly class EventPurchases
         }
         $priceFor = [];
         $prices = [];
+        $levelKeys = [];
+        $fees = [];
         // The prices as they stand when the purchase opens, a class's its course's: the purchase keeps them
         // and bills them, whatever the course is changed to while it is open.
         $rules = $this->events->rulesOf($event);
-        $currency = $rules->memberPrice->currency ?? $this->ledger->currency();
-        foreach ($people as $attendee => $person) {
+        $currency = $this->ledger->currency();
+        foreach (array_keys($people) as $place => $attendee) {
+            $person = $people[$attendee];
+            $level = $levels[$place];
             $for = $person === null ? EventPriceFor::Nonmember : $this->checks->priceFor($person);
-            $price = RegistrationChecks::seatCharge($rules, $for)->seat;
+            $charge = RegistrationChecks::seatCharge($rules, $level, $for);
             $priceFor[$attendee] = $for;
-            $prices[$attendee] = $price ?? new Money(0, $currency);
+            $prices[$attendee] = $charge->seat ?? new Money(0, $currency);
+            $levelKeys[$attendee] = $level->key;
+            $fees[$attendee] = $charge->materialsFee !== null;
         }
-        $fee = $rules->materialsFee;
         $lineAttendees = [];
-        if (($fee !== null && $fee->amount > 0) || array_sum(array_map(static fn (Money $price): int => $price->amount, $prices)) > 0) {
+        if (in_array(true, $fees, true) || array_sum(array_map(static fn (Money $price): int => $price->amount, $prices)) > 0) {
             foreach (array_keys($prices) as $attendee) {
                 $lineAttendees[] = $attendee;
-                if ($fee !== null && $fee->amount > 0) {
+                if ($fees[$attendee]) {
                     $lineAttendees[] = $attendee;
                 }
             }
@@ -590,6 +640,7 @@ final readonly class EventPurchases
             $prices,
             $lineAttendees,
             $ask->guestCount,
+            $levelKeys,
         );
     }
 
@@ -612,7 +663,8 @@ final readonly class EventPurchases
         foreach ($details->lineAttendees as $attendee) {
             // The fee is billed by the rule a code's read answers, so what it shows is what is billed, and
             // each line in the class the event's rules set it apart in.
-            $charge = RegistrationChecks::seatCharge($rules, $details->priceFor[$attendee]);
+            $level = $rules->levelOfKey($details->levelKeys[$attendee] ?? -1) ?? $rules->first();
+            $charge = RegistrationChecks::seatCharge($rules, $level, $details->priceFor[$attendee]);
             if (! isset($seen[$attendee])) {
                 $seen[$attendee] = true;
                 $items[] = $charge->seatItem($event->public_id, $title, $details->prices[$attendee]);

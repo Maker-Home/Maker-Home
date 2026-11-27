@@ -33,6 +33,7 @@ final readonly class EventPurchaseAsk
      * @param  ?Purchase  $replacing  The earlier purchase of seats at the event whose secret the caller proved; null for none.
      * @param  ?EventWaitlistEntry  $waitlistEntry  The place on the waitlist whose offered seat the purchase takes; null for none.
      * @param  ?EventWalkInCode  $walkInCode  The event walk-in code the buyer is let in with, its secret proven; null for none.
+     * @param  list<?string>  $pricingLevelIds  The pricing level of each person's seat, in the order they are seated: the buyer's where they attend, then each other person's; null, or none given, where the event offers one level (EVT-43).
      */
     public function __construct(
         public Event $event,
@@ -48,7 +49,23 @@ final readonly class EventPurchaseAsk
         public ?Purchase $replacing = null,
         public ?EventWaitlistEntry $waitlistEntry = null,
         public ?EventWalkInCode $walkInCode = null,
+        public array $pricingLevelIds = [],
     ) {}
+
+    /**
+     * The level named for each person seated, in order, null where none was named.
+     *
+     * @return list<?string>|null The ids; null where more were sent than people are seated.
+     */
+    public function levelIds(): ?array
+    {
+        $people = ($this->attends ? 1 : 0) + count($this->attendees) + count($this->typedChildren);
+        if (count($this->pricingLevelIds) > $people) {
+            return null;
+        }
+
+        return array_pad($this->pricingLevelIds, $people, null);
+    }
 
     /**
      * How many seats it asks: the buyer's where they attend, one for each other person, and one for each guest.

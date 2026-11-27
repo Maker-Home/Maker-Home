@@ -97,7 +97,6 @@
 @use('App\Http\Controllers\Admin\InstructorPay\PayArrangementWords')
 @use('App\Support\Admin\Events\EventWords')
 @use('App\Support\Kit\NoPermission')
-@use('App\Support\Admin\MoneyAmount')
 @use('App\ApiClient\RefusalCode')
 @use('App\Support\Admin\Events\RepeatStart')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
@@ -105,7 +104,6 @@
     $form = ChangeEvent::FORM;
     $categoryIds = array_map(static fn ($category): string => $category->id, $event->categories ?? []);
     sort($categoryIds);
-    $typed = static fn ($money): string => $money === null ? '' : MoneyAmount::typed($money->amount, $money->currency);
     $values = [
         'title' => $event->title,
         'description' => $event->description ?? '',
@@ -122,9 +120,7 @@
     if (! $isClass) {
         $values += [
             'seats' => $event->seats?->limit === null ? '' : (string) $event->seats->limit,
-            'prices.member' => $typed($event->prices?->member),
-            'prices.nonmember' => $typed($event->prices?->nonmember),
-            'prices.materialsFee' => $typed($event->prices?->materialsFee),
+            \App\Support\Admin\Events\PricingLevelForm::FIELD => \App\Support\Admin\Events\PricingLevelForm::signatureOf($event->pricingLevels),
             ...EventTaxClasses::values($event->taxClasses),
         ];
     }
@@ -234,6 +230,7 @@
             'type' => $isClass ? EventInput::CLASS_TYPE : '',
             'privateOffered' => ! $published, 'fromLabel' => null, 'currency' => $organization->organization()?->currency,
             'classCourse' => $classCourse, 'ownPrices' => ! $isClass, 'taxChoices' => $taxChoices, 'classTaxClasses' => $classTaxClasses, 'typedKept' => $typedKept,
+            'levels' => $isClass ? null : $event->pricingLevels,
         ])
         </fieldset>
         @if ($timesOpen)

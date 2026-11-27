@@ -13,6 +13,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * Teaching for every person signed in (docs/design.md EVT-41, POR-12), with the client faked: the page for
@@ -71,7 +72,7 @@ final class TeachingForMembersTest extends PortalTestCase
     {
         return [
             'id' => A::id($word),
-            'etag' => '"r8505fc4305990e84005fb4d4e18144db"', 'name' => $name, 'description' => "Learn the basics.\nBring closed shoes.\n", 'memberPrice' => null, 'nonmemberPrice' => null, 'materialsFee' => null,
+            'etag' => '"r8505fc4305990e84005fb4d4e18144db"', 'name' => $name, 'description' => "Learn the basics.\nBring closed shoes.\n", 'pricingLevels' => PricingLevelAnswers::one(null, null, null),
             'lengthSeconds' => 7200, 'seats' => 6, 'categories' => [],
             'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
             'agreementsAsked' => false, 'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [],

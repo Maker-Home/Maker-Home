@@ -16,7 +16,7 @@ use App\Http\Resources\Courses\CoursePicture;
 use App\Http\Resources\Courses\EditableField;
 use App\Http\Resources\Courses\WhoCanCome;
 use App\Http\Resources\Courses\WhoCanComeLine;
-use App\Http\Resources\Memberships\Money;
+use App\Http\Resources\Events\PricingLevel;
 use App\Http\Resources\Pricing\LineTypeTaxClass;
 use App\Models\Courses\Course;
 use App\Services\ClassDemand\ClassDemand;
@@ -26,13 +26,14 @@ use App\Services\ClassRequests\NextClasses;
 use App\Services\Documents\AttachedDocumentAnswers;
 use App\Services\EventGround\AgeLineCheck;
 use App\Services\EventGround\EventAccessPlaces;
+use App\Services\Events\PricingLevels;
 use App\Services\InstructorPay\PayArrangementReader;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\Api\TokenChoice;
 use App\Support\EventGround\EventAccess;
+use App\Support\Events\PricingLevelFacts;
 use App\Support\Events\RosterTypes;
-use App\Support\Memberships\Money as MoneyValue;
 
 /**
  * The answers of the courses operations: a course with its categories, and who can come with a line for
@@ -80,6 +81,7 @@ final readonly class CourseAnswers
      * @param  AttachedDocumentAnswers  $documents  The documents each carries.
      * @param  CourseInstructors  $courseInstructors  How many instructors each has.
      * @param  PersonViews  $views  Whose names the caller may see.
+     * @param  PricingLevels  $levels  Each one's pricing levels.
      */
     public function __construct(
         private Courses $courses,
@@ -103,6 +105,7 @@ final readonly class CourseAnswers
         private AttachedDocumentAnswers $documents,
         private CourseInstructors $courseInstructors,
         private PersonViews $views,
+        private PricingLevels $levels,
     ) {}
 
     /**
@@ -144,6 +147,9 @@ final readonly class CourseAnswers
         $pictures = $this->pictures->of($keys);
         // A course's documents are those the caller may read; whoever manages courses sets the list, and is given it whole.
         $documents = $this->documents->ofCourses($keys, $caller, $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseEdit) === true ? $keys : []);
+        $levels = $this->levels->ofCourses($keys);
+        // A retired level is shown to whoever manages courses alone (EVT-43).
+        $managed = $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseEdit) === true;
         $answers = [];
         foreach ($courses as $index => $course) {
             $everyBand = [];
@@ -162,9 +168,7 @@ final readonly class CourseAnswers
                 $course->publicId(),
                 $course->name,
                 $course->description,
-                self::money($course->memberPrice()),
-                self::money($course->nonmemberPrice()),
-                self::money($course->materialsFee()),
+                array_map(static fn (PricingLevelFacts $level): PricingLevel => PricingLevel::of($level), array_values(array_filter($levels[$course->id], static fn (PricingLevelFacts $level): bool => $managed || ! $level->retired))),
                 $course->length_seconds,
                 $course->seats,
                 $access[$index],
@@ -192,7 +196,7 @@ final readonly class CourseAnswers
                 isset($pictures[$course->id]) ? CoursePicture::of(...$pictures[$course->id]) : null,
                 $documents[$course->id] ?? [],
                 $everyCourse || $taught === null || $paysShown || $taxShown || $instructorsShown || in_array($course->id, $taught, true) ? $course : null,
-                taxClasses: LineTypeTaxClass::setApart($course->seat_tax_class_key, $course->materials_fee_tax_class_key),
+                taxClasses: LineTypeTaxClass::setApart($levels[$course->id]),
             );
         }
 
@@ -255,15 +259,5 @@ final readonly class CourseAnswers
         $person = $caller->personId === null || $courses === [] ? null : $this->people->find($caller->personId->value);
 
         return $person === null ? [] : $this->listed->listedOnWithActive($person->id);
-    }
-
-    /**
-     * An amount as the API gives it, or null for none.
-     *
-     * @param  ?MoneyValue  $money  The amount.
-     */
-    private static function money(?MoneyValue $money): ?Money
-    {
-        return $money === null ? null : Money::of($money);
     }
 }

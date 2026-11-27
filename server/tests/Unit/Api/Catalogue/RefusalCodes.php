@@ -167,6 +167,7 @@ final class RefusalCodes
         'notCourseInstructor' => 422,
         // The registrations part.
         'eventFull' => 409,
+        'pricingLevelSoldOut' => 409,
         'eventNotFull' => 409,
         'registrationClosed' => 409,
         'alreadyRegistered' => 409,

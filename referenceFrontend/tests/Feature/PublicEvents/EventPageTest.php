@@ -17,6 +17,7 @@ use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * One event's own page, `/events/{eventId}` (docs/design.md EVT-2, EVT-12, EVT-28, SEC-16), drawn from
@@ -37,7 +38,7 @@ final class EventPageTest extends PortalTestCase
 
     public function test_a_visitor_sees_the_panel_with_both_sides_their_prices_the_nonmembers_form_and_a_sign_in_that_comes_back_to_the_event(): void
     {
-        $this->scriptEvent(['prices' => ['member' => self::money(2000), 'nonmember' => self::money(3500), 'materialsFee' => self::money(1500)]]);
+        $this->scriptEvent(['pricingLevels' => PricingLevelAnswers::one(self::money(2000), self::money(3500), self::money(1500))]);
 
         $response = $this->get($this->path());
         $html = self::assertPublicEventPage($response);
@@ -85,7 +86,7 @@ final class EventPageTest extends PortalTestCase
     public function test_a_member_signed_in_sees_one_side_with_their_name_and_the_members_price_and_no_sign_in(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => self::money(16000), 'nonmember' => self::money(22000), 'materialsFee' => null]]);
+        $this->scriptEvent(['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(self::money(16000), self::money(22000), null)]);
 
         $response = $this->get($this->path());
         self::assertPortalPage($response);
@@ -119,7 +120,7 @@ final class EventPageTest extends PortalTestCase
             'etag' => '"ra1b0236748347f1587b02ac1df1e04b0"',
             'type' => 'generalEvent', 'course' => null, 'title' => 'Open night',
             'registration' => 'none', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
-            'prices' => ['member' => self::money(0), 'nonmember' => self::money(0), 'materialsFee' => null],
+            'pricingLevels' => PricingLevelAnswers::one(self::money(0), self::money(0), null),
         ]);
 
         $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
@@ -138,7 +139,7 @@ final class EventPageTest extends PortalTestCase
             'type' => 'generalEvent', 'course' => null,
             'place' => ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'The <b>parking</b> lot'],
             'registration' => 'none', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
-            'prices' => ['member' => self::money(0), 'nonmember' => self::money(0), 'materialsFee' => null],
+            'pricingLevels' => PricingLevelAnswers::one(self::money(0), self::money(0), null),
         ]);
 
         $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
@@ -513,7 +514,7 @@ final class EventPageTest extends PortalTestCase
             'meetings' => [self::meeting($starts, $starts->addHours(3))],
             'registration' => 'here',
             'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
-            'prices' => ['member' => self::money(0), 'nonmember' => self::money(4000), 'materialsFee' => null],
+            'pricingLevels' => PricingLevelAnswers::one(self::money(0), self::money(4000), null),
             'priceFor' => 'nonmember',
             'asks' => [],
             'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']],

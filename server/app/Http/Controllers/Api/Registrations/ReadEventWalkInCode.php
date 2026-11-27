@@ -57,6 +57,6 @@ final readonly class ReadEventWalkInCode
         $caller = Caller::of($request);
         $signedIn = $caller->signedInPersonId();
 
-        return $this->answers->read($eventWalkInCodeId, $caller, $signedIn === null ? null : $this->people->find($signedIn->value));
+        return $this->answers->read($eventWalkInCodeId, $caller, $signedIn === null ? null : $this->people->find($signedIn->value), $request->pricingLevelId());
     }
 }

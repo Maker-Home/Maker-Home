@@ -19,6 +19,7 @@ final readonly class StartEventPurchaseRequest
      * @param  list<StartEventPurchaseRequestChildren>|Omitted  $children  Children a caller nobody signed in registers along with themselves, each a name and a day of birth under 18 years ago, each taking a seat. Refused from a caller signed in.
      * @param  list<string>|Omitted  $attendeeIds  Other people on record a signed-in caller may register, the people of their household and the children they are guardian of, registered along with them, each taking a seat at their own price, at most 8, each once. Refused from a caller nobody signed in.
      * @param  int|Omitted  $guestCount  How many guests the buyer brings, 0 to 8, where the event takes them: each takes a seat, and none is named. A buyer who does not attend brings none. Left out for none.
+     * @param  list<string>|Omitted  $pricingLevelIds  The pricing level of each person's seat, by its id, in the order they are seated: the buyer's first where they attend, then each person of attendeeIds or children in order (EVT-43). The buyer's guests take the buyer's. Needed where the event offers several levels, and left out where it offers one. A level that is not one the event offers is refused with unknownReference, one sold out with pricingLevelSoldOut, and more ids than people seated, or none for a person where the event offers several, with malformed.
      * @param  ReplacementForInput|Omitted  $replacementFor  The earlier purchase of seats at this event this one replaces, sent by a caller not signed in who started it: its id and the secret it was made with. It is canceled before this one is opened, so its seats are not counted against the new one, and stays open where this one is refused. Another event's purchase is refused, and a wrong secret is answered as a purchase that does not exist. Refused from a caller signed in, whose own earlier purchases there are replaced. Left out, no other purchase is touched.
      * @param  WalkInCodeInput|Omitted  $walkInCode  The event walk-in code the instructor's card showed, for a person let in at the door: its id and its secret. It seats the person and the people registered with them, at most the seats of any one call, and no guest comes with it. It lifts, for each of them, registration that has closed, an event that has started, a full event, a certification the course requires and an event for members. A code that is wrong, of another event, or no longer open is refused, one answer whatever the cause. Left out for none.
      */
@@ -30,6 +31,7 @@ final readonly class StartEventPurchaseRequest
         public array|Omitted $children = Omitted::Field,
         public array|Omitted $attendeeIds = Omitted::Field,
         public int|Omitted $guestCount = Omitted::Field,
+        public array|Omitted $pricingLevelIds = Omitted::Field,
         public ReplacementForInput|Omitted $replacementFor = Omitted::Field,
         public WalkInCodeInput|Omitted $walkInCode = Omitted::Field,
     ) {}
@@ -51,6 +53,7 @@ final readonly class StartEventPurchaseRequest
             children: array_key_exists('children', $data) ? (array_map(static fn (mixed $item): StartEventPurchaseRequestChildren => StartEventPurchaseRequestChildren::fromArray(Decode::asObject($item)), Decode::asList($data['children']))) : Omitted::Field,
             attendeeIds: array_key_exists('attendeeIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['attendeeIds']))) : Omitted::Field,
             guestCount: array_key_exists('guestCount', $data) ? (Decode::asInt($data['guestCount'])) : Omitted::Field,
+            pricingLevelIds: array_key_exists('pricingLevelIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['pricingLevelIds']))) : Omitted::Field,
             replacementFor: array_key_exists('replacementFor', $data) ? (ReplacementForInput::fromArray(Decode::asObject($data['replacementFor']))) : Omitted::Field,
             walkInCode: array_key_exists('walkInCode', $data) ? (WalkInCodeInput::fromArray(Decode::asObject($data['walkInCode']))) : Omitted::Field,
         );
@@ -84,6 +87,9 @@ final readonly class StartEventPurchaseRequest
         }
         if ($this->guestCount !== Omitted::Field) {
             $fields['guestCount'] = $this->guestCount;
+        }
+        if ($this->pricingLevelIds !== Omitted::Field) {
+            $fields['pricingLevelIds'] = $this->pricingLevelIds;
         }
         if ($this->replacementFor !== Omitted::Field) {
             $fields['replacementFor'] = $this->replacementFor->toArray();

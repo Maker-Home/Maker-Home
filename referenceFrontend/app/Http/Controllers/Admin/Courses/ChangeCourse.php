@@ -85,6 +85,11 @@ final readonly class ChangeCourse
     {
         $page = $this->urls->route('admin.courses.show', ['courseId' => $courseId]);
         $form = $this->urls->route('admin.courses.edit', ['courseId' => $courseId]);
+        // A press of Add or Remove of a pricing level with script off draws the form again, saving nothing.
+        $rows = $this->outcome->rowsChanged($request, CreateCourse::FORM, $form);
+        if ($rows !== null) {
+            return $rows;
+        }
         $manages = $this->access->mayCall('changeCourse');
         $picture = CoursePictureInput::of($request, true, $this->uploads);
         $early = $manages ? $picture->refusedBeforeSending() : null;

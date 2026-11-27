@@ -17,11 +17,11 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 /**
  * The record of what a class ran at (docs/design.md EVT-1, P6, P7): the one writer of it. A class follows
  * its course until it is over, when its last meeting has ended, or until it is canceled. Then its course's
- * name, description, categories, who can attend with the age lines, whether the agreements of its place are asked, a
- * member's price, a nonmember's price, the materials fee, the duration of a meeting and the seats are
- * written once onto the class, each as the course gives it at that moment, with the moment they were
+ * name, description, categories, who can attend with the age lines, whether the agreements of its place are asked, the
+ * duration of a meeting and the seats are written once onto the class, each as the course gives it at that moment, with the moment they were
  * recorded. From then on they never change, and {@see EventRules} answers them in place of the course's, so
- * a report on a past class shows it as it ran.
+ * a report on a past class shows it as it ran. Its pricing levels are not recorded: they are its course's,
+ * kept and never deleted, and what each person paid is on their registration's lines (EVT-43, P6).
  *
  * It records in three places: a cancel, in its transaction ({@see EventBook::cancel()}); a change of a
  * course, which first records every class of it that is over ({@see recordOverOf()}), so that a change
@@ -113,12 +113,6 @@ final readonly class ClassRecords
             'description' => $course->description,
             'audience' => $course->whoCanCome->audience,
             'agreements_asked' => $course->agreementsAsked,
-            'member_price_amount' => $course->memberPrice?->amount,
-            'member_price_currency' => $course->memberPrice?->currency,
-            'nonmember_price_amount' => $course->nonmemberPrice?->amount,
-            'nonmember_price_currency' => $course->nonmemberPrice?->currency,
-            'materials_fee_amount' => $course->materialsFee?->amount,
-            'materials_fee_currency' => $course->materialsFee?->currency,
             'length_seconds' => $course->lengthSeconds,
             'seat_limit' => $course->seats,
             'recorded_at' => CarbonImmutable::instance($this->days->now()),

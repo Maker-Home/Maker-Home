@@ -14,6 +14,7 @@ use App\Support\Calendar\CalendarQuery;
 use App\Support\Calendar\CalendarSpan;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * Each moment is counted from the clock. Every fact of a line is the server's; these hold the words a
@@ -120,7 +121,7 @@ final class CalendarLinesTest extends TestCase
 
     public function test_a_member_who_pays_nothing_reads_free_alone_with_no_label_under_it(): void
     {
-        $line = self::line(C::event('memberFree', 'A class', self::at(1), ['priceFor' => 'member', 'prices' => ['member' => C::money(0), 'nonmember' => C::money(4000), 'materialsFee' => null]]));
+        $line = self::line(C::event('memberFree', 'A class', self::at(1), ['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(4000), null)]));
 
         $this->assertSame('Free', $line->price);
         $this->assertNull($line->otherPrice, 'The price a member pays is labelled once, and "Free" says all there is.');
@@ -128,13 +129,25 @@ final class CalendarLinesTest extends TestCase
 
     public function test_a_free_members_price_reads_members_free_and_both_free_read_free_alone(): void
     {
-        $membersFree = self::line(C::event('membersFree', 'A class', self::at(1), ['prices' => ['member' => C::money(0), 'nonmember' => C::money(4000), 'materialsFee' => null]]));
-        $bothFree = self::line(C::event('bothFree', 'A class', self::at(1), ['prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]));
+        $membersFree = self::line(C::event('membersFree', 'A class', self::at(1), ['pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(4000), null)]));
+        $bothFree = self::line(C::event('bothFree', 'A class', self::at(1), ['pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null)]));
 
         $this->assertSame('$40.00', $membersFree->price);
         $this->assertSame('members free', $membersFree->otherPrice);
         $this->assertSame('Free', $bothFree->price);
         $this->assertNull($bothFree->otherPrice);
+    }
+
+    public function test_an_event_with_several_pricing_levels_reads_from_its_lowest_price_with_nothing_under_it(): void
+    {
+        $levels = [
+            PricingLevelAnswers::level(PricingLevelAnswers::ID, 'Regular', C::money(2000), C::money(3500)),
+            PricingLevelAnswers::level('LevelLevelLevelLevel02', 'VIP', C::money(6000), C::money(8000)),
+        ];
+        $line = self::line(C::event('levels', 'A class', self::at(1), ['pricingLevels' => $levels, 'severalPricingLevels' => true, 'lowestPrice' => C::money(3500)]));
+
+        $this->assertSame('From $35.00', $line->price);
+        $this->assertNull($line->otherPrice);
     }
 
     public function test_an_event_nobody_registers_for_reads_as_a_drop_in_that_is_free_and_needs_no_sign_up(): void

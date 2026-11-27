@@ -28,6 +28,7 @@ use App\Support\ActedBy;
 use App\Support\Courses\NewCourse;
 use App\Support\Documents\DocumentWriting;
 use App\Support\EventGround\CourseFacts;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Refusal;
@@ -142,7 +143,7 @@ final readonly class MemberRegisterScreensFixture
         $area = $this->areas->area("{$word} area");
         $category = $this->categories->category("{$word} classes");
         $nothing = $this->events->money(0);
-        $course = $this->courses->course(new NewCourse("{$word} course", 'A sample class.', $nothing, $nothing, null, 7200, 8, [], agreementsAsked: false));
+        $course = $this->courses->course(new NewCourse("{$word} course", 'A sample class.', [new PricingLevelInput(null, null, null, $nothing, $nothing, null, null)], 7200, 8, [], agreementsAsked: false));
         [$agreement, $handout] = $this->database->transaction(function () use ($word, $course): array {
             $agreement = $this->agreementFixture->make("{$word} safety rules", "I will follow the sample safety rules.\n");
             $handout = $this->documents->create(new DocumentWriting("{$word} handout", "# What we cover\n\nThe sample machine and how to stop it.\n"), new PeopleSetChoice(PeopleSetKey::GoodStanding), false, ActedBy::system());

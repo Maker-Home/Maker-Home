@@ -32,8 +32,8 @@ final class AdminEventsScreensFixtureTest extends EventsTestCase
         $this->assertSame([$ground['category']['name'], false], [$category?->name, $category?->retired]);
         $this->assertNotNull($course);
         $this->assertSame([$ground['course']['name'], false], [$course->name, $course->retired]);
-        $this->assertNotNull($course->memberPrice);
-        $this->assertNotNull($course->nonmemberPrice);
+        $this->assertNotNull($course->pricingLevels[0]->memberPrice);
+        $this->assertNotNull($course->pricingLevels[0]->nonmemberPrice);
     }
 
     public function test_its_open_night_is_published_free_two_days_from_the_clock_and_on_the_public_calendar(): void

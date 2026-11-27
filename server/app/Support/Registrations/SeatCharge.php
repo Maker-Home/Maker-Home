@@ -10,8 +10,9 @@ use App\Support\Memberships\Money;
 
 /**
  * What one seat at an event is billed, before tax and any discount (docs/design.md EVT-3, EVT-5, EVT-40,
- * PAY-67): the seat at the price the person pays, and the event's materials fee beside it where it has one,
- * each with the tax class the event, or a class's course, sets it apart in. Every line of a seat or a
+ * PAY-67, EVT-43): the seat of a pricing level at the price the person pays, and the level's materials fee
+ * beside it where it has one, each with the tax class the level sets it apart in, and each line's words
+ * naming the level where the event offers several. Every line of a seat or a
  * materials fee billed for an event is built here, so each names its class: both ways of registering bill
  * a seat's lines from it, the price quote's entries for an event's seat and materials ask it for theirs,
  * and the read of an event walk-in code asks the price quote of the same lines ({@see items()}), so what it
@@ -26,12 +27,15 @@ final readonly class SeatCharge
      *                                    the type `classSeat`.
      * @param  ?string  $materialsFeeTaxClassKey  The tax class the materials fee's line is set apart in; null
      *                                            for the class of the type `materialsFee`.
+     * @param  ?string  $levelName  The name of the pricing level the seat is of, which each line's words carry
+     *                              where the event offers several (EVT-43); null where it offers one.
      */
     public function __construct(
         public ?Money $seat,
         public ?Money $materialsFee,
         public ?string $seatTaxClassKey,
         public ?string $materialsFeeTaxClassKey,
+        public ?string $levelName = null,
     ) {}
 
     /**
@@ -42,7 +46,7 @@ final readonly class SeatCharge
      */
     public function withSeat(?Money $seat): self
     {
-        return new self($seat, $this->materialsFee, $this->seatTaxClassKey, $this->materialsFeeTaxClassKey);
+        return new self($seat, $this->materialsFee, $this->seatTaxClassKey, $this->materialsFeeTaxClassKey, $this->levelName);
     }
 
     /**
@@ -92,7 +96,7 @@ final readonly class SeatCharge
      */
     public function seatItem(string $forId, string $title, Money $price): DueItem
     {
-        return new DueItem(InvoiceLineType::ClassSeat, $forId, "Seat at {$title}", $price, taxClassKey: $this->seatTaxClassKey);
+        return new DueItem(InvoiceLineType::ClassSeat, $forId, "Seat at {$title}".$this->ofLevel(), $price, taxClassKey: $this->seatTaxClassKey);
     }
 
     /**
@@ -103,6 +107,14 @@ final readonly class SeatCharge
      */
     public function materialsItem(string $forId, string $title): ?DueItem
     {
-        return $this->materialsFee === null ? null : new DueItem(InvoiceLineType::MaterialsFee, $forId, "Materials for {$title}", $this->materialsFee, taxClassKey: $this->materialsFeeTaxClassKey);
+        return $this->materialsFee === null ? null : new DueItem(InvoiceLineType::MaterialsFee, $forId, "Materials for {$title}".$this->ofLevel(), $this->materialsFee, taxClassKey: $this->materialsFeeTaxClassKey);
+    }
+
+    /**
+     * What a line's words add for the level: its name, where the event offers several.
+     */
+    private function ofLevel(): string
+    {
+        return $this->levelName === null ? '' : " ({$this->levelName})";
     }
 }

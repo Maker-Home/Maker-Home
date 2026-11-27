@@ -26,6 +26,7 @@ use App\Support\Courses\NewCourse;
 use App\Support\EventGround\CourseFacts;
 use App\Support\Events\EventInput;
 use App\Support\Events\MeetingInput;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Refusal;
 use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
@@ -164,7 +165,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
     public function test_a_class_whose_course_requires_a_certification_takes_no_guests(): void
     {
         $safety = $this->certificationNamed('Laser cutter safety');
-        $course = $this->app->make(Courses::class)->create(new NewCourse('Sample open course '.bin2hex(random_bytes(3)), 'Text.', $this->money(0), $this->money(0), null, 7200, 10, [], EventAudience::Everyone, false, [$this->category->id]));
+        $course = $this->app->make(Courses::class)->create(new NewCourse('Sample open course '.bin2hex(random_bytes(3)), 'Text.', [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], 7200, 10, [], EventAudience::Everyone, false, [$this->category->id]));
         $this->assertInstanceOf(Course::class, $course);
         $class = $this->guestClass($course, 2);
         $this->assertInstanceOf(Event::class, $class);
@@ -190,7 +191,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
     public function test_a_purchase_with_guests_opened_before_the_course_required_a_certification_seats_no_guests(): void
     {
         $safety = $this->certificationNamed('Laser cutter safety');
-        $course = $this->app->make(Courses::class)->create(new NewCourse('Sample open course '.bin2hex(random_bytes(3)), 'Text.', $this->money(0), $this->money(0), null, 7200, 10, [], EventAudience::Everyone, false, [$this->category->id]));
+        $course = $this->app->make(Courses::class)->create(new NewCourse('Sample open course '.bin2hex(random_bytes(3)), 'Text.', [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], 7200, 10, [], EventAudience::Everyone, false, [$this->category->id]));
         $this->assertInstanceOf(Course::class, $course);
         $class = $this->guestClass($course, 2);
         $this->assertInstanceOf(Event::class, $class);

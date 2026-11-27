@@ -2989,12 +2989,16 @@ final class ApiPool
      *
      * @param  string  $eventWalkInCodeId  The event walk in code's id.
      * @param  string  $secret  The secret the code was made with, which with its id is the credential: its id alone is none.
+     * @param  string|null  $pricingLevelId  The pricing level whose seat the price is for, by its id, where the event offers several (EVT-43). Left out, the price is for its first level offered. An id that is not one of the event's levels offered is the same as one left out.
      * @return PendingCall<EventWalkInCode>
      */
-    public function readEventWalkInCode(string $eventWalkInCodeId, string $secret): PendingCall
+    public function readEventWalkInCode(string $eventWalkInCodeId, string $secret, ?string $pricingLevelId = null): PendingCall
     {
         $query = [];
         $query['secret'] = $secret;
+        if ($pricingLevelId !== null) {
+            $query['pricingLevelId'] = $pricingLevelId;
+        }
 
         return $this->waiting[] = new PendingCall('readEventWalkInCode', strtr('/api/v1/eventWalkInCodes/{eventWalkInCodeId}', ['{eventWalkInCodeId}' => rawurlencode((string) $eventWalkInCodeId)]), $query, [],
             static fn (Response $response): EventWalkInCode => EventWalkInCode::fromArray(Decode::asObject($response->object())), $this);

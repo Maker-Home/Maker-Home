@@ -17,6 +17,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\CreditAnswers;
 use Tests\Support\InPlace;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * An event's waiting list on its panel (docs/design.md EVT-6, EVT-31, W-43), drawn from what the server
@@ -283,7 +284,7 @@ final class WaitlistTest extends PortalTestCase
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
         $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, [
             'priceFor' => $yours === null ? 'nonmember' : 'member',
-            'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null],
+            'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null),
             'waitlistMode' => 'inTurn',
             'yours' => $yours,
             ...$fields,

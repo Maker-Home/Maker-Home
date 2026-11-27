@@ -23,6 +23,7 @@ use Tests\Support\CheckoutWayBack;
 use Tests\Support\CreditAnswers;
 use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as S;
+use Tests\Support\PricingLevelAnswers;
 
 /**
  * A discount code and a donation on the member's side of an event's panel (docs/design.md PAY-17,
@@ -318,7 +319,7 @@ final class PanelCodeAndDonationTest extends PortalTestCase
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
         $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, [
             'priceFor' => 'member',
-            'prices' => ['member' => C::money($memberPrice), 'nonmember' => C::money(22000), 'materialsFee' => null],
+            'pricingLevels' => PricingLevelAnswers::one(C::money($memberPrice), C::money(22000), null),
             'yours' => [
                 'registration' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => [],
                 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false,
@@ -446,7 +447,7 @@ final class PanelCodeAndDonationTest extends PortalTestCase
             'etag' => '"rf087cd7989d9d30f4d09f2de659e3f77"', 'eventId' => A::id('event'), 'eventTitle' => 'Sample class',
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKeyId' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => C::money(16000), 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true,
             'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ]], 'charge' => null];
     }

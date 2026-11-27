@@ -14,6 +14,7 @@ use App\Enums\Events\EventPriceFor;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Events\Event;
+use App\Models\Events\PricingLevel;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Ledger\Invoice;
 use App\Models\PaymentReports\RefundOrder;
@@ -48,6 +49,7 @@ use Illuminate\Database\Eloquent\Model;
  *                                         for one an integration key registered.
  * @property ?int $registered_by_integration_key_id The integration key that registered them; null for one a
  *                                                  person registered. Exactly one of the two is set.
+ * @property int $pricing_level_id The pricing level it was registered as, which it keeps (EVT-43).
  * @property EventPriceFor $price_for Whether the seat was priced as a member's or a nonmember's.
  * @property int $price_amount The seat's price they were given, before any discount and tax, in minor units.
  * @property string $price_currency
@@ -94,7 +96,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('event_registrations')]
-#[Fillable(['event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'canceled_by_integration_key_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at', 'event_walk_in_code_id', 'full_refund_until', 'no_show_acknowledged_at', 'no_show_acknowledged_by_person_id', 'no_show_excused_at', 'no_show_excused_by_person_id', 'no_show_excused_by_integration_key_id', 'no_show_excuse_reason', 'registered_by_integration_key_id'])]
+#[Fillable(['event_id', 'pricing_level_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'canceled_by_integration_key_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at', 'event_walk_in_code_id', 'full_refund_until', 'no_show_acknowledged_at', 'no_show_acknowledged_by_person_id', 'no_show_excused_at', 'no_show_excused_by_person_id', 'no_show_excused_by_integration_key_id', 'no_show_excuse_reason', 'registered_by_integration_key_id'])]
 final class Registration extends Model implements AuditedRecord, PointedHardwareRecord, RecordOfPerson, RecordRegisteredByPerson
 {
     use Audited;
@@ -121,7 +123,7 @@ final class Registration extends Model implements AuditedRecord, PointedHardware
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'canceled_by_integration_key_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at', 'event_walk_in_code_id', 'full_refund_until', 'no_show_acknowledged_at', 'no_show_acknowledged_by_person_id', 'no_show_excused_at', 'no_show_excused_by_person_id', 'no_show_excused_by_integration_key_id', 'registered_by_integration_key_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'event_id', 'pricing_level_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'canceled_by_integration_key_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at', 'event_walk_in_code_id', 'full_refund_until', 'no_show_acknowledged_at', 'no_show_acknowledged_by_person_id', 'no_show_excused_at', 'no_show_excused_by_person_id', 'no_show_excused_by_integration_key_id', 'registered_by_integration_key_id', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
         $classes['no_show_excuse_reason'] = AuditClass::Sensitive;
@@ -139,6 +141,7 @@ final class Registration extends Model implements AuditedRecord, PointedHardware
     {
         return [
             'event_id' => AuditReference::toRecord(Event::class),
+            'pricing_level_id' => AuditReference::toRecord(PricingLevel::class),
             'person_id' => AuditReference::toOwner(Person::class),
             'registered_by_person_id' => AuditReference::toRecord(Person::class),
             'invoice_id' => AuditReference::toRecord(Invoice::class),
@@ -231,6 +234,7 @@ final class Registration extends Model implements AuditedRecord, PointedHardware
     {
         return [
             'event_id' => 'integer',
+            'pricing_level_id' => 'integer',
             'person_id' => 'integer',
             'registered_by_person_id' => 'integer',
             'price_for' => EventPriceFor::class,

@@ -16,6 +16,7 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Courses\EditableFieldItem;
 use App\Support\Courses\NewCourse;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Events\RosterTypes;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -120,9 +121,7 @@ final readonly class CourseSamples implements SampleChapter
             $course = $this->courses->create(new NewCourse(
                 $name,
                 $description,
-                new Money($member, $currency),
-                self::money($nonmember, $currency),
-                self::money($materials, $currency),
+                self::levelsOf(SampleSetWords::COURSE_LEVELS[$key] ?? [[null, null, $member, $nonmember, $materials, null]], $currency),
                 $minutes * 60,
                 $seats,
                 array_map(static fn (int $from, string $line): array => ['fromAge' => $from, 'line' => AgeLine::from($line)], array_keys($lines), $lines),
@@ -227,6 +226,18 @@ final readonly class CourseSamples implements SampleChapter
     private static function money(?int $amount, string $currency): ?Money
     {
         return $amount === null ? null : new Money($amount, $currency);
+    }
+
+    /**
+     * The pricing levels of a row: each its name, description, prices, materials fee and number.
+     *
+     * @param  list<array{0: ?string, 1: ?string, 2: int, 3: ?int, 4: ?int, 5: ?int}>  $levels  The levels.
+     * @param  string  $currency  The organization's currency.
+     * @return list<PricingLevelInput>
+     */
+    public static function levelsOf(array $levels, string $currency): array
+    {
+        return array_map(static fn (array $level): PricingLevelInput => new PricingLevelInput(null, $level[0], $level[1], new Money($level[2], $currency), self::money($level[3], $currency), self::money($level[4], $currency), $level[5]), $levels);
     }
 
     /**

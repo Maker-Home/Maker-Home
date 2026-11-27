@@ -38,11 +38,12 @@ final class ConcurrentEventPurchase
      * @param  string  $currency  The organization's currency, as the test sets it.
      * @param  string  $gate  The session lock to wait at.
      * @param  ?string  $walkInCodeId  The public id of the event walk-in code the seat is bought with, its secret taken as proven; null for none.
+     * @param  ?string  $levelId  The public id of the pricing level the seat is of; null for the event's one level.
      */
-    public static function command(string $eventId, string $email, string $address, string $currency, string $gate, ?string $walkInCodeId = null): string
+    public static function command(string $eventId, string $email, string $address, string $currency, string $gate, ?string $walkInCodeId = null, ?string $levelId = null): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$eventId, $email, $address, $currency, $gate])).', '.var_export($walkInCodeId, true).');';
+            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$eventId, $email, $address, $currency, $gate])).', '.var_export($walkInCodeId, true).', '.var_export($levelId, true).');';
     }
 
     /**
@@ -54,10 +55,11 @@ final class ConcurrentEventPurchase
      * @param  string  $currency  The organization's currency.
      * @param  string  $gate  The session lock to wait at.
      * @param  ?string  $walkInCodeId  The public id of the event walk-in code the seat is bought with; null for none.
+     * @param  ?string  $levelId  The public id of the pricing level the seat is of; null for the event's one level.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or an id names nothing.
      */
-    public static function run(string $eventId, string $email, string $address, string $currency, string $gate, ?string $walkInCodeId = null): void
+    public static function run(string $eventId, string $email, string $address, string $currency, string $gate, ?string $walkInCodeId = null, ?string $levelId = null): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -79,7 +81,7 @@ final class ConcurrentEventPurchase
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        $answer = $purchases->start(new EventPurchaseAsk($event, null, true, [], 'Sample Buyer', $email, null, [], $address, walkInCode: $code));
+        $answer = $purchases->start(new EventPurchaseAsk($event, null, true, [], 'Sample Buyer', $email, null, [], $address, walkInCode: $code, pricingLevelIds: $levelId === null ? [] : [$levelId]));
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'held');
     }
 }

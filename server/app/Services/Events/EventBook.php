@@ -48,8 +48,9 @@ use App\Support\Events\EventSchedule;
 use App\Support\Events\GuestRule;
 use App\Support\Events\MeetingInput;
 use App\Support\Events\MeetingSpan;
+use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Events\Spans;
-use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
@@ -132,6 +133,7 @@ final readonly class EventBook
      * @param  EventPictures  $pictures  Copies a previous event's picture to the event started from it.
      * @param  ActorContext  $actors  Who acts, since only an import run brings an event.
      * @param  RequestMemo  $memo  Keeps each event's meetings for a request that only reads, so the answer and the checks of registering read them once.
+     * @param  PricingLevels  $levels  A general event's pricing levels.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -153,6 +155,7 @@ final readonly class EventBook
         private EventPictures $pictures,
         private ActorContext $actors,
         private RequestMemo $memo,
+        private PricingLevels $levels,
     ) {}
 
     /**
@@ -166,8 +169,9 @@ final readonly class EventBook
      * @param  ?\Closure(): bool  $readsEveryEvent  For a double booking, whether the person who saves may read every event, asked only where the other event is one they may not otherwise read; null to name every event, for an admin's own operations.
      * @return Event|Refusal A refusal: `unknownReference` naming the field for a previous event, a
      *                       category, a course or an area that is not on record or is retired;
-     *                       `currencyRefused` naming the price in another currency than the
-     *                       organization's; `ageBandUnknown` naming `whoCanCome.ageLines`;
+     *                       `currencyRefused` naming the price of a level in another currency than
+     *                       the organization's; `malformed` naming a level's name missing where there
+     *                       are several, or given twice; `ageBandUnknown` naming `whoCanCome.ageLines`;
      *                       `setOnTheCourse` naming each fact of its course sent for a class; `malformed`
      *                       naming the field for a general event with no title or no category, a meeting
      *                       with no end and nothing to take it from, or meetings that overlap; `areaClash`
@@ -302,8 +306,7 @@ final readonly class EventBook
                 $course === null || $instructors !== [],
                 $facts->registration,
                 $course === null ? ($facts->whoCanCome->audience ?? EventAudience::Everyone) : $course->whoCanCome->audience,
-                $course === null ? $facts->memberPrice : $course->memberPrice,
-                $course === null ? $facts->nonmemberPrice : $course->nonmemberPrice,
+                $course === null ? $facts->pricingLevels : array_values(array_filter($course->pricingLevels, static fn (PricingLevelFacts $level): bool => ! $level->retired)),
                 $course !== null,
             );
             if ($missing !== []) {
@@ -704,7 +707,7 @@ final readonly class EventBook
                 }
                 $rules = $this->rules->one($locked);
                 $taught = $locked->course_id === null || ($this->instructors->of([$locked])[$locked->id] ?? []) !== [];
-                $missing = self::lacksToPublish($meetings !== [], $locked->place_type !== null, $taught, $locked->registration, $rules->whoCanCome->audience, $rules->memberPrice, $rules->nonmemberPrice, $locked->course_id !== null);
+                $missing = self::lacksToPublish($meetings !== [], $locked->place_type !== null, $taught, $locked->registration, $rules->whoCanCome->audience, $rules->offered(), $locked->course_id !== null);
                 if ($missing !== []) {
                     return self::incomplete($missing);
                 }
@@ -720,8 +723,8 @@ final readonly class EventBook
 
     /**
      * What an event lacks that publishing it needs, by the field each is about, in the words a person
-     * reads: a meeting, a place, for a class an instructor (EVT-18), and where a person registers here, a
-     * member's price and, unless it is for members, a nonmember's. An event as it would stand is asked too, as an
+     * reads: a meeting, a place, for a class an instructor (EVT-18), and where a person registers here, for
+     * each pricing level offered a member's price and, unless it is for members, a nonmember's. An event as it would stand is asked too, as an
      * import asks it before it changes a published event still to come.
      *
      * @param  bool  $hasMeetings  Whether it has a meeting.
@@ -729,12 +732,11 @@ final readonly class EventBook
      * @param  bool  $taught  Whether someone teaches it, as a class needs; true for a general event.
      * @param  EventRegistration  $registration  How a person comes.
      * @param  EventAudience  $audience  Who it is for: a class's course's.
-     * @param  ?Money  $memberPrice  The member's price: a class's course's.
-     * @param  ?Money  $nonmemberPrice  The nonmember's price: a class's course's.
+     * @param  list<PricingLevelFacts|PricingLevelInput>  $levels  The pricing levels offered, in order: a class's course's.
      * @param  bool  $class  Whether it is a class, whose prices are set on its course.
      * @return array<string, string>
      */
-    public static function lacksToPublish(bool $hasMeetings, bool $hasPlace, bool $taught, EventRegistration $registration, EventAudience $audience, ?Money $memberPrice, ?Money $nonmemberPrice, bool $class): array
+    public static function lacksToPublish(bool $hasMeetings, bool $hasPlace, bool $taught, EventRegistration $registration, EventAudience $audience, array $levels, bool $class): array
     {
         $missing = [];
         if (! $hasMeetings) {
@@ -747,11 +749,14 @@ final readonly class EventBook
             $missing[self::INSTRUCTORS] = self::NEEDS_INSTRUCTOR;
         }
         $onTheCourse = $class ? ' Set it on the course.' : '';
-        if ($registration === EventRegistration::Here && $memberPrice === null) {
-            $missing['prices.member'] = 'People register here, so it needs a member\'s price, zero where it is free.'.$onTheCourse;
-        }
-        if ($registration === EventRegistration::Here && $audience === EventAudience::Everyone && $nonmemberPrice === null) {
-            $missing['prices.nonmember'] = 'It is for everyone and people register here, so it needs a nonmember\'s price, zero where it is free.'.$onTheCourse;
+        foreach ($registration === EventRegistration::Here ? $levels : [] as $place => $level) {
+            $field = PricingLevels::FIELD.'.'.$place;
+            if ($level->memberPrice === null) {
+                $missing[$field.'.memberPrice'] = 'People register here, so it needs a member\'s price, zero where it is free.'.$onTheCourse;
+            }
+            if ($audience === EventAudience::Everyone && $level->nonmemberPrice === null) {
+                $missing[$field.'.nonmemberPrice'] = 'It is for everyone and people register here, so it needs a nonmember\'s price, zero where it is free.'.$onTheCourse;
+            }
         }
 
         return $missing;
@@ -823,6 +828,8 @@ final readonly class EventBook
             throw new \LogicException('An event is made inside a transaction.');
         }
         $event = new Event(['first_of_run_event_id' => $firstOfRun, 'published_at' => $published ? CarbonImmutable::instance($this->days->now()) : null]);
+        // A new event's pricing levels are its own, so a level given by another record's id is a copy of it.
+        $facts = $facts->asCopy(true);
         $this->writeFacts($event, $facts);
         self::writePlace($event, $place);
         self::writeAccess($event, $access);
@@ -957,8 +964,8 @@ final readonly class EventBook
     }
 
     /**
-     * An event's own facts as they stand: a general event's title, text, categories, who can come, the
-     * whether agreements are asked, prices, materials fee, length and seats among them, and none of those for a class, whose
+     * An event's own facts as they stand: a general event's title, text, categories, who can come,
+     * whether agreements are asked, pricing levels offered, each by its id, length and seats among them, and none of those for a class, whose
      * record of what it ran at is not its own to change.
      *
      * @param  Event  $event  The event.
@@ -979,9 +986,7 @@ final readonly class EventBook
             $event->note,
             $event->registration,
             $general ? $event->seat_limit : null,
-            $general ? self::money($event->member_price_amount, $event->member_price_currency) : null,
-            $general ? self::money($event->nonmember_price_amount, $event->nonmember_price_currency) : null,
-            $general ? self::money($event->materials_fee_amount, $event->materials_fee_currency) : null,
+            $general ? array_map(static fn (PricingLevelFacts $level): PricingLevelInput => $level->asInput(true, true), array_values(array_filter($this->levels->ofEvents([$event->id])[$event->id], static fn (PricingLevelFacts $level): bool => ! $level->retired))) : [],
             $general ? $event->length_seconds : null,
             $event->cancel_hours_before,
             $event->refund_percent_after,
@@ -1110,39 +1115,40 @@ final readonly class EventBook
     /**
      * The facts a new event starts from with nothing to fill it: a general event with no title yet, for
      * everyone with every band alone, registered for here, asking the agreements of its place, not private, on the settings'
-     * terms, closing when it starts.
+     * terms, closing when it starts, with one pricing level stating nothing.
      */
     private function blank(): EventFacts
     {
-        return new EventFacts(null, '', [], null, new WhoCanCome(EventAudience::Everyone, new AgeLines([])), true, false, null, EventRegistration::Here, null, null, null, null, null,
+        return new EventFacts(null, '', [], null, new WhoCanCome(EventAudience::Everyone, new AgeLines([])), true, false, null, EventRegistration::Here, null, [PricingLevelInput::blank()], null,
             $this->settings->integer(EventTermsSettings::CANCEL_HOURS_BEFORE), $this->settings->integer(EventTermsSettings::REFUND_AFTER_DEADLINE), null);
     }
 
     /**
      * The facts a new event started from a previous one takes (R412): everything of the previous event's
      * own but its note, which is for that one event, and how its waiting list works, which a new event takes
-     * from the organization's default unless it is sent (EVT-31). A class's rules, prices, materials fee, length and
-     * seats are its course's, so they are not among them.
+     * from the organization's default unless it is sent (EVT-31). Its pricing levels are copies of the
+     * previous event's, each a level of its own, in the class of its type. A class's rules, pricing levels,
+     * length and seats are its course's, so they are not among them.
      *
      * @param  Event  $from  The previous event.
      */
     private function startedFrom(Event $from): EventFacts
     {
-        $facts = $this->factsOf($from);
+        $facts = $this->factsOf($from)->asCopy(false);
 
-        return new EventFacts($facts->title, $facts->description, $facts->categoryKeys, $facts->courseKey, $facts->whoCanCome, $facts->agreementsAsked, $facts->private, null, $facts->registration, $facts->seats, $facts->memberPrice, $facts->nonmemberPrice, $facts->materialsFee, $facts->lengthSeconds, $facts->cancelHoursBefore, $facts->refundPercentAfter, $facts->registrationClosesAt, $facts->guestLimit);
+        return new EventFacts($facts->title, $facts->description, $facts->categoryKeys, $facts->courseKey, $facts->whoCanCome, $facts->agreementsAsked, $facts->private, null, $facts->registration, $facts->seats, $facts->pricingLevels, $facts->lengthSeconds, $facts->cancelHoursBefore, $facts->refundPercentAfter, $facts->registrationClosesAt, $facts->guestLimit);
     }
 
     /**
      * The facts of a class of a course: the course named, and what is the class's own kept. Nothing of the
-     * course is copied: its rules, prices, materials fee, length and seats are read from it.
+     * course is copied: its rules, pricing levels, length and seats are read from it.
      *
      * @param  EventFacts  $base  The facts so far.
      * @param  CourseFacts  $course  The course.
      */
     private static function fromCourse(EventFacts $base, CourseFacts $course): EventFacts
     {
-        return new EventFacts(null, null, [], $course->key, null, null, $base->private, $base->note, $base->registration, null, null, null, null, null, $base->cancelHoursBefore, $base->refundPercentAfter, $base->registrationClosesAt, $base->guestLimit, $base->waitlistMode);
+        return new EventFacts(null, null, [], $course->key, null, null, $base->private, $base->note, $base->registration, null, [], null, $base->cancelHoursBefore, $base->refundPercentAfter, $base->registrationClosesAt, $base->guestLimit, $base->waitlistMode);
     }
 
     /**
@@ -1221,22 +1227,17 @@ final readonly class EventBook
             }
         }
         $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
-        // A draft made general takes its course's prices, materials fee, length and seats as its own.
-        $prices = [];
-        $stated = $from === null ? ['member' => $base->memberPrice, 'nonmember' => $base->nonmemberPrice, 'materialsFee' => $base->materialsFee] : ['member' => $from->memberPrice, 'nonmember' => $from->nonmemberPrice, 'materialsFee' => $from->materialsFee];
-        foreach ($stated as $name => $price) {
-            $field = 'prices.'.$name;
-            if ($input->has($field)) {
-                $price = match ($name) {
-                    'member' => $input->memberPrice,
-                    'nonmember' => $input->nonmemberPrice,
-                    default => $input->materialsFee,
-                };
-                if ($price !== null && $price->currency !== $currency) {
-                    return new Refusal(RefusalCode::CurrencyRefused, "Prices here are in {$currency}.", "{$field} is in {$price->currency}; the organization charges in {$currency}.", [$field => "Prices here are in {$currency}."]);
-                }
+        // A draft made general takes copies of its course's pricing levels, length and seats as its own.
+        $levels = $from === null ? $base->pricingLevels : array_map(static fn (PricingLevelFacts $level): PricingLevelInput => $level->asInput(false, false), array_values(array_filter($from->pricingLevels, static fn (PricingLevelFacts $level): bool => ! $level->retired)));
+        if ($input->has('pricingLevels') && $input->pricingLevels !== null) {
+            $refusal = PricingLevels::refusal($input->pricingLevels, $currency) ?? $this->levels->unknownRefusal(null, $event?->id, $input->pricingLevels);
+            if ($refusal !== null) {
+                return $refusal;
             }
-            $prices[$name] = $price;
+            $levels = $input->pricingLevels;
+        }
+        if ($levels === []) {
+            $levels = [PricingLevelInput::blank()];
         }
         $whoCanCome ??= new WhoCanCome(EventAudience::Everyone, new AgeLines([]));
         $audience = $course === null ? $whoCanCome->audience : $course->whoCanCome->audience;
@@ -1252,9 +1253,7 @@ final readonly class EventBook
             $input->has('note') ? ($input->note === null || trim($input->note) === '' ? null : $input->note) : $base->note,
             $input->has('registration') && $input->registration !== null ? $input->registration : $base->registration,
             $input->has('seats') ? $input->seats : ($from === null ? $base->seats : $from->seats),
-            $prices['member'],
-            $prices['nonmember'],
-            $prices['materialsFee'],
+            $levels,
             $from === null ? $base->lengthSeconds : $from->lengthSeconds,
             $input->has('cancelHoursBefore') && $input->cancelHoursBefore !== null ? $input->cancelHoursBefore : $base->cancelHoursBefore,
             $input->has('refundPercentAfter') && $input->refundPercentAfter !== null ? $input->refundPercentAfter : $base->refundPercentAfter,
@@ -1266,12 +1265,16 @@ final readonly class EventBook
         // admin asked, and the limit in force is derived ({@see GuestRule::limitOf()}), so a change that does
         // not send it is never refused for what stands in the way of guests.
         if ($input->has('guestLimit') && ($input->guestLimit ?? 0) > 0 && $settled->guestLimit > 0) {
-            [$member, $nonmember, $materials] = $course === null
-                ? [$settled->memberPrice, $settled->nonmemberPrice, $settled->materialsFee]
-                : EventFacts::pricesAndSeats($settled->registration, $settled->private, $audience, $currency, $course->memberPrice, $course->nonmemberPrice, $course->materialsFee, $course->seats);
+            $prices = [];
+            $stated = $course === null ? $settled->pricingLevels : array_values(array_filter($course->pricingLevels, static fn (PricingLevelFacts $level): bool => ! $level->retired));
+            foreach ($stated as $place => $level) {
+                [$member, $nonmember, $materials] = EventFacts::pricesOf($settled->registration, $settled->private, $audience, $currency, $level->memberPrice, $level->nonmemberPrice, $level->materialsFee);
+                $field = PricingLevels::FIELD.'.'.$place;
+                $prices = [...$prices, $field.'.memberPrice' => $member, $field.'.nonmemberPrice' => $nonmember, $field.'.materialsFee' => $materials];
+            }
             $inTheWay = GuestRule::inTheWay(
                 $settled->registration,
-                ['prices.member' => $member, 'prices.nonmember' => $nonmember, 'prices.materialsFee' => $materials],
+                $prices,
                 $course === null ? ($settled->agreementsAsked ?? true) : $course->agreementsAsked,
                 ($course === null ? $whoCanCome : $course->whoCanCome)->ageLines,
                 $course !== null && $this->certifications->requiredOf([$course->key]) !== [],
@@ -1443,12 +1446,6 @@ final readonly class EventBook
             'note' => $facts->note,
             'registration' => $facts->registration,
             'seat_limit' => $facts->seats,
-            'member_price_amount' => $facts->memberPrice?->amount,
-            'member_price_currency' => $facts->memberPrice?->currency,
-            'nonmember_price_amount' => $facts->nonmemberPrice?->amount,
-            'nonmember_price_currency' => $facts->nonmemberPrice?->currency,
-            'materials_fee_amount' => $facts->materialsFee?->amount,
-            'materials_fee_currency' => $facts->materialsFee?->currency,
             'length_seconds' => $facts->lengthSeconds,
             'agreements_asked' => $facts->agreementsAsked,
             'cancel_hours_before' => $facts->cancelHoursBefore,
@@ -1544,6 +1541,12 @@ final readonly class EventBook
         if ($event->recorded_at !== null) {
             return;
         }
+        // A general event's levels are given whole; a class's are its course's, so any of its own is retired.
+        if ($facts->courseKey === null) {
+            $this->levels->write(null, $event->id, $facts->pricingLevels);
+        } else {
+            $this->levels->retireOwnOf($event->id);
+        }
         $links = EventCategoryLink::query()->where('event_id', $event->id)->get();
         foreach ($links as $link) {
             if (! in_array($link->event_category_id, $facts->categoryKeys, true)) {
@@ -1581,7 +1584,6 @@ final readonly class EventBook
      */
     private static function changedFields(EventFacts $before, EventFacts $after): array
     {
-        $sameMoney = static fn (?Money $a, ?Money $b): bool => $a?->amount === $b?->amount && $a?->currency === $b?->currency;
         $sameGroup = static fn (?WhoCanCome $a, ?WhoCanCome $b): bool => $a === null || $b === null ? $a === $b : $a->sameAs($b);
         $sortedKeys = static function (array $keys): array {
             sort($keys);
@@ -1598,7 +1600,7 @@ final readonly class EventBook
             'note' => $before->note !== $after->note,
             'registration' => $before->registration !== $after->registration,
             'seats' => $before->seats !== $after->seats,
-            'prices' => ! $sameMoney($before->memberPrice, $after->memberPrice) || ! $sameMoney($before->nonmemberPrice, $after->nonmemberPrice) || ! $sameMoney($before->materialsFee, $after->materialsFee),
+            'pricingLevels' => ! PricingLevelInput::sameLists($before->pricingLevels, $after->pricingLevels),
             'agreementsAsked' => $before->agreementsAsked !== $after->agreementsAsked,
             'terms' => $before->cancelHoursBefore !== $after->cancelHoursBefore || $before->refundPercentAfter !== $after->refundPercentAfter,
             'registrationClosesAt' => $before->registrationClosesAt?->getTimestamp() !== $after->registrationClosesAt?->getTimestamp(),
@@ -1618,17 +1620,6 @@ final readonly class EventBook
     private static function privateNotPublished(string $words, string $field): Refusal
     {
         return new Refusal(RefusalCode::PrivateNotPublished, $words, 'A private event is never published, and a published event is never made private.', [$field => $words]);
-    }
-
-    /**
-     * An amount from its two columns.
-     *
-     * @param  ?int  $amount  Minor units.
-     * @param  ?string  $currency  The ISO 4217 code.
-     */
-    private static function money(?int $amount, ?string $currency): ?Money
-    {
-        return $amount === null || $currency === null ? null : new Money($amount, $currency);
     }
 
     /**

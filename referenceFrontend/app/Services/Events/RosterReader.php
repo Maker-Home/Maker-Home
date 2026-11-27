@@ -126,6 +126,7 @@ final readonly class RosterReader
             $registrant->toSign,
             $checkIn?->etag,
             $registrant->etag,
+            $registrant->pricingLevel?->name,
         );
     }
 }

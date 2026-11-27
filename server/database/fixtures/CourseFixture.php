@@ -11,6 +11,7 @@ use App\Enums\Events\EventAudience;
 use App\Models\Courses\Course;
 use App\Services\Courses\Courses;
 use App\Support\Courses\NewCourse;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
@@ -50,9 +51,7 @@ final readonly class CourseFixture
         return $this->course(new NewCourse(
             $stem.' '.$this->tail(),
             "How to use the sample machine safely.\nBring closed shoes.",
-            $this->money($memberPrice),
-            null,
-            null,
+            [new PricingLevelInput(null, null, null, $this->money($memberPrice), null, null, null)],
             7200,
             $seats,
             [['fromAge' => 0, 'line' => AgeLine::NotAtAll]],
@@ -74,9 +73,26 @@ final readonly class CourseFixture
         return $this->course(new NewCourse(
             'Make and take class '.$this->tail(),
             'Make a sample piece and take it home.',
-            $this->money($memberPrice),
-            $this->money($nonmemberPrice),
-            $this->money($materialsFee),
+            [new PricingLevelInput(null, null, null, $this->money($memberPrice), $this->money($nonmemberPrice), $this->money($materialsFee), null)],
+            10800,
+            $seats,
+            [],
+        ));
+    }
+
+    /**
+     * A class with several pricing levels, for everyone, each with its own prices and materials fee, in the
+     * order given (EVT-43).
+     *
+     * @param  list<array{0: string, 1: int, 2: int, 3: int, 4?: ?int}>  $levels  Each level's name, member's price, nonmember's price and materials fee, in minor units, and its number, where it has one.
+     * @param  int  $seats  Its seats.
+     */
+    public function withLevels(array $levels, int $seats = 12): Course
+    {
+        return $this->course(new NewCourse(
+            'Kit class '.$this->tail(),
+            'Build a sample kit and take it home.',
+            array_map(fn (array $level): PricingLevelInput => new PricingLevelInput(null, $level[0], null, $this->money($level[1]), $this->money($level[2]), $this->money($level[3]), $level[4] ?? null), $levels),
             10800,
             $seats,
             [],

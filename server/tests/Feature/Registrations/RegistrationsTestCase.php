@@ -29,6 +29,7 @@ use App\Support\Agreements\SignatureToRecord;
 use App\Support\EventGround\EventCategoryFacts;
 use App\Support\Events\EventInput;
 use App\Support\Events\MeetingInput;
+use App\Support\Events\PricingLevelInput;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
 use App\Support\Payments\ChargeFollowUps;
@@ -208,13 +209,12 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
     {
         $book = $this->app->make(EventBook::class);
         $input = new EventInput(
-            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'prices.member', 'prices.nonmember', 'agreementsAsked'],
+            pricingLevels: [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)],
+            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'pricingLevels', 'agreementsAsked'],
             title: 'Sample class for ages',
             categoryIds: [$this->category->id],
             audience: EventAudience::Everyone,
             seats: 10,
-            memberPrice: $this->money(0),
-            nonmemberPrice: $this->money(0),
             agreementsAsked: $agreementsAsked,
             ageLines: $lines,
         );
