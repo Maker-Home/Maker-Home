@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\Courses\ListCourseInstructors;
 use App\Http\Controllers\Api\Courses\ListCourses;
 use App\Http\Controllers\Api\Courses\ListRosterTypes;
 use App\Http\Controllers\Api\Courses\ReadCourse;
+use App\Http\Controllers\Api\Courses\ReadCourseNeighbors;
 use App\Http\Controllers\Api\Courses\ReadCoursePicture;
 use App\Http\Controllers\Api\Courses\RemoveCourseInstructor;
 use App\Http\Controllers\Api\Courses\RemoveCoursePicture;
@@ -66,6 +67,15 @@ Route::post('/courses', [CreateCourse::class, '__invoke'])->middleware([
 ]);
 Route::get('/courses/{courseId}', [ReadCourse::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Audience]),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::AudienceExcludes),
+]);
+// A course's place in the list of courses, read as the list is: its search, filters and order, the filters on
+// demand and another person as the instructor refused as the list refuses them (ADM-1, R526).
+Route::get('/courses/{courseId}/neighbors', [ReadCourseNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'course', alsoFor: [Relationship::Audience]), AlsoAsks::using('events.demand.view', AlsoAsks::builtIn('events.demand.mine.view', Relationship::CourseInstructor), 'events.courseInstructor.view', 'events.course.mine.view'),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

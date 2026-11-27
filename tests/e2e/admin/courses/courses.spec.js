@@ -57,7 +57,7 @@ test('a course is made in the modal, it is edited with who can come, and it is r
     expect(await rows.count()).toBeGreaterThan(1);
     await page.getByTestId('courseWhoCanCome').getByText('Members only').click();
     await expect(save).toBeEnabled();
-    await expect(page.getByTestId('unsavedChanges')).toBeVisible();
+    await expect(page.getByTestId('unsavedChanges')).toHaveText('Unsaved changes');
     await expect(page.getByTestId('sectionLinks').getByRole('link', { name: 'Details, unsaved changes' })).toBeVisible();
     await rows.nth(1).getByText('Not at all').click();
     await page.getByLabel('Materials fee').fill('');
@@ -75,6 +75,15 @@ test('a course is made in the modal, it is edited with who can come, and it is r
     await expect(page.getByLabel('Seats')).toHaveValue('8');
     await expect(save).toBeDisabled();
 
+    await page.setViewportSize({ width: 390, height: 800 });
+    await expect(page.getByTestId('discard')).toBeHidden();
+    await page.getByLabel('Seats').fill('7');
+    await page.getByTestId('more').locator('summary').click();
+    await page.getByTestId('discardItem').click();
+    await expect(page.getByLabel('Seats')).toHaveValue('8');
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    await page.getByTestId('more').locator('summary').click();
     await page.getByTestId('retireCourse').getByText('Delete', { exact: true }).click();
     await page.getByRole('button', { name: 'Delete' }).click();
     await expect(page.getByTestId('notice').filter({ hasText: 'The course was deleted.' })).toBeVisible();
@@ -114,6 +123,7 @@ test('a person whose role only views events sees the courses and no way to chang
     await expect(page.getByTestId('newCourse')).toHaveCount(0);
     await openPage(page, `/admin/courses/${course.publicId}`);
     await expect(page.getByTestId('save')).toBeDisabled();
+    await page.getByTestId('more').locator('summary').click();
     await expect(page.getByTestId('retireCourse')).toBeDisabled();
     await expect(page.getByTestId('courseWhoCanCome').locator('input').first()).toBeDisabled();
     await expect(page.getByLabel('A nonmember\'s price')).toHaveValue('35.00');

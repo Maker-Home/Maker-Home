@@ -5,18 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Courses;
 
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
-use App\Contracts\RateLimits\RefusedPermissions;
-use App\Enums\Catalogue\Permission;
-use App\Enums\Events\EventAudience;
 use App\Http\Requests\Courses\ListCoursesRequest;
 use App\Http\Resources\Courses\CourseList;
 use App\Services\Courses\CourseAnswers;
+use App\Services\Courses\CourseListSight;
 use App\Services\Courses\Courses;
-use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
-use App\Support\Courses\CoursesFor;
 use App\Support\Refusal;
 
 /**
@@ -40,17 +35,13 @@ final readonly class ListCourses
     /**
      * @param  Courses  $courses  The courses.
      * @param  CourseAnswers  $answers  The answer for each.
-     * @param  PermissionAnswer  $permissions  Which courses the caller reaches, and whether they read the demand for every one.
-     * @param  RefusedPermissions  $refusals  Counts a refused filter as a security event.
-     * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
+     * @param  CourseListSight  $sight  Which filters the caller may use, and which courses the list shows them.
      * @param  PersonRecords  $people  The person a list is filtered by.
      */
     public function __construct(
         private Courses $courses,
         private CourseAnswers $answers,
-        private PermissionAnswer $permissions,
-        private RefusedPermissions $refusals,
-        private AfterTransactions $after,
+        private CourseListSight $sight,
         private PersonRecords $people,
     ) {}
 
@@ -70,26 +61,10 @@ final readonly class ListCourses
         $caller = Caller::of($request);
         $needsTeacher = $request->needsTeacher();
         $notMeetingDemand = $request->notMeetingDemand();
-        if ($needsTeacher !== null || $notMeetingDemand !== null) {
-            $demand = $this->permissions->holdsForEveryRecord($caller, Permission::EventsDemandView);
-            if ($demand !== true) {
-                $this->after->run(function () use ($caller): void {
-                    $this->refusals->refusedPermission($caller->logName());
-                });
-
-                return $demand;
-            }
-        }
         $instructorId = $request->instructorId();
-        if ($instructorId !== null && $instructorId !== $caller->personId?->value) {
-            $instructors = $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseInstructorView);
-            if ($instructors !== true) {
-                $this->after->run(function () use ($caller): void {
-                    $this->refusals->refusedPermission($caller->logName());
-                });
-
-                return $instructors;
-            }
+        $refused = $this->sight->refusedFilter($caller, $needsTeacher !== null || $notMeetingDemand !== null, $instructorId);
+        if ($refused !== null) {
+            return $refused;
         }
         $instructor = $instructorId === null ? null : $this->people->find($instructorId);
         if ($instructorId !== null && $instructor === null) {
@@ -97,27 +72,11 @@ final readonly class ListCourses
 
             return new CourseList([], null, null, $none->totalSize, $none->totalSizeIsMore);
         }
-        $page = $this->courses->page($request->page(), $this->audiencesOf($caller), $request->scheduled(), $needsTeacher, $notMeetingDemand, $request->needsMoreInstructors(), $instructor?->id, $request->words(), $request->sort());
+        $page = $this->courses->page($request->page(), $this->sight->audiencesOf($caller), $request->scheduled(), $needsTeacher, $notMeetingDemand, $request->needsMoreInstructors(), $instructor?->id, $request->words(), $request->sort());
         if ($page instanceof Refusal) {
             return $page;
         }
 
         return new CourseList($this->answers->courses($page->items, $caller), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
-    }
-
-    /**
-     * The audiences whose courses the caller reaches: null for every one, to a caller who holds the
-     * permission for every course; otherwise those the permission function answers the caller is in.
-     *
-     * @param  Caller  $caller  Who is calling.
-     * @return ?list<EventAudience>
-     */
-    private function audiencesOf(Caller $caller): ?array
-    {
-        if ($this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseView) === true) {
-            return null;
-        }
-
-        return array_values(array_filter(EventAudience::cases(), fn (EventAudience $audience): bool => $this->permissions->forRecord($caller, [Permission::EventsCourseView, Permission::EventsCourseMineView], new CoursesFor($audience)) === true));
     }
 }

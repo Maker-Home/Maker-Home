@@ -6805,6 +6805,54 @@ final readonly class ApiClient
     }
 
     /**
+     * Read where a course stands in the list of courses.
+     *
+     * `GET /api/v1/courses/{courseId}/neighbors`, permission events.course.view.
+     *
+     * @param  string  $courseId  The course's id.
+     * @param  string|null  $search  Words to find in the name, case ignored. A course is listed where every word is found.
+     * @param  bool|null  $scheduled  `true` for only the courses with a class coming, `false` for only those with none. Left out for both.
+     * @param  bool|null  $needsTeacher  `true` for only the courses that need a teacher, `false` for only those that do not. Left out for both. Taken only from a caller who reads the demand for every course.
+     * @param  bool|null  $notMeetingDemand  `true` for only the courses not meeting demand, `false` for only those that are. Left out for both. Taken only from a caller who reads the demand for every course.
+     * @param  bool|null  $needsMoreInstructors  `true` for only the courses that need more instructors, `false` for only those that do not. Left out for both.
+     * @param  string|null  $instructorId  Only the courses this person is on the list of instructors of. The caller's own person is taken from anyone; another person only from a caller who sees the instructors of every course.
+     * @param  CourseSort|null  $sort  The field to sort on: `name`, or `lastClass`, when its last class started. A leading minus sorts from last to first. A course never offered stands as the oldest. By name where left out.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readCourseNeighbors(string $courseId, ?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?CourseSort $sort = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($search !== null) {
+            $query['search'] = $search;
+        }
+        if ($scheduled !== null) {
+            $query['scheduled'] = $scheduled ? 'true' : 'false';
+        }
+        if ($needsTeacher !== null) {
+            $query['needsTeacher'] = $needsTeacher ? 'true' : 'false';
+        }
+        if ($notMeetingDemand !== null) {
+            $query['notMeetingDemand'] = $notMeetingDemand ? 'true' : 'false';
+        }
+        if ($needsMoreInstructors !== null) {
+            $query['needsMoreInstructors'] = $needsMoreInstructors ? 'true' : 'false';
+        }
+        if ($instructorId !== null) {
+            $query['instructorId'] = $instructorId;
+        }
+        if ($sort !== null) {
+            $query['sort'] = $sort->value;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/courses/{courseId}/neighbors', ['{courseId}' => rawurlencode((string) $courseId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Set a course's picture, in place of the one it had.
      *
      * `PUT /api/v1/courses/{courseId}/picture`, permission events.courseText.edit.

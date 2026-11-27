@@ -281,6 +281,7 @@ final class OperationReauthentications
         'addCourseInstructor' => Reauthentication::Recent,
         'changeCourseInstructor' => Reauthentication::None,
         'removeCourseInstructor' => Reauthentication::None,
+        'readCourseNeighbors' => Reauthentication::None,
         'setCoursePicture' => Reauthentication::None,
         'removeCoursePicture' => Reauthentication::None,
         'readCoursePicture' => Reauthentication::None,

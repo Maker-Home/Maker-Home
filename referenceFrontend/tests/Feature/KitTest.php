@@ -276,7 +276,7 @@ final class KitTest extends TestCase
         $fromList = $found[1] ?? '';
         $this->assertSame(1, preg_match('#data-testid="sampleStepsBackAlone">(.*?)</nav>#s', $html, $found));
         $alone = $found[1] ?? '';
-        $this->assertMatchesRegularExpression('#data-testid="back">.*?Back</a>.*?data-testid="previous">.*?<span class="btn btn-outline-secondary disabled" aria-disabled="true" title="Next result" data-testid="next">.*?data-testid="place">143 of 143</span>#s', $fromList);
+        $this->assertMatchesRegularExpression('#data-testid="back">.*?Back</span></a>.*?data-testid="previous">.*?<span class="btn btn-outline-secondary disabled" aria-disabled="true" title="Next result" data-testid="next">.*?data-testid="place">143 of 143</span>#s', $fromList);
         $this->assertStringContainsString('data-testid="back">', $alone);
         $this->assertStringNotContainsString('data-testid="previous"', $alone);
         $this->assertStringNotContainsString('data-testid="place"', $alone);

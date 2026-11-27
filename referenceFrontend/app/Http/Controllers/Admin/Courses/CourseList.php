@@ -7,28 +7,30 @@ namespace App\Http\Controllers\Admin\Courses;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CourseList as Courses;
 use App\ApiClient\CourseSort;
+use App\ApiClient\ListNeighbors;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListOrder;
 use App\Support\Admin\Lists\ListQuery;
+use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of courses as it declares itself (docs/design.md ADM-1, EVT-1, listCourses): the search by
+ * The list of courses as it declares itself (docs/design.md ADM-1, EVT-1, listCourses, readCourseNeighbors): the search by
  * name; whether a course has a class coming and whether it needs a teacher, shown from the start; whether
  * it is not meeting demand and whether it needs more instructors, each yes or no, and its instructor, a
  * person, under Add filter. The two of demand and the instructor are shown with the permission the
  * contract names for their fields; the API takes the caller's own person as the instructor from anyone,
  * and another person only from a caller who sees the instructors of every course. Its orders are by name
  * and by when each was last offered, each either way, which every reader may ask for; it has no built-in
- * views and no stepping. Its report, `courseList`, takes its
+ * views. A course's page opened from it steps through it. Its report, `courseList`, takes its
  * search, its filters and its order by the same names, so its Views menu holds the person's own saved views and those
  * others share; a saved view that holds a filter the person may not use
  * is refused by the API, and the page draws the refusal above the bar. It asks the API for a page of the
- * list with the query as the list's reader kept it.
+ * list, and for a course's neighbors in it, with the query as the list's reader kept it.
  */
-final readonly class CourseList
+final readonly class CourseList implements NeighborsRead
 {
     /** The named route of the list. */
     public const string ROUTE = 'admin.courses.index';
@@ -53,6 +55,7 @@ final readonly class CourseList
         return new ListDeclaration(
             routeName: self::ROUTE,
             operation: 'listCourses',
+            neighbors: self::class,
             report: self::REPORT,
             search: ListFilter::text('search', 'Name'),
             filters: [
@@ -88,6 +91,27 @@ final readonly class CourseList
             sort: CourseSort::tryFrom($query->get(ListDeclaration::SORT) ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
+        );
+    }
+
+    /**
+     * A course's neighbors in the list, with the same search, filters and order, and no page.
+     *
+     * @param  string  $recordId  The course's id.
+     * @param  ListQuery  $query  The list's query, as its reader kept it.
+     */
+    #[\Override]
+    public function neighbors(string $recordId, ListQuery $query): ListNeighbors|Refusal
+    {
+        return $this->api->readCourseNeighbors(
+            $recordId,
+            search: $query->get('search'),
+            scheduled: $query->bool('scheduled'),
+            needsTeacher: $query->bool('needsTeacher'),
+            notMeetingDemand: $query->bool('notMeetingDemand'),
+            needsMoreInstructors: $query->bool('needsMoreInstructors'),
+            instructorId: $query->get('instructorId'),
+            sort: CourseSort::tryFrom($query->get(ListDeclaration::SORT) ?? ''),
         );
     }
 }

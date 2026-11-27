@@ -4,8 +4,10 @@
 
     Its head (<x-record-head>, the part #courseHead) stays in view as the page scrolls: the way back to the
     list and stepping through it ($steps), the course's name with "Deleted" or "Needs more instructors"
-    beside it where it is so, Delete (retireCourse), behind a box that asks first, which a retired course
-    does not draw, then "Unsaved changes", Discard and Save, and under them the links to the six sections.
+    beside it where it is so, then "Unsaved changes", Discard, More and Save, and under them the links to
+    the six sections. More holds Delete (retireCourse), behind a box that asks first, drawn disabled for a
+    person who may not call it, which a retired course does not draw; on a narrow screen it holds Discard
+    changes too.
     $saveWhyOff is the kit's sentence where the person may change nothing of the course: the head then
     draws it in place of Save. Under the head a line says what the course's fields apply to, and
     $pictureNotSaved and $taxClassesNotSaved are the notices that stay where the course was just created
@@ -103,7 +105,7 @@
             @if ($course->retiredAt === null)
                 <x-permitted-action operation="retireCourse" label="Delete" testid="retireCourse">
                     <x-confirm-action id="retireCourse" testid="retireCourse" label="Delete" title="Delete this course?" confirm="Delete" method="delete"
-                                      :action="route('admin.courses.retire', ['courseId' => $course->id])" :target="\App\Http\Controllers\Admin\Courses\ShowCourse::WHOLE"
+                                      :action="route('admin.courses.retire', ['courseId' => $course->id, ...$fromList])" :target="\App\Http\Controllers\Admin\Courses\ShowCourse::WHOLE"
                                       :etag="RecordTags::forForm(request(), \App\Http\Controllers\Admin\Courses\RetireCourse::FORM, $course->etag)">
                         <p class="mb-0">It is kept in the history and can no longer be used. It leaves the list of courses. The classes already created from it keep its name and everything they took from it.</p>
                     </x-confirm-action>

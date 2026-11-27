@@ -230,12 +230,13 @@ final readonly class ChangeCourse
 
     /**
      * The list the page was opened from, as its address carries it ({@see Stepping}), so the page a save
-     * comes back to keeps its way back and its stepping: the form's address carries the page's own.
+     * comes back to keeps its way back and its stepping: the form's address carries the page's own, as
+     * Delete's does ({@see RetireCourse}).
      *
      * @param  Request  $request  The form's request.
      * @return array<string, string> The list's address and the place among a search's lines, each where given.
      */
-    private static function listOf(Request $request): array
+    public static function listOf(Request $request): array
     {
         $kept = [];
         foreach ([ListAddress::FIELD, Stepping::AT] as $field) {

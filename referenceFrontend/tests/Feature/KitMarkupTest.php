@@ -63,6 +63,7 @@ final class KitMarkupTest extends TestCase
             'components/permissions/info.blade.php',
             'components/permissions/row.blade.php',
             'components/permitted-action.blade.php',
+            'components/record-head.blade.php',
             'components/roster/row.blade.php',
             'components/roster/sheet.blade.php',
             'components/stepping.blade.php',

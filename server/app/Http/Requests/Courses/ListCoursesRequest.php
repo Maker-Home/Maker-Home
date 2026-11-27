@@ -5,15 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Requests\Courses;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Courses\CourseSort;
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\Events\EventFields;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
-use App\Support\Contract\QueryBoolean;
 use App\Support\Contract\ShownWith;
-use Illuminate\Validation\Rule;
 
 /**
  * The input of listing the courses (docs/design.md EVT-17, EVT-18, REP-10, EVT-41, CERT-11, ADM-1): words
@@ -39,6 +35,7 @@ use Illuminate\Validation\Rule;
 #[Filter('instructorId', shownWith: new ShownWith(Permission::EventsCourseInstructorView))]
 final class ListCoursesRequest extends ApiRequest
 {
+    use CourseListFields;
     use PagedRequest;
 
     /**
@@ -49,96 +46,6 @@ final class ListCoursesRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return [
-            'search' => ['sometimes', 'string', 'min:2', 'max:100'],
-            'scheduled' => ['sometimes', new QueryBoolean],
-            'needsTeacher' => ['sometimes', new QueryBoolean],
-            'notMeetingDemand' => ['sometimes', new QueryBoolean],
-            'needsMoreInstructors' => ['sometimes', new QueryBoolean],
-            'instructorId' => ['sometimes', 'string', EventFields::ID_PATTERN],
-            'sort' => ['sometimes', Rule::enum(CourseSort::class)],
-            ...$this->pageRules(),
-        ];
-    }
-
-    /**
-     * The words searched for, each to be found in the name; none for any name.
-     *
-     * @return list<string>
-     */
-    public function words(): array
-    {
-        $search = $this->validated('search');
-        $words = is_string($search) ? preg_split('/\s+/u', trim($search), -1, PREG_SPLIT_NO_EMPTY) : [];
-
-        return $words === false ? [] : $words;
-    }
-
-    /**
-     * Only the courses with a class coming, or only those with none; null for both.
-     */
-    public function scheduled(): ?bool
-    {
-        return $this->flag('scheduled');
-    }
-
-    /**
-     * Only the courses that need a teacher, or only those that do not; null for both.
-     */
-    public function needsTeacher(): ?bool
-    {
-        return $this->flag('needsTeacher');
-    }
-
-    /**
-     * Only the courses not meeting demand, or only those that are; null for both.
-     */
-    public function notMeetingDemand(): ?bool
-    {
-        return $this->flag('notMeetingDemand');
-    }
-
-    /**
-     * Only the courses that need more instructors, or only those that do not; null for both.
-     */
-    public function needsMoreInstructors(): ?bool
-    {
-        return $this->flag('needsMoreInstructors');
-    }
-
-    /**
-     * Only the courses the person of this public id is on the list of instructors of; null for any.
-     */
-    public function instructorId(): ?string
-    {
-        $id = $this->validated('instructorId');
-
-        return is_string($id) ? $id : null;
-    }
-
-    /**
-     * The order asked for; by name where none is sent.
-     */
-    public function sort(): CourseSort
-    {
-        $sort = $this->validated('sort');
-
-        return is_string($sort) ? CourseSort::from($sort) : CourseSort::Name;
-    }
-
-    /**
-     * Whether a filter of the query asks for only true, only false, or was left out.
-     *
-     * @param  'scheduled'|'needsTeacher'|'notMeetingDemand'|'needsMoreInstructors'  $field  The filter.
-     */
-    private function flag(string $field): ?bool
-    {
-        $value = $this->validated($field);
-
-        return match (true) {
-            $value === true || $value === 'true' => true,
-            $value === false || $value === 'false' => false,
-            default => null,
-        };
+        return [...$this->listRules(), ...$this->pageRules()];
     }
 }

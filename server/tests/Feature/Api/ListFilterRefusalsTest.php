@@ -195,6 +195,7 @@ final class ListFilterRefusalsTest extends ReportsTestCase
             'membershipId' => $this->app->make(MembershipFixture::class)->inGoodStanding()->public_id,
             'invoiceId' => $this->app->make(LedgerFixture::class)->invoice()->public_id,
             'itemId' => $this->app->make(ItemFixture::class)->item()->public_id,
+            'courseId' => $this->app->make(CourseFixture::class)->forMembers()->public_id,
             'eventId' => $this->app->make(EventFixture::class)->event('An event a test gives', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'A bench a test gives'), now()->addDays(3)->toDateTimeImmutable(), publish: false)->public_id,
             default => self::fail("No record is made for the path's {$match[1]}: name how one is made."),
         }, $path);

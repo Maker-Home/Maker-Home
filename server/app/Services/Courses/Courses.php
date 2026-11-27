@@ -25,6 +25,7 @@ use App\Services\EventGround\AgeLineCheck;
 use App\Services\Events\ClassRecords;
 use App\Services\Events\PricingLevels;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\RequestMemo;
@@ -389,12 +390,8 @@ final readonly class Courses implements CourseBook
     /**
      * The query of every course not retired that the list's filters keep, in the order asked and then by
      * row key, so the order is total. The list pages it, and the courses' report reads its rows through it
-     * (docs/design.md REP-3), so a view of the list keeps to what the list does.
-     *
-     * An order by the last class (ADM-1) joins one derived table: the start of each course's last class
-     * that has started, as {@see ClassRequestReader::startedClasses()} reads them, a course with none
-     * standing at the earliest moment there is. It reads every class on record once, so its cost grows with
-     * the classes ever held and not with the page; an order by name adds nothing.
+     * (docs/design.md REP-3), and a course's place in it is read through it, so a view of the list and
+     * stepping through it keep to what the list does. Its order is {@see ordered()}'s.
      *
      * @param  ?list<EventAudience>  $audiences  Only the courses for these audiences; null for every one.
      * @param  ?bool  $scheduled  Only the courses with a class coming, or only those with none; null for both.
@@ -424,6 +421,51 @@ final readonly class Courses implements CourseBook
         if ($instructorKey !== null) {
             $this->instructors->narrowToListedOn($query, $instructorKey);
         }
+
+        return $this->ordered($query, $sort);
+    }
+
+    /**
+     * Where a course stands in the list of courses (docs/design.md ADM-1, R526): the courses before and
+     * after it under the list's own filters and order, its place and the total, as {@see listQuery()} lists
+     * them, so nothing is filtered after the rows are read. A course the list no longer keeps, a retired one
+     * among them, keeps its place by its own values of the order.
+     *
+     * @param  Course  $course  The course.
+     * @param  ?list<EventAudience>  $audiences  Only the courses for these audiences; null for every one.
+     * @param  ?bool  $scheduled  Only the courses with a class coming, or only those with none; null for both.
+     * @param  ?bool  $needsTeacher  Only the courses that need a teacher, or only those that do not; null for both (EVT-18).
+     * @param  ?bool  $notMeetingDemand  Only the courses not meeting demand, or only those that are; null for both (REP-10).
+     * @param  ?bool  $needsMoreInstructors  Only the courses that need more instructors, or only those that do not; null for both (EVT-41).
+     * @param  ?int  $instructorKey  Only the courses on whose list of instructors the person of this row key is; null for any (CERT-11).
+     * @param  list<string>  $words  Words each found in the name, case ignored; none for any name.
+     * @param  CourseSort  $sort  The order.
+     * @return Neighbors<Course>
+     */
+    public function neighbors(Course $course, ?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = [], CourseSort $sort = CourseSort::Name): Neighbors
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->listQuery($audiences, $scheduled, $needsTeacher, $notMeetingDemand, $needsMoreInstructors, $instructorKey, $words, $sort);
+        $row = $this->ordered(Course::query()->where('courses.id', $course->id), $sort)->firstOrFail();
+
+        /** @var Neighbors<Course> */
+        return $this->pager->neighbors($query, $row);
+    }
+
+    /**
+     * A query of courses in the order asked and then by row key, so the order is total.
+     *
+     * An order by the last class (ADM-1) joins one derived table: the start of each course's last class
+     * that has started, as {@see ClassRequestReader::startedClasses()} reads them, a course with none
+     * standing at the earliest moment there is. It reads every class on record once, so its cost grows with
+     * the classes ever held and not with the page; an order by name adds nothing.
+     *
+     * @param  Builder<Course>  $query  The courses, filtered.
+     * @param  CourseSort  $sort  The order.
+     * @return Builder<Course>
+     */
+    private function ordered(Builder $query, CourseSort $sort): Builder
+    {
         if ($sort->byLastClass()) {
             $lastStarts = $this->classes->startedClasses()->toBase()->select('events.course_id')
                 ->selectRaw('max(first_meetings.first_start) AS last_start')->groupBy('events.course_id');

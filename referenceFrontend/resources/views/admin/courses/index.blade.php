@@ -1,6 +1,7 @@
 {{--
     The courses not retired, by name or by when each was last offered, as the list's Sort asks
-    (App\Http\Controllers\Admin\Courses\ListCourses, EVT-1, ADM-1), paged by the API's cursor: each with
+    (App\Http\Controllers\Admin\Courses\ListCourses, EVT-1, ADM-1), paged by the API's cursor: each named
+    by a link to its page that carries the list's address ($bar->from), so the page steps through the list; each with
     the day of its last class and of its next class, each a link to the class where $classLinks has its
     address, "Never" and "None scheduled" muted where it has none; how many instructors it has, in the
     warning tone at one or none, a column drawn only where the API gives the count ($countsInstructors,
@@ -56,7 +57,7 @@
                 <x-table label="The courses" :headings="$headings" data-testid="courses">
                     @foreach ($courses->items as $course)
                         <tr>
-                            <td><a href="{{ route('admin.courses.show', ['courseId' => $course->id]) }}">{{ $course->name }}</a></td>
+                            <td><a href="{{ route('admin.courses.show', ['courseId' => $course->id, ...$bar->from]) }}" data-testid="courseLink">{{ $course->name }}</a></td>
                             @foreach ([[$course->lastClass, 'Never', 'lastOffered'], [$course->nextClass, 'None scheduled', 'nextClass']] as [$class, $none, $testid])
                                 <td data-testid="{{ $testid }}">
                                     @if ($class === null || $class->startsAt === null)

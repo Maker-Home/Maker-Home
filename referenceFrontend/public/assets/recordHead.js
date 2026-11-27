@@ -5,20 +5,23 @@
 //
 // As the page is drawn, and each time public/assets/parts.js redraws a part (mh:parts), this reads what
 // each section's fields hold. A section whose fields hold anything else since is changed: its link shows
-// its dot, whose words a screen reader hears, and while any section is changed Save can be pressed and
-// "Unsaved changes" and Discard show. A head drawn over a form sent back refused
+// its dot, whose words a screen reader hears, and while any section is changed Save can be pressed,
+// "Unsaved changes" is written into its live region, Discard shows and Discard changes, its entry in the
+// head's More on a narrow screen, can be pressed; until then that entry is drawn disabled and a press of it
+// does nothing. A head drawn over a form sent back refused
 // (data-mh-record-changed) starts changed, the first field at fault, or else the form's refusal, is
 // scrolled to, and the link of each section that holds a fault shows its dot with words that say so.
 // Discard is a link to the page itself that parts.js reads in place, so every field is drawn again as the
 // record stands. The link of the section in view, the last whose top has passed under the head, is
 // underlined (aria-current); at the foot of the page it is the last section's, and on a narrow screen the
 // line of links scrolls sideways to keep it in view. The head's height is kept in the page's style as
-// --mh-record-head, so a section a link jumps to stands below it.
+// --mh-record-head, so a section a link jumps to stands below it. More itself opens and closes as the
+// kit's other menus do (public/assets/menu.js).
 //
 // While a section is changed, leaving the page asks first: the browser's own question as the page is
 // left, and the same question before a press that parts.js would answer by redrawing the part that holds
-// the form, Discard and the form's own Save excepted. With script off Save sends the form, Discard and the
-// words are not shown, and each link jumps to its section. It keeps nothing, writes nothing to a browser
+// the form, Discard and the form's own Save excepted. With script off Save sends the form, Discard and its
+// entry are not shown, and each link jumps to its section. It keeps nothing, writes nothing to a browser
 // store and talks to no address.
 'use strict';
 
@@ -28,6 +31,9 @@
 
     /** How far under the head a section's top may be and still be the one in view, in pixels. */
     const MARGIN = 24;
+
+    /** The words of the head's live region while the page holds changes not saved. */
+    const UNSAVED_WORDS = 'Unsaved changes';
 
     /** The words a screen reader hears after a link whose section holds a change. */
     const CHANGED_WORDS = ', unsaved changes';
@@ -138,9 +144,20 @@
         if (save instanceof HTMLButtonElement) {
             save.disabled = !any;
         }
-        for (const shown of head.querySelectorAll('[data-mh-record-unsaved], [data-mh-record-discard]')) {
+        for (const shown of head.querySelectorAll('[data-mh-record-discard]')) {
             if (shown instanceof HTMLElement) {
                 shown.hidden = !any;
+            }
+        }
+        const words = head.querySelector('[data-mh-record-unsaved]');
+        if (words instanceof HTMLElement && words.textContent !== (any ? UNSAVED_WORDS : '')) {
+            words.textContent = any ? UNSAVED_WORDS : '';
+        }
+        for (const item of head.querySelectorAll('[data-mh-record-discard-item]')) {
+            if (item instanceof HTMLElement) {
+                item.hidden = false;
+                item.setAttribute('aria-disabled', any ? 'false' : 'true');
+                item.tabIndex = any ? 0 : -1;
             }
         }
         for (const link of head.querySelectorAll('[data-mh-record-link]')) {
@@ -247,7 +264,7 @@
      * @returns {boolean}
      */
     const redrawsTheForm = (pressed) => {
-        if (form === null || pressed === form || pressed.hasAttribute('data-mh-record-discard')) {
+        if (form === null || pressed === form || pressed.hasAttribute('data-mh-record-discard') || pressed.hasAttribute('data-mh-record-discard-item')) {
             return false;
         }
         const ids = (pressed.getAttribute('data-mh-target') || '').split(/\s+/).filter((id) => id !== '');
@@ -305,6 +322,11 @@
         askFirst(event, event.target instanceof Element ? event.target : null);
     }, true);
     document.addEventListener('click', (event) => {
+        if (event.target instanceof Element && event.target.closest('[data-mh-record-discard-item][aria-disabled="true"]')) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return;
+        }
         const link = event.target instanceof Element ? event.target.closest('a[data-mh-target]') : null;
         askFirst(event, link);
     }, true);

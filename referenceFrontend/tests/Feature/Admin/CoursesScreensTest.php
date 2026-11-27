@@ -12,9 +12,11 @@ use App\Services\SignIn\SessionSignInStore;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
+use App\Support\Admin\Lists\ListAddress;
 use App\Support\Kit\NoPermission;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
+use Dom\HTMLDocument;
 use Tests\Feature\Admin\Events\EventsScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -278,7 +280,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
             $this->api->fallback('GET', '/api/v1/directorySyncTransports', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [B::taxClass()], 'lineTypes' => []]);
             // Discard applies only once a field is changed, which a person who may change nothing cannot do.
-        }, ['scheduleClass', 'addCourseDirectorySync', 'discard']);
+        }, ['scheduleClass', 'addCourseDirectorySync', 'discard', 'discardItem']);
     }
 
     public function test_the_list_drawn_with_the_view_permission_alone_leaves_out_no_control(): void
@@ -487,7 +489,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $page->assertSee('Safety class one')->assertSee('Make and take class');
         $page->assertSee('<td data-label="A member\'s price">Free</td>', false)->assertSee('<td data-label="A nonmember\'s price">Not set</td>', false);
         $page->assertSee('$20.00')->assertSee('$35.00')->assertSee('$15.00')->assertSee('2 hours')->assertSee('1 hour 30 minutes');
-        $page->assertSee('href="http://localhost/admin/courses/'.A::id('members').'"', false);
+        $page->assertSee('href="http://localhost/admin/courses/'.A::id('members').'?'.e(http_build_query([ListAddress::FIELD => '/admin/courses'])).'" data-testid="courseLink"', false);
         $page->assertSee('href="http://localhost/admin/courses/new" data-mh-modal data-mh-page data-testid="newCourse">New course</a>', false);
         $page->assertSee('href="http://localhost/admin/courses?cursor=coursesNext"', false);
         $page->assertDontSee('minor units')->assertDontSee('notAtAll');
@@ -546,8 +548,10 @@ final class CoursesScreensTest extends AdminScreenTestCase
         self::assertControlDisabled($list, 'newCourse');
         self::assertAdminPage($course);
         self::assertControlDisabled($course, 'retireCourse');
+        $inMore = HTMLDocument::createFromString((string) $course->getContent(), LIBXML_NOERROR)->querySelector('[data-testid="more"] [data-testid="retireCourse"]');
+        $this->assertSame('BUTTON', $inMore?->tagName, 'Delete is drawn disabled in More, never left out.');
         self::assertControlDisabled($course, 'save');
-        $course->assertDontSee('data-testid="discard"', false);
+        $course->assertDontSee('data-testid="discard"', false)->assertDontSee('data-testid="discardItem"', false);
         $course->assertDontSee('data-testid="ageLinesForm"', false)->assertDontSee('/edit"', false);
         $html = (string) $course->getContent();
         $this->assertMatchesRegularExpression('#<fieldset disabled data-testid="courseOwnFields"#', $html, 'Every field of the course is drawn disabled.');
@@ -671,10 +675,15 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $head = InPlace::part($html, 'courseHead');
         $this->assertStringContainsString('<h1 class="page-title">Safety class one</h1>', $head);
         $this->assertStringContainsString('data-testid="stepping"', $head, 'The way back to the list stands in the head.');
-        $this->assertStringContainsString('data-testid="retireCourse"', $head);
         $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-primary" form="courseForm" id="courseHeadSave" data-mh-record-save(="")? data-testid="save">Save</button>#', $head);
         $this->assertMatchesRegularExpression('#href="http://localhost/admin/courses/'.A::id('members').'" data-mh-record-discard(="")? hidden(="")? data-mh-target="'.ShowCourse::WHOLE.'" data-testid="discard">Discard</a>#', $head);
-        $this->assertMatchesRegularExpression('#data-mh-record-unsaved(="")? hidden(="")? data-testid="unsavedChanges">Unsaved changes</span>#', $head);
+        $this->assertMatchesRegularExpression('#<span class="mh-record-head__unsaved" role="status" data-mh-record-unsaved(="")? data-testid="unsavedChanges"></span>#', $head, 'The words are written into a live region as a field changes.');
+        $moreAt = (int) strpos($head, 'data-testid="more"');
+        $more = substr($head, $moreAt, (int) strpos($head, 'data-testid="save"') - $moreAt);
+        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">More', $more);
+        $this->assertStringContainsString('data-testid="retireCourse"', $more, 'Delete is in More.');
+        $this->assertMatchesRegularExpression('#<a class="mh-record-head__item mh-record-head__narrow" href="http://localhost/admin/courses/'.A::id('members').'" data-mh-target="'.ShowCourse::WHOLE.'" data-mh-record-discard-item(="")? aria-disabled="true" tabindex="-1" hidden(="")? data-testid="discardItem">Discard changes</a>#', $more, 'On a narrow screen Discard changes is in More, disabled until a field changes.');
+        $this->assertGreaterThan(0, $moreAt);
         foreach (['courseDetails' => 'Details', 'coursePrices' => 'Prices and seats', 'courseGives' => 'What it gives', 'courseRoster' => 'Roster and documents', 'coursePay' => 'Instructor pay', 'courseClasses' => 'Classes and instructors'] as $id => $words) {
             $this->assertMatchesRegularExpression('#<a href="\#'.$id.'" data-mh-record-link="'.$id.'">'.$words.'<span class="mh-record-head__dot" data-mh-record-dot(="")? hidden(="")?>#', $head);
             $this->assertStringContainsString('<section class="mh-record-section" id="'.$id.'" aria-labelledby="'.$id.'Title" data-mh-record-section', $html);
@@ -693,6 +702,35 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('name="whoCanCome[audience]" value="members" checked', $html);
         $this->assertStringContainsString('name="agreementsAsked" value="1" checked', $html);
         $page->assertDontSee('data-testid="classes"', false);
+    }
+
+    public function test_a_course_opened_from_the_list_steps_through_it_with_the_same_search_filters_and_order_and_one_opened_directly_offers_back_alone(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE, 'events.demand.view']);
+        $this->api->fallback('GET', $this->coursePath('members'), 200, self::course('members'));
+        $path = $this->coursePath('members').'/neighbors';
+        $this->api->answer('GET', $path, 200, [
+            'etag' => '"rf3bc321ade091197facebffa883f5a44"',
+            'previous' => ['id' => A::id('before'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Lathe basics'], 'next' => null,
+            'place' => 12, 'totalSize' => 143, 'totalSizeIsMore' => false, 'inList' => true,
+        ]);
+        $from = '/admin/courses?search=safety&needsTeacher=yes&sort=-name&cursor=pageTwo';
+
+        $html = (string) $this->get('/admin/courses/'.A::id('members').'?'.ListAddress::FIELD.'='.rawurlencode($from))->assertOk()->getContent();
+        $direct = (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent();
+
+        $this->assertSame([['search' => 'safety', 'needsTeacher' => 'true', 'sort' => '-name']], array_column($this->api->callsTo('GET', $path), 'query'), 'The neighbors are asked with the list\'s search, filters and order, and no page; a page opened directly asks nothing.');
+        $steps = self::between(InPlace::part($html, 'courseHead'), 'data-testid="stepping"', '</nav>');
+        $this->assertStringContainsString('href="'.e($from).'" data-testid="back"', $steps, 'Back to the list as it stands.');
+        $this->assertStringContainsString('href="http://localhost/admin/courses/'.A::id('before').'?'.ListAddress::FIELD.'='.rawurlencode($from).'" rel="prev"', $steps);
+        $this->assertStringContainsString('Previous result: Lathe basics', $steps);
+        $this->assertStringContainsString('<span class="btn btn-outline-secondary disabled" aria-disabled="true" title="Next result" data-testid="next">', $steps, 'At the end Next is drawn disabled.');
+        $this->assertStringContainsString('data-testid="place">12 of 143</span>', $steps);
+        $this->assertStringContainsString('action="http://localhost/admin/courses/'.A::id('members').'?'.ListAddress::FIELD.'='.rawurlencode($from).'" enctype="multipart/form-data"', $html, 'A save keeps the place in the list.');
+        $alone = self::between(InPlace::part($direct, 'courseHead'), 'data-testid="stepping"', '</nav>');
+        $this->assertStringContainsString('href="http://localhost/admin/courses" data-testid="back"', $alone);
+        $this->assertStringNotContainsString('data-testid="previous"', $alone);
+        $this->assertStringNotContainsString('data-testid="place"', $alone);
     }
 
     public function test_the_course_page_ticks_what_it_grants_and_requires_and_links_what_it_refreshes(): void

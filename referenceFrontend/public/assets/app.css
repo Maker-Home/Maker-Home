@@ -2113,6 +2113,25 @@ a.mh-icon-tile--badge:hover {
     white-space: nowrap;
 }
 
+/* Below the kit's small breakpoint Back is its arrow alone, its word kept for a screen reader, and the group and the place stay on one line. */
+@media (width < 36rem) {
+    .mh-steps {
+        flex-wrap: nowrap;
+    }
+
+    .mh-steps__word {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+}
+
 /* ---------- Filters that are links ---------- */
 
 .mh-chips {
@@ -5751,10 +5770,13 @@ dialog.mh-badge-dialog::backdrop {
 /*
  * A record's page that is its form (<x-record-head>, <x-record-section>; a course's page). The head stays
  * in view under the site's top bar as the page scrolls: one row of the way back and stepping, the title
- * on one line, and the acts with Save on the right, wrapping on a narrow screen; under it the line of the
+ * on one line, and on the right "Unsaved changes", Discard, More and Save; under it the line of the
  * section links, which scrolls sideways and never wraps, the one in view underlined and a section with a
- * change marked by a dot. A section's top stands below the head when a link jumps to it
- * (--mh-record-head, which public/assets/recordHead.js keeps). Its cards stand in two columns from the
+ * change marked by a dot. More drops its acts under it at its right edge, each a whole line of the menu,
+ * one the person may not use muted. Below the kit's small breakpoint the head is two rows: the stepping
+ * with More and Save at its right, then the title, cut short, with its status; Discard is then an entry
+ * of More, and "Unsaved changes" is heard alone. A section's top stands below the head when a link jumps
+ * to it (--mh-record-head, which public/assets/recordHead.js keeps). Its cards stand in two columns from the
  * kit's large breakpoint, each stacking on its own, and in one below it. A list of choices stands in
  * columns inside its card (.mh-options), each choice, or each place with its doors, kept whole.
  */
@@ -5801,6 +5823,142 @@ dialog.mh-badge-dialog::backdrop {
 .mh-record-head__unsaved {
     color: var(--mh-muted);
     font-size: 0.875rem;
+}
+
+.mh-record-head__more {
+    position: relative;
+}
+
+.mh-record-head__more > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    list-style: none;
+    cursor: pointer;
+}
+
+.mh-record-head__more > summary::-webkit-details-marker {
+    display: none;
+}
+
+.mh-record-head__more > summary .icon {
+    width: 1rem;
+    height: 1rem;
+}
+
+.mh-record-head__list {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    right: 0;
+    z-index: 1040;
+    display: flex;
+    flex-direction: column;
+    width: max-content;
+    min-width: 12rem;
+    max-width: min(20rem, calc(100vw - 2rem));
+    padding: 0.4rem;
+    background: var(--tblr-bg-surface);
+    border: 1px solid var(--mh-line);
+    border-radius: var(--mh-radius);
+    box-shadow: var(--mh-shadow-drop);
+}
+
+/* Each act of the menu is one whole line of it, whether a link, a button or the button that opens a box that asks first. */
+.mh-record-head__list .mh-record-head__item,
+.mh-record-head__list > .btn,
+.mh-record-head__list .mh-confirm-action > summary {
+    display: flex;
+    justify-content: flex-start;
+    width: 100%;
+    padding: 0.45rem 0.6rem;
+    color: var(--tblr-body-color);
+    font-weight: 400;
+    text-align: left;
+    text-decoration: none;
+    background: transparent;
+    border: 0;
+    border-radius: calc(var(--mh-radius) / 2);
+    box-shadow: none;
+}
+
+/* An act that asks first, as Delete, keeps the colour of its box. */
+.mh-record-head__list .mh-confirm-action > summary {
+    color: var(--tblr-danger);
+}
+
+.mh-record-head__list .mh-record-head__item:hover,
+.mh-record-head__list .mh-confirm-action > summary:hover {
+    text-decoration: none;
+    background: var(--tblr-active-bg);
+}
+
+/* An act of the menu the person may not use, or Discard changes before a change: muted, and not pressed. */
+.mh-record-head__list > .btn:disabled,
+.mh-record-head__list .mh-record-head__item[aria-disabled="true"] {
+    color: var(--tblr-secondary);
+    background: transparent;
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+.mh-record-head__list .mh-record-head__item[aria-disabled="true"] {
+    pointer-events: none;
+}
+
+@media (min-width: 36rem) {
+    .mh-record-head__list .mh-record-head__narrow,
+    .mh-record-head__actions .mh-record-head__more--narrow {
+        display: none;
+    }
+}
+
+@media (width < 36rem) {
+    .mh-record-head__row {
+        display: grid;
+        grid-template-areas: "steps actions" "title title";
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.5rem;
+    }
+
+    .mh-record-head__steps {
+        grid-area: steps;
+        min-width: 0;
+    }
+
+    .mh-record-head__title {
+        grid-area: title;
+    }
+
+    .mh-record-head__actions {
+        grid-area: actions;
+        flex-wrap: nowrap;
+    }
+
+    .mh-record-head__title .page-title {
+        min-width: 0;
+        font-size: 1.25rem;
+    }
+
+    .mh-record-head__line {
+        flex: none;
+    }
+
+    .mh-record-head__actions .mh-record-head__discard {
+        display: none;
+    }
+
+    /* The words are kept for a screen reader, in their live region: the dots and Save say it to the eye. */
+    .mh-record-head__unsaved {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
 }
 
 .mh-record-head__links {

@@ -43,7 +43,7 @@ final class PersonHeadTest extends AdminTestCase
         $page = $this->get(self::PAGE)->assertOk();
 
         $day = (new \DateTimeImmutable($paidThrough))->format('j M Y');
-        $page->assertSeeInOrder(['data-testid="back">', 'Back</a>', '<h1 class="page-title">Head Person</h1>', 'Good standing', 'Sample plan, paid through '.$day, 'aria-label="Pages of', 'class="mh-split"'], false);
+        $page->assertSeeInOrder(['data-testid="back">', 'Back</span></a>', '<h1 class="page-title">Head Person</h1>', 'Good standing', 'Sample plan, paid through '.$day, 'aria-label="Pages of', 'class="mh-split"'], false);
         $this->assertMatchesRegularExpression('#href="http://localhost/admin/people/'.self::OTHER.'"[^>]*\saria-current="page"\s*>Overview</a>#', (string) $page->getContent());
         $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/billing" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-billing-payer"  >Billing <span class="badge bg-danger-lt ms-1">Overdue</span></a>', false);
         $page->assertDontSee('data-testid="money"', false)->assertDontSee('Their account')->assertDontSee('/account"', false);

@@ -16,7 +16,7 @@ final readonly class ListNeighbor
      *
      * @param  string  $id  The record's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  string  $name  What the list calls it: a person's name, the name of a membership's holder, an event's title or an invoice's short reference.
+     * @param  string  $name  What the list calls it: a person's name, the name of a membership's holder, an event's title, a course's name or an invoice's short reference.
      */
     public function __construct(
         public string $id,

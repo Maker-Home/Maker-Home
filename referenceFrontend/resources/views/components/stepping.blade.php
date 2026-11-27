@@ -6,12 +6,13 @@
     as "12 of 143", stands beside the group. At either end the missing button is drawn disabled. A record
     no longer in the list says so in the place's stead. A page not opened from the list draws Back alone,
     to the list with nothing set. Every link is drawn by the server and carries the list's address, so
-    stepping works with script off.
+    stepping works with script off. Below the kit's small breakpoint Back is its arrow alone, its word kept
+    for a screen reader, and the group and the place stay on one line.
 --}}
 @props(['steps'])
 <nav {{ $attributes->class(['mh-steps']) }} aria-label="{{ $steps->fromList ? 'Step through the list' : 'Back to the list' }}" data-testid="stepping">
     <span class="btn-group btn-group-sm" role="group">
-        <x-button :href="$steps->back" icon="arrow-left" testid="back">Back</x-button>
+        <x-button :href="$steps->back" icon="arrow-left" testid="back"><span class="mh-steps__word">Back</span></x-button>
         @if ($steps->fromList)
             @if ($steps->previous !== null)
                 <x-button :href="$steps->previous" icon="chevron-left" :of="'Previous result: '.$steps->previousName" testid="previous" rel="prev" title="Previous result"></x-button>

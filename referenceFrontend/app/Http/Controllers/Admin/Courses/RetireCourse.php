@@ -16,7 +16,8 @@ use Illuminate\Http\Request;
  * `DELETE /admin/courses/{courseId}`: retire a course (docs/design.md EVT-1, retireCourse), from behind
  * the box on its page that asks first. It leaves the list and is offered to no new class; the classes
  * made from it keep its name and what they took from it. A course retired already is answered as it is. It
- * goes with the course's version tag the box was drawn with ({@see RecordTags}).
+ * goes with the course's version tag the box was drawn with ({@see RecordTags}), and comes back to the page
+ * with the list it was opened from, so its stepping stays.
  */
 final readonly class RetireCourse
 {
@@ -42,7 +43,7 @@ final readonly class RetireCourse
      */
     public function __invoke(Request $request, string $courseId): RedirectResponse
     {
-        $page = $this->urls->route('admin.courses.show', ['courseId' => $courseId]);
+        $page = $this->urls->route('admin.courses.show', ['courseId' => $courseId, ...ChangeCourse::listOf($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'retireCourse', self::FORM, $page);
