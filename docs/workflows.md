@@ -82,6 +82,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-127 | An event walk-in: an instructor lets a person in at the door | Instructor, member, nonmember |
 | W-43 | A full class and its waitlist | Member, nonmember |
 | W-134 | Changing the pricing level | Member, nonmember, admin, instructor |
+| W-136 | A person messages their instructor | Member, nonmember, instructor |
 | W-44 | Canceling a registration | Member, nonmember |
 | W-92 | The instructor opens the room and the machine for a class | Instructor |
 | W-93 | A nonmember gets in with the code from their confirmation | Nonmember |
@@ -846,7 +847,7 @@ A certification that carries permissions, and the guards on it, are built on the
 
 ### W-39 Scheduling a class or an event
 1. For a class, pick the course. The class follows its course and shows what the course holds: its name, its text and its picture, who can come, the pricing levels with their prices and materials fees, the length and the seats are the course's, and are changed on the course. What a class asks a person to sign follows from the place it is held in and from its course's documents (ACC-30). For a general event, start from blank or from a previous one, which fills in what is left out, and state who can come and whether it asks the agreements its place requires.
-2. Set its meetings, each with a start and an end. An event with several meetings is a series, registered for as one.
+2. Set its meetings, each with a start and an end. An event with several meetings is a series, registered for as one. Where a meeting uses more than one area, name each with the part of the meeting it is held there: the classroom for the first hour, then the wood shop. Each area is held only for its own part (EVT-25).
 3. For a general event, give it a picture, which is shown on its page and the calendar and handed to each place it is posted. A class shows its course's picture. Set the place: an area of the hackerspace, online, or elsewhere, which is one line of words for a place that is no area of the hackerspace. Any area that is not retired can be chosen. Whoever manages areas adds one (W-32). Name its categories, one or several, which the calendar filters on.
 4. Say who it is for, everyone or members, and how a person comes: they register here, or they need no registration. An event that needs no registration is a drop-in, and it is free.
 5. Where people register here, set the cancellation deadline and when registration closes. For a general event, set its pricing levels, each with a member's price, a nonmember's price and any materials fee (EVT-43), and the number of seats as well: a class takes those from its course (step 1). Nothing is free by default: a zero is typed. An event for members has no nonmember's price. The seats count the people who attend, and an instructor never takes one.
@@ -974,6 +975,18 @@ Not built yet.
 **Goes wrong:** the level wanted sold out before the press (the page is drawn again and says so); a payment for the registration is still going through (the change is refused until it has settled); the payment for a dearer level fails (the registration keeps its level and nothing is charged); a level cannot be given after all, as when its supplies did not arrive (an admin or the instructor moves each person who holds it to another level).
 **Needs:** EVT-44, EVT-43, EVT-7, EVT-40, PAY-10, PAY-17, PAY-19, PAY-24, POR-12. **Open:** question 111.
 
+### W-136 A person messages their instructor
+**Who:** a person registered for a class, or whoever registered them. **Starts when:** they have a question for whoever teaches it.
+1. They open their registration, or the class's page, and press Message the instructor.
+2. They type the message and send it. It goes to every instructor of the class, each on the channels that instructor chose for messages from students: email, a Slack direct message, a text or the portal.
+3. The message names the sender, the class and its day, and links to the sender's row on the roster. The instructor answers from that row, and the answer reaches the person on the channels they chose.
+
+Not built yet.
+
+**Ends with:** a question answered, with neither side given the other's address, and both messages on record.
+**Goes wrong:** the registration was canceled, or the class ended longer ago than the set time (the page says so and offers no message); the person has sent too many in the hour (the page says when they can send again); an instructor's chosen channel fails (the next one they allow is tried, NTF-6).
+**Needs:** EVT-46, EVT-11, NTF-1, NTF-2, NTF-3, NTF-6, MSG-8.
+
 ### W-44 Canceling a registration
 1. The person cancels from the event's panel or from the list of their registrations, or from the link in their confirmation that manages the registration. The page shows what will be given back under the event's policy.
 2. They confirm. The seat is let go at once, what is still owed for it is voided, and the refund is made to the method the payment came from. Where it cannot go back, because they paid in cash, by check, by a payment recorded by hand or with credit, or the payment company refunds only whole charges, the cancel still goes through: what could not go back shows on their Billing as credit they can spend at once, and the treasurer pays it out by hand if they ask for the money instead. A refund that fails later becomes credit the same way. The page says what is being refunded and what was added to their credit (`design.md` EVT-7). The seat goes to the waitlist, and the instructor's roster updates. Where a later registration of theirs rests on this one, the page says before they confirm that it is canceled too, and both are (W-125).
@@ -1044,7 +1057,7 @@ The teacher card, with its roster and marks, is W-95.
 **Needs:** EVT-9, EVT-33, AGR-2, AGR-6, POR-12, ADM-7, HW-11.
 
 ### W-46 After class: completion and attendance
-1. An instructor of the class marks who completed it and hands in attendance from the teacher card.
+1. An instructor of the class marks who completed it and hands in attendance from the teacher card. A person who came and did not finish is marked Did not complete, with a note that says why and what is left to do. They are granted no certification, and the note is there for whoever teaches them next (EVT-10).
 2. If attendance is not handed in by the deadline, the instructor is reminded, and then it appears in the "Attendance due" queue.
 3. Where it is still not handed in three days after the class's last meeting ends, a setting, the roster closes to its instructors and their reminders stop. The Classes page still lists the class and says that it closed, and an admin who manages events takes and hands in the attendance (EVT-11).
 
