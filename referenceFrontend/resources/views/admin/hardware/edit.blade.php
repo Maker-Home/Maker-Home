@@ -52,24 +52,16 @@
         <input type="hidden" name="{{ ChangeHardware::DRAWN_SCREEN }}" value="{{ ChangeHardware::screenDrawn($piece->screen->layout, $piece->screen->values) }}">
         <div>
             <fieldset class="mb-3" @disabled($whyOff !== null) data-testid="hardwareNameGroup">
-                <label class="form-label required" for="hardwareEditName">Name</label>
-                <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('name')]) id="hardwareEditName" name="name" value="{{ $typed ? old('name', $piece->name) : $piece->name }}" required maxlength="100" aria-describedby="hardwareEditNameError">
-                <x-admin.field-error field="name" id="hardwareEditNameError" />
-                @if ($whyOff !== null)
-                    <div class="form-hint">{{ $whyOff }}</div>
-                @endif
+                <x-field field="name" id="hardwareEditName" label="Name" :value="$typed ? old('name', $piece->name) : $piece->name" required maxlength="100" :hint="$whyOff" :error="$refused?->fields['name'] ?? null" />
             </fieldset>
             <fieldset class="mb-3" @disabled($places === null) data-testid="hardwareLocationGroup">
                 @if ($places !== null)
-                    <label class="form-label" for="hardwareEditLocation">Location</label>
-                    <select @class(['form-select', 'is-invalid' => $refused?->concerns('id') || $refused?->concerns('type')]) id="hardwareEditLocation" name="location" aria-describedby="hardwareEditLocationHint hardwareEditLocationError">
+                    <x-field field="location" id="hardwareEditLocation" label="Location" type="select" hint="What it opens follows where it is." :error="$refused?->fields['id'] ?? $refused?->fields['type'] ?? null">
                         @if ($location !== '' && ! in_array($location, $listed, true))
                             <option value="{{ $location }}" @selected($chosen === $location)>{{ HardwareWords::location($piece) }}</option>
                         @endif
                         @include('admin.hardware.whereOptions', ['places' => $places, 'chosen' => $chosen])
-                    </select>
-                    <div class="form-hint" id="hardwareEditLocationHint">What it opens follows where it is.</div>
-                    <x-admin.field-error field="id" id="hardwareEditLocationError" />
+                    </x-field>
                 @else
                     <span class="form-label d-block">Location</span>
                     <p class="mb-1" data-testid="hardwareEditLocationWords">{{ HardwareWords::location($piece) }}</p>
@@ -86,36 +78,24 @@
         <fieldset @disabled($whyOff !== null) data-testid="hardwareScreenGroup">
             @if ($layouts !== null)
                 @php($layoutChosen = $typed ? (string) old('layout', '') : $piece->screen->layout)
-                <div class="mb-3">
-                    <label class="form-label" for="screenLayout">Screen</label>
-                    <select @class(['form-select', 'is-invalid' => $refused?->concerns('layout') || $refused?->concerns('values')]) id="screenLayout" name="layout" aria-describedby="screenLayoutHint screenLayoutError screenLinesError">
-                        <option value="" @selected($layoutChosen === '')>{{ HardwareWords::layout('') }}</option>
-                        @foreach ($layouts as $layout)
-                            <option value="{{ $layout->value }}" @selected($layoutChosen === $layout->value)>{{ HardwareWords::layout($layout) }}</option>
-                        @endforeach
-                    </select>
-                    <div class="form-hint" id="screenLayoutHint">What it shows. Whoever stands near can read it.</div>
-                    <x-admin.field-error field="layout" id="screenLayoutError" />
-                    <x-admin.field-error field="values" id="screenLinesError" />
-                </div>
+                <x-field field="layout" id="screenLayout" label="Screen" type="select" hint="What it shows. Whoever stands near can read it." :error="$refused?->fields['layout'] ?? $refused?->fields['values'] ?? null">
+                    <option value="" @selected($layoutChosen === '')>{{ HardwareWords::layout('') }}</option>
+                    @foreach ($layouts as $layout)
+                        <option value="{{ $layout->value }}" @selected($layoutChosen === $layout->value)>{{ HardwareWords::layout($layout) }}</option>
+                    @endforeach
+                </x-field>
             @else
-                <div class="mb-3">
-                    <label class="form-label" for="screenLayout">Screen</label>
-                    <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('layout')]) id="screenLayout" name="layout" value="{{ $typed ? old('layout', '') : $piece->screen->layout }}" maxlength="32" aria-describedby="screenLayoutHint screenLayoutError">
-                    <div class="form-hint" id="screenLayoutHint">The name of a screen the hardware knows, such as welcome. Leave it empty, with no lines, for the hardware's default screen.</div>
-                    <x-admin.field-error field="layout" id="screenLayoutError" />
-                </div>
+                <x-field field="layout" id="screenLayout" label="Screen" :value="$typed ? old('layout', '') : $piece->screen->layout" maxlength="32" :error="$refused?->fields['layout'] ?? null"
+                         hint="The name of a screen the hardware knows, such as welcome. Leave it empty, with no lines, for the hardware's default screen." />
                 <fieldset class="mb-3" @if ($refused?->concerns('values')) aria-describedby="screenLinesError" @endif>
                     <legend class="form-label">Lines</legend>
                     @for ($line = 0; $line < $lines; $line++)
-                        <div class="row g-2 mb-2">
+                        <div class="row g-2">
                             <div class="col-5">
-                                <label class="form-label visually-hidden" for="lineName{{ $line }}">Name of line {{ $line + 1 }}</label>
-                                <input type="text" class="form-control" id="lineName{{ $line }}" name="lineName{{ $line }}" value="{{ $typed ? old('lineName'.$line, '') : ($names[$line] ?? '') }}" maxlength="32" placeholder="heading">
+                                <x-field :field="'lineName'.$line" :id="'lineName'.$line" :label="'Name of line '.($line + 1)" hide-label :value="$typed ? old('lineName'.$line, '') : ($names[$line] ?? '')" maxlength="32" placeholder="heading" />
                             </div>
                             <div class="col-7">
-                                <label class="form-label visually-hidden" for="lineText{{ $line }}">Words of line {{ $line + 1 }}</label>
-                                <input type="text" class="form-control" id="lineText{{ $line }}" name="lineText{{ $line }}" value="{{ $typed ? old('lineText'.$line, '') : ($texts[$line] ?? '') }}" maxlength="100">
+                                <x-field :field="'lineText'.$line" :id="'lineText'.$line" :label="'Words of line '.($line + 1)" hide-label :value="$typed ? old('lineText'.$line, '') : ($texts[$line] ?? '')" maxlength="100" />
                             </div>
                         </div>
                     @endfor

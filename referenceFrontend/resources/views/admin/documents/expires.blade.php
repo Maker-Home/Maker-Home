@@ -10,18 +10,9 @@
     $typed = $faults->form === $form;
     $expires = (string) ($typed ? old(AgreementInput::EXPIRES, 'no') : ($days === null ? 'no' : 'yes'));
 @endphp
-<fieldset class="mb-3">
-    <legend class="form-label">Do signatures expire?</legend>
-    <label class="form-check">
-        <input class="form-check-input" type="radio" name="{{ AgreementInput::EXPIRES }}" value="no" @checked($expires !== 'yes')>
-        <span class="form-check-label">No, a signature never expires</span>
-    </label>
-    <label class="form-check">
-        <input class="form-check-input" type="radio" name="{{ AgreementInput::EXPIRES }}" value="yes" @checked($expires === 'yes')>
-        <span class="form-check-label">Yes, after a number of days</span>
-    </label>
-    <div class="form-hint">Most agreements do not expire. Choose yes only where a person must sign again after a time.</div>
-    <div class="mt-2" data-mh-shown-when="{{ AgreementInput::EXPIRES }}:yes">
-        <x-field :form="$form" :faults="$faults" :field="AgreementInput::DAYS" :name="AgreementInput::DAYS" label="Days a signature counts" type="number" :value="$days === null ? '' : (string) $days" hint="A person is current while their signature is younger than this. A change counts for every signature, old ones too." autocomplete="off" />
-    </div>
-</fieldset>
+<x-choices class="mb-3" :name="AgreementInput::EXPIRES" :id="$form.'-expires'" label="Do signatures expire?" stacked :hide-label="false"
+           :choices="['no' => 'No, a signature never expires', 'yes' => 'Yes, after a number of days']" :value="$expires === 'yes' ? 'yes' : 'no'"
+           hint="Most agreements do not expire. Choose yes only where a person must sign again after a time." />
+<div class="mt-2" data-mh-shown-when="{{ AgreementInput::EXPIRES }}:yes">
+    <x-field :form="$form" :faults="$faults" :field="AgreementInput::DAYS" :name="AgreementInput::DAYS" label="Days a signature counts" type="number" :value="$days === null ? '' : (string) $days" hint="A person is current while their signature is younger than this. A change counts for every signature, old ones too." autocomplete="off" />
+</div>

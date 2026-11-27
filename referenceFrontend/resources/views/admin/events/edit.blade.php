@@ -322,10 +322,9 @@
                                    :error="$faults->fieldFor($form, EventPictureInput::FILE_FIELD)" />
                 @endif
                 @if ($event->picture !== null)
-                    <label class="form-check mt-3">
-                        <input class="form-check-input" type="checkbox" name="{{ EventPictureInput::REMOVE_FIELD }}" value="1" data-testid="removePicture" @checked(old(EventPictureInput::REMOVE_FIELD) === '1')>
-                        <span class="form-check-label">{{ EventWords::REMOVE_PICTURE }}</span>
-                    </label>
+                    <div class="mt-3">
+                        <x-field field="removePicture" :name="EventPictureInput::REMOVE_FIELD" id="eventFacts-removePicture" :label="EventWords::REMOVE_PICTURE" type="checkbox" value="1" :checked="old(EventPictureInput::REMOVE_FIELD) === '1'" testid="removePicture" />
+                    </div>
                 @endif
             </div>
         @endif

@@ -11,23 +11,17 @@
 @endphp
 <div class="row g-2" data-testid="sharedPlace">
     <div class="col-12 col-md-5">
-        <label class="form-label" for="place-{{ $place }}-pluginId">Chat service</label>
-        <select @class(['form-select', 'is-invalid' => $placeFault !== null]) id="place-{{ $place }}-pluginId" @if ($transports === null) disabled aria-describedby="transportsNoPermission" @else name="places[{{ $place }}][pluginId]" @endif data-testid="placePlugin">
+        <x-field field="pluginId" :name="'places['.$place.'][pluginId]'" :id="'place-'.$place.'-pluginId'" label="Chat service" type="select" :no-permission="$transports === null" @class(['is-invalid' => $placeFault !== null]) testid="placePlugin">
             <option value="">None</option>
             @foreach ($transportNames as $pluginId => $name)
                 <option value="{{ $pluginId }}" @selected($row['pluginId'] === $pluginId)>{{ $name }}</option>
             @endforeach
-        </select>
+        </x-field>
         @if ($transports === null)
             <input type="hidden" name="places[{{ $place }}][pluginId]" value="{{ $row['pluginId'] }}">
         @endif
     </div>
     <div class="col-12 col-md-7">
-        <label class="form-label" for="place-{{ $place }}-place">Channel</label>
-        <input type="text" @class(['form-control', 'is-invalid' => $placeFault !== null]) id="place-{{ $place }}-place" name="places[{{ $place }}][place]" value="{{ $row['place'] }}" maxlength="200" autocomplete="off"
-               @if ($placeFault !== null) aria-invalid="true" aria-describedby="place-{{ $place }}-error" @endif>
-        @if ($placeFault !== null)
-            <div class="invalid-feedback" id="place-{{ $place }}-error">{{ $placeFault }}</div>
-        @endif
+        <x-field field="place" :name="'places['.$place.'][place]'" :id="'place-'.$place.'-place'" label="Channel" :value="$row['place']" maxlength="200" autocomplete="off" :error="$placeFault" />
     </div>
 </div>

@@ -279,7 +279,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         self::assertAdminPage($form);
         $form->assertSeeInOrder(['New document', 'For Table saw. It is kept as version 1, not in the menu', 'Title', 'Text', 'Preview', 'Who can read it']);
         $html = (string) $form->getContent();
-        $this->assertMatchesRegularExpression('#name="audience" value="certificationHolders" checked>#', $html);
+        $this->assertMatchesRegularExpression('#name="audience" value="certificationHolders" required checked[ >]#', $html);
         $this->assertMatchesRegularExpression('#<option value="'.A::id('saw').'" selected>Table saw</option>#', $html);
         $this->assertMatchesRegularExpression('#name="idempotencyKey" value="[0-9a-f]{32}"#', $html);
         $this->assertStringContainsString('action="'.url($this->certificationPage().'/documents').'"', $html);
@@ -435,7 +435,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
             'audience' => 'courseRegistrants', 'inMenu' => '1', 'etag' => self::TAG, IdempotencyKeys::FIELD => self::KEY])->assertRedirect('/admin/documents/'.A::id('page'));
         $shown = (string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#name="audience" value="courseRegistrants"\s*>\s*<span class="form-check-label">People registered for a class of its course</span>\s*<span class="form-hint d-block" data-testid="noCourseYet">'.preg_quote(DocumentWords::NO_COURSE_YET, '#').'</span>#', $alone);
+        $this->assertMatchesRegularExpression('#name="audience" value="courseRegistrants"[^>]*>\s*<span>People registered for a class of its course</span>\s*<small class="form-hint d-block" id="[^"]+">'.preg_quote(DocumentWords::NO_COURSE_YET, '#').'</small>#', $alone);
         $this->assertStringContainsString('People registered for a class of its course', $carried);
         $this->assertStringNotContainsString(DocumentWords::NO_COURSE_YET, $carried);
         $sent = $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page'));

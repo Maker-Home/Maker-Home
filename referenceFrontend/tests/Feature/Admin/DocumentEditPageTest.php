@@ -208,7 +208,7 @@ final class DocumentEditPageTest extends AdminScreenTestCase
         $form->assertSeeInOrder(['That role is not on record.', SeveralCallSave::OTHERS_SAVED]);
         $this->assertStringContainsString('Choose another role.', $html, 'The refusal stands at its field.');
         $this->assertStringContainsString("data-testid=\"documentBody\">\nA new text.</textarea>", $html, 'The text is never lost.');
-        $this->assertStringContainsString('name="audience" value="roleHolders" checked', $html, 'What was chosen comes back.');
+        $this->assertStringContainsString('name="audience" value="roleHolders" required checked', $html, 'What was chosen comes back.');
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::PUBLISHED).'">', $html, 'The form carries the tag of the document as it now stands.');
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'));
     }
@@ -322,7 +322,7 @@ final class DocumentEditPageTest extends AdminScreenTestCase
 
         $this->assertStringContainsString('data-testid="pagePreview"', $html);
         $this->assertMatchesRegularExpression('#<fieldset class="mb-3" disabled data-testid="menuGroup">#', $html);
-        $this->assertMatchesRegularExpression('#name="inMenu" value="1" checked aria-describedby="documentInMenuHint" data-testid="documentInMenu"#', $html, 'The document is in the menu, and its tick is drawn so.');
+        $this->assertMatchesRegularExpression('#name="inMenu" value="1" checked[^>]*data-testid="documentInMenu"#', $html, 'The document is in the menu, and its tick is drawn so.');
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page')));
     }
 

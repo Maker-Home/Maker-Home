@@ -10,17 +10,31 @@
 
     `disabledChoices` lists the values drawn disabled, never left out, as a pricing level sold out; `hints` gives
     a line under a choice, by its value, which its radio button is described by.
+
+    `hint` stands under the set. A refusal of the set's field stands under it in the server's words, read
+    as the field's are (`form`, `field` and `faults`, or `error`), and each radio button names the hint
+    and the error by aria-describedby. `required` is marked on the question and set on each radio button;
+    `disabled` draws the set disabled. `testid` names each radio button `<testid>-<value>` for the tests.
+    `hideLabel` keeps the question for a screen reader alone, as a row's heading says it; stacked rows hide
+    it unless `hideLabel` is false, where the rows alone do not say it.
     Classes: .mh-choices, .mh-choices--stacked, .mh-choices__set, .mh-choices__choice.
 --}}
-@props(['name', 'label', 'choices', 'value' => null, 'id' => null, 'stacked' => false, 'disabledChoices' => [], 'hints' => []])
-@php($base = $id ?? $name)
-<fieldset {{ $attributes->class(['mh-choices', 'mh-choices--stacked' => $stacked]) }}>
-    <legend class="{{ $stacked ? 'visually-hidden' : 'form-label' }}">{{ $label }}</legend>
+@props(['name', 'label', 'choices', 'value' => null, 'id' => null, 'stacked' => false, 'disabledChoices' => [], 'hints' => [], 'hint' => null, 'form' => null, 'field' => null, 'faults' => null, 'error' => null, 'required' => false, 'disabled' => false, 'testid' => null, 'hideLabel' => null])
+@php
+    $base = $id ?? $name;
+    $hidden = $hideLabel ?? $stacked;
+    $faults ??= \App\Support\Admin\FormFaults::fromSession(app(\Illuminate\Contracts\Session\Session::class));
+    $fault = is_string($error) && $error !== '' ? $error : ($form !== null && $field !== null ? $faults->fieldFor($form, $field) : null);
+    $setDescribedBy = trim(($hint !== null ? $base.'-hint ' : '').($fault !== null ? $base.'-error' : ''));
+@endphp
+<fieldset {{ $attributes->class(['mh-choices', 'mh-choices--stacked' => $stacked]) }}{{ $disabled ? ' disabled' : '' }}>
+    <legend @class(['visually-hidden' => $hidden, 'form-label' => ! $hidden, 'required' => $required])>{{ $label }}</legend>
     <div class="mh-choices__set">
         @foreach ($choices as $choiceValue => $choiceLabel)
             <label class="mh-choices__choice" for="{{ $base }}-{{ $loop->index }}">
-                @php($choiceMore = (in_array((string) $choiceValue, array_map('strval', $disabledChoices), true) ? ' disabled' : '').(isset($hints[$choiceValue]) ? ' aria-describedby="'.e($base.'-'.$loop->index.'-hint').'"' : ''))
-                <input type="radio" id="{{ $base }}-{{ $loop->index }}" name="{{ $name }}" value="{{ $choiceValue }}" @checked((string) $choiceValue === (string) $value){!! $choiceMore !!}>
+                @php($choiceDescribedBy = trim((isset($hints[$choiceValue]) ? $base.'-'.$loop->index.'-hint ' : '').$setDescribedBy))
+                @php($choiceMore = (in_array((string) $choiceValue, array_map('strval', $disabledChoices), true) ? ' disabled' : '').($required ? ' required' : '').((string) $choiceValue === (string) $value ? ' checked' : '').($fault !== null ? ' aria-invalid="true"' : '').($testid !== null ? ' data-testid="'.e($testid.'-'.$choiceValue).'"' : '').($choiceDescribedBy !== '' ? ' aria-describedby="'.e($choiceDescribedBy).'"' : ''))
+                <input type="radio" id="{{ $base }}-{{ $loop->index }}" name="{{ $name }}" value="{{ $choiceValue }}"{!! $choiceMore !!}>
                 <span>{{ $choiceLabel }}</span>
                 @if (isset($hints[$choiceValue]))
                     <small class="form-hint d-block" id="{{ $base }}-{{ $loop->index }}-hint">{{ $hints[$choiceValue] }}</small>
@@ -28,4 +42,10 @@
             </label>
         @endforeach
     </div>
+    @if ($hint !== null)
+        <div class="form-hint" id="{{ $base }}-hint">{{ $hint }}</div>
+    @endif
+    @if ($fault !== null)
+        <div class="invalid-feedback d-block" id="{{ $base }}-error">{{ $fault }}</div>
+    @endif
 </fieldset>

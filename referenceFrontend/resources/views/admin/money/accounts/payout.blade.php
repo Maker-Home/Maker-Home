@@ -23,18 +23,8 @@
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $credit->currency }}">
         <x-field :form="$form" :faults="$faults" field="amount" :label="'Amount, in '.$credit->currency" :value="MoneyAmount::typed($credit->amount, $credit->currency)" required :hint="'At most '.MoneyWords::money($credit).'.'" autocomplete="off" />
-        <fieldset class="mb-3">
-            <legend class="form-label required">Payment method</legend>
-            @foreach (LedgerOutsideMethod::cases() as $method)
-                <label class="form-check">
-                    <input class="form-check-input" type="radio" name="method" value="{{ $method->value }}" @checked($chosen === $method->value)>
-                    <span class="form-check-label">{{ MoneyWords::outsideMethod($method) }}</span>
-                </label>
-            @endforeach
-            @if ($faults->fieldFor($form, 'method') !== null)
-                <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'method') }}</div>
-            @endif
-        </fieldset>
+        <x-choices class="mb-3" name="method" label="Payment method" required stacked :hide-label="false" :value="$chosen" :error="$faults->fieldFor($form, 'method')"
+                   :choices="collect(LedgerOutsideMethod::cases())->mapWithKeys(static fn (LedgerOutsideMethod $choice): array => [$choice->value => MoneyWords::outsideMethod($choice)])->all()" />
         <x-field :form="$form" :faults="$faults" field="note" label="Note" type="textarea" value="" hint="Such as where the check is to go." />
     </x-modal-page>
 </x-layouts.admin>

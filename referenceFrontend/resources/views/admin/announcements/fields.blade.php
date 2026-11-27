@@ -32,18 +32,7 @@
     <x-field :form="$form" :faults="$faults" :field="AnnouncementInput::ENDS" :name="AnnouncementInput::ENDS" label="Ends" type="datetime-local" :value="$endsAt" required :api-field="$faultPrefix.AnnouncementInput::ENDS" testid="announcementEnds" />
 @endif
 
-<fieldset class="mb-3" data-testid="website">
-    <legend class="form-label">Website</legend>
-    @foreach (AnnouncementWords::WEBSITE as $value => $words)
-        <label class="form-check">
-            <input class="form-check-input" type="radio" name="{{ AnnouncementInput::WEBSITE }}" value="{{ $value }}" @checked($chosen->value === $value) data-testid="website-{{ $value }}">
-            <span class="form-check-label">{{ $words }}</span>
-        </label>
-    @endforeach
-    @if ($websiteFault !== null)
-        <div class="invalid-feedback d-block">{{ $websiteFault }}</div>
-    @endif
-</fieldset>
+<x-choices class="mb-3" data-testid="website" :name="AnnouncementInput::WEBSITE" id="announcementWebsite" label="Website" :choices="AnnouncementWords::WEBSITE" :value="$chosen->value" :error="$websiteFault" testid="website" stacked :hide-label="false" />
 
 <fieldset class="mb-3" data-testid="sendTo">
     <legend class="form-label">Send to</legend>

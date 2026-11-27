@@ -213,7 +213,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('value="members.person.mine.view"', $html);
         $this->assertStringNotContainsString('data-testid="keyPermissionsGridAdvanced"', $html, 'A key holds nothing built in.');
         $page->assertSee('<div class="form-hint mb-2" id="keyPermissionsHint">'.e('A key can do whatever its permissions allow, payments included, except make tokens or keys. You can give it only permissions you have.').'</div>', false);
-        $page->assertSee('<div class="form-hint" id="keyEndsAtHint">Leave empty for no expiration. A key that can see personal data needs an expiration date. The time is local time.</div>', false);
+        $page->assertSee('<div class="form-hint" id="keyExpiresAt-hint">Leave empty for no expiration. A key that can see personal data needs an expiration date. The time is local time.</div>', false);
         $page->assertSee('min="30" max="31536000"', false)->assertSee('maxlength="100"', false)->assertDontSee('min="1"', false);
     }
 
@@ -249,7 +249,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         return [
             'a permission not held' => ['permissionNotHeld', 'An API key cannot be given a permission you do not have.', 'permissions', 'You do not have members.person.list.', 'keyPermissionsError'],
             'the export permission needed' => ['exportPermissionNeeded', 'An API key that reads personal data needs the permission to export personal data.', 'permissions', 'This needs the permission to export personal data.', 'keyPermissionsError'],
-            'an end needed' => ['endDateNeeded', 'An API key that reads personal data needs an expiration date.', 'expiresAt', 'Give the key an end.', 'keyExpiresAtError'],
+            'an end needed' => ['endDateNeeded', 'An API key that reads personal data needs an expiration date.', 'expiresAt', 'Give the key an end.', 'keyExpiresAt-error'],
         ];
     }
 
@@ -263,7 +263,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page = (string) $this->get('/admin/keys/new')->assertOk()->getContent();
 
         $this->assertStringContainsString($message, $page);
-        $this->assertStringContainsString('<div class="invalid-feedback d-block" id="'.$id.'">'.e($words).'</div>', $page, 'The refusal is drawn beside its field.');
+        $this->assertMatchesRegularExpression('#<div class="invalid-feedback(?: d-block)?" id="'.$id.'">'.preg_quote(e($words), '#').'</div>#', $page, 'The refusal is drawn beside its field.');
     }
 
     public function test_replacing_a_key_says_what_a_key_can_do(): void

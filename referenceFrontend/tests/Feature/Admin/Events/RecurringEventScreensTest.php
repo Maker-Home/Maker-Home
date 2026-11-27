@@ -221,7 +221,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
             ->assertSessionHas('admin.done', 'Created 1 event.');
 
         $page->assertSee('data-testid="othersSaved">The other changes were saved.</div>', false);
-        $this->assertMatchesRegularExpression('#id="eventFacts-repeat" name="repeat".*?</select>\s*<div class="invalid-feedback d-block">You can&\#039;t repeat a canceled event.</div>#s', $html, 'The refusal is drawn on Repeat.');
+        $this->assertMatchesRegularExpression('#id="eventFacts-repeat" name="repeat".*?</select>\s*<div class="invalid-feedback" id="eventFacts-repeat-error">You can&\#039;t repeat a canceled event.</div>#s', $html, 'The refusal is drawn on Repeat.');
         $page->assertSee('value="'.self::typed($event['meetings'][0]['startsAt']).'"', false)->assertDontSee('value="'.$moved.'"', false);
         $page->assertSee('name="etag" value="'.e($saved['etag']).'"', false)->assertSee('name="recurrence[count]" value="4"', false);
         $this->assertMatchesRegularExpression('#<option value="weekly"[^>]*selected[^>]*>Weekly on #', $html, 'The rule is kept as sent.');
@@ -248,7 +248,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $this->assertMatchesRegularExpression('#class="form-control w-auto is-invalid" name="recurrence\[count\]" value="400"[^>]*>\s*<span>occurrences</span>\s*</div>\s*<div class="invalid-feedback d-block">A repeat makes at most 366 events.</div>#', (string) $count->getContent());
         $this->assertMatchesRegularExpression('#<option value="custom"[^>]*selected[^>]*>#', (string) $count->getContent());
         $count->assertSee('<option value="daily" data-mh-one="day" data-mh-many="days" selected>day</option>', false);
-        $this->assertMatchesRegularExpression('#class="form-select is-invalid" id="eventFacts-repeat" name="repeat".*?</select>\s*<div class="invalid-feedback d-block">The days include the event&\#039;s own day.</div>#s', $preset);
+        $this->assertMatchesRegularExpression('#class="form-select is-invalid" id="eventFacts-repeat" name="repeat".*?</select>\s*<div class="invalid-feedback" id="eventFacts-repeat-error">The days include the event&\#039;s own day.</div>#s', $preset);
     }
 
     public function test_new_event_draws_repeat_under_its_times_and_one_save_creates_the_event_then_its_repeats(): void
@@ -288,7 +288,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/new')->assertOk();
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events'));
-        $this->assertMatchesRegularExpression('#id="event-repeat" name="repeat".*?</select>\s*<div class="invalid-feedback d-block">You can&\#039;t repeat an event that has no start time.</div>#s', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('#id="event-repeat" name="repeat".*?</select>\s*<div class="invalid-feedback" id="event-repeat-error">You can&\#039;t repeat an event that has no start time.</div>#s', (string) $page->getContent());
     }
 
     public function test_a_new_events_refused_repeat_opens_its_edit_with_the_rule_as_sent_and_the_repeats_own_key(): void

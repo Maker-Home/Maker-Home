@@ -79,10 +79,7 @@
                                                 <x-confirm-action :id="'decline-'.$offer->id" testid="decline" label="Decline" small title="Decline this offer?" confirm="Decline"
                                                                   :action="route('admin.classDemand.offers.decline', ['teachingOfferId' => $offer->id])" target="offersList" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\ClassDemand\DeclineOffer::form($offer->id), $offer->etag)">
                                                     <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $keys[$offer->id]['decline'] }}"></x-slot:fields>
-                                                    <div class="mb-0">
-                                                        <label class="form-label required" for="decline-{{ $offer->id }}-reason">Reason</label>
-                                                        <textarea class="form-control" id="decline-{{ $offer->id }}-reason" name="reason" rows="3" required></textarea>
-                                                    </div>
+                                                    <x-field field="reason" :id="'decline-'.$offer->id.'-reason'" label="Reason" type="textarea" required />
                                                 </x-confirm-action>
                                             </x-permitted-action>
                                         </div>

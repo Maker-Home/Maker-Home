@@ -54,10 +54,7 @@
                             <option value="second">Second plan</option>
                         </select>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label" for="sampleNote">Note</label>
-                        <textarea class="form-control" id="sampleNote" name="note" rows="3"></textarea>
-                    </div>
+                    <x-field field="note" id="sampleNote" label="Note" type="textarea" />
                     <fieldset class="mb-3">
                         <legend class="form-label">How to be reached</legend>
                         <label class="form-check">

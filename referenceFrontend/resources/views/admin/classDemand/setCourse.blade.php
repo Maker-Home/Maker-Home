@@ -10,7 +10,6 @@
 @php
     $form = SetCourse::FORM;
     $chosen = $faults->form === $form && is_string(old('courseId')) ? old('courseId') : '';
-    $courseFault = $faults->fieldFor($form, 'courseId');
 @endphp
 <x-layouts.admin :title="ShowSetCourse::TITLE" width="reading">
     <x-modal-page :title="ShowSetCourse::TITLE" id="setCourse" testid="setCourseForm" save="Set course" method="patch"
@@ -20,19 +19,12 @@
         @if ($courses instanceof ShownRefusal)
             <x-refusal :refusal="$courses" />
         @else
-            <div class="mb-3">
-                <label class="form-label required" for="{{ $form }}-courseId">Course</label>
-                <select @class(['form-select', 'is-invalid' => $courseFault !== null]) id="{{ $form }}-courseId" name="courseId" required
-                        @if ($courseFault !== null) aria-invalid="true" aria-describedby="{{ $form }}-courseId-error" @endif>
-                    <option value="">Choose a course</option>
-                    @foreach ($courses as $course)
-                        <option value="{{ $course->id }}" @selected($chosen === $course->id)>{{ $course->name }}</option>
-                    @endforeach
-                </select>
-                @if ($courseFault !== null)
-                    <div class="invalid-feedback" id="{{ $form }}-courseId-error">{{ $courseFault }}</div>
-                @endif
-            </div>
+            <x-field :form="$form" :faults="$faults" field="courseId" label="Course" type="select" required>
+                <option value="">Choose a course</option>
+                @foreach ($courses as $course)
+                    <option value="{{ $course->id }}" @selected($chosen === $course->id)>{{ $course->name }}</option>
+                @endforeach
+            </x-field>
         @endif
     </x-modal-page>
 </x-layouts.admin>

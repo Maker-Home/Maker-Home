@@ -22,13 +22,7 @@
                   :back="route('admin.documents.show', ['documentId' => $document->id])" :action="route('admin.documents.signing.set', ['documentId' => $document->id])"
                   :refusal="$faults->refusalFor($form)" :etag="$etag">
         <x-slot:line>Of {{ $document->title }}. The text and its versions stay as they are.</x-slot:line>
-        <div class="mb-3">
-            <label class="form-check">
-                <input class="form-check-input" type="checkbox" name="{{ SetDocumentSigning::HOLDS }}" value="1" @checked($holds) aria-describedby="documentSigningHoldsHint" data-testid="holdsMemberships">
-                <span class="form-check-label">Hold a membership until it is signed</span>
-            </label>
-            <div class="form-hint" id="documentSigningHoldsHint">A membership that begins tomorrow or later stays pending until its member signs this. Nobody who has already joined goes back to pending.</div>
-        </div>
+        <x-field field="holds" :name="SetDocumentSigning::HOLDS" id="documentSigningHolds" label="Hold a membership until it is signed" type="checkbox" value="1" :checked="$holds" hint="A membership that begins tomorrow or later stays pending until its member signs this. Nobody who has already joined goes back to pending." testid="holdsMemberships" />
         @include('admin.documents.expires', ['form' => $form, 'days' => $document->signing?->signatureLifetimeDays])
     </x-modal-page>
 </x-layouts.admin>

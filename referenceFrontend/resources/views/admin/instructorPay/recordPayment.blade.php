@@ -80,18 +80,8 @@
             @if ($linesFault !== null)
                 <div class="invalid-feedback d-block mb-3">{{ $linesFault }}</div>
             @endif
-            <fieldset class="mb-3">
-                <legend class="form-label required">Method</legend>
-                @foreach ([LedgerOutsideMethod::Check, LedgerOutsideMethod::Transfer, LedgerOutsideMethod::Cash] as $method)
-                    <label class="form-check">
-                        <input class="form-check-input" type="radio" name="method" value="{{ $method->value }}" @checked($chosen === $method->value) data-testid="method-{{ $method->value }}">
-                        <span class="form-check-label">{{ MoneyWords::outsideMethod($method) }}</span>
-                    </label>
-                @endforeach
-                @if ($faults->fieldFor($form, 'method') !== null)
-                    <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'method') }}</div>
-                @endif
-            </fieldset>
+            <x-choices class="mb-3" name="method" :id="$form.'-method'" label="Method" required stacked :hide-label="false" :value="$chosen" testid="method" :form="$form" :faults="$faults" field="method"
+                       :choices="collect([LedgerOutsideMethod::Check, LedgerOutsideMethod::Transfer, LedgerOutsideMethod::Cash])->mapWithKeys(static fn (LedgerOutsideMethod $method): array => [$method->value => MoneyWords::outsideMethod($method)])->all()" />
             <x-field :form="$form" :faults="$faults" field="reference" label="Reference" value="" hint="Check number or transfer reference" autocomplete="off" testid="reference" />
             <x-field :form="$form" :faults="$faults" field="paidOn" label="Date paid" type="date" :value="$today" required testid="paidOn" />
             <x-field :form="$form" :faults="$faults" field="note" label="Note" type="textarea" value="" testid="note" />

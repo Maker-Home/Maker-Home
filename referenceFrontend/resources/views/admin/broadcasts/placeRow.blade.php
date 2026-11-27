@@ -8,15 +8,12 @@
 @php
     $pluginField = 'places.'.$place.'.pluginId';
     $placeField = 'places.'.$place.'.place';
-    $pluginFault = $faults->fieldFor($form, $pluginField);
-    $placeFault = $faults->fieldFor($form, $placeField);
     $chosen = $row['pluginId'];
 @endphp
 <div class="row g-2" data-testid="broadcastPlace">
     <div class="col-12 col-md-6">
-        <label class="form-label" for="broadcastPlacePlugin{{ $place }}">Chat service</label>
         @if ($transports !== null)
-            <select @class(['form-select', 'is-invalid' => $pluginFault !== null]) id="broadcastPlacePlugin{{ $place }}" name="places[{{ $place }}][pluginId]" @if ($pluginFault !== null) aria-invalid="true" aria-describedby="broadcastPlacePlugin{{ $place }}Error" @endif>
+            <x-field :form="$form" :faults="$faults" :field="$pluginField" :name="'places['.$place.'][pluginId]'" :id="'broadcastPlacePlugin'.$place" label="Chat service" type="select" :value="$chosen">
                 <option value="">None</option>
                 @foreach ($transports as $transport)
                     <option value="{{ $transport->id }}" @selected($chosen === $transport->id)>{{ $transport->name }}</option>
@@ -24,20 +21,12 @@
                 @if ($chosen !== '' && ! in_array($chosen, array_map(static fn (\App\ApiClient\Plugin $transport): string => $transport->id, $transports), true))
                     <option value="{{ $chosen }}" selected>A chat service this page cannot name</option>
                 @endif
-            </select>
+            </x-field>
         @else
-            <input type="text" @class(['form-control', 'is-invalid' => $pluginFault !== null]) id="broadcastPlacePlugin{{ $place }}" name="places[{{ $place }}][pluginId]" value="{{ $chosen }}" autocomplete="off" aria-describedby="broadcastPlacePlugin{{ $place }}Hint{{ $pluginFault !== null ? ' broadcastPlacePlugin'.$place.'Error' : '' }}" @if ($pluginFault !== null) aria-invalid="true" @endif>
-            <div class="form-hint" id="broadcastPlacePlugin{{ $place }}Hint">The chat plugin's id, from its page under Plugins.</div>
-        @endif
-        @if ($pluginFault !== null)
-            <div class="invalid-feedback" id="broadcastPlacePlugin{{ $place }}Error">{{ $pluginFault }}</div>
+            <x-field :form="$form" :faults="$faults" :field="$pluginField" :name="'places['.$place.'][pluginId]'" :id="'broadcastPlacePlugin'.$place" label="Chat service" :value="$chosen" hint="The chat plugin's id, from its page under Plugins." autocomplete="off" />
         @endif
     </div>
     <div class="col-12 col-md-6">
-        <label class="form-label" for="broadcastPlaceName{{ $place }}">Channel</label>
-        <input type="text" @class(['form-control', 'is-invalid' => $placeFault !== null]) id="broadcastPlaceName{{ $place }}" name="places[{{ $place }}][place]" value="{{ $row['place'] }}" autocomplete="off" @if ($placeFault !== null) aria-invalid="true" aria-describedby="broadcastPlaceName{{ $place }}Error" @endif>
-        @if ($placeFault !== null)
-            <div class="invalid-feedback" id="broadcastPlaceName{{ $place }}Error">{{ $placeFault }}</div>
-        @endif
+        <x-field :form="$form" :faults="$faults" :field="$placeField" :name="'places['.$place.'][place]'" :id="'broadcastPlaceName'.$place" label="Channel" :value="$row['place']" autocomplete="off" />
     </div>
 </div>

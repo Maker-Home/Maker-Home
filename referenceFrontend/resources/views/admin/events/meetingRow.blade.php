@@ -17,16 +17,9 @@
             @php
                 $field = 'meetings.'.$place.'.'.$cellName;
                 $inputId = $form.'-meetings-'.$place.'-'.$cellName;
-                $fault = $faults->fieldFor($form, $field);
             @endphp
             <div class="col-12 col-sm-6">
-                <label class="form-label" for="{{ $inputId }}">{{ $label }}</label>
-                <input type="datetime-local" @class(['form-control', 'is-invalid' => $fault !== null]) id="{{ $inputId }}"
-                       name="meetings[{{ $place }}][{{ $cellName }}]" value="{{ $row[$cellName] }}"
-                       @if ($fault !== null) aria-invalid="true" aria-describedby="{{ $inputId }}-error" @endif>
-                @if ($fault !== null)
-                    <div class="invalid-feedback" id="{{ $inputId }}-error">{{ $fault }}</div>
-                @endif
+                <x-field :field="$field" :error="$faults->fieldFor($form, $field)" :name="'meetings['.$place.']['.$cellName.']'" :id="$inputId" :label="$label" type="datetime-local" :value="$row[$cellName]" />
             </div>
         @endforeach
     </div>

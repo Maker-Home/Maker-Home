@@ -51,18 +51,8 @@
             </fieldset>
         @endif
         @if ($dues !== [])
-            <fieldset class="mb-3" data-testid="movesBack">
-                <legend class="form-label">Does the member's paid-through day move back?</legend>
-                <label class="form-check">
-                    <input class="form-check-input" type="radio" name="{{ OrderRefund::MOVES_BACK }}" value="no" @checked($movesBack !== 'yes')>
-                    <span class="form-check-label">No, the day stays where it is</span>
-                </label>
-                <label class="form-check">
-                    <input class="form-check-input" type="radio" name="{{ OrderRefund::MOVES_BACK }}" value="yes" @checked($movesBack === 'yes')>
-                    <span class="form-check-label">Yes, the refunded term no longer counts</span>
-                </label>
-                <div class="form-hint">Only for a refund of the whole of a term's dues. With yes, the membership does not renew until an admin resumes it. Ending the membership is a separate step, on its page.</div>
-            </fieldset>
+            <x-choices class="mb-3" data-testid="movesBack" :name="OrderRefund::MOVES_BACK" label="Does the member's paid-through day move back?" stacked :hide-label="false" :value="in_array($movesBack, ['yes'], true) ? $movesBack : 'no'" hint="Only for a refund of the whole of a term's dues. With yes, the membership does not renew until an admin resumes it. Ending the membership is a separate step, on its page."
+                       :choices="['no' => 'No, the day stays where it is', 'yes' => 'Yes, the refunded term no longer counts']" />
         @endif
     </x-modal-page>
 </x-layouts.admin>

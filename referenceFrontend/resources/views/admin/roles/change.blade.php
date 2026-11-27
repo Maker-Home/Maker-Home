@@ -23,12 +23,7 @@
         <input type="hidden" name="{{ LimitChoice::SHOWN }}" value="{{ LimitChoice::valueOf($holding->limit) }}">
         <input type="hidden" name="endsAtShown" value="{{ $holding->endsAt?->format(DATE_ATOM) }}">
         @include('admin.roles.limitField', ['choices' => $limits, 'chosen' => is_string($limitChosen) ? $limitChosen : '', 'current' => $holding->limit, 'fieldId' => 'changeLimit', 'refused' => $refused])
-        <div class="mb-3">
-            <label class="form-label" for="changeEndsAt">Ends</label>
-            <input type="datetime-local" @class(['form-control', 'is-invalid' => $refused?->concerns('endsAt')]) id="changeEndsAt" name="endsAt" value="{{ is_string($endsChosen) ? $endsChosen : '' }}" aria-describedby="changeEndsAtHint changeEndsAtError">
-            <div class="form-hint" id="changeEndsAtHint">Leave empty for no end date. Times are in {{ $moments->zone()->getName() }}.</div>
-            <x-admin.field-error field="endsAt" id="changeEndsAtError" />
-        </div>
+        <x-field field="endsAt" id="changeEndsAt" label="Ends" type="datetime-local" :value="is_string($endsChosen) ? $endsChosen : ''" :hint="'Leave empty for no end date. Times are in '.$moments->zone()->getName().'.'" :error="$refused?->fields['endsAt'] ?? null" />
         <p class="form-hint mb-0">You may be asked to confirm it is you.</p>
     </x-modal-page>
 </x-layouts.admin>

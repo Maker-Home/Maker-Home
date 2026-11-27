@@ -88,10 +88,7 @@
                                             <input type="hidden" name="{{ $field }}" value="{{ $value }}">
                                         @endforeach
                                     </x-slot:fields>
-                                    <div class="mb-0">
-                                        <label class="form-label required" for="excuse-{{ $tableId }}-{{ $registration->id }}-reason">Reason</label>
-                                        <textarea class="form-control" id="excuse-{{ $tableId }}-{{ $registration->id }}-reason" name="reason" rows="3" required></textarea>
-                                    </div>
+                                    <x-field field="reason" :id="'excuse-'.$tableId.'-'.$registration->id.'-reason'" label="Reason" type="textarea" required />
                                 </x-confirm-action>
                             </x-permitted-action>
                         @else

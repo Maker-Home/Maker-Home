@@ -67,7 +67,7 @@ final class DocumentLinkScreensTest extends AdminScreenTestCase
         $html = (string) $form->getContent();
         $this->assertMatchesRegularExpression('/name="bodyType" value="text" checked/', $html);
         $this->assertMatchesRegularExpression('/name="bodyType" value="pdf"\s+disabled/', $html);
-        $this->assertMatchesRegularExpression('/name="bodyType" value="link"\s+data-testid="bodyTypeLink"/', $html, 'Link is offered, and not chosen to start.');
+        $this->assertMatchesRegularExpression('/name="bodyType" value="link"\s+data-testid="bodyType-link"/', $html, 'Link is offered, and not chosen to start.');
         $this->assertMatchesRegularExpression('/<div\s+data-mh-shown-when="bodyType:link"\s+data-testid="linkAddressField">/', $html, 'The web address is shown while Link is chosen.');
         $this->assertStringContainsString('name="linkAddress"', $html);
     }
@@ -149,7 +149,7 @@ final class DocumentLinkScreensTest extends AdminScreenTestCase
         self::assertAdminPage($form);
         $form->assertSeeInOrder(['Edit Laser basics video', 'A change of its title or its web address is kept as version 3.', 'Title', 'Web address', 'Who can read it', 'Show it in the menu', 'Save']);
         $form->assertSee('value="'.self::ADDRESS.'"', false)->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
-        $form->assertSee('class="mh-modal-page"', false)->assertSee('name="audience" value="goodStanding" checked', false);
+        $form->assertSee('class="mh-modal-page"', false)->assertSee('name="audience" value="goodStanding" required checked', false);
         foreach (['name="bodyType"', 'name="body"', 'data-testid="preview"', 'name="pdf"', 'documentEditor.js', 'stacks-editor'] as $absent) {
             $form->assertDontSee($absent, false);
         }
@@ -187,7 +187,7 @@ final class DocumentLinkScreensTest extends AdminScreenTestCase
         $this->answerChoices();
         $form = $this->get('/admin/documents/'.A::id('rules').'/edit');
 
-        $form->assertSeeInOrder(['Type', 'Text', 'PDF', 'Title', 'Text', 'Preview', 'Save'])->assertDontSee('data-testid="bodyTypeLink"', false)->assertDontSee('name="linkAddress"', false);
+        $form->assertSeeInOrder(['Type', 'Text', 'PDF', 'Title', 'Text', 'Preview', 'Save'])->assertDontSee('data-testid="bodyType-link"', false)->assertDontSee('name="linkAddress"', false);
         $this->patch('/admin/documents/'.A::id('rules'), ['bodyType' => 'link', 'title' => 'Sample shop rules', 'body' => 'Read it twice.', 'linkAddress' => self::ADDRESS, 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)]);
         $this->assertSame(['title' => 'Sample shop rules', 'body' => 'Read it twice.'], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('rules').'/versions')[0]['body'], 'Link sent for a text is not one.');
     }

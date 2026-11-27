@@ -18,23 +18,14 @@
         @if ($name !== null)
             <x-slot:line>For {{ $name }}</x-slot:line>
         @endif
-        <div class="mb-3">
-            <label class="form-label required" for="giveRoleId">Role</label>
-            <select @class(['form-select', 'is-invalid' => $refused?->concerns('roleId')]) id="giveRoleId" name="roleId" required aria-describedby="giveRoleIdError">
-                <option value="">Choose a role</option>
-                @foreach ($roles as $role)
-                    <option value="{{ $role->id }}" @selected(old('roleId') === $role->id)>{{ $role->name }}</option>
-                @endforeach
-            </select>
-            <x-admin.field-error field="roleId" id="giveRoleIdError" />
-        </div>
+        <x-field field="roleId" id="giveRoleId" label="Role" type="select" required :error="$refused?->fields['roleId'] ?? null">
+            <option value="">Choose a role</option>
+            @foreach ($roles as $role)
+                <option value="{{ $role->id }}" @selected(old('roleId') === $role->id)>{{ $role->name }}</option>
+            @endforeach
+        </x-field>
         @include('admin.roles.limitField', ['choices' => $limits, 'chosen' => is_string($limitChosen) ? $limitChosen : '', 'current' => null, 'fieldId' => 'giveLimit', 'refused' => $refused])
-        <div class="mb-3">
-            <label class="form-label" for="giveEndsAt">Ends</label>
-            <input type="datetime-local" @class(['form-control', 'is-invalid' => $refused?->concerns('endsAt')]) id="giveEndsAt" name="endsAt" value="{{ old('endsAt', '') }}" aria-describedby="giveEndsAtHint giveEndsAtError">
-            <div class="form-hint" id="giveEndsAtHint">Leave empty for no end date. Times are in {{ $moments->zone()->getName() }}.</div>
-            <x-admin.field-error field="endsAt" id="giveEndsAtError" />
-        </div>
+        <x-field field="endsAt" id="giveEndsAt" label="Ends" type="datetime-local" :value="old('endsAt', '')" :hint="'Leave empty for no end date. Times are in '.$moments->zone()->getName().'.'" :error="$refused?->fields['endsAt'] ?? null" />
         <p class="form-hint mb-0">You may be asked to confirm it is you. The role starts working once the person has set up a second factor: an authenticator app, a passkey or a security key.</p>
     </x-modal-page>
 </x-layouts.admin>

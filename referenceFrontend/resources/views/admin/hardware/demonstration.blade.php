@@ -21,30 +21,13 @@
                   :action="route('admin.hardware.demonstrate', ['hardwareId' => $hardware->id])"
                   :refusal="$refused" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Hardware\StartDemonstration::FORM, $hardware->etag)">
         <x-slot:line>{{ $hardware->name }} plays the demonstration by itself and lets nobody in until it ends. You may be asked to confirm it is you.</x-slot:line>
-        <fieldset class="mb-3" @if ($refused?->concerns('name')) aria-describedby="demonstrationNameError" @endif>
-            <legend class="form-label required">Which demonstration</legend>
-            @foreach ($suggested as $name => $title)
-                <label class="form-check">
-                    <input class="form-check-input" type="radio" name="choice" value="{{ $name }}" @checked($chosen === $name)>
-                    <span class="form-check-label">{{ $title }}</span>
-                </label>
-            @endforeach
-            <label class="form-check">
-                <input class="form-check-input" type="radio" name="choice" value="{{ $another }}" @checked($chosen === $another)>
-                <span class="form-check-label">Another demonstration</span>
-            </label>
-            <div class="mt-2" data-mh-shown-when="choice:{{ $another }}">
-                <label class="form-label" for="demonstrationName">Name</label>
-                <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('name')]) id="demonstrationName" name="otherName" value="{{ $otherName }}" maxlength="32" aria-describedby="demonstrationNameHint demonstrationNameError">
-                <div class="form-hint" id="demonstrationNameHint">The name the reader knows it by: a letter, then letters and digits, with no spaces. The choices above are the ones the reader that comes with this system knows. Another reader may know others.</div>
-            </div>
-            <x-admin.field-error field="name" id="demonstrationNameError" />
-        </fieldset>
-        <div class="mb-3">
-            <label class="form-label" for="demonstrationEndsAt">Until</label>
-            <input type="datetime-local" @class(['form-control', 'is-invalid' => $refused?->concerns('endsAt')]) id="demonstrationEndsAt" name="endsAt" value="{{ old('endsAt', '') }}" aria-describedby="demonstrationEndsAtHint demonstrationEndsAtError">
-            <div class="form-hint" id="demonstrationEndsAtHint">Local time, at most a day from now. Left empty, it ends by itself after the usual time, two hours unless that has been changed.</div>
-            <x-admin.field-error field="endsAt" id="demonstrationEndsAtError" />
+        <x-choices class="mb-3" name="choice" id="demonstrationChoice" label="Which demonstration" required stacked :hide-label="false" :value="$chosen"
+                   :choices="$suggested + [$another => 'Another demonstration']" />
+        <div data-mh-shown-when="choice:{{ $another }}">
+            <x-field field="otherName" id="demonstrationName" label="Name" :value="$otherName" maxlength="32" :error="$refused?->fields['name'] ?? null"
+                     hint="The name the reader knows it by: a letter, then letters and digits, with no spaces. The choices above are the ones the reader that comes with this system knows. Another reader may know others." />
         </div>
+        <x-field field="endsAt" id="demonstrationEndsAt" label="Until" type="datetime-local" :value="old('endsAt', '')" :error="$refused?->fields['endsAt'] ?? null"
+                 hint="Local time, at most a day from now. Left empty, it ends by itself after the usual time, two hours unless that has been changed." />
     </x-modal-page>
 </x-layouts.admin>

@@ -17,9 +17,8 @@
                    :error="$faults->fieldFor($form, EventPictureInput::FILE_FIELD)" />
     <div class="form-hint">Every class of the course shows this picture.</div>
     @if ($course?->picture !== null)
-        <label class="form-check mt-3">
-            <input class="form-check-input" type="checkbox" name="{{ EventPictureInput::REMOVE_FIELD }}" value="1" data-testid="removeCoursePicture" @checked(old(EventPictureInput::REMOVE_FIELD) === '1')>
-            <span class="form-check-label">{{ EventWords::REMOVE_PICTURE }}</span>
-        </label>
+        <div class="mt-3">
+            <x-field field="removePicture" :name="EventPictureInput::REMOVE_FIELD" :id="$form.'-removePicture'" :label="EventWords::REMOVE_PICTURE" type="checkbox" value="1" :checked="old(EventPictureInput::REMOVE_FIELD) === '1'" testid="removeCoursePicture" />
+        </div>
     @endif
 </div>

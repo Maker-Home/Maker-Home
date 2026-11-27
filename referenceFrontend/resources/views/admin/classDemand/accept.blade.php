@@ -32,7 +32,6 @@
     $starts[AcceptOffer::TYPED] = 'Another start';
     $startNow = $refused && is_string(old('start')) ? old('start') : (string) array_key_first($starts);
     $areaNow = $refused && is_string(old('areaId')) ? old('areaId') : '';
-    $areaFault = $faults->fieldFor($form, 'areaId');
 @endphp
 <x-layouts.admin :title="ShowAcceptOffer::TITLE" width="reading">
     <x-slot:scripts>
@@ -61,22 +60,15 @@
             <x-field :form="$form" :faults="$faults" field="startsAt" label="Another start" type="datetime-local" />
         </div>
         <x-field :form="$form" :faults="$faults" field="endsAt" label="End" type="datetime-local" :required="$length === null" :hint="$length === null ? null : 'Left empty, '.CourseWords::length($length).' after the start.'" />
-        <div class="mb-3">
-            <label class="form-label" for="{{ $form }}-areaId">Area</label>
-            <select @class(['form-select', 'is-invalid' => $areaFault !== null]) id="{{ $form }}-areaId" name="areaId"
-                    @if ($areaFault !== null) aria-invalid="true" aria-describedby="{{ $form }}-areaId-error" @endif>
-                <option value="">Not yet</option>
-                @foreach ($areas instanceof ShownRefusal ? [] : $areas as $area)
-                    <option value="{{ $area->id }}" @selected($areaNow === $area->id)>{{ $area->name }}</option>
-                @endforeach
-            </select>
-            @if ($areaFault !== null)
-                <div class="invalid-feedback" id="{{ $form }}-areaId-error">{{ $areaFault }}</div>
-            @endif
-            @if ($areas instanceof ShownRefusal)
-                <x-refusal :refusal="$areas" />
-            @endif
-        </div>
+        <x-field :form="$form" :faults="$faults" field="areaId" label="Area" type="select">
+            <option value="">Not yet</option>
+            @foreach ($areas instanceof ShownRefusal ? [] : $areas as $area)
+                <option value="{{ $area->id }}" @selected($areaNow === $area->id)>{{ $area->name }}</option>
+            @endforeach
+        </x-field>
+        @if ($areas instanceof ShownRefusal)
+            <x-refusal :refusal="$areas" />
+        @endif
         @include('admin.events.doubleBooking', ['refusal' => $refusal])
     </x-modal-page>
 </x-layouts.admin>

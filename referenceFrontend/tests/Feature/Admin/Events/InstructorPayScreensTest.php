@@ -267,11 +267,11 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->assertLessThan(strpos($html, 'data-testid="instructorPayGroup"'), strpos($html, 'name="picture"'), 'The pay stands after the picture.');
         $form->assertSeeInOrder(['<legend class="form-label">Instructor pay</legend>', 'Type', 'Flat fee', 'Hourly', 'Per attendee', 'Percent of fees', 'None', 'Amount', 'Paid for',
             'Amount an hour', 'Hours', 'Instructors press Start class, and submitting attendance ends it.', 'Amount for each person', 'Percent', 'Count the materials fee'], false);
-        $form->assertSee('name="pay[type]" value="hourly" checked', false)->assertSee('name="pay[hourlyAmount]" value="25.50"', false)
+        $form->assertSee('name="pay[type]" value="hourly" required checked', false)->assertSee('name="pay[hourlyAmount]" value="25.50"', false)
             ->assertSee('data-mh-shown-when="pay[type]:hourly"', false)->assertSee('name="pay[currency]" value="USD"', false);
         $this->assertStringNotContainsString('pay[fromCourse]', $html, 'A course follows nothing.');
         $this->assertStringNotContainsString('Percent for each instructor', $html);
-        $this->assertStringContainsString('name="pay[type]" value="flat" checked', $unset, 'A course with nothing set opens on a flat fee.');
+        $this->assertStringContainsString('name="pay[type]" value="flat" required checked', $unset, 'A course with nothing set opens on a flat fee.');
     }
 
     public function test_without_the_permission_to_set_the_pay_the_group_is_drawn_disabled_and_never_sent(): void
@@ -496,9 +496,9 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
         $page->assertSeeInOrder(['data-testid="pricesAndSeats"', 'data-testid="eventEditAccess"', '<legend class="form-label">Instructor pay</legend>', 'From the course', 'Type', 'Percent for each instructor', 'They must total 100.', 'Ann Teacher', 'Bo Teacher', 'data-testid="listingChoices"'], false);
-        $this->assertMatchesRegularExpression('#name="pay\[fromCourse\]" value="1" data-testid="payFromCourseChoice" checked#', $html);
+        $this->assertMatchesRegularExpression('#name="pay\[fromCourse\]" value="1" checked[^>]*data-testid="payFromCourseChoice"#', $html);
         $this->assertSame('pay[fromCourse]:', self::element($html, '[data-testid="payOwnFields"]')->getAttribute('data-mh-shown-when'), 'The fields hide while the class follows its course.');
-        $page->assertSee('name="pay[type]" value="hourly" checked', false)->assertSee('name="pay[hourlyAmount]" value="25.00"', false);
+        $page->assertSee('name="pay[type]" value="hourly" required checked', false)->assertSee('name="pay[hourlyAmount]" value="25.00"', false);
         $page->assertSee('name="pay[shares]['.A::id('ann').']" value="50"', false)->assertSee('name="pay[shares]['.A::id('bo').']" value="50"', false);
     }
 
@@ -562,7 +562,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
         $page = $this->get(self::EVENT_PAGE.'/edit')->assertOk();
         $html = (string) $page->getContent();
-        $page->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', 'Bring gloves.</textarea>', 'name="pay[type]" value="perAttendee" checked',
+        $page->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', 'Bring gloves.</textarea>', 'name="pay[type]" value="perAttendee" required checked',
             'name="pay[perAttendeeAmount]" value="7.25"', 'name="pay[shares]['.A::id('ann').']" value="80"', 'name="pay[shares]['.A::id('bo').']" value="30"', $words], false);
         $this->assertMatchesRegularExpression('#is-invalid" id="eventFacts-pay-share-0"#', $html, 'The refusal is at the percents.');
         $this->assertStringContainsString('name="etag" value="'.e(self::TAG_ONE).'"', $html, 'The form carries the tag of the class as it now stands.');

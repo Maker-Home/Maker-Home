@@ -27,26 +27,8 @@
                       :refusal="$refusal">
             <x-slot:line>{{ $job->description }}</x-slot:line>
             <x-choices name="runNow" id="runNow" label="When" class="mb-3" :choices="['0' => 'On a schedule', '1' => 'Once, now']" :value="old('runNow', '0') === '1' ? '1' : '0'" />
-            <fieldset class="mb-3" @if ($fieldError('schedule') !== null) aria-describedby="scheduleError" @endif>
-                <legend class="form-label">How often, on a schedule</legend>
-                @foreach ($schedules as $scheduleName => $scheduleLabel)
-                    <label class="form-check">
-                        <input @class(['form-check-input', 'is-invalid' => $fieldError('schedule') !== null]) type="radio" name="schedule" value="{{ $scheduleName }}" @checked($chosen === $scheduleName)>
-                        <span class="form-check-label">{{ $scheduleLabel }}</span>
-                    </label>
-                @endforeach
-                @if ($fieldError('schedule') !== null)
-                    <div class="invalid-feedback d-block" id="scheduleError">{{ $fieldError('schedule') }}</div>
-                @endif
-            </fieldset>
-            <div class="mb-3">
-                <label class="form-label" for="runAt">Date and time to run once</label>
-                <input type="datetime-local" @class(['form-control', 'is-invalid' => $fieldError('runAt') !== null]) id="runAt" name="runAt" value="{{ old('runAt', '') }}" aria-describedby="runAtHelp{{ $fieldError('runAt') !== null ? ' runAtError' : '' }}" @if ($fieldError('runAt') !== null) aria-invalid="true" @endif>
-                <div class="form-hint" id="runAtHelp">Times are local time. A task set to run once is removed from the schedule after it runs.</div>
-                @if ($fieldError('runAt') !== null)
-                    <div class="invalid-feedback" id="runAtError">{{ $fieldError('runAt') }}</div>
-                @endif
-            </div>
+            <x-choices class="mb-3" name="schedule" id="schedule" label="How often, on a schedule" stacked :hide-label="false" :value="$chosen" :choices="$schedules" :error="$fieldError('schedule')" />
+            <x-field field="runAt" id="runAt" label="Date and time to run once" type="datetime-local" :value="old('runAt', '')" :error="$fieldError('runAt')" hint="Times are local time. A task set to run once is removed from the schedule after it runs." />
             @foreach ($job->parameters as $parameter)
                 @php
                     $parameterType = is_string($parameter->type) ? $parameter->type : $parameter->type->value;
@@ -54,20 +36,13 @@
                     $parameterId = 'parameter-'.$loop->index;
                     $parameterLabel = \App\Support\Admin\Words::of($parameter->name);
                 @endphp
-                <div class="mb-3">
-                    <input type="hidden" name="types[{{ $parameter->name }}]" value="{{ $parameterType }}">
-                    @if ($parameterType === 'boolean')
-                        <x-choices :name="'parameters['.$parameter->name.']'" :id="$parameterId" :label="$parameterLabel" :choices="['' => 'No choice', 'true' => 'Yes', 'false' => 'No']" :value="(string) old('parameters.'.$parameter->name, '')" />
-                    @else
-                        <label @class(['form-label', 'required' => $parameter->required]) for="{{ $parameterId }}">{{ $parameterLabel }}</label>
-                        <input type="{{ $parameterType === 'number' ? 'number' : 'text' }}" @if ($parameterType === 'number') step="any" @endif
-                               @class(['form-control', 'is-invalid' => $parameterError !== null]) id="{{ $parameterId }}" name="parameters[{{ $parameter->name }}]"
-                               value="{{ old('parameters.'.$parameter->name, '') }}" autocomplete="off" @if ($parameterError !== null) aria-describedby="{{ $parameterId }}-error" aria-invalid="true" @endif>
-                    @endif
-                    @if ($parameterError !== null)
-                        <div class="invalid-feedback d-block" id="{{ $parameterId }}-error">{{ $parameterError }}</div>
-                    @endif
-                </div>
+                <input type="hidden" name="types[{{ $parameter->name }}]" value="{{ $parameterType }}">
+                @if ($parameterType === 'boolean')
+                    <x-choices class="mb-3" :name="'parameters['.$parameter->name.']'" :id="$parameterId" :label="$parameterLabel" :choices="['' => 'No choice', 'true' => 'Yes', 'false' => 'No']" :value="(string) old('parameters.'.$parameter->name, '')" :error="$parameterError" />
+                @else
+                    <x-field :field="'parameters.'.$parameter->name" :name="'parameters['.$parameter->name.']'" :id="$parameterId" :label="$parameterLabel" :type="$parameterType === 'number' ? 'number' : 'text'" :step="$parameterType === 'number' ? 'any' : null"
+                             :value="old('parameters.'.$parameter->name, '')" :required="$parameter->required" autocomplete="off" :error="$parameterError" />
+                @endif
             @endforeach
         </x-modal-page>
     @endif

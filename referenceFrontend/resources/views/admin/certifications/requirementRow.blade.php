@@ -18,50 +18,32 @@
 @php
     $rowId = $form.'-requirements-'.$place;
     $name = RequirementRows::FIELD.'['.$place.']';
-    $fault = static fn (string $field): ?string => $faults->fieldFor($form, RequirementRows::FIELD.'.'.$place.'.'.$field);
-    $typeFault = $fault(RequirementRows::TYPE);
-    $documentFault = $fault(RequirementRows::DOCUMENT);
-    $acceptsFault = $fault(RequirementRows::ACCEPTS);
+    $field = static fn (string $part): string => RequirementRows::FIELD.'.'.$place.'.'.$part;
     $offered = $types ?? RequirementType::cases();
 @endphp
 <div class="row g-2 align-items-end">
-    <div class="col-sm-5 mb-3">
-        <label class="form-label" for="{{ $rowId }}-type">Type</label>
-        <select @class(['form-select', 'is-invalid' => $typeFault !== null]) id="{{ $rowId }}-type" name="{{ $name }}[{{ RequirementRows::TYPE }}]" data-testid="requirementType"
-                @if ($typeFault !== null) aria-invalid="true" aria-describedby="{{ $rowId }}-type-error" @endif>
+    <div class="col-sm-5">
+        <x-field :form="$form" :faults="$faults" :field="$field(RequirementRows::TYPE)" :name="$name.'['.RequirementRows::TYPE.']'" :id="$rowId.'-type'" label="Type" type="select" testid="requirementType">
             @foreach ($offered as $type)
                 <option value="{{ $type->value }}" @selected($row['type'] === $type->value)>{{ RequirementWords::type($type) }}</option>
             @endforeach
-        </select>
-        @if ($typeFault !== null)
-            <div class="invalid-feedback" id="{{ $rowId }}-type-error">{{ $typeFault }}</div>
-        @endif
+        </x-field>
     </div>
-    <div class="col-sm-7 mb-3" data-mh-shown-when="{{ $name }}[{{ RequirementRows::TYPE }}]:{{ RequirementType::Agreement->value }}">
-        <label class="form-label" for="{{ $rowId }}-documentId">Agreement</label>
-        <select @class(['form-select', 'is-invalid' => $documentFault !== null]) id="{{ $rowId }}-documentId" name="{{ $name }}[{{ RequirementRows::DOCUMENT }}]" data-testid="requirementAgreement"
-                @if ($documentFault !== null) aria-invalid="true" aria-describedby="{{ $rowId }}-documentId-error" @endif>
+    <div class="col-sm-7" data-mh-shown-when="{{ $name }}[{{ RequirementRows::TYPE }}]:{{ RequirementType::Agreement->value }}">
+        <x-field :form="$form" :faults="$faults" :field="$field(RequirementRows::DOCUMENT)" :name="$name.'['.RequirementRows::DOCUMENT.']'" :id="$rowId.'-documentId'" label="Agreement" type="select" testid="requirementAgreement">
             <option value="" @selected($row['documentId'] === '')>Choose an agreement</option>
             @foreach ($agreements as $id => $title)
                 <option value="{{ $id }}" @selected($row['documentId'] === (string) $id)>{{ $title }}</option>
             @endforeach
-        </select>
-        @if ($documentFault !== null)
-            <div class="invalid-feedback" id="{{ $rowId }}-documentId-error">{{ $documentFault }}</div>
-        @endif
+        </x-field>
     </div>
     @if (in_array(RequirementType::Credential, $offered, true))
-        <div class="col-sm-7 mb-3" data-mh-shown-when="{{ $name }}[{{ RequirementRows::TYPE }}]:{{ RequirementType::Credential->value }}">
-            <label class="form-label" for="{{ $rowId }}-accepts">Accepts</label>
-            <select @class(['form-select', 'is-invalid' => $acceptsFault !== null]) id="{{ $rowId }}-accepts" name="{{ $name }}[{{ RequirementRows::ACCEPTS }}]" data-testid="requirementAccepts"
-                    @if ($acceptsFault !== null) aria-invalid="true" aria-describedby="{{ $rowId }}-accepts-error" @endif>
+        <div class="col-sm-7" data-mh-shown-when="{{ $name }}[{{ RequirementRows::TYPE }}]:{{ RequirementType::Credential->value }}">
+            <x-field :form="$form" :faults="$faults" :field="$field(RequirementRows::ACCEPTS)" :name="$name.'['.RequirementRows::ACCEPTS.']'" :id="$rowId.'-accepts'" label="Accepts" type="select" testid="requirementAccepts">
                 @foreach (CredentialAccepts::cases() as $accepts)
                     <option value="{{ $accepts->value }}" @selected($row['accepts'] === $accepts->value)>{{ RequirementWords::accepts($accepts) }}</option>
                 @endforeach
-            </select>
-            @if ($acceptsFault !== null)
-                <div class="invalid-feedback" id="{{ $rowId }}-accepts-error">{{ $acceptsFault }}</div>
-            @endif
+            </x-field>
         </div>
     @endif
 </div>

@@ -64,7 +64,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
 
         $answer->assertRedirect('/admin/tools/new');
         $form = $this->get('/admin/tools/new');
-        $form->assertSee('Check the time limit.')->assertSee('id="placeSessionMinutesError">A session runs from 1 minute to 24 hours.</div>', false)->assertSee('value="2000"', false);
+        $form->assertSee('Check the time limit.')->assertSee('id="placeSessionMinutes-error">A session runs from 1 minute to 24 hours.</div>', false)->assertSee('value="2000"', false);
         $this->assertMatchesRegularExpression('/<input[^>]*class="[^"]*is-invalid[^"]*"[^>]*id="placeSessionMinutes"/', (string) $form->getContent());
     }
 

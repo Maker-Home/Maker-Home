@@ -61,22 +61,9 @@
                         <input type="hidden" name="atTermEnd" value="{{ $preview->atTermEnd }}">
                     @elseif (PlanChangeWords::isDown($preview))
                         <input type="hidden" name="atTermEnd" value="{{ $preview->atTermEnd }}">
-                        <fieldset class="mb-3" data-testid="reviewWays">
-                            <legend class="form-label required">When does it take effect?</legend>
-                            <label class="form-check">
-                                <input class="form-check-input" type="radio" name="takesEffect" value="termEnd" checked>
-                                <span class="form-check-label">{{ PlanChangeWords::atTermEnd($preview) }}</span>
-                            </label>
-                            <label class="form-check">
-                                <input class="form-check-input" type="radio" name="takesEffect" value="now" @disabled($nowDisabled) data-testid="reviewNow">
-                                <span class="form-check-label">{{ PlanChangeWords::now($preview) }}</span>
-                            </label>
-                            @if ($nowDisabled)
-                                <div class="form-hint" data-testid="reviewNowHint">You do not have permission to refund payments.</div>
-                            @elseif (PlanChangeWords::nowNote($preview) !== null)
-                                <div class="form-hint" data-testid="reviewNowHint">{{ PlanChangeWords::nowNote($preview) }}</div>
-                            @endif
-                        </fieldset>
+                        <x-choices class="mb-3" data-testid="reviewWays" name="takesEffect" id="reviewTakesEffect" label="When does it take effect?" required stacked :hide-label="false" value="termEnd"
+                                   :choices="['termEnd' => PlanChangeWords::atTermEnd($preview), 'now' => PlanChangeWords::now($preview)]" :disabled-choices="$nowDisabled ? ['now'] : []" testid="review"
+                                   :hint="$nowDisabled ? 'You do not have permission to refund payments.' : PlanChangeWords::nowNote($preview)" />
                         @if ($preview->now !== null)
                             <input type="hidden" name="refundAmount" value="{{ $preview->now->refundAmount->amount }}">
                             <input type="hidden" name="refundCurrency" value="{{ $preview->now->refundAmount->currency }}">

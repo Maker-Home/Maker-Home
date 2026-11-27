@@ -207,10 +207,7 @@
                                     <input type="hidden" name="form" value="{{ $noteForm }}">
                                     <x-field :form="$noteForm" :faults="$faults" field="words" label="Note" type="textarea" value="" required hint="For the admins. The payer is not shown it." />
                                     <div class="mb-3">
-                                        <label class="form-check">
-                                            <input class="form-check-input" type="checkbox" name="contact" value="1" @checked($faults->form === $noteForm && old('contact') === '1')>
-                                            <span class="form-check-label">I contacted the payer</span>
-                                        </label>
+                                        <x-field field="contact" :id="$noteForm.'-contact'" label="I contacted the payer" type="checkbox" value="1" :checked="$faults->form === $noteForm && old('contact') === '1'" />
                                     </div>
                                     <x-button variant="primary" testid="addNote" operation="addRecoveryCaseNote">Add note</x-button>
                                 </fieldset>

@@ -22,14 +22,8 @@
             <x-slot:nonmember>
                 <x-register.side id="sketchGuestTitle" title="Not a member? Register here" line="No account is created." :price="$nonmemberPrice" level="2">
                     <div role="group" aria-labelledby="sketchGuestTitle">
-                        <div class="mb-3">
-                            <label class="form-label" for="sketchGuestName">Your name</label>
-                            <input type="text" class="form-control" id="sketchGuestName" name="name" autocomplete="name">
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label" for="sketchGuestEmail">Email address</label>
-                            <input type="email" class="form-control" id="sketchGuestEmail" name="email" autocomplete="email">
-                        </div>
+                        <x-field field="name" id="sketchGuestName" label="Your name" autocomplete="name" />
+                        <x-field field="email" id="sketchGuestEmail" label="Email address" type="email" autocomplete="email" />
                         <x-register.to-sign :href="$here" :sentence="\App\Http\Controllers\Public\Events\MemberSide::toSignWords('Membership agreement', false)" :after="\App\Http\Controllers\Public\Events\MemberSide::SIGN_LATER_WORDS" />
                         <x-button variant="primary" class="w-100" type="button">Continue to payment</x-button>
                         <p class="mh-register__after">Your seat is held while you pay. Your confirmation comes by email.</p>

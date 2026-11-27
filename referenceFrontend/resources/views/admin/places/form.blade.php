@@ -87,53 +87,29 @@
                         <div class="form-hint">{{ NoPermission::WORDS }}</div>
                     </fieldset>
                 @else
-                    <div class="mb-3">
-                        <label class="form-label" for="placeArea">Area</label>
-                        <select @class(['form-select', 'is-invalid' => $refused?->concerns('areaId')]) id="placeArea" name="areaId" aria-describedby="placeAreaHint">
-                            @if ($unlisted)
-                                <option value="{{ $now->id }}" @selected($areaChosen === $now->id)>{{ $now->name }}</option>
-                            @endif
-                            <option value="" @selected($areaChosen === '')>None</option>
-                            @include('admin.places.areaOptions', ['rows' => $areas, 'chosen' => $areaChosen])
-                        </select>
-                        <div class="form-hint" id="placeAreaHint">That area's steward looks after it. With none, only a system admin does.</div>
-                        <x-admin.field-error field="areaId" id="placeAreaError" />
-                    </div>
-                @endif
-                <fieldset class="mb-3" data-testid="placeSessionFields" aria-describedby="placeSessionHint">
-                    <legend class="form-label">Session</legend>
-                    @foreach ([ToolSessionMode::OnAndOff->value => 'On and off', ToolSessionMode::OnOnly->value => 'On only'] as $modeValue => $modeWords)
-                        <label class="form-check">
-                            <input class="form-check-input" type="radio" name="{{ SavePlace::SESSION_MODE }}" value="{{ $modeValue }}" @checked($modeChosen === $modeValue) data-testid="placeSessionMode">
-                            <span class="form-check-label">{{ $modeWords }}</span>
-                        </label>
-                    @endforeach
-                    <x-admin.field-error field="sessionMode" id="placeSessionModeError" />
-                </fieldset>
-                <div class="mb-3">
-                    <label class="form-label" for="placeSessionMinutes">Time limit</label>
-                    <div class="input-group">
-                        <input type="number" min="{{ ToolSessionWords::LEAST_MINUTES }}" max="{{ ToolSessionWords::MOST_MINUTES }}" step="1" inputmode="numeric" @class(['form-control', 'is-invalid' => $refused?->concerns(SavePlace::SESSION_SECONDS)])
-                               id="placeSessionMinutes" name="{{ SavePlace::SESSION_MINUTES }}" value="{{ $minutes }}" aria-describedby="placeSessionHint placeSessionMinutesError">
-                        <span class="input-group-text">minutes</span>
-                    </div>
-                    <div class="form-hint" id="placeSessionHint">On and off: the member scans off or presses Done. On only: it switches off by itself; scanning again starts the time over.</div>
-                    <x-admin.field-error :field="SavePlace::SESSION_SECONDS" id="placeSessionMinutesError" />
-                </div>
-            @else
-                <input type="hidden" name="drawnAreaId" value="{{ $place?->area?->id ?? '' }}">
-                <div class="mb-3">
-                    <label class="form-label" for="placeInside">Inside</label>
-                    <select @class(['form-select', 'is-invalid' => $refused?->concerns('parentId')]) id="placeInside" name="areaId" aria-describedby="placeInsideHint">
+                    <x-field field="areaId" id="placeArea" label="Area" type="select" hint="That area's steward looks after it. With none, only a system admin does." :error="$refused?->fields['areaId'] ?? null">
                         @if ($unlisted)
                             <option value="{{ $now->id }}" @selected($areaChosen === $now->id)>{{ $now->name }}</option>
                         @endif
-                        <option value="" @selected($areaChosen === '')>Nothing: a building or a site</option>
-                        @include('admin.places.areaOptions', ['rows' => $areas ?? [], 'chosen' => $areaChosen])
-                    </select>
-                    <div class="form-hint" id="placeInsideHint">That area's steward looks after this one too.</div>
-                    <x-admin.field-error field="parentId" id="placeInsideError" />
-                </div>
+                        <option value="" @selected($areaChosen === '')>None</option>
+                        @include('admin.places.areaOptions', ['rows' => $areas, 'chosen' => $areaChosen])
+                    </x-field>
+                @endif
+                <x-choices class="mb-3" data-testid="placeSessionFields" :name="SavePlace::SESSION_MODE" id="placeSessionMode" label="Session" stacked :hide-label="false" :value="$modeChosen" testid="placeSessionMode"
+                           :choices="[ToolSessionMode::OnAndOff->value => 'On and off', ToolSessionMode::OnOnly->value => 'On only']" :error="$refused?->fields['sessionMode'] ?? null" />
+                <x-field :field="SavePlace::SESSION_MINUTES" id="placeSessionMinutes" label="Time limit" type="number" :min="ToolSessionWords::LEAST_MINUTES" :max="ToolSessionWords::MOST_MINUTES" step="1" inputmode="numeric" :value="$minutes"
+                         hint="On and off: the member scans off or presses Done. On only: it switches off by itself; scanning again starts the time over." :error="$refused?->fields[SavePlace::SESSION_SECONDS] ?? null">
+                    <x-slot:suffix><span class="input-group-text">minutes</span></x-slot:suffix>
+                </x-field>
+            @else
+                <input type="hidden" name="drawnAreaId" value="{{ $place?->area?->id ?? '' }}">
+                <x-field field="areaId" id="placeInside" label="Inside" type="select" hint="That area's steward looks after this one too." :error="$refused?->fields['parentId'] ?? null">
+                    @if ($unlisted)
+                        <option value="{{ $now->id }}" @selected($areaChosen === $now->id)>{{ $now->name }}</option>
+                    @endif
+                    <option value="" @selected($areaChosen === '')>Nothing: a building or a site</option>
+                    @include('admin.places.areaOptions', ['rows' => $areas ?? [], 'chosen' => $areaChosen])
+                </x-field>
                 <fieldset class="mb-3" data-testid="placeAddressFields">
                     <legend class="form-label">Address</legend>
                     <p class="form-hint">Leave empty to use the address of the area it is inside.</p>

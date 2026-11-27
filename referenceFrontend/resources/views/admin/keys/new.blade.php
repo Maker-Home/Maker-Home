@@ -41,11 +41,7 @@
                   :refusal="$refused">
         <x-slot:line>You may be asked to confirm it is you. The key is shown once, on the next page.</x-slot:line>
         <div>
-        <div class="mb-3">
-            <label class="form-label required" for="keyName">Name</label>
-            <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('name')]) id="keyName" name="name" value="{{ old('name', '') }}" required maxlength="100" aria-describedby="keyNameError">
-            <x-admin.field-error field="name" id="keyNameError" />
-        </div>
+        <x-field field="name" id="keyName" label="Name" :value="old('name', '')" required maxlength="100" :error="$refused?->fields['name'] ?? null" />
         <div class="mb-3" data-testid="keyPermissions">
             <p class="form-label required mb-1">Permissions</p>
             <div class="form-hint mb-2" id="keyPermissionsHint">A key can do whatever its permissions allow, payments included, except make tokens or keys. You can give it only permissions you have.</div>
@@ -60,33 +56,23 @@
                 </div>
                 @if ($clients !== [])
                     <p class="mb-2">To let this key sign people in, tick "{{ $mark->words }}" under System, then choose the app.</p>
-                    <label class="form-label mt-2" for="keyClient">The app it is for</label>
-                    <select @class(['form-select', 'is-invalid' => $refused?->concerns('clientId')]) id="keyClient" name="clientId" aria-describedby="keyClientHint keyClientError">
+                    <x-field field="clientId" id="keyClient" label="The app it is for" type="select" hint="Choose an app only if you ticked it. The key works for that app only, and that cannot be changed. Removing the app revokes the key." :error="$refused?->fields['clientId'] ?? null">
                         <option value="" @selected(old('clientId', '') === '')>None: this key signs nobody in</option>
                         @foreach ($clients as $client)
                             <option value="{{ $client->id }}" @selected(old('clientId', '') === $client->id)>{{ $client->name }}</option>
                         @endforeach
-                    </select>
-                    <div class="form-hint" id="keyClientHint">Choose an app only if you ticked it. The key works for that app only, and that cannot be changed. Removing the app revokes the key.</div>
-                    <x-admin.field-error field="clientId" id="keyClientError" />
+                    </x-field>
                 @elseif ($clientsRefused)
-                    <label class="form-label mt-2" for="keyClient">The app it is for</label>
-                    <select class="form-select" id="keyClient" disabled aria-describedby="keyClientHint" data-testid="keyClient">
+                    <x-field field="clientId" id="keyClient" label="The app it is for" type="select" no-permission testid="keyClient">
                         <option value="">None: this key signs nobody in</option>
-                    </select>
-                    <div class="form-hint" id="keyClientHint">{{ \App\Support\Kit\NoPermission::WORDS }}</div>
+                    </x-field>
                     <p class="mb-0 mt-2" data-testid="keyMarkNoClients">You do not have permission to see the apps, so you cannot create a key that signs people in. Ask a system admin.</p>
                 @else
                     <p class="mb-0" data-testid="keyMarkNoClients">No app is registered yet. <a href="{{ route('admin.clients.new') }}" data-mh-modal data-mh-page>Register the site as an app</a> first, then come back to create its key.</p>
                 @endif
             </fieldset>
         @endif
-        <div class="mb-3">
-            <label class="form-label" for="keyExpiresAt">Expiration</label>
-            <input type="datetime-local" @class(['form-control', 'is-invalid' => $refused?->concerns('expiresAt')]) id="keyExpiresAt" name="expiresAt" value="{{ old('expiresAt', '') }}" aria-describedby="keyEndsAtHint keyExpiresAtError">
-            <div class="form-hint" id="keyEndsAtHint">Leave empty for no expiration. A key that can see personal data needs an expiration date. The time is local time.</div>
-            <x-admin.field-error field="expiresAt" id="keyExpiresAtError" />
-        </div>
+        <x-field field="expiresAt" id="keyExpiresAt" label="Expiration" type="datetime-local" :value="old('expiresAt', '')" :error="$refused?->fields['expiresAt'] ?? null" hint="Leave empty for no expiration. A key that can see personal data needs an expiration date. The time is local time." />
         @include('admin.keys.every', ['every' => old('heartbeatIntervalSeconds', ''), 'refused' => $refused])
         @include('admin.keys.networks', ['networks' => \App\Support\Admin\KeyNetworks::drawn(request(), new \App\Support\Admin\KeyNetworks(false, [])), 'refused' => $refused, 'field' => 'allowedNetworks.ranges', 'disabled' => ! $mayManage])
         </div>

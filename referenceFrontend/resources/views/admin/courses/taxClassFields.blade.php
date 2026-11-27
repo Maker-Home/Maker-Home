@@ -17,7 +17,6 @@
 @use('App\Http\Controllers\Admin\Courses\CourseInput')
 @use('App\Http\Controllers\Admin\Courses\CourseTaxClasses')
 @use('App\Http\Controllers\Admin\Events\EventTaxClasses')
-@use('App\Support\Kit\NoPermission')
 @use('App\Support\Admin\Events\LevelTaxClasses')
 @php
     $taxLevels = LevelTaxClasses::drawnLevels($course?->pricingLevels);
@@ -35,65 +34,43 @@
                 <legend class="form-label">{{ $taxLevel->name ?? 'Option '.($loop->index + 1) }}</legend>
                 @foreach ([[InvoiceLineType::ClassSeat, 'Tax class of the seat', 'As class seats'], [InvoiceLineType::MaterialsFee, 'Tax class of the materials fee', 'As materials fees']] as [$taxLine, $taxLabel, $taxDefault])
                     @php
-                        $taxHint = $taxChoices['mayTax'] ? null : NoPermission::WORDS;
                         $taxField = LevelTaxClasses::field($taxLevel->id, $taxLine);
                         $taxId = $form.'-taxClasses-'.$taxLevel->id.'-'.$taxLine->value;
                         $taxWas = $taxByLevel[$taxLevel->id][$taxLine->value] ?? null;
                         $taxOld = $faults->form === $form ? old($taxField) : null;
                         $taxChosen = ! $taxChoices['mayTax'] || $faults->form !== $form ? ($taxWas ?? '') : (is_string($taxOld) ? $taxOld : '');
-                        $taxFault = $faults->fieldFor($form, $taxField);
                     @endphp
                     <input type="hidden" name="{{ CourseInput::DRAWN }}[{{ CourseTaxClasses::FIELD }}][{{ LevelTaxClasses::LEVELS }}][{{ $taxLevel->id }}][{{ $taxLine->value }}]" value="{{ $taxWas ?? '' }}">
-                    <div class="mb-3">
-                        <label class="form-label" for="{{ $taxId }}">{{ $taxLabel }}</label>
-                        <select @class(['form-select', 'is-invalid' => $taxFault !== null]) id="{{ $taxId }}" name="{{ CourseTaxClasses::FIELD }}[{{ LevelTaxClasses::LEVELS }}][{{ $taxLevel->id }}][{{ $taxLine->value }}]" data-testid="taxClass-{{ $taxLevel->id }}-{{ $taxLine->value }}" {{ $taxChoices['mayTax'] ? '' : 'disabled' }} @if ($taxHint !== null) aria-describedby="{{ $taxId }}-hint" @endif>
-                            @if ($taxChoices['classes'] !== [] || $taxChosen === '')
-                                <option value="" @selected($taxChosen === '')>{{ $taxDefault }}</option>
-                            @endif
-                            @foreach ($taxChoices['classes'] as $taxClass)
-                                <option value="{{ $taxClass->key }}" @selected($taxChosen === $taxClass->key)>{{ $taxClass->name }}{{ $taxClass->taxed ? '' : ' (not taxed)' }}</option>
-                            @endforeach
-                        </select>
-                        @if ($taxHint !== null)
-                            <div class="form-hint" id="{{ $taxId }}-hint">{{ $taxHint }}</div>
+                    <x-field :form="$form" :faults="$faults" :field="$taxField" :name="CourseTaxClasses::FIELD.'['.LevelTaxClasses::LEVELS.']['.$taxLevel->id.']['.$taxLine->value.']'" :id="$taxId" :label="$taxLabel" type="select" :no-permission="! $taxChoices['mayTax']" :testid="'taxClass-'.$taxLevel->id.'-'.$taxLine->value">
+                        @if ($taxChoices['classes'] !== [] || $taxChosen === '')
+                            <option value="" @selected($taxChosen === '')>{{ $taxDefault }}</option>
                         @endif
-                        @if ($taxFault !== null)
-                            <div class="invalid-feedback d-block">{{ $taxFault }}</div>
-                        @endif
-                    </div>
+                        @foreach ($taxChoices['classes'] as $taxClass)
+                            <option value="{{ $taxClass->key }}" @selected($taxChosen === $taxClass->key)>{{ $taxClass->name }}{{ $taxClass->taxed ? '' : ' (not taxed)' }}</option>
+                        @endforeach
+                    </x-field>
                 @endforeach
             </fieldset>
         @endforeach
         @foreach ($taxLevels !== [] ? [] : [[InvoiceLineType::ClassSeat, 'Tax class of the seat', 'As class seats'], [InvoiceLineType::MaterialsFee, 'Tax class of the materials fee', 'As materials fees']] as [$taxLine, $taxLabel, $taxDefault])
             @php
-                $taxHint = $taxChoices['mayTax'] ? null : NoPermission::WORDS;
                 $taxField = CourseTaxClasses::FIELD.'.'.$taxLine->value;
                 $taxId = $form.'-'.CourseTaxClasses::FIELD.'-'.$taxLine->value;
                 $taxWas = $taxDrawn[$taxLine->value] ?? null;
                 $taxOld = $faults->form === $form ? old($taxField) : null;
                 $taxChosen = ! $taxChoices['mayTax'] || $faults->form !== $form ? ($taxWas ?? '') : (is_string($taxOld) ? $taxOld : '');
-                $taxFault = $faults->fieldFor($form, $taxField);
             @endphp
             @if ($taxDrawn !== null)
                 <input type="hidden" name="{{ CourseInput::DRAWN }}[{{ CourseTaxClasses::FIELD }}][{{ $taxLine->value }}]" value="{{ $taxWas ?? '' }}">
             @endif
-            <div class="mb-3">
-                <label class="form-label" for="{{ $taxId }}">{{ $taxLabel }}</label>
-                <select @class(['form-select', 'is-invalid' => $taxFault !== null]) id="{{ $taxId }}" name="{{ CourseTaxClasses::FIELD }}[{{ $taxLine->value }}]" data-testid="taxClass-{{ $taxLine->value }}" {{ $taxChoices['mayTax'] ? '' : 'disabled' }} @if ($taxHint !== null) aria-describedby="{{ $taxId }}-hint" @endif>
-                    @if ($taxChoices['classes'] !== [] || $taxChosen === '')
-                        <option value="" @selected($taxChosen === '')>{{ $taxDefault }}</option>
-                    @endif
-                    @foreach ($taxChoices['classes'] as $taxClass)
-                        <option value="{{ $taxClass->key }}" @selected($taxChosen === $taxClass->key)>{{ $taxClass->name }}{{ $taxClass->taxed ? '' : ' (not taxed)' }}</option>
-                    @endforeach
-                </select>
-                @if ($taxHint !== null)
-                    <div class="form-hint" id="{{ $taxId }}-hint">{{ $taxHint }}</div>
+            <x-field :form="$form" :faults="$faults" :field="$taxField" :name="CourseTaxClasses::FIELD.'['.$taxLine->value.']'" :id="$taxId" :label="$taxLabel" type="select" :no-permission="! $taxChoices['mayTax']" :testid="'taxClass-'.$taxLine->value">
+                @if ($taxChoices['classes'] !== [] || $taxChosen === '')
+                    <option value="" @selected($taxChosen === '')>{{ $taxDefault }}</option>
                 @endif
-                @if ($taxFault !== null)
-                    <div class="invalid-feedback d-block">{{ $taxFault }}</div>
-                @endif
-            </div>
+                @foreach ($taxChoices['classes'] as $taxClass)
+                    <option value="{{ $taxClass->key }}" @selected($taxChosen === $taxClass->key)>{{ $taxClass->name }}{{ $taxClass->taxed ? '' : ' (not taxed)' }}</option>
+                @endforeach
+            </x-field>
         @endforeach
         <x-field :form="$form" :faults="$faults" :field="CourseTaxClasses::ADVISED_BY" :name="CourseTaxClasses::ADVISED_BY" label="Advised by" value="" autocomplete="off" :no-permission="! $taxChoices['mayTax']" />
         <div class="form-hint mb-3" data-testid="courseTaxClassesNote">For every class of this course.</div>

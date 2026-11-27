@@ -43,20 +43,7 @@
         @if ($status !== BroadcastStatus::Draft && $status !== BroadcastStatus::Scheduled)
             <p class="text-secondary" data-testid="alreadyStarted">Its send has started, so it cannot be sent again.</p>
         @endif
-        <fieldset class="mb-3">
-            <legend class="form-label">When</legend>
-            <label class="form-check">
-                <input class="form-check-input" type="radio" name="when" value="{{ SendBroadcast::NOW }}" @checked($when !== SendBroadcast::LATER) data-testid="whenNow">
-                <span class="form-check-label">Now</span>
-            </label>
-            <label class="form-check">
-                <input class="form-check-input" type="radio" name="when" value="{{ SendBroadcast::LATER }}" @checked($when === SendBroadcast::LATER) data-testid="whenLater">
-                <span class="form-check-label">At a set time</span>
-            </label>
-            @if ($whenFault !== null)
-                <div class="invalid-feedback d-block">{{ $whenFault }}</div>
-            @endif
-        </fieldset>
+        <x-choices class="mb-3" name="when" id="broadcastWhen" label="When" :choices="[SendBroadcast::NOW => 'Now', SendBroadcast::LATER => 'At a set time']" :value="$when === SendBroadcast::LATER ? SendBroadcast::LATER : SendBroadcast::NOW" :error="$whenFault" testid="when" stacked :hide-label="false" />
         <div data-mh-shown-when="when:later">
             <x-field :form="$form" :faults="$faults" field="sendAt" label="Date and time" type="datetime-local" hint="In the organization's time." testid="sendAt" />
         </div>

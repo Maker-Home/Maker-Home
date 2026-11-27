@@ -21,22 +21,13 @@
                   :saveDisabled="$mayUpload ? null : ListHardware::MANAGE_NOT_HELD">
         <x-slot:line>A corrected program takes a new version. You may be asked to confirm it is you.</x-slot:line>
         <fieldset {{ $mayUpload ? '' : 'disabled' }}>
-            <div class="mb-3">
-                <label class="form-label" for="releaseType">Type</label>
-                <select @class(['form-select', 'is-invalid' => $uploadRefused?->concerns(UploadHardwareRelease::TYPE_FIELD)]) id="releaseType" name="{{ UploadHardwareRelease::TYPE_FIELD }}" data-testid="releaseType">
-                    @foreach (HardwareWords::releaseTypes() as $type)
-                        <option value="{{ $type->value }}" @selected($chosenType === $type->value)>{{ HardwareWords::type($type) }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="mb-3">
-                <label class="form-label" for="releaseFile">File</label>
-                <input type="file" @class(['form-control', 'is-invalid' => $uploadRefused?->concerns(UploadHardwareRelease::FILE_FIELD)]) id="releaseFile" name="{{ UploadHardwareRelease::FILE_FIELD }}" required data-testid="releaseFile">
-            </div>
-            <div class="mb-3">
-                <label class="form-label" for="releaseVersion">Version</label>
-                <input type="text" @class(['form-control', 'is-invalid' => $uploadRefused?->concerns(UploadHardwareRelease::VERSION_FIELD)]) id="releaseVersion" name="{{ UploadHardwareRelease::VERSION_FIELD }}" value="{{ $uploadRefused !== null ? old(UploadHardwareRelease::VERSION_FIELD, '') : '' }}" placeholder="0.4.0" maxlength="32" required autocomplete="off" data-testid="releaseVersion">
-            </div>
+            <x-field :field="UploadHardwareRelease::TYPE_FIELD" id="releaseType" label="Type" type="select" :error="$uploadRefused?->fields[UploadHardwareRelease::TYPE_FIELD] ?? null" testid="releaseType">
+                @foreach (HardwareWords::releaseTypes() as $type)
+                    <option value="{{ $type->value }}" @selected($chosenType === $type->value)>{{ HardwareWords::type($type) }}</option>
+                @endforeach
+            </x-field>
+            <x-field :field="UploadHardwareRelease::FILE_FIELD" id="releaseFile" label="File" type="file" required :error="$uploadRefused?->fields[UploadHardwareRelease::FILE_FIELD] ?? null" testid="releaseFile" />
+            <x-field :field="UploadHardwareRelease::VERSION_FIELD" id="releaseVersion" label="Version" :value="$uploadRefused !== null ? old(UploadHardwareRelease::VERSION_FIELD, '') : ''" placeholder="0.4.0" maxlength="32" required autocomplete="off" :error="$uploadRefused?->fields[UploadHardwareRelease::VERSION_FIELD] ?? null" testid="releaseVersion" />
         </fieldset>
     </x-modal-page>
 </x-layouts.admin>

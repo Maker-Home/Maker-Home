@@ -119,27 +119,9 @@
             <div @class(['row g-4' => $page])>
                 <div @class(['col-xl-8' => $page]) data-testid="documentWriting">
                     @if (($document !== null && ! $link) || $creating)
-                        <fieldset class="mb-3" data-testid="bodyType">
-                            <legend class="form-label">Type</legend>
-                            <label class="form-check form-check-inline">
-                                <input class="form-check-input" type="radio" name="{{ DocumentInput::BODY_TYPE }}" value="{{ DocumentInput::TEXT }}" @checked($bodyType === DocumentInput::TEXT) data-testid="bodyTypeText">
-                                <span class="form-check-label">Text</span>
-                            </label>
-                            <label class="form-check form-check-inline">
-                                <input class="form-check-input" type="radio" name="{{ DocumentInput::BODY_TYPE }}" value="{{ DocumentInput::PDF }}" @checked($bodyType === DocumentInput::PDF) @disabled(! $agreement)
-                                       @if (! $agreement) aria-describedby="{{ $form }}-bodyType-hint" @endif data-testid="bodyTypePdf">
-                                <span class="form-check-label">PDF</span>
-                            </label>
-                            @if ($creating)
-                                <label class="form-check form-check-inline">
-                                    <input class="form-check-input" type="radio" name="{{ DocumentInput::BODY_TYPE }}" value="{{ DocumentInput::LINK }}" @checked($bodyType === DocumentInput::LINK) data-testid="bodyTypeLink">
-                                    <span class="form-check-label">Link</span>
-                                </label>
-                            @endif
-                            @if (! $agreement)
-                                <div class="form-hint" id="{{ $form }}-bodyType-hint">{{ DocumentForm::PDF_ONLY_AGREEMENT }}</div>
-                            @endif
-                        </fieldset>
+                        <x-choices class="mb-3" data-testid="bodyType" :name="DocumentInput::BODY_TYPE" :id="$form.'-bodyType'" label="Type" :value="$bodyType" testid="bodyType"
+                                   :choices="[DocumentInput::TEXT => 'Text', DocumentInput::PDF => 'PDF'] + ($creating ? [DocumentInput::LINK => 'Link'] : [])"
+                                   :disabled-choices="$agreement ? [] : [DocumentInput::PDF]" :hint="$agreement ? null : DocumentForm::PDF_ONLY_AGREEMENT" />
                     @endif
                     <x-field :form="$form" :faults="$faults" :field="DocumentInput::TITLE" :name="DocumentInput::TITLE" label="Title" :value="$input->title" required autocomplete="off" />
                     @if ($link || $creating)
@@ -148,14 +130,8 @@
                         </div>
                     @endif
                     @if ($agreement)
-                        <div class="mb-3" data-mh-shown-when="{{ DocumentInput::BODY_TYPE }}:{{ DocumentInput::PDF }}">
-                            <label class="form-label required" for="{{ $form }}-pdf">PDF file</label>
-                            <input type="file" @class(['form-control', 'is-invalid' => $pdfFault !== null]) id="{{ $form }}-pdf" name="{{ DocumentInput::PDF }}" accept="application/pdf" data-testid="pdfFile"
-                                   aria-describedby="{{ $form }}-pdf-hint{{ $pdfFault !== null ? ' '.$form.'-pdf-error' : '' }}" @if ($pdfFault !== null) aria-invalid="true" @endif>
-                            <div class="form-hint" id="{{ $form }}-pdf-hint">A PDF, up to 5 MB. If the form comes back, choose the file again.</div>
-                            @if ($pdfFault !== null)
-                                <div class="invalid-feedback" id="{{ $form }}-pdf-error">{{ $pdfFault }}</div>
-                            @endif
+                        <div data-mh-shown-when="{{ DocumentInput::BODY_TYPE }}:{{ DocumentInput::PDF }}">
+                            <x-field :form="$form" :faults="$faults" field="pdf" :name="DocumentInput::PDF" :id="$form.'-pdf'" label="PDF file" type="file" accept="application/pdf" :error="$pdfFault" hint="A PDF, up to 5 MB. If the form comes back, choose the file again." testid="pdfFile" />
                         </div>
                     @endif
                     @if ($page)
@@ -191,14 +167,8 @@
                 </div>
                 <div @class(['col-xl-4' => $page]) data-testid="documentShown">
                     @if ($agreement)
-                        <fieldset class="mb-3" disabled data-testid="audienceGroup">
-                            <legend class="form-label">Who can read it</legend>
-                            <div class="form-hint mb-2" data-testid="audienceReadByEveryone">{{ ShowDocument::READ_BY_EVERYONE }}</div>
-                            <label class="form-check">
-                                <input class="form-check-input" type="radio" name="{{ DocumentInput::AUDIENCE }}" value="{{ DocumentWords::EVERYONE }}" checked>
-                                <span class="form-check-label">{{ DocumentWords::AUDIENCES[DocumentWords::EVERYONE] }}</span>
-                            </label>
-                        </fieldset>
+                        <x-choices class="mb-3" data-testid="audienceGroup" :name="DocumentInput::AUDIENCE" :id="$form.'-audience'" label="Who can read it" stacked :hide-label="false" disabled
+                                   :choices="[DocumentWords::EVERYONE => DocumentWords::AUDIENCES[DocumentWords::EVERYONE]]" :value="DocumentWords::EVERYONE" :hint="ShowDocument::READ_BY_EVERYONE" />
                     @else
                         <div data-testid="audienceGroup">
                             @include('admin.documents.audienceFields', ['form' => $form, 'input' => $input, 'choices' => $choices, 'carriedByCourse' => ($document?->courses ?? []) !== []])
@@ -211,11 +181,7 @@
                                 <div class="form-hint mb-2" data-testid="menuNoPermission">{{ NoPermission::WORDS }}</div>
                             @endif
                             <input type="hidden" name="{{ DocumentInput::IN_MENU }}" value="0">
-                            <label class="form-check">
-                                <input class="form-check-input" type="checkbox" name="{{ DocumentInput::IN_MENU }}" value="1" @checked($inMenu) aria-describedby="documentInMenuHint" data-testid="documentInMenu">
-                                <span class="form-check-label">Show it in the menu</span>
-                            </label>
-                            <div class="form-hint" id="documentInMenuHint">Members find it on Documents in their menu. Left off, it is still read at its own address.</div>
+                            <x-field field="inMenu" :name="DocumentInput::IN_MENU" id="documentInMenu" label="Show it in the menu" type="checkbox" value="1" :checked="$inMenu" hint="Members find it on Documents in their menu. Left off, it is still read at its own address." testid="documentInMenu" />
                         </fieldset>
                     @endif
                     @if ($agreement)

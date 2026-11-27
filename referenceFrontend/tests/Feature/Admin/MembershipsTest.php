@@ -403,7 +403,7 @@ final class MembershipsTest extends AdminTestCase
         $this->post('/admin/people/'.self::OTHER.'/memberships', ['planId' => self::PLAN, 'reason' => 'x', 'idempotencyKey' => str_repeat('cd', 16)])
             ->assertRedirect('http://localhost/admin/people/'.self::OTHER.'/memberships/new')
             ->assertSessionHas('admin.refusal.fields.withoutCharge', 'Choose how it is paid.');
-        $this->get('/admin/people/'.self::OTHER.'/memberships/new')->assertOk()->assertSee('<div class="invalid-feedback d-block">Choose how it is paid.</div>', false);
+        $this->get('/admin/people/'.self::OTHER.'/memberships/new')->assertOk()->assertSee('<div class="invalid-feedback d-block" id="assign-withoutCharge-error">Choose how it is paid.</div>', false);
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/memberships'));
     }

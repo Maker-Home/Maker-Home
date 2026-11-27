@@ -76,25 +76,18 @@
                 @endif
                 <p class="mb-3" data-testid="directorySyncFixedPart">{{ $fixed['words'] }}</p>
             @else
-                <fieldset class="mb-3" data-testid="directorySyncParts">
-                    <legend class="form-label required">Directory</legend>
-                    @if ($fixed instanceof ShownRefusal)
-                        <div data-testid="directorySyncFixedRefused"><x-refusal :refusal="$fixed" /></div>
-                    @endif
-                    @if ($sets instanceof ShownRefusal)
+                @if ($fixed instanceof ShownRefusal)
+                    <div data-testid="directorySyncFixedRefused"><x-refusal :refusal="$fixed" /></div>
+                @endif
+                @if ($sets instanceof ShownRefusal)
+                    <fieldset class="mb-3" data-testid="directorySyncParts">
+                        <legend class="form-label required">Directory</legend>
                         <x-refusal :refusal="$sets" />
-                    @else
-                        @foreach ($sets as $key => $set)
-                            <label class="form-check">
-                                <input @class(['form-check-input', 'is-invalid' => $setFault !== null]) type="radio" name="{{ MailingListInput::SET }}" value="{{ $key }}" @checked($chosenSet === $key)>
-                                <span class="form-check-label">{{ DirectorySyncWords::part($key, $set) }}</span>
-                            </label>
-                        @endforeach
-                        @if ($setFault !== null)
-                            <div class="invalid-feedback d-block">{{ $setFault }}</div>
-                        @endif
-                    @endif
-                </fieldset>
+                    </fieldset>
+                @else
+                    <x-choices class="mb-3" data-testid="directorySyncParts" :name="MailingListInput::SET" :id="$form.'-set'" label="Directory" required stacked :hide-label="false"
+                               :choices="collect($sets)->map(static fn (?\App\ApiClient\MailingListPeopleSet $set, string $key): string => DirectorySyncWords::part($key, $set))->all()" :value="$chosenSet" :error="$setFault" />
+                @endif
                 @foreach ($records as $recordTypeValue => $choices)
                     @php
                         $recordType = PeopleSetRecordType::from($recordTypeValue);
@@ -103,58 +96,31 @@
                         $chosen = $typed ? (string) old($field, '') : '';
                         $fault = $recordFault !== null && in_array($chosenSet, $setsOf($recordType), true) ? $recordFault : null;
                     @endphp
-                    <div class="mb-3" data-mh-shown-when="{{ MailingListInput::SET }}:{{ implode(' ', $setsOf($recordType)) }}" data-testid="directorySyncRecord-{{ $recordTypeValue }}">
-                        <label class="form-label" for="{{ $fieldId }}">{{ MailingListWords::recordLabel($recordType) }}</label>
+                    <div data-mh-shown-when="{{ MailingListInput::SET }}:{{ implode(' ', $setsOf($recordType)) }}" data-testid="directorySyncRecord-{{ $recordTypeValue }}">
                         @if ($choices instanceof ShownRefusal)
-                            <select class="form-select" id="{{ $fieldId }}" disabled aria-describedby="{{ $fieldId }}-hint">
+                            <x-field :field="$field" :id="$fieldId" :label="MailingListWords::recordLabel($recordType)" type="select" disabled :hint="MailingListWords::cannotSee($recordType)">
                                 <option value="">{{ MailingListWords::cannotSee($recordType) }}</option>
-                            </select>
-                            <div class="form-hint" id="{{ $fieldId }}-hint">{{ MailingListWords::cannotSee($recordType) }}</div>
+                            </x-field>
                         @else
-                            <select @class(['form-select', 'is-invalid' => $fault !== null]) id="{{ $fieldId }}" name="{{ $field }}" @if ($fault !== null) aria-invalid="true" aria-describedby="{{ $fieldId }}-error" @endif>
+                            <x-field :field="$field" :id="$fieldId" :label="MailingListWords::recordLabel($recordType)" type="select" :error="$fault">
                                 <option value="">Choose one</option>
                                 @foreach ($choices as $recordId => $words)
                                     <option value="{{ $recordId }}" @selected($chosen === (string) $recordId)>{{ $words }}</option>
                                 @endforeach
-                            </select>
-                            @if ($fault !== null)
-                                <div class="invalid-feedback" id="{{ $fieldId }}-error">{{ $fault }}</div>
-                            @endif
+                            </x-field>
                         @endif
                     </div>
                 @endforeach
             @endif
             @if ($several)
-                <fieldset class="mb-3" data-testid="chatService">
-                    <legend class="form-label required">Chat service</legend>
-                    @foreach ($services as $service)
-                        <label class="form-check">
-                            <input @class(['form-check-input', 'is-invalid' => $pluginFault !== null]) type="radio" name="{{ DirectorySyncInput::PLUGIN }}" value="{{ $service->pluginId }}" @checked($chosenPlugin === $service->pluginId)>
-                            <span class="form-check-label">{{ $service->name }}</span>
-                        </label>
-                    @endforeach
-                    @if ($pluginFault !== null)
-                        <div class="invalid-feedback d-block">{{ $pluginFault }}</div>
-                    @endif
-                </fieldset>
+                <x-choices class="mb-3" data-testid="chatService" :name="DirectorySyncInput::PLUGIN" :id="$form.'-plugin'" label="Chat service" required stacked :hide-label="false"
+                           :choices="array_column($services, 'name', 'pluginId')" :value="$chosenPlugin" :error="$pluginFault" />
             @else
                 <input type="hidden" name="{{ DirectorySyncInput::PLUGIN }}" value="{{ $services[0]->pluginId }}">
                 <p class="mb-3" data-testid="chatService">Chat service: {{ $services[0]->name }}</p>
             @endif
-            <fieldset class="mb-3" data-testid="channelChoice">
-                <legend class="form-label required">Channel</legend>
-                <label class="form-check">
-                    <input class="form-check-input" type="radio" name="{{ DirectorySyncInput::CHANNEL }}" value="{{ DirectorySyncInput::EXISTING }}" @checked($chosenChannel === DirectorySyncInput::EXISTING)>
-                    <span class="form-check-label">An existing channel</span>
-                </label>
-                <label class="form-check">
-                    <input class="form-check-input" type="radio" name="{{ DirectorySyncInput::CHANNEL }}" value="{{ DirectorySyncInput::NEW }}" @checked($chosenChannel === DirectorySyncInput::NEW)>
-                    <span class="form-check-label">A new channel</span>
-                </label>
-                @if ($channelFault !== null)
-                    <div class="invalid-feedback d-block">{{ $channelFault }}</div>
-                @endif
-            </fieldset>
+            <x-choices class="mb-3" data-testid="channelChoice" :name="DirectorySyncInput::CHANNEL" :id="$form.'-channel'" label="Channel" required stacked :hide-label="false"
+                       :choices="[DirectorySyncInput::EXISTING => 'An existing channel', DirectorySyncInput::NEW => 'A new channel']" :value="$chosenChannel" :error="$channelFault" />
             <div data-mh-shown-when="{{ DirectorySyncInput::CHANNEL }}:{{ DirectorySyncInput::EXISTING }}">
                 @foreach ($services as $service)
                     @php
@@ -162,19 +128,13 @@
                         $chosenPlace = $typed ? (string) old(DirectorySyncInput::PLACE.'.'.$service->pluginId, '') : '';
                         $serviceChannels = $channels[$service->pluginId] ?? [];
                     @endphp
-                    <div class="mb-3" @if ($several) data-mh-shown-when="{{ DirectorySyncInput::PLUGIN }}:{{ $service->pluginId }}" @endif data-testid="existingChannel">
-                        <label class="form-label" for="{{ $selectId }}">Existing channel
-                            @if ($several)<span class="visually-hidden">, {{ $service->name }}</span>@endif
-                        </label>
-                        <select @class(['form-select', 'is-invalid' => $placeFault !== null]) id="{{ $selectId }}" name="{{ DirectorySyncInput::placeField($service->pluginId) }}" @if ($placeFault !== null) aria-invalid="true" aria-describedby="{{ $selectId }}-error" @endif>
+                    <div @if ($several) data-mh-shown-when="{{ DirectorySyncInput::PLUGIN }}:{{ $service->pluginId }}" @endif data-testid="existingChannel">
+                        <x-field field="place" :name="DirectorySyncInput::placeField($service->pluginId)" :id="$selectId" :label="'Existing channel'.($several ? ', '.$service->name : '')" type="select" :error="$placeFault">
                             <option value="">{{ $serviceChannels === [] ? 'No channel to choose' : 'Choose one' }}</option>
                             @foreach ($serviceChannels as $channel)
                                 <option value="{{ $channel->place }}" @selected($chosenPlace === $channel->place)>{{ $channel->name }}{{ $channel->private ? ', private' : '' }}</option>
                             @endforeach
-                        </select>
-                        @if ($placeFault !== null)
-                            <div class="invalid-feedback" id="{{ $selectId }}-error">{{ $placeFault }}</div>
-                        @endif
+                        </x-field>
                     </div>
                 @endforeach
                 @if ($channelsShown !== null)
@@ -183,12 +143,7 @@
             </div>
             <div data-mh-shown-when="{{ DirectorySyncInput::CHANNEL }}:{{ DirectorySyncInput::NEW }}" data-testid="newChannel">
                 <x-field :form="$form" :faults="$faults" :field="DirectorySyncInput::NAME" :name="DirectorySyncInput::NAME" label="Name" value="" autocomplete="off" />
-                <div class="mb-3">
-                    <label class="form-check">
-                        <input class="form-check-input" type="checkbox" name="{{ DirectorySyncInput::PRIVATE }}" value="1" @checked($private)>
-                        <span class="form-check-label">Private</span>
-                    </label>
-                </div>
+                <x-field field="private" :name="DirectorySyncInput::PRIVATE" :id="$form.'-private'" label="Private" type="checkbox" value="1" :checked="$private" />
             </div>
             <p class="form-hint mb-0" data-testid="directorySyncWithin">{{ $within }}</p>
         </x-modal-page>

@@ -29,31 +29,18 @@
     if ($leftLabel !== null) {
         $types = ['' => $leftLabel, ...$types];
     }
-    $areaFault = $placeFaults->fieldFor($form, 'place.areaId');
 @endphp
-<div class="mb-3">
-    <x-choices name="place[type]" id="{{ $form }}-placeType" label="Location" :value="$type" :choices="$types" />
-    @if ($placeFaults->fieldFor($form, 'place.type') !== null)
-        <div class="invalid-feedback d-block">{{ $placeFaults->fieldFor($form, 'place.type') }}</div>
-    @endif
-    <div class="form-hint">An event in an area books it for every meeting. Online and somewhere else book no area.</div>
-</div>
-<div class="mb-3" data-mh-shown-when="place[type]:{{ EventPlaceType::Area->value }}">
-    <label class="form-label" for="{{ $form }}-place-areaId">Area</label>
-    <select @class(['form-select', 'is-invalid' => $areaFault !== null]) id="{{ $form }}-place-areaId" name="place[areaId]">
+<x-choices class="mb-3" name="place[type]" :id="$form.'-placeType'" label="Location" :value="$type" :choices="$types" :error="$placeFaults->fieldFor($form, 'place.type')"
+           hint="An event in an area books it for every meeting. Online and somewhere else book no area." />
+<div data-mh-shown-when="place[type]:{{ EventPlaceType::Area->value }}">
+    <x-field :form="$form" :faults="$placeFaults" field="place.areaId" label="Area" type="select" :hint="$offeredAreas === [] && ! $areas instanceof ShownRefusal ? 'No area is set up yet. An admin who manages areas adds one first.' : null">
         <option value="">Choose an area</option>
         @foreach ($offeredAreas as $areaId => $areaName)
             <option value="{{ $areaId }}" @selected($areaNow === $areaId)>{{ $areaName }}</option>
         @endforeach
-    </select>
-    @if ($areaFault !== null)
-        <div class="invalid-feedback">{{ $areaFault }}</div>
-    @endif
-    @if ($offeredAreas === [] && ! $areas instanceof ShownRefusal)
-        <div class="form-hint">No area is set up yet. An admin who manages areas adds one first.</div>
-    @endif
+    </x-field>
     @if ($areas instanceof ShownRefusal)
-        <x-refusal :refusal="$areas" />
+        <div class="mb-3"><x-refusal :refusal="$areas" /></div>
     @endif
 </div>
 <div data-mh-shown-when="place[type]:{{ EventPlaceType::Online->value }}">

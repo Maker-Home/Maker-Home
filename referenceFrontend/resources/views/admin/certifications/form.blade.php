@@ -69,19 +69,14 @@
             @if ($areas !== null)
                 <input type="hidden" name="{{ SaveCertification::AREA_DRAWN }}" value="1">
             @endif
-            <div class="mb-3">
-                <label class="form-label" for="certificationArea">Managed from</label>
-                <select @class(['form-select', 'is-invalid' => $refused?->concerns('areaId')]) id="certificationArea" name="areaId" aria-describedby="certificationAreaHint" data-testid="certificationArea" {{ $areas !== null ? '' : 'disabled' }}>
-                    @if ($areas !== null)
-                        <option value="">{{ CertificationWords::WHOLE_ORGANIZATION }}</option>
-                        @include('admin.places.areaOptions', ['rows' => $areas, 'chosen' => $areaChosen])
-                    @else
-                        <option value="" selected>{{ $certification?->area?->name ?? CertificationWords::WHOLE_ORGANIZATION }}</option>
-                    @endif
-                </select>
-                <div class="form-hint" id="certificationAreaHint">{{ $areas !== null ? "That area's steward defines, grants and revokes it. It says nothing of what it opens: that is set on each tool and area." : NoPermission::WORDS }}</div>
-                <x-admin.field-error field="areaId" id="certificationAreaError" />
-            </div>
+            <x-field :form="$form" :faults="$faults" field="areaId" id="certificationArea" label="Managed from" type="select" :no-permission="$areas === null" hint="That area's steward defines, grants and revokes it. It says nothing of what it opens: that is set on each tool and area." testid="certificationArea">
+                @if ($areas !== null)
+                    <option value="">{{ CertificationWords::WHOLE_ORGANIZATION }}</option>
+                    @include('admin.places.areaOptions', ['rows' => $areas, 'chosen' => $areaChosen])
+                @else
+                    <option value="" selected>{{ $certification?->area?->name ?? CertificationWords::WHOLE_ORGANIZATION }}</option>
+                @endif
+            </x-field>
             <x-field :form="$form" :faults="$faults" field="validityDays" label="Valid for, in days" :value="$drawnValidity" hint="Leave empty for one that does not expire. A new figure counts from today for everyone who holds it." autocomplete="off" />
             <x-field :form="$form" :faults="$faults" field="renewalOpensDays" label="Renewal opens, days before it expires" :value="$certification === null ? null : (string) $certification->renewalOpensDays" hint="Leave empty for the usual figure." autocomplete="off" />
             <x-field :form="$form" :faults="$faults" field="renewableDaysAfterExpiry" label="Can be renewed, days after it expires" :value="$certification === null ? null : (string) $certification->renewableDaysAfterExpiry" hint="After that it is earned again from the start. Leave empty for the usual figure." autocomplete="off" />
@@ -101,38 +96,21 @@
             @endif
             @php($courseFields = ['courseId' => ['Course', 'Completing a class of it grants this certification.', $courseChosen, $certification?->course], 'refresherCourseId' => ['Refresher course', 'Completing a class of it renews this certification.', $refresherChosen, $certification?->refresherCourse]])
             @foreach ($courseFields as $field => [$label, $hint, $chosen, $held])
-                <div class="mb-3">
-                    <label class="form-label" for="certification{{ ucfirst($field) }}">{{ $label }}</label>
-                    <select @class(['form-select', 'is-invalid' => $refused?->concerns($field)]) id="certification{{ ucfirst($field) }}" name="{{ $field }}" aria-describedby="certification{{ ucfirst($field) }}Hint" data-testid="certification{{ ucfirst($field) }}" {{ $courses !== null ? '' : 'disabled' }}>
-                        @if ($courses !== null)
-                            <option value="">None</option>
-                            @foreach ($courses as $course)
-                                <option value="{{ $course->id }}" @selected($chosen === $course->id)>{{ $course->name }}</option>
-                            @endforeach
-                        @else
-                            <option value="" selected>{{ $held?->name ?? 'None' }}</option>
-                        @endif
-                    </select>
-                    <div class="form-hint" id="certification{{ ucfirst($field) }}Hint">{{ $courses !== null ? $hint : NoPermission::WORDS }}</div>
-                    <x-admin.field-error :field="$field" :id="'certification'.ucfirst($field).'Error'" />
-                </div>
+                <x-field :form="$form" :faults="$faults" :field="$field" :id="'certification'.ucfirst($field)" :label="$label" type="select" :no-permission="$courses === null" :hint="$hint" :testid="'certification'.ucfirst($field)">
+                    @if ($courses !== null)
+                        <option value="">None</option>
+                        @foreach ($courses as $course)
+                            <option value="{{ $course->id }}" @selected($chosen === $course->id)>{{ $course->name }}</option>
+                        @endforeach
+                    @else
+                        <option value="" selected>{{ $held?->name ?? 'None' }}</option>
+                    @endif
+                </x-field>
             @endforeach
-            <div class="mb-3">
-                <input type="hidden" name="grantedByHand" value="0">
-                <label class="form-check">
-                    <input class="form-check-input" type="checkbox" name="grantedByHand" value="1" @checked($byHand) aria-describedby="certificationByHandHint">
-                    <span class="form-check-label">May be granted by hand</span>
-                </label>
-                <div class="form-hint" id="certificationByHandHint">A person allowed to grant it does so after a one-to-one check, with a note.</div>
-            </div>
-            <div class="mb-3">
-                <input type="hidden" name="removesFromCourseChannel" value="0">
-                <label class="form-check">
-                    <input class="form-check-input" type="checkbox" name="removesFromCourseChannel" value="1" @checked($removesFromChannel) data-testid="certificationRemovesFromCourseChannel" aria-describedby="certificationCourseChannelHint">
-                    <span class="form-check-label">Remove people from the course's channel when this certification expires or is revoked</span>
-                </label>
-                <div class="form-hint" id="certificationCourseChannelHint">Turning this on removes from the course's channel, at the next sync, everyone whose certification has expired or been revoked. Each is told.</div>
-            </div>
+            <input type="hidden" name="grantedByHand" value="0">
+            <x-field :form="$form" :faults="$faults" field="grantedByHand" id="certificationByHand" label="May be granted by hand" type="checkbox" value="1" :checked="$byHand" hint="A person allowed to grant it does so after a one-to-one check, with a note." />
+            <input type="hidden" name="removesFromCourseChannel" value="0">
+            <x-field :form="$form" :faults="$faults" field="removesFromCourseChannel" id="certificationCourseChannel" label="Remove people from the course's channel when this certification expires or is revoked" type="checkbox" value="1" :checked="$removesFromChannel" hint="Turning this on removes from the course's channel, at the next sync, everyone whose certification has expired or been revoked. Each is told." testid="certificationRemovesFromCourseChannel" />
         </div>
         <div data-testid="certificationRequirementsField">
             <fieldset class="mb-3">

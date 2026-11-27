@@ -344,7 +344,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $html = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk()->getContent();
         $this->patch('/admin/events/'.self::EVENT, [...self::editAsDrawn($html), 'note' => 'Second.'])->assertSessionHas('admin.done', 'The event was changed.');
 
-        $this->assertMatchesRegularExpression('#name="place\[type\]" value="area"\s+checked\s*>#', $html, 'The event\'s area is chosen.');
+        $this->assertMatchesRegularExpression('#name="place\[type\]" value="area"\s+checked[\s>]#', $html, 'The event\'s area is chosen.');
         $this->assertMatchesRegularExpression('#<option value="'.self::AREA.'"\s+selected\s*>Area one</option>#', $html);
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings'), 'The second press moves nothing.');
         $this->assertCount($way === 'changedSince' ? 1 : 0, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass'));

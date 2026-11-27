@@ -93,17 +93,13 @@
         <div class="form-hint" id="{{ $form }}-repeat-hint">Can't be changed after it repeats</div>
     </div>
 @else
-    <div class="mb-3" data-testid="repeatPreset">
-        <label class="form-label" for="{{ $form }}-repeat">Repeat</label>
-        <select @class(['form-select', 'is-invalid' => $presetFault !== null]) id="{{ $form }}-repeat" name="{{ EventInput::REPEAT }}" data-mh-day-from="{{ $dayFrom }}">
+    <div data-testid="repeatPreset">
+        <x-field :field="EventInput::REPEAT" :id="$form.'-repeat'" label="Repeat" type="select" :error="$presetFault" :data-mh-day-from="$dayFrom">
             <option value="" @selected($preset === null)>Does not repeat</option>
             @foreach (RepeatPreset::cases() as $case)
                 <option value="{{ $case->value }}" data-mh-alone="{{ $case->words(null) }}" @if ($case->onDay() !== null) data-mh-on-day="{{ $case->onDay() }}" @endif @if ($case->fit() !== null) data-mh-fits="{{ $case->fit() }}" data-mh-instead="{{ $case->instead()?->value }}" @endif @selected($case === $preset) @if (! RepeatStart::takes($start, $case->fit())) hidden @endif>{{ $case->words($start) }}</option>
             @endforeach
-        </select>
-        @if ($presetFault !== null)
-            <div class="invalid-feedback d-block">{{ $presetFault }}</div>
-        @endif
+        </x-field>
     </div>
 
     <div data-mh-shown-when="{{ EventInput::REPEAT }}:{{ RepeatPreset::Custom->value }}" data-testid="repeatCustom">

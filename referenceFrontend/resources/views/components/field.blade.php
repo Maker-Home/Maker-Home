@@ -25,7 +25,8 @@
     it, with the kit's one sentence as its hint in place of any hint given, never left out. `hideLabel`
     keeps the label for a screen reader alone, where a row's heading says it. `testid` names the input
     for the tests. Any other attribute (autocomplete, maxlength, min, placeholder) is written on the
-    input, and a class given is added to its own.
+    input, and a class given is added to its own. A `prefix` or a `suffix` slot stands beside a line's
+    input in one input group: a unit as <span class="input-group-text">minutes</span>, or a button.
 
         <x-field :form="SavePlace::FORM" :faults="$faults" field="name" label="Name" required autocomplete="off" :value="$place?->name" />
 --}}
@@ -47,10 +48,12 @@
         $entered = $redrawn && $fieldType !== \App\Enums\FieldType::Password ? old($field, $value ?? '') : ($value ?? '');
         $entered = $fieldType === \App\Enums\FieldType::Password ? '' : (is_scalar($entered) ? (string) $entered : '');
     }
-    $look = static fn (string $own): string => \Illuminate\Support\Arr::toCssClasses([$own, (string) $attributes->get('class', '') => $attributes->has('class'), 'is-invalid' => $fault !== null]);
+    $given = array_values(array_filter(explode(' ', (string) $attributes->get('class', '')), static fn (string $class): bool => $class !== '' && $class !== 'is-invalid'));
+    $look = static fn (string $own): string => \Illuminate\Support\Arr::toCssClasses([$own, ...$given, 'is-invalid' => $fault !== null || str_contains(' '.$attributes->get('class', '').' ', ' is-invalid ')]);
     $rest = $attributes->except('class');
     $states = ($testid !== null ? ' data-testid="'.e($testid).'"' : '').($required ? ' required' : '').($off ? ' disabled' : '')
         .($fault !== null ? ' aria-invalid="true"' : '').($describedBy !== '' ? ' aria-describedby="'.e($describedBy).'"' : '');
+    $grouped = isset($prefix) || isset($suffix);
 @endphp
 <div @class(['mb-3' => ! $fieldType->ticked()])>
     @if ($fieldType->ticked())
@@ -82,6 +85,12 @@
             </select>
         @elseif ($fieldType === \App\Enums\FieldType::File)
             <input type="file" class="{{ $look('form-control') }}" id="{{ $inputId }}" name="{{ $name }}" {{ $rest }}@if ($picture instanceof \App\Enums\PictureField)@unless ($attributes->has('accept')) accept="image/png,image/jpeg,image/gif,image/webp"@endunless data-mh-picture data-mh-picture-bytes="{{ $picture->mostBytes() }}" data-mh-picture-side="{{ $picture->longestSide() }}"@endif{!! $states !!}>
+        @elseif ($grouped)
+            <div class="input-group">
+                {{ $prefix ?? '' }}
+                <input type="{{ $fieldType->value }}" class="{{ $look('form-control') }}" id="{{ $inputId }}" name="{{ $name }}" value="{{ $entered }}" {{ $rest }}{!! $states !!}>
+                {{ $suffix ?? '' }}
+            </div>
         @else
             <input type="{{ $fieldType->value }}" class="{{ $look('form-control') }}" id="{{ $inputId }}" name="{{ $name }}" value="{{ $entered }}" {{ $rest }}{!! $states !!}>
         @endif
@@ -90,6 +99,6 @@
         <div class="form-hint" id="{{ $inputId }}-hint">{{ $hintText }}</div>
     @endif
     @if ($fault !== null)
-        <div @class(['invalid-feedback', 'd-block' => $fieldType->ticked()]) id="{{ $inputId }}-error">{{ $fault }}</div>
+        <div @class(['invalid-feedback', 'd-block' => $fieldType->ticked() || $grouped]) id="{{ $inputId }}-error">{{ $fault }}</div>
     @endif
 </div>

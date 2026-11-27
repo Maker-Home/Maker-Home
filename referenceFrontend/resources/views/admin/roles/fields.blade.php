@@ -20,10 +20,7 @@
     $needed = is_array($needed) ? $needed : [];
     $needsFault = RoleNeeds::fault($refused);
 @endphp
-<div class="mb-3">
-    <label class="form-label required" for="roleName">Name</label>
-    <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('name')]) id="roleName" name="name" value="{{ old('name', $role?->name ?? '') }}" required maxlength="100" aria-describedby="roleNameHint roleNameError">
-    <div class="form-hint" id="roleNameHint">At most 100 characters.</div>
+<x-field field="name" id="roleName" label="Name" :value="old('name', $role?->name ?? '')" required maxlength="100" hint="At most 100 characters." :error="$refused?->fields['name'] ?? null" />
     <x-admin.field-error field="name" id="roleNameError" />
 </div>
 <div class="mb-3">

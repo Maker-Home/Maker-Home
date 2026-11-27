@@ -31,32 +31,26 @@
         @if ($certificationsRefusal !== null)
             <x-refusal :refusal="$certificationsRefusal" />
         @endif
-        <div class="mb-3">
-            <label class="form-label required" for="requirementCertification">Certification</label>
-            @if ($certifications === [])
-                <p class="text-secondary mb-0" data-testid="noCertificationsToAdd">Every certification you may see is listed here already.</p>
-            @else
-                <select @class(['form-select', 'is-invalid' => $faults->fieldFor($form, 'certificationIds') !== null || $faults->fieldFor($form, 'certifications') !== null]) id="requirementCertification" name="certificationId" required>
-                    <option value="">Choose a certification</option>
-                    @foreach ($certifications as $certification)
-                        <option value="{{ $certification->id }}" @selected($picked === $certification->id)>{{ $certification->name }} ({{ CertificationWords::managedFrom($certification) }})</option>
-                    @endforeach
-                </select>
-            @endif
-            @foreach (['certificationIds', 'certifications'] as $field)
-                @if ($faults->fieldFor($form, $field) !== null)
-                    <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, $field) }}</div>
-                @endif
-            @endforeach
-        </div>
-        @if ($area)
+        @if ($certifications === [])
             <div class="mb-3">
-                <label class="form-check">
-                    <input class="form-check-input" type="checkbox" name="required" value="1" @checked($typed && old('required') === '1') aria-describedby="requirementRequiredHint">
-                    <span class="form-check-label">Required</span>
-                </label>
-                <div class="form-hint" id="requirementRequiredHint">Nobody enters this area, or uses anything inside it, without it, whatever else they hold. Meant for the building, such as an orientation.</div>
+                <label class="form-label required" for="requirementCertification">Certification</label>
+                <p class="text-secondary mb-0" data-testid="noCertificationsToAdd">Every certification you may see is listed here already.</p>
+                @foreach (['certificationIds', 'certifications'] as $field)
+                    @if ($faults->fieldFor($form, $field) !== null)
+                        <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, $field) }}</div>
+                    @endif
+                @endforeach
             </div>
+        @else
+            <x-field :form="$form" :faults="$faults" field="certificationId" id="requirementCertification" label="Certification" type="select" required :error="$faults->fieldFor($form, 'certificationIds') ?? $faults->fieldFor($form, 'certifications')">
+                <option value="">Choose a certification</option>
+                @foreach ($certifications as $certification)
+                    <option value="{{ $certification->id }}" @selected($picked === $certification->id)>{{ $certification->name }} ({{ CertificationWords::managedFrom($certification) }})</option>
+                @endforeach
+            </x-field>
+        @endif
+        @if ($area)
+            <x-field :form="$form" :faults="$faults" field="required" id="requirementRequired" label="Required" type="checkbox" value="1" :checked="$typed && old('required') === '1'" hint="Nobody enters this area, or uses anything inside it, without it, whatever else they hold. Meant for the building, such as an orientation." />
         @endif
     </x-modal-page>
 </x-layouts.admin>

@@ -79,22 +79,22 @@
         @if ($fromCertification)
             <input type="hidden" name="{{ GrantCertification::FROM_CERTIFICATION }}" value="1">
         @endif
-        <div class="mb-3">
-            <label class="form-label required" for="grantCertificationId">Certification</label>
-            @if ($certifications === [])
+        @if ($certifications === [])
+            <div class="mb-3">
+                <label class="form-label required" for="grantCertificationId">Certification</label>
                 <p class="text-secondary mb-0" data-testid="noCertificationsToGrant">No certification you may grant is granted by hand.</p>
-            @else
-                <select @class(['form-select', 'is-invalid' => $faults->fieldFor($form, 'certificationId') !== null]) id="grantCertificationId" name="certificationId" required>
-                    <option value="">Choose a certification</option>
-                    @foreach ($certifications as $certification)
-                        <option value="{{ $certification->id }}" @selected($picked === $certification->id)>{{ $certification->name }} ({{ CertificationWords::validity($certification->validityDays) }})</option>
-                    @endforeach
-                </select>
-            @endif
-            @if ($faults->fieldFor($form, 'certificationId') !== null)
-                <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'certificationId') }}</div>
-            @endif
-        </div>
+                @if ($faults->fieldFor($form, 'certificationId') !== null)
+                    <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'certificationId') }}</div>
+                @endif
+            </div>
+        @else
+            <x-field :form="$form" :faults="$faults" field="certificationId" id="grantCertificationId" label="Certification" type="select" required>
+                <option value="">Choose a certification</option>
+                @foreach ($certifications as $certification)
+                    <option value="{{ $certification->id }}" @selected($picked === $certification->id)>{{ $certification->name }} ({{ CertificationWords::validity($certification->validityDays) }})</option>
+                @endforeach
+            </x-field>
+        @endif
         <x-field :form="$form" :faults="$faults" field="note" label="Note" type="textarea" required hint="What the check covered, such as Showed safe start-up and shut-down." />
     </x-modal-page>
 </x-layouts.admin>

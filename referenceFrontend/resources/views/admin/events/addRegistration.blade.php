@@ -24,26 +24,13 @@
             <x-slot:line>Register {{ $name }} for this event.</x-slot:line>
         @endif
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
-        <div class="mb-3">
-            <label class="form-label required" for="addRegistrationReason">Reason</label>
-            <textarea @class(['form-control', 'is-invalid' => $refused?->concerns('reason')]) id="addRegistrationReason" name="reason" rows="2" maxlength="500" required aria-describedby="addRegistrationReasonHint addRegistrationReasonError">{{ old('reason', '') }}</textarea>
-            <div class="form-hint" id="addRegistrationReasonHint">It is kept with the registration.</div>
-            <x-admin.field-error field="reason" id="addRegistrationReasonError" />
-        </div>
+        <x-field field="reason" id="addRegistrationReason" label="Reason" type="textarea" rows="2" maxlength="500" required :value="old('reason', '')" :error="$refused?->fields['reason'] ?? null" hint="It is kept with the registration." />
         @if ($levels !== [])
-            <fieldset class="mb-3" data-testid="addRegistrationLevels">
-                <legend class="form-label">Pricing level</legend>
-                @foreach ($levels as $levelIndex => $levelOption)
-                    <label @class(['form-check', 'text-secondary' => $levelOption['soldOut']]) data-testid="addRegistrationLevel">
-                        <input class="form-check-input" type="radio" name="pricingLevelId" value="{{ $levelOption['id'] }}" @checked(old('pricingLevelId') === $levelOption['id']) @disabled($levelOption['soldOut'])>
-                        <span class="form-check-label">{{ $levelOption['name'] }}{{ $levelOption['soldOut'] ? ' (sold out)' : '' }}</span>
-                        @if ($levelOption['description'] !== null)
-                            <small class="form-hint d-block">{{ $levelOption['description'] }}</small>
-                        @endif
-                    </label>
-                @endforeach
-                <x-admin.field-error field="pricingLevelId" id="addRegistrationLevelError" />
-            </fieldset>
+            <x-choices class="mb-3" data-testid="addRegistrationLevels" name="pricingLevelId" id="addRegistrationLevel" label="Pricing level" stacked :hide-label="false" :value="old('pricingLevelId')"
+                       :choices="collect($levels)->mapWithKeys(static fn (array $level): array => [$level['id'] => $level['name'].($level['soldOut'] ? ' (sold out)' : '')])->all()"
+                       :disabled-choices="array_column(array_filter($levels, static fn (array $level): bool => $level['soldOut']), 'id')"
+                       :hints="array_filter(array_column($levels, 'description', 'id'), static fn (?string $words): bool => $words !== null)"
+                       :error="$refused?->fields['pricingLevelId'] ?? null" />
         @endif
         <x-choices name="charge" id="addRegistrationCharge" label="What they pay" stacked
                    :choices="['none' => 'Nothing: they attend at no charge', 'invoice' => 'Their price: an invoice is left for them to pay']" :value="old('charge', 'none')" />

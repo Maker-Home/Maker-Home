@@ -69,8 +69,5 @@
     </div>
 </div>
 @foreach (['needsApproval' => 'An admin approves each new membership before it starts', 'publicCanBuy' => 'Anyone can join on it. Left off, only an admin can assign it'] as $field => $label)
-    <label class="form-check">
-        <input class="form-check-input" type="checkbox" name="{{ $field }}" value="1" @checked($flag($field))>
-        <span class="form-check-label">{{ $label }}</span>
-    </label>
+    <x-field :field="$field" :id="($form ?? 'plan').'-'.$field" :label="$label" type="checkbox" value="1" :checked="$flag($field)" />
 @endforeach

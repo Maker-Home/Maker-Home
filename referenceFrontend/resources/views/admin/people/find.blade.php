@@ -23,11 +23,9 @@
         </header>
         <x-card title="Find a person" id="findTitle" class="mb-3">
             <form method="get" action="{{ route($route, ['personId' => $person->id]) }}" role="search" aria-label="Find a person">
-                <label class="form-label" for="find">Name or email</label>
-                <div class="input-group">
-                    <input type="search" class="form-control" id="find" name="{{ PersonSearch::FIND }}" value="{{ $find ?? '' }}" autocomplete="off">
-                    <x-button variant="primary">Search</x-button>
-                </div>
+                <x-field field="find" :name="PersonSearch::FIND" id="find" label="Name or email" type="search" :value="$find ?? ''" autocomplete="off">
+                    <x-slot:suffix><x-button variant="primary">Search</x-button></x-slot:suffix>
+                </x-field>
             </form>
         </x-card>
         @if ($refusal !== null)

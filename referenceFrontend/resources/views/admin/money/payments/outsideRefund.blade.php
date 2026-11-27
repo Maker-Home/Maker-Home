@@ -39,20 +39,8 @@
         <x-field :form="$form" :faults="$faults" field="givenBackOn" label="Refund date" type="date" value="" required />
         <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required />
         @if ($disputes !== [])
-            <fieldset class="mb-3" data-testid="disputeChoice">
-                <legend class="form-label">The dispute it answers</legend>
-                <label class="form-check">
-                    <input class="form-check-input" type="radio" name="disputeId" value="" @checked($chosen === '')>
-                    <span class="form-check-label">None</span>
-                </label>
-                @foreach ($disputes as $place => $disputeId)
-                    <label class="form-check">
-                        <input class="form-check-input" type="radio" name="disputeId" value="{{ $disputeId }}" @checked($chosen === $disputeId)>
-                        <span class="form-check-label">{{ count($disputes) === 1 ? 'The dispute of this payment' : 'Dispute '.($place + 1).' of this payment' }}</span>
-                    </label>
-                @endforeach
-                <div class="form-hint">Choose it for a chargeback.</div>
-            </fieldset>
+            <x-choices class="mb-3" data-testid="disputeChoice" name="disputeId" :id="$form.'-disputeId'" label="The dispute it answers" stacked :hide-label="false" :value="$chosen" hint="Choose it for a chargeback."
+                       :choices="['' => 'None'] + array_combine($disputes, array_map(static fn (int $place): string => count($disputes) === 1 ? 'The dispute of this payment' : 'Dispute '.($place + 1).' of this payment', array_keys($disputes)))" />
         @endif
     </x-modal-page>
 </x-layouts.admin>

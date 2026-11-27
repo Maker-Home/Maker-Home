@@ -30,14 +30,6 @@
         <x-field :form="$form" :faults="$faults" :field="AnnouncementInput::ENDS" :name="AnnouncementInput::ENDS" label="Ends" type="datetime-local" :value="$endsAt" required testid="announcementEnds" />
         <input type="hidden" name="{{ AnnouncementInput::ENDS.ChangeAnnouncement::SHOWN }}" value="{{ $announcement->endsAt->format(DATE_ATOM) }}">
 
-        <fieldset class="mb-3" data-testid="website">
-            <legend class="form-label">Website</legend>
-            @foreach (AnnouncementWords::WEBSITE as $value => $words)
-                <label class="form-check">
-                    <input class="form-check-input" type="radio" name="{{ AnnouncementInput::WEBSITE }}" value="{{ $value }}" @checked($website === $value) data-testid="website-{{ $value }}">
-                    <span class="form-check-label">{{ $words }}</span>
-                </label>
-            @endforeach
-        </fieldset>
+        <x-choices class="mb-3" data-testid="website" :name="AnnouncementInput::WEBSITE" id="announcementWebsite" label="Website" :choices="AnnouncementWords::WEBSITE" :value="$website" testid="website" stacked :hide-label="false" />
     </x-modal-page>
 </x-layouts.admin>

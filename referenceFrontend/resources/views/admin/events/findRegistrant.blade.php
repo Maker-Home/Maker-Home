@@ -15,12 +15,9 @@
         </header>
         <x-card title="Find the person" id="findTitle" class="mb-3">
             <form method="get" action="{{ route('admin.events.registrations.people', ['eventId' => $eventId]) }}" role="search">
-                <label class="form-label" for="search">Name or email address</label>
-                <div class="input-group">
-                    <input type="search" class="form-control" id="search" name="search" value="{{ $search ?? '' }}" minlength="2" maxlength="100" aria-describedby="searchHint">
-                    <x-button variant="primary">Find</x-button>
-                </div>
-                <div class="form-hint" id="searchHint">At least 2 letters.</div>
+                <x-field field="search" id="search" label="Name or email address" type="search" :value="$search ?? ''" hint="At least 2 letters." minlength="2" maxlength="100">
+                    <x-slot:suffix><x-button variant="primary">Find</x-button></x-slot:suffix>
+                </x-field>
             </form>
         </x-card>
         @if ($refusal !== null)

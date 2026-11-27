@@ -39,9 +39,9 @@ test('an admin publishes a version of an agreement as a PDF, then a text version
     await expect(page.getByTestId('signing')).toHaveText('Must be signed.');
 
     await page.getByRole('link', { name: 'Publish version 2' }).click();
-    await expect(page.getByTestId('bodyTypeText')).toBeChecked();
+    await expect(page.getByTestId('bodyType-text')).toBeChecked();
     await expect(page.getByTestId('pdfFile')).toBeHidden();
-    await page.getByTestId('bodyTypePdf').check();
+    await page.getByTestId('bodyType-pdf').check();
     await expect(page.getByTestId('documentEditor')).toBeHidden();
     await expect(page.getByTestId('preview')).toBeHidden();
     await page.getByTestId('pdfFile').setInputFiles({ name: 'kiln.pdf', mimeType: 'application/pdf', buffer: PDF });
@@ -50,8 +50,8 @@ test('an admin publishes a version of an agreement as a PDF, then a text version
     await expect(page.getByTestId('notice').filter({ hasText: `Version 2 of ${title} is published. Everyone who signed an earlier version stays current.` })).toBeVisible();
 
     await page.getByRole('link', { name: 'Publish version 3' }).click();
-    await expect(page.getByTestId('bodyTypePdf')).toBeChecked();
-    await page.getByTestId('bodyTypeText').check();
+    await expect(page.getByTestId('bodyType-pdf')).toBeChecked();
+    await page.getByTestId('bodyType-text').check();
     await writeText(page, 'I load the kiln with care.\n\nI let it cool before I open it.');
     await page.getByRole('button', { name: 'Publish version 3' }).click();
     await expect(page.getByTestId('notice').filter({ hasText: `Version 3 of ${title} is published.` })).toBeVisible();

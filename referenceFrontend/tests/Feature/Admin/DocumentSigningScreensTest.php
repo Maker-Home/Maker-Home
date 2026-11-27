@@ -236,7 +236,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($form);
         $form->assertSeeInOrder(['Require signing', 'Hold a membership until it is signed', 'Do signatures expire?', 'Save']);
-        $this->assertMatchesRegularExpression('/name="holdsMemberships" value="1"\s+aria-describedby/', (string) $form->getContent(), 'The tick starts unticked.');
+        $this->assertMatchesRegularExpression('/name="holdsMemberships" value="1"(?![^>]*checked)[^>]*aria-describedby/', (string) $form->getContent(), 'The tick starts unticked.');
         $form->assertSee('name="signaturesExpire" value="no" checked', false)->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
         $this->assertSame(['holdsMemberships' => true, 'signatureLifetimeDays' => 30], $this->api->callsTo('PUT', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/signing')[0]['body']);
         $this->assertSame(self::TAG, $this->api->callsTo('PUT', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/signing')[0]['headers']['If-Match'] ?? null, 'The terms go with the tag the form was drawn with.');
@@ -321,12 +321,12 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($form);
         $form->assertSeeInOrder(['Publish a new version of Sample liability waiver', 'It takes effect immediately, and people sign it from then on.', 'Title', 'Text', 'Preview',
-            'Who can read it', ShowDocument::READ_BY_EVERYONE, 'Everyone', 'Where it is shown', 'Show it in the menu', 'Require everyone to sign again', 'Leave it unticked for a correction that only matters from now on.', 'By', 'From this day a signature of an earlier version no longer counts.', 'Publish version 4']);
+            'Who can read it', 'Everyone', ShowDocument::READ_BY_EVERYONE, 'Where it is shown', 'Show it in the menu', 'Require everyone to sign again', 'Leave it unticked for a correction that only matters from now on.', 'By', 'From this day a signature of an earlier version no longer counts.', 'Publish version 4']);
         $form->assertDontSee('Do signatures expire?');
         $form->assertSee(DocumentForm::OLDER_FORMAT);
         $html = (string) $form->getContent();
-        $this->assertMatchesRegularExpression('/name="signAgain" value="yes"\s+aria-describedby/', $html, 'The tick starts unticked.');
-        $this->assertStringContainsString('<fieldset class="mb-3" disabled data-testid="audienceGroup">', $html, 'An agreement is read by everyone, so who can read it is drawn disabled.');
+        $this->assertMatchesRegularExpression('/name="signAgain" value="yes"(?![^>]*checked)[^>]*aria-describedby/', $html, 'The tick starts unticked.');
+        $this->assertMatchesRegularExpression('/<fieldset class="[^"]*mh-choices[^"]*" data-testid="audienceGroup" disabled>/', $html, 'An agreement is read by everyone, so who can read it is drawn disabled.');
         $this->assertSame([], [...$this->api->callsTo('GET', '/api/v1/plans'), ...$this->api->callsTo('GET', '/api/v1/roles'), ...$this->api->callsTo('GET', '/api/v1/certifications')], 'Nothing is read to choose from.');
         $form->assertSee('data-mh-shown-when="signAgain:yes"', false)->assertSee('name="signAgainBy" value="" min="2030-01-15"', false);
     }

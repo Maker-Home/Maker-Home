@@ -23,29 +23,14 @@
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $currency }}">
         <x-field :form="$form" :faults="$faults" field="code" label="Code" value="" required hint="Six to forty letters, digits and dashes. It is kept in capitals." autocomplete="off" />
         <x-field :form="$form" :faults="$faults" field="words" label="Description" value="" required hint="As the invoice line it takes something off shows it." autocomplete="off" />
-        <div class="mb-3">
-            <label class="form-label" for="createCode-lineType">Applies to</label>
-            <select class="form-select" id="createCode-lineType" name="lineType">
-                <option value="" @selected($chosenType === '')>Any type but a donation</option>
-                @foreach (CreateDiscountCodeRequestLineType::cases() as $type)
-                    <option value="{{ $type->value }}" @selected($chosenType === $type->value)>{{ MoneyWords::lineType($type->value) }}</option>
-                @endforeach
-            </select>
-            @if ($faults->fieldFor($form, 'lineType') !== null)
-                <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'lineType') }}</div>
-            @endif
-        </div>
-        <fieldset class="mb-3">
-            <legend class="form-label required">Discount</legend>
-            <label class="form-check">
-                <input class="form-check-input" type="radio" name="off" value="amount" @checked($off !== 'share')>
-                <span class="form-check-label">An amount, once across the lines it applies to</span>
-            </label>
-            <label class="form-check">
-                <input class="form-check-input" type="radio" name="off" value="share" @checked($off === 'share')>
-                <span class="form-check-label">A percentage off each line it applies to</span>
-            </label>
-        </fieldset>
+        <x-field :form="$form" :faults="$faults" field="lineType" id="createCode-lineType" label="Applies to" type="select">
+            <option value="" @selected($chosenType === '')>Any type but a donation</option>
+            @foreach (CreateDiscountCodeRequestLineType::cases() as $type)
+                <option value="{{ $type->value }}" @selected($chosenType === $type->value)>{{ MoneyWords::lineType($type->value) }}</option>
+            @endforeach
+        </x-field>
+        <x-choices class="mb-3" name="off" label="Discount" required stacked :hide-label="false" :value="in_array($off, ['share'], true) ? $off : 'amount'"
+                   :choices="['amount' => 'An amount, once across the lines it applies to', 'share' => 'A percentage off each line it applies to']" />
         <div data-mh-shown-when="off:amount">
             <x-field :form="$form" :faults="$faults" field="amountOff" :label="'Amount, in '.$currency" value="" autocomplete="off" />
         </div>

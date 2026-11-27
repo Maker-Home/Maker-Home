@@ -284,9 +284,9 @@ final class DocumentsScreensTest extends AdminScreenTestCase
             'Everyone', 'Members in good standing', 'Members on one plan', 'People who hold one role', 'Holders of one certification',
             'Plan', 'Sample basic', 'Role', 'Sample steward', 'Certification', 'Sample lathe', 'Where it is shown', 'Show it in the menu', 'Create document']);
         $form->assertDontSee('Sample old saw');
-        $form->assertSee('name="audience" value="goodStanding" checked', false);
+        $form->assertSee('name="audience" value="goodStanding" required checked', false);
         $form->assertSee('data-mh-shown-when="audience:certificationHolders"', false);
-        $this->assertMatchesRegularExpression('/<input type="hidden" name="inMenu" value="0">\s*<label class="form-check">\s*<input class="form-check-input" type="checkbox" name="inMenu" value="1" checked/', (string) $form->getContent(), 'The tick starts ticked.');
+        $this->assertMatchesRegularExpression('/<input type="hidden" name="inMenu" value="0">\s*<div class="">\s*<label class="form-check" for="documentInMenu">\s*<input type="checkbox" class="form-check-input" id="documentInMenu" name="inMenu" value="1" checked/', (string) $form->getContent(), 'The tick starts ticked.');
         $this->assertMatchesRegularExpression('/name="idempotencyKey" value="[0-9a-f]{32}"/', (string) $form->getContent());
         $form->assertDontSee('name="etag"', false)->assertDontSee('data-testid="pagePreview"', false);
     }
@@ -335,7 +335,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
 
         $this->assertBackWithRefusal($this->post('/admin/documents', $sent), '/admin/documents/new', 'A title holds no control character.', 'document-title');
         $this->post('/admin/documents', $sent);
-        $form = $this->get('/admin/documents/new')->assertSee('Kept text.')->assertSee('name="audience" value="goodStandingOrGrace" checked', false);
+        $form = $this->get('/admin/documents/new')->assertSee('Kept text.')->assertSee('name="audience" value="goodStandingOrGrace" required checked', false);
         $this->assertDoesNotMatchRegularExpression('/type="checkbox" name="inMenu" value="1" checked/', (string) $form->getContent(), 'The tick is put back as it was sent.');
     }
 
@@ -456,8 +456,8 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         }
         $form->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false)->assertSee('A change of its title or its text is kept as version 4.');
         $form->assertSee('[rules.pdf](file:'.A::id('rulesFile').')')->assertSee('![map.png](file:'.A::id('mapFile').')');
-        $form->assertSee('name="idempotencyKey"', false)->assertSee('name="audience" value="goodStanding" checked', false);
-        $this->assertMatchesRegularExpression('/<input type="hidden" name="inMenu" value="0">\s*<label class="form-check">\s*<input class="form-check-input" type="checkbox" name="inMenu" value="1" checked/', $html);
+        $form->assertSee('name="idempotencyKey"', false)->assertSee('name="audience" value="goodStanding" required checked', false);
+        $this->assertMatchesRegularExpression('/<input type="hidden" name="inMenu" value="0">\s*<div class="">\s*<label class="form-check" for="documentInMenu">\s*<input type="checkbox" class="form-check-input" id="documentInMenu" name="inMenu" value="1" checked/', $html);
         $form->assertDontSee('data-testid="olderFormat"', false);
     }
 

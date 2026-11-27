@@ -458,7 +458,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/roles/people/'.$personId.'/give')->getContent();
 
         $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="giveEndsAt" name="endsAt" value="2020-01-01T10:00"/', $html);
-        $this->assertStringContainsString('id="giveEndsAtError">The end must be in the future.', $html);
+        $this->assertStringContainsString('id="giveEndsAt-error">The end must be in the future.', $html);
         $this->assertStringContainsString('<option value="'.A::id('front').'" selected>Employee</option>', $html);
         $this->assertMatchesRegularExpression('#<div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1">\s*<div class="alert alert-danger" role="alert" data-testid="refusal" data-code="malformed">#', $html);
     }

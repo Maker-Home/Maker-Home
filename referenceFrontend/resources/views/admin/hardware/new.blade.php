@@ -28,30 +28,12 @@
                   :refusal="$refused">
         <x-slot:line>You may be asked to confirm it is you. Once it is added, Set up gives it its key.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-        <div class="mb-3">
-            <label class="form-label required" for="hardwareName">Name</label>
-            <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('name')]) id="hardwareName" name="name" value="{{ old('name', '') }}" required maxlength="100" aria-describedby="hardwareNameHint hardwareNameError">
-            <div class="form-hint" id="hardwareNameHint">What people call it, such as Laser 1 or Front door.</div>
-            <x-admin.field-error field="name" id="hardwareNameError" />
-        </div>
-        <fieldset class="mb-3" @if ($refused?->concerns('type')) aria-describedby="hardwareTypeError" @endif>
-            <legend class="form-label required">Type</legend>
-            @foreach ($types as $type)
-                <label class="form-check">
-                    <input class="form-check-input" type="radio" name="type" value="{{ $type->value }}" @checked($chosen === $type->value)>
-                    <span class="form-check-label">{{ HardwareWords::type($type) }}</span>
-                </label>
-            @endforeach
-            <x-admin.field-error field="type" id="hardwareTypeError" />
-        </fieldset>
+        <x-field field="name" id="hardwareName" label="Name" :value="old('name', '')" required maxlength="100" :error="$refused?->fields['name'] ?? null" hint="What people call it, such as Laser 1 or Front door." />
+        <x-choices class="mb-3" name="type" id="hardwareType" label="Type" required stacked :hide-label="false" :value="$chosen"
+                   :choices="collect($types)->mapWithKeys(static fn (\App\ApiClient\HardwareType $type): array => [$type->value => HardwareWords::type($type)])->all()" :error="$refused?->fields['type'] ?? null" />
         @include('admin.hardware.credentialTypeTicks', ['ticked' => $reads, 'refused' => $refused, 'idPrefix' => 'hardware'])
-        <div class="mb-3">
-            <label class="form-label" for="hardwareLocation">Location</label>
-            <select @class(['form-select', 'is-invalid' => $refused?->concerns('location.id')]) id="hardwareLocation" name="location" aria-describedby="hardwareLocationHint">
-                @include('admin.hardware.whereOptions', ['places' => $places, 'chosen' => $at])
-            </select>
-            <div class="form-hint" id="hardwareLocationHint">The area it is in, or the tool it is on. It can be moved later.</div>
-            <x-admin.field-error field="location.id" id="hardwareLocationError" />
-        </div>
+        <x-field field="location" id="hardwareLocation" label="Location" type="select" hint="The area it is in, or the tool it is on. It can be moved later." :error="$refused?->fields['location.id'] ?? null">
+            @include('admin.hardware.whereOptions', ['places' => $places, 'chosen' => $at])
+        </x-field>
     </x-modal-page>
 </x-layouts.admin>

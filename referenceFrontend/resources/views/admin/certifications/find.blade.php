@@ -25,14 +25,9 @@
         </header>
         <x-card title="Find a person" id="findTitle">
             <form method="get" action="{{ route('admin.certifications.holders.find', ['certificationId' => $certification->id]) }}" role="search" aria-label="Find a person">
-                <label class="form-label" for="find">Name or email</label>
-                <div class="input-group">
-                    <input type="search" class="form-control" id="find" name="{{ FindCertificationHolder::FIND }}" value="{{ $find ?? '' }}" autocomplete="off" data-testid="findPerson" {{ $maySearch ? '' : 'disabled' }} @if ($elsewhere !== null) aria-describedby="findHint" @endif>
-                    <x-button variant="primary" testid="searchPeople" operation="listPeople">Search</x-button>
-                </div>
-                @if ($elsewhere !== null)
-                    <div class="form-hint" id="findHint" data-testid="noSearch">{{ NoPermission::WORDS }} {{ $elsewhere }}</div>
-                @endif
+                <x-field field="find" :name="FindCertificationHolder::FIND" id="find" label="Name or email" type="search" :value="$find ?? ''" :disabled="! $maySearch" :hint="$elsewhere !== null ? NoPermission::WORDS.' '.$elsewhere : null" autocomplete="off" testid="findPerson">
+                    <x-slot:suffix><x-button variant="primary" testid="searchPeople" operation="listPeople">Search</x-button></x-slot:suffix>
+                </x-field>
             </form>
         </x-card>
         @if ($refusal !== null)

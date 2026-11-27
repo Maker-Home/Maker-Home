@@ -22,18 +22,8 @@
         <x-slot:line>Money {{ $invoice->payer->name }} paid outside this system. {{ MoneyWords::money($invoice->owed) }} is owed. Anything paid beyond that is kept as credit.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $invoice->owed->currency }}">
-        <fieldset class="mb-3">
-            <legend class="form-label required">Payment method</legend>
-            @foreach (LedgerOutsideMethod::cases() as $method)
-                <label class="form-check">
-                    <input class="form-check-input" type="radio" name="method" value="{{ $method->value }}" @checked($chosen === $method->value)>
-                    <span class="form-check-label">{{ MoneyWords::outsideMethod($method) }}</span>
-                </label>
-            @endforeach
-            @if ($faults->fieldFor($form, 'method') !== null)
-                <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'method') }}</div>
-            @endif
-        </fieldset>
+        <x-choices class="mb-3" name="method" label="Payment method" required stacked :hide-label="false" :value="$chosen" :error="$faults->fieldFor($form, 'method')"
+                   :choices="collect(LedgerOutsideMethod::cases())->mapWithKeys(static fn (LedgerOutsideMethod $choice): array => [$choice->value => MoneyWords::outsideMethod($choice)])->all()" />
         <x-field :form="$form" :faults="$faults" field="amount" :label="'Amount, in '.$invoice->owed->currency" :value="MoneyAmount::typed($invoice->owed->amount, $invoice->owed->currency)" required autocomplete="off" />
         <x-field :form="$form" :faults="$faults" field="receivedOn" label="The day it was received" type="date" value="" required />
         <x-field :form="$form" :faults="$faults" field="note" label="Note" type="textarea" value="" hint="Such as the number of the check, or who handed it over." />

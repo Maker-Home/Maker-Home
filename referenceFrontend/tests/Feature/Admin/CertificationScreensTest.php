@@ -183,7 +183,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
             'Turning this on removes from the course&#039;s channel, at the next sync, everyone whose certification has expired or been revoked. Each is told.', 'Define it'], false);
         $form->assertSee('name="idempotencyKey"', false)->assertDontSee('name="coursesDrawn"', false);
         foreach (['courseId', 'refresherCourseId'] as $field) {
-            $this->assertMatchesRegularExpression('/<select [^>]*name="'.$field.'"[^>]* disabled>\s*<option value="" selected>None<\/option>\s*<\/select>\s*<div class="form-hint" id="certification'.ucfirst($field).'Hint">'.preg_quote(NoPermission::WORDS, '/').'<\/div>/', (string) $form->getContent(), 'A field whose choices the caller may not list is drawn disabled.');
+            $this->assertMatchesRegularExpression('/<select [^>]*name="'.$field.'"[^>]* disabled[^>]*>\s*<option value="" selected>None<\/option>\s*<\/select>\s*<div class="form-hint" id="certification'.ucfirst($field).'-hint">'.preg_quote(NoPermission::WORDS, '/').'<\/div>/', (string) $form->getContent(), 'A field whose choices the caller may not list is drawn disabled.');
         }
         $this->api->answer('POST', '/api/v1/certifications', 201, self::certification('laser', 'Laser cutter', ['validityDays' => 365]));
         $this->post('/admin/certifications', [

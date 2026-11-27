@@ -44,10 +44,7 @@
                                           :target="\App\Http\Controllers\Admin\NoShows\ShowBlock::WHOLE"
                                           :etag="\App\Support\Admin\RecordTags::forForm(request(), NoShowForms::DECLINE, $block->etag)">
                             <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $declineKey }}"></x-slot:fields>
-                            <div class="mb-0">
-                                <label class="form-label required" for="declineBlock-reason">Reason</label>
-                                <textarea class="form-control" id="declineBlock-reason" name="reason" rows="3" required></textarea>
-                            </div>
+                            <x-field field="reason" id="declineBlock-reason" label="Reason" type="textarea" required />
                         </x-confirm-action>
                     </x-permitted-action>
                 @elseif ($block->status === RegistrationBlockStatus::Active)

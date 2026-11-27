@@ -39,10 +39,7 @@
                                           :target="\App\Http\Controllers\Admin\NoShows\ShowAppeal::WHOLE"
                                           :etag="\App\Support\Admin\RecordTags::forForm(request(), NoShowForms::excuse($registration->id), $noShowRead?->etag)">
                             <x-slot:fields><input type="hidden" name="{{ NoShowForms::FROM_APPEAL }}" value="{{ $appeal->id }}"><input type="hidden" name="{{ NoShowForms::GRANTS_APPEAL }}" value="1"></x-slot:fields>
-                            <div class="mb-0">
-                                <label class="form-label required" for="appealExcuse-reason">Reason</label>
-                                <textarea class="form-control" id="appealExcuse-reason" name="reason" rows="3" required></textarea>
-                            </div>
+                            <x-field field="reason" id="appealExcuse-reason" label="Reason" type="textarea" required />
                         </x-confirm-action>
                     </x-permitted-action>
                     @if ($blockHolds)
@@ -53,10 +50,7 @@
                                               :etag="\App\Support\Admin\RecordTags::forForm(request(), NoShowForms::end($appeal->block->id), $blockTag)">
                                 <x-slot:fields><input type="hidden" name="{{ NoShowForms::FROM_APPEAL }}" value="{{ $appeal->id }}"><input type="hidden" name="{{ NoShowForms::GRANTS_APPEAL }}" value="1"></x-slot:fields>
                                 <p>{{ $appeal->person->name }} can register for classes again.</p>
-                                <div class="mb-0">
-                                    <label class="form-label required" for="appealEndBlock-reason">Reason</label>
-                                    <textarea class="form-control" id="appealEndBlock-reason" name="reason" rows="3" required></textarea>
-                                </div>
+                                <x-field field="reason" id="appealEndBlock-reason" label="Reason" type="textarea" required />
                             </x-confirm-action>
                         </x-permitted-action>
                     @endif
@@ -66,10 +60,7 @@
                                           :target="\App\Http\Controllers\Admin\NoShows\ShowAppeal::WHOLE"
                                           :etag="\App\Support\Admin\RecordTags::forForm(request(), NoShowForms::DECLINE_APPEAL, $appeal->etag)">
                             <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $declineKey }}"></x-slot:fields>
-                            <div class="mb-0">
-                                <label class="form-label required" for="appealDecline-reason">Reason</label>
-                                <textarea class="form-control" id="appealDecline-reason" name="reason" rows="3" required></textarea>
-                            </div>
+                            <x-field field="reason" id="appealDecline-reason" label="Reason" type="textarea" required />
                         </x-confirm-action>
                     </x-permitted-action>
                 </div>

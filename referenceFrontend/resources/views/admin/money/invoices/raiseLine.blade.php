@@ -10,13 +10,8 @@
     $chosen = $faults->form === $form ? old('lines.'.$place.'.type', RaiseInvoiceRequestLinesType::Fee->value) : RaiseInvoiceRequestLinesType::Fee->value;
 @endphp
 <div class="row g-2" data-testid="raiseLine">
-    <div class="col-sm-3 mb-3">
-        <label class="form-label" for="raiseInvoice-lines-{{ $place }}-type">Type</label>
-        <select class="form-select" id="raiseInvoice-lines-{{ $place }}-type" name="lines[{{ $place }}][type]">
-            @foreach ($types as $value => $label)
-                <option value="{{ $value }}" @selected($chosen === $value)>{{ $label }}</option>
-            @endforeach
-        </select>
+    <div class="col-sm-3">
+        <x-field :field="'lines.'.$place.'.type'" :name="'lines['.$place.'][type]'" :id="'raiseInvoice-lines-'.$place.'-type'" label="Type" type="select" :value="$chosen" :options="$types" />
     </div>
     <div class="col-sm-5">
         <x-field :form="$form" :faults="$faults" :field="'lines.'.$place.'.words'" :name="'lines['.$place.'][words]'" label="Description" value="" autocomplete="off" />

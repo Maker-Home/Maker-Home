@@ -15,19 +15,7 @@
     $dayId = $form.'-'.AgreementInput::SIGN_AGAIN_BY;
     $dayFault = $faults->fieldFor($form, AgreementInput::SIGN_AGAIN_BY);
 @endphp
-<div class="mb-3">
-    <label class="form-check">
-        <input class="form-check-input" type="checkbox" name="{{ AgreementInput::SIGN_AGAIN }}" value="yes" @checked($ticked) aria-describedby="{{ $form }}-signAgainHint" data-testid="signAgain">
-        <span class="form-check-label">Require everyone to sign again</span>
-    </label>
-    <div class="form-hint" id="{{ $form }}-signAgainHint">Tick it where everyone who signed an earlier version must agree to this one. Leave it unticked for a correction that only matters from now on.</div>
-    <div class="mt-2" data-mh-shown-when="{{ AgreementInput::SIGN_AGAIN }}:yes">
-        <label class="form-label" for="{{ $dayId }}">By</label>
-        <input type="date" @class(['form-control', 'is-invalid' => $dayFault !== null]) id="{{ $dayId }}" name="{{ AgreementInput::SIGN_AGAIN_BY }}" value="{{ $day }}" min="{{ $tomorrow }}"
-               data-testid="signAgainBy" aria-describedby="{{ $dayId }}-hint{{ $dayFault !== null ? ' '.$dayId.'-error' : '' }}" @if ($dayFault !== null) aria-invalid="true" @endif>
-        <div class="form-hint" id="{{ $dayId }}-hint">From this day a signature of an earlier version no longer counts. Until then it still counts.</div>
-        @if ($dayFault !== null)
-            <div class="invalid-feedback" id="{{ $dayId }}-error">{{ $dayFault }}</div>
-        @endif
-    </div>
+<x-field field="signAgain" :name="AgreementInput::SIGN_AGAIN" :id="$form.'-signAgain'" label="Require everyone to sign again" type="checkbox" value="yes" :checked="$ticked" hint="Tick it where everyone who signed an earlier version must agree to this one. Leave it unticked for a correction that only matters from now on." testid="signAgain" />
+<div class="mb-3" data-mh-shown-when="{{ AgreementInput::SIGN_AGAIN }}:yes">
+    <x-field :field="AgreementInput::SIGN_AGAIN_BY" :id="$dayId" label="By" type="date" :value="$day" :min="$tomorrow" :error="$dayFault" hint="From this day a signature of an earlier version no longer counts. Until then it still counts." testid="signAgainBy" />
 </div>

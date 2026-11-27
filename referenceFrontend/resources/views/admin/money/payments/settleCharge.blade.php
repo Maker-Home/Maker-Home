@@ -22,20 +22,8 @@
                   :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $charge->etag)">
         <x-slot:line>Look at the payment company's own records first. Only a charge that has waited past the set time for an answer is settled this way. You will be asked to confirm it is you.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-        <fieldset class="mb-3">
-            <legend class="form-label required">What do the payment company's records show?</legend>
-            <label class="form-check">
-                <input class="form-check-input" type="radio" name="outcome" value="taken" @checked($chosen === 'taken')>
-                <span class="form-check-label">It was charged</span>
-            </label>
-            <label class="form-check">
-                <input class="form-check-input" type="radio" name="outcome" value="notTaken" @checked($chosen === 'notTaken')>
-                <span class="form-check-label">Nothing was charged</span>
-            </label>
-            @if ($faults->fieldFor($form, 'outcome') !== null)
-                <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'outcome') }}</div>
-            @endif
-        </fieldset>
+        <x-choices class="mb-3" name="outcome" label="What do the payment company's records show?" required stacked :hide-label="false" :value="$chosen" :error="$faults->fieldFor($form, 'outcome')"
+                   :choices="['taken' => 'It was charged', 'notTaken' => 'Nothing was charged']" />
         <div data-mh-shown-when="outcome:taken">
             <x-field :form="$form" :faults="$faults" field="companyReference" label="The payment company's id for the charge" value="" hint="As its own records show it." autocomplete="off" />
             <x-field :form="$form" :faults="$faults" field="takenOn" label="Charge date" type="date" value="" />

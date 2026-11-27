@@ -22,20 +22,8 @@
                   :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $order->etag)">
         <x-slot:line>Look at the payment company's own records first. Only a refund that has waited past the set time for an answer is settled this way. You will be asked to confirm it is you.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-        <fieldset class="mb-3">
-            <legend class="form-label required">What do the payment company's records show?</legend>
-            <label class="form-check">
-                <input class="form-check-input" type="radio" name="outcome" value="givenBack" @checked($chosen === 'givenBack')>
-                <span class="form-check-label">The money was refunded</span>
-            </label>
-            <label class="form-check">
-                <input class="form-check-input" type="radio" name="outcome" value="notGivenBack" @checked($chosen === 'notGivenBack')>
-                <span class="form-check-label">Nothing was refunded</span>
-            </label>
-            @if ($faults->fieldFor($form, 'outcome') !== null)
-                <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'outcome') }}</div>
-            @endif
-        </fieldset>
+        <x-choices class="mb-3" name="outcome" label="What do the payment company's records show?" required stacked :hide-label="false" :value="$chosen" :error="$faults->fieldFor($form, 'outcome')"
+                   :choices="['givenBack' => 'The money was refunded', 'notGivenBack' => 'Nothing was refunded']" />
         <div data-mh-shown-when="outcome:givenBack">
             <x-field :form="$form" :faults="$faults" field="companyReference" label="The payment company's id for the refund" value="" hint="As its own records show it." autocomplete="off" />
             <x-field :form="$form" :faults="$faults" field="givenBackOn" label="Refund date" type="date" value="" />

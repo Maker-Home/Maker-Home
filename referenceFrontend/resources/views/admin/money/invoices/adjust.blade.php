@@ -20,20 +20,8 @@
         <x-slot:line>On invoice {{ $invoice->reference }} to {{ $invoice->payer->name }}. It charges {{ MoneyWords::money($line->total) }}, and {{ MoneyWords::money($line->owed) }} is still owed. The line itself is never changed: the correction is kept beside it.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $line->total->currency }}">
-        <fieldset class="mb-3">
-            <legend class="form-label required">What happens to the amount</legend>
-            <label class="form-check">
-                <input class="form-check-input" type="radio" name="type" value="waive" @checked($chosen === 'waive')>
-                <span class="form-check-label">Waive it: it is forgiven, and the payer keeps what the line was for</span>
-            </label>
-            <label class="form-check">
-                <input class="form-check-input" type="radio" name="type" value="void" @checked($chosen === 'void')>
-                <span class="form-check-label">Void it: it should never have been charged, and what was paid of it comes back as credit</span>
-            </label>
-            @if ($faults->fieldFor($form, 'type') !== null)
-                <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'type') }}</div>
-            @endif
-        </fieldset>
+        <x-choices class="mb-3" name="type" label="What happens to the amount" required stacked :hide-label="false" :value="$chosen" :error="$faults->fieldFor($form, 'type')"
+                   :choices="['waive' => 'Waive it: it is forgiven, and the payer keeps what the line was for', 'void' => 'Void it: it should never have been charged, and what was paid of it comes back as credit']" />
         <x-field :form="$form" :faults="$faults" field="amount" :label="'Amount, in '.$line->total->currency" value="" required hint="Tax included. A waived amount is at most what is still owed." autocomplete="off" />
         <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required />
     </x-modal-page>

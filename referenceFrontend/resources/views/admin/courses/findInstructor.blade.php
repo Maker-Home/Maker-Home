@@ -19,11 +19,9 @@
         </header>
         <x-card title="Find a person" id="findTitle">
             <form method="get" action="{{ route('admin.courses.instructors.find', ['courseId' => $course->id]) }}" role="search" aria-label="Find a person">
-                <label class="form-label" for="find">Name or email</label>
-                <div class="input-group">
-                    <input type="search" class="form-control" id="find" name="{{ FindCourseInstructor::FIND }}" value="{{ $find ?? '' }}" autocomplete="off">
-                    <x-button variant="primary">Search</x-button>
-                </div>
+                <x-field field="find" :name="FindCourseInstructor::FIND" id="find" label="Name or email" type="search" :value="$find ?? ''" autocomplete="off">
+                    <x-slot:suffix><x-button variant="primary">Search</x-button></x-slot:suffix>
+                </x-field>
             </form>
         </x-card>
         @if ($refusal !== null)

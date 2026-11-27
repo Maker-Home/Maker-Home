@@ -122,7 +122,7 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
 
         $html = (string) $form->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/name="bodyType" value="text" checked/', $html);
-        $this->assertMatchesRegularExpression('/name="bodyType" value="pdf"\s+disabled\s+aria-describedby="document-bodyType-hint"/', $html);
+        $this->assertMatchesRegularExpression('/name="bodyType" value="pdf"\s+disabled[^>]*aria-describedby="document-bodyType-hint"/', $html);
         $form->assertSee(DocumentForm::PDF_ONLY_AGREEMENT)->assertDontSee('data-testid="pdfFile"', false);
     }
 

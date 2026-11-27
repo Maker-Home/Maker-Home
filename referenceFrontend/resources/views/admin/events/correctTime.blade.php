@@ -32,17 +32,9 @@
             @endif
         </x-facts>
         @foreach ($times as $field => $time)
-            <div class="mb-3">
-                <label class="form-label" for="{{ $time['id'] }}">{{ $time['label'] }}</label>
-                <input type="datetime-local" @class(['form-control', 'is-invalid' => $refused?->concerns($field)]) id="{{ $time['id'] }}" name="{{ $field }}" value="{{ $again ? old($field, '') : $time['value'] }}" aria-describedby="{{ $time['id'] }}Error">
-                <input type="hidden" name="{{ $field.CorrectTimeEntry::SHOWN }}" value="{{ $time['moment']?->format(DATE_ATOM) }}">
-                <x-admin.field-error :field="$field" :id="$time['id'].'Error'" />
-            </div>
+            <x-field :field="$field" :id="$time['id']" :label="$time['label']" type="datetime-local" :value="$again ? old($field, '') : $time['value']" :error="$refused?->fields[$field] ?? null" />
+            <input type="hidden" name="{{ $field.CorrectTimeEntry::SHOWN }}" value="{{ $time['moment']?->format(DATE_ATOM) }}">
         @endforeach
-        <div class="mb-3">
-            <label class="form-label required" for="correctTimeReason">Reason</label>
-            <textarea @class(['form-control', 'is-invalid' => $refused?->concerns('reason')]) id="correctTimeReason" name="reason" rows="2" maxlength="500" required aria-describedby="correctTimeReasonError">{{ $again ? old('reason', '') : '' }}</textarea>
-            <x-admin.field-error field="reason" id="correctTimeReasonError" />
-        </div>
+        <x-field field="reason" id="correctTimeReason" label="Reason" type="textarea" rows="2" maxlength="500" required :value="$again ? old('reason', '') : ''" :error="$refused?->fields['reason'] ?? null" />
     </x-modal-page>
 </x-layouts.admin>

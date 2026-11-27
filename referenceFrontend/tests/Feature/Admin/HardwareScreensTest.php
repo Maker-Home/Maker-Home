@@ -175,7 +175,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $form->assertSee("\u{00A0}\u{00A0}\u{00A0}Wood shop", false)->assertSee("\u{00A0}\u{00A0}\u{00A0}\u{00A0}\u{00A0}\u{00A0}Laser cutter", false)->assertDontSee('Old shop');
         $form->assertSee('value="tool:'.A::id('laser').'"', false)->assertSee('value="area:'.A::id('wood').'"', false);
         $form->assertDontSee('name="areaId"', false)->assertDontSee('<optgroup', false);
-        $form->assertSee('value="reader" checked', false)->assertSee('name="idempotencyKey"', false);
+        $form->assertSee('value="reader" required checked', false)->assertSee('name="idempotencyKey"', false);
         $form->assertSee('action="http://localhost/admin/hardware" data-testid="hardwareForm"', false)->assertDontSee('data-mh-shown-once', false)->assertDontSee('set-up code');
         $form->assertSee('<legend class="form-label required">Type</legend>', false);
         $form->assertSeeInOrder(['<legend class="form-label">Reads</legend>', 'value="badge" checked', 'Badge', 'value="classPass" checked', 'Class pass', 'value="accessCard"', 'Access card'], false);

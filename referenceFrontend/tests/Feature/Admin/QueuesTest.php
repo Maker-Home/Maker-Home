@@ -541,7 +541,7 @@ final class QueuesTest extends AdminTestCase
 
         $html = (string) $page->getContent();
         $this->assertMatchesRegularExpression('#type="checkbox" value="RoleRoleRoleRoleRole01"\s+checked\s+disabled#', $html, 'The role is drawn ticked and disabled.');
-        $this->assertMatchesRegularExpression('#id="place-0-pluginId"\s+disabled aria-describedby="transportsNoPermission"#', $html, 'The chat service is drawn disabled.');
+        $this->assertMatchesRegularExpression('#id="place-0-pluginId" name="places\[0\]\[pluginId\]"[^>]*disabled aria-describedby="place-0-pluginId-hint"#', $html, 'The chat service is drawn disabled.');
         $this->assertStringContainsString('value="add places" formnovalidate data-mh-repeater-add disabled aria-describedby="transportsNoPermission">+ Add channel</button>', $html, 'Add is drawn disabled.');
         $page->assertSee('<p class="form-hint" id="transportsNoPermission">'.NoPermission::WORDS.'</p>', false);
         $page->assertSee('<input type="hidden" name="places[0][pluginId]" value="ChatChatChatChatChat01">', false);

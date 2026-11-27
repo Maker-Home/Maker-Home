@@ -11,9 +11,6 @@
                       :action="route('admin.classDemand.requests.close', ['classRequestId' => $asked->id])" target="classRequests"
                       :etag="\App\Support\Admin\RecordTags::forForm(request(), CloseRequest::form($asked->id), $asked->etag)">
         <x-slot:fields><input type="hidden" name="from" value="{{ $from }}"></x-slot:fields>
-        <div class="mb-0">
-            <label class="form-label required" for="close-{{ $asked->id }}-reason">Reason</label>
-            <textarea class="form-control" id="close-{{ $asked->id }}-reason" name="reason" rows="3" required></textarea>
-        </div>
+        <x-field field="reason" :id="'close-'.$asked->id.'-reason'" label="Reason" type="textarea" required />
     </x-confirm-action>
 </x-permitted-action>

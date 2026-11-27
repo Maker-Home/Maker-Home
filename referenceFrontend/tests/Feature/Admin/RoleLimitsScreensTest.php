@@ -336,7 +336,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $refused = (string) $this->get($form, self::FROM_MODAL)->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="changeEndsAt" name="endsAt" value="2020-01-01T10:00"/', $refused);
-        $this->assertStringContainsString('id="changeEndsAtError">The end must be in the future.</div>', $refused);
+        $this->assertStringContainsString('id="changeEndsAt-error">The end must be in the future.</div>', $refused);
     }
 
     public function test_a_change_whose_end_is_not_a_moment_or_whose_limit_is_no_choice_is_refused_before_the_api_is_asked(): void

@@ -151,10 +151,10 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
 
         $form = (string) $this->get('/admin/directorySyncs/new')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<legend class="form-label required">Chat service</legend>.*name="pluginId" value="'.A::id('chatPlugin').'"\s*checked.*Chat</span>.*name="pluginId" value="'.A::id('otherChat').'".*Other chat</span>#s', $form);
+        $this->assertMatchesRegularExpression('#<legend class="form-label required">Chat service</legend>.*name="pluginId" value="'.A::id('chatPlugin').'"\s*required checked.*Chat</span>.*name="pluginId" value="'.A::id('otherChat').'".*Other chat</span>#s', $form);
         $this->assertMatchesRegularExpression('#data-mh-shown-when="pluginId:'.A::id('chatPlugin').'".*name="place\['.A::id('chatPlugin').'\]".*value="one".*data-mh-shown-when="pluginId:'.A::id('otherChat').'".*name="place\['.A::id('otherChat').'\]".*value="two"#s', $form);
         $this->assertStringNotContainsString('<input type="hidden" name="pluginId"', $form);
-        $this->assertMatchesRegularExpression('#value="new"\s*>#', $form);
+        $this->assertMatchesRegularExpression('#value="new"(?![^>]*checked)[^>]*>#', $form);
     }
 
     public function test_an_existing_channel_is_synced_from_the_modal_with_its_key_and_the_list_redrawn(): void
@@ -258,7 +258,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $body = (string) $this->get('/admin/directorySyncs/new', [AnswerModal::HEADER => '1'])->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#name="channelName".*?'.preg_quote(e($words), '#').'#s', $body);
-        $this->assertMatchesRegularExpression('#value="new"\s*checked#', $body);
+        $this->assertMatchesRegularExpression('#value="new"\s*required checked#', $body);
     }
 
     public function test_a_refused_read_of_the_chat_channels_is_drawn_in_the_modal_with_no_form(): void

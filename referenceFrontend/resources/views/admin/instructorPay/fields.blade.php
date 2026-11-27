@@ -48,64 +48,39 @@
     <input type="hidden" name="{{ $group }}[{{ PayArrangementInput::DRAWN }}]" value="{{ $pay['signature'] }}">
     <input type="hidden" name="{{ $group }}[{{ MoneyForms::CURRENCY }}]" value="{{ $pay['currency'] }}">
     @if ($fromCourse !== null)
-        <label class="form-check mb-3">
-            <input class="form-check-input" type="checkbox" name="{{ $group }}[{{ PayArrangementInput::FROM_COURSE }}]" value="1" data-testid="payFromCourseChoice" @checked($fromCourse)>
-            <span class="form-check-label">From the course</span>
-        </label>
+        <div class="mb-3">
+            <x-field :field="$group.'.'.PayArrangementInput::FROM_COURSE" :name="$group.'['.PayArrangementInput::FROM_COURSE.']'" :id="$form.'-pay-fromCourse'" label="From the course" type="checkbox" value="1" :checked="$fromCourse" testid="payFromCourseChoice" />
+        </div>
     @endif
     <div @if ($fieldsWhen !== null) data-mh-shown-when="{{ $fieldsWhen }}"@endif data-testid="payOwnFields">
-        <fieldset class="mb-3">
-            <legend class="form-label required">Type</legend>
-            @foreach (PayArrangementWords::TYPES as $value => $words)
-                <label class="form-check">
-                    <input class="form-check-input" type="radio" name="{{ $group }}[type]" value="{{ $value }}" @checked($type === $value)>
-                    <span class="form-check-label">{{ $words }}</span>
-                </label>
-            @endforeach
-            @if ($faults->fieldFor($form, $group.'.type') !== null)
-                <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, $group.'.type') }}</div>
-            @endif
-        </fieldset>
+        <x-choices class="mb-3" :name="$group.'[type]'" :id="$form.'-pay-type'" label="Type" required stacked :hide-label="false" :value="$type" :choices="PayArrangementWords::TYPES" :error="$faults->fieldFor($form, $group.'.type')" />
         @foreach ($amountFields as $chosen => $label)
             @php
                 $field = PayArrangementInput::AMOUNTS[$chosen];
                 $inputId = $form.'-pay-'.$field;
                 $fault = $type === $chosen ? $amountFault : null;
             @endphp
-            <div class="mb-3" data-mh-shown-when="{{ $group }}[type]:{{ $chosen }}" data-testid="{{ $chosen }}Fields">
-                <label class="form-label required" for="{{ $inputId }}">{{ $label }}</label>
-                <div class="input-group has-validation">
-                    <input type="text" inputmode="decimal" @class(['form-control', 'is-invalid' => $fault !== null]) id="{{ $inputId }}" name="{{ $group }}[{{ $field }}]" value="{{ $entered($field) }}" autocomplete="off"
-                           @if ($fault !== null) aria-invalid="true" aria-describedby="{{ $inputId }}-error" @endif>
-                    <span class="input-group-text">{{ $pay['currency'] }}</span>
-                    @if ($fault !== null)
-                        <div class="invalid-feedback" id="{{ $inputId }}-error">{{ $fault }}</div>
-                    @endif
-                </div>
+            <div data-mh-shown-when="{{ $group }}[type]:{{ $chosen }}" data-testid="{{ $chosen }}Fields">
+                <x-field :field="$group.'.'.$field" :name="$group.'['.$field.']'" :id="$inputId" :label="$label" :value="$entered($field)" inputmode="decimal" autocomplete="off" :error="$fault">
+                    <x-slot:suffix><span class="input-group-text">{{ $pay['currency'] }}</span></x-slot:suffix>
+                </x-field>
             </div>
             @if ($chosen === 'flat')
-                <div class="mb-3" data-mh-shown-when="{{ $group }}[type]:flat">
-                    <x-choices :name="$group.'[per]'" :id="$form.'-pay-per'" label="Paid for" :value="$entered('per')" :choices="['class' => 'The class', 'meeting' => 'Each meeting']" />
-                    @if ($faults->fieldFor($form, $group.'.per') !== null)
-                        <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, $group.'.per') }}</div>
-                    @endif
+                <div data-mh-shown-when="{{ $group }}[type]:flat">
+                    <x-choices class="mb-3" :name="$group.'[per]'" :id="$form.'-pay-per'" label="Paid for" :value="$entered('per')" :choices="['class' => 'The class', 'meeting' => 'Each meeting']" :error="$faults->fieldFor($form, $group.'.per')" />
                 </div>
             @elseif ($chosen === 'hourly')
                 <div class="mb-3" data-mh-shown-when="{{ $group }}[type]:hourly">
-                    <x-choices :name="$group.'[hours]'" :id="$form.'-pay-hours'" label="Hours" :value="$entered('hours')" :choices="['scheduled' => 'Scheduled', 'taught' => 'Taught']" />
+                    <x-choices :name="$group.'[hours]'" :id="$form.'-pay-hours'" label="Hours" :value="$entered('hours')" :choices="['scheduled' => 'Scheduled', 'taught' => 'Taught']" :error="$faults->fieldFor($form, $group.'.hours')" />
                     <p class="form-hint mb-0" data-mh-shown-when="{{ $group }}[hours]:taught" data-testid="taughtLine">Instructors press Start class, and submitting attendance ends it.</p>
-                    @if ($faults->fieldFor($form, $group.'.hours') !== null)
-                        <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, $group.'.hours') }}</div>
-                    @endif
                 </div>
             @endif
         @endforeach
         <div data-mh-shown-when="{{ $group }}[type]:feePercent" data-testid="feePercentFields">
             <x-field :form="$form" :faults="$faults" :field="$group.'.percent'" :name="$group.'[percent]'" label="Percent" type="number" :value="$drawn['percent']" required hint="1 to 100." autocomplete="off" />
-            <label class="form-check mb-3">
-                <input class="form-check-input" type="checkbox" name="{{ $group }}[materialsFeeCounts]" value="1" @checked($materials)>
-                <span class="form-check-label">Count the materials fee</span>
-            </label>
+            <div class="mb-3">
+                <x-field :field="$group.'.materialsFeeCounts'" :name="$group.'[materialsFeeCounts]'" :id="$form.'-pay-materialsFeeCounts'" label="Count the materials fee" type="checkbox" value="1" :checked="$materials" />
+            </div>
         </div>
         @if ($pay['shares'] !== [])
             <fieldset class="mb-3" data-testid="sharesFields">
@@ -116,10 +91,7 @@
                         $shareId = $form.'-pay-share-'.$loop->index;
                         $typed = is_array($enteredShares) && is_scalar($enteredShares[$share['personId']] ?? null) ? (string) $enteredShares[$share['personId']] : $share['percent'];
                     @endphp
-                    <div class="mb-2">
-                        <label class="form-label" for="{{ $shareId }}">{{ $share['name'] }}</label>
-                        <input type="number" min="0" max="100" @class(['form-control', 'is-invalid' => $sharesFault !== null]) id="{{ $shareId }}" name="{{ $group }}[{{ PayArrangementInput::SHARES }}][{{ $share['personId'] }}]" value="{{ $typed }}" autocomplete="off">
-                    </div>
+                    <x-field :field="$group.'.'.PayArrangementInput::SHARES.'.'.$share['personId']" :name="$group.'['.PayArrangementInput::SHARES.']['.$share['personId'].']'" :id="$shareId" :label="$share['name']" type="number" min="0" max="100" :value="$typed" autocomplete="off" :class="$sharesFault !== null ? 'is-invalid' : ''" />
                 @endforeach
                 @if ($sharesFault !== null)
                     <div class="invalid-feedback d-block">{{ $sharesFault }}</div>

@@ -43,17 +43,8 @@
                             <td><x-moment :at="$event->meeting->startsAt" /></td>
                             <td>{{ $event->registered() ?? '—' }}</td>
                             <td>
-                                <fieldset>
-                                    <legend class="visually-hidden">{{ $event->title() }}</legend>
-                                    @foreach (ClosureWords::CHOICES as $choice => $label)
-                                        @if ($choice !== ClosureEventAction::AskInstructor->value || $event->hasInstructor())
-                                            <label class="form-check form-check-inline mb-0">
-                                                <input class="form-check-input" type="radio" name="{{ ClosureDraft::CHOICES }}[{{ $event->id() }}]" value="{{ $choice }}" @checked($chosen === $choice)>
-                                                <span class="form-check-label">{{ $label }}</span>
-                                            </label>
-                                        @endif
-                                    @endforeach
-                                </fieldset>
+                                <x-choices :name="ClosureDraft::CHOICES.'['.$event->id().']'" :id="'closureChoice-'.$event->id()" :label="$event->title()" hide-label
+                                           :choices="array_filter(ClosureWords::CHOICES, static fn (string $choice): bool => $choice !== ClosureEventAction::AskInstructor->value || $event->hasInstructor(), ARRAY_FILTER_USE_KEY)" :value="$chosen" />
                             </td>
                         </tr>
                     @endforeach

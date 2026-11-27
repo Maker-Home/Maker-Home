@@ -23,32 +23,19 @@
             'chosen' => $typed ? (string) old(DocumentInput::CERTIFICATION, $input->certificationId) : $input->certificationId, 'now' => 'The certification it is for now'],
     ];
 @endphp
-<fieldset class="mb-3">
-    <legend class="form-label required">Who can read it</legend>
-    @foreach (DocumentWords::AUDIENCES as $value => $label)
-        <label class="form-check">
-            <input @class(['form-check-input', 'is-invalid' => $audienceFault !== null]) type="radio" name="{{ DocumentInput::AUDIENCE }}" value="{{ $value }}" @checked($chosen === $value)>
-            <span class="form-check-label">{{ $label }}</span>
-            @if ($value === 'courseRegistrants' && ! ($carriedByCourse ?? false))
-                <span class="form-hint d-block" data-testid="noCourseYet">{{ DocumentWords::NO_COURSE_YET }}</span>
-            @endif
-        </label>
-    @endforeach
-    <div class="form-hint">Everyone means anyone, signed in or not. A member who is not in the audience is told who the document is for.</div>
-    @if ($audienceFault !== null)
-        <div class="invalid-feedback d-block">{{ $audienceFault }}</div>
-    @endif
-</fieldset>
+<x-choices class="mb-3" :name="DocumentInput::AUDIENCE" :id="$form.'-audience'" label="Who can read it" required stacked :hide-label="false" :choices="DocumentWords::AUDIENCES" :value="$chosen"
+           :hints="($carriedByCourse ?? false) ? [] : ['courseRegistrants' => DocumentWords::NO_COURSE_YET]" :error="$audienceFault"
+           hint="Everyone means anyone, signed in or not. A member who is not in the audience is told who the document is for." />
 @foreach ($lists as $field => $list)
     <div class="mb-3" data-mh-shown-when="{{ DocumentInput::AUDIENCE }}:{{ $list['set'] }}" data-testid="audienceList-{{ $list['set'] }}">
-        <label class="form-label" for="{{ $form }}-{{ $field }}">{{ $list['label'] }}</label>
         @if ($list['choices'] instanceof ShownRefusal)
+            <label class="form-label" for="{{ $form }}-{{ $field }}">{{ $list['label'] }}</label>
             <x-refusal :refusal="$list['choices']" />
             @if ($list['chosen'] !== '')
                 <input type="hidden" name="{{ $field }}" value="{{ $list['chosen'] }}">
             @endif
         @else
-            <select @class(['form-select', 'is-invalid' => $recordFault !== null && $chosen === $list['set']]) id="{{ $form }}-{{ $field }}" name="{{ $field }}">
+            <x-field :field="$field" :id="$form.'-'.$field" :label="$list['label']" type="select" :error="$chosen === $list['set'] ? $recordFault : null">
                 <option value="">Choose one</option>
                 @if ($list['chosen'] !== '' && ! array_key_exists($list['chosen'], $list['choices']))
                     <option value="{{ $list['chosen'] }}" selected>{{ $list['now'] }}</option>
@@ -56,10 +43,7 @@
                 @foreach ($list['choices'] as $recordId => $name)
                     <option value="{{ $recordId }}" @selected($list['chosen'] === (string) $recordId)>{{ $name }}</option>
                 @endforeach
-            </select>
-            @if ($recordFault !== null && $chosen === $list['set'])
-                <div class="invalid-feedback">{{ $recordFault }}</div>
-            @endif
+            </x-field>
         @endif
     </div>
 @endforeach

@@ -128,7 +128,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($form);
         $form->assertSeeInOrder(['New mailing list', 'Name', 'Description', 'Type', 'Computed', 'Subscribed', 'People', 'Members in good standing', 'The holders of one certification', 'Instructors']);
-        $form->assertSee('name="type" value="computed" checked', false);
+        $form->assertSee('name="type" value="computed" required checked', false);
         $form->assertSeeInOrder(['Plan', 'Monthly plan', 'Role', 'Front desk', 'Certification', 'Laser cutter', 'Event', 'Intro to welding, 20 Jan 2030', 'Course', 'Lathe basics', 'Open to the public', 'Create mailing list']);
         $form->assertDontSee('Old saw')->assertDontSee('Old forge');
         $form->assertSee('The people who completed one course')->assertSee('data-mh-shown-when="set:completedCourse"', false);
@@ -184,9 +184,8 @@ final class MailingListsScreensTest extends AdminScreenTestCase
 
         $form = (string) $this->get('/admin/mailingLists/new')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<select class="form-select" id="mailingList-roleId" disabled#', $form);
+        $this->assertMatchesRegularExpression('#<select class="form-select" id="mailingList-roleId" name="roleId"[^>]*disabled#', $form);
         $this->assertStringContainsString('You can&#039;t see roles.', $form);
-        $this->assertStringNotContainsString('name="roleId"', $form);
         $this->assertStringContainsString('name="planId"', $form);
     }
 

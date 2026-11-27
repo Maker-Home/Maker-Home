@@ -37,18 +37,11 @@
             @if ($runRanges !== null)
                 @include('admin.events.rangeChoice', ['form' => $form.'Add', 'ranges' => $runRanges, 'nothingLeft' => 'Nothing left to change', 'thisEventOpen' => true])
             @endif
-            <div class="mb-3">
-                <label class="form-label required" for="addInstructorChoice">Instructor</label>
-                <select @class(['form-select', 'is-invalid' => $personFault !== null]) id="addInstructorChoice" name="{{ AddEventInstructor::PERSON }}" required data-testid="instructorChoice"
-                        @if ($personFault !== null) aria-invalid="true" aria-describedby="addInstructorChoice-error" @endif>
-                    @foreach ($offered as $person)
-                        <option value="{{ $person->id }}" @selected(old(AddEventInstructor::PERSON) === $person->id)>{{ $person->name }}</option>
-                    @endforeach
-                </select>
-                @if ($personFault !== null)
-                    <div class="invalid-feedback" id="addInstructorChoice-error">{{ $personFault }}</div>
-                @endif
-            </div>
+            <x-field :field="AddEventInstructor::PERSON" id="addInstructorChoice" label="Instructor" type="select" required :error="$personFault" testid="instructorChoice">
+                @foreach ($offered as $person)
+                    <option value="{{ $person->id }}" @selected(old(AddEventInstructor::PERSON) === $person->id)>{{ $person->name }}</option>
+                @endforeach
+            </x-field>
         @endif
         @if ($offered !== [] && $rangeCounts !== [])
             <x-slot:actions>

@@ -144,10 +144,11 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
         $none->assertDontSee('name="clientId"', false);
         self::assertAdminPage($refused);
         $this->assertSame(NoPermission::WORDS, self::permissionBoxes((string) $refused->getContent())['system.signIn.pass']['withheld']);
-        $refused->assertSee('You do not have permission to see the apps')->assertDontSee('name="clientId"', false);
+        $refused->assertSee('You do not have permission to see the apps');
+        $this->assertMatchesRegularExpression('#name="clientId"[^>]*disabled#', (string) $refused->getContent(), 'The choice of the app is drawn disabled, so nothing is sent.');
         $refused->assertDontSee('You may not see the clients.');
-        $this->assertMatchesRegularExpression('/<select class="form-select" id="keyClient" disabled[^>]*data-testid="keyClient">/', (string) $refused->getContent());
-        $refused->assertSee('<div class="form-hint" id="keyClientHint">'.NoPermission::WORDS.'</div>', false);
+        $this->assertMatchesRegularExpression('/<select class="form-select" id="keyClient" name="clientId"[^>]*data-testid="keyClient" disabled/', (string) $refused->getContent());
+        $refused->assertSee('<div class="form-hint" id="keyClient-hint">'.NoPermission::WORDS.'</div>', false);
     }
 
     public function test_making_a_key_that_signs_people_in_sends_its_client_through_the_reauthentication_and_shows_its_value_once(): void
