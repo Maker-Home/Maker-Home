@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEventList;
 use App\ApiClient\EventAudience;
 use App\ApiClient\EventState;
 use App\ApiClient\ListNeighbors;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\Support\Admin\Events\EventStates;
 use App\Support\Admin\Events\EventWords;
@@ -50,9 +52,11 @@ final readonly class EventList implements NeighborsRead
 
     /**
      * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together, for the read of a record's neighbors.
      */
     public function __construct(
         private ApiClient $api,
+        private ApiPool $pool,
     ) {}
 
     /**
@@ -119,15 +123,16 @@ final readonly class EventList implements NeighborsRead
     }
 
     /**
-     * An event's neighbors in the list, with the same filters, and no page.
+     * Ask for an event's neighbors in the list, with the same filters, and no page.
      *
      * @param  string  $recordId  The event's id.
      * @param  ListQuery  $query  The list's query.
+     * @return PendingCall<ListNeighbors>
      */
     #[\Override]
-    public function neighbors(string $recordId, ListQuery $query): ListNeighbors|Refusal
+    public function askNeighbors(string $recordId, ListQuery $query): PendingCall
     {
-        return $this->api->readEventNeighbors(
+        return $this->pool->readEventNeighbors(
             $recordId,
             state: EventState::tryFrom($query->get('state') ?? '')->value ?? EventStates::every(),
             audience: EventAudience::tryFrom($query->get('audience') ?? ''),

@@ -123,7 +123,7 @@ final class PersonRegistrationsTabTest extends AdminTestCase
         $page = $this->get(self::TAB)->assertOk();
 
         $page->assertSeeInOrder(['id="tabStrip"', '>Registrations<', 'id="tabPanel"', 'data-testid="noPermission"', NoPermission::WORDS], false);
-        $this->assertSame([self::PERSON, '/api/v1/tokens/current', '/api/v1/organization'], array_column($this->api->calls, 'path'), 'Nothing of the tab is read.');
+        $this->assertSame(['/api/v1/tokens/current', self::PERSON, '/api/v1/organization'], array_column($this->api->calls, 'path'), 'Nothing of the tab is read.');
     }
 
     public function test_each_pager_keeps_the_others_cursor(): void

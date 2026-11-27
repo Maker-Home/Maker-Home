@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\People;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\PersonalToken;
 use App\ApiClient\PersonalTokenList;
 use App\ApiClient\Refusal;
@@ -24,6 +24,11 @@ use App\Support\SignIn\TokenChoiceWords;
  * is its refusal, as the card shows it, where it was refused, so that the rest of the card is still drawn.
  * The API refuses the reads at the records where the admin is not shown the person's sign-in, and then
  * nothing of the person's sign-ins is drawn.
+ *
+ * A page that reads several things at once asks for the page of sessions with its other reads
+ * ({@see self::ask()}) and draws the card from that call ({@see self::drawn()}). The tokens are read once
+ * the sessions are answered, and only where those are shown, since a caller who holds the permissions may
+ * still not be shown the person's sign-in; the words of the choices are read after the tokens.
  */
 final readonly class PersonSignIns
 {
@@ -37,12 +42,12 @@ final readonly class PersonSignIns
     public const string FORM = 'personSignIns';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show.
      * @param  TokenChoices  $choices  What each token can do, in words.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private RefusalsForPeople $refusals,
         private TokenChoices $choices,
     ) {}
@@ -61,21 +66,32 @@ final readonly class PersonSignIns
     }
 
     /**
-     * The person's sign-in sessions and personal tokens.
+     * Ask, in the request's pool, for the page of the person's sign-in sessions. It sends nothing.
      *
      * @param  string  $personId  The person.
-     * @param  ?string  $readerId  The admin reading, whose list of the choices gives a token's words; null where it cannot be read.
      * @param  ?string  $sessionsCursor  The cursor of the page of sessions asked for; null for the first.
-     * @param  ?string  $tokensCursor  The cursor of the page of tokens asked for; null for the first.
+     * @param  ?string  $tokensCursor  The cursor of the page of tokens to read once the sessions are shown; null for the first.
+     */
+    public function ask(string $personId, ?string $sessionsCursor, ?string $tokensCursor): AskedSignIns
+    {
+        return new AskedSignIns($personId, $tokensCursor, $this->pool->listSignInSessions($personId, $sessionsCursor, returnTotalSize: true));
+    }
+
+    /**
+     * The person's sign-in sessions and personal tokens, from what {@see self::ask()} asked; the tokens are
+     * read here where the sessions are shown, and the words of the choices where a token is limited.
+     *
+     * @param  AskedSignIns  $asked  What was asked.
+     * @param  ?string  $readerId  The admin reading, whose list of the choices gives a token's words; null where it cannot be read.
      * @return array{sessions: SignInSessionList|ShownRefusal, tokens: PersonalTokenList|ShownRefusal, choices: TokenChoiceWords}|null Null where the API answers that the admin is not shown the person's sign-in.
      */
-    public function of(string $personId, ?string $readerId, ?string $sessionsCursor, ?string $tokensCursor): ?array
+    public function drawn(AskedSignIns $asked, ?string $readerId): ?array
     {
-        $sessions = $this->api->listSignInSessions($personId, $sessionsCursor, returnTotalSize: true);
+        $sessions = $asked->sessions->answer();
         if (self::notShown($sessions)) {
             return null;
         }
-        $tokens = $this->api->listPersonalTokens($personId, $tokensCursor, returnTotalSize: true);
+        $tokens = $this->pool->listPersonalTokens($asked->personId, $asked->tokensCursor, returnTotalSize: true)->answer();
         if (self::notShown($tokens)) {
             return null;
         }

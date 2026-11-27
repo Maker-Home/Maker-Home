@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\NoShows;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
+use App\ApiClient\PendingCall;
 use App\ApiClient\PersonNoShowList;
 use App\ApiClient\Refusal;
 use App\ApiClient\RegistrationBlockList;
@@ -15,7 +16,8 @@ use App\Support\Api\ShownRefusal;
  * What the No-shows history of a block's page and of a person's No-shows card draws (docs/design.md
  * EVT-21): a page of the person's no-shows, the newest class first (listPersonNoShows), and the person's
  * blocks (listRegistrationBlocks by the person). Each read is its refusal, as the page shows it, where it
- * was refused, so that the rest of the page is still drawn.
+ * was refused, so that the rest of the page is still drawn. A page that reads several things at once asks
+ * for both with its other reads ({@see self::ask()}) and draws them from those calls ({@see self::drawn()}).
  */
 final readonly class NoShowHistory
 {
@@ -30,11 +32,11 @@ final readonly class NoShowHistory
     public const string PART = 'noShowHistory';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private RefusalsForPeople $refusals,
     ) {}
 
@@ -47,8 +49,34 @@ final readonly class NoShowHistory
      */
     public function of(string $personId, ?string $cursor): array
     {
-        $noShows = $this->api->listPersonNoShows($personId, $cursor, returnTotalSize: true);
-        $blocks = $this->api->listRegistrationBlocks(personId: $personId);
+        return $this->drawn($this->ask($personId, $cursor));
+    }
+
+    /**
+     * Ask, in the request's pool, for the page of the person's no-shows and for their blocks. It sends nothing.
+     *
+     * @param  string  $personId  The person.
+     * @param  ?string  $cursor  The cursor of the page of no-shows asked for; null for the first.
+     * @return array{noShows: PendingCall<PersonNoShowList>, blocks: PendingCall<RegistrationBlockList>}
+     */
+    public function ask(string $personId, ?string $cursor): array
+    {
+        return [
+            'noShows' => $this->pool->listPersonNoShows($personId, $cursor, returnTotalSize: true),
+            'blocks' => $this->pool->listRegistrationBlocks(personId: $personId),
+        ];
+    }
+
+    /**
+     * The person's no-shows and blocks, from what {@see self::ask()} asked.
+     *
+     * @param  array{noShows: PendingCall<PersonNoShowList>, blocks: PendingCall<RegistrationBlockList>}  $asked  What was asked.
+     * @return array{noShows: PersonNoShowList|ShownRefusal, blocks: RegistrationBlockList|ShownRefusal}
+     */
+    public function drawn(array $asked): array
+    {
+        $noShows = $asked['noShows']->answer();
+        $blocks = $asked['blocks']->answer();
 
         return [
             'noShows' => $noShows instanceof Refusal ? $this->refusals->forPerson($noShows, 'listPersonNoShows') : $noShows,

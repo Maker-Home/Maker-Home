@@ -6,6 +6,12 @@ namespace App\Providers;
 
 use App\ApiClient\Metric;
 use App\Http\Controllers\Admin\People\PeopleList;
+use App\Http\Controllers\Admin\People\PersonAccessReader;
+use App\Http\Controllers\Admin\People\PersonActivityReader;
+use App\Http\Controllers\Admin\People\PersonMessagesReader;
+use App\Http\Controllers\Admin\People\PersonOverviewReader;
+use App\Http\Controllers\Admin\People\PersonPageRecord;
+use App\Http\Controllers\Admin\People\PersonRegistrationsReader;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
@@ -40,6 +46,13 @@ final class PeopleAdminServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
+        // The readers of a person's page are bound for the request, so each round reads what the one before asked.
+        $this->app->scoped(PersonPageRecord::class);
+        $this->app->scoped(PersonOverviewReader::class);
+        $this->app->scoped(PersonAccessReader::class);
+        $this->app->scoped(PersonRegistrationsReader::class);
+        $this->app->scoped(PersonMessagesReader::class);
+        $this->app->scoped(PersonActivityReader::class);
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
             $menu->add((new AdminMenuEntry('People', 'admin.people.index', 5, 'listPeople'))->in(AdminMenuGroup::Alone));
         });

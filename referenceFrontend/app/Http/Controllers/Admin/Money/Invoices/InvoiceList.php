@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Invoices;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\LedgerInvoiceList;
 use App\ApiClient\LedgerInvoiceState;
 use App\ApiClient\LedgerInvoiceType;
 use App\ApiClient\ListNeighbors;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\Lists\BuiltInView;
@@ -40,10 +42,12 @@ final readonly class InvoiceList implements NeighborsRead
 
     /**
      * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together, for the read of a record's neighbors.
      * @param  OrganizationTime  $time  The organization's time zone, which a day of the filters is in.
      */
     public function __construct(
         private ApiClient $api,
+        private ApiPool $pool,
         private OrganizationTime $time,
     ) {}
 
@@ -105,17 +109,18 @@ final readonly class InvoiceList implements NeighborsRead
     }
 
     /**
-     * An invoice's neighbors in the list, with the same filters, and no page.
+     * Ask for an invoice's neighbors in the list, with the same filters, and no page.
      *
      * @param  string  $recordId  The invoice's id.
      * @param  ListQuery  $query  The list's query.
+     * @return PendingCall<ListNeighbors>
      */
     #[\Override]
-    public function neighbors(string $recordId, ListQuery $query): ListNeighbors|Refusal
+    public function askNeighbors(string $recordId, ListQuery $query): PendingCall
     {
         $zone = $this->time->zone();
 
-        return $this->api->readInvoiceNeighbors(
+        return $this->pool->readInvoiceNeighbors(
             $recordId,
             personId: $query->get(self::PAYER),
             type: LedgerInvoiceType::tryFrom($query->get('type') ?? ''),

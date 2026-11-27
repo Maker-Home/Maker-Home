@@ -4,15 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\People;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\FormInput;
 use App\Support\Admin\Relationships;
-use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -28,6 +25,10 @@ use Illuminate\Http\Response;
  * at doors and machines, the access record filtered to the person, which the page reads nothing of. A
  * person the caller may not see is the API's refusal, as on the Overview. No number of a card is shown.
  * A card is assigned, and a current one replaced, in a modal ({@see ShowAssignAccessCard}).
+ *
+ * The tab asks for its reads at once where they do not depend on each other (docs/codingStandards.md,
+ * Pages): the read of who is calling first, alone; then the person with the organization
+ * ({@see PersonPageRecord}); then the three cards' reads together ({@see PersonAccessReader}).
  */
 final readonly class ShowPersonAccess
 {
@@ -47,21 +48,23 @@ final readonly class ShowPersonAccess
     public const string PAGED = 'personAccessCards personBadge';
 
     /** How many cards or phones a page shows. */
-    private const int PAGE = 10;
+    public const int PAGE = 10;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
+     * @param  PersonPageRecord  $record  The person, read in the tab's first round.
+     * @param  PersonAccessReader  $reader  The reads of the tab's cards.
      * @param  CurrentPerson  $access  What the caller may do.
      * @param  AdminAnswers  $pages  The page for a refusal.
-     * @param  RefusalsForPeople  $refusals  Makes a card's refusal fit to show.
      * @param  OrganizationTime  $time  The organization's time zone, which the day of a grant is told in.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
+        private PersonPageRecord $record,
+        private PersonAccessReader $reader,
         private CurrentPerson $access,
         private AdminAnswers $pages,
-        private RefusalsForPeople $refusals,
         private OrganizationTime $time,
         private Factory $views,
     ) {}
@@ -74,27 +77,28 @@ final readonly class ShowPersonAccess
      */
     public function __invoke(Request $request, string $personId): Response
     {
-        $person = $this->api->readPerson($personId);
+        // Who is calling, alone and first: every read after it needs it.
+        $this->access->token();
+        $this->record->open($personId);
+        $this->record->ask();
+        $this->time->ask();
+        $this->pool->send();
+        $person = $this->record->person();
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', 'Access');
         }
-        $relationships = Relationships::toPerson($person, $this->access);
-        $cardsCursor = FormInput::query($request, self::CARDS_CURSOR);
-        $phonesCursor = FormInput::query($request, self::PHONES_CURSOR);
+        $this->reader->open($request);
+        $this->reader->ask();
+        $this->pool->send();
 
         return new Response($this->views->make('admin.people.access', [
             'person' => $person,
             'currentPerson' => $this->access,
-            'relationships' => $relationships,
+            'relationships' => Relationships::toPerson($person, $this->access),
             'signInsRevocable' => PersonSignIns::revocableBy($this->access, $person->id),
             'mayGrant' => $this->access->mayCall('grantCertification'),
             'mayRevoke' => $this->access->mayCall('revokeCertificationHolding'),
-            'certifications' => $this->access->mayCallAs('listPersonCertificationHoldings', $relationships)
-                ? $this->part($this->api->listPersonCertificationHoldings($personId), 'listPersonCertificationHoldings') : null,
-            'accessCards' => $this->access->mayCallAs('listAccessCards', $relationships)
-                ? $this->part($this->api->listAccessCards($personId, $cardsCursor, self::PAGE, returnTotalSize: true), 'listAccessCards') : null,
-            'phones' => $this->access->mayCallAs('listBadgeEnrollments', $relationships)
-                ? $this->part($this->api->listBadgeEnrollments($personId, $phonesCursor, self::PAGE, returnTotalSize: true), 'listBadgeEnrollments') : null,
+            ...$this->reader->shown(),
             'zone' => $this->time->zone(),
         ])->render());
     }
@@ -107,19 +111,5 @@ final readonly class ShowPersonAccess
     public static function formFor(string $id): string
     {
         return 'access'.$id;
-    }
-
-    /**
-     * One card of the page as the API answered it: the answer, or its refusal fit to show.
-     *
-     * @template T of object
-     *
-     * @param  T|Refusal  $answer  The API's answer.
-     * @param  string  $operation  The operation, for the log.
-     * @return T|ShownRefusal
-     */
-    private function part(object $answer, string $operation): object
-    {
-        return $answer instanceof Refusal ? $this->refusals->forPerson($answer, $operation) : $answer;
     }
 }

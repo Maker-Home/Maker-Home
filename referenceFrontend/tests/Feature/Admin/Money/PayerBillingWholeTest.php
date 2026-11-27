@@ -256,6 +256,65 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/people/'.A::id('payer').'/account'));
     }
 
+    public function test_the_tab_reads_the_person_then_the_account_with_its_lists_then_the_membership_then_its_plan(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->scriptPayer(lists: self::everyList());
+        $this->api->answer('GET', '/api/v1/memberships/'.A::id('membership'), 200, ['freeMonthsLeft' => 2] + B::membership());
+        $this->api->fallback('GET', '/api/v1/plans/'.A::id('plan'), 200, I::plan('plan', 'Sample Plan'));
+
+        $this->tab()->assertOk();
+
+        $payer = '/api/v1/people/'.A::id('payer');
+        $this->assertSame([
+            'GET /api/v1/tokens/current',
+            'GET '.$payer,
+            'GET /api/v1/organization',
+            'GET '.$payer.'/account',
+            'GET '.$payer.'/paymentMethods',
+            'GET '.$payer.'/recurringItems',
+            'GET '.$payer.'/invoices',
+            'GET '.$payer.'/payments',
+            'GET '.$payer.'/recoveryCases',
+            'GET /api/v1/memberships/'.A::id('membership'),
+            'GET /api/v1/plans/'.A::id('plan'),
+        ], array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls));
+        $this->assertSame([
+            ['readPerson', 'readOrganization'],
+            ['readAccount'],
+            ['listPersonPaymentMethods', 'listPersonRecurringItems', 'listPersonInvoices', 'listPersonPayments', 'listPersonRecoveryCases', 'readMembership'],
+            ['readPlan'],
+        ], $this->api->sentTogether);
+    }
+
+    /**
+     * An account refused to a caller who holds its permission, and one whose read failed.
+     *
+     * @return array<string, array{0: int, 1: string}>
+     */
+    public static function accountsNotGiven(): array
+    {
+        return [
+            'refused at the records' => [404, 'notFound'],
+            'failed' => [503, 'unavailable'],
+        ];
+    }
+
+    #[DataProvider('accountsNotGiven')]
+    public function test_an_account_not_given_to_a_caller_who_holds_its_permission_has_none_of_the_five_lists_read(int $status, string $code): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->scriptPayer(lists: self::everyList());
+        $this->api->answer('GET', '/api/v1/people/'.A::id('payer').'/account', $status, A::refusal($code, 'The account could not be read.'));
+
+        $this->tab()->assertStatus($status);
+
+        foreach (B::payerLists() as $path) {
+            $this->assertSame([], $this->api->callsTo('GET', $path), $path.' is read only once the account is given.');
+        }
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/memberships/'.A::id('membership')));
+    }
+
     public function test_the_presses_of_what_is_billed_are_unchanged_beside_the_new_cards(): void
     {
         $this->signInHolding(self::TREASURER);

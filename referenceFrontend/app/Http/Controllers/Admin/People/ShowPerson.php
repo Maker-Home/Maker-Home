@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\People;
 
-use App\ApiClient\ApiClient;
-use App\ApiClient\ImportRun;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Person;
 use App\ApiClient\PersonInclude;
 use App\ApiClient\PersonSummary;
@@ -13,15 +12,12 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Admin\PersonPowers;
-use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\IncludeStatus;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\PersonTabs;
 use App\Support\Admin\Relationships;
-use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -54,6 +50,14 @@ use Illuminate\Http\Response;
  * the caller may see them, and the roles, each certification that carries permissions and, where a source
  * carries an extra permission, the catalogue are read. A part the API refuses
  * shows its refusal in its place.
+ *
+ * The page asks for its reads at once where they do not depend on each other (docs/codingStandards.md,
+ * Pages). The read of who is calling goes first, alone. Then, together, the person
+ * ({@see PersonPageRecord}) and the organization. Then, once the person is given, together, every read of
+ * the cards that needs only the person ({@see PersonOverviewReader}) and, where the page was opened from a
+ * list, the person's neighbors in it. What waits on those answers is read in turn as the cards are drawn: the
+ * personal tokens once the sessions are shown, a limited token's words, and the catalogue the powers are
+ * counted in.
  *
  * Each card reads, and its one button opens a form of its own; an act the caller lacks the permission
  * for is drawn disabled, and the API still answers each (docs/codingStandards.md, Pages). The run a refresh from the import source started
@@ -135,30 +139,26 @@ final readonly class ShowPerson
     public const string PAGED = 'membershipsList personSignIns';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
+     * @param  PersonPageRecord  $record  The person, read in the page's first round.
+     * @param  PersonOverviewReader  $reader  The reads of the Overview's cards.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page for a refusal.
-     * @param  RefusalsForPeople  $refusals  Makes a part's refusal fit to show.
      * @param  IdempotencyKeys  $keys  The idempotency keys of the forms that take one.
      * @param  OrganizationTime  $time  The organization's time zone, which times are shown in.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
-     * @param  PersonSignIns  $signIns  The person's sign-in sessions and personal tokens, for the Sign-ins and tokens card.
      * @param  Factory  $views  Blade.
-     * @param  PersonPowers  $powers  What they can do, for the card of it.
-     * @param  PersonPictures  $pictures  The person's photo and private photo, drawn into the page.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
+        private PersonPageRecord $record,
+        private PersonOverviewReader $reader,
         private CurrentPerson $access,
         private AdminAnswers $pages,
-        private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private OrganizationTime $time,
         private Stepping $stepping,
-        private PersonSignIns $signIns,
         private Factory $views,
-        private PersonPowers $powers,
-        private PersonPictures $pictures,
     ) {}
 
     /**
@@ -171,49 +171,47 @@ final readonly class ShowPerson
     {
         $cursors = [];
         foreach (self::CURSORS as $part => $name) {
-            $value = $request->query($name);
-            $cursors[$part] = is_string($value) && $value !== '' ? $value : null;
+            $cursors[$part] = FormInput::query($request, $name);
         }
-        $person = $this->api->readPerson($personId, PersonInclude::Agreements->value.','.PersonInclude::IdentityChecks->value.','.PersonInclude::CertificationHoldings->value);
+        // Who is calling, alone and first: every read after it needs it.
+        $this->access->token();
+        // Round 1: the person with the includes the cards draw, and the organization.
+        $this->record->open($personId);
+        $this->record->include(PersonInclude::Agreements, PersonInclude::IdentityChecks, PersonInclude::CertificationHoldings);
+        $this->record->ask();
+        $this->time->ask();
+        $this->pool->send();
+        $person = $this->record->person();
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', 'Person');
         }
+        // Round 2: every read of the cards that needs only the person, and the neighbors where the page was
+        // opened from a list: no read about the person is made before the person is given.
+        $this->reader->open($request);
+        $this->reader->ask();
+        $steps = $this->stepping->ask($request, PeopleList::ROUTE, $person->id, PersonTabs::OVERVIEW, 'personId');
+        $this->pool->send();
         $agreements = self::included($person, PersonInclude::Agreements, $person->included?->agreements);
-        $allMemberships = $request->query(array_key_first(self::ALL_MEMBERSHIPS)) === self::ALL_MEMBERSHIPS['memberships'] || $cursors['memberships'] !== null;
-        $signInShown = $person->secondFactorSetUp !== null || $this->access->mayCall('changeSignInAddressForPerson');
-        $ownRecord = $this->access->id() === $person->id;
         $relationships = Relationships::toPerson($person, $this->access);
-        $signInsRevocable = PersonSignIns::revocableBy($this->access, $person->id);
-        $signIns = $person->secondFactorSetUp !== null && $signInsRevocable
-            ? $this->signIns->of($personId, $this->access->id(), FormInput::query($request, PersonSignIns::SESSIONS_CURSOR), FormInput::query($request, PersonSignIns::TOKENS_CURSOR))
-            : null;
 
         return new Response($this->views->make('admin.people.show', [
             'person' => $person,
-            'signInsRevocable' => $signInsRevocable,
+            'signInsRevocable' => PersonSignIns::revocableBy($this->access, $person->id),
             'currentPerson' => $this->access,
             'birthShown' => $person->dateOfBirth !== null || $this->access->mayCall('changePersonDateOfBirth'),
-            'signInShown' => $signInShown,
-            'signIns' => $signIns,
+            'signInShown' => $person->secondFactorSetUp !== null || $this->access->mayCall('changeSignInAddressForPerson'),
             'agreementsShown' => $agreements !== null || $this->access->mayCall('recordPaperSignature'),
             'cursors' => $cursors,
             'looksLike' => self::looksLike($request),
-            'allMemberships' => $allMemberships,
-            'memberships' => $allMemberships && $this->access->mayCallAs('listPersonMemberships', $relationships)
-                ? $this->part($this->api->listPersonMemberships($personId, $cursors['memberships'], returnTotalSize: true), 'listPersonMemberships') : null,
-            'recurringItems' => $this->access->mayCallAs('listPersonRecurringItems', $relationships)
-                ? $this->part($this->api->listPersonRecurringItems($personId), 'listPersonRecurringItems') : null,
+            'allMemberships' => $this->reader->allMemberships(),
             'agreements' => $agreements,
             'identityChecks' => self::included($person, PersonInclude::IdentityChecks, $person->included?->identityChecks),
-            'ownRecord' => $ownRecord,
+            'ownRecord' => $this->access->id() === $person->id,
             'relationships' => $relationships,
-            'personPhoto' => $person->contactPoints !== null ? $this->pictures->photo($person) : null,
-            'privatePhoto' => $this->access->mayCallAs('readPersonPrivatePhoto', $relationships) ? $this->pictures->privatePhoto($person) : null,
-            'refreshRun' => $this->refreshRun($request, $personId),
-            'powers' => $person->roles === null ? null : $this->powers->of($person->roles, $person->included?->certificationHoldings),
+            ...$this->reader->shown(),
             'emailLinkKey' => $this->keys->forForm($request, 'emailLink'),
             'zone' => $this->time->zone(),
-            'steps' => $this->stepping->steps($request, PeopleList::ROUTE, $personId, PersonTabs::OVERVIEW, 'personId'),
+            'steps' => $this->stepping->drawn($steps),
         ])->render());
     }
 
@@ -255,37 +253,6 @@ final readonly class ShowPerson
         }
 
         return false;
-    }
-
-    /**
-     * The run a refresh from the import source started, as the API answers it now: null where no run is
-     * named, or the person may not refresh people.
-     *
-     * @param  Request  $request  The request, with the run's id in its query where a refresh just started one.
-     * @param  string  $personId  The person's id.
-     */
-    private function refreshRun(Request $request, string $personId): ImportRun|ShownRefusal|null
-    {
-        $runId = $request->query(self::REFRESH_RUN);
-        if (! is_string($runId) || $runId === '' || ! $this->access->mayCall('readPersonImportRefresh')) {
-            return null;
-        }
-
-        return $this->part($this->api->readPersonImportRefresh($personId, $runId), 'readPersonImportRefresh');
-    }
-
-    /**
-     * One part of the page as the API answered it: the answer, or its refusal fit to show.
-     *
-     * @template T of object
-     *
-     * @param  T|Refusal  $answer  The API's answer.
-     * @param  string  $operation  The operation, for the log.
-     * @return T|ShownRefusal
-     */
-    private function part(object $answer, string $operation): object
-    {
-        return $answer instanceof Refusal ? $this->refusals->forPerson($answer, $operation) : $answer;
     }
 
     /**

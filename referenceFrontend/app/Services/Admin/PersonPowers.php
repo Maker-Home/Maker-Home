@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Admin;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Certification;
 use App\ApiClient\CertificationHolding;
 use App\ApiClient\CertificationHoldingList;
@@ -12,6 +12,7 @@ use App\ApiClient\CertificationState;
 use App\ApiClient\GivenRole;
 use App\ApiClient\Refusal;
 use App\ApiClient\Role;
+use App\ApiClient\RoleList;
 use App\Support\Admin\Permissions\PermissionGrid;
 use App\Support\Admin\Roles\PowerWords;
 
@@ -30,6 +31,10 @@ use App\Support\Admin\Roles\PowerWords;
  * role's line names who gave it where the record answers the giver (`givenBy`). A read that is refused
  * leaves a role's powers unsaid, and says a certification's by the short words of each permission its
  * holding carries (`carriedPermissions`).
+ *
+ * A page that reads several things at once asks for the roles and the certifications with its other
+ * reads ({@see self::ask()}), since both need only the record, and draws the lines from those calls
+ * ({@see self::drawn()}); the catalogue, which needs their answers, is read as the lines are drawn.
  */
 final readonly class PersonPowers
 {
@@ -37,29 +42,48 @@ final readonly class PersonPowers
     private const int ROLES_READ = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PermissionCatalogue  $catalogue  The grid the counts are of.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private PermissionCatalogue $catalogue,
     ) {}
 
     /**
-     * The lines of the card.
+     * Ask, in the request's pool, for the roles where the person holds one, and for the record of each
+     * certification they hold that counts now and carries permissions. It sends nothing.
      *
      * @param  list<GivenRole>  $roles  The roles they hold now, as their record carries them.
      * @param  ?CertificationHoldingList  $holdings  Their certification holdings, as their record's include gave them; null where it gave none.
+     */
+    public function ask(array $roles, ?CertificationHoldingList $holdings): AskedPowers
+    {
+        $carrying = self::carrying($holdings);
+        $certifications = [];
+        foreach ($carrying as $holding) {
+            $certifications[$holding->id] = $this->pool->readCertification($holding->certification->id);
+        }
+
+        return new AskedPowers($roles, $carrying, $roles === [] ? null : $this->pool->listRoles(limit: self::ROLES_READ), $certifications);
+    }
+
+    /**
+     * The lines of the card, from what {@see self::ask()} asked; the catalogue is read here, where a
+     * source is listed.
+     *
+     * @param  AskedPowers  $asked  What was asked.
      * @return list<array{title: string, given: ?GivenRole, powers: string, lastUsedAt: ?\DateTimeImmutable}>
      */
-    public function of(array $roles, ?CertificationHoldingList $holdings): array
+    public function drawn(AskedPowers $asked): array
     {
-        $roleRecords = $roles === [] ? [] : $this->roles();
-        $holdings = self::carrying($holdings);
+        $roles = $asked->roles;
+        $roleRecords = self::roles($asked->roleList?->answer());
+        $holdings = $asked->holdings;
         $certifications = [];
-        foreach ($holdings as $holding) {
-            $read = $this->api->readCertification($holding->certification->id);
-            $certifications[$holding->id] = $read instanceof Refusal ? null : $read;
+        foreach ($asked->certifications as $holdingId => $call) {
+            $read = $call->answer();
+            $certifications[$holdingId] = $read instanceof Refusal ? null : $read;
         }
         $read = array_filter($roles, static fn (GivenRole $given): bool => isset($roleRecords[$given->role->id])) !== [] || array_filter($certifications) !== [];
         $grid = $read ? $this->catalogue->grid() : null;
@@ -120,14 +144,14 @@ final readonly class PersonPowers
     }
 
     /**
-     * The roles, by id, for their permissions; none where they cannot be read.
+     * The roles, by their ids, as listRoles answered them.
      *
-     * @return array<string, Role>
+     * @param  RoleList|Refusal|null  $list  The answer; null where no role was asked for.
+     * @return array<string, Role> None where it was refused or not asked.
      */
-    private function roles(): array
+    private static function roles(RoleList|Refusal|null $list): array
     {
-        $list = $this->api->listRoles(limit: self::ROLES_READ);
-        if ($list instanceof Refusal) {
+        if (! $list instanceof RoleList) {
             return [];
         }
         $by = [];

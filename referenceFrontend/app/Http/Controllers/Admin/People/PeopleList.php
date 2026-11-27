@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\ListNeighbors;
+use App\ApiClient\PendingCall;
 use App\ApiClient\PersonList;
 use App\ApiClient\PersonSort;
 use App\ApiClient\Refusal;
@@ -41,9 +43,11 @@ final readonly class PeopleList implements NeighborsRead
 
     /**
      * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together, for the read of a record's neighbors.
      */
     public function __construct(
         private ApiClient $api,
+        private ApiPool $pool,
     ) {}
 
     /**
@@ -122,15 +126,16 @@ final readonly class PeopleList implements NeighborsRead
     }
 
     /**
-     * A person's neighbors in the list, with the same filters and order, and no page.
+     * Ask for a person's neighbors in the list, with the same filters and order, and no page.
      *
      * @param  string  $recordId  The person's id.
      * @param  ListQuery  $query  The list's query.
+     * @return PendingCall<ListNeighbors>
      */
     #[\Override]
-    public function neighbors(string $recordId, ListQuery $query): ListNeighbors|Refusal
+    public function askNeighbors(string $recordId, ListQuery $query): PendingCall
     {
-        return $this->api->readPersonNeighbors(
+        return $this->pool->readPersonNeighbors(
             $recordId,
             search: $query->get('search'),
             standing: Standing::tryFrom($query->get('standing') ?? ''),

@@ -81,7 +81,7 @@ final class PersonAccessTabTest extends AdminTestCase
         $page = $this->get(self::ACCESS)->assertOk();
         $html = (string) $page->getContent();
 
-        $this->assertSame([self::PERSON, '/api/v1/tokens/current', self::PERSON.'/certificationHoldings', self::PERSON.'/accessCards', self::PERSON.'/badgeEnrollments', '/api/v1/organization'],
+        $this->assertSame(['/api/v1/tokens/current', self::PERSON, '/api/v1/organization', self::PERSON.'/certificationHoldings', self::PERSON.'/accessCards', self::PERSON.'/badgeEnrollments'],
             array_column($this->api->calls, 'path'), 'No entry of the access record is read.');
         $this->assertSame(['limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PERSON.'/accessCards')[0]['query']);
         $this->assertSame(['limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PERSON.'/badgeEnrollments')[0]['query']);
@@ -126,7 +126,7 @@ final class PersonAccessTabTest extends AdminTestCase
         $page->assertSee('data-testid="badge"', false);
         self::assertControlDisabled($page, 'scansLink');
         $page->assertDontSee('/admin/accessRecords', false);
-        $this->assertSame([self::PERSON, '/api/v1/tokens/current', self::PERSON.'/badgeEnrollments', '/api/v1/organization'], array_column($this->api->calls, 'path'));
+        $this->assertSame(['/api/v1/tokens/current', self::PERSON, '/api/v1/organization', self::PERSON.'/badgeEnrollments'], array_column($this->api->calls, 'path'));
     }
 
     public function test_the_access_tab_opened_by_its_address_without_any_of_its_permissions_says_so_in_its_panel(): void
@@ -138,7 +138,7 @@ final class PersonAccessTabTest extends AdminTestCase
 
         $page->assertSeeInOrder(['id="tabStrip"', '>Access<', 'id="tabPanel"', 'data-testid="noPermission"', NoPermission::WORDS], false);
         $page->assertDontSee('data-testid="scans"', false);
-        $this->assertSame([self::PERSON, '/api/v1/tokens/current', '/api/v1/organization'], array_column($this->api->calls, 'path'), 'Nothing of the tab is read.');
+        $this->assertSame(['/api/v1/tokens/current', self::PERSON, '/api/v1/organization'], array_column($this->api->calls, 'path'), 'Nothing of the tab is read.');
     }
 
     public function test_the_messages_tab_opened_by_its_address_where_it_is_disabled_says_so_in_its_panel(): void

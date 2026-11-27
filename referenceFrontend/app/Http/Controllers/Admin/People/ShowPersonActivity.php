@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\People;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\FormInput;
+use App\Services\Admin\OrganizationTime;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -25,6 +24,9 @@ use Illuminate\Http\Response;
  * card's place and nothing of it is read, and opened by its address by a caller who may read neither the
  * activity nor the audit trail, the tab's panel holds that sentence alone. A refused read draws its refusal in the card. A
  * person the caller may not see is the API's refusal, as on the Overview.
+ *
+ * The tab asks for its reads in rounds (docs/codingStandards.md, Pages): the read of who is calling first,
+ * alone; then the person ({@see PersonPageRecord}) with the organization; then the activity ({@see PersonActivityReader}).
  */
 final readonly class ShowPersonActivity
 {
@@ -38,20 +40,24 @@ final readonly class ShowPersonActivity
     public const string PART = 'personActivity';
 
     /** How many lines a page shows. */
-    private const int PAGE = 50;
+    public const int PAGE = 50;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
+     * @param  PersonPageRecord  $record  The person, read in the tab's first round.
+     * @param  PersonActivityReader  $reader  The activity.
      * @param  CurrentPerson  $access  What the caller may do.
      * @param  AdminAnswers  $pages  The page for a refusal.
-     * @param  RefusalsForPeople  $refusals  Makes the card's refusal fit to show.
+     * @param  OrganizationTime  $time  The organization, read with the person.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
+        private PersonPageRecord $record,
+        private PersonActivityReader $reader,
         private CurrentPerson $access,
         private AdminAnswers $pages,
-        private RefusalsForPeople $refusals,
+        private OrganizationTime $time,
         private Factory $views,
     ) {}
 
@@ -63,22 +69,25 @@ final readonly class ShowPersonActivity
      */
     public function __invoke(Request $request, string $personId): Response
     {
-        $person = $this->api->readPerson($personId);
+        // Who is calling, alone and first: every read after it needs it.
+        $this->access->token();
+        $this->record->open($personId);
+        $this->record->ask();
+        $this->time->ask();
+        $this->pool->send();
+        $person = $this->record->person();
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', 'Activity');
         }
-        $types = FormInput::query($request, self::TYPES);
-        $activity = null;
-        if ($this->access->mayCall('listPersonActivity')) {
-            $read = $this->api->listPersonActivity($personId, $types, FormInput::query($request, self::CURSOR), self::PAGE, returnTotalSize: true);
-            $activity = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listPersonActivity') : $read;
-        }
+        $this->reader->open($request);
+        $this->reader->ask();
+        $this->pool->send();
 
         return new Response($this->views->make('admin.people.activity', [
             'person' => $person,
             'currentPerson' => $this->access,
-            'activity' => $activity,
-            'types' => $types,
+            'activity' => $this->reader->activity(),
+            'types' => $this->reader->types(),
         ])->render());
     }
 }

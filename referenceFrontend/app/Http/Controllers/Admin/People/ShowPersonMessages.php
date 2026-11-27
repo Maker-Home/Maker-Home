@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\People;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\PersonInclude;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Api\RefusalsForPeople;
+use App\Services\Admin\OrganizationTime;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -24,6 +24,10 @@ use Illuminate\Http\Response;
  * the chat services are read by the form that links a chat account. Link chat account and Unlink are
  * offered to a caller who may link one. A person the caller may not see is the API's refusal, as on the
  * Overview.
+ *
+ * The tab asks for its reads in rounds (docs/codingStandards.md, Pages): the read of who is calling first,
+ * alone; then the person with the first messages ({@see PersonPageRecord}), with the organization; then a later page where the
+ * address asks for one ({@see PersonMessagesReader}).
  */
 final readonly class ShowPersonMessages
 {
@@ -34,20 +38,24 @@ final readonly class ShowPersonMessages
     public const string CHANNELS = 'personChannels';
 
     /** How many messages a page shows, as the include gives them. */
-    private const int PAGE = 10;
+    public const int PAGE = 10;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
+     * @param  PersonPageRecord  $record  The person, read in the tab's first round.
+     * @param  PersonMessagesReader  $reader  A later page of the messages.
      * @param  CurrentPerson  $access  What the caller may do.
      * @param  AdminAnswers  $pages  The page for a refusal.
-     * @param  RefusalsForPeople  $refusals  Makes a later page's refusal fit to show.
+     * @param  OrganizationTime  $time  The organization, read with the person.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
+        private PersonPageRecord $record,
+        private PersonMessagesReader $reader,
         private CurrentPerson $access,
         private AdminAnswers $pages,
-        private RefusalsForPeople $refusals,
+        private OrganizationTime $time,
         private Factory $views,
     ) {}
 
@@ -59,24 +67,27 @@ final readonly class ShowPersonMessages
      */
     public function __invoke(Request $request, string $personId): Response
     {
-        $cursor = $request->query(self::CURSOR);
-        $cursor = is_string($cursor) && $cursor !== '' ? $cursor : null;
-        $person = $this->api->readPerson($personId, PersonInclude::Messages->value);
+        // Who is calling, alone and first: every read after it needs it.
+        $this->access->token();
+        $this->record->open($personId);
+        $this->record->include(PersonInclude::Messages);
+        $this->record->ask();
+        $this->time->ask();
+        $this->pool->send();
+        $person = $this->record->person();
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', 'Messages');
         }
-        $messages = ShowPerson::included($person, PersonInclude::Messages, $person->included?->messages);
-        if ($cursor !== null && $messages !== null) {
-            $later = $this->api->listPersonMessages($personId, $cursor, self::PAGE, returnTotalSize: true);
-            $messages = $later instanceof Refusal ? $this->refusals->forPerson($later, 'listPersonMessages') : $later;
-        }
+        $this->reader->open($request);
+        $this->reader->ask();
+        $this->pool->send();
 
         return new Response($this->views->make('admin.people.messages', [
             'person' => $person,
             'currentPerson' => $this->access,
             'signInsRevocable' => PersonSignIns::revocableBy($this->access, $person->id),
-            'messages' => $messages,
-            'cursor' => $cursor,
+            'messages' => $this->reader->messages(),
+            'cursor' => $this->reader->cursor(),
         ])->render());
     }
 }

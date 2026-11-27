@@ -4,20 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Billing;
 
-use App\ApiClient\ApiClient;
-use App\ApiClient\InvoiceLineType;
-use App\ApiClient\PlanTerm;
+use App\ApiClient\ApiPool;
+use App\ApiClient\BillingAccountSummary;
 use App\ApiClient\Refusal;
-use App\ApiClient\RefusalCode;
-use App\ApiClient\RenewalHoldReason;
+use App\Http\Controllers\Admin\People\PersonPageRecord;
 use App\Http\Controllers\Admin\People\PersonSignIns;
-use App\Http\Controllers\Portal\Payments\ShowPayments;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Api\RefusalsForPeople;
-use App\Services\Portal\PaymentProblems;
-use App\Services\Portal\PortalRecurring;
-use App\Support\Api\ShownRefusal;
+use App\Services\Admin\OrganizationTime;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -36,7 +30,7 @@ use Illuminate\Http\Response;
  * invoices and the payments with a link to the admin's list of them for this person, drawn disabled for a
  * caller who may not list them, and the recurring items, which have no such list, in one line. Every figure is the server's. A list the API refuses is drawn in its card's place in the server's words,
  * and one answered not found or refused at the records, which the person's own read rules out as anyone but
- * a caller who may not see it, says that the caller can't see it ({@see self::listed()}); the rest of the tab stands. A membership offers Bill by invoice, one press, or Charge the saved
+ * a caller who may not see it, says that the caller can't see it ({@see PayerBillingReader::listed()}); the rest of the tab stands. A membership offers Bill by invoice, one press, or Charge the saved
  * method, behind an "are you sure", and one whose renewal is on hold because its last term was refunded or
  * voided says so and offers Resume renewal, which asks a reauthentication; each is drawn disabled for a
  * person who may not run billing. A membership with free months left says how many, leading to its page,
@@ -46,6 +40,11 @@ use Illuminate\Http\Response;
  * payments and the open cases, each once, and one more for each membership among the things, to read why its
  * renewal is on hold and how many free months it has left, and its plan where it has any left; a membership the caller may not read is drawn without them. The cards it adds have no
  * press: replacing or removing a card is the member's.
+ *
+ * The tab asks for its reads at once where they do not depend on each other (docs/codingStandards.md,
+ * Pages): the read of who is calling first, alone; then the person with the organization; then the
+ * account; then, only once the account is given, the five lists with the memberships the account names;
+ * then the plans of those with free months left ({@see PayerBillingReader}).
  */
 final readonly class ShowPayerBilling
 {
@@ -53,17 +52,21 @@ final readonly class ShowPayerBilling
     public const string BILLED = 'billedList billingSummary';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
+     * @param  PersonPageRecord  $record  The person, read in the tab's first round.
+     * @param  PayerBillingReader  $reader  The tab's reads.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.
-     * @param  RefusalsForPeople  $refusals  A refusal of a list as a person reads it.
+     * @param  OrganizationTime  $time  The organization, read with the person.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
+        private PersonPageRecord $record,
+        private PayerBillingReader $reader,
         private CurrentPerson $access,
         private AdminAnswers $pages,
-        private RefusalsForPeople $refusals,
+        private OrganizationTime $time,
         private Factory $views,
     ) {}
 
@@ -84,87 +87,34 @@ final readonly class ShowPayerBilling
      */
     public function __invoke(string $personId): Response
     {
-        $person = $this->api->readPerson($personId);
+        // Who is calling, alone and first: every read after it needs it.
+        $this->access->token();
+        $this->record->open($personId);
+        $this->record->ask();
+        $this->time->ask();
+        $this->pool->send();
+        $person = $this->record->person();
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', 'Billing');
         }
-        $account = $this->api->readAccount($personId);
-        if ($account instanceof Refusal) {
-            return $this->pages->refusedPage($account, 'readAccount', 'Billing');
+        $this->reader->open();
+        $this->reader->ask();
+        $this->pool->send();
+        $account = $this->reader->account();
+        if (! $account instanceof BillingAccountSummary) {
+            return $this->pages->refusedPage($account ?? throw new \LogicException('The account was not asked for.'), 'readAccount', 'Billing');
         }
-        /** @var array<string, ?list<RenewalHoldReason|string>> $holds */
-        $holds = [];
-        /** @var array<string, ?string> $tags The version tag of each membership as read, which its row's presses send back. */
-        $tags = [];
-        /** @var array<string, int> $freeMonths The free months each membership read has left, by its id. */
-        $freeMonths = [];
-        /** @var array<string, PlanTerm|string|null> $terms The plan's term of each membership with free months left, by its id; null where the plan could not be read. */
-        $terms = [];
-        // A membership is read only by someone who may read memberships: the page asks for nothing it
-        // would be refused, and shows no hold reasons to anyone else, as before. Its row's presses then carry
-        // no tag, and the server asks none of a caller not given the membership.
-        $mayReadMemberships = $this->access->mayCall('readMembership');
-        foreach ($account->things as $thing) {
-            if ($thing->type === InvoiceLineType::MembershipTerm && ! array_key_exists($thing->forId, $holds)) {
-                $membership = $mayReadMemberships ? $this->api->readMembership($thing->forId) : null;
-                $holds[$thing->forId] = $membership === null || $membership instanceof Refusal ? null : $membership->renewalHoldReasons;
-                $tags[$thing->forId] = $membership === null || $membership instanceof Refusal ? null : $membership->etag;
-                if ($membership !== null && ! $membership instanceof Refusal) {
-                    $freeMonths[$thing->forId] = $membership->freeMonthsLeft;
-                    if ($membership->freeMonthsLeft > 0) {
-                        $plan = $this->api->readPlan($membership->plan->id);
-                        $terms[$thing->forId] = $plan instanceof Refusal ? null : $plan->term;
-                    }
-                }
-            }
-        }
-        $methods = $this->api->listPersonPaymentMethods($personId);
-        $recurring = $this->api->listPersonRecurringItems($personId, null, PortalRecurring::LIST_LIMIT);
-        $invoices = $this->api->listPersonInvoices($personId, null, ShowPayments::LIST_LIMIT);
-        $payments = $this->api->listPersonPayments($personId, null, ShowPayments::LIST_LIMIT);
-        $cases = $this->api->listPersonRecoveryCases($personId, limit: ShowPayments::LIST_LIMIT, standing: PaymentProblems::standings());
+        $this->reader->askAfterAccount();
+        $this->pool->send();
+        $this->reader->askPlans();
+        $this->pool->send();
 
         return new Response($this->views->make('admin.money.billing.payer', [
             'person' => $person,
             'account' => $account,
-            'holds' => $holds,
-            'tags' => $tags,
-            'freeMonths' => $freeMonths,
-            'terms' => $terms,
-            'method' => $methods instanceof Refusal ? null : ($methods->items[0] ?? null),
-            'methodsRefused' => $this->listed($methods, 'listPersonPaymentMethods', 'saved card'),
-            'recurring' => $recurring instanceof Refusal ? [] : $recurring->items,
-            'moreRecurring' => ! $recurring instanceof Refusal && $recurring->nextCursor !== null,
-            'recurringRefused' => $this->listed($recurring, 'listPersonRecurringItems', 'recurring items'),
-            'invoices' => $invoices instanceof Refusal ? [] : $invoices->items,
-            'moreInvoices' => ! $invoices instanceof Refusal && $invoices->nextCursor !== null,
-            'invoicesRefused' => $this->listed($invoices, 'listPersonInvoices', 'invoices'),
-            'payments' => $payments instanceof Refusal ? [] : $payments->items,
-            'morePayments' => ! $payments instanceof Refusal && $payments->nextCursor !== null,
-            'paymentsRefused' => $this->listed($payments, 'listPersonPayments', 'payments'),
-            'cases' => $cases instanceof Refusal ? [] : $cases->items,
-            'casesRefused' => $this->listed($cases, 'listPersonRecoveryCases', 'failed payments'),
+            ...$this->reader->shown(),
             'currentPerson' => $this->access,
             'signInsRevocable' => PersonSignIns::revocableBy($this->access, $person->id),
         ])->render());
-    }
-
-    /**
-     * What a card draws in place of a list the API refused: null where it was answered; the sentence that
-     * the caller can't see it, where it was answered not found or refused at the
-     * records, since the person was read, so only a caller who may not see their money is answered so; otherwise the server's refusal as a person reads it.
-     *
-     * @param  object  $answer  The list's answer, or its refusal.
-     * @param  string  $operation  The operation that was called, for the log.
-     * @param  string  $what  What the list holds, as the sentence names it: "invoices", "saved card".
-     */
-    private function listed(object $answer, string $operation, string $what): ShownRefusal|string|null
-    {
-        if (! $answer instanceof Refusal) {
-            return null;
-        }
-        $shown = $this->refusals->forPerson($answer, $operation);
-
-        return in_array($shown->knownCode(), [RefusalCode::NotFound, RefusalCode::PermissionMissing], true) ? 'You can\'t see their '.$what.'.' : $shown;
     }
 }

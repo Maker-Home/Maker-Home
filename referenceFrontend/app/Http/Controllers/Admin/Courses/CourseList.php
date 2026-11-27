@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Courses;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CourseList as Courses;
 use App\ApiClient\CourseSort;
 use App\ApiClient\ListNeighbors;
+use App\ApiClient\PendingCall;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -40,9 +42,11 @@ final readonly class CourseList implements NeighborsRead
 
     /**
      * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together, for the read of a record's neighbors.
      */
     public function __construct(
         private ApiClient $api,
+        private ApiPool $pool,
     ) {}
 
     /**
@@ -95,15 +99,16 @@ final readonly class CourseList implements NeighborsRead
     }
 
     /**
-     * A course's neighbors in the list, with the same search, filters and order, and no page.
+     * Ask for a course's neighbors in the list, with the same search, filters and order, and no page.
      *
      * @param  string  $recordId  The course's id.
      * @param  ListQuery  $query  The list's query, as its reader kept it.
+     * @return PendingCall<ListNeighbors>
      */
     #[\Override]
-    public function neighbors(string $recordId, ListQuery $query): ListNeighbors|Refusal
+    public function askNeighbors(string $recordId, ListQuery $query): PendingCall
     {
-        return $this->api->readCourseNeighbors(
+        return $this->pool->readCourseNeighbors(
             $recordId,
             search: $query->get('search'),
             scheduled: $query->bool('scheduled'),

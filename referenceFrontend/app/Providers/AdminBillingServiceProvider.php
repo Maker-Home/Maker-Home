@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Http\Controllers\Admin\Money\Billing\BillingRunList;
+use App\Http\Controllers\Admin\Money\Billing\PayerBillingReader;
 use App\Http\Controllers\Admin\Money\Billing\UpcomingRenewalList;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
@@ -35,6 +36,8 @@ final class AdminBillingServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
+        // The reader of a payer's Billing tab is bound for the request, so each round reads what the one before asked.
+        $this->app->scoped(PayerBillingReader::class);
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
             $menu->add((new AdminMenuEntry('Billing', 'admin.billing.renewals', 40, 'listUpcomingRenewals'))->in(AdminMenuGroup::Money));
         });

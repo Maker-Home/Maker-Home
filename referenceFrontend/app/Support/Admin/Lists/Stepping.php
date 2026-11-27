@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Lists;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\ListNeighbors;
 use App\ApiClient\SearchGroup;
 use App\Enums\SearchArea;
@@ -29,6 +29,10 @@ use Illuminate\Http\Request;
  * record's own group ({@see SearchArea::steps()}), found from the record page's route, the page's query also
  * carries the result's place among the group's lines ({@see self::AT}), and the server's read of a
  * result's neighbors is asked with the words and that place. It answers no place, so none is drawn.
+ *
+ * A page that reads several things at once asks for the neighbors with the round after its record is
+ * given ({@see self::ask()}), so nothing about a record is read before the record itself, and draws the
+ * way to step from that call ({@see self::drawn()}); {@see self::steps()} asks and draws at once.
  */
 final readonly class Stepping
 {
@@ -42,17 +46,17 @@ final readonly class Stepping
      * @param  ListRegistry  $lists  The lists the screens registered.
      * @param  UrlGenerator  $urls  The site's routes.
      * @param  Container  $container  Makes the list's read of neighbors.
-     * @param  ApiClient  $api  The API, for the read of a search result's neighbors.
+     * @param  ApiPool  $pool  The request's reads sent together, for the read of a search result's neighbors.
      */
     public function __construct(
         private ListRegistry $lists,
         private UrlGenerator $urls,
         private Container $container,
-        private ApiClient $api,
+        private ApiPool $pool,
     ) {}
 
     /**
-     * The way to step from a record, where its page was opened from a list.
+     * The way to step from a record, where its page was opened from a list: asked and drawn at once.
      *
      * @param  Request  $request  The record page's request, with the list's address in its query.
      * @param  string  $listRoute  The named route of the record's own list, the only list whose address is read.
@@ -63,24 +67,70 @@ final readonly class Stepping
      */
     public function steps(Request $request, string $listRoute, string $recordId, string $routeName, string $parameter): ?Steps
     {
+        return $this->drawn($this->ask($request, $listRoute, $recordId, $routeName, $parameter));
+    }
+
+    /**
+     * Ask, in the request's pool, for the record's neighbors in the list or the search its page was
+     * opened from. It sends nothing.
+     *
+     * @param  Request  $request  The record page's request, with the list's address in its query.
+     * @param  string  $listRoute  The named route of the record's own list, the only list whose address is read.
+     * @param  string  $recordId  The record's id.
+     * @param  string  $routeName  The named route of the record's page.
+     * @param  string  $parameter  The route's parameter that takes the record's id.
+     * @return ?AskedSteps Null where there is no way to step, and nothing was asked.
+     */
+    public function ask(Request $request, string $listRoute, string $recordId, string $routeName, string $parameter): ?AskedSteps
+    {
         $address = FormInput::query($request, ListAddress::FIELD);
         $search = $this->searchOf($address, $recordId, $routeName);
         if ($search !== null) {
-            return $this->searchSteps($request, $search[0], $search[1], (string) $address, $recordId, $routeName, $parameter);
+            $at = FormInput::query($request, self::AT);
+            if ($at === null || preg_match('/^[1-9]\d{0,2}$/', $at) !== 1 || (int) $at > self::DEEPEST) {
+                return null;
+            }
+
+            return new AskedSteps($this->pool->readSearchNeighbors($search[0], $recordId, $search[1]->text, (int) $at), (string) $address, $routeName, $parameter, (int) $at);
         }
         $from = $this->lists->steppable($address);
         if ($from === null || $from->list->routeName !== $listRoute || $from->list->neighbors === null) {
             return null;
         }
         $read = $this->container->make($from->list->neighbors);
-        $neighbors = $read instanceof NeighborsRead ? $read->neighbors($recordId, $from->query) : null;
-        if (! $neighbors instanceof ListNeighbors) {
+        $asked = $read instanceof NeighborsRead ? $read->askNeighbors($recordId, $from->query) : null;
+
+        return $asked === null ? null : new AskedSteps($asked, $from->address, $routeName, $parameter, null);
+    }
+
+    /**
+     * The way to step from a record, from the neighbors asked for it.
+     *
+     * @param  ?AskedSteps  $asked  What {@see self::ask()} asked; null where it asked nothing.
+     * @return ?Steps Null where there is no way to step, or the read failed.
+     */
+    public function drawn(?AskedSteps $asked): ?Steps
+    {
+        $neighbors = $asked?->neighbors->answer();
+        if ($asked === null || ! $neighbors instanceof ListNeighbors) {
             return null;
         }
-        $link = fn (string $id): string => $this->urls->route($routeName, [$parameter => $id, ListAddress::FIELD => $from->address]);
+
+        return $asked->at === null ? $this->listSteps($asked, $neighbors) : $this->searchSteps($asked, $neighbors, $asked->at);
+    }
+
+    /**
+     * The way to step through a list from one of its records: the neighbors' links carry the same address.
+     *
+     * @param  AskedSteps  $asked  What was asked.
+     * @param  ListNeighbors  $neighbors  The list's read of the record's neighbors.
+     */
+    private function listSteps(AskedSteps $asked, ListNeighbors $neighbors): Steps
+    {
+        $link = fn (string $id): string => $this->urls->route($asked->routeName, [$asked->parameter => $id, ListAddress::FIELD => $asked->address]);
 
         return new Steps(
-            $from->address,
+            $asked->address,
             $neighbors->previous === null ? null : $link($neighbors->previous->id),
             $neighbors->previous?->name,
             $neighbors->next === null ? null : $link($neighbors->next->id),
@@ -122,40 +172,26 @@ final readonly class Stepping
     }
 
     /**
-     * The way to step through a search's lines from one of its results: the server's read of the
+     * The way to step through a search's lines from one of its results, from the server's read of the
      * result's neighbors, asked with the words and the place the record page's query carries. The
      * neighbors' links carry the same address, and the place before for Previous; for Next the place
      * after where the result is among the lines, and the same place where it is not, since the line now
      * at that place is the one after it.
      *
-     * @param  Request  $request  The record page's request.
-     * @param  SearchGroup  $group  The record's group.
-     * @param  TypedWords  $words  The words the address carries.
-     * @param  string  $address  The address, the way back.
-     * @param  string  $recordId  The record's id.
-     * @param  string  $routeName  The named route of the record's page.
-     * @param  string  $parameter  The route's parameter that takes the record's id.
-     * @return ?Steps Null where the place is not one the server reads, or the read fails.
+     * @param  AskedSteps  $asked  What was asked.
+     * @param  ListNeighbors  $neighbors  The server's read of the result's neighbors.
+     * @param  int  $at  The result's place among the group's lines, from 1.
      */
-    private function searchSteps(Request $request, SearchGroup $group, TypedWords $words, string $address, string $recordId, string $routeName, string $parameter): ?Steps
+    private function searchSteps(AskedSteps $asked, ListNeighbors $neighbors, int $at): Steps
     {
-        $at = FormInput::query($request, self::AT);
-        if ($at === null || preg_match('/^[1-9]\d{0,2}$/', $at) !== 1 || (int) $at > self::DEEPEST) {
-            return null;
-        }
-        $at = (int) $at;
-        $neighbors = $this->api->readSearchNeighbors($group, $recordId, $words->text, $at);
-        if (! $neighbors instanceof ListNeighbors) {
-            return null;
-        }
-        $link = fn (string $id, int $place): string => $this->urls->route($routeName, [
-            $parameter => $id,
-            ListAddress::FIELD => $address,
+        $link = fn (string $id, int $place): string => $this->urls->route($asked->routeName, [
+            $asked->parameter => $id,
+            ListAddress::FIELD => $asked->address,
             self::AT => max(1, min(self::DEEPEST, $place)),
         ]);
 
         return new Steps(
-            $address,
+            $asked->address,
             $neighbors->previous === null ? null : $link($neighbors->previous->id, $at - 1),
             $neighbors->previous?->name,
             $neighbors->next === null ? null : $link($neighbors->next->id, $neighbors->inList ? $at + 1 : $at),

@@ -281,7 +281,7 @@ final class PeopleTest extends AdminTestCase
             $page->assertDontSee($absent, false);
         }
         self::assertControlDisabled($page, 'editDetails');
-        $this->assertSame([self::PEOPLE.'/'.self::OTHER, '/api/v1/tokens/current', '/api/v1/organization'], array_column($this->api->calls, 'path'), 'Nothing beside the record and what every page reads (who is signed in, with what they may do, and the organization) is asked of a person who may not see it.');
+        $this->assertSame(['/api/v1/tokens/current', self::PEOPLE.'/'.self::OTHER, '/api/v1/organization'], array_column($this->api->calls, 'path'), 'Nothing beside the record and what every page reads (who is signed in, with what they may do, and the organization) is asked of a person who may not see it.');
     }
 
     public function test_a_persons_page_is_headed_by_the_display_name_with_the_legal_name_under_it_only_where_the_two_differ(): void

@@ -44,12 +44,12 @@ final class PersonPageTest extends AdminTestCase
 
         $asked = array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls);
         $this->assertSame([
-            'GET /api/v1/people/'.self::OTHER,
             'GET /api/v1/tokens/current',
+            'GET /api/v1/people/'.self::OTHER,
+            'GET /api/v1/organization',
+            'GET /api/v1/people/'.self::OTHER.'/recurringItems',
             'GET /api/v1/people/'.self::OTHER.'/signInSessions',
             'GET /api/v1/people/'.self::OTHER.'/personalTokens',
-            'GET /api/v1/people/'.self::OTHER.'/recurringItems',
-            'GET /api/v1/organization',
         ], $asked, 'No certifications, registrations, no-shows, messages, chat services, people or history are read for the Overview.');
         $this->assertSame(['include' => 'agreements,identityChecks,certificationHoldings'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
         $page->assertDontSee('data-testid="messages"', false)->assertDontSee('U0SAMPLE01')->assertDontSee('data-testid="certifications"', false)->assertDontSee('data-testid="personNoShows"', false);
@@ -105,7 +105,7 @@ final class PersonPageTest extends AdminTestCase
         }
         $page->assertDontSee('Unlink')->assertDontSee('Reset second factor');
         $page->assertSee('data-testid="details"', false)->assertSee('data-testid="signIn"', false)->assertSee('Not set up');
-        $this->assertSame([self::PERSON, '/api/v1/tokens/current', '/api/v1/organization'], array_column($this->api->calls, 'path'));
+        $this->assertSame(['/api/v1/tokens/current', self::PERSON, '/api/v1/organization'], array_column($this->api->calls, 'path'));
     }
 
     public function test_each_tab_draws_every_act_disabled_for_a_caller_who_may_only_view_the_person(): void
@@ -367,7 +367,7 @@ final class PersonPageTest extends AdminTestCase
         $page = $this->get(self::MESSAGES)->assertOk();
 
         $this->assertSame(['include' => 'messages'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
-        $this->assertSame([self::PERSON, '/api/v1/tokens/current', '/api/v1/organization'], array_column($this->api->calls, 'path'), 'The chat services are read by the form, not the tab.');
+        $this->assertSame(['/api/v1/tokens/current', self::PERSON, '/api/v1/organization'], array_column($this->api->calls, 'path'), 'The chat services are read by the form, not the tab.');
         $this->assertMatchesRegularExpression('#href="http://localhost'.self::MESSAGES.'"[^>]*\saria-current="page"\s*>Messages</a>#', (string) $page->getContent());
         $page->assertSeeInOrder(['data-testid="messages"', 'Notification', 'Channel', 'Sent', 'Status', 'Membership lapsed', 'Test', 'Email', 'Sent', 'Membership renewed', 'Chat message', 'Failed'], false);
         $page->assertSee('messagesCursor=pageTwo', false)->assertDontSee('Sent by');
