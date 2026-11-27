@@ -46,6 +46,7 @@ final class DevBarTest extends TestCase
             ->always('GET', '/api/v1/eventCategories', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
             ->always('GET', '/api/v1/announcements', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
             ->always('GET', '/api/v1/events', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
+            ->always('GET', '/api/v1/areaBusyTimes', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
             ->always('GET', '/api/v1/mailingLists', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
             ->always('GET', '/api/v1/organization', 200, self::ORGANIZATION);
         $this->app->instance(ApiTransport::class, $this->api);
@@ -63,9 +64,11 @@ final class DevBarTest extends TestCase
         $html = (string) $this->get('/')->assertOk()->getContent();
 
         $bar = self::bar($html);
-        $this->assertCount(5, $this->api->calls);
-        $this->assertSame(5, substr_count($bar, 'data-testid="devBarCall"'), 'One line for each call the page made.');
-        $this->assertStringContainsString('5 calls to the member system,', $bar);
+        // The organization, the categories, the announcements, the lists open to the public, the events and the
+        // times areas are taken by private events, which the calendar's list draws among them (EVT-26).
+        $this->assertCount(6, $this->api->calls);
+        $this->assertSame(6, substr_count($bar, 'data-testid="devBarCall"'), 'One line for each call the page made.');
+        $this->assertStringContainsString('6 calls to the member system,', $bar);
         $this->assertStringContainsString('<span class="mh-devbar__operation">readOrganization</span>', $bar);
         $this->assertStringContainsString('GET /api/v1/organization', $bar);
         $this->assertStringContainsString('Response 200', $bar);
@@ -172,7 +175,7 @@ final class DevBarTest extends TestCase
         $html = (string) $this->get('/')->assertOk()->getContent();
         $this->post('/aFormThatRedirects')->assertRedirect('/');
 
-        $this->assertCount(6, $this->api->calls, 'The page and the post made their calls.');
+        $this->assertCount(7, $this->api->calls, 'The page and the post made their calls: the home\'s six, the busy times among them, and the post\'s one.');
         $this->assertSame([], $this->app->make(ApiCallLog::class)->shown(), 'Nothing is recorded.');
         $this->assertNull(session(CarryApiCalls::SESSION_KEY), 'Nothing is kept for the next page.');
         $this->assertStringNotContainsString('data-mh-devbar', $html);

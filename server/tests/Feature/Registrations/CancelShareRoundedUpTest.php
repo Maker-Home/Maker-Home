@@ -18,15 +18,18 @@ use App\Models\Ledger\RefundLine;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\PaymentReports\RefundOrderLine;
 use App\Models\People\Person;
+use App\Models\Pricing\TaxClass;
 use App\Models\Registrations\Registration;
 use App\Services\Ledger\Ledger;
 use App\Services\Pricing\PricingQuotes;
+use App\Services\Pricing\TaxTable;
 use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\Registrations;
 use App\Support\EventGround\EventTermsSettings;
 use App\Support\Ledger\NewRefund;
 use App\Support\Ledger\RefundPart;
 use App\Support\Memberships\Money;
+use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\PricingFixture;
 use Database\Fixtures\RegistrationFixture;
@@ -42,7 +45,8 @@ use Symfony\Component\HttpFoundation\Response;
  * whether the person or an admin cancels; the refund order's lines add up to its amount and what is given
  * back of each line adds up to that line of the order. At a share of all, every line goes back whole. A
  * registration paid by a card and by credit gives back each source's own share. Payments; the clock stands
- * still.
+ * still. The type of line a test puts in a tax class is put back in the class it was in before, so that no
+ * test run after it finds a seat taxed.
  */
 final class CancelShareRoundedUpTest extends RegistrationsTestCase
 {
@@ -54,6 +58,24 @@ final class CancelShareRoundedUpTest extends RegistrationsTestCase
 
     /** The share a cancel past the deadline gives back, in whole percent. */
     private const int SHARE = 50;
+
+    /** The class a seat was in before the test, if any. */
+    private ?TaxClass $seatClass = null;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seatClass = $this->app->make(TaxTable::class)->typeClasses()[InvoiceLineType::ClassSeat->value] ?? null;
+    }
+
+    #[\Override]
+    protected function tearDown(): void
+    {
+        $class = $this->seatClass;
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(TaxTable::class)->putTypeInClass(InvoiceLineType::ClassSeat, $class, $class?->taxed === true ? PricingFixture::ADVICE : null));
+        parent::tearDown();
+    }
 
     public function test_a_seat_and_a_fee_at_half_give_back_the_share_of_both_together_rounded_up(): void
     {

@@ -15,8 +15,10 @@ use Tests\Support\CalendarAnswers as C;
  * of who is calling goes first, alone; then two rounds sent together, the second asking what needs the
  * first's answers; then what is read in turn as the page is drawn. The card Yours takes the person's next
  * two from the calendar's own answer where that answer holds them, and the Admin card asks for no queue
- * where the server could only answer that the second factor is needed. A change that adds a call to the
- * home, or moves one between rounds, fails here.
+ * where the server could only answer that the second factor is needed. The calendar's list draws the
+ * times areas are taken by private events, as its month and week do (EVT-26), so the second round asks
+ * listAreaBusyTimes beside the events it draws them among. A change that adds a call to the home, or
+ * moves one between rounds, fails here.
  */
 final class HomeCallsTest extends PortalTestCase
 {
@@ -30,6 +32,7 @@ final class HomeCallsTest extends PortalTestCase
     public static function people(): array
     {
         $first = ['readOrganization', 'listAnnouncements', 'listEventCategories', 'readPerson'];
+        $second = ['listEvents', 'listAreaBusyTimes', 'listPersonRecoveryCases'];
         $firstCalls = [
             'GET /api/v1/tokens/current',
             'GET /api/v1/organization',
@@ -37,14 +40,15 @@ final class HomeCallsTest extends PortalTestCase
             'GET /api/v1/eventCategories limit',
             'GET /api/v1/people/'.A::id('signedIn').' include',
             'GET /api/v1/events coming,from,limit,until',
+            'GET /api/v1/areaBusyTimes from,limit,until',
             'GET /api/v1/people/'.A::id('signedIn').'/recoveryCases limit,standing',
         ];
 
         return [
-            'a plain member' => ['member', [$first, ['listEvents', 'listPersonRecoveryCases']], $firstCalls],
-            'an instructor' => ['instructor', [$first, ['listEvents', 'listPersonRecoveryCases', 'listEvents']], [...$firstCalls, 'GET /api/v1/events from,instructorId,limit,until']],
-            'an admin whose powers are live' => ['adminLive', [$first, ['listEvents', 'listPersonRecoveryCases']], $firstCalls],
-            'an admin whose powers are not live' => ['adminLapsed', [$first, ['listEvents', 'listPersonRecoveryCases']], $firstCalls],
+            'a plain member' => ['member', [$first, $second], $firstCalls],
+            'an instructor' => ['instructor', [$first, [...$second, 'listEvents']], [...$firstCalls, 'GET /api/v1/events from,instructorId,limit,until']],
+            'an admin whose powers are live' => ['adminLive', [$first, $second], $firstCalls],
+            'an admin whose powers are not live' => ['adminLapsed', [$first, $second], $firstCalls],
         ];
     }
 
@@ -85,7 +89,7 @@ final class HomeCallsTest extends PortalTestCase
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
-        $this->assertSame(['listEvents', 'listPersonRecoveryCases'], $this->api->sentTogether[1]);
+        $this->assertSame(['listEvents', 'listAreaBusyTimes', 'listPersonRecoveryCases'], $this->api->sentTogether[1]);
         $this->assertStringContainsString('The calendar could not be read just now.', $html);
         $this->assertStringContainsString('data-testid="yoursCard"', $html);
         $this->assertStringContainsString('Coming class', $html);
@@ -101,7 +105,7 @@ final class HomeCallsTest extends PortalTestCase
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
-        $this->assertSame([['readOrganization', 'listAnnouncements', 'listEventCategories', 'readPerson'], ['listEvents', 'listPersonRecoveryCases']], $this->api->sentTogether);
+        $this->assertSame([['readOrganization', 'listAnnouncements', 'listEventCategories', 'readPerson'], ['listEvents', 'listAreaBusyTimes', 'listPersonRecoveryCases']], $this->api->sentTogether);
         $this->assertStringContainsString('Coming class', $html);
     }
 

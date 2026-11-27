@@ -100,7 +100,7 @@ final class NoShowPanelTest extends PortalTestCase
         $html = (string) $this->get('/events/'.$this->eventId, InPlace::read(ShowEvent::YOURS))->assertOk()->getContent();
         $part = InPlace::part($html, ShowEvent::YOURS);
         $this->assertStringContainsString('data-testid="eventAppealStatus">Appeal sent</span>', $part);
-        $this->assertStringContainsString('data-testid="done">'.NoShowAppealForm::DONE.'</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.e(NoShowAppealForm::DONE).'</div>', $html, 'The shell draws what was done as the page\'s notice, its words escaped.');
     }
 
     public function test_an_appeal_that_names_no_event_it_can_go_back_to_comes_back_to_the_registrations(): void

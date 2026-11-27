@@ -43,7 +43,8 @@ final class ListJoinTest extends TestCase
             ->always('GET', '/api/v1/organization', 200, A::organization())
             ->always('GET', '/api/v1/eventCategories', 200, A::list([]))
             ->always('GET', '/api/v1/announcements', 200, A::list([]))
-            ->always('GET', '/api/v1/events', 200, A::list([]));
+            ->always('GET', '/api/v1/events', 200, A::list([]))
+            ->always('GET', '/api/v1/areaBusyTimes', 200, A::list([]));
         $this->app->instance(ApiTransport::class, $this->api);
     }
 
