@@ -12,7 +12,11 @@ The browser tests. Playwright drives the reference frontend in Chromium, against
 
 Never run Playwright by hand. `mh test e2e` builds the stage the specs need and takes it down afterwards, also when a spec fails or the run is interrupted. Two runs can go at once. They share nothing.
 
-The stage is a database of its own with every migration applied, and the server, the frontend and a queue worker on free ports inside the server's container. Playwright runs in a container of its own on the same network. The browser reaches the two apps by names ending in `.localhost`, which it counts as a secure context, so the `__Host-` cookies are kept. `helpers/loopback.js` sends those names to the loopback for Node too, so a call a spec makes from Node reaches the stage and not the development site. How a run is held, watched and taken down is written in `server/app/Console/Front/E2e/BrowserStage.php`.
+The stage is a database of its own with every migration applied, and the server, the frontend and a queue worker on free ports inside the server's container. Playwright runs in a container of its own on the same network.
+
+The browser reaches the two apps by names ending in `.localhost`, which it counts as a secure context, so the `__Host-` cookies are kept. `helpers/loopback.js` sends those names to the loopback for Node too, so a call a spec makes from Node reaches the stage and not the development site. How a run is held and taken down is in `server/app/Console/Front/E2e/BrowserStage.php`.
+
+On GitHub the specs are a run of their own, started by hand from the Actions tab (`.github/workflows/browserTests.yml`).
 
 A run leaves three things for a person to read, and no run reads them back: the HTML report in `report/`, with a screenshot and a trace for each failed test, and the stage's two logs, `serverLog` and `frontendLog`. Git ignores all three, with `runs/` and `node_modules/`.
 
@@ -33,8 +37,9 @@ Each project also opens the kit's own pages, `/components` and `/components/shel
 
 ## Writing a spec
 
-- Import `test` and `expect` from `helpers/watch.js`, never from `@playwright/test`. The watch is on the browser context, so it covers every page of it, a popup included. It fails the test on any page error, any console error, any breach of the content security policy and any request to a host that is not the stage's. A second context, an admin beside a member, is made with the `newContext` fixture, which is watched the same way and closed at the end.
+- Import `test` and `expect` from `helpers/watch.js`, never from `@playwright/test`. The watch covers every page of the browser context, a popup included. It fails the test on any page error, any console error, any breach of the content security policy and any request to a host that is not the stage's.
+- A second context, an admin beside a member, is made with the `newContext` fixture, which is watched the same way and closed at the end.
 - Open every page with `openPage(page, path)` from `helpers/pages.js`. It checks the page's content security policy header against an allow-list, runs axe, and checks that the page does not scroll sideways, at the project's width and again at 360 pixels. A page that loads script from an outside system names its host: `openPage(page, path, { scriptHosts: [...] })`.
-- Build what the spec needs with `runFixture(request, fixture, method, args)` from `helpers/fixtures.js`. It calls `POST /stage/fixtures/{fixture}/{method}` on the server, which exists in the testing environment only, and runs that method of the fixture class under `server/database/fixtures/`. It answers what was made, each record as its type and its public id. A fixture that a part adds is callable at once.
+- Build what the spec needs with `runFixture(request, fixture, method, args)` from `helpers/fixtures.js`. It calls `POST /stage/fixtures/{fixture}/{method}` on the server, in the testing environment only, which runs that method of the fixture class under `server/database/fixtures/`. It answers each record it made, as its type and its public id.
 - What setup makes for every spec is listed in `helpers/setup.js`. Its ids are written to the run's `testData.json` and read with `readTestData()` from `helpers/stage.js`. A spec never writes an id of its own.
 - The release of `@playwright/test` is the release of the Playwright image in `compose.yml`, and a PHPUnit test fails when they differ. `package.json` holds that package and `@axe-core/playwright`, and nothing else.

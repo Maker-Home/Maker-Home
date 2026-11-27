@@ -19,7 +19,9 @@ docker compose restart mh-server      Once, after the signing pair was made, so 
 | PostgreSQL | Port 8432 |
 | The debugger | It calls the host on port 9103 |
 
-The web server tells the two apps apart by the port, so each answers whatever name or address the browser used. The two names still differ, so the apps' cookies stay apart as they do in production. The certificate is made on this machine and is never committed, so the browser warns about it once for each app. These ports are published on the host's loopback address only, until `MH_DEV_ADDRESS` says otherwise (below).
+The web server tells the two apps apart by the port, so each answers whatever name or address the browser used. The two names still differ, so the apps' cookies stay apart as they do in production.
+
+The certificate is made on this machine and is never committed, so the browser warns about it once for each app. The ports are published on the host's loopback address only, until `MH_DEV_ADDRESS` says otherwise (below).
 
 Restart the web server last. It looks up the server and the frontend once, at its own start. When either is made again afterwards, as `docker compose up -d` does after a setting changed, the web server may not reach it until `docker compose restart mh-web`.
 
@@ -29,7 +31,7 @@ On a database that is already installed, `./mh db load-samples` loads the sample
 
 Open <https://frontend.localhost:8191/>, press Sign in, and type `admin` as the address and `admin` as the password. That is the sample admin, who exists on a development machine only (`docs/design.md` OPS-37).
 
-The frontend signs a person in on its own form (D199). It passes what was typed to the server under its own key, is given a one-time code, and exchanges the code for the person's token. The browser never visits the server's address. A sign-in lands on the member's home unless a page asked for it, and the switch in the header leads to the admin pages.
+A sign-in lands on the member's home, and the switch in the header leads to the admin pages. How the frontend signs a person in is `docs/design.md` D199.
 
 `./mh dev check-sign-in` walks the same path as a browser does and prints one line for each step: the form shown, the password taken, a signed-in page, and signing out. It stops at the first step that fails and names it. It checks from inside the stack, so it does not prove what a browser on the host sees of the certificate.
 
@@ -73,7 +75,9 @@ The site then answers at both addresses, the certificate covers both, and you ca
 
 ## Plugins that reach the outside
 
-A development site uses no plugin that reaches a real outside system. One that has a dev mode is the exception. A payment company's plugin then reaches only its company's test account, its sandbox: put the test account's keys in its settings, switch it on, and its page says "Dev mode". You cannot turn that mode off here, and a real server never uses it. The import plugin's dev mode is reading alone, which is all it ever does, so it is used here as it is.
+A development site uses no plugin that reaches a real outside system, unless the plugin has a dev mode. A payment company's plugin then reaches only its company's test account, its sandbox: put the test account's keys in its settings, switch it on, and its page says "Dev mode".
+
+You cannot turn that mode off here, and a real server never uses it. The import plugin's dev mode only reads, which is all it ever does, so it is used here as it is.
 
 ## The files
 

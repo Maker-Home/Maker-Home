@@ -1,0 +1,45 @@
+# The browser tests (tests/e2e/README.md), run by hand from the Actions tab. They gate nothing yet, so
+# no push or pull request starts them.
+#
+# They run as on a developer's machine: the development containers, whose server installs both apps'
+# packages on a fresh checkout, then mh test e2e, which builds the stage inside the server's container and
+# runs Playwright in a container of its own. mh runs on the runner only to hand each command to the
+# containers, since this job gives the runner none of the server's environment. The report and the
+# stage's two logs are kept for a week.
+name: Browser tests
+
+on:
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    browser:
+        name: Browser tests
+        runs-on: ubuntu-24.04
+        timeout-minutes: 90
+        steps:
+            - uses: actions/checkout@v7.0.1
+            # PHP for mh itself, which loads the server's packages and so needs their version of PHP.
+            - uses: shivammathur/setup-php@2.40.0
+              with:
+                  php-version: "8.5"
+                  coverage: none
+            - run: docker compose up -d --wait
+            # The server's container installs the packages first and then starts PHP-FPM, whose socket
+            # says it has finished.
+            - run: timeout 900 bash -c 'until docker compose exec -T mh-server test -S /run/mhServer/fpm.sock; do sleep 5; done'
+            - run: ./mh test e2e
+            - if: always()
+              uses: actions/upload-artifact@v7.0.2
+              with:
+                  name: browserTests
+                  path: |
+                      tests/e2e/report/
+                      tests/e2e/serverLog
+                      tests/e2e/frontendLog
+                  retention-days: 7
+                  if-no-files-found: ignore
+            - if: always()
+              run: docker compose down -v

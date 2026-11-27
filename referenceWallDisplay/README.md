@@ -22,7 +22,9 @@ Copy `bin/wallDisplay` and everything in `etc/` into one folder on the Pi, add y
 sudo sh install.sh
 ```
 
-Read it first; it's short. It makes two users with no login, one for the program and one for the browser, installs the program and the reset command, installs `cage` and Chromium from the Pi's packages, turns screen blanking off, masks the login prompt on the screen, and starts both services. Run it again to update by hand: it never overwrites the settings or a key already there. `journalctl -u makerhome-wall-display -f` shows what the program is doing.
+Read it first; it's short. It makes two users with no login, one for the program and one for the browser, installs the program, the reset command, `cage` and Chromium, turns screen blanking off, and starts both services.
+
+Run it again to update by hand: it never overwrites the settings or a key already there. `journalctl -u makerhome-wall-display -f` shows what the program is doing.
 
 ## Settings
 
@@ -42,7 +44,9 @@ An admin adds it on the Hardware page as a wall display, and the page shows its 
 sudo makerhome-wall-display -setUp
 ```
 
-At "Key:", type the key, or the key with the server's address after it, as the Hardware page shows it. It isn't shown as you type, and it's never taken from the command line. The display checks the key with the server, saves it where only the program can read it, says "Set up as Lobby display.", and the screen changes within ten seconds. A display whose key still works won't take another; one whose key was revoked or replaced on the Hardware page will. To move it to another server, or set it up from scratch:
+At "Key:", type the key, or the key with the server's address after it, as the Hardware page shows it. It isn't shown as you type, and it's never taken from the command line. The display checks the key with the server, saves it where only the program can read it, says "Set up as Lobby display.", and the screen changes within ten seconds.
+
+A display whose key still works won't take another; one whose key was revoked or replaced on the Hardware page will. To move it to another server, or set it up from scratch:
 
 ```sh
 sudo makerhome-wall-display-reset
@@ -73,9 +77,12 @@ Open `http://127.0.0.1:8480/` on the Pi itself, or forward it over SSH with `ssh
 
 The browser's setup follows the vendors' pages below. Each point is to confirm on a real Pi:
 
-- `cage` runs one program full screen with no desktop, and exits when it does, so the service restarts both: [cage's README](https://github.com/cage-kiosk/cage) and [Starting Cage on boot with systemd](https://github.com/cage-kiosk/cage/wiki/Starting-Cage-on-boot-with-systemd). To confirm: that `PAMName=login` gives it a seat on Raspberry Pi OS, and that it shows no cursor (the page also hides it).
-- Chromium's flags: [the list of Chromium command line switches](https://peter.sh/experiments/chromium-command-line-switches/) and [Chromium's run-time flags](https://www.chromium.org/developers/how-tos/run-chromium-with-flags/). To confirm: each of `--kiosk --noerrdialogs --disable-infobars --no-first-run --disable-session-crashed-bubble --disable-pinch --overscroll-history-navigation=0 --disable-features=TranslateUI` on the Pi's version, and whether it needs `--ozone-platform=wayland` under `cage`.
+- `cage` runs one program full screen with no desktop, and exits when it does, so the service restarts both: [cage's README](https://github.com/cage-kiosk/cage) and [Starting Cage on boot with systemd](https://github.com/cage-kiosk/cage/wiki/Starting-Cage-on-boot-with-systemd).
+  To confirm: that `PAMName=login` gives it a seat on Raspberry Pi OS, and that it shows no cursor (the page also hides it).
+- Chromium's flags, from [the list of switches](https://peter.sh/experiments/chromium-command-line-switches/) and [the run-time flags](https://www.chromium.org/developers/how-tos/run-chromium-with-flags/), are in `etc/makerhome-kiosk.service`.
+  To confirm: each one on the Pi's version, and whether it needs `--ozone-platform=wayland` under `cage`.
 - The package is `chromium` on current Raspberry Pi OS, `chromium-browser` on older: [Raspberry Pi's documentation](https://www.raspberrypi.com/documentation/computers/os.html). To confirm.
-- The browser's managed policy, in `/etc/chromium/policies/managed/` for `chromium` and `/etc/chromium-browser/policies/managed/` for `chromium-browser`, blocks every address but the page's and turns off the developer tools and file dialogs: [Chromium's policy list](https://chromeenterprise.google/policies/) and [Linux quick start](https://www.chromium.org/administrators/linux-quick-start/). To confirm: the folder each package reads.
+- The browser's managed policy blocks every address but the page's and turns off the developer tools and file dialogs: [Chromium's policy list](https://chromeenterprise.google/policies/) and [Linux quick start](https://www.chromium.org/administrators/linux-quick-start/).
+  To confirm: the folder each package reads, `/etc/chromium/policies/managed/` or `/etc/chromium-browser/policies/managed/`.
 - The kiosk service has no `ProtectHome` or `PrivateTmp`. Hardening it further is to confirm against Chromium's own sandbox.
-- Screen blanking off with `consoleblank=0` on the kernel's command line: [the kernel's parameters](https://www.kernel.org/doc/html/latest/admin-guide/kernel-parameters.html), and `raspi-config nonint do_blanking 1`: [raspi-config](https://www.raspberrypi.com/documentation/computers/configuration.html). To confirm.
+- Screen blanking off with `consoleblank=0` on the kernel's command line ([the kernel's parameters](https://www.kernel.org/doc/html/latest/admin-guide/kernel-parameters.html)) and `raspi-config nonint do_blanking 1` ([raspi-config](https://www.raspberrypi.com/documentation/computers/configuration.html)). To confirm.

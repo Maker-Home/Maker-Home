@@ -1,0 +1,144 @@
+# The checks GitHub runs on every push and pull request: the lint, both apps' suites, the slow tests, the
+# races, the contract generated again, and the Go programs' tests. docs/codingStandards.md says what each
+# one checks; this file only runs them.
+#
+# The PHP jobs run mh on the runner, with PHP from .github/actions/setUp, and the suites reach PostgreSQL
+# in a service container of the same image as mh-db in compose.yml. A test run makes its own database
+# and drops it after, so no job installs one. The environment below is the development block of
+# compose.override.yml, pointed at that service: development values only, and no job needs a secret.
+name: Checks
+
+on:
+    push:
+    pull_request:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: checks-${{ github.ref }}
+    cancel-in-progress: true
+
+env:
+    MH_ENVIRONMENT: local
+    MH_SERVER_URL: https://server.localhost:8192
+    MH_DB_HOSTNAME: 127.0.0.1
+    MH_DB_PORT: "5432"
+    MH_DB_USERNAME: makerhome
+    MH_DB_PASSWORD: development
+    MH_DB: makerhome
+    MH_LOG_WRITE: stdout
+    MH_LOG_LEVEL: debug
+    MH_ENCRYPTION_KEY: "1:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    MH_BACKUP_KEY: "1:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+
+jobs:
+    lint:
+        name: Lint
+        runs-on: ubuntu-24.04
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@v7.0.1
+            - uses: ./.github/actions/setUp
+            # The formatter, the code checker, the standards test and the check of the dependencies, which
+            # asks the advisory databases over the network and runs npm's audit with the runner's npm.
+            - run: ./mh lint
+
+    contract:
+        name: Contract
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v7.0.1
+            - uses: ./.github/actions/setUp
+            # The contract, the frontend's client and the server's list of record answers, written again
+            # from the code: any change to a committed file fails the job and is shown.
+            - run: ./mh api generate
+            - run: |
+                  git status --porcelain
+                  test -z "$(git status --porcelain)"
+
+    unit:
+        name: Unit tests
+        runs-on: ubuntu-24.04
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@v7.0.1
+            - uses: ./.github/actions/setUp
+            # The server's unit suite, then the frontend's. Neither reaches the database.
+            - run: ./mh test phpunit unit
+
+    integration:
+        name: Integration tests
+        runs-on: ubuntu-24.04
+        timeout-minutes: 120
+        services:
+            postgres:
+                image: postgres:17.12-trixie
+                env:
+                    POSTGRES_USER: makerhome
+                    POSTGRES_PASSWORD: development
+                    POSTGRES_DB: makerhome
+                ports:
+                    - 5432:5432
+                # The tests make many databases at once; see mh-db's shm_size in compose.yml.
+                options: >-
+                    --shm-size=1g
+                    --health-cmd "pg_isready -U makerhome -d makerhome"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 20
+        steps:
+            - uses: actions/checkout@v7.0.1
+            - uses: ./.github/actions/setUp
+            # The server's Feature suite, then the frontend's.
+            - run: ./mh test phpunit integration
+            # The tests of more than two seconds each, which the suite's own run leaves out.
+            - run: ./mh test phpunit integration --group slow
+
+    races:
+        name: Races
+        runs-on: ubuntu-24.04
+        timeout-minutes: 30
+        services:
+            postgres:
+                image: postgres:17.12-trixie
+                env:
+                    POSTGRES_USER: makerhome
+                    POSTGRES_PASSWORD: development
+                    POSTGRES_DB: makerhome
+                ports:
+                    - 5432:5432
+                options: >-
+                    --shm-size=1g
+                    --health-cmd "pg_isready -U makerhome -d makerhome"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 20
+        steps:
+            - uses: actions/checkout@v7.0.1
+            - uses: ./.github/actions/setUp
+            # Two requests at once, which no other run includes.
+            - run: ./mh test phpunit --group races
+
+    go:
+        name: Go tests, ${{ matrix.program }}
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
+        strategy:
+            fail-fast: false
+            matrix:
+                program: [referenceReader, referenceWallDisplay]
+        defaults:
+            run:
+                working-directory: ${{ matrix.program }}
+        steps:
+            - uses: actions/checkout@v7.0.1
+            - uses: actions/setup-go@v7.1.0
+              with:
+                  go-version-file: ${{ matrix.program }}/go.mod
+                  cache: false
+            # Formatted by gofmt, passing go vet, and the tests, with no Pi, hardware or network.
+            - run: test -z "$(gofmt -l . | tee /dev/stderr)"
+            - run: go vet ./...
+            - run: go test ./...

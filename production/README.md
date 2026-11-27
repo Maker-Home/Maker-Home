@@ -123,7 +123,11 @@ docker compose -f compose.yml -f production/compose.yml exec --user "$(id -u):$(
 
 The Composer tool writes only the two `vendor/` folders, which must exist before it first runs.
 
-The last four build each app's routes and compiled views into its storage, and `mh update` builds them again at every update. PHP's code cache here never looks for a changed file ([`opcache.ini`](opcache.ini)), so a change to the checkout takes effect only when the server and the frontend restart, which `mh update` does. The configuration is never cached: once cached, Laravel's `env()` answers null, so a restart would no longer take a changed environment, which the key procedures rely on, and every secret of the environment would be written into a file. `optimize:clear` is never run here, since it also empties the cache that holds sign-in waits and used codes: `route:clear` and `view:clear` remove the two caches alone.
+The last four build each app's routes and compiled views into its storage, and `mh update` builds them again at every update. PHP's code cache here never looks for a changed file ([`opcache.ini`](opcache.ini)), so a change to the checkout takes effect only when the server and the frontend restart, which `mh update` does.
+
+The configuration is never cached: once cached, Laravel's `env()` answers null, so a restart would no longer take a changed environment, which the key procedures rely on, and every secret of the environment would be written into a file.
+
+`optimize:clear` is never run here, since it also empties the cache that holds sign-in waits and used codes: `route:clear` and `view:clear` remove the two caches alone.
 
 ### 5. The server's database account
 
@@ -223,7 +227,8 @@ docker compose -f compose.yml -f production/compose.yml ps mh-search
 - Every service restarts `unless-stopped`, and Docker starts at boot, so everything comes back after a power cut (OPS-23).
 - Take the system off the internet with `docker compose -f compose.yml -f production/compose.yml stop mh-tunnel`. The building's network still reaches it. Step 10's command puts it back.
 - Logs go to the host's journal, tagged `makerhome/<container>`: `journalctl -t makerhome/makerhome-production-mh-server-1`. The level is in the line, not in the journal's priority, so search the line or use the log screen (LOG-7).
-- The server's PHP answers ten requests at once, its ten workers started and kept ready, and the frontend's five (`dev/phpFpmServer.conf`, `dev/phpFpmRequestTemp.conf`). At PHP's limit of 128 MB a request, the server's ten can take 1.3 GB and the frontend's five 640 MB; the folders that hold requests' bodies in memory, sized from these numbers, can take 1.3 GB more when full. Change a number only with the folders' sizes in the compose files. Each of the two also keeps PHP's code cache, up to 384 MB of shared memory (`dev/phpIni.ini`).
+- The server's PHP answers ten requests at once, its ten workers started and kept ready, and the frontend's five (`dev/phpFpmServer.conf`, `dev/phpFpmRequestTemp.conf`). At PHP's limit of 128 MB a request, the server's ten can take 1.3 GB and the frontend's five 640 MB; the folders that hold requests' bodies in memory, sized from these numbers, can take 1.3 GB more when full.
+- Change a number of PHP workers only with the folders' sizes in the compose files. The server and the frontend each also keep PHP's code cache, up to 384 MB of shared memory (`dev/phpIni.ini`).
 - A file changed by hand in the checkout is not seen until the server and the frontend restart: `docker compose -f compose.yml -f production/compose.yml restart mh-server mh-frontend`. A changed route or view needs its cache built again before that restart, with the commands of install step 4.
 - Four workers run, and one `mh-long-worker` for long jobs such as imports. Change the number with `docker compose -f compose.yml -f production/compose.yml up -d --scale mh-worker=<number>`. Any later `up -d` without `--scale` brings back four, so add the same `--scale` to it. `mh update` keeps the number of workers, and brings `mh-long-worker` back to one.
 - After renewing a certificate: `docker compose -f compose.yml -f production/compose.yml exec mh-web nginx -s reload`.
@@ -236,7 +241,9 @@ docker compose -f compose.yml -f production/compose.yml ps mh-search
 ./mh update --for=<the person id of the admin doing it>
 ```
 
-It stops the connector, the door, the scheduler and the workers, takes a backup, pulls, builds, installs the packages, builds both apps' routes and views, migrates, runs `mh plugins waiting`, restarts the server and the frontend on the new code, and brings everything back up (OPS-5). One update runs at a time. Start it when no import or backup is running: a job still running 90 seconds after the stop is ended.
+It stops the connector, the door, the scheduler and the workers, takes a backup, pulls, builds, installs the packages, builds both apps' routes and views, migrates, runs `mh plugins waiting`, restarts the server and the frontend on the new code, and brings everything back up (OPS-5).
+
+One update runs at a time. Start it when no import or backup is running: a job still running 90 seconds after the stop is ended.
 
 If it fails after the pull, everything stays stopped and it says so. Mend the cause and run `mh update` again to finish it, or go back. If a migration refuses because jobs wait under a name it changes, follow [goingBack.md](goingBack.md), Jobs waiting on a migration.
 

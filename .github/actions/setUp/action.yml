@@ -1,0 +1,23 @@
+# The ground every PHP job of the checks stands on: PHP as the containers have it, and both apps'
+# packages installed from their lock files. A hosted runner cannot run a job inside an image this
+# repository builds, so PHP comes from setup-php at the version and with the extensions of the base stage
+# of dev/Dockerfile, and mh then runs on the runner as it runs on a developer's machine.
+name: Set up PHP and the packages
+description: PHP 8.5 with the PostgreSQL driver, and both apps' packages from their lock files.
+runs:
+    using: composite
+    steps:
+        - uses: shivammathur/setup-php@2.40.0
+          with:
+              php-version: "8.5"
+              extensions: pdo_pgsql, pcntl, sodium
+              tools: composer:2.11.2
+              coverage: none
+        - name: Install the server's packages
+          shell: bash
+          working-directory: server
+          run: composer install --no-interaction --no-progress
+        - name: Install the frontend's packages
+          shell: bash
+          working-directory: referenceFrontend
+          run: composer install --no-interaction --no-progress
