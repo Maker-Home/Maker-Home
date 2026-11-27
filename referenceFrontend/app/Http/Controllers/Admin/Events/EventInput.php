@@ -130,6 +130,7 @@ final readonly class EventInput
         }
         $seats = $general && $this->fits($registration) ? $this->whole('seats', $faults) : null;
         $changeHours = $general && $this->fits($registration) ? $this->whole(self::CHANGE_HOURS, $faults) : null;
+        $keepsFee = $general && $this->fits($registration) ? $this->yesOrNo(PricingLevelForm::KEEPS_FEE, $faults) : null;
         $guests = $this->fits($registration) ? $this->whole('guestLimit', $faults) : null;
         $waitlistMode = $this->fits($registration) ? $this->choice('waitlistMode', WaitlistMode::class, $faults) : null;
         $meetings = $this->firstMeeting($faults);
@@ -159,6 +160,7 @@ final readonly class EventInput
             registration: $registration ?? Omitted::Field,
             seats: $seats ?? Omitted::Field,
             pricingLevelChangeHoursBefore: $changeHours ?? Omitted::Field,
+            keepsMaterialsFee: $keepsFee === true ? true : Omitted::Field,
             guestLimit: $guests ?? Omitted::Field,
             waitlistMode: $waitlistMode instanceof WaitlistMode && $this->changed('waitlistMode') ? $waitlistMode : Omitted::Field,
             pricingLevels: $prices ?? Omitted::Field,
@@ -197,6 +199,7 @@ final readonly class EventInput
         $ownPrices = $fits && $general && $this->text(self::TYPE) !== self::CLASS_TYPE;
         $seats = $ownPrices ? $this->whole('seats', $faults) : null;
         $changeHours = $ownPrices ? $this->whole(self::CHANGE_HOURS, $faults) : null;
+        $keepsFee = $ownPrices ? $this->yesOrNo(PricingLevelForm::KEEPS_FEE, $faults) : null;
         $guests = $fits ? $this->whole('guestLimit', $faults) : null;
         $waitlistMode = $fits ? $this->choice('waitlistMode', WaitlistMode::class, $faults) : null;
         $prices = $ownPrices ? $this->changePrices($audience, $faults) : Omitted::Field;
@@ -219,6 +222,7 @@ final readonly class EventInput
             registration: $registration !== null && $this->changed('registration') ? $registration : Omitted::Field,
             seats: $ownPrices && $this->changed('seats') ? $seats : Omitted::Field,
             pricingLevelChangeHoursBefore: $ownPrices && $this->request->request->has(self::CHANGE_HOURS) && $this->changed(self::CHANGE_HOURS) ? $changeHours : Omitted::Field,
+            keepsMaterialsFee: $keepsFee !== null && $this->changed(PricingLevelForm::KEEPS_FEE) ? $keepsFee : Omitted::Field,
             guestLimit: $guests !== null && $this->changed('guestLimit') ? $guests : Omitted::Field,
             waitlistMode: $waitlistMode instanceof WaitlistMode && $this->changed('waitlistMode') ? $waitlistMode : Omitted::Field,
             pricingLevels: $prices,

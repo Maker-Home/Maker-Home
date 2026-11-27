@@ -88,7 +88,7 @@ final class HouseholdTest extends PortalTestCase
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null,
             'fullRefundUntil' => null,
             'mayCancel' => $state !== 'canceled' && $starts !== null && ! str_starts_with($starts, '-'),
-            'eventStartsAt' => $starts === null ? null : CarbonImmutable::now('UTC')->modify($starts)->format('Y-m-d\TH:i:s\Z'), 'mayCancelUntil' => $starts === null ? null : CarbonImmutable::now('UTC')->modify($starts)->format('Y-m-d\TH:i:s\Z'), 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
+            'eventStartsAt' => $starts === null ? null : CarbonImmutable::now('UTC')->modify($starts)->format('Y-m-d\TH:i:s\Z'), 'mayCancelUntil' => $starts === null ? null : CarbonImmutable::now('UTC')->modify($starts)->format('Y-m-d\TH:i:s\Z'), 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ];
     }
 

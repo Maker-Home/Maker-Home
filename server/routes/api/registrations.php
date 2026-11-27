@@ -117,14 +117,15 @@ Route::post('/eventRegistrations/{eventRegistrationId}/cancel', [CancelEventRegi
 // until the time the event sets; by an admin who manages events, and an instructor of the class, until attendance
 // is submitted. A repeat answers what the first change did, and gives nothing back or opens nothing twice.
 Route::post('/eventRegistrations/{eventRegistrationId}/changePricingLevel', [ChangeEventRegistrationPricingLevel::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Guardian, Relationship::Own, Relationship::Registrar, Relationship::Instructor]),
+    // money.invoice.pay: asked of a caller who is not the payer and charges the payer's saved method (PAY-19).
+    CheckPermission::byPath(alsoFor: [Relationship::Guardian, Relationship::Own, Relationship::Registrar, Relationship::Instructor]), AlsoAsks::using('money.invoice.pay'),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     // notFound: a payer merged away meanwhile. The rest: what the refunds part and the purchases part refuse.
-    DeclareRefusals::using(RefusalCode::RegistrationNotValid, RefusalCode::EventCanceled, RefusalCode::PricingLevelChangeNotAllowed, RefusalCode::PricingLevelChangeClosed, RefusalCode::AttendanceSubmitted, RefusalCode::UnknownReference, RefusalCode::PricingLevelSoldOut, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::OverLimit, RefusalCode::NotRefundableHere, RefusalCode::PluginNotOffered, RefusalCode::RefundTooLarge, RefusalCode::PartRefundNotOffered, RefusalCode::RefundOrderLapsed, RefusalCode::PaymentDisputed, RefusalCode::NotFound, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::RegistrationNotValid, RefusalCode::EventCanceled, RefusalCode::PricingLevelChangeNotAllowed, RefusalCode::PricingLevelChangeClosed, RefusalCode::AttendanceSubmitted, RefusalCode::UnknownReference, RefusalCode::PricingLevelSoldOut, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::OverLimit, RefusalCode::NotRefundableHere, RefusalCode::PluginNotOffered, RefusalCode::RefundTooLarge, RefusalCode::PartRefundNotOffered, RefusalCode::RefundOrderLapsed, RefusalCode::PaymentDisputed, RefusalCode::NotFound, RefusalCode::Unavailable, RefusalCode::PriceChanged, RefusalCode::NoSavedMethod, RefusalCode::InChargeElsewhere, RefusalCode::NothingOwed, RefusalCode::ReauthenticationNeeded),
     KeepIdempotency::class,
-    // A repeat sent without a key would give back, or open a purchase of the difference, twice (API-4).
+    // A repeat sent without a key would give back, open a purchase of the difference, or charge the saved method, twice (API-4).
     RequireIdempotencyKey::class,
     RequireIfMatch::of('eventRegistrationId'),
 ]);

@@ -13,9 +13,11 @@ final readonly class ChangeEventRegistrationPricingLevelRequest
      * The fields, as the contract names them.
      *
      * @param  string  $pricingLevelId  The pricing level the registration changes to, by its id: one the event offers, not the one it holds, and not sold out. A level the event does not offer is refused with unknownReference.
+     * @param  MoneyInput|Omitted  $expectedTotal  Sent to pay a dearer level with the payer's saved method at once: the amount the caller was shown, tax included and the payer's credit taken off, as the option's amountDue in the registration's pricingLevelChanges gave it, with an amount of 0 where nothing would be charged. The difference is then invoiced to the payer and charged, and the answer carries the charge, which the client reads until it is settled; the registration takes the new level when it succeeds. Where what would be charged is not this amount to the minor unit, the call is refused with priceChanged, which carries total, and nothing is written or charged. A caller who is not the payer also holds the permission to charge any invoice and the matter's, and has given a recent reauthentication. Left out, a dearer level answers a purchase of the difference to pay instead.
      */
     public function __construct(
         public string $pricingLevelId,
+        public MoneyInput|Omitted $expectedTotal = Omitted::Field,
     ) {}
 
     /**
@@ -29,6 +31,7 @@ final readonly class ChangeEventRegistrationPricingLevelRequest
     {
         return new self(
             pricingLevelId: Decode::asString(Decode::field($data, 'pricingLevelId')),
+            expectedTotal: array_key_exists('expectedTotal', $data) ? (MoneyInput::fromArray(Decode::asObject($data['expectedTotal']))) : Omitted::Field,
         );
     }
 
@@ -41,6 +44,9 @@ final readonly class ChangeEventRegistrationPricingLevelRequest
     {
         $fields = [];
         $fields['pricingLevelId'] = $this->pricingLevelId;
+        if ($this->expectedTotal !== Omitted::Field) {
+            $fields['expectedTotal'] = $this->expectedTotal->toArray();
+        }
 
         return $fields;
     }

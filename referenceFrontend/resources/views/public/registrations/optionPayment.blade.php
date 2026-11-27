@@ -3,7 +3,9 @@
     (App\Http\Controllers\Public\Registrations\ShowOptionPayment, EVT-44, PAY-24): $purchase is the purchase as
     its read answers it, or null where this browser keeps no secret for it or the read was refused, which
     says to scan the code again. Open, it lists the lines and what is due, and Pay, which sends the total
-    drawn ($shown) and the press's key ($key) and goes on to the checkout page. Completed, it says the option
+    drawn ($shown) and the press's key ($key) and goes on to the checkout page. Where public checkout asks a
+    check of this caller, the form draws it ($challenge) and Pay waits for it; where it is paused, or asks a
+    check this page cannot draw, $guardWords says so and no Pay is drawn. $payChoice offers the ways to pay. Completed, it says the option
     is changed; ran out or let go, it says to ask again. A refusal of the press is drawn at the top.
 --}}
 @use('App\ApiClient\PurchaseState')
@@ -29,12 +31,20 @@
                 @endforeach
             </ul>
             <p class="fw-bold d-flex justify-content-between"><span>Due</span><span data-testid="optionPaymentDue">{{ MoneyAmount::shown($purchase->amountDue->amount, $purchase->amountDue->currency) }}</span></p>
+            @if ($guardWords !== null)
+                <p class="mb-0" data-testid="optionPaymentGuard">{{ $guardWords }}</p>
+            @else
             <form method="post" action="{{ route('optionPayment.checkouts', ['purchaseId' => $purchase->id], false) }}" autocomplete="off" data-testid="optionPaymentForm" data-mh-page>
                 @csrf
                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
                 <input type="hidden" name="{{ ShowOptionPayment::SHOWN }}" value="{{ $shown }}">
-                <x-button variant="primary" class="w-100" testid="optionPaymentPay">Pay {{ MoneyAmount::shown($purchase->amountDue->amount, $purchase->amountDue->currency) }}</x-button>
+                @if ($challenge !== null)
+                    <x-challenge :challenge="$challenge" />
+                @endif
+                <x-pay-with :choice="$payChoice" />
+                <x-button variant="primary" class="w-100" testid="optionPaymentPay" :disabled="$challenge !== null" :data-mh-challenge-pay="$challenge !== null">Pay {{ MoneyAmount::shown($purchase->amountDue->amount, $purchase->amountDue->currency) }}</x-button>
             </form>
+            @endif
         @endif
     </x-card>
 </x-layouts.public>

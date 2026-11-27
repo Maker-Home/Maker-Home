@@ -31,6 +31,7 @@ final readonly class NewCourse
      * @param  string  $rosterType  The key of the roster type its classes' instructors use, one that is declared.
      * @param  RosterScope  $rosterScope  Whom its instructors see.
      * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration; null where a person may not (EVT-44).
+     * @param  bool  $keepsMaterialsFee  Whether a person's cancel after that time keeps the materials fee (EVT-7).
      */
     public function __construct(
         public string $name,
@@ -45,5 +46,6 @@ final readonly class NewCourse
         public string $rosterType = RosterTypes::STANDARD,
         public RosterScope $rosterScope = RosterScope::Registered,
         public ?int $pricingLevelChangeHoursBefore = null,
+        public bool $keepsMaterialsFee = false,
     ) {}
 }

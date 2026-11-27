@@ -299,6 +299,7 @@
             @endif
             <x-field :form="$form" :faults="$faults" field="seats" label="Seats" type="number" :value="$values['seats'] ?? ''" :hint="'How many people may attend. An instructor never takes a seat. '.($fromLabel !== null ? 'Left empty, it is as in the event it starts from.' : 'Empty is no limit.')" />
             <x-field :form="$form" :faults="$faults" :field="\App\Http\Controllers\Admin\Events\EventInput::CHANGE_HOURS" label="Change of option, hours before the event" type="number" :value="$values[\App\Http\Controllers\Admin\Events\EventInput::CHANGE_HOURS] ?? ''" :hint="\App\Support\Admin\Events\PricingLevelForm::CHANGE_HOURS_HINT" />
+            @include('admin.shared.keepsMaterialsFee', ['form' => $form, 'faults' => $faults, 'value' => $now(\App\Support\Admin\Events\PricingLevelForm::KEEPS_FEE) === '1' ? '1' : '0'])
         </div>
     @endif
     <x-field :form="$form" :faults="$faults" field="guestLimit" label="Guests each person may bring" type="number" :value="$values['guestLimit'] ?? ''" hint="From 0 to 8. Each guest takes a seat and is not named. Only an event that is free, requires no agreements and is open to every age alone takes guests." />

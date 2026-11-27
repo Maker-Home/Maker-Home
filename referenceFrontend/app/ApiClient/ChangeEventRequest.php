@@ -25,6 +25,7 @@ final readonly class ChangeEventRequest
      * @param  list<PricingLevelInput>|Omitted  $pricingLevels  Its pricing levels, whole: one to eight, in the order a page shows them, each one of the ways it is registered for, such as Regular and VIP, or a class with one of three kits. A level sent with the id of one of its own is kept and changed; one with no id is new; one of its own left out is retired, never deleted, and stays with the people registered as it. A record always keeps one level. Where there are several, each has a name, and no two the same, or the call is refused with malformed; where there is one, it may have none, and no page names it. An id that is not one of its own levels is refused with unknownReference. Each price is in the organization's currency, or the call is refused with currencyRefused. A class is never sent them: its levels are its course's, and sending them is refused with setOnTheCourse. Left out, they are unchanged.
      * @param  bool|Omitted  $agreementsAsked  Whether a general event asks the agreements the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. A door asks what its area requires either way. A class is never sent it: it is its course's, and sending it is refused with setOnTheCourse.
      * @param  int|null|Omitted  $pricingLevelChangeHoursBefore  Until how many hours before the first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for, from 0 to 8760; null where a person may not change it. An admin who manages events, and an instructor of the class, change it until attendance is submitted whatever it says. It matters only where several levels are offered. A registration already made follows it from now. A class is never sent it: it is its course's, and sending it is refused with setOnTheCourse.
+     * @param  bool|Omitted  $keepsMaterialsFee  Whether a person's cancel after the time for changing the pricing level (pricingLevelChangeHoursBefore) gives back nothing of the materials fee, since the supplies are bought by then; the seat is given back by the event's terms either way. It is true only where that time is set, and refused with malformed otherwise. An event the organization cancels or moves still gives everything back. A registration already made follows it from now. A class is never sent it: it is its course's, and sending it is refused with setOnTheCourse.
      * @param  WhoCanComeInput|Omitted  $whoCanCome  Who can come, sent whole: who it is for, and the line for each age band. What it holds from then is what is sent.
      * @param  int|Omitted  $cancelHoursBefore  The hours before its first meeting until which a person who cancels is given back everything they paid.
      * @param  int|Omitted  $refundPercentAfter  The share of what was paid given back to a person who cancels after that and before it starts, in whole percent.
@@ -48,6 +49,7 @@ final readonly class ChangeEventRequest
         public array|Omitted $pricingLevels = Omitted::Field,
         public bool|Omitted $agreementsAsked = Omitted::Field,
         public int|null|Omitted $pricingLevelChangeHoursBefore = Omitted::Field,
+        public bool|Omitted $keepsMaterialsFee = Omitted::Field,
         public WhoCanComeInput|Omitted $whoCanCome = Omitted::Field,
         public int|Omitted $cancelHoursBefore = Omitted::Field,
         public int|Omitted $refundPercentAfter = Omitted::Field,
@@ -81,6 +83,7 @@ final readonly class ChangeEventRequest
             pricingLevels: array_key_exists('pricingLevels', $data) ? (array_map(static fn (mixed $item): PricingLevelInput => PricingLevelInput::fromArray(Decode::asObject($item)), Decode::asList($data['pricingLevels']))) : Omitted::Field,
             agreementsAsked: array_key_exists('agreementsAsked', $data) ? (Decode::asBool($data['agreementsAsked'])) : Omitted::Field,
             pricingLevelChangeHoursBefore: array_key_exists('pricingLevelChangeHoursBefore', $data) ? (($data['pricingLevelChangeHoursBefore']) === null ? null : Decode::asInt($data['pricingLevelChangeHoursBefore'])) : Omitted::Field,
+            keepsMaterialsFee: array_key_exists('keepsMaterialsFee', $data) ? (Decode::asBool($data['keepsMaterialsFee'])) : Omitted::Field,
             whoCanCome: array_key_exists('whoCanCome', $data) ? (WhoCanComeInput::fromArray(Decode::asObject($data['whoCanCome']))) : Omitted::Field,
             cancelHoursBefore: array_key_exists('cancelHoursBefore', $data) ? (Decode::asInt($data['cancelHoursBefore'])) : Omitted::Field,
             refundPercentAfter: array_key_exists('refundPercentAfter', $data) ? (Decode::asInt($data['refundPercentAfter'])) : Omitted::Field,
@@ -134,6 +137,9 @@ final readonly class ChangeEventRequest
         }
         if ($this->pricingLevelChangeHoursBefore !== Omitted::Field) {
             $fields['pricingLevelChangeHoursBefore'] = $this->pricingLevelChangeHoursBefore;
+        }
+        if ($this->keepsMaterialsFee !== Omitted::Field) {
+            $fields['keepsMaterialsFee'] = $this->keepsMaterialsFee;
         }
         if ($this->whoCanCome !== Omitted::Field) {
             $fields['whoCanCome'] = $this->whoCanCome->toArray();

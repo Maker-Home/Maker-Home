@@ -292,6 +292,18 @@ final readonly class PricingLevelChangeRules
     }
 
     /**
+     * What a payer's saved method is charged for a change that costs an amount: the amount, their credit
+     * that comes off it taken off (PAY-32), as a change paid with the saved method holds it.
+     *
+     * @param  Person  $payer  The registration's payer.
+     * @param  Money  $cost  What the change costs, tax included.
+     */
+    public function amountDueOf(Person $payer, Money $cost): Money
+    {
+        return $cost->minus(new Money($this->ledgerReader->creditApplied($payer, $cost->amount), $cost->currency));
+    }
+
+    /**
      * Who pays a registration: the payer of its first line's invoice, or whoever registered it, or its person.
      *
      * @param  Registration  $registration  The registration.

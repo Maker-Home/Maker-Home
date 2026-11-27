@@ -40,6 +40,7 @@ final readonly class EventFacts
      * @param  int  $guestLimit  How many guests one registration may bring, as set, 0 to 8: taken only while the event qualifies.
      * @param  ?WaitlistMode  $waitlistMode  How its waiting list works, as it states it; null for the organization's default.
      * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a general event's first meeting a person changes the pricing level of their own registration; null where a person may not, and for a class (EVT-44).
+     * @param  bool  $keepsMaterialsFee  Whether a general event keeps the materials fee when a person cancels after the time for changing the pricing level; false for a class (EVT-7).
      */
     public function __construct(
         public ?string $title,
@@ -60,6 +61,7 @@ final readonly class EventFacts
         public int $guestLimit = 0,
         public ?WaitlistMode $waitlistMode = null,
         public ?int $pricingLevelChangeHoursBefore = null,
+        public bool $keepsMaterialsFee = false,
     ) {}
 
     /**
@@ -98,6 +100,7 @@ final readonly class EventFacts
             $this->guestLimit,
             $this->waitlistMode,
             $class ? null : $this->pricingLevelChangeHoursBefore,
+            ! $class && $this->keepsMaterialsFee,
         );
     }
 
@@ -194,7 +197,7 @@ final readonly class EventFacts
         $levels = array_map(static fn (PricingLevelInput $level): PricingLevelInput => new PricingLevelInput(null, $level->name, $level->description, $level->memberPrice, $level->nonmemberPrice, $level->materialsFee, $level->limit,
             $keepTaxClasses ? $level->seatTaxClassKey : null, $keepTaxClasses ? $level->seatTaxClassAdvisedBy : null, $keepTaxClasses ? $level->materialsFeeTaxClassKey : null, $keepTaxClasses ? $level->materialsFeeTaxClassAdvisedBy : null), $this->pricingLevels);
 
-        return new self($this->title, $this->description, $this->categoryKeys, $this->courseKey, $this->whoCanCome, $this->agreementsAsked, $this->private, $this->note, $this->registration, $this->seats, $levels, $this->lengthSeconds, $this->cancelHoursBefore, $this->refundPercentAfter, $this->registrationClosesAt, $this->guestLimit, $this->waitlistMode, $this->pricingLevelChangeHoursBefore);
+        return new self($this->title, $this->description, $this->categoryKeys, $this->courseKey, $this->whoCanCome, $this->agreementsAsked, $this->private, $this->note, $this->registration, $this->seats, $levels, $this->lengthSeconds, $this->cancelHoursBefore, $this->refundPercentAfter, $this->registrationClosesAt, $this->guestLimit, $this->waitlistMode, $this->pricingLevelChangeHoursBefore, $this->keepsMaterialsFee);
     }
 
     /**
@@ -204,6 +207,6 @@ final readonly class EventFacts
      */
     public function closingAt(?\DateTimeImmutable $closesAt): self
     {
-        return new self($this->title, $this->description, $this->categoryKeys, $this->courseKey, $this->whoCanCome, $this->agreementsAsked, $this->private, $this->note, $this->registration, $this->seats, $this->pricingLevels, $this->lengthSeconds, $this->cancelHoursBefore, $this->refundPercentAfter, $closesAt, $this->guestLimit, $this->waitlistMode, $this->pricingLevelChangeHoursBefore);
+        return new self($this->title, $this->description, $this->categoryKeys, $this->courseKey, $this->whoCanCome, $this->agreementsAsked, $this->private, $this->note, $this->registration, $this->seats, $this->pricingLevels, $this->lengthSeconds, $this->cancelHoursBefore, $this->refundPercentAfter, $closesAt, $this->guestLimit, $this->waitlistMode, $this->pricingLevelChangeHoursBefore, $this->keepsMaterialsFee);
     }
 }

@@ -60,6 +60,7 @@ use App\Support\Payments\ChargeOrder;
 use App\Support\Pricing\ClaimingOrder;
 use App\Support\Refusal;
 use App\Support\Registrations\ClassSeat;
+use App\Support\Registrations\MaterialsFeeKept;
 use App\Support\Registrations\RegistrationAsk;
 use App\Support\Registrations\RegistrationCanceled;
 use App\Support\Registrations\RegistrationRefused;
@@ -1003,9 +1004,13 @@ final readonly class Registrations
             }
         }
         $this->markCanceled($stored, $by, $reason, $terms);
+        // After the time for changing the pricing level, an event that keeps the materials fee gives back the seat alone (EVT-7).
+        $giving = MaterialsFeeKept::at($this->events->rulesOf($event), $terms, $now)
+            ? array_values(array_filter($lines, static fn (InvoiceLine $line): bool => $line->type !== InvoiceLineType::MaterialsFee))
+            : $lines;
         $refund = $asAdmin
-            ? $this->giveBack($stored, $lines, $charges, $terms->refundPercentAt($now), $by, $reason, $whateverTheRefund)
-            : $this->giveBackOwn($stored, $lines, $this->percentShare($lines, $terms->refundPercentAt($now)), $by, $reason);
+            ? $this->giveBack($stored, $giving, $charges, $terms->refundPercentAt($now), $by, $reason, $whateverTheRefund)
+            : $this->giveBackOwn($stored, $giving, $this->percentShare($giving, $terms->refundPercentAt($now)), $by, $reason);
         if ($refund !== null) {
             $stored->refund_order_id = $refund->id;
             $stored->save();

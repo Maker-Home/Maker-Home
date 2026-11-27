@@ -41,6 +41,7 @@ use Illuminate\Validation\Validator;
 #[Describes(ListedItemFields::WORDS.' Left out, it lists those of the previous event where that is a general event, else none. A class is never sent it: its items are its course\'s, and sending it is refused with setOnTheCourse.', field: ListedItemFields::FIELD)]
 #[Describes(ListedItemFields::ID_WORDS, field: ListedItemFields::FIELD.'.*')]
 #[Describes(PricingLevelChangeFields::WORDS.' Left out, a person may not change it. A class is never sent it: it is its course\'s, and sending it is refused with setOnTheCourse.', field: PricingLevelChangeFields::FIELD)]
+#[Describes(KeepsMaterialsFeeFields::WORDS.' Left out, it is false. A class is never sent it: it is its course\'s, and sending it is refused with setOnTheCourse.', field: KeepsMaterialsFeeFields::FIELD)]
 #[Describes(AgreementsAskedFields::EVENT_WORDS.' Left out, it does. A class is never sent it: it is its course\'s, and sending it is refused with setOnTheCourse.', field: 'agreementsAsked')]
 #[Describes('The hours before its first meeting until which a person who cancels is given back everything they paid. Left out, it is the previous event\'s, else the setting eventCancelHoursBefore.', field: 'cancelHoursBefore')]
 #[Describes('The share of what was paid given back to a person who cancels after that and before it starts, in whole percent. Left out, it is the previous event\'s, else the setting eventRefundAfterDeadline.', field: 'refundPercentAfter')]

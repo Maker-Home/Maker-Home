@@ -4,31 +4,45 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
+use App\Contracts\Pricing\PriceQuotes;
+use App\Contracts\Pricing\PriceRequest;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Ledger\LedgerInvoiceType;
+use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Purchases\PurchaseSubjectType;
 use App\Enums\Purchases\PurchaseType;
 use App\Jobs\Registrations\SendRegistrationNotice;
 use App\Models\Events\Event;
 use App\Models\Ledger\Credit;
+use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
 use App\Models\Payments\ChargeLine;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
+use App\Models\Registrations\PricingLevelChangeCharge;
 use App\Models\Registrations\PricingLevelChangePurchase;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventSeats;
+use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Memberships\MembershipDays;
+use App\Services\Payments\Charger;
 use App\Services\Purchases\Purchases;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Events\PricingLevelFacts;
 use App\Support\Events\SeatsTaken;
+use App\Support\Ledger\NewInvoice;
+use App\Support\Ledger\PaidLine;
+use App\Support\Ledger\PricedLine;
+use App\Support\Ledger\ShownTotal;
 use App\Support\Memberships\Money;
+use App\Support\Payments\ChargeOrder;
 use App\Support\Purchases\NewPurchase;
 use App\Support\Purchases\PurchaseSubject;
 use App\Support\Refusal;
@@ -56,10 +70,16 @@ use Psr\Log\LoggerInterface;
  * against what the registration's lines of that type stand at, tax included. Where nothing costs more, the
  * level changes at once and what costs less goes back as a person's own cancel gives back a part: to the
  * method that paid, and as credit the payer can spend at once where it cannot go back. Where anything costs
- * more, nothing changes yet: a purchase of its own type is opened for the difference, payable by its buyer,
- * the registration's payer, which holds a seat of the new level's number while it is open. The registration
- * takes the new level in the transaction that completes the purchase ({@see PricingLevelChangePurchaseType}),
- * and what costs less is given back then. Nobody ever owes for a change.
+ * more, nothing changes yet. Where the caller sends the amount they were shown, the difference is charged
+ * to the payer's saved method at once, as a registration is: an invoice of the difference is raised to the
+ * payer, their credit is spent on it first, and the rest is charged; the new level's number is held while
+ * the charge is not settled, the registration takes the new level in the transaction that pays the invoice
+ * ({@see recordPaid()}), and a charge that fails voids the invoice and lets the held number go
+ * ({@see chargeEnded()}). Otherwise a purchase of its own type is opened for the difference, payable by its
+ * buyer, the registration's payer, which holds a seat of the new level's number while it is open; the
+ * registration takes the new level in the transaction that completes the purchase
+ * ({@see PricingLevelChangePurchaseType}). Either way what costs less is given back then. Nobody ever owes
+ * for a change.
  *
  * A change made by an admin or an instructor tells the person, naming who made it.
  */
@@ -77,6 +97,12 @@ final readonly class PricingLevelChanges
     /** The typed details a purchase of a change keeps: who opened it, by public id, or null for a key. */
     public const string CHANGED_BY = 'changedBy';
 
+    /** What starts the origin key of the charge of a change paid with the saved method, before the change's public id. */
+    public const string ORIGIN_KEY_PREFIX = 'pricingLevelChange:';
+
+    /** The charges that are settled, after which a change paid with the saved method holds no seat. */
+    private const array SETTLED = [PaymentsChargeState::Succeeded, PaymentsChargeState::Failed, PaymentsChargeState::Dropped];
+
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  PricingLevelChangeRules  $rules  The one rule, and what a change costs or gives back.
@@ -90,6 +116,10 @@ final readonly class PricingLevelChanges
      * @param  SettingsReader  $settings  How long a purchase holds its seat.
      * @param  Dispatcher  $jobs  Pushes the notice to the person.
      * @param  LoggerInterface  $log  The log.
+     * @param  Ledger  $ledger  Raises the invoice of a difference paid with the saved method, spends the payer's credit on it, and voids it when its charge fails.
+     * @param  Charger  $charger  Orders the charge of the saved method.
+     * @param  PriceQuotes  $quotes  Prices the difference for its invoice.
+     * @param  MembershipDays  $today  The day an invoice is raised on.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -104,11 +134,16 @@ final readonly class PricingLevelChanges
         private SettingsReader $settings,
         private Dispatcher $jobs,
         private LoggerInterface $log,
+        private Ledger $ledger,
+        private Charger $charger,
+        private PriceQuotes $quotes,
+        private MembershipDays $today,
     ) {}
 
     /**
      * Change a registration to another pricing level: at once where nothing costs more, giving back what
-     * costs less; otherwise by opening a purchase of the difference, and the registration keeps its level.
+     * costs less; otherwise, the registration keeping its level, by charging the difference to the payer's
+     * saved method where the amount shown is sent, and by opening a purchase of the difference where it is not.
      * Inside one transaction, under the event's lock and then the registration's, the order every path that
      * takes a seat keeps, so of two changes wanting the last seat of a level one has it.
      *
@@ -118,16 +153,20 @@ final readonly class PricingLevelChanges
      * @param  bool  $byStaff  Whether it is changed as an admin or an instructor.
      * @param  ?Person  $starter  The person who changes it; null for a key alone.
      * @param  string  $callerAddress  The caller's address, which a purchase is counted by.
+     * @param  ?Money  $expected  The amount the caller was shown to charge the payer's saved method, their credit taken off; null to open a purchase of the difference instead.
      * @return PricingLevelChanged|Refusal A refusal of {@see decide()}; `unknownReference` naming
      *                                     `pricingLevelId` for a level the event does not offer; `malformed`
      *                                     naming it for the level it holds; `pricingLevelSoldOut`;
      *                                     `paymentUnderWay` while a payment for it is going through; what the
-     *                                     price quote, the refunds part and the purchases part refuse.
+     *                                     price quote, the refunds part and the purchases part refuse;
+     *                                     `priceChanged` where what the saved method would be charged is not
+     *                                     the amount shown; what the ledger and the charger refuse,
+     *                                     `noSavedMethod` among them.
      */
-    public function change(Registration $registration, string $levelId, ActedBy $by, bool $byStaff, ?Person $starter, string $callerAddress): PricingLevelChanged|Refusal
+    public function change(Registration $registration, string $levelId, ActedBy $by, bool $byStaff, ?Person $starter, string $callerAddress, ?Money $expected = null): PricingLevelChanged|Refusal
     {
         try {
-            return $this->connections->connection()->transaction(function () use ($registration, $levelId, $by, $byStaff, $starter, $callerAddress): PricingLevelChanged {
+            return $this->connections->connection()->transaction(function () use ($registration, $levelId, $by, $byStaff, $starter, $callerAddress, $expected): PricingLevelChanged {
                 $event = Event::query()->whereKey($registration->event_id)->lockForUpdate()->firstOrFail();
                 $stored = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
                 $rules = $this->events->rulesOf($event);
@@ -157,7 +196,15 @@ final readonly class PricingLevelChanges
                     throw new RegistrationRefused($quote);
                 }
                 if ($quote->toPay === []) {
+                    $shown = $expected === null ? null : ShownTotal::refusal($expected, 0, $stored->price_currency);
+                    if ($shown !== null) {
+                        throw new RegistrationRefused($shown);
+                    }
+
                     return $this->changeNow($stored, $event, $level, $quote, $by, $byStaff, $starter);
+                }
+                if ($expected !== null) {
+                    return $this->chargeSaved($stored, $event, $level, $quote, $by, $byStaff, $starter, $expected);
                 }
 
                 return $this->openPurchase($stored, $event, $level, $quote, $byStaff, $starter, $callerAddress);
@@ -179,10 +226,83 @@ final readonly class PricingLevelChanges
      */
     public function takePaid(PricingLevelChangePurchase $change, ?Person $changedBy, bool $byStaff): void
     {
+        $this->take(Registration::query()->whereKey($change->event_registration_id)->lockForUpdate()->firstOrFail(), $change->to_pricing_level_id, $changedBy, $byStaff);
+    }
+
+    /**
+     * Take the new level of a change paid with the saved method, once every line of its invoice is paid in
+     * full, inside the payment's transaction, or the invoice's where the payer's credit paid it: asked by the
+     * handler of a registration's paid line ({@see RegistrationPaidLines}). A line of no such change, and a
+     * change taken already, are left as they are. It writes, pushes and refuses nothing.
+     *
+     * @param  PaidLine  $paid  The line paid in full.
+     *
+     * @throws RegistrationRefused Where the refunds part refuses what costs less, so the ledger keeps the payment as it does for any handler that throws.
+     */
+    public function recordPaid(PaidLine $paid): void
+    {
+        $change = PricingLevelChangeCharge::query()->where('invoice_id', $paid->line->invoice_id)->first();
+        if ($change === null) {
+            return;
+        }
         $stored = Registration::query()->whereKey($change->event_registration_id)->lockForUpdate()->firstOrFail();
+        if ($stored->pricing_level_id !== $change->from_pricing_level_id || $stored->canceled_at !== null) {
+            return;
+        }
+        $lines = InvoiceLine::query()->where('invoice_id', $change->invoice_id)->pluck('id')->all();
+        foreach ($this->ledgerReader->figures(array_values(array_map(intval(...), $lines))) as $figures) {
+            if (! $figures->paidInFull) {
+                return;
+            }
+        }
+        $charge = $change->charge_id === null ? null : Charge::query()->whereKey($change->charge_id)->first();
+        $changedBy = $charge?->ordered_by_person_id === null ? null : Person::query()->whereKey($charge->ordered_by_person_id)->first();
+        $this->take($stored, $change->to_pricing_level_id, $changedBy, $change->by_staff);
+        $this->log->info('A registration took the pricing level its saved method paid for', ['eventRegistrationId' => $stored->public_id, 'pricingLevelChangeId' => $change->public_id]);
+    }
+
+    /**
+     * What follows the charge of a change paid with the saved method once it ends: where it failed or was
+     * dropped, the invoice of the difference is voided whole, so nothing is owed, and the registration keeps
+     * its level; the seat of the new level it held is let go with the charge's state. A charge that
+     * succeeded is followed by the handler of its lines ({@see recordPaid()}). Told by the charge worker
+     * inside the transaction that records the outcome.
+     *
+     * @param  Charge  $charge  The charge, settled.
+     */
+    public function chargeEnded(Charge $charge): void
+    {
+        if (! in_array($charge->state, [PaymentsChargeState::Failed, PaymentsChargeState::Dropped], true)) {
+            return;
+        }
+        $change = PricingLevelChangeCharge::query()->where('charge_id', $charge->id)->first();
+        $invoice = $change === null ? null : Invoice::query()->whereKey($change->invoice_id)->first();
+        if ($change === null || $invoice === null) {
+            return;
+        }
+        $voided = $this->ledger->voidWhole($invoice, 'The option did not change, as the charge for it did not go through.');
+        if ($voided instanceof Refusal) {
+            $this->log->error('The invoice of a failed change of option was not voided', ['pricingLevelChangeId' => $change->public_id, 'invoiceId' => $invoice->public_id, 'code' => $voided->code->value]);
+        }
+        $this->log->info('A change of option failed, its charge did not go through', ['pricingLevelChangeId' => $change->public_id, 'chargeId' => $charge->public_id, 'state' => $charge->state->value]);
+    }
+
+    /**
+     * Take a level paid for: the registration takes it and its seat price, what costs less is given back,
+     * priced again now, and the person is told where an admin or an instructor changed it.
+     *
+     * @param  Registration  $stored  The registration, locked.
+     * @param  int  $levelKey  The row key of the level it takes.
+     * @param  ?Person  $changedBy  Who asked the change; null for a key alone.
+     * @param  bool  $byStaff  Whether an admin or an instructor asked it.
+     *
+     * @throws RegistrationRefused Where the refunds part refuses.
+     */
+    private function take(Registration $stored, int $levelKey, ?Person $changedBy, bool $byStaff): void
+    {
         $event = Event::query()->whereKey($stored->event_id)->firstOrFail();
         $rules = $this->events->rulesOf($event);
-        $level = $rules->levelOfKey($change->to_pricing_level_id) ?? throw new \LogicException('A change names a level of its event.');
+        $level = $rules->levelOfKey($levelKey) ?? throw new \LogicException('A change names a level of its event.');
         $quote = $this->rules->quote($stored, $event, $rules, $level, true);
         $back = $quote instanceof Refusal ? [] : $quote->back;
         $stored->pricing_level_id = $level->key;
@@ -225,7 +345,8 @@ final readonly class PricingLevelChanges
 
     /**
      * The seats of each level that the open purchases of changes hold at some events: one for each purchase
-     * while it is open, until its time or while a charge for it is not settled, of the level it changes to.
+     * while it is open, until its time or while a charge for it is not settled, of the level it changes to;
+     * and one for each change paid with the saved method while its charge is not settled.
      * Worked out when asked and never stored.
      *
      * @param  list<int>  $eventKeys  The events' row keys.
@@ -237,13 +358,20 @@ final readonly class PricingLevelChanges
             return [];
         }
         $held = [];
+        $charged = PricingLevelChangeCharge::query()
+            ->join('charges', 'charges.id', '=', 'pricing_level_change_charges.charge_id')
+            ->whereIn('pricing_level_change_charges.event_id', $eventKeys)
+            ->whereNotIn('charges.state', array_map(static fn (PaymentsChargeState $state): string => $state->value, self::SETTLED))
+            ->selectRaw('pricing_level_change_charges.event_id, pricing_level_change_charges.to_pricing_level_id, count(*) as held')
+            ->groupBy('pricing_level_change_charges.event_id', 'pricing_level_change_charges.to_pricing_level_id')->toBase();
+        // One statement for both: the open purchases of changes, and the changes whose charge is not settled.
         foreach ($this->purchases->openNow()
             ->join('pricing_level_change_purchases', 'pricing_level_change_purchases.purchase_id', '=', 'purchases.id')
             ->whereIn('pricing_level_change_purchases.event_id', $eventKeys)
             ->selectRaw('pricing_level_change_purchases.event_id, pricing_level_change_purchases.to_pricing_level_id, count(*) as held')
-            ->groupBy('pricing_level_change_purchases.event_id', 'pricing_level_change_purchases.to_pricing_level_id')->toBase()->get() as $row) {
+            ->groupBy('pricing_level_change_purchases.event_id', 'pricing_level_change_purchases.to_pricing_level_id')->toBase()->unionAll($charged)->get() as $row) {
             /** @var object{event_id: int, to_pricing_level_id: int, held: int|string} $row */
-            $held[(int) $row->event_id][(int) $row->to_pricing_level_id] = (int) $row->held;
+            $held[(int) $row->event_id][(int) $row->to_pricing_level_id] = ($held[(int) $row->event_id][(int) $row->to_pricing_level_id] ?? 0) + (int) $row->held;
         }
 
         return $held;
@@ -278,6 +406,76 @@ final readonly class PricingLevelChanges
         $this->log->info('A registration changed to another pricing level', ['eventRegistrationId' => $stored->public_id, 'eventId' => $event->public_id, 'refundOrderId' => $refund?->public_id]);
 
         return new PricingLevelChanged($stored, $toMethod->isZero() ? null : $toMethod, $held->isZero() ? null : $held, null);
+    }
+
+    /**
+     * Charge what the change costs more to the payer's saved method, as a registration is charged (EVT-3):
+     * the difference is priced for its invoice, held to the amount shown, the payer's credit taken off, and
+     * raised to the payer; the change is written with the invoice, their credit is spent on it first, and
+     * the rest is charged. The registration keeps its level until the invoice is paid ({@see recordPaid()}),
+     * at once where the credit paid it whole. The charge is the payer's own where they ask it, and ordered
+     * for them by whoever else does.
+     *
+     * @param  Registration  $stored  The registration, locked.
+     * @param  Event  $event  Its event, locked.
+     * @param  PricingLevelFacts  $level  The level it changes to.
+     * @param  PricingLevelChangeQuote  $quote  What the change costs.
+     * @param  ActedBy  $by  Who asks it.
+     * @param  bool  $byStaff  Whether an admin or an instructor asks it.
+     * @param  ?Person  $starter  The person who asks it; null for a key alone.
+     * @param  Money  $expected  The amount the caller was shown, the payer's credit taken off.
+     *
+     * @throws RegistrationRefused Where the price quote, the amount shown, the ledger or the charger refuses.
+     */
+    private function chargeSaved(Registration $stored, Event $event, PricingLevelFacts $level, PricingLevelChangeQuote $quote, ActedBy $by, bool $byStaff, ?Person $starter, Money $expected): PricingLevelChanged
+    {
+        $payer = $this->rules->payerOf($stored, $this->reader->linesOf($stored));
+        $priced = $this->quotes->quote(new PriceRequest($quote->toPay, $this->today->today(), $payer->public_id));
+        if ($priced instanceof Refusal) {
+            throw new RegistrationRefused($priced);
+        }
+        $total = array_sum(array_map(static fn (PricedLine $line): int => $line->total()->amount, $priced));
+        $credit = $this->ledger->creditToApply($payer, $total);
+        if ($credit instanceof Refusal) {
+            throw new RegistrationRefused($credit);
+        }
+        $shown = ShownTotal::refusal($expected, max(0, $total) - $credit, $stored->price_currency);
+        if ($shown !== null) {
+            throw new RegistrationRefused($shown);
+        }
+        $invoice = $this->ledger->raise(new NewInvoice($payer, LedgerInvoiceType::Registration, $priced, $this->today->today(), chargeOrdered: true));
+        if ($invoice instanceof Refusal) {
+            throw new RegistrationRefused($invoice);
+        }
+        $change = new PricingLevelChangeCharge([
+            'event_registration_id' => $stored->id,
+            'event_id' => $event->id,
+            'from_pricing_level_id' => $stored->pricing_level_id,
+            'to_pricing_level_id' => $level->key,
+            'invoice_id' => $invoice->id,
+            'charge_id' => null,
+            'by_staff' => $byStaff,
+        ]);
+        $change->save();
+        // The payer's credit is spent on it first; where it pays the invoice whole, the level is taken by the handler of its lines.
+        $spent = $credit > 0 ? $this->ledger->spendCredit($invoice, $credit) : 0;
+        if ($spent instanceof Refusal) {
+            throw new RegistrationRefused($spent);
+        }
+        $charge = null;
+        if ($this->ledgerReader->view($invoice)->owed() > 0) {
+            $orderedBy = $by->isPerson($payer) ? null : $by;
+            $charge = $this->charger->chargeSavedMethod(new ChargeOrder($payer, $this->ledgerReader->linesOf($invoice), PaymentsChargeOrigin::EventPricingLevelChange,
+                mb_substr('Change of option for '.$this->events->rulesOf($event)->title, 0, ChargeOrder::DESCRIPTION_MAX_LENGTH), $orderedBy === null, self::ORIGIN_KEY_PREFIX.$change->public_id, $orderedBy));
+            if ($charge instanceof Refusal) {
+                throw new RegistrationRefused($charge);
+            }
+            $change->charge_id = $charge->id;
+            $change->save();
+        }
+        $this->log->info('A change of a registration to a dearer pricing level charged the saved method', ['eventRegistrationId' => $stored->public_id, 'pricingLevelChangeId' => $change->public_id, 'chargeId' => $charge?->public_id]);
+
+        return new PricingLevelChanged(Registration::query()->whereKey($stored->id)->firstOrFail(), null, null, null, $charge);
     }
 
     /**

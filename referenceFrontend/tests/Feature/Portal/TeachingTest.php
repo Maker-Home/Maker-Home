@@ -244,7 +244,7 @@ final class TeachingTest extends PortalTestCase
             'lengthSeconds' => 7200, 'seats' => 6, 'categories' => [],
             'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
             'agreementsAsked' => false, 'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [],
-            'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'pricingLevelChangeHoursBefore' => null, 'itemIds' => [], 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => false, 'lastClass' => null, 'nextClass' => null,
+            'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'pricingLevelChangeHoursBefore' => null, 'itemIds' => [], 'keepsMaterialsFee' => false, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => false, 'lastClass' => null, 'nextClass' => null,
             'yours' => ['classRequest' => null, 'mayRequest' => false, 'missing' => null, 'instructor' => ['active' => true], 'instructorApplication' => null, 'mayApply' => false],
             'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ]]));
@@ -404,7 +404,7 @@ final class TeachingTest extends PortalTestCase
             'id' => A::id($word),
             'etag' => '"rdc1f32cd6d1472a07098cdf4418e810c"', 'eventId' => A::id($word.'Event'), 'eventTitle' => $title, 'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => C::money(2000), 'invoiceId' => null, 'withoutCharge' => false, 'reason' => null, 'createdAt' => A::MOMENT,
-            'confirmedAt' => null, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null,
+            'confirmedAt' => null, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null,
             'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, ...$fields,
         ];
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));

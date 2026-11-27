@@ -20,6 +20,7 @@ use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
+use App\Http\Requests\Events\KeepsMaterialsFeeFields;
 use App\Models\Events\Event;
 use App\Models\Events\EventAccessArea;
 use App\Models\Events\EventAccessTool;
@@ -1015,6 +1016,7 @@ final readonly class EventBook
             $event->guest_limit,
             $event->waitlist_mode,
             $general ? $event->pricing_level_change_hours_before : null,
+            $general && $event->keeps_materials_fee,
         );
     }
 
@@ -1283,7 +1285,12 @@ final readonly class EventBook
             $input->has('guestLimit') && $input->guestLimit !== null ? $input->guestLimit : $base->guestLimit,
             $input->has('waitlistMode') ? $input->waitlistMode : $base->waitlistMode,
             $input->has('pricingLevelChangeHoursBefore') ? $input->pricingLevelChangeHoursBefore : ($from === null ? $base->pricingLevelChangeHoursBefore : $from->pricingLevelChangeHoursBefore),
+            $input->has(KeepsMaterialsFeeFields::FIELD) && $input->keepsMaterialsFee !== null ? $input->keepsMaterialsFee : ($from === null ? $base->keepsMaterialsFee : $from->keepsMaterialsFee),
         ))->settled($currency, $audience);
+        $keeps = $settled->courseKey === null ? KeepsMaterialsFeeFields::refusal($settled->keepsMaterialsFee, $settled->pricingLevelChangeHoursBefore) : null;
+        if ($keeps !== null) {
+            return $keeps;
+        }
         $both = $settled->courseKey === null ? PricingLevels::bothLimitsRefusal($settled->seats, $settled->pricingLevels) : null;
         if ($both !== null) {
             return $both;
@@ -1464,6 +1471,7 @@ final readonly class EventBook
             'registration_closes_at' => $facts->registrationClosesAt === null ? null : CarbonImmutable::instance($facts->registrationClosesAt),
             'guest_limit' => $facts->guestLimit,
             'waitlist_mode' => $facts->waitlistMode,
+            'keeps_materials_fee' => false,
         ] : [
             'title' => $facts->title,
             'description' => $facts->description,
@@ -1476,6 +1484,7 @@ final readonly class EventBook
             'length_seconds' => $facts->lengthSeconds,
             'agreements_asked' => $facts->agreementsAsked,
             'pricing_level_change_hours_before' => $facts->pricingLevelChangeHoursBefore,
+            'keeps_materials_fee' => $facts->keepsMaterialsFee,
             'cancel_hours_before' => $facts->cancelHoursBefore,
             'refund_percent_after' => $facts->refundPercentAfter,
             'registration_closes_at' => $facts->registrationClosesAt === null ? null : CarbonImmutable::instance($facts->registrationClosesAt),
@@ -1635,6 +1644,7 @@ final readonly class EventBook
             'guestLimit' => $before->guestLimit !== $after->guestLimit,
             'waitlistMode' => $before->waitlistMode !== $after->waitlistMode,
             'pricingLevelChangeHoursBefore' => $before->pricingLevelChangeHoursBefore !== $after->pricingLevelChangeHoursBefore,
+            'keepsMaterialsFee' => $before->keepsMaterialsFee !== $after->keepsMaterialsFee,
         ];
 
         return array_keys(array_filter($changed));

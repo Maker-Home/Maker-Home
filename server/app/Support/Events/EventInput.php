@@ -18,10 +18,10 @@ use App\Enums\Events\WaitlistMode;
 final readonly class EventInput
 {
     /** The facts that can be sent, by the API's names. */
-    public const array FIELDS = ['title', 'description', 'categoryIds', 'courseId', 'whoCanCome', 'private', 'note', 'registration', 'seats', 'pricingLevels', 'agreementsAsked', 'cancelHoursBefore', 'refundPercentAfter', 'registrationClosesAt', 'guestLimit', 'waitlistMode', 'pricingLevelChangeHoursBefore', 'itemIds'];
+    public const array FIELDS = ['title', 'description', 'categoryIds', 'courseId', 'whoCanCome', 'private', 'note', 'registration', 'seats', 'pricingLevels', 'agreementsAsked', 'cancelHoursBefore', 'refundPercentAfter', 'registrationClosesAt', 'guestLimit', 'waitlistMode', 'pricingLevelChangeHoursBefore', 'itemIds', 'keepsMaterialsFee'];
 
     /** The facts of a general event's own, which a class reads from its course and is never sent. */
-    public const array COURSE_FACTS = ['title', 'description', 'categoryIds', 'whoCanCome', 'agreementsAsked', 'seats', 'pricingLevels', 'pricingLevelChangeHoursBefore', 'itemIds'];
+    public const array COURSE_FACTS = ['title', 'description', 'categoryIds', 'whoCanCome', 'agreementsAsked', 'seats', 'pricingLevels', 'pricingLevelChangeHoursBefore', 'itemIds', 'keepsMaterialsFee'];
 
     /**
      * @param  list<string>  $sent  The facts sent, each one of {@see FIELDS}.
@@ -44,6 +44,7 @@ final readonly class EventInput
      * @param  ?\DateTimeImmutable  $registrationClosesAt  When registration closes; null, sent, for when the first meeting starts.
      * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before its first meeting a person changes the pricing level of their own registration; null, sent, where a person may not (EVT-44).
      * @param  ?list<string>  $itemIds  The public ids of the Store items it lists, whole, in order (EVT-45).
+     * @param  ?bool  $keepsMaterialsFee  Whether a person's cancel after the time for changing the pricing level keeps the materials fee (EVT-7).
      *
      * @throws \InvalidArgumentException When a fact named as sent is not one of {@see FIELDS}.
      */
@@ -68,6 +69,7 @@ final readonly class EventInput
         public ?WaitlistMode $waitlistMode = null,
         public ?int $pricingLevelChangeHoursBefore = null,
         public ?array $itemIds = null,
+        public ?bool $keepsMaterialsFee = null,
     ) {
         if (array_diff($sent, self::FIELDS) !== []) {
             throw new \InvalidArgumentException('Only the facts of an event are sent.');

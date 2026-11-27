@@ -72,7 +72,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
             ]],
             'agreementsAsked' => true,
             'rosterType' => 'standard',
-            'rosterTypeDeclared' => true, 'pricingLevelChangeHoursBefore' => null, 'itemIds' => [], 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [],
+            'rosterTypeDeclared' => true, 'pricingLevelChangeHoursBefore' => null, 'itemIds' => [], 'keepsMaterialsFee' => false, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [],
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []],
             'grantedCertifications' => [],
             'refreshedCertifications' => [],
@@ -599,6 +599,23 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertSame(str_repeat('k', 20), $call['headers']['Idempotency-Key']);
     }
 
+    public function test_the_course_form_offers_keeping_the_materials_fee_and_sends_it_with_the_time_for_changing(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
+        $this->assertStringContainsString('Keep the materials fee after this time', (string) $this->get('/admin/courses/new', self::FROM_MODAL)->getContent());
+        $this->api->answer('POST', '/api/v1/courses', 201, self::course('made'));
+
+        $this->from('/admin/courses/new')->post('/admin/courses', [
+            'name' => 'Safety class one', 'description' => '', 'currency' => 'USD',
+            'pricingLevels' => [['memberPrice' => '0', 'nonmemberPrice' => '', 'materialsFee' => '12.5']],
+            'lengthMinutes' => '', 'seats' => '', 'pricingLevelChangeHoursBefore' => '72', 'keepsMaterialsFee' => '1', 'idempotencyKey' => str_repeat('k', 20),
+        ])->assertRedirect('http://localhost/admin/courses/'.A::id('made'));
+
+        $body = $this->api->callsTo('POST', '/api/v1/courses')[0]['body'];
+        $this->assertIsArray($body);
+        $this->assertSame([72, true], [$body['pricingLevelChangeHoursBefore'] ?? null, $body['keepsMaterialsFee'] ?? null]);
+    }
+
     public function test_an_amount_that_cannot_be_read_is_marked_on_its_field_and_nothing_is_sent(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
@@ -742,7 +759,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $start = (int) strpos($html, 'data-testid="courseWhoCanCome"');
         $section = substr($html, $start, (int) strpos($html, 'name="agreementsAsked"', $start) - $start);
         $this->assertStringContainsString('<legend class="form-label">Who can attend</legend>', $html);
-        $this->assertSame(7, substr_count($html, '<fieldset class="mh-choices'), 'One row for who it is for, one for each band, the roster, its scope and whether agreements are required.');
+        $this->assertSame(8, substr_count($html, '<fieldset class="mh-choices'), 'One row for who it is for, one for each band, the roster, its scope, whether agreements are required and whether the materials fee is kept.');
         foreach (['Members and nonmembers', 'Under 13', '13 to 17', '18 and over'] as $row) {
             $this->assertStringContainsString('<legend class="form-label">'.$row.'</legend>', $section);
         }

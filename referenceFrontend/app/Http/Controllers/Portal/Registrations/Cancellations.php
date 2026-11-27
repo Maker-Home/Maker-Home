@@ -25,7 +25,8 @@ use Illuminate\Http\Request;
  * person (docs/design.md EVT-7, POR-8, `cancelEventRegistration`), from the event's panel, from their page
  * of registrations or from a person's page of their family account: the one way those pages cancel. The server lets the seat go and orders back what the event's terms give now; the
  * page then says what is refunded and what was added to the person's credit, in the amounts the server
- * answered. A second press is answered as
+ * answered, and that the materials fee is not refunded where the server says the cancel came after the
+ * time from which it is kept (EVT-7). A second press is answered as
  * the first, by the server, and gives nothing more back. A refusal goes back to the page in the server's
  * own words, beside the form that was sent. Where later registrations of the person rest on this one
  * (CERT-5), the box that confirms says so and sends {@see LaterCancels::FIELD}: the cancel then says to
@@ -37,6 +38,9 @@ final readonly class Cancellations
 {
     /** What a page says once a registration is canceled and nothing is given back. */
     public const string DONE = 'Your registration is canceled.';
+
+    /** What a page says once it is canceled after the time from which the materials fee is kept (EVT-7). */
+    public const string FEE_KEPT = 'The materials fee is not refunded.';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -106,6 +110,11 @@ final readonly class Cancellations
         $credit = $canceled->heldAsCredit;
         if ($credit !== null && $credit->amount > 0) {
             $words[] = MoneyAmount::shown($credit->amount, $credit->currency).' was added to your credit. It shows on your Billing page.';
+        }
+        $keptFrom = $canceled->registration->materialsFeeKeptFrom;
+        $canceledAt = $canceled->registration->canceledAt;
+        if ($keptFrom !== null && $canceledAt !== null && $canceledAt >= $keptFrom) {
+            $words[] = self::FEE_KEPT;
         }
         $too = OnItsWayWords::canceledToo($later);
         if ($too !== null) {

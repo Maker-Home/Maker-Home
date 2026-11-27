@@ -407,6 +407,7 @@ final readonly class EventAnswers
                 asks: $this->asks($set, $agreements[$event->id] ?? []),
                 agreementsAsked: $set->agreementsAsked,
                 pricingLevelChangeHoursBefore: $set->pricingLevelChangeHoursBefore,
+                keepsMaterialsFee: $set->keepsMaterialsFee,
                 itemIds: $withItems ? $items[$event->id] ?? [] : null,
                 agreements: $agreements[$event->id] ?? [],
                 dateOfBirthAsked: $this->ageLines->asksAge($set->whoCanCome->ageLines),

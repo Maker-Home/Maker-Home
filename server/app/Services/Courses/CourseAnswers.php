@@ -204,6 +204,7 @@ final readonly class CourseAnswers
                 taxClasses: LineTypeTaxClass::setApart($levels[$course->id]),
                 pricingLevelChangeHoursBefore: $course->pricing_level_change_hours_before,
                 itemIds: array_map(static fn (Item $item): string => $item->public_id, $items[$course->id] ?? []),
+                keepsMaterialsFee: $course->keeps_materials_fee,
             );
         }
 

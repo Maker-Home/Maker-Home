@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Events;
 
+use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarTerms;
+use App\ApiClient\Registration;
+use App\Support\Admin\MoneyAmount;
 
 /**
  * An event's terms for canceling a registration, as the server states them (docs/design.md EVT-7), put
@@ -90,6 +93,45 @@ final class TermsWords
         }
 
         return $seat.' is released, and '.self::share($terms->refundPercentAfter).' of what you paid is refunded to the payment method you used. '.self::CREDIT;
+    }
+
+    /**
+     * What a cancel keeps of the materials fee, said before the press after what it gives back (docs/design.md
+     * EVT-7): "The materials fee of $12.00 is not refunded after Thursday, December 3.", or, from then on,
+     * "The materials fee of $12.00 is not refunded." Every figure is the server's: the moment the
+     * registration says the fee is kept from (`materialsFeeKeptFrom`), and the fee of its level as the event
+     * states it. Null where the server says the fee goes back as the seat does, or the level has no fee.
+     *
+     * @param  Registration  $registration  The registration, as the server answered it.
+     * @param  ?CalendarEvent  $event  Its event, which names its level's fee; null where it was not read.
+     * @param  \DateTimeImmutable  $now  Now.
+     * @param  \DateTimeZone  $zone  The organization's time zone, the day is said in.
+     */
+    public static function feeKept(Registration $registration, ?CalendarEvent $event, \DateTimeImmutable $now, \DateTimeZone $zone): ?string
+    {
+        $from = $registration->materialsFeeKeptFrom;
+        $fee = null;
+        foreach ($event->pricingLevels ?? [] as $level) {
+            $fee = $level->id === $registration->pricingLevel?->id ? $level->materialsFee : $fee;
+        }
+        if ($from === null || $fee === null || $fee->amount <= 0) {
+            return null;
+        }
+        $words = 'The materials fee of '.MoneyAmount::shown($fee->amount, $fee->currency).' is not refunded';
+
+        return $now >= $from ? $words.'.' : $words.' after '.\DateTimeImmutable::createFromInterface($from)->setTimezone($zone)->format('l, F j').'.';
+    }
+
+    /**
+     * What a cancel gives back said before the press, with what it keeps of the materials fee after it where
+     * it keeps any ({@see feeKept()}).
+     *
+     * @param  string  $givenBack  What it gives back, as {@see givenBack()} says it.
+     * @param  ?string  $feeKept  What it keeps of the fee; null for nothing.
+     */
+    public static function withFee(string $givenBack, ?string $feeKept): string
+    {
+        return $feeKept === null ? $givenBack : $givenBack.' '.$feeKept;
     }
 
     /**

@@ -995,7 +995,7 @@ The event says which way its waiting list works (EVT-31). Where everyone is told
 5. After the time the course set, or where the course allows no change, the page says so and offers no change.
 6. An admin who manages events changes the level of any registration, and an instructor changes it for a person on their roster from the teacher card, until attendance is handed in. For a dearer level the admin charges the payer's saved method, or the card shows a code that the person scans and pays on their own phone. The person is told of the change and who made it.
 
-Built, but for paying the difference with the saved method (step 3, and the admin's charge of step 6): the difference is paid at the checkout, or by the code the person scans.
+Built. The code's pages ask no sign-in, so a person registered without one pays the difference there, with the checkout's check where it is asked.
 
 **Ends with:** a registration of another level, its seat and its materials fee paid at that level's prices, and nothing owed.
 **Goes wrong:** the level wanted sold out before the press (the page is drawn again and says so); a payment for the registration is still going through (the change is refused until it has settled); the payment for a dearer level fails (the registration keeps its level and nothing is charged); a level cannot be given after all, as when its supplies did not arrive (an admin or the instructor moves each person who holds it to another level).

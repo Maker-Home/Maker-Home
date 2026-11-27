@@ -114,6 +114,7 @@
                         <dt class="col-7">Seats</dt><dd class="col-5" data-testid="seats">{{ CourseWords::seats($course->seats) }}</dd>
                         @if (count(array_filter($course->pricingLevels, static fn (\App\ApiClient\PricingLevel $level): bool => ! $level->retired)) > 1)
                             <dt class="col-7">Change of option</dt><dd class="col-5" data-testid="optionChange">{{ CourseWords::optionChange($course->pricingLevelChangeHoursBefore) }}</dd>
+                            <dt class="col-7">Materials fee after that</dt><dd class="col-5" data-testid="keepsMaterialsFee">{{ $course->keepsMaterialsFee ? 'Not refunded' : 'Refunded' }}</dd>
                         @endif
                         <dt class="col-7">Created</dt><dd class="col-5"><x-moment :at="$course->createdAt" /></dd>
                         <dt class="col-7">Last updated</dt><dd class="col-5"><x-moment :at="$course->updatedAt" /></dd>

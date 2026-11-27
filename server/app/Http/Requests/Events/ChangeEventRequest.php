@@ -42,6 +42,7 @@ use Illuminate\Validation\Validator;
 #[Describes(ListedItemFields::WORDS.' Left out, it is unchanged. A class is never sent it: its items are its course\'s, and sending it is refused with setOnTheCourse.', field: ListedItemFields::FIELD)]
 #[Describes(ListedItemFields::ID_WORDS, field: ListedItemFields::FIELD.'.*')]
 #[Describes(PricingLevelChangeFields::WORDS.' A registration already made follows it from now. A class is never sent it: it is its course\'s, and sending it is refused with setOnTheCourse.', field: PricingLevelChangeFields::FIELD)]
+#[Describes(KeepsMaterialsFeeFields::WORDS.' A registration already made follows it from now. A class is never sent it: it is its course\'s, and sending it is refused with setOnTheCourse.', field: KeepsMaterialsFeeFields::FIELD)]
 #[Describes(AgreementsAskedFields::EVENT_WORDS.' A class is never sent it: it is its course\'s, and sending it is refused with setOnTheCourse.', field: 'agreementsAsked')]
 #[Describes('The hours before its first meeting until which a person who cancels is given back everything they paid.', field: 'cancelHoursBefore')]
 #[Describes('The share of what was paid given back to a person who cancels after that and before it starts, in whole percent.', field: 'refundPercentAfter')]

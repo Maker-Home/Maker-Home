@@ -12,6 +12,7 @@ use App\Enums\Courses\CourseSort;
 use App\Enums\Courses\RosterScope;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventRegistration;
+use App\Http\Requests\Events\KeepsMaterialsFeeFields;
 use App\Models\Courses\Course;
 use App\Models\Courses\CourseAccessArea;
 use App\Models\Courses\CourseAccessTool;
@@ -145,6 +146,10 @@ final readonly class Courses implements CourseBook
         }
         $lines = $this->ageLines->startingFrom($lines);
 
+        $keeps = KeepsMaterialsFeeFields::refusal($course->keepsMaterialsFee, $course->pricingLevelChangeHoursBefore);
+        if ($keeps !== null) {
+            return $keeps;
+        }
         $access ??= EventAccess::starting();
 
         return $this->connections->connection()->transaction(function () use ($course, $lines, $categoryKeys, $access): Course {
@@ -154,6 +159,7 @@ final readonly class Courses implements CourseBook
                 'length_seconds' => $course->lengthSeconds,
                 'seats' => $course->seats,
                 'pricing_level_change_hours_before' => $course->pricingLevelChangeHoursBefore,
+                'keeps_materials_fee' => $course->keepsMaterialsFee,
                 'audience' => $course->audience,
                 'agreements_asked' => $course->agreementsAsked,
                 ...self::accessColumns($access),
@@ -217,6 +223,10 @@ final readonly class Courses implements CourseBook
             if ($needed !== null) {
                 return $needed;
             }
+            $keeps = KeepsMaterialsFeeFields::refusal($change->keepsMaterialsFeeSent ? $change->keepsMaterialsFee : $stored->keeps_materials_fee, $change->pricingLevelChangeHoursBeforeSent ? $change->pricingLevelChangeHoursBefore : $stored->pricing_level_change_hours_before);
+            if ($keeps !== null) {
+                return $keeps;
+            }
             $columns = array_filter(['name' => $change->name, 'description' => $change->description], static fn (?string $value): bool => $value !== null);
             if ($change->pricingLevels !== null) {
                 $unknown = $this->levels->unknownRefusal($stored->id, null, $change->pricingLevels);
@@ -233,6 +243,9 @@ final readonly class Courses implements CourseBook
             }
             if ($change->pricingLevelChangeHoursBeforeSent) {
                 $columns['pricing_level_change_hours_before'] = $change->pricingLevelChangeHoursBefore;
+            }
+            if ($change->keepsMaterialsFeeSent) {
+                $columns['keeps_materials_fee'] = $change->keepsMaterialsFee;
             }
             if ($change->audience !== null) {
                 $columns['audience'] = $change->audience;
@@ -593,6 +606,7 @@ final readonly class Courses implements CourseBook
                 $access[$course->id],
                 $course->roster_type,
                 $course->pricing_level_change_hours_before,
+                $course->keeps_materials_fee,
             );
         }
 

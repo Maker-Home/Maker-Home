@@ -9,6 +9,7 @@ use App\Enums\Events\EventAudience;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Events\AgreementsAskedFields;
 use App\Http\Requests\Events\EventAccessFields;
+use App\Http\Requests\Events\KeepsMaterialsFeeFields;
 use App\Http\Requests\Events\PricingLevelChangeFields;
 use App\Http\Requests\Events\PricingLevelFields;
 use App\Http\Requests\Items\ListedItemFields;
@@ -54,6 +55,7 @@ use Illuminate\Validation\Validator;
 #[Describes(ListedItemFields::WORDS.' Every class of it answers them as its own. Left out, it lists none.', field: ListedItemFields::FIELD)]
 #[Describes(ListedItemFields::ID_WORDS, field: ListedItemFields::FIELD.'.*')]
 #[Describes(PricingLevelChangeFields::WORDS.' Left out, a person may not change it.', field: PricingLevelChangeFields::FIELD)]
+#[Describes(KeepsMaterialsFeeFields::WORDS.' Left out, it is false.', field: KeepsMaterialsFeeFields::FIELD)]
 #[Describes('The categories every class of the course is listed under, none to eight. A category not on record, or retired, is refused with unknownReference.', field: 'categoryIds')]
 #[Describes(AgreementsAskedFields::COURSE_WORDS.' Left out, they are asked.', field: 'agreementsAsked')]
 #[Describes(CourseFields::ROSTER_TYPE_WORDS, field: 'rosterType')]
@@ -128,6 +130,7 @@ final class CreateCourseRequest extends ApiRequest
             rosterType: (string) $this->validated('rosterType', InputDefault::of(self::class, 'rosterType')),
             rosterScope: CourseFields::rosterScope($this) ?? RosterScope::Registered,
             pricingLevelChangeHoursBefore: PricingLevelChangeFields::of($this->validated()),
+            keepsMaterialsFee: KeepsMaterialsFeeFields::of($this->validated()),
         );
     }
 

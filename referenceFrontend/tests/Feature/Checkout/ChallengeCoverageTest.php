@@ -40,6 +40,7 @@ final class ChallengeCoverageTest extends TestCase
             'events.purchase' => 'public/events/nonmemberSide.blade.php',
             'events.purchaseCheckout' => 'public/events/nonmemberSide.blade.php',
             'waitlistLinks.take' => 'public/waitlist/show.blade.php',
+            'optionPayment.checkouts' => 'public/registrations/optionPayment.blade.php',
         ],
         'RetryCheckoutRequest' => ['checkout.retries' => 'checkout/show.blade.php'],
         'SavePaymentMethodRequest' => [],

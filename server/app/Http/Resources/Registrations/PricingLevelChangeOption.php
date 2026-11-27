@@ -19,11 +19,13 @@ final readonly class PricingLevelChangeOption
      * @param  ?Money  $cost  What the change costs, paid before it takes effect; null for nothing.
      * @param  ?Money  $givenBack  What the change gives back; null for nothing.
      * @param  bool  $soldOut  Whether the level's number is reached, so it cannot be chosen now.
+     * @param  ?Money  $amountDue  What the payer's saved method is charged for the change, the payer's credit taken off, which a change paid with it sends as `expectedTotal`; null where nothing costs more.
      */
     public function __construct(
         public PublicId $pricingLevelId,
         public ?Money $cost,
         public ?Money $givenBack,
         public bool $soldOut,
+        public ?Money $amountDue = null,
     ) {}
 }

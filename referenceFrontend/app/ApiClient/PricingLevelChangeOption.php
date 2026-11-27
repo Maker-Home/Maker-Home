@@ -18,12 +18,14 @@ final readonly class PricingLevelChangeOption
      * @param  Money|null  $cost  What the change costs, paid before it takes effect; null for nothing.
      * @param  Money|null  $givenBack  What the change gives back; null for nothing.
      * @param  bool  $soldOut  Whether the level's number is reached, so it cannot be chosen now.
+     * @param  Money|null  $amountDue  What the payer's saved method is charged for the change, the payer's credit taken off, which a change paid with it sends as `expectedTotal`; null where nothing costs more.
      */
     public function __construct(
         public string $pricingLevelId,
         public ?Money $cost,
         public ?Money $givenBack,
         public bool $soldOut,
+        public ?Money $amountDue,
     ) {}
 
     /**
@@ -40,6 +42,7 @@ final readonly class PricingLevelChangeOption
             cost: (Decode::field($data, 'cost')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'cost'))),
             givenBack: (Decode::field($data, 'givenBack')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'givenBack'))),
             soldOut: Decode::asBool(Decode::field($data, 'soldOut')),
+            amountDue: (Decode::field($data, 'amountDue')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'amountDue'))),
         );
     }
 
@@ -55,6 +58,7 @@ final readonly class PricingLevelChangeOption
         $fields['cost'] = $this->cost === null ? null : $this->cost->toArray();
         $fields['givenBack'] = $this->givenBack === null ? null : $this->givenBack->toArray();
         $fields['soldOut'] = $this->soldOut;
+        $fields['amountDue'] = $this->amountDue === null ? null : $this->amountDue->toArray();
 
         return $fields;
     }

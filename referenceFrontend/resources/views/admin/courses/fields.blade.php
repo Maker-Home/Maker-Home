@@ -36,6 +36,7 @@
         CourseInput::LENGTH => $course->lengthSeconds === null ? '' : (string) intdiv($course->lengthSeconds, CourseInput::MINUTE),
         'seats' => $course->seats === null ? '' : (string) $course->seats,
         CourseInput::CHANGE_HOURS => $course->pricingLevelChangeHoursBefore === null ? '' : (string) $course->pricingLevelChangeHoursBefore,
+        \App\Support\Admin\Events\PricingLevelForm::KEEPS_FEE => $course->keepsMaterialsFee ? '1' : '0',
         CourseInput::CATEGORIES => implode(' ', array_map(static fn (\App\ApiClient\CalendarNamed $category): string => $category->id, $course->categories)),
         CourseInput::AGREEMENTS => $course->agreementsAsked ? '1' : '0',
         CourseInput::ROSTER_TYPE => $course->rosterType,
@@ -61,6 +62,7 @@
     foreach ($course?->categories ?? [] as $category) {
         $offered[$category->id] ??= $category->name;
     }
+    $keepsFee = $refused && is_string(old(\App\Support\Admin\Events\PricingLevelForm::KEEPS_FEE)) ? old(\App\Support\Admin\Events\PricingLevelForm::KEEPS_FEE) : ($course !== null && $course->keepsMaterialsFee ? '1' : '0');
     $agreements = $refused && is_string(old(CourseInput::AGREEMENTS)) ? old(CourseInput::AGREEMENTS) : ($course === null || $course->agreementsAsked ? '1' : '0');
     $categoryFault = $faults->fieldFor($form, CourseInput::CATEGORIES);
     $rosterChoices = [];
@@ -150,6 +152,7 @@
 </div>
 @include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $course?->pricingLevels, 'currency' => $currency])
 <x-field :form="$form" :faults="$faults" :field="CourseInput::CHANGE_HOURS" label="Change of option, hours before the class" type="number" :hint="\App\Support\Admin\Events\PricingLevelForm::CHANGE_HOURS_HINT" :value="$drawn[CourseInput::CHANGE_HOURS] ?? ''" />
+@include('admin.shared.keepsMaterialsFee', ['form' => $form, 'faults' => $faults, 'value' => $keepsFee])
 @include('admin.courses.taxClassFields')
 <div class="row g-3">
     <div class="col-12 col-md-6">

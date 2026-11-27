@@ -205,7 +205,7 @@ final class RegistrationsReader implements PooledReader
                 'cancelable' => $registration->mayCancel,
                 'levelChangeOpen' => $registration->mayChangePricingLevel,
                 'levelChangeWords' => $registration->mayChangePricingLevel ? null : OptionChangeWords::notNow($registration, $zone),
-                'givenBack' => $event->terms === null || ! $registration->mayCancel ? '' : TermsWords::givenBack(TermsWords::forRegistration($event->terms, $registration->fullRefundUntil), $now, MemberSides::paid($event)),
+                'givenBack' => $event->terms === null || ! $registration->mayCancel ? '' : TermsWords::withFee(TermsWords::givenBack(TermsWords::forRegistration($event->terms, $registration->fullRefundUntil), $now, MemberSides::paid($event)), TermsWords::feeKept($registration, $event, $now, $zone)),
                 'restsOn' => $registration->restsOn,
                 'heldUp' => $registration->heldUp,
                 'documents' => $event->documents ?? [],

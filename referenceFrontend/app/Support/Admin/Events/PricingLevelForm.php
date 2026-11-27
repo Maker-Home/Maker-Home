@@ -32,6 +32,12 @@ final readonly class PricingLevelForm
     /** What the field of until when a person changes their option says under it, on a course's form and a general event's (EVT-44). */
     public const string CHANGE_HOURS_HINT = 'Where there are several options, a person can change theirs until this many hours before the first meeting. Empty: they can\'t change it themselves. An admin or the instructor can change it until attendance is submitted.';
 
+    /** The field of whether a person's cancel after the time for changing the option keeps the materials fee, `1` or `0`, as the API names it (EVT-7). */
+    public const string KEEPS_FEE = 'keepsMaterialsFee';
+
+    /** What the field of keeping the materials fee says under it, on a course's form and a general event's (EVT-7). */
+    public const string KEEPS_FEE_HINT = 'Yes: a person who cancels after the time for changing their option gets back what the cancellation terms give for the seat, and nothing of the materials fee, since the supplies are bought by then. Needs the hours above.';
+
     /** A row's fields, as the operations name them. */
     public const array CELLS = ['id', 'name', 'description', 'memberPrice', 'nonmemberPrice', 'materialsFee', 'limit'];
 

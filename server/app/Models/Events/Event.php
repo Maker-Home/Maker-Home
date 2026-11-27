@@ -56,6 +56,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $place_words The words of a place elsewhere.
  * @property EventRegistration $registration
  * @property ?int $pricing_level_change_hours_before Until how many hours before a general event's first meeting a person changes the pricing level of their own registration; null where a person may not, and for a class, which reads its course's (EVT-44).
+ * @property bool $keeps_materials_fee Whether a person's cancel after the time for changing the pricing level keeps a general event's materials fee; false for a class, which reads its course's (EVT-7).
  * @property ?int $seat_limit How many people may attend a general event, an instructor never among them; null for no limit, and for a class until it is recorded.
  * @property int $guest_limit How many guests one registration may bring, as set; taken only while the event qualifies.
  * @property ?WaitlistMode $waitlist_mode How its waiting list works, as it states it; null for the organization's default.
@@ -80,7 +81,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('events')]
-#[Fillable(['title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'area_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'length_seconds', 'agreements_asked', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'recurrence', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at', 'pricing_level_change_hours_before'])]
+#[Fillable(['title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'area_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'length_seconds', 'agreements_asked', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'recurrence', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at', 'pricing_level_change_hours_before', 'keeps_materials_fee'])]
 final class Event extends Model implements AuditedRecord, PointedHardwareRecord
 {
     use Audited;
@@ -96,7 +97,7 @@ final class Event extends Model implements AuditedRecord, PointedHardwareRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'area_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'length_seconds', 'agreements_asked', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'recurrence', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at', 'pricing_level_change_hours_before', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'area_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'length_seconds', 'agreements_asked', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'recurrence', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at', 'pricing_level_change_hours_before', 'keeps_materials_fee', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -159,6 +160,7 @@ final class Event extends Model implements AuditedRecord, PointedHardwareRecord
             'registration' => EventRegistration::class,
             'seat_limit' => 'integer',
             'pricing_level_change_hours_before' => 'integer',
+            'keeps_materials_fee' => 'boolean',
             'guest_limit' => 'integer',
             'waitlist_mode' => WaitlistMode::class,
             'length_seconds' => 'integer',

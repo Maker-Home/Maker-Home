@@ -33,6 +33,8 @@ final readonly class CourseChange
      * @param  ?RosterScope  $rosterScope  Whom its instructors see from now; null where it was not sent.
      * @param  bool  $pricingLevelChangeHoursBeforeSent  Whether until when a person changes their pricing level was sent.
      * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration; null where a person may not (EVT-44).
+     * @param  bool  $keepsMaterialsFeeSent  Whether keeping the materials fee was sent.
+     * @param  bool  $keepsMaterialsFee  Whether a person's cancel after that time keeps the materials fee (EVT-7).
      */
     public function __construct(
         public ?string $name,
@@ -50,5 +52,7 @@ final readonly class CourseChange
         public ?RosterScope $rosterScope = null,
         public bool $pricingLevelChangeHoursBeforeSent = false,
         public ?int $pricingLevelChangeHoursBefore = null,
+        public bool $keepsMaterialsFeeSent = false,
+        public bool $keepsMaterialsFee = false,
     ) {}
 }

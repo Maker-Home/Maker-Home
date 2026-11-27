@@ -23,6 +23,7 @@ use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\Events\EventBook;
 use App\Services\Ledger\PaidLineHandlers;
+use App\Services\Registrations\PricingLevelChanges;
 use App\Services\Registrations\RegistrationPaidLines;
 use App\Services\Registrations\Registrations;
 use App\Support\Agreements\SignatureToRecord;
@@ -103,6 +104,9 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
         }
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::EventRegistration, function (Charge $charge): void {
             $this->app->make(Registrations::class)->undoFailed($charge);
+        });
+        $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::EventPricingLevelChange, function (Charge $charge): void {
+            $this->app->make(PricingLevelChanges::class)->chargeEnded($charge);
         });
         foreach ([Registrations::class, RegistrationFixture::class] as $holdsCharger) {
             $this->app->forgetInstance($holdsCharger);

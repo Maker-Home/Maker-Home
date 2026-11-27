@@ -6,13 +6,17 @@ namespace App\Http\Controllers\Portal\Registrations;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeEventRegistrationPricingLevelRequest;
+use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Public\Events\ChargeOutcome;
+use App\Http\Controllers\Public\Events\ChargeWait;
 use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\PurchaseCheckouts;
 use App\Services\Purchases\KeptPurchase;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RecordTags;
+use App\Support\Api\ShownRefusal;
 use App\Support\Payments\AmountShown;
 use App\Support\Portal\OptionChangeWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -28,6 +32,13 @@ use Illuminate\Http\Request;
  * an instructor's goes on to the page that shows the code the person scans to pay on their own phone
  * ({@see ShowOptionPaymentCode}). Until it is paid the registration keeps its option. The form's key is sent
  * once, and a refusal goes back to the form in the server's words.
+ *
+ * Where the form chose the saved card, a person's own or, by an admin, the payer's (PAY-19), the press sends
+ * the amount the page drew for that option as `expectedTotal`, so the card is charged only that, and the
+ * server charges it at once and answers the charge: the press waits for it a few reads ({@see ChargeWait}),
+ * then says the option is changed, that the card was not charged and the option stayed, or that the
+ * payment is still going through. An admin is asked a recent reauthentication by the server, and the
+ * dialog is drawn over the form.
  */
 final readonly class ChangePricingLevel
 {
@@ -36,6 +47,9 @@ final readonly class ChangePricingLevel
 
     /** The form's field that names the option chosen. */
     public const string FIELD = 'pricingLevelId';
+
+    /** The code the form's refusal carries where the saved card was not charged. */
+    public const string NOT_CHARGED = 'cardNotCharged';
 
     /** What the checkout page's way back says. */
     public const string BACK_LABEL = 'Back to your registrations';
@@ -46,6 +60,7 @@ final readonly class ChangePricingLevel
      * @param  PurchaseCheckouts  $checkouts  The start of the checkout of a dearer option.
      * @param  OptionPayments  $payments  The secret of a purchase whose code the person scans.
      * @param  UrlGenerator  $urls  The pages.
+     * @param  ChargeWait  $charges  The wait for the charge of the saved card.
      */
     public function __construct(
         private ApiClient $api,
@@ -53,6 +68,7 @@ final readonly class ChangePricingLevel
         private PurchaseCheckouts $checkouts,
         private OptionPayments $payments,
         private UrlGenerator $urls,
+        private ChargeWait $charges,
     ) {}
 
     /**
@@ -70,12 +86,25 @@ final readonly class ChangePricingLevel
             return $this->outcome->untagged($request, 'changeEventRegistrationPricingLevel', self::FORM, $formPage);
         }
         $key = FormInput::text($request, IdempotencyKeys::FIELD);
-        $changed = $this->api->changeEventRegistrationPricingLevel($eventRegistrationId, new ChangeEventRegistrationPricingLevelRequest(FormInput::text($request, self::FIELD)), $key, $etag);
+        $levelId = FormInput::text($request, self::FIELD);
+        $payWith = FormInput::text($request, OptionChangeWords::PAY_WITH);
+        $carried = FormInput::group($request, OptionChangeWords::SHOWN)[$levelId] ?? null;
+        $shown = in_array($payWith, [OptionChangeWords::SAVED, OptionChangeWords::CHARGE], true) && is_string($carried) ? AmountShown::sent($carried) : null;
+        $changed = $this->api->changeEventRegistrationPricingLevel($eventRegistrationId, new ChangeEventRegistrationPricingLevelRequest($levelId, $shown ?? Omitted::Field), $key, $etag);
         if ($changed instanceof Refusal) {
-            return $this->outcome->refused($request, $changed, 'changeEventRegistrationPricingLevel', self::FORM, $formPage);
+            return $this->outcome->refused($request, $changed, 'changeEventRegistrationPricingLevel', self::FORM, $formPage, ['eventRegistrationId' => $eventRegistrationId]);
         }
         [$route, $parameters] = $place->back($changed->registration->eventId);
         $backTo = $this->urls->route($route, $parameters, false);
+        if ($changed->charge !== null) {
+            $outcome = $this->charges->settle($changed->charge);
+
+            return match (true) {
+                $outcome->state === ChargeOutcome::TAKEN_STATE => $this->outcome->done($request, $backTo, OptionChangeWords::CHARGED),
+                $outcome->words !== null => $this->outcome->refusedShown($request, new ShownRefusal(self::NOT_CHARGED, OptionChangeWords::NOT_CHARGED), self::FORM, $formPage),
+                default => $this->outcome->done($request, $backTo, OptionChangeWords::WAITING),
+            };
+        }
         $started = $changed->purchase;
         if ($started === null) {
             return $this->outcome->done($request, $backTo, OptionChangeWords::done($changed));

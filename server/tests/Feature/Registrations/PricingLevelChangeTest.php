@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Contracts\Pricing\PriceQuotes;
+use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Ledger\LedgerPaymentMethod;
@@ -14,7 +15,9 @@ use App\Models\Ledger\Credit;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
 use App\Models\PaymentReports\RefundOrder;
+use App\Models\Payments\Charge;
 use App\Models\People\Person;
+use App\Models\Registrations\PricingLevelChangeCharge;
 use App\Models\Registrations\Registration;
 use App\Services\Courses\Courses;
 use App\Services\Ledger\Ledger;
@@ -32,6 +35,7 @@ use Database\Fixtures\PricingFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Api\ScriptedReauthentications;
 
 /**
  * Changing the pricing level of a registration (docs/design.md EVT-44, W-134), a payments path tested
@@ -260,6 +264,92 @@ final class PricingLevelChangeTest extends EventWalkInsTestCase
         $this->assertSame([$nobody->getStatusCode(), $nobody->json('error.code')], [$refused->getStatusCode(), $refused->json('error.code')]);
     }
 
+    public function test_a_dearer_level_paid_with_the_saved_method_holds_its_seat_until_the_charge_succeeds_and_a_second_press_charges_nothing_more(): void
+    {
+        [$event, $ids, $member, $registration, $as] = $this->registered(kitSeats: 1);
+        $options = array_column((array) $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->json('pricingLevelChanges'), null, 'pricingLevelId');
+        $this->assertSame(2000, $options[$ids['Kit']]['amountDue']['amount'], 'What the saved method is charged, said before the press.');
+        $key = ['Idempotency-Key' => 'saved-'.$this->unknownId()->value];
+
+        $first = $this->changeWith($registration, $ids['Kit'], $as, 2000, $key)->assertStatus(200)
+            ->assertJsonPath('registration.pricingLevel.name', 'Regular')->assertJsonPath('purchase', null)->assertJsonPath('charge.amount.amount', 2000);
+        $again = $this->callOperation('POST', '/api/v1/eventRegistrations/'.$registration->public_id.self::VERB, ['pricingLevelId' => $ids['Kit'], 'expectedTotal' => ['amount' => 2000, 'currency' => self::CURRENCY]], [...$as, ...$key, 'If-Match' => (string) $first->json('registration.etag')]);
+
+        $this->assertSame($first->json('charge.id'), $again->json('charge.id'), 'A repeat answers the first charge.');
+        $this->assertSame(1, $this->stored(PricingLevelChangeCharge::class)->where('event_registration_id', $registration->id)->count());
+        $this->assertSame(1, $this->app->make(SeatsTaken::class)->ofLevels([$event->id])[$event->id][$this->keyOf($ids['Kit'])] ?? 0, 'The charge not settled holds the new level\'s seat.');
+        $this->changeWith($registration, $ids['Kit'], $as, 2000)->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay');
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', [], $as)->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay');
+        $this->assertSame($this->keyOf($ids['Regular']), $this->stored(Registration::class)->whereKey($registration->id)->sole()->pricing_level_id, 'Nothing changes before the charge succeeds.');
+
+        $this->work();
+
+        $this->assertSame($this->keyOf($ids['Kit']), $this->stored(Registration::class)->whereKey($registration->id)->sole()->pricing_level_id);
+        $this->assertSame(4500, $this->standingOf($registration), 'The seat, its first fee and the difference, all paid.');
+        $this->assertSame(0, $this->owedBy($member));
+        $this->assertSame(1, $this->app->make(SeatsTaken::class)->ofLevels([$event->id])[$event->id][$this->keyOf($ids['Kit'])] ?? 0, 'The seat is the registration\'s now, and held by nothing more.');
+    }
+
+    public function test_a_failed_charge_of_the_saved_method_leaves_the_registration_at_its_level_lets_the_seat_go_and_leaves_nothing_owed(): void
+    {
+        $event = $this->levels(kitSeats: 1);
+        $ids = $this->levelIds($event);
+        $member = $this->member('declined');
+        [, $admin] = $this->signedIn([Permission::EventsEventRegistrationCreate, Permission::MembersPersonView]);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'At the desk.', 'withoutCharge' => false, 'pricingLevelId' => $ids['Regular']], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])->assertStatus(201);
+        $registration = $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $member->id)->sole();
+        DB::transaction(fn (): Payment|Refusal => $this->app->make(Ledger::class)->recordPayment(new NewPayment($member, new Money(2500, self::CURRENCY), LedgerPaymentMethod::Cash, 'cash.'.$this->unknownId()->value, $this->ledgerRows->day(0), $this->app->make(RegistrationReader::class)->linesOf($registration), recordedBy: $this->people->person())));
+        $as = $this->signedIn(person: $member)[1];
+
+        $this->changeWith($registration, $ids['Kit'], $as, 2000)->assertStatus(200)->assertJsonPath('charge.amount.amount', 2000);
+        $this->work();
+
+        $this->assertSame($this->keyOf($ids['Regular']), $this->stored(Registration::class)->whereKey($registration->id)->sole()->pricing_level_id);
+        $this->assertSame(2500, $this->standingOf($registration), 'The difference\'s invoice is voided.');
+        $this->assertSame(0, $this->owedBy($member), 'Nothing is owed.');
+        $this->assertSame(0, $this->app->make(SeatsTaken::class)->ofLevels([$event->id])[$event->id][$this->keyOf($ids['Kit'])] ?? 0, 'The held seat is let go.');
+    }
+
+    public function test_the_saved_method_is_charged_only_the_amount_shown_the_payers_credit_taken_off(): void
+    {
+        [, $ids, $member, $registration, $as] = $this->registered();
+        $this->changeWith($registration, $ids['Kit'], $as, 1999)->assertStatus(409)->assertJsonPath('error.code', 'priceChanged')->assertJsonPath('error.total.amount', 2000);
+        $this->assertSame(0, $this->stored(PricingLevelChangeCharge::class)->where('event_registration_id', $registration->id)->count(), 'Nothing is written.');
+        $this->changeWith($registration, $ids['Twin'], $as, 100)->assertStatus(409)->assertJsonPath('error.code', 'priceChanged');
+        $this->assertSame($this->keyOf($ids['Regular']), $this->stored(Registration::class)->whereKey($registration->id)->sole()->pricing_level_id);
+
+        $this->assertInstanceOf(Credit::class, DB::transaction(fn (): Credit|Refusal => $this->app->make(Ledger::class)->giveCredit($member, new Money(500, self::CURRENCY), 'A goodwill credit.')));
+        $options = array_column((array) $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->json('pricingLevelChanges'), null, 'pricingLevelId');
+        $this->assertSame(1500, $options[$ids['Kit']]['amountDue']['amount']);
+        $this->changeWith($registration, $ids['Kit'], $as, 1500)->assertStatus(200)->assertJsonPath('charge.amount.amount', 1500);
+        $this->work();
+        $this->assertSame($this->keyOf($ids['Kit']), $this->stored(Registration::class)->whereKey($registration->id)->sole()->pricing_level_id);
+    }
+
+    public function test_an_admin_charges_the_payers_saved_method_only_with_the_permission_to_charge_and_a_recent_reauthentication(): void
+    {
+        $reauthentications = new ScriptedReauthentications;
+        $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
+        [, $ids, $member, $registration] = $this->registered();
+        [, $changer] = $this->signedIn([Permission::EventsEventRegistrationChangePricingLevel, Permission::EventsEventRegistrationView, Permission::MembersPersonView]);
+        [$treasurer, $charger] = $this->signedIn([Permission::EventsEventRegistrationChangePricingLevel, Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MoneyInvoicePay, Permission::EventsEventRegistrationCreate]);
+
+        $this->changeWith($registration, $ids['Kit'], $changer, 2000)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->changeWith($registration, $ids['Kit'], $charger, 2000)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->assertSame(0, $this->stored(PricingLevelChangeCharge::class)->where('event_registration_id', $registration->id)->count());
+        $this->changeWith($registration, $ids['Kit'], $changer)->assertStatus(200)->assertJsonPath('charge', null)->assertJsonPath('purchase.purchase.price.total.amount', 2000);
+
+        $reauthentications->given = true;
+        $this->changeWith($registration, $ids['Kit'], $charger, 2000)->assertStatus(200)->assertJsonPath('purchase', null);
+        $change = $this->stored(PricingLevelChangeCharge::class)->where('event_registration_id', $registration->id)->sole();
+        $this->assertSame($treasurer->id, $this->stored(Charge::class)->whereKey($change->charge_id)->sole()->ordered_by_person_id, 'The charge is recorded under the admin.');
+        $this->work();
+
+        $this->assertSame($this->keyOf($ids['Kit']), $this->stored(Registration::class)->whereKey($registration->id)->sole()->pricing_level_id);
+        $this->assertContains(RegistrationNotices::LEVEL_CHANGED, $this->noticesFor($registration->public_id), 'The person is told.');
+        $this->assertSame(0, $this->owedBy($member));
+    }
+
     /**
      * An event of four levels, a person changing their own until a day before it starts: Regular, a member's
      * 20.00 with a fee of 5.00; Twin, the same; Basic, with no fee; Kit, with a fee of 25.00 and the number given.
@@ -310,6 +400,21 @@ final class PricingLevelChangeTest extends EventWalkInsTestCase
     private function change(Registration $registration, string $levelId, array $as, array $key = []): TestResponse
     {
         return $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.self::VERB, ['pricingLevelId' => $levelId], [...$as, ...($key === [] ? ['Idempotency-Key' => 'change-'.$this->unknownId()->value] : $key)]);
+    }
+
+    /**
+     * Change a registration's level paying with the saved method, as a client that read it first.
+     *
+     * @param  Registration  $registration  The registration.
+     * @param  string  $levelId  The level's public id.
+     * @param  array<string, string>  $as  Who calls.
+     * @param  ?int  $shown  The amount shown, sent as expectedTotal; null to send none.
+     * @param  array<string, string>  $key  The idempotency key's header; a new one where none.
+     * @return TestResponse<Response>
+     */
+    private function changeWith(Registration $registration, string $levelId, array $as, ?int $shown = null, array $key = []): TestResponse
+    {
+        return $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.self::VERB, ['pricingLevelId' => $levelId, ...($shown === null ? [] : ['expectedTotal' => ['amount' => $shown, 'currency' => self::CURRENCY]])], [...$as, ...($key === [] ? ['Idempotency-Key' => 'change-'.$this->unknownId()->value] : $key)]);
     }
 
     /**

@@ -93,6 +93,7 @@ final class EventFields
             ...PricingLevelFields::rules(),
             ...AgreementsAskedFields::rules(),
             ...PricingLevelChangeFields::rules(),
+            ...KeepsMaterialsFeeFields::rules(),
             ...WhoCanComeFields::rules(false),
             'cancelHoursBefore' => ['sometimes', 'integer:strict', 'min:0', 'max:'.self::MOST_CANCEL_HOURS],
             'refundPercentAfter' => ['sometimes', 'integer:strict', 'min:0', 'max:100'],
@@ -317,6 +318,7 @@ final class EventFields
             guestLimit: is_int($body['guestLimit'] ?? null) ? $body['guestLimit'] : null,
             waitlistMode: is_string($body['waitlistMode'] ?? null) ? WaitlistMode::from($body['waitlistMode']) : null,
             pricingLevelChangeHoursBefore: PricingLevelChangeFields::of($body),
+            keepsMaterialsFee: KeepsMaterialsFeeFields::of($body),
             itemIds: ListedItemFields::of($body),
         );
     }

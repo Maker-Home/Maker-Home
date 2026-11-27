@@ -56,6 +56,7 @@ use App\Support\Events\EventRuleSet;
 use App\Support\Memberships\Money as MoneyValue;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use App\Support\Registrations\MaterialsFeeKept;
 use App\Support\Registrations\RegistrationCanceled;
 use App\Support\Registrations\RegistrationsMade;
 
@@ -155,13 +156,15 @@ final readonly class RegistrationAnswers
     {
         $event = Event::query()->whereKey($registration->event_id)->firstOrFail();
         $soldOut = $this->changes->soldOutOf($event);
+        $payer = $this->changes->payerOf($registration, $this->reader->linesOf($registration));
         $options = [];
         foreach ($this->changes->quotesOf($registration) as $levelId => $quote) {
             $id = PublicId::fromText($levelId);
             if (! $id instanceof PublicId || $quote instanceof Refusal) {
                 continue;
             }
-            $options[] = new PricingLevelChangeOption($id, $quote->cost->isZero() ? null : Money::of($quote->cost), $quote->givenBack->isZero() ? null : Money::of($quote->givenBack), in_array($levelId, $soldOut, true));
+            $due = $quote->cost->isZero() ? null : $this->changes->amountDueOf($payer, $quote->cost);
+            $options[] = new PricingLevelChangeOption($id, $quote->cost->isZero() ? null : Money::of($quote->cost), $quote->givenBack->isZero() ? null : Money::of($quote->givenBack), in_array($levelId, $soldOut, true), $due === null ? null : Money::of($due));
         }
 
         return $options;
@@ -268,7 +271,7 @@ final readonly class RegistrationAnswers
         $asAdmin = $changer !== null && ! $teachingAsked && $this->changesAsAdmin($changer);
         $changing = $this->changes->rulesOf($registrations, $events->all(), $sets, $starts, fn (Registration $registration): bool => $changer !== null && ($teachingAsked ? $this->changesAsStaff($changer, $registration) : $asAdmin));
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links, $courses, $heldUpGiven, $levels, $changing, $items): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links, $courses, $heldUpGiven, $levels, $changing, $items, $sets): RegistrationAnswer {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
@@ -320,6 +323,7 @@ final readonly class RegistrationAnswers
                 $changing[$registration->id]->may(),
                 $changing[$registration->id]->until,
                 itemIds: $presentedTo === null ? null : $items[$event->id] ?? [],
+                materialsFeeKeptFrom: $registration->without_charge || ($levels[$registration->pricing_level_id]->materialsFee->amount ?? 0) <= 0 ? null : MaterialsFeeKept::from($sets[$event->id] ?? throw new \LogicException('An event has its rules.'), $terms[$registration->id]),
             );
         }, $registrations);
     }

@@ -62,7 +62,7 @@ final readonly class RegistrationTermsReader
             $held = $inTheCancel ? $held->givingEverything() : $held;
             $kept = $registration->full_refund_until?->toDateTimeImmutable();
             $terms[$registration->id] = $canceledAt !== null && $kept !== null
-                ? new RegistrationTerms($held->closesAt, $kept, $held->startsAt, $held->cancelHoursBefore, $held->refundPercentAfter)
+                ? new RegistrationTerms($held->closesAt, $kept, $held->startsAt, $held->cancelHoursBefore, $held->refundPercentAfter, $held->byTheOrganization)
                 : $held;
         }
 

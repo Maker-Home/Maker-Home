@@ -8,6 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Documents\AttachedDocumentFields;
 use App\Http\Requests\Events\AgreementsAskedFields;
 use App\Http\Requests\Events\EventAccessFields;
+use App\Http\Requests\Events\KeepsMaterialsFeeFields;
 use App\Http\Requests\Events\PricingLevelChangeFields;
 use App\Http\Requests\Events\PricingLevelFields;
 use App\Http\Requests\Items\ListedItemFields;
@@ -50,6 +51,7 @@ use Illuminate\Validation\Validator;
 #[Describes(ListedItemFields::WORDS.' Every class of it answers them as its own. Left out, it is unchanged.', field: ListedItemFields::FIELD)]
 #[Describes(ListedItemFields::ID_WORDS, field: ListedItemFields::FIELD.'.*')]
 #[Describes(PricingLevelChangeFields::WORDS.' A registration already made follows it from now.', field: PricingLevelChangeFields::FIELD)]
+#[Describes(KeepsMaterialsFeeFields::WORDS.' A registration already made follows it from now.', field: KeepsMaterialsFeeFields::FIELD)]
 #[Describes(CourseFields::ROSTER_TYPE_WORDS, field: 'rosterType')]
 #[Describes(CourseFields::ROSTER_SCOPE_WORDS, field: 'rosterScope')]
 #[Describes(CourseFields::EDITABLE_WORDS.' Left out, it is unchanged.', field: 'instructorEditableFields', checkedBeyondRules: true)]
@@ -136,6 +138,8 @@ final class ChangeCourseRequest extends ApiRequest
             rosterScope: CourseFields::rosterScope($this),
             pricingLevelChangeHoursBeforeSent: PricingLevelChangeFields::sent($this->validated()),
             pricingLevelChangeHoursBefore: PricingLevelChangeFields::of($this->validated()),
+            keepsMaterialsFeeSent: KeepsMaterialsFeeFields::sent($this->validated()),
+            keepsMaterialsFee: KeepsMaterialsFeeFields::of($this->validated()),
         );
     }
 

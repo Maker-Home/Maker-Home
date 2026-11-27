@@ -124,6 +124,8 @@ final readonly class Registration implements BilledRecordAnswer, ShownForRecord
         #[Visibility(VisibilityClass::Name)] #[ReadAlone] #[Derived] public ?array $pricingLevelChanges = null,
         /** @var ?list<string> The ids of the Store items its event lists, in the order they are shown, those the Store does not show among them: its course's for a class (EVT-45). Given by the list of a person's registrations, as the portal reads it, and empty where there are none; null in every other answer. listItems kept to the event answers them. */
         #[Visibility(VisibilityClass::Name)] public ?array $itemIds = null,
+        /** @var ?\DateTimeInterface The moment from which a cancel of it gives back nothing of its materials fee, and the seat by the event's terms (EVT-7): the time for changing the pricing level, where its course or general event keeps the fee. Null where a cancel at any moment gives the fee back as the seat: the event keeps no fee, it has no meeting yet, the organization moved it after the seat was taken or canceled it, its level has no materials fee, or it was given at no charge. A canceled one keeps it, so the answer of its cancel says whether the fee was kept. */
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $materialsFeeKeptFrom = null,
     ) {}
 
     /**

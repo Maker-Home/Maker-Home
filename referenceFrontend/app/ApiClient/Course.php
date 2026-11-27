@@ -48,6 +48,7 @@ final readonly class Course
      * @param  list<LineTypeTaxClass>|null  $taxClasses  The lines of every class of it set apart in a tax class of their own (PAY-67), level by level, each naming its level, the seat (`classSeat`) before the materials fee (`materialsFee`); empty where none is. Given only to a caller who holds the permission to read the tax table or to manage it.
      * @param  int|null  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for; null where a person may not (EVT-44).
      * @param  list<string>  $itemIds  The ids of the Store items every class of it lists, in the order they are shown, those the Store does not show among them; none where it lists none, as a course starts (EVT-45). listItems kept to it answers them.
+     * @param  bool  $keepsMaterialsFee  Whether a person's cancel after the time for changing the pricing level gives back nothing of the materials fee; set only where that time is (EVT-7).
      */
     public function __construct(
         public string $id,
@@ -84,6 +85,7 @@ final readonly class Course
         public ?array $taxClasses,
         public ?int $pricingLevelChangeHoursBefore,
         public array $itemIds,
+        public bool $keepsMaterialsFee,
     ) {}
 
     /**
@@ -130,6 +132,7 @@ final readonly class Course
             taxClasses: ($data['taxClasses'] ?? null) === null ? null : array_map(static fn (mixed $item): LineTypeTaxClass => LineTypeTaxClass::fromArray(Decode::asObject($item)), Decode::asList($data['taxClasses'] ?? null)),
             pricingLevelChangeHoursBefore: (Decode::field($data, 'pricingLevelChangeHoursBefore')) === null ? null : Decode::asInt(Decode::field($data, 'pricingLevelChangeHoursBefore')),
             itemIds: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'itemIds'))),
+            keepsMaterialsFee: Decode::asBool(Decode::field($data, 'keepsMaterialsFee')),
         );
     }
 
@@ -175,6 +178,7 @@ final readonly class Course
         $fields['taxClasses'] = $this->taxClasses === null ? null : array_map(static fn (LineTypeTaxClass $item): array => $item->toArray(), $this->taxClasses);
         $fields['pricingLevelChangeHoursBefore'] = $this->pricingLevelChangeHoursBefore;
         $fields['itemIds'] = $this->itemIds;
+        $fields['keepsMaterialsFee'] = $this->keepsMaterialsFee;
 
         return $fields;
     }

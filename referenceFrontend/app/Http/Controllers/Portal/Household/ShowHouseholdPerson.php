@@ -13,6 +13,7 @@ use App\ApiClient\Registration;
 use App\ApiClient\RegistrationState;
 use App\Http\Controllers\Public\Events\MemberSides;
 use App\Http\Controllers\Public\Events\TermsWords;
+use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
@@ -68,6 +69,7 @@ final readonly class ShowHouseholdPerson
      * @param  Factory  $views  Blade.
      * @param  IdempotencyKeys  $keys  The key each cancel box carries.
      * @param  Session  $session  What the last press left.
+     * @param  OrganizationTime  $organization  The time zone the day a materials fee is kept from is said in.
      */
     public function __construct(
         private ApiClient $api,
@@ -78,6 +80,7 @@ final readonly class ShowHouseholdPerson
         private Factory $views,
         private IdempotencyKeys $keys,
         private Session $session,
+        private OrganizationTime $organization,
     ) {}
 
     /**
@@ -139,7 +142,7 @@ final readonly class ShowHouseholdPerson
                 continue;
             }
             $cancels[$registration->id] = [
-                'givenBack' => TermsWords::givenBack(TermsWords::forRegistration($event->terms, $registration->fullRefundUntil), $now, MemberSides::paid($event), $whose),
+                'givenBack' => TermsWords::withFee(TermsWords::givenBack(TermsWords::forRegistration($event->terms, $registration->fullRefundUntil), $now, MemberSides::paid($event), $whose), TermsWords::feeKept($registration, $event, $now, $this->organization->zone())),
                 'key' => $this->keys->forForm($request, CancelHouseholdRegistration::form($registration->id)),
             ];
         }

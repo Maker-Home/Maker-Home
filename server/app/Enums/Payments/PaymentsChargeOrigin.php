@@ -31,4 +31,7 @@ enum PaymentsChargeOrigin: string
 
     /** A registration for an event, paid from the saved method of the person who registered (EVT-3). */
     case EventRegistration = 'eventRegistration';
+
+    /** A change of a registration to a dearer pricing level, paid from the payer's saved method (EVT-44). */
+    case EventPricingLevelChange = 'eventPricingLevelChange';
 }

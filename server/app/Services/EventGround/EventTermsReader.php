@@ -44,6 +44,6 @@ final readonly class EventTermsReader
         $movedSince = $seatTakenAt !== null && $movedAt !== null && $seatTakenAt < $movedAt;
         $fullUntil = $movedSince ? $start : $start?->modify("-{$hours} hours");
 
-        return new RegistrationTerms($closesAt, $fullUntil, $start, $hours, $share);
+        return new RegistrationTerms($closesAt, $fullUntil, $start, $hours, $share, $movedSince);
     }
 }

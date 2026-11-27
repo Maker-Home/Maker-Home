@@ -86,12 +86,13 @@ final readonly class EventRules
             if ($course === null || self::statesItsOwn($event)) {
                 $whoCanCome = new WhoCanCome($event->audience ?? EventAudience::Everyone, $lines[$event->id] ?? new AgeLines([]));
                 $rules[$event->id] = new EventRuleSet((string) $event->title, (string) $event->description, $categories[$event->id] ?? [], $whoCanCome, (bool) $event->agreements_asked, $course,
-                    EventFacts::seatsFor($event->registration, $event->seat_limit, self::offeredOf($stated)), self::priced($stated, $event, $whoCanCome->audience, $currency), $event->length_seconds, $course === null ? $event->pricing_level_change_hours_before : $course->pricingLevelChangeHoursBefore);
+                    EventFacts::seatsFor($event->registration, $event->seat_limit, self::offeredOf($stated)), self::priced($stated, $event, $whoCanCome->audience, $currency), $event->length_seconds, $course === null ? $event->pricing_level_change_hours_before : $course->pricingLevelChangeHoursBefore,
+                    $course === null ? $event->keeps_materials_fee : $course->keepsMaterialsFee);
 
                 continue;
             }
             $rules[$event->id] = new EventRuleSet($course->name, $course->description, $course->categoryKeys, $course->whoCanCome, $course->agreementsAsked, $course,
-                EventFacts::seatsFor($event->registration, $course->seats, self::offeredOf($stated)), self::priced($stated, $event, $course->whoCanCome->audience, $currency), $course->lengthSeconds, $course->pricingLevelChangeHoursBefore);
+                EventFacts::seatsFor($event->registration, $course->seats, self::offeredOf($stated)), self::priced($stated, $event, $course->whoCanCome->audience, $currency), $course->lengthSeconds, $course->pricingLevelChangeHoursBefore, $course->keepsMaterialsFee);
         }
 
         return $rules;

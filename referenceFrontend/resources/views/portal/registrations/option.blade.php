@@ -5,7 +5,10 @@
     registration as its read answers it, with each other option it may change to and what a change to it costs
     or gives back now; $event names the options. Each other option is a choice with its name, its line and what
     it costs or gives back (App\Support\Portal\OptionChangeWords::money()), a sold-out one drawn disabled and
-    marked sold out; Change option sends the one chosen with the form's key ($key), the page it was opened
+    marked sold out. Where an option costs more, $payWith offers how it is paid: a person's saved card or
+    another card, or an admin's charge of the payer's saved card, drawn disabled with why where they may not,
+    or the code the person scans; and the form carries back what the saved card is charged for each option.
+    Change option sends the one chosen with the form's key ($key), the page it was opened
     from and the registration's tag. Where the server says it may not be changed now, $notNow says why, and
     the press is drawn disabled with those words, and no option is offered. A refusal is drawn at the top, in the server's words. It is
     a form's own page (<x-modal-page>), a page of its own with script off.
@@ -36,6 +39,14 @@
             @endphp
             @if ($why === null)
             <x-choices :name="ChangePricingLevel::FIELD" id="changeOptionChoice" label="Change to" :choices="$options" :hints="$hints" :disabled-choices="$soldOut" stacked data-testid="changeOptionChoices" />
+            @if ($payWith !== null)
+                <x-choices :name="OptionChangeWords::PAY_WITH" id="changeOptionPayWith" label="If it costs more, pay with" :value="$payWith['chosen']" :choices="$payWith['choices']" :hints="$payWith['disabled']" :disabled-choices="array_keys($payWith['disabled'])" stacked data-testid="changeOptionPayWith" />
+            @endif
+            @foreach ($registration->pricingLevelChanges ?? [] as $option)
+                @if ($option->amountDue !== null)
+                    <input type="hidden" name="{{ OptionChangeWords::SHOWN }}[{{ $option->pricingLevelId }}]" value="{{ \App\Support\Payments\AmountShown::field($option->amountDue) }}">
+                @endif
+            @endforeach
             @endif
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
             <input type="hidden" name="{{ OptionChangePlace::FIELD }}" value="{{ $place->value }}">

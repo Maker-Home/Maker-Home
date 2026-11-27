@@ -54,6 +54,7 @@ final readonly class Registration
      * @param  \DateTimeImmutable|null  $pricingLevelChangeUntil  The moment after which its person changes its pricing level no more: the event's number of hours before its first meeting; null where no person may, or the event has no meeting yet.
      * @param  list<PricingLevelChangeOption>|null  $pricingLevelChanges  Each other level its event offers, with what a change to it costs or gives back now and whether it is sold out, in the event's order: given by the read alone, where the caller may change it now, and null otherwise.
      * @param  list<string>|null  $itemIds  The ids of the Store items its event lists, in the order they are shown, those the Store does not show among them: its course's for a class (EVT-45). Given by the list of a person's registrations, as the portal reads it, and empty where there are none; null in every other answer. listItems kept to the event answers them.
+     * @param  \DateTimeImmutable|null  $materialsFeeKeptFrom  The moment from which a cancel of it gives back nothing of its materials fee, and the seat by the event's terms (EVT-7): the time for changing the pricing level, where its course or general event keeps the fee. Null where a cancel at any moment gives the fee back as the seat: the event keeps no fee, it has no meeting yet, the organization moved it after the seat was taken or canceled it, its level has no materials fee, or it was given at no charge. A canceled one keeps it, so the answer of its cancel says whether the fee was kept.
      */
     public function __construct(
         public string $id,
@@ -96,6 +97,7 @@ final readonly class Registration
         public ?\DateTimeImmutable $pricingLevelChangeUntil,
         public ?array $pricingLevelChanges,
         public ?array $itemIds,
+        public ?\DateTimeImmutable $materialsFeeKeptFrom,
     ) {}
 
     /**
@@ -148,6 +150,7 @@ final readonly class Registration
             pricingLevelChangeUntil: (Decode::field($data, 'pricingLevelChangeUntil')) === null ? null : Decode::asMoment(Decode::field($data, 'pricingLevelChangeUntil')),
             pricingLevelChanges: ($data['pricingLevelChanges'] ?? null) === null ? null : array_map(static fn (mixed $item): PricingLevelChangeOption => PricingLevelChangeOption::fromArray(Decode::asObject($item)), Decode::asList($data['pricingLevelChanges'] ?? null)),
             itemIds: ($data['itemIds'] ?? null) === null ? null : array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['itemIds'] ?? null)),
+            materialsFeeKeptFrom: (Decode::field($data, 'materialsFeeKeptFrom')) === null ? null : Decode::asMoment(Decode::field($data, 'materialsFeeKeptFrom')),
         );
     }
 
@@ -199,6 +202,7 @@ final readonly class Registration
         $fields['pricingLevelChangeUntil'] = $this->pricingLevelChangeUntil === null ? null : Decode::moment($this->pricingLevelChangeUntil);
         $fields['pricingLevelChanges'] = $this->pricingLevelChanges === null ? null : array_map(static fn (PricingLevelChangeOption $item): array => $item->toArray(), $this->pricingLevelChanges);
         $fields['itemIds'] = $this->itemIds;
+        $fields['materialsFeeKeptFrom'] = $this->materialsFeeKeptFrom === null ? null : Decode::moment($this->materialsFeeKeptFrom);
 
         return $fields;
     }

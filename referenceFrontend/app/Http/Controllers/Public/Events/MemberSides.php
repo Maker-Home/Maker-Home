@@ -244,7 +244,7 @@ final readonly class MemberSides
             return self::side(
                 $paying ? MemberSide::PAYING : MemberSide::REGISTERED,
                 $this->keys->forForm($request, MemberSide::CANCEL_FORM), $closing, $refusal, $done,
-                givenBack: $paying || ! $registration->mayCancel ? null : TermsWords::givenBack($terms, $now, $paid),
+                givenBack: $paying || ! $registration->mayCancel ? null : TermsWords::withFee(TermsWords::givenBack($terms, $now, $paid), TermsWords::feeKept($registration, $event, $now, $this->organization->zone())),
                 // Where the event offers several pricing levels, the line names the one they registered as (EVT-43).
                 registeredLine: PricingLevelChoices::several($event) && $registration->pricingLevel?->name !== null
                     ? implode(' · ', array_filter([self::whenAndWhere($panel), $registration->pricingLevel->name], static fn (?string $part): bool => $part !== null && $part !== ''))

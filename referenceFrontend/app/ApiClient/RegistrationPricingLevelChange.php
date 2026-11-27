@@ -18,12 +18,14 @@ final readonly class RegistrationPricingLevelChange
      * @param  Money|null  $givenBack  What is given back to the method that paid, tax included; null for nothing.
      * @param  Money|null  $heldAsCredit  What is given back as credit the payer can spend at once, where it could not go back to the method that paid; null for nothing.
      * @param  PurchaseStarted|null  $purchase  The purchase that pays what the new level costs more, with its secret; null where the registration changed at once.
+     * @param  PaymentsCharge|null  $charge  The charge of the payer's saved method that pays what the new level costs more, not yet settled; null where none was ordered.
      */
     public function __construct(
         public Registration $registration,
         public ?Money $givenBack,
         public ?Money $heldAsCredit,
         public ?PurchaseStarted $purchase,
+        public ?PaymentsCharge $charge,
     ) {}
 
     /**
@@ -40,6 +42,7 @@ final readonly class RegistrationPricingLevelChange
             givenBack: ($data['givenBack'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['givenBack'] ?? null)),
             heldAsCredit: ($data['heldAsCredit'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['heldAsCredit'] ?? null)),
             purchase: (Decode::field($data, 'purchase')) === null ? null : PurchaseStarted::fromArray(Decode::asObject(Decode::field($data, 'purchase'))),
+            charge: ($data['charge'] ?? null) === null ? null : PaymentsCharge::fromArray(Decode::asObject($data['charge'] ?? null)),
         );
     }
 
@@ -55,6 +58,7 @@ final readonly class RegistrationPricingLevelChange
         $fields['givenBack'] = $this->givenBack === null ? null : $this->givenBack->toArray();
         $fields['heldAsCredit'] = $this->heldAsCredit === null ? null : $this->heldAsCredit->toArray();
         $fields['purchase'] = $this->purchase === null ? null : $this->purchase->toArray();
+        $fields['charge'] = $this->charge === null ? null : $this->charge->toArray();
 
         return $fields;
     }

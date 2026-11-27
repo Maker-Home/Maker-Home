@@ -201,6 +201,9 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::EventRegistration, function (Charge $charge): void {
             $this->app->make(Registrations::class)->undoFailed($charge);
         });
+        $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::EventPricingLevelChange, function (Charge $charge): void {
+            $this->app->make(PricingLevelChanges::class)->chargeEnded($charge);
+        });
         $this->app->make(ClaimingOrders::class)->register(ClaimingOrderType::EventRegistration, fn (array $references): array => $this->app->make(Registrations::class)->claimingLive($references));
 
         $this->app->make(CredentialResolvers::class)->add(AccessCredentialType::ClassPass, fn (): CredentialResolver => $this->app->make(ClassPassResolver::class));
