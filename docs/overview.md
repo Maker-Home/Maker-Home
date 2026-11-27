@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 310 of 364. Partly built: 14. Not started: 40.
+In the whole section, built: 312 of 365. Partly built: 14. Not started: 39.
 
 ### Members and plans
 Built: 30 of 33.
