@@ -2,7 +2,7 @@
     The head of a record's page that is its form (a course's page, admin/courses/show.blade.php): it stays
     in view under the site's top bar while the page scrolls. It holds the way back to the list and
     stepping through it (`steps`, <x-stepping>, the page's one way back), the record's title (`title`, the
-    page's h1, with `line` beside it for a status), and on the right More and Save. More is the kit's menu
+    page's h1, under the row of buttons, with `line` under it for a status where the record has one), and on the right of the row More and Save. More is the kit's menu
     that drops down (a <details> element, which public/assets/menu.js closes on Escape or a press
     elsewhere) and holds the page's acts on the whole record (`actions`, a slot: Delete), each drawn
     disabled with the kit's words where the person may not use it. Under the row stand the links to the
@@ -44,9 +44,14 @@
             <x-stepping :steps="$steps" class="mh-record-head__steps" />
         @endif
         <div class="mh-record-head__title">
-            <h1 class="page-title">{{ $title }}</h1>
             @if ($line !== null && trim((string) $line) !== '')
-                <span class="mh-record-head__line">{{ $line }}</span>
+                <div class="mh-record-head__name">
+                    <h1 class="page-title">{{ $title }}</h1>
+                    <button type="button" class="mh-record-head__mark" data-mh-record-mark aria-expanded="false" aria-controls="{{ $part }}Line" hidden data-testid="statusMark"><x-icon name="alert-circle" /><span class="visually-hidden">Status</span></button>
+                </div>
+                <span class="mh-record-head__line" id="{{ $part }}Line">{{ $line }}</span>
+            @else
+                <h1 class="page-title">{{ $title }}</h1>
             @endif
         </div>
         <div class="mh-record-head__actions">
@@ -60,11 +65,14 @@
                 <details @class(['mh-record-head__more', 'mh-record-head__more--narrow' => ! $acts]) data-testid="more">
                     <summary class="btn btn-outline-secondary">More<x-icon name="chevron-down" /></summary>
                     <div class="mh-record-head__list">
-                        @if ($acts)
-                            {{ $actions }}
-                        @endif
                         @if ($discards)
                             <a class="mh-record-head__item mh-record-head__narrow" href="{{ $discard }}" @if ($redraw !== null) data-mh-target="{{ $redraw }}" @endif data-mh-record-discard-item aria-disabled="true" tabindex="-1" hidden data-testid="discardItem">Discard changes</a>
+                        @endif
+                        @if ($acts && $discards)
+                            <div class="mh-record-head__rule mh-record-head__narrow" role="separator"></div>
+                        @endif
+                        @if ($acts)
+                            {{ $actions }}
                         @endif
                     </div>
                 </details>

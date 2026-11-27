@@ -5791,33 +5791,64 @@ dialog.mh-badge-dialog::backdrop {
 }
 
 .mh-record-head__row {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-areas: "steps actions" "title title";
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.5rem 1rem;
 }
 
+.mh-record-head__steps {
+    grid-area: steps;
+    min-width: 0;
+}
+
+/* The title stands under the row of buttons, and its line, where the record has one, under the title. */
 .mh-record-head__title {
     display: flex;
-    flex: 1 1 16rem;
-    align-items: center;
-    gap: 0.5rem;
+    flex-direction: column;
+    grid-area: title;
+    align-items: flex-start;
+    gap: 0.25rem;
     min-width: 0;
 }
 
 .mh-record-head__title .page-title {
+    max-width: 100%;
     margin: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .mh-record-head__actions {
     display: flex;
     flex-wrap: wrap;
+    grid-area: actions;
     align-items: center;
     gap: 0.5rem;
     margin-left: auto;
+}
+
+.mh-record-head__name {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 100%;
+    min-width: 0;
+}
+
+/* The mark that stands for the status on a narrow screen, pressed to read it. */
+.mh-record-head__mark {
+    display: none;
+    flex: none;
+    padding: 0.125rem;
+    color: var(--tblr-warning);
+    background: none;
+    border: 0;
+    border-radius: var(--tblr-border-radius);
+}
+
+.mh-record-head__rule {
+    margin: 0.25rem 0;
+    border-top: 1px solid var(--mh-line);
 }
 
 .mh-record-head__unsaved {
@@ -5914,33 +5945,27 @@ dialog.mh-badge-dialog::backdrop {
 
 @media (width < 36rem) {
     .mh-record-head__row {
-        display: grid;
-        grid-template-areas: "steps actions" "title title";
-        grid-template-columns: minmax(0, 1fr) auto;
         gap: 0.5rem;
     }
 
-    .mh-record-head__steps {
-        grid-area: steps;
-        min-width: 0;
-    }
-
-    .mh-record-head__title {
-        grid-area: title;
-    }
-
     .mh-record-head__actions {
-        grid-area: actions;
         flex-wrap: nowrap;
     }
 
-    .mh-record-head__title .page-title {
-        min-width: 0;
-        font-size: 1.25rem;
+    .mh-record-head__mark:not([hidden]) {
+        display: inline-flex;
     }
 
-    .mh-record-head__line {
-        flex: none;
+    .mh-record-head__name:has(.mh-record-head__mark[aria-expanded="false"]:not([hidden])) + .mh-record-head__line {
+        display: none;
+    }
+
+    /* One line on a narrow screen, so the head stays short over the page it floats on. */
+    .mh-record-head__title .page-title {
+        overflow: hidden;
+        font-size: 1.25rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .mh-record-head__actions .mh-record-head__discard {

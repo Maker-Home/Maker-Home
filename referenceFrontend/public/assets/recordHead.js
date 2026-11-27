@@ -290,6 +290,21 @@
         }
     };
 
+    /** Show the mark that stands for the status on a narrow screen: without script the status is drawn whole. */
+    const showMarks = () => {
+        document.querySelectorAll('[data-mh-record-mark]').forEach((mark) => {
+            mark.hidden = false;
+        });
+    };
+
+    showMarks();
+    document.addEventListener('mh:parts', showMarks);
+    document.addEventListener('click', (event) => {
+        const mark = event.target instanceof Element ? event.target.closest('[data-mh-record-mark]') : null;
+        if (mark !== null) {
+            mark.setAttribute('aria-expanded', mark.getAttribute('aria-expanded') === 'true' ? 'false' : 'true');
+        }
+    });
     document.addEventListener('input', refresh);
     document.addEventListener('change', refresh);
     document.addEventListener('mh:rows-changed', refresh);
