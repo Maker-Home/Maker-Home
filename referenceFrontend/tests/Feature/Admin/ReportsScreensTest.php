@@ -588,8 +588,8 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('<option value="incomeByType" >Income by type</option>', $html);
         $this->assertStringContainsString('<option value="'.A::id('mine').'" >People: Lapsed by standing</option>', $html);
         $this->assertStringContainsString('<option value="'.A::id('treasurer').'" >Treasurer</option>', $html);
-        $this->assertMatchesRegularExpression('#<select class="form-select" id="schedule-pluginId" disabled aria-describedby="schedule-pluginId-hint" data-testid="schedulePluginId"></select>\s*<div class="form-hint" id="schedule-pluginId-hint">'.NoPermission::WORDS.'</div>#', $html, 'The chat service is drawn disabled.');
-        $this->assertMatchesRegularExpression('#<input type="text" class="form-control" id="schedule-place" disabled data-testid="scheduleChannel">#', $html, 'The channel is drawn disabled.');
+        $this->assertMatchesRegularExpression('#<select class="form-select" id="schedule-pluginId" name="pluginId"\s+data-testid="schedulePluginId" disabled aria-describedby="schedule-pluginId-hint">\s*</select>\s*<div class="form-hint" id="schedule-pluginId-hint">'.NoPermission::WORDS.'</div>#', $html, 'The chat service is drawn disabled.');
+        $this->assertMatchesRegularExpression('#<input type="text" class="form-control" id="schedule-place" name="place" value=""\s+data-testid="scheduleChannel" disabled>#', $html, 'The channel is drawn disabled.');
         $this->assertStringContainsString('data-mh-shown-when="sendTo:place"', $html);
 
         $input = ['reportKey' => 'peopleList', 'savedViewId' => A::id('mine'), 'frequency' => 'weekly', 'roleId' => A::id('treasurer'), 'pluginId' => '', 'place' => '', 'idempotencyKey' => str_repeat('s', 20)];
@@ -614,7 +614,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/reportSchedules/new', self::FROM_MODAL);
 
         self::assertAdminPage($form);
-        $this->assertMatchesRegularExpression('#<select class="form-select" id="schedule-roleId" disabled aria-describedby="schedule-roleId-hint" data-testid="scheduleRoleId">#', (string) $form->getContent(), 'The role is drawn disabled.');
+        $this->assertMatchesRegularExpression('#<select class="form-select" id="schedule-roleId" name="roleId"\s+data-testid="scheduleRoleId" disabled aria-describedby="schedule-roleId-hint">#', (string) $form->getContent(), 'The role is drawn disabled.');
         $form->assertSee('<div class="form-hint" id="schedule-roleId-hint">'.NoPermission::WORDS.'</div>', false)->assertDontSee('Treasurer');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/roles'), 'The roles are not asked of the API.');
         $this->assertControlsDisabledNotLeftOut('/admin/reportSchedules/new', [PermissionKey::ReportsReportView, PermissionKey::ReportsReportRunCreate, PermissionKey::ReportsReportRunView, PermissionKey::ReportsReportScheduleCreate, PermissionKey::ReportsReportScheduleDelete, PermissionKey::ReportsReportScheduleView], $script);

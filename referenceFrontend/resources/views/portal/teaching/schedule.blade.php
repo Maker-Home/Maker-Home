@@ -18,10 +18,7 @@
 @php
     $refusal = $faults->refusalFor($form);
     $doubleBooked = $refusal?->knownCode() === RefusalCode::AreaClash;
-    $refused = $faults->form === $form;
-    $areaNow = $refused && is_string(old('areaId')) ? old('areaId') : '';
     $courseFault = $faults->fieldFor($form, 'courseId');
-    $areaFault = $faults->fieldFor($form, 'areaId');
 @endphp
 <x-layouts.portal :title="ShowScheduleClass::TITLE" width="reading">
     @if ($courses === [])
@@ -38,18 +35,8 @@
                 @endif
             </x-slot:actions>
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-            <div class="mb-3">
-                <label class="form-label" for="{{ $form }}-courseId">Course</label>
-                <select @class(['form-select', 'is-invalid' => $courseFault !== null]) id="{{ $form }}-courseId" name="courseId"
-                        @if ($courseFault !== null) aria-invalid="true" aria-describedby="{{ $form }}-courseId-error" @endif>
-                    @foreach ($courses as $offered)
-                        <option value="{{ $offered->id }}" @selected($course?->id === $offered->id)>{{ $offered->name }}</option>
-                    @endforeach
-                </select>
-                @if ($courseFault !== null)
-                    <div class="invalid-feedback" id="{{ $form }}-courseId-error">{{ $courseFault }}</div>
-                @endif
-            </div>
+            <x-field field="courseId" :id="$form.'-courseId'" label="Course" type="select" :value="$course?->id" :error="$courseFault"
+                     :options="collect($courses)->mapWithKeys(static fn ($offered): array => [$offered->id => $offered->name])->all()" />
             <x-field :form="$form" :faults="$faults" field="date" label="Date" type="date" required />
             <x-field :form="$form" :faults="$faults" field="startTime" label="Start time" type="time" required api-field="meetings.0.startsAt" />
             @if ($course?->lengthSeconds === null)
@@ -60,19 +47,8 @@
                     <p class="form-control-plaintext mb-0">{{ $ends }}</p>
                 </div>
             @endif
-            <div class="mb-3">
-                <label class="form-label required" for="{{ $form }}-areaId">Area</label>
-                <select @class(['form-select', 'is-invalid' => $areaFault !== null]) id="{{ $form }}-areaId" name="areaId" required
-                        @if ($areaFault !== null) aria-invalid="true" aria-describedby="{{ $form }}-areaId-error" @endif>
-                    <option value="">Choose an area</option>
-                    @foreach ($areas as $area)
-                        <option value="{{ $area->id }}" @selected($areaNow === $area->id)>{{ $area->name }}</option>
-                    @endforeach
-                </select>
-                @if ($areaFault !== null)
-                    <div class="invalid-feedback" id="{{ $form }}-areaId-error">{{ $areaFault }}</div>
-                @endif
-            </div>
+            <x-field :form="$form" :faults="$faults" field="areaId" label="Area" type="select" required
+                     :options="['' => 'Choose an area'] + collect($areas)->mapWithKeys(static fn ($area): array => [$area->id => $area->name])->all()" />
             @include('admin.events.doubleBooking', ['refusal' => $refusal])
         </x-modal-page>
     @endif

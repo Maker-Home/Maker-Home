@@ -333,8 +333,8 @@ final class ClassLinksTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
         $page = $this->get(self::card('/links'))->assertOk();
         $html = (string) $page->getContent();
-        $page->assertSeeInOrder(['name="links[0][title]" value="Slides"', 'name="links[1][title]" value="Notes"', 'name="links[1][address]" value="slides.example.org/notes"', 'data-testid="classLinkAddressFault">'.$words.'</div>'], false);
-        $this->assertSame(1, substr_count($html, 'data-testid="classLinkAddressFault"'));
+        $page->assertSeeInOrder(['name="links[0][title]" value="Slides"', 'name="links[1][title]" value="Notes"', 'name="links[1][address]" value="slides.example.org/notes"', '-address-error">'.$words.'</div>'], false);
+        $this->assertSame(1, preg_match_all('#<div class="invalid-feedback" id="[^"]+-address-error">#', $html));
         $this->assertStringContainsString('value="'.e(self::TAG).'"', $html, 'The form goes on carrying the tag it was sent with.');
     }
 
@@ -359,7 +359,7 @@ final class ClassLinksTest extends PortalTestCase
 
         $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(true, ['inRun' => true]));
         $html = (string) $this->get(self::card('/links'))->assertOk()->getContent();
-        $this->assertStringContainsString('data-testid="classLinksRangeFault">'.e($words).'</div>', $html);
+        $this->assertStringContainsString('id="classLinks-range-error">'.e($words).'</div>', $html);
         $this->assertStringContainsString('name="range" value="allEvents" checked', $html);
         $this->assertSame(1, substr_count($html, e($words)), 'Drawn at the choice alone, not above the form too.');
     }

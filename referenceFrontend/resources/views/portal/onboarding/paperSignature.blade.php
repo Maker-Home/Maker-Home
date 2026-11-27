@@ -13,10 +13,6 @@
 @use('App\Support\Admin\IdempotencyKeys')
 @php
     $form = RecordPaperSignature::FORM;
-    $refused = $faults->form === $form;
-    $chosen = $refused ? old('documentId') : null;
-    $chosen = is_string($chosen) ? $chosen : (count($agreements) === 1 ? $agreements[0]->documentId : null);
-    $agreementFault = $faults->fieldFor($form, 'documentId');
 @endphp
 <x-layouts.portal :title="$title" width="reading">
     <x-modal-page :title="$title" id="paperSignature" testid="paperSignatureForm" save="Record it"
@@ -26,21 +22,8 @@
         @foreach ($agreements as $agreement)
             <input type="hidden" name="{{ RecordPaperSignature::VERSIONS }}[{{ $agreement->documentId }}]" value="{{ $agreement->currentVersionNumber }}">
         @endforeach
-        <div class="mb-3">
-            <label class="form-label required" for="{{ $form }}-documentId">Agreement</label>
-            <select @class(['form-select', 'is-invalid' => $agreementFault !== null]) id="{{ $form }}-documentId" name="documentId" required data-testid="agreementChoice"
-                    @if ($agreementFault !== null) aria-invalid="true" aria-describedby="{{ $form }}-documentId-error" @endif>
-                @if (count($agreements) !== 1)
-                    <option value="">Choose an agreement</option>
-                @endif
-                @foreach ($agreements as $agreement)
-                    <option value="{{ $agreement->documentId }}" @selected($chosen === $agreement->documentId)>{{ $agreement->title }}</option>
-                @endforeach
-            </select>
-            @if ($agreementFault !== null)
-                <div class="invalid-feedback" id="{{ $form }}-documentId-error">{{ $agreementFault }}</div>
-            @endif
-        </div>
+        <x-field :form="$form" :faults="$faults" field="documentId" label="Agreement" type="select" :value="count($agreements) === 1 ? $agreements[0]->documentId : null" required testid="agreementChoice"
+                 :options="(count($agreements) !== 1 ? ['' => 'Choose an agreement'] : []) + collect($agreements)->mapWithKeys(static fn ($agreement): array => [$agreement->documentId => $agreement->title])->all()" />
         <x-field :form="$form" :faults="$faults" field="signedOn" label="Signed on" type="date" :value="$today" required autocomplete="off" testid="signedOn" />
         @if ($minor)
             @include('admin.shared.paperParts', ['form' => $form, 'guardians' => $guardians])

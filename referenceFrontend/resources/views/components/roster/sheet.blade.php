@@ -97,7 +97,6 @@
         @foreach ($emailForms as $emailForm)
             @php
                 $formFault = $emailForm['faulted'] ? $emailFault : null;
-                $formDescribed = trim((! $emailPermitted ? $emailForm['id'].'-hint ' : '').($formFault !== null ? $emailForm['id'].'-error' : ''));
             @endphp
             <form method="post" action="{{ $email['action'] }}" class="{{ $emailForm['last'] ? 'mb-3' : 'mb-2' }}" data-testid="{{ $testid }}EmailLink">
                 @csrf
@@ -118,19 +117,8 @@
                     <input type="hidden" name="{{ TeachingSignatureRequests::DOCUMENT }}" value="{{ $emailForm['documentId'] }}">
                 @endif
                 <input type="hidden" name="{{ RosterActions::FROM_SHEET }}" value="1">
-                <div class="mb-2">
-                    <label class="form-label" for="{{ $emailForm['id'] }}">{{ $hint !== null || $guardian ? 'Or another email address' : 'Email address' }}</label>
-                    <input type="email" @class(['form-control', 'is-invalid' => $formFault !== null]) id="{{ $emailForm['id'] }}" name="{{ TeachingSignatureRequests::EMAIL }}"
-                           value="{{ $emailForm['faulted'] && is_string($email['typed'] ?? null) ? $email['typed'] : '' }}" autocomplete="off" inputmode="email"
-                           @if (! $emailPermitted) disabled @endif @if ($formFault !== null) aria-invalid="true" @endif
-                           @if ($formDescribed !== '') aria-describedby="{{ $formDescribed }}" @endif>
-                    @if (! $emailPermitted)
-                        <div class="form-hint" id="{{ $emailForm['id'] }}-hint">{{ NoPermission::WORDS }}</div>
-                    @endif
-                    @if ($formFault !== null)
-                        <div class="invalid-feedback" id="{{ $emailForm['id'] }}-error" data-testid="{{ $testid }}EmailFault">{{ $formFault }}</div>
-                    @endif
-                </div>
+                <x-field :field="TeachingSignatureRequests::EMAIL" :id="$emailForm['id']" :label="$hint !== null || $guardian ? 'Or another email address' : 'Email address'" type="email"
+                         :value="$emailForm['faulted'] && is_string($email['typed'] ?? null) ? $email['typed'] : ''" autocomplete="off" inputmode="email" :no-permission="! $emailPermitted" :error="$formFault" />
                 <x-permitted-action :when="$emailPermitted" :label="$emailForm['send']" :testid="$testid.'EmailSend'" class="w-100">
                     <x-button variant="primary" :testid="($testid).'EmailSend'" class="w-100">{{ $emailForm['send'] }}</x-button>
                 </x-permitted-action>

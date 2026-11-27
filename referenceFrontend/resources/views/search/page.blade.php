@@ -8,11 +8,9 @@
     results still follow the typing. With no words typed yet, the field takes the focus as the page opens.
 --}}
 <x-page-header title="Search" />
-<form class="mb-4" role="search" aria-label="Search again" method="get" action="{{ route($area->resultsRoute()) }}" data-mh-search-page data-testid="searchPageBox">
-    <label class="visually-hidden" for="searchWords">Search</label>
-    <div class="input-group">
-        <input class="form-control" type="search" id="searchWords" name="{{ \App\Support\Search\TypedWords::FIELD }}" value="{{ $words->text }}" maxlength="100" autocomplete="off" @if ($words->none()) autofocus @endif>
-        <x-button variant="primary">Search</x-button>
-    </div>
+<form class="mb-2" role="search" aria-label="Search again" method="get" action="{{ route($area->resultsRoute()) }}" data-mh-search-page data-testid="searchPageBox">
+    <x-field :field="\App\Support\Search\TypedWords::FIELD" id="searchWords" label="Search" type="search" :value="$words->text" maxlength="100" autocomplete="off" :autofocus="$words->none()" hide-label>
+        <x-slot:suffix><x-button variant="primary">Search</x-button></x-slot:suffix>
+    </x-field>
 </form>
 @include('search.results')

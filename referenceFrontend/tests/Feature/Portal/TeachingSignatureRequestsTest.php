@@ -263,7 +263,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->post($this->requestsAt(), ['delivery' => 'email', 'email' => 'not-an-address', 'idempotencyKey' => str_repeat('f', 32), 'fromSheet' => '1'])->assertRedirect(self::person('zed'));
         $sheet = (string) $this->get(self::person('zed'))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#<input type="email" class="form-control is-invalid" id="rosterSheetEmail" name="email"\s*value="not-an-address"#', $sheet);
-        $this->assertStringContainsString('data-testid="rosterSheetEmailFault">There&#039;s no email address on record for Zed Waiting. Type one.</div>', $sheet);
+        $this->assertStringContainsString('-error">There&#039;s no email address on record for Zed Waiting. Type one.</div>', $sheet);
         $this->assertStringNotContainsString('data-testid="rosterSheetRefused"', $sheet, 'Said at the field alone.');
 
         $this->post($this->requestsAt(), ['delivery' => 'email', 'idempotencyKey' => str_repeat('a', 32), 'fromSheet' => '1'])->assertRedirect(self::person('zed'));

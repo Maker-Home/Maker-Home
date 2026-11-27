@@ -36,40 +36,14 @@
                 <x-refusal :refusal="$refusal" />
                 <form method="post" action="{{ route('signOut') }}" novalidate data-mh-sign-out>
                     @csrf
-                    <div class="mb-3">
-                        <label class="form-label" for="sampleName">Name</label>
-                        <input type="text" class="form-control" id="sampleName" name="name" autocomplete="name" aria-describedby="sampleNameHelp">
-                        <div class="form-hint" id="sampleNameHelp">As it should appear on the badge.</div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label required" for="sampleEmail">Email</label>
-                        <input type="email" @class(['form-control', 'is-invalid' => $refusal->concerns('email')]) id="sampleEmail" name="email" value="someone@example" autocomplete="email" required aria-invalid="true" aria-describedby="sampleEmailError">
-                        <div class="invalid-feedback" id="sampleEmailError">{{ $refusal->fields['email'] ?? '' }}</div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label" for="samplePlan">Plan</label>
-                        <select class="form-select" id="samplePlan" name="plan">
-                            <option value="">Choose a plan</option>
-                            <option value="first">First plan</option>
-                            <option value="second">Second plan</option>
-                        </select>
-                    </div>
+                    <x-field field="name" id="sampleName" label="Name" autocomplete="name" hint="As it should appear on the badge." />
+                    <x-field field="email" id="sampleEmail" label="Email" type="email" value="someone@example" autocomplete="email" required :error="$refusal->fields['email'] ?? ''" />
+                    <x-field field="plan" id="samplePlan" label="Plan" type="select" :options="['' => 'Choose a plan', 'first' => 'First plan', 'second' => 'Second plan']" />
                     <x-field field="note" id="sampleNote" label="Note" type="textarea" />
-                    <fieldset class="mb-3">
-                        <legend class="form-label">How to be reached</legend>
-                        <label class="form-check">
-                            <input class="form-check-input" type="radio" name="reach" value="email" checked>
-                            <span class="form-check-label">By email</span>
-                        </label>
-                        <label class="form-check">
-                            <input class="form-check-input" type="radio" name="reach" value="text">
-                            <span class="form-check-label">By text message</span>
-                        </label>
-                    </fieldset>
-                    <label class="form-check mb-3">
-                        <input class="form-check-input" type="checkbox" name="agree" value="1">
-                        <span class="form-check-label">Send me the newsletter</span>
-                    </label>
+                    <x-choices class="mb-3" name="reach" id="sampleReach" label="How to be reached" stacked :hide-label="false" value="email" :choices="['email' => 'By email', 'text' => 'By text message']" />
+                    <div class="mb-3">
+                        <x-field field="agree" id="sampleAgree" label="Send me the newsletter" type="checkbox" />
+                    </div>
                     <x-button variant="primary" type="button">Save</x-button>
                 </form>
             </div>
@@ -204,10 +178,10 @@
             <x-empty>No job has failed.</x-empty>
         </x-card>
         <x-card title="Find a person" id="sampleCardFind" level="3">
-            <form method="get" action="{{ $here }}" class="d-flex gap-2" aria-label="Sample search">
-                <label class="visually-hidden" for="sampleSearch">Name or email address</label>
-                <input type="search" class="form-control" id="sampleSearch" name="search" placeholder="Name or email address">
-                <x-button variant="primary">Find</x-button>
+            <form method="get" action="{{ $here }}" aria-label="Sample search">
+                <x-field field="search" id="sampleSearch" label="Name or email address" type="search" placeholder="Name or email address" hide-label>
+                    <x-slot:suffix><x-button variant="primary">Find</x-button></x-slot:suffix>
+                </x-field>
             </form>
         </x-card>
         <x-card title="The last import" id="sampleCardImport" :href="$here" more="See the run" level="3">
@@ -332,10 +306,7 @@
     <form method="post" action="{{ $here }}" data-testid="sampleNoPermissionForm" data-mh-page>
         @csrf
         <fieldset disabled>
-            <div class="mb-3">
-                <label class="form-label" for="sampleNoPermissionNote">Note</label>
-                <input type="text" class="form-control" id="sampleNoPermissionNote" name="note" value="Bring safety glasses.">
-            </div>
+            <x-field field="note" id="sampleNoPermissionNote" label="Note" value="Bring safety glasses." />
             <x-permitted-action :when="false" label="Save" testid="sampleNoPermissionSave"><x-button variant="primary">Save</x-button></x-permitted-action>
         </fieldset>
     </form>

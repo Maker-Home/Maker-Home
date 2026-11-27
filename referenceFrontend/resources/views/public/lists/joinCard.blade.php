@@ -33,31 +33,11 @@
             @if ($only !== null)
                 <input type="hidden" name="{{ JoinCard::LIST }}" value="{{ $only->id }}">
             @else
-                <fieldset class="mb-3" @if ($listFault !== null) aria-describedby="listJoinList-error" @endif>
-                    <legend class="form-label">List</legend>
-                    @foreach ($card->lists as $list)
-                        <label class="form-check" data-testid="listJoinChoice">
-                            <input class="form-check-input" type="radio" name="{{ JoinCard::LIST }}" value="{{ $list->id }}" @checked($card->chosen === $list->id)>
-                            <span class="form-check-label">{{ $list->name }}</span>
-                            @if ($list->description !== '')
-                                <span class="form-check-description">{{ $list->description }}</span>
-                            @endif
-                        </label>
-                    @endforeach
-                    @if ($listFault !== null)
-                        <div class="invalid-feedback d-block" id="listJoinList-error">{{ $listFault }}</div>
-                    @endif
-                </fieldset>
+                <x-choices class="mb-3" :name="JoinCard::LIST" id="listJoinList" label="List" stacked :hide-label="false" :value="$card->chosen" :error="$listFault" testid="listJoinChoice"
+                           :choices="collect($card->lists)->mapWithKeys(static fn ($list): array => [$list->id => $list->name])->all()"
+                           :hints="collect($card->lists)->filter(static fn ($list): bool => $list->description !== '')->mapWithKeys(static fn ($list): array => [$list->id => $list->description])->all()" />
             @endif
-            <div class="mb-3">
-                <label class="form-label" for="listJoinAddress">Email address</label>
-                <input type="email" @class(['form-control', 'is-invalid' => $addressFault !== null]) id="listJoinAddress" name="{{ JoinCard::ADDRESS }}"
-                       value="{{ $entered }}" autocomplete="email" required
-                       @if ($addressFault !== null) aria-invalid="true" aria-describedby="listJoinAddress-error" @endif>
-                @if ($addressFault !== null)
-                    <div class="invalid-feedback" id="listJoinAddress-error" data-testid="listJoinRefused">{{ $addressFault }}</div>
-                @endif
-            </div>
+            <x-field :field="JoinCard::ADDRESS" id="listJoinAddress" label="Email address" type="email" :value="$entered" autocomplete="email" required :error="$addressFault" />
             <x-button :variant="$plain ? 'secondary' : 'primary'" :small="$plain" class="w-100">Subscribe</x-button>
         </form>
     @endif

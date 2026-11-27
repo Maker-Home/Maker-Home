@@ -42,7 +42,7 @@ test('an instructor adds a link to the class from the card and the card names it
     await row.getByTestId('classLinkTitleField').fill('Slides');
     await row.getByTestId('classLinkAddressField').fill('slides.example.org/night');
     await form.getByRole('button', { name: 'Save' }).click();
-    await expect(form.getByTestId('classLinkAddressFault')).toHaveText('Enter a web address that starts with http:// or https://.');
+    await expect(form.locator('.invalid-feedback[id$="-address-error"]')).toHaveText('Enter a web address that starts with http:// or https://.');
 
     await form.getByTestId('classLinkAddressField').last().fill('https://slides.example.org/night');
     await form.getByRole('button', { name: 'Save' }).click();

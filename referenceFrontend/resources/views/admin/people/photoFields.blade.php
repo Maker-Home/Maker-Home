@@ -38,9 +38,8 @@
         <x-photo-field :id="'details-'.$group['field']" :name="$group['field']" label="Picture" :testid="$group['testid'].'Camera'" camera="environment"
                        :error="$faults->fieldFor('details', $group['field'])" />
         @if ($group['remove'])
-            <div class="form-check mt-3 mb-0">
-                <input class="form-check-input" type="checkbox" id="details-removePhoto" name="{{ PersonPhotoInput::REMOVE_PHOTO_FIELD }}" value="1" data-testid="removePhoto" @checked($faults->form === 'details' && old(PersonPhotoInput::REMOVE_PHOTO_FIELD) === '1')>
-                <label class="form-check-label" for="details-removePhoto">Remove the photo</label>
+            <div class="mt-3">
+                <x-field form="details" :faults="$faults" :field="PersonPhotoInput::REMOVE_PHOTO_FIELD" label="Remove the photo" type="checkbox" testid="removePhoto" />
             </div>
         @endif
     </fieldset>

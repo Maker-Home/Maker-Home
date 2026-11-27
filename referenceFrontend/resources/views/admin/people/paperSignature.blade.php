@@ -13,11 +13,8 @@
 @use('App\Support\Admin\IdempotencyKeys')
 @php
     $form = RecordPaperSignature::FORM;
-    $chosen = $faults->form === $form ? old('documentId') : null;
-    $chosen = is_string($chosen) ? $chosen : (count($agreements) === 1 ? $agreements[0]->id : null);
+    $chosen = count($agreements) === 1 ? $agreements[0]->id : null;
     $versions = implode(', ', array_map(static fn ($agreement): string => $agreement->title.' '.$agreement->version, $agreements));
-    $scanFault = $faults->fieldFor($form, RecordPaperSignature::FILE_FIELD);
-    $agreementFault = $faults->fieldFor($form, 'documentId');
 @endphp
 <x-layouts.admin :title="ShowRecordPaperSignature::TITLE">
     <x-modal-page :title="ShowRecordPaperSignature::TITLE" id="paperSignature" testid="paperSignatureForm" save="Record it" files
@@ -29,21 +26,8 @@
             <x-refusal :refusal="$agreementsRefusal" />
         @endif
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-        <div class="mb-3">
-            <label class="form-label required" for="paperSignature-documentId">Agreement</label>
-            <select @class(['form-select', 'is-invalid' => $agreementFault !== null]) id="paperSignature-documentId" name="documentId" required
-                    @if ($agreementFault !== null) aria-invalid="true" aria-describedby="paperSignature-documentId-error" @endif>
-                @if (count($agreements) !== 1)
-                    <option value="">Choose an agreement</option>
-                @endif
-                @foreach ($agreements as $agreement)
-                    <option value="{{ $agreement->id }}" @selected($chosen === $agreement->id)>{{ $agreement->title }}</option>
-                @endforeach
-            </select>
-            @if ($agreementFault !== null)
-                <div class="invalid-feedback" id="paperSignature-documentId-error">{{ $agreementFault }}</div>
-            @endif
-        </div>
+        <x-field :form="$form" :faults="$faults" field="documentId" label="Agreement" type="select" :value="$chosen" required
+                 :options="(count($agreements) !== 1 ? ['' => 'Choose an agreement'] : []) + collect($agreements)->mapWithKeys(static fn ($agreement): array => [$agreement->id => $agreement->title])->all()" />
         <x-field :form="$form" :faults="$faults" field="versionNumber" label="Version" type="number" :value="count($agreements) === 1 ? (string) $agreements[0]->version : ''" required :hint="$versions === '' ? 'The version printed on the paper.' : 'The version printed on the paper. Current versions: '.$versions.'.'" autocomplete="off" />
         <x-field :form="$form" :faults="$faults" field="signedOn" label="Date signed" type="date" required hint="Today or earlier." autocomplete="off" />
         @if ($minor)
@@ -51,14 +35,7 @@
         @else
             <x-field :form="$form" :faults="$faults" field="nameAsSigned" label="Name as signed" required hint="As it is written on the paper." autocomplete="off" />
         @endif
-        <div class="mb-0">
-            <label class="form-label required" for="paperSignature-scan">Scan</label>
-            <input type="file" @class(['form-control', 'is-invalid' => $scanFault !== null]) id="paperSignature-scan" name="{{ RecordPaperSignature::FILE_FIELD }}" required
-                   accept="application/pdf,image/jpeg,image/png" aria-describedby="paperSignature-scan-hint{{ $scanFault !== null ? ' paperSignature-scan-error' : '' }}" @if ($scanFault !== null) aria-invalid="true" @endif>
-            <div class="form-hint" id="paperSignature-scan-hint">A PDF, JPEG or PNG of the signed paper. It cannot be replaced later.</div>
-            @if ($scanFault !== null)
-                <div class="invalid-feedback" id="paperSignature-scan-error">{{ $scanFault }}</div>
-            @endif
-        </div>
+        <x-field :form="$form" :faults="$faults" :field="RecordPaperSignature::FILE_FIELD" label="Scan" type="file" required accept="application/pdf,image/jpeg,image/png"
+                 hint="A PDF, JPEG or PNG of the signed paper. It cannot be replaced later." />
     </x-modal-page>
 </x-layouts.admin>

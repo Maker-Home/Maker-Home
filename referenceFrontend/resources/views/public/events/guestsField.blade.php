@@ -6,14 +6,8 @@
 --}}
 @php
     $chosen = old('guestCount', '0');
-    $chosen = is_scalar($chosen) ? (string) $chosen : '0';
 @endphp
-<div class="mb-3" data-testid="eventGuests">
-    <label class="form-label" for="{{ $id }}">People you are bringing</label>
-    <select class="form-select" id="{{ $id }}" name="guestCount" aria-describedby="{{ $id }}-hint">
-        @for ($count = 0; $count <= $limit; $count++)
-            <option value="{{ $count }}" @selected($chosen === (string) $count)>{{ $count }}</option>
-        @endfor
-    </select>
-    <div class="form-hint" id="{{ $id }}-hint">Each takes a seat. We do not need their names.</div>
+<div data-testid="eventGuests">
+    <x-field field="guestCount" :id="$id" label="People you are bringing" type="select" :options="array_combine(range(0, $limit), range(0, $limit))" :value="is_scalar($chosen) ? (string) $chosen : '0'"
+             hint="Each takes a seat. We do not need their names." />
 </div>

@@ -172,9 +172,9 @@
                                 @csrf
                                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $payKeys[$invoice->id]['newCard'] ?? '' }}">
                                 @if ($method === null && $methodsRefused === null)
-                                    <div class="form-check mb-2">
-                                        <input class="form-check-input" type="checkbox" name="{{ PayWithNewCard::SAVE_FIELD }}" value="1" id="saveMethod{{ $invoice->id }}" @checked($faults->form === ShowPayments::newCardPayForm($invoice->id) ? old(PayWithNewCard::SAVE_FIELD) === '1' : MembershipChoices::paysMembershipTerm($invoice))>
-                                        <label class="form-check-label" for="saveMethod{{ $invoice->id }}">Also save the card for renewals</label>
+                                    <div class="mb-2">
+                                        <x-field :form="ShowPayments::newCardPayForm($invoice->id)" :faults="$faults" :field="PayWithNewCard::SAVE_FIELD" :id="'saveMethod'.$invoice->id" label="Also save the card for renewals" type="checkbox"
+                                                 :checked="MembershipChoices::paysMembershipTerm($invoice)" />
                                     </div>
                                 @endif
                                 <x-pay-with :choice="$payChoices[$invoice->id] ?? \App\Services\Checkout\PaymentChoice::none()" />

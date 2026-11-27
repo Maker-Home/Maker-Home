@@ -37,13 +37,7 @@
     @if ($returnTo !== null && \App\Support\LocalPath::is($returnTo))
         <input type="hidden" name="returnTo" value="{{ $returnTo }}">
     @endif
-    <div class="mb-3">
-        <label class="form-label" for="{{ $id }}Address">Email address</label>
-        <input type="text" class="form-control" id="{{ $id }}Address" name="address" value="{{ $address }}" required autocomplete="username" autocapitalize="none" spellcheck="false">
-    </div>
-    <div class="mb-3">
-        <label class="form-label" for="{{ $id }}Password">Password</label>
-        <input type="password" class="form-control" id="{{ $id }}Password" name="password" value="" required autocomplete="current-password">
-    </div>
+    <x-field field="address" :id="$id.'Address'" label="Email address" :value="$address" required autocomplete="username" autocapitalize="none" spellcheck="false" />
+    <x-field field="password" :id="$id.'Password'" label="Password" type="password" required autocomplete="current-password" />
     <x-button :variant="$soft ? 'soft' : 'primary'" class="w-100">Sign in</x-button>
 </form>

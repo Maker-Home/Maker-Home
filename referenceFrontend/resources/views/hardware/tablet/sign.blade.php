@@ -74,8 +74,7 @@
             @endif
             <form method="post" action="{{ $scanAction }}" id="scanForm" data-mh-target="{{ \App\Http\Controllers\Hardware\Tablet\ShowTablet::ANSWERED }}" data-testid="tabletScanForm">
                 @csrf
-                <label class="form-label" for="tabletCode">{{ TabletWords::SCAN_FIELD }}</label>
-                <input class="form-control form-control-lg" type="text" id="tabletCode" name="{{ RosterActions::CREDENTIAL }}" value="" autocomplete="off" autocapitalize="off" spellcheck="false" @if ($takesSignatures) autofocus @else disabled @endif>
+                <x-field :field="RosterActions::CREDENTIAL" id="tabletCode" :label="TabletWords::SCAN_FIELD" value="" class="form-control-lg" autocomplete="off" autocapitalize="off" spellcheck="false" :autofocus="$takesSignatures" :disabled="! $takesSignatures" />
             </form>
             <p class="h4 text-secondary mt-3 mb-0" data-testid="tabletNoBadge">{{ TabletWords::NO_BADGE }}</p>
         </div>

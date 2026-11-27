@@ -107,7 +107,7 @@ final class PersonEditPhotosTest extends AdminTestCase
         $none = $this->get(self::FORM)->assertOk();
 
         $with->assertSee('enctype="multipart/form-data"', false)
-            ->assertSeeInOrder(['data-testid="photoGroup"', '<legend class="form-label">Photo</legend>', 'data-testid="photoGroupPicture"', 'id="details-photo" name="photo"', 'data-mh-camera="details-photo"', 'name="removePhoto" value="1" data-testid="removePhoto"', 'Remove the photo',
+            ->assertSeeInOrder(['data-testid="photoGroup"', '<legend class="form-label">Photo</legend>', 'data-testid="photoGroupPicture"', 'id="details-photo" name="photo"', 'data-mh-camera="details-photo"', 'id="details-removePhoto" name="removePhoto" value="1"', 'Remove the photo',
                 'data-testid="privatePhotoGroup"', '<legend class="form-label">Private photo</legend>', 'data-testid="privatePhotoGroupPicture"', 'id="details-privatePhoto" name="privatePhoto"', 'data-mh-camera="details-privatePhoto"', '>Save</button>'], false);
         $this->assertTrue(str_contains((string) $with->getContent(), 'src="data:image/png;base64,'.base64_encode(self::PRIVATE_PICTURE).'"'), 'Edit draws the private photo on record.');
         $this->assertSame(1, substr_count((string) $with->getContent(), 'name="removePhoto"'), 'Nothing removes a private photo, so it has no tick.');
@@ -215,7 +215,7 @@ final class PersonEditPhotosTest extends AdminTestCase
         $again = $this->get(self::FORM)->assertOk();
 
         $again->assertSee('<div class="invalid-feedback" id="details-photo-error">'.PersonPhotoInput::NO_UPLOAD.'</div>', false)
-            ->assertDontSee('There is no such photo.')->assertSee('name="removePhoto" value="1" data-testid="removePhoto" checked', false);
+            ->assertDontSee('There is no such photo.')->assertSee('name="removePhoto" value="1" checked', false);
         $this->assertSame([self::PERSON_TAG, self::PERSON_TAG], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $this->api->callsTo('DELETE', self::PERSON.'/photo')));
     }
 

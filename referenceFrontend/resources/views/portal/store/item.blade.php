@@ -64,14 +64,7 @@
                 @include('portal.store.prices', ['item' => $item])
                 @if ($chosenTerms !== [])
                     <form method="get" action="{{ route('portal.store.give', ['itemId' => $item->id]) }}" class="mt-3" data-testid="storeGiveForm">
-                        <div class="mb-2">
-                            <label class="form-label" for="amount-{{ $item->id }}">Amount</label>
-                            <input @class(['form-control', 'is-invalid' => $amountFault !== null]) type="text" inputmode="decimal" id="amount-{{ $item->id }}" name="{{ ShowBuyItem::AMOUNT }}" required autocomplete="off"
-                                   @if ($amountFault !== null) aria-invalid="true" aria-describedby="amount-{{ $item->id }}-error" @endif>
-                            @if ($amountFault !== null)
-                                <div class="invalid-feedback" id="amount-{{ $item->id }}-error">{{ $amountFault }}</div>
-                            @endif
-                        </div>
+                        <x-field :field="ShowBuyItem::AMOUNT" :id="'amount-'.$item->id" label="Amount" inputmode="decimal" required autocomplete="off" :error="$amountFault" />
                         @if (count($chosenTerms) > 1)
                             <x-choices class="mb-2" :name="ShowGiveAmount::TERM" :id="'term-'.$item->id" label="How often" :choices="$chosenTerms" :value="array_key_first($chosenTerms)" />
                         @else

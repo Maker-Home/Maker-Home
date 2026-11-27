@@ -32,16 +32,12 @@
         <div class="col-12 mb-2" data-testid="includedKept">{{ $row['name'] ?? '—' }}{{ $rowType === IncludedUnitType::Plan ? '' : ' ('.strtolower(IncludedWords::typeLabel($rowType)).')' }}, {{ IncludedWords::units((int) $row['units']) }}</div>
     @else
         <div class="col-sm-4">
-            <label class="form-label" for="{{ $rowId }}-type">Type</label>
-            <select class="form-select" id="{{ $rowId }}-type" name="{{ $name }}[{{ ItemInput::TYPE }}]" data-testid="includedType" @disabled($choices === null)
-                    @if ($deniedWords !== []) aria-describedby="{{ $rowId }}-type-hint" @endif>
+            <x-field :field="ItemInput::INCLUDED.'.'.$place.'.'.ItemInput::TYPE" :name="$name.'['.ItemInput::TYPE.']'" :id="$rowId.'-type'" label="Type" type="select" testid="includedType" :disabled="$choices === null"
+                     :hint="$deniedWords !== [] ? implode(' ', $deniedWords) : null">
                 @foreach (IncludedUnitType::cases() as $type)
                     <option value="{{ $type->value }}" @selected($type === $rowType) @disabled($included[$type->value]['choices'] === null)>{{ IncludedWords::typeLabel($type) }}</option>
                 @endforeach
-            </select>
-            @if ($deniedWords !== [])
-                <div class="form-hint" id="{{ $rowId }}-type-hint" data-testid="includedTypeDenied">{{ implode(' ', $deniedWords) }}</div>
-            @endif
+            </x-field>
         </div>
         @foreach ($listable as $type)
             @php
@@ -51,8 +47,7 @@
                 $label = IncludedWords::typeLabel($type);
             @endphp
             <div class="col-sm-5" data-mh-shown-when="{{ $name }}[{{ ItemInput::TYPE }}]:{{ $type->value }}" data-testid="includedChoice">
-                <label class="form-label" for="{{ $rowId }}-{{ $field }}">{{ $label }}</label>
-                <select class="form-select" id="{{ $rowId }}-{{ $field }}" name="{{ $name }}[{{ $field }}]">
+                <x-field :field="ItemInput::INCLUDED.'.'.$place.'.'.$field" :name="$name.'['.$field.']'" :id="$rowId.'-'.$field" :label="$label" type="select">
                     @if ($own === '')
                         <option value="" selected>Choose a {{ strtolower($label) }}</option>
                     @elseif (! isset($records[$own]))
@@ -61,12 +56,11 @@
                     @foreach ($records as $recordId => $recordName)
                         <option value="{{ $recordId }}" @selected($own === (string) $recordId)>{{ $recordName }}</option>
                     @endforeach
-                </select>
+                </x-field>
             </div>
         @endforeach
         <div class="col-sm-3">
-            <label class="form-label" for="{{ $rowId }}-units">Units</label>
-            <input class="form-control" type="number" min="1" step="1" id="{{ $rowId }}-units" name="{{ $name }}[{{ ItemInput::UNITS }}]" value="{{ $row['units'] }}" autocomplete="off" @disabled($choices === null)>
+            <x-field :field="ItemInput::INCLUDED.'.'.$place.'.'.ItemInput::UNITS" :name="$name.'['.ItemInput::UNITS.']'" :id="$rowId.'-units'" label="Units" type="number" min="1" step="1" :value="$row['units']" autocomplete="off" :disabled="$choices === null" />
         </div>
     @endif
 </div>

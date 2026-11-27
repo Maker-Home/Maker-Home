@@ -214,8 +214,7 @@
             <p data-testid="inPlaceRouted">{{ match ($routed) { 'first' => 'Sent last to the first route.', 'second' => 'Sent last to the second route.', default => 'Not sent to either route yet.' } }}</p>
             <form method="post" action="{{ $send('plain') }}" data-mh-target="inPlacePages" data-testid="inPlacePasswordForm" class="mb-3">
                 @csrf
-                <label class="form-label" for="inPlacePassword">Sample password</label>
-                <input type="password" class="form-control mb-2" id="inPlacePassword" name="samplePassword" autocomplete="off">
+                <x-field field="samplePassword" id="inPlacePassword" label="Sample password" type="password" autocomplete="off" />
                 <x-button>Send with the password</x-button>
             </form>
             <form method="post" action="{{ $send('plain') }}" data-mh-target="inPlacePages" data-mh-passkey="get" data-testid="inPlacePasskeyForm" class="mb-3">

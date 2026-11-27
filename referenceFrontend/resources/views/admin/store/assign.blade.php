@@ -118,11 +118,8 @@
             @endif
         </fieldset>
         <div class="mb-3">
-            <label class="form-check">
-                <input class="form-check-input" type="checkbox" name="withoutCharge" value="1" @checked($free) aria-describedby="assignFreeHint">
-                <span class="form-check-label">Give the first payment without charge</span>
-            </label>
-            <div class="form-hint" id="assignFreeHint">Left off, the first payment is charged now to the saved card of whoever pays for them. Later payments are charged as usual.</div>
+            <x-field :form="$form" :faults="$faults" field="withoutCharge" label="Give the first payment without charge" type="checkbox"
+                     hint="Left off, the first payment is charged now to the saved card of whoever pays for them. Later payments are charged as usual." />
         </div>
         <x-field :form="$form" :faults="$faults" field="reason" label="Reason for assigning it without charge" type="textarea" hint="Only when it is given without charge. Only admins read it." />
     </x-modal-page>

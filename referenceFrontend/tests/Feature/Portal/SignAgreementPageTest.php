@@ -44,7 +44,7 @@ final class SignAgreementPageTest extends PortalTestCase
             'You sign it once. It is kept on your profile and counts for every class and event.',
             'You take part at your own &lt;b&gt;risk&lt;/b&gt;.</p>', 'Sign it at the foot.</p>',
             'action="http://localhost'.self::PAGE.'/signature"', 'name="event" value="'.$event.'"',
-            'type="checkbox"', 'name="agreed" value="1" required', 'I have read this and I agree.', 'Full name', 'name="nameAsSigned"', '>Sign</button>']);
+            'type="checkbox"', 'name="agreed" value="1"', 'data-testid="agreementTick" required', 'I have read this and I agree.', 'Full name', 'name="nameAsSigned"', '>Sign</button>']);
         $this->assertStringNotContainsString('Your name, as you sign it', $html);
         $this->assertStringNotContainsString('<script', $this->part($html, 'agreementSignForm'), 'The form needs no script.');
     }
@@ -216,7 +216,7 @@ final class SignAgreementPageTest extends PortalTestCase
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
         VersionPdfs::assertDrawn($html, A::id('liabilityWaiver'), 3, 'Pelican release');
-        $this->assertInOrder($html, ['data-testid="openVersionPdf"', 'data-testid="agreementSignForm"', 'name="agreed" value="1" required', 'I have read this and I agree.', 'name="nameAsSigned"', '>Sign</button>']);
+        $this->assertInOrder($html, ['data-testid="openVersionPdf"', 'data-testid="agreementSignForm"', 'name="agreed" value="1"', 'data-testid="agreementTick" required', 'I have read this and I agree.', 'name="nameAsSigned"', '>Sign</button>']);
         $this->assertSame(1, preg_match('#data-testid="openVersionPdf">[^<]*</a>\s*</div>\s*</div>\s*</section>\s*<form#', $html), 'The link stands directly above the form.');
     }
 

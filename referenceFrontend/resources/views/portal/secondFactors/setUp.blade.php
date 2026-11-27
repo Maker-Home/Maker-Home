@@ -10,7 +10,6 @@
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
     $form = \App\Http\Controllers\Portal\SecondFactors\ConfirmAuthenticatorSetUp::FORM;
-    $nameFault = $faults->fieldFor($form, 'name');
     $codeFault = $faults->fieldFor($form, 'code');
 @endphp
 <x-layouts.portal title="Add an authenticator app" width="reading">
@@ -33,24 +32,8 @@
             <form method="post" action="{{ route('portal.secondFactors.confirm') }}" novalidate data-mh-shown-once data-testid="confirmAuthenticatorForm">
                 @csrf
                 <input type="hidden" name="setUpId" value="{{ $setUpId }}">
-                <div class="mb-3">
-                    <label class="form-label" for="authenticatorName">What to call it, such as the phone it is on</label>
-                    <input type="text" @class(['form-control', 'is-invalid' => $nameFault !== null]) id="authenticatorName" name="name"
-                           value="{{ $faults->form === $form ? old('name', '') : '' }}" maxlength="100" autocomplete="off"
-                           @if ($nameFault !== null) aria-invalid="true" aria-describedby="authenticatorNameError" @endif>
-                    @if ($nameFault !== null)
-                        <div class="invalid-feedback" id="authenticatorNameError">{{ $nameFault }}</div>
-                    @endif
-                </div>
-                <div class="mb-3">
-                    <label class="form-label" for="authenticatorCode">The code your app shows now</label>
-                    <input type="text" @class(['form-control', 'is-invalid' => $codeFault !== null]) id="authenticatorCode" name="code"
-                           value="" inputmode="numeric" autocomplete="one-time-code" maxlength="64"
-                           @if ($codeFault !== null) aria-invalid="true" aria-describedby="authenticatorCodeError" @endif>
-                    @if ($codeFault !== null)
-                        <div class="invalid-feedback" id="authenticatorCodeError">{{ $codeFault }}</div>
-                    @endif
-                </div>
+                <x-field :form="$form" :faults="$faults" field="name" id="authenticatorName" label="What to call it, such as the phone it is on" maxlength="100" autocomplete="off" />
+                <x-field field="code" id="authenticatorCode" label="The code your app shows now" value="" inputmode="numeric" autocomplete="one-time-code" maxlength="64" :error="$codeFault" />
                 <x-button variant="primary">Confirm and set it up</x-button>
             </form>
             <p class="mt-3 mb-0"><a href="{{ route('portal.security.signIn') }}">Not now</a></p>

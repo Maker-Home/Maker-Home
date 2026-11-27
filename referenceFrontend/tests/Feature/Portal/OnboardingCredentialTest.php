@@ -142,7 +142,7 @@ final class OnboardingCredentialTest extends PortalTestCase
         $this->assertSame('text', $number->getAttribute('type'));
         $this->assertSame('off', $number->getAttribute('autocomplete'));
         $this->assertTrue($number->hasAttribute('autofocus'), 'The desk reader types into it at once.');
-        $this->assertFalse($number->hasAttribute('value'), 'The number\'s field is drawn with no value.');
+        $this->assertSame('', $number->getAttribute('value'), 'The number\'s field is drawn with no value.');
         $name = $document->querySelector('[data-testid="cardName"]');
         $this->assertNotNull($name);
         $this->assertFalse($name->hasAttribute('required'));
@@ -206,7 +206,7 @@ final class OnboardingCredentialTest extends PortalTestCase
         $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
         $number = $document->querySelector('[data-testid="cardNumber"]');
         $this->assertNotNull($number);
-        $this->assertFalse($number->hasAttribute('value'), 'The number\'s field is drawn empty.');
+        $this->assertSame('', $number->getAttribute('value'), 'The number\'s field is drawn empty.');
         if (isset($fields['number'])) {
             $this->assertStringContainsString('is-invalid', (string) $number->getAttribute('class'));
             $this->assertSame($fields['number'], trim((string) $document->querySelector('#onboardingAccessCard-number-error')?->textContent), 'The words for the number are drawn beside its field.');

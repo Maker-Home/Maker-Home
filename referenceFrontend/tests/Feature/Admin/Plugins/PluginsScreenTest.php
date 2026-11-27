@@ -362,7 +362,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->patch('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['accountId' => '271828', 'sandbox' => '1'], 'drawn' => ['accountId' => '', 'sandbox' => '']]);
 
         $page->assertOk()->assertSee('The number of the account at the outside system.')->assertSee('Whether calls go to the test sandbox.');
-        $page->assertSee('<input type="number"  step="1"  class="form-control" id="setting0"', false)->assertSee('<input type="hidden" name="drawn[sandbox]" value="">', false);
+        $page->assertSee('<input type="number" class="form-control" id="setting0" name="settings[accountId]" value="" step="1"', false)->assertSee('<input type="hidden" name="drawn[sandbox]" value="">', false);
         $this->assertSame(['settings' => ['accountId' => 271828, 'sandbox' => true]], $this->onlyCallTo('PATCH', self::PLUGIN_PATH.'/settings')['body']);
     }
 
@@ -374,15 +374,15 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID.'/settings/edit')->assertOk();
 
         $page = (string) $response->getContent();
-        $this->assertMatchesRegularExpression('#<input type="number"\s+step="1"\s+class="form-control" id="setting0" name="settings\[accountId\]" value=""#', $page);
-        $this->assertMatchesRegularExpression('#<input type="hidden" name="drawn\[sandbox\]" value="">\s*<fieldset class="mh-choices" aria-describedby="setting1Hint">\s*<legend class="form-label">Sandbox</legend>#', $page);
-        $this->assertMatchesRegularExpression('#<input type="radio" id="setting1-0" name="settings\[sandbox\]" value=""\s+checked>\s*<span>Not set</span>#', $page);
-        $this->assertMatchesRegularExpression('#<input type="radio" id="setting1-1" name="settings\[sandbox\]" value="1"\s*>\s*<span>Yes</span>#', $page);
-        $this->assertMatchesRegularExpression('#<input type="radio" id="setting1-2" name="settings\[sandbox\]" value="0"\s*>\s*<span>No</span>#', $page);
+        $this->assertMatchesRegularExpression('#<input type="number" class="form-control" id="setting0" name="settings\[accountId\]" value="" step="1"#', $page);
+        $this->assertMatchesRegularExpression('#<input type="hidden" name="drawn\[sandbox\]" value="">\s*<fieldset class="mh-choices mb-3">\s*<legend class="form-label">Sandbox</legend>#', $page);
+        $this->assertMatchesRegularExpression('#<input type="radio" id="setting1-0" name="settings\[sandbox\]" value=""\s+checked[^>]*>\s*<span>Not set</span>#', $page);
+        $this->assertMatchesRegularExpression('#<input type="radio" id="setting1-1" name="settings\[sandbox\]" value="1"[^>]*>\s*<span>Yes</span>#', $page);
+        $this->assertMatchesRegularExpression('#<input type="radio" id="setting1-2" name="settings\[sandbox\]" value="0"[^>]*>\s*<span>No</span>#', $page);
         $this->assertStringNotContainsString('<select', $page, 'A yes or no is plain choices, not a dropdown.');
         $this->assertMatchesRegularExpression('#<input type="hidden" name="drawn\[accountId\]" value="">#', $page);
         $this->assertDoesNotMatchRegularExpression('#name="drawn\[apiKey\]"#', $page, 'A secret is never drawn.');
-        $this->assertMatchesRegularExpression('#<input type="number"\s+step="any"\s+class="form-control" id="setting2" name="settings\[rate\]"#', $page);
+        $this->assertMatchesRegularExpression('#<input type="number" class="form-control" id="setting2" name="settings\[rate\]" value="" step="any"#', $page);
         $response->assertSee('type="url"', false)->assertSee('The account at the source.')->assertSee('Whether calls go to the sandbox.');
         $response->assertSee('name="settings[apiKey]" value="" autocomplete="new-password"', false)->assertSee('name="clear[apiKey]" value="1"', false);
         self::assertAnAdminPage($response);

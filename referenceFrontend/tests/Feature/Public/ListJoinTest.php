@@ -205,7 +205,7 @@ final class ListJoinTest extends TestCase
         $html = (string) $this->get('/')->assertOk()->getContent();
 
         $card = InPlace::part($html, JoinCard::PART);
-        $this->assertMatchesRegularExpression('#name="address"\s+value="'.preg_quote(self::ADDRESS, '#').'".*data-testid="listJoinRefused">'.preg_quote($message, '#').'</div>#s', $card);
+        $this->assertMatchesRegularExpression('#name="address"\s+value="'.preg_quote(self::ADDRESS, '#').'".*id="listJoinAddress-error">'.preg_quote($message, '#').'</div>#s', $card);
         $this->assertSame(1, substr_count($html, self::ADDRESS), 'What was typed is in the form it was typed in, and nowhere else.');
         $this->assertStringNotContainsString(JoinCard::SENT, $html);
     }

@@ -15,8 +15,6 @@
 @php
     $form = RecordIdentityCheck::FORM;
     $locked = $person->legalNameLocked === true;
-    $chosen = $faults->form === $form ? old('documentType') : null;
-    $typeFault = $faults->fieldFor($form, 'documentType');
 @endphp
 <x-layouts.admin :title="$title" width="reading">
     <x-modal-page :title="$title" id="identityCheck" testid="identityCheckForm" save="Save"
@@ -28,17 +26,6 @@
             <input type="hidden" name="{{ PersonInput::DRAWN }}[legalName]" value="{{ $person->legalName ?? '' }}">
         @endif
         <x-field :form="$form" :faults="$faults" field="legalName" :label="PersonNames::LEGAL_LABEL" :value="$person->legalName ?? ''" :hint="$locked ? 'An earlier ID check accepted this name. An admin who may correct names changes it.' : 'Check that the ID shows this name. Correct it here if it differs. After you save, only an admin who may correct names changes it.'" testid="legalName" autocomplete="off" :maxlength="PersonNames::MAX_LENGTH" :disabled="$locked" />
-        <div class="mb-3">
-            <label class="form-label required" for="identityCheck-documentType">Document type</label>
-            <select @class(['form-select', 'is-invalid' => $typeFault !== null]) id="identityCheck-documentType" name="documentType" required data-testid="documentType"
-                    @if ($typeFault !== null) aria-invalid="true" aria-describedby="identityCheck-documentType-error" @endif>
-                @foreach ($types as $value => $words)
-                    <option value="{{ $value }}" @selected($chosen === $value)>{{ $words }}</option>
-                @endforeach
-            </select>
-            @if ($typeFault !== null)
-                <div class="invalid-feedback" id="identityCheck-documentType-error">{{ $typeFault }}</div>
-            @endif
-        </div>
+        <x-field :form="$form" :faults="$faults" field="documentType" label="Document type" type="select" :options="$types" required testid="documentType" />
     </x-modal-page>
 </x-layouts.admin>

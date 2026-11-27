@@ -43,16 +43,9 @@
                 <x-record-tag :etag="$etag" />
                 <input type="hidden" name="mergedPersonId" value="{{ $merged->id }}">
                 @if ($withSignIn !== [])
-                    <fieldset class="mb-3">
-                        <legend class="form-label required">Whose sign-in is kept</legend>
-                        @foreach ($withSignIn as $record)
-                            <label class="form-check">
-                                <input class="form-check-input" type="radio" name="keepSignInOfPersonId" value="{{ $record->id }}" required @checked(old('keepSignInOfPersonId') === $record->id)>
-                                <span class="form-check-label">{{ $record->displayName }}'s, {{ $record->signInAddress }}</span>
-                            </label>
-                        @endforeach
-                        <div class="form-hint">Only one sign-in is kept. Both email addresses get a message. You may be asked to confirm it is you.</div>
-                    </fieldset>
+                    <x-choices class="mb-3" name="keepSignInOfPersonId" label="Whose sign-in is kept" required stacked :hide-label="false" :value="old('keepSignInOfPersonId')"
+                               :choices="collect($withSignIn)->mapWithKeys(static fn ($record): array => [$record->id => $record->displayName.'\'s, '.$record->signInAddress])->all()"
+                               hint="Only one sign-in is kept. Both email addresses get a message. You may be asked to confirm it is you." />
                 @endif
                 <div class="btn-list">
                     <x-button variant="danger">Merge</x-button>

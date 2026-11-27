@@ -122,7 +122,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
 
         $select = self::limitSelect($html);
         $this->assertMatchesRegularExpression('#<option value="" selected>Everything</option>\s*<optgroup label="Areas">\s*<option value="area:'.A::id('quarry').'" >Quarry room</option>\s*<option value="area:'.A::id('loft').'" >\x{00A0}\x{00A0}\x{00A0}Quarry loft</option>\s*</optgroup>\s*<optgroup label="Courses">\s*<option value="course:'.A::id('binding').'" >Bookbinding basics</option>\s*</optgroup>\s*<optgroup label="Mailing lists">\s*<option value="mailingList:'.A::id('stitchers').'" >Stitchers news</option>\s*</optgroup>#u', $select);
-        $this->assertStringContainsString('An area reaches that area and everything inside it. A course reaches the instructors\' own classes and the certifications it grants. A mailing list limits sending to that list.', $html);
+        $this->assertStringContainsString('An area reaches that area and everything inside it. A course reaches the instructors&#039; own classes and the certifications it grants. A mailing list limits sending to that list.', $html);
         $this->assertSame('200', $this->api->callsTo('GET', '/api/v1/courses')[0]['query']['limit']);
         $this->assertSame('200', $this->api->callsTo('GET', '/api/v1/mailingLists')[0]['query']['limit']);
     }
@@ -204,7 +204,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$personId.'/givenRoles'));
         $this->assertStringContainsString('<select class="form-select is-invalid" id="giveLimit" name="limit"', $html);
-        $this->assertStringContainsString('id="giveLimitError">Choose one of the choices.</div>', $html);
+        $this->assertStringContainsString('id="giveLimit-error">Choose one of the choices.</div>', $html);
     }
 
     public function test_the_servers_refusal_of_a_limit_is_drawn_beside_the_field_with_what_was_chosen(): void
@@ -220,7 +220,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
 
         $this->assertStringContainsString('data-mh-modal-refusal', $html);
         $this->assertStringContainsString('<select class="form-select is-invalid" id="giveLimit" name="limit"', $html);
-        $this->assertStringContainsString('id="giveLimitError">This role gives nothing that may be limited to a course.</div>', $html);
+        $this->assertStringContainsString('id="giveLimit-error">This role gives nothing that may be limited to a course.</div>', $html);
         $this->assertStringContainsString('<option value="course:'.A::id('binding').'" selected>Bookbinding basics</option>', $html);
     }
 

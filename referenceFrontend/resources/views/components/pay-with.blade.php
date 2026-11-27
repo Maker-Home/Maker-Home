@@ -17,13 +17,6 @@
     @php($field = PaymentChoice::fieldOf($set['key']))
     @php($before = old(PaymentChoice::FIELD.'.'.$set['key']))
     @php($chosen = in_array($before, array_map(static fn (\App\ApiClient\CheckoutsPlugin $plugin): string => $plugin->id, $set['plugins']), true) ? $before : $set['plugins'][0]->id)
-    <fieldset class="mb-3" data-testid="{{ $testid }}" @if ($set['shownWhen'] !== null) data-mh-shown-when="{{ $set['shownWhen'] }}" @endif>
-        <legend class="form-label">{{ $set['legend'] ?? PaymentChoice::LEGEND }}</legend>
-        @foreach ($set['plugins'] as $plugin)
-            <label class="form-check">
-                <input class="form-check-input" type="radio" name="{{ $field }}" value="{{ $plugin->id }}" @checked($plugin->id === $chosen)>
-                <span class="form-check-label">{{ $plugin->name }}</span>
-            </label>
-        @endforeach
-    </fieldset>
+    <x-choices class="mb-3" :data-testid="$testid" :data-mh-shown-when="$set['shownWhen']" :name="$field" :id="PaymentChoice::FIELD.'-'.$set['key']" :label="$set['legend'] ?? PaymentChoice::LEGEND" stacked :hide-label="false" :value="$chosen"
+               :choices="collect($set['plugins'])->mapWithKeys(static fn (\App\ApiClient\CheckoutsPlugin $plugin): array => [$plugin->id => $plugin->name])->all()" />
 @endforeach

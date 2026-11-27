@@ -29,7 +29,6 @@
     $tokensForm = \App\Http\Controllers\Portal\Security\RevokePersonalToken::FORM;
     $phonesForm = \App\Http\Controllers\Portal\Badge\RevokeEnrollment::FORM;
     $makeForm = \App\Http\Controllers\Portal\Security\MakePersonalToken::FORM;
-    $nameFault = $faults->fieldFor($makeForm, 'name');
     $maker = \App\Http\Controllers\Portal\Security\MakePersonalToken::class;
     $scopesFault = $faults->fieldFor($makeForm, $maker::SCOPES);
     $typed = $faults->form === $makeForm;
@@ -160,17 +159,8 @@
             @endif
             <form method="post" action="{{ route('portal.security.makeToken') }}" novalidate data-mh-shown-once data-testid="makeTokenForm" aria-labelledby="makeTokenTitle">
                 @csrf
-                <div class="mb-3">
-                    <label class="form-label" for="tokenName">Name</label>
-                    <input type="text" @class(['form-control', 'is-invalid' => $nameFault !== null]) id="tokenName" name="name"
-                           value="{{ $faults->form === $makeForm ? old('name', '') : '' }}" maxlength="80" autocomplete="off"
-                           @if ($nameFault !== null) aria-invalid="true" @endif
-                           aria-describedby="tokenNameHint{{ $nameFault !== null ? ' tokenNameError' : '' }}">
-                    <div class="form-hint" id="tokenNameHint">A personal access token lets your own scripts do anything you can do here, including paying and, if you hold a role, your admin work. It cannot change your password, sign-in email address or second factor, or make tokens or keys. Anyone who has it can do the same until it expires or you revoke it.</div>
-                    @if ($nameFault !== null)
-                        <div class="invalid-feedback" id="tokenNameError">{{ $nameFault }}</div>
-                    @endif
-                </div>
+                <x-field :form="$makeForm" :faults="$faults" field="name" id="tokenName" label="Name" maxlength="80" autocomplete="off"
+                         hint="A personal access token lets your own scripts do anything you can do here, including paying and, if you hold a role, your admin work. It cannot change your password, sign-in email address or second factor, or make tokens or keys. Anyone who has it can do the same until it expires or you revoke it." />
                 <fieldset class="mb-3" data-testid="tokenChoice" aria-describedby="tokenChoiceHint{{ $scopesFault !== null ? ' tokenChoiceError' : '' }}">
                     <legend class="form-label">What it can do</legend>
                     <label class="form-check">

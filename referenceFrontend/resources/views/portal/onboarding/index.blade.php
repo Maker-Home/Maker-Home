@@ -40,14 +40,14 @@
         <p class="text-secondary" data-testid="onboardingNoPermission">{{ $noPermission }}</p>
     @endif
     <x-card title="Find a person" id="findTitle" testid="onboardingFind">
-        <form method="get" action="{{ $search }}" role="search" aria-label="Find a person" class="mb-3" data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboarding::RESULTS }}">
-            <label class="form-label" for="onboardingName">Type a name</label>
-            <div class="input-group">
-                <input type="search" class="form-control" id="onboardingName" name="{{ ShowOnboarding::NAME }}" value="{{ $name }}" autocomplete="off" data-testid="onboardingName" @disabled(! $permitted)>
-                <x-permitted-action :when="$permitted" label="Search" testid="onboardingSearch">
-                    <x-button variant="primary" testid="onboardingSearch">Search</x-button>
-                </x-permitted-action>
-            </div>
+        <form method="get" action="{{ $search }}" role="search" aria-label="Find a person" data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboarding::RESULTS }}">
+            <x-field :field="ShowOnboarding::NAME" id="onboardingName" label="Type a name" type="search" :value="$name" autocomplete="off" testid="onboardingName" :disabled="! $permitted">
+                <x-slot:suffix>
+                    <x-permitted-action :when="$permitted" label="Search" testid="onboardingSearch">
+                        <x-button variant="primary" testid="onboardingSearch">Search</x-button>
+                    </x-permitted-action>
+                </x-slot:suffix>
+            </x-field>
         </form>
         <div id="onboardingScan" data-mh-part>
             <x-permitted-action operation="identifyPerson" label="Scan a code" testid="scanPanelButton" class="w-100">

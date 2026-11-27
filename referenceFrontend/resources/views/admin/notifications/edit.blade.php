@@ -56,21 +56,9 @@
                     @endif
                     <input type="hidden" name="drawn[{{ $field }}][body]" value="{{ $shown['body'] }}">
                     @if ($hasSubject)
-                        <div class="mb-2">
-                            <label class="form-label" for="subject{{ $loop->index }}">Subject</label>
-                            <input type="text" @class(['form-control', 'is-invalid' => $subjectAtFault]) id="subject{{ $loop->index }}" name="{{ $field }}[subject]" value="{{ old($subjectField, $shown['subject'] ?? '') }}" @if ($subjectAtFault) aria-invalid="true" aria-describedby="subject{{ $loop->index }}Error" @endif>
-                            @if ($subjectAtFault)
-                                <div class="invalid-feedback" id="subject{{ $loop->index }}Error">{{ $refusal->fields[$subjectField] }}</div>
-                            @endif
-                        </div>
+                        <x-field :field="$subjectField" :id="'subject'.$loop->index" label="Subject" :value="old($subjectField, $shown['subject'] ?? '')" :error="$subjectAtFault ? $refusal->fields[$subjectField] : null" />
                     @endif
-                    <div class="mb-2">
-                        <label class="form-label" for="body{{ $loop->index }}">Message</label>
-                        <textarea @class(['form-control', 'is-invalid' => $bodyAtFault]) id="body{{ $loop->index }}" name="{{ $field }}[body]" rows="6" aria-describedby="carriedBy{{ $loop->index }}{{ $bodyAtFault ? ' body'.$loop->index.'Error' : '' }}" @if ($bodyAtFault) aria-invalid="true" @endif>{{ old($bodyField, $shown['body']) }}</textarea>
-                        @if ($bodyAtFault)
-                            <div class="invalid-feedback" id="body{{ $loop->index }}Error">{{ $bodyMessage }}</div>
-                        @endif
-                    </div>
+                    <x-field :field="$bodyField" :id="'body'.$loop->index" label="Message" type="textarea" rows="6" :value="old($bodyField, $shown['body'])" :aria-describedby="'carriedBy'.$loop->index" :error="$bodyAtFault ? $bodyMessage : null" />
                     <x-button :formaction="route('admin.notifications.preview', ['notificationKey' => $notification->key])" name="previewVersion" :value="$shown['version']->value" operation="previewNotification" :testid="'preview-'.$shown['version']->value">Preview the {{ mb_strtolower(NotificationVersions::name($shown['version'])) }}</x-button>
                 </fieldset>
             @endforeach

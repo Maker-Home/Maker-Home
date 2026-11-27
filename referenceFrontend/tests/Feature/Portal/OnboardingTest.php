@@ -182,7 +182,7 @@ final class OnboardingTest extends PortalTestCase
 
         $html = (string) $this->get(self::PAGE.'?q=Sam', InPlace::read(ShowOnboarding::RESULTS))->assertOk()->getContent();
 
-        $this->assertStringContainsString('<form method="get" action="http://localhost/portal/onboarding" role="search" aria-label="Find a person" class="mb-3" data-mh-target="'.ShowOnboarding::RESULTS.'">', $html);
+        $this->assertStringContainsString('<form method="get" action="http://localhost/portal/onboarding" role="search" aria-label="Find a person" data-mh-target="'.ShowOnboarding::RESULTS.'">', $html);
         $this->assertStringContainsString('data-testid="personName">Sam</span>', InPlace::part($html, ShowOnboarding::RESULTS));
     }
 

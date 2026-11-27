@@ -25,22 +25,10 @@
         <summary @class(['btn', 'btn-sm', 'btn-outline-secondary', 'mb-2', 'd-none' => ! $shown])>Edit<span class="visually-hidden"> {{ $row['title'] }}</span></summary>
         <div class="row g-2">
             <div class="col-12 col-md-5">
-                <label class="form-label" for="{{ $id }}-title">Title</label>
-                <input type="text" @class(['form-control', 'is-invalid' => $titleFault !== null]) id="{{ $id }}-title" name="{{ EventLinkRows::FIELD }}[{{ $place }}][title]" value="{{ $row['title'] }}"
-                       autocomplete="off" data-mh-order-title-field data-testid="classLinkTitleField"
-                       @if ($titleFault !== null) aria-invalid="true" aria-describedby="{{ $id }}-title-error" @endif>
-                @if ($titleFault !== null)
-                    <div class="invalid-feedback" id="{{ $id }}-title-error" data-testid="classLinkTitleFault">{{ $titleFault }}</div>
-                @endif
+                <x-field :field="$prefix.'title'" :id="$id.'-title'" label="Title" :value="$row['title']" :error="$titleFault" autocomplete="off" data-mh-order-title-field testid="classLinkTitleField" />
             </div>
             <div class="col-12 col-md-7">
-                <label class="form-label" for="{{ $id }}-address">Web address</label>
-                <input type="text" @class(['form-control', 'is-invalid' => $addressFault !== null]) id="{{ $id }}-address" name="{{ EventLinkRows::FIELD }}[{{ $place }}][address]" value="{{ $row['address'] }}"
-                       autocomplete="off" inputmode="url" spellcheck="false" data-testid="classLinkAddressField"
-                       @if ($addressFault !== null) aria-invalid="true" aria-describedby="{{ $id }}-address-error" @endif>
-                @if ($addressFault !== null)
-                    <div class="invalid-feedback" id="{{ $id }}-address-error" data-testid="classLinkAddressFault">{{ $addressFault }}</div>
-                @endif
+                <x-field :field="$prefix.'address'" :id="$id.'-address'" label="Web address" :value="$row['address']" :error="$addressFault" autocomplete="off" inputmode="url" spellcheck="false" testid="classLinkAddressField" />
             </div>
         </div>
     </details>

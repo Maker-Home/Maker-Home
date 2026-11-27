@@ -46,7 +46,7 @@ final class JoinPurchaseTest extends JoinTestCase
         $html = (string) $page->getContent();
         $this->assertInOrder($html, ['href="'.$this->purchasePath().'"', 'Back to joining', 'Liability waiver', 'Agreement 1 of 2', 'Read it through',
             'You take part at your own &lt;b&gt;risk&lt;/b&gt;.</p>', 'Sign it at the foot.</p>',
-            'action="'.$this->agreementPath().'/signature"', 'type="checkbox"', 'name="agreed" value="1" required', 'I have read this and I agree.', 'Full name', 'name="nameAsSigned"', '>Sign</button>']);
+            'action="'.$this->agreementPath().'/signature"', 'type="checkbox"', 'name="agreed" value="1"', 'data-testid="agreementTick" required', 'I have read this and I agree.', 'Full name', 'name="nameAsSigned"', '>Sign</button>']);
         $this->assertPlainPage($html);
         $this->assertStringNotContainsString('Your name, as you sign it', $html);
         $this->assertSame(self::PURCHASE_SECRET, $this->api->callsTo('GET', $this->purchaseApi())[0]['query']['secret'] ?? null, 'The purchase is read with the session\'s secret.');

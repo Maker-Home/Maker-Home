@@ -16,9 +16,8 @@
         <h2 class="mh-kit-part__title" id="tourPartsTitle">The sample form</h2>
         <form method="post" action="{{ $action }}" data-mh-page>
             @csrf
-            <div class="mb-3" data-mh-tour-target="sampleName">
-                <label class="form-label" for="tourSample-name">Name</label>
-                <input type="text" class="form-control" id="tourSample-name" name="name" autocomplete="off">
+            <div data-mh-tour-target="sampleName">
+                <x-field field="name" id="tourSample-name" label="Name" autocomplete="off" />
             </div>
             <div data-mh-tour-target="sampleKept">
                 <x-choices name="kept" id="tourSample-kept" label="How long it is kept" class="mb-3"

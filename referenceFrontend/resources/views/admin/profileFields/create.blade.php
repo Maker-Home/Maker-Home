@@ -19,39 +19,10 @@
                   :refusal="$faults->refusalFor(CreateProfileField::FORM)">
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <x-field :form="CreateProfileField::FORM" :faults="$faults" field="name" label="Name" required autocomplete="off" maxlength="200" />
-        @php
-            $keyId = CreateProfileField::FORM.'-key';
-            $keyFault = $faults->fieldFor(CreateProfileField::FORM, 'key');
-            $keyTyped = $faults->form === CreateProfileField::FORM ? old('key', '') : '';
-        @endphp
-        <div class="mb-3">
-            <label class="form-label required" for="{{ $keyId }}">Key</label>
-            <input type="text" @class(['form-control', 'is-invalid' => $keyFault !== null]) id="{{ $keyId }}" name="key" value="{{ is_string($keyTyped) ? $keyTyped : '' }}"
-                   maxlength="40" autocomplete="off" spellcheck="false" required data-mh-key-from="name" data-testid="profileFieldKey"
-                   @if ($keyFault !== null) aria-invalid="true" @endif aria-describedby="{{ $keyId }}-hint{{ $keyFault !== null ? ' '.$keyId.'-error' : '' }}">
-            <div class="form-hint" id="{{ $keyId }}-hint">{{ ProfileFieldWords::KEY_HINT }}</div>
-            @if ($keyFault !== null)
-                <div class="invalid-feedback" id="{{ $keyId }}-error">{{ $keyFault }}</div>
-            @endif
-        </div>
-        @php
-            $typeId = CreateProfileField::FORM.'-type';
-            $typeFault = $faults->fieldFor(CreateProfileField::FORM, 'type');
-            $typeChosen = $faults->form === CreateProfileField::FORM ? old('type', 'text') : 'text';
-        @endphp
-        <div class="mb-3">
-            <label class="form-label required" for="{{ $typeId }}">Type</label>
-            <select @class(['form-select', 'is-invalid' => $typeFault !== null]) id="{{ $typeId }}" name="type" data-testid="profileFieldType"
-                    @if ($typeFault !== null) aria-invalid="true" @endif aria-describedby="{{ $typeId }}-hint{{ $typeFault !== null ? ' '.$typeId.'-error' : '' }}">
-                @foreach (ProfileFieldWords::TYPES as $typeValue => $typeWords)
-                    <option value="{{ $typeValue }}" @selected($typeValue === $typeChosen)>{{ $typeWords }}</option>
-                @endforeach
-            </select>
-            <div class="form-hint" id="{{ $typeId }}-hint">{{ ProfileFieldWords::TYPE_HINT }}</div>
-            @if ($typeFault !== null)
-                <div class="invalid-feedback" id="{{ $typeId }}-error">{{ $typeFault }}</div>
-            @endif
-        </div>
+        <x-field :form="CreateProfileField::FORM" :faults="$faults" field="key" label="Key" required maxlength="40" autocomplete="off" spellcheck="false" data-mh-key-from="name" testid="profileFieldKey"
+                 :hint="ProfileFieldWords::KEY_HINT" />
+        <x-field :form="CreateProfileField::FORM" :faults="$faults" field="type" label="Type" type="select" :options="ProfileFieldWords::TYPES" value="text" required testid="profileFieldType"
+                 :hint="ProfileFieldWords::TYPE_HINT" />
         @include('admin.profileFields.choices', ['form' => CreateProfileField::FORM, 'choices' => [], 'hint' => ProfileFieldWords::CHOICES_HINT, 'shownWhen' => 'type:choice multipleChoice'])
         @include('admin.profileFields.visibility', ['form' => CreateProfileField::FORM, 'visibility' => null, 'inDirectory' => false])
     </x-modal-page>

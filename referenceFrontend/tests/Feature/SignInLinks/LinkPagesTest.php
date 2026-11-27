@@ -261,7 +261,7 @@ final class LinkPagesTest extends TestCase
         $this->assertStringContainsString('no-store', (string) $page->headers->get('Cache-Control'));
         $page->assertSee('data-testid="newPasswordForm"', false)->assertSee('action="/signIn/newPassword"', false);
         $page->assertSee('Use at least 15 characters. 20 or more is better.');
-        $page->assertSee('<label class="form-label" for="newPassword">New password</label>', false);
+        $page->assertSee('<label class="form-label required" for="newPassword">New password</label>', false);
         $page->assertSee('name="password" value=""', false)->assertSee('minlength="15"', false);
         $page->assertSee('>Set password</button>', false)->assertSee('name="openingId" value="'.$this->openingId().'"', false);
     }

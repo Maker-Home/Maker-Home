@@ -15,35 +15,29 @@
         @php
             $fieldId = 'setting'.$loop->index;
             $fieldName = 'settings.'.$setting->key;
-            $atFault = $refusal !== null && $refusal->concerns($fieldName);
+            $fault = $refusal !== null && $refusal->concerns($fieldName) ? $refusal->fields[$fieldName] : null;
             $type = ChangePluginSettings::fieldType($setting);
-            $describedBy = $fieldId.'Hint'.($atFault ? ' '.$fieldId.'Error' : '');
             $label = Words::of($setting->key);
         @endphp
-        <div class="mb-3" data-testid="pluginSetting" data-key="{{ $setting->key }}">
+        <div data-testid="pluginSetting" data-key="{{ $setting->key }}">
             @if ($setting->secret)
-                <label class="form-label" for="{{ $fieldId }}">{{ $label }}</label>
-                <input type="password" @class(['form-control', 'is-invalid' => $atFault]) id="{{ $fieldId }}" name="settings[{{ $setting->key }}]" value="" autocomplete="new-password" aria-describedby="{{ $describedBy }}" @if ($atFault) aria-invalid="true" @endif>
-                <div class="form-hint" id="{{ $fieldId }}Hint">{{ $setting->description }} {{ $setting->isSet ? 'Saved. It is never shown again. Type a new one to replace it, or leave this empty to keep it.' : 'Not set yet. Once saved, it is never shown again.' }}</div>
+                <x-field :field="$fieldName" :id="$fieldId" :label="$label" type="password" value="" autocomplete="new-password" :error="$fault"
+                         :hint="$setting->description.' '.($setting->isSet ? 'Saved. It is never shown again. Type a new one to replace it, or leave this empty to keep it.' : 'Not set yet. Once saved, it is never shown again.')" />
                 @if ($setting->isSet)
-                    <label class="form-check mt-2">
-                        <input class="form-check-input" type="checkbox" name="clear[{{ $setting->key }}]" value="1">
-                        <span class="form-check-label">Remove the saved value</span>
-                    </label>
+                    <div class="mb-3">
+                        <x-field :field="'clear.'.$setting->key" :id="$fieldId.'-clear'" label="Remove the saved value" type="checkbox" />
+                    </div>
                 @endif
             @elseif ($type === PluginSettingType::Boolean)
                 @php($chosen = old($fieldName, ChangePluginSettings::shown($setting->value)))
                 <input type="hidden" name="drawn[{{ $setting->key }}]" value="{{ ChangePluginSettings::shown($setting->value) }}">
-                <x-choices :name="'settings['.$setting->key.']'" :id="$fieldId" :label="$label" :choices="['' => 'Not set', '1' => 'Yes', '0' => 'No']" :value="is_string($chosen) ? $chosen : ''" aria-describedby="{{ $describedBy }}" />
-                <div class="form-hint" id="{{ $fieldId }}Hint">{{ $setting->description }}</div>
+                <x-choices class="mb-3" :name="'settings['.$setting->key.']'" :id="$fieldId" :label="$label" :choices="['' => 'Not set', '1' => 'Yes', '0' => 'No']" :value="is_string($chosen) ? $chosen : ''" :hint="$setting->description" :error="$fault" />
             @else
                 <input type="hidden" name="drawn[{{ $setting->key }}]" value="{{ ChangePluginSettings::shown($setting->value) }}">
-                <label class="form-label" for="{{ $fieldId }}">{{ $label }}</label>
-                <input type="{{ match ($type) { PluginSettingType::Integer, PluginSettingType::Number => 'number', PluginSettingType::Address => 'url', default => 'text' } }}" @if ($type === PluginSettingType::Integer) step="1" @elseif ($type === PluginSettingType::Number) step="any" @endif @class(['form-control', 'is-invalid' => $atFault]) id="{{ $fieldId }}" name="settings[{{ $setting->key }}]" value="{{ old($fieldName, ChangePluginSettings::shown($setting->value)) }}" autocomplete="off" spellcheck="false" aria-describedby="{{ $describedBy }}" @if ($atFault) aria-invalid="true" @endif>
-                <div class="form-hint" id="{{ $fieldId }}Hint">{{ $setting->description }} {{ $setting->isSet ? '' : 'Not set yet.' }}</div>
-            @endif
-            @if ($atFault)
-                <div class="invalid-feedback d-block" id="{{ $fieldId }}Error">{{ $refusal->fields[$fieldName] }}</div>
+                <x-field :field="$fieldName" :id="$fieldId" :label="$label" :type="match ($type) { PluginSettingType::Integer, PluginSettingType::Number => 'number', PluginSettingType::Address => 'url', default => 'text' }"
+                         :step="match ($type) { PluginSettingType::Integer => '1', PluginSettingType::Number => 'any', default => null }"
+                         :value="old($fieldName, ChangePluginSettings::shown($setting->value))" autocomplete="off" spellcheck="false" :error="$fault"
+                         :hint="$setting->description.($setting->isSet ? '' : ' Not set yet.')" />
             @endif
         </div>
     @endforeach

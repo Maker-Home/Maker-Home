@@ -31,19 +31,8 @@
                       :etag="\App\Support\Admin\RecordTags::forForm(request(), SetClassLinks::FORM, $event->etag)">
             <x-slot:line>{{ $event->title }}. Only the people registered see them, after the course's documents.</x-slot:line>
             @if ($ofRun)
-                <fieldset class="mb-3" data-testid="classLinksRange">
-                    <legend class="form-label">Which classes</legend>
-                    @foreach (EventRange::cases() as $range)
-                        <div class="form-check" data-testid="classLinksRange-{{ $range->value }}">
-                            <input class="form-check-input" type="radio" id="classLinks-range-{{ $loop->index }}" name="{{ SetClassLinks::RANGE }}" value="{{ $range->value }}" @checked($range === $chosen)
-                                   @if ($rangeFault !== null) aria-describedby="classLinks-range-error" @endif>
-                            <label class="form-check-label" for="classLinks-range-{{ $loop->index }}">{{ EventWords::range($range) }}</label>
-                        </div>
-                    @endforeach
-                    @if ($rangeFault !== null)
-                        <div class="invalid-feedback d-block" id="classLinks-range-error" data-testid="classLinksRangeFault">{{ $rangeFault }}</div>
-                    @endif
-                </fieldset>
+                <x-choices class="mb-3" data-testid="classLinksRange" :name="SetClassLinks::RANGE" id="classLinks-range" label="Which classes" stacked :hide-label="false" :value="$chosen?->value" :error="$rangeFault" testid="classLinksRange"
+                           :choices="collect(EventRange::cases())->mapWithKeys(static fn (EventRange $range): array => [$range->value => EventWords::range($range)])->all()" />
             @endif
             @if (($event->documents ?? []) !== [])
                 <div class="mb-3" data-testid="classLinksCourseDocuments">

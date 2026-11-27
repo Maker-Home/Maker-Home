@@ -28,17 +28,15 @@
     </div>
     <x-photo-field id="details-photo" :name="UpdateProfile::PHOTO_FIELD" label="Picture" testid="photoCamera" :error="$photoFault" />
     @if ($photoRemovable)
-        <div class="form-check mt-3 mb-0">
-            <input class="form-check-input" type="checkbox" id="details-removePhoto" name="{{ UpdateProfile::REMOVE_FIELD }}" value="1" @checked($faults->form === $form && old(UpdateProfile::REMOVE_FIELD) === '1')>
-            <label class="form-check-label" for="details-removePhoto">Remove my photo</label>
+        <div class="mt-3">
+            <x-field :form="$form" :faults="$faults" :field="UpdateProfile::REMOVE_FIELD" id="details-removePhoto" label="Remove my photo" type="checkbox" />
         </div>
     @endif
     @if ($gravatarOffered)
         <input type="hidden" name="{{ DetailsInput::DRAWN }}[{{ DetailsInput::USE_GRAVATAR }}]" value="{{ $person->useGravatar === true ? '1' : '' }}">
-        <div class="form-check mt-3 mb-0">
-            <input class="form-check-input" type="checkbox" id="details-useGravatar" name="{{ DetailsInput::USE_GRAVATAR }}" value="1" aria-describedby="details-useGravatar-hint" @checked($gravatarTicked)>
-            <label class="form-check-label" for="details-useGravatar">Use my Gravatar</label>
-            <div class="form-hint" id="details-useGravatar-hint">When you have no photo here, your picture is looked up from Gravatar by your email address.</div>
+        <div class="mt-3">
+            <x-field :field="DetailsInput::USE_GRAVATAR" id="details-useGravatar" label="Use my Gravatar" type="checkbox" :checked="$gravatarTicked"
+                     hint="When you have no photo here, your picture is looked up from Gravatar by your email address." />
         </div>
     @endif
 </fieldset>

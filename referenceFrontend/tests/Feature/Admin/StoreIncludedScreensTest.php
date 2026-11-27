@@ -97,7 +97,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('>Choose a certification<', $form);
         $this->assertStringContainsString('>Laser cutter<', $form);
         $this->assertStringNotContainsString('Old lathe', $form, 'A retired certification is not offered.');
-        $this->assertStringNotContainsString('data-testid="includedTypeDenied"', $form);
+        $this->assertStringNotContainsString('-type-hint"', $form);
         $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/roles')[0]['query']);
         $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, self::tote());
 
@@ -123,7 +123,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
 
         $this->assertMatchesRegularExpression('/value="role"\s+disabled>Role</', $form);
         $this->assertMatchesRegularExpression('/value="certification"\s*>Certification</', $form);
-        $this->assertStringContainsString('data-testid="includedTypeDenied">You can&#039;t see the roles.<', $form);
+        $this->assertStringContainsString('-type-hint">You can&#039;t see the roles.<', $form);
         $this->assertStringContainsString('data-testid="includedKept">Shop steward (role), 3 units', $form);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/roles'), 'A list the person may not read is not asked for.');
     }

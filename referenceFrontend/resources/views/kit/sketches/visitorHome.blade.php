@@ -15,8 +15,7 @@
     <x-card plain title="Hear about new classes" id="sketchToldCard" level="3" testid="sketchToldCard">
         <p>One email when classes are posted.</p>
         <div class="mt-3">
-            <label class="form-label" for="sketchToldAddress">Email address</label>
-            <input type="email" class="form-control" id="sketchToldAddress" name="address" autocomplete="email">
+            <x-field field="address" id="sketchToldAddress" label="Email address" type="email" autocomplete="email" />
         </div>
         <x-slot:actions>
             <button type="button" class="btn btn-sm w-100">Tell me</button>

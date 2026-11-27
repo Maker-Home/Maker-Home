@@ -32,8 +32,8 @@ final class PersonProfileFieldTypesTest extends AdminTestCase
         $this->assertMatchesRegularExpression('#<input type="text"\s+class="form-control" id="details-profileFields-note" name="profileFields\[note\]\[value\]" value="Hello"[^>]*maxlength="1000"#', $html);
         $this->assertMatchesRegularExpression('#<input type="number"\s+class="form-control" id="details-profileFields-height" name="profileFields\[height\]\[value\]" value="3.5"[^>]*step="any"#', $html);
         $this->assertMatchesRegularExpression('#<input type="date"\s+class="form-control" id="details-profileFields-joined" name="profileFields\[joined\]\[value\]" value="'.self::day().'"#', $html);
-        $this->assertMatchesRegularExpression('#name="profileFields\[hasCar\]\[value\]"[^>]*>\s*<option value="">No answer</option>\s*<option value="true"\s*selected>Yes</option>\s*<option value="false"\s*>No</option>#', $html);
-        $this->assertMatchesRegularExpression('#name="profileFields\[shirt\]\[value\]"[^>]*>\s*<option value="">No answer</option>\s*<option value="S"\s*>S</option>\s*<option value="M"\s*>M</option>\s*<option value="XL"\s*selected>XL \(no longer offered\)</option>#', $html);
+        $this->assertMatchesRegularExpression('#name="profileFields\[hasCar\]\[value\]"[^>]*>\s*<option value=""\s*>No answer</option>\s*<option value="true"\s*selected>Yes</option>\s*<option value="false"\s*>No</option>#', $html);
+        $this->assertMatchesRegularExpression('#name="profileFields\[shirt\]\[value\]"[^>]*>\s*<option value=""\s*>No answer</option>\s*<option value="S"\s*>S</option>\s*<option value="M"\s*>M</option>\s*<option value="XL"\s*selected>XL \(no longer offered\)</option>#', $html);
         $this->assertStringContainsString('<legend class="form-label">Skills</legend>', $html);
         $this->assertMatchesRegularExpression('#name="profileFields\[skills\]\[value\]\[\]" value="Welding"\s*>#', $html, 'Welding is offered and not held.');
         $this->assertMatchesRegularExpression('#name="profileFields\[skills\]\[value\]\[\]" value="Wood"\s*checked#', $html);
@@ -106,7 +106,7 @@ final class PersonProfileFieldTypesTest extends AdminTestCase
         $html = (string) $this->get(self::PAGE.'/details/edit')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#name="profileFields\[height\]\[value\]" value="3.5"[^>]*disabled#', $html);
-        $this->assertMatchesRegularExpression('#<select class="form-select" id="details-profileFields-shirt" name="profileFields\[shirt\]\[value\]" disabled#', $html);
+        $this->assertMatchesRegularExpression('#<select class="form-select" id="details-profileFields-shirt" name="profileFields\[shirt\]\[value\]"\s+disabled#', $html);
         $this->assertMatchesRegularExpression('#value="Wood"\s*checked\s*disabled#', $html);
         $this->assertMatchesRegularExpression('#name="profileFields\[skills\]\[type\]" value="multipleChoice" disabled#', $html, 'Nothing of a field drawn disabled is sent.');
         $this->assertStringContainsString('<div class="form-hint" id="details-profileFields-skills-hint">'.NoPermission::WORDS.'</div>', $html);

@@ -29,20 +29,13 @@
             <h3 class="mh-kit-sample__title">A form's own page</h3>
             <x-modal-page title="Change the sample" id="sampleFormPlain" level="4" save="Save" :back="route('kit.components')" :action="route('kit.modal.save')">
                 <x-slot:line>For Sample Person</x-slot:line>
-                <div class="mb-3">
-                    <label class="form-label" for="sampleFormPlain-name">Name</label>
-                    <input type="text" class="form-control" id="sampleFormPlain-name" name="name" value="Sample Person" autocomplete="off">
-                </div>
+                <x-field form="sampleFormPlain" field="name" label="Name" value="Sample Person" autocomplete="off" />
             </x-modal-page>
         </div>
         <div class="mh-kit-sample">
             <h3 class="mh-kit-sample__title">Refused, in the server's words</h3>
             <x-modal-page title="Change the email address" id="sampleFormRefused" level="4" save="Save" :back="route('kit.components')" :action="route('kit.modal.save')" :refusal="$refusal">
-                <div class="mb-3">
-                    <label class="form-label" for="sampleFormRefused-email">Email address</label>
-                    <input type="email" class="form-control is-invalid" id="sampleFormRefused-email" name="email" value="someone" autocomplete="off" aria-invalid="true" aria-describedby="sampleFormRefused-email-error">
-                    <div class="invalid-feedback d-block" id="sampleFormRefused-email-error">This is not an email address.</div>
-                </div>
+                <x-field form="sampleFormRefused" field="email" label="Email address" type="email" value="someone" autocomplete="off" error="This is not an email address." />
             </x-modal-page>
         </div>
         <div class="mh-kit-sample">

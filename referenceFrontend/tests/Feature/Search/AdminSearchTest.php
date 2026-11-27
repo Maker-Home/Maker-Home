@@ -276,8 +276,8 @@ final class AdminSearchTest extends AdminScreenTestCase
         $page = $this->get('/admin/search');
 
         self::assertAdminPage($page);
-        $page->assertSee('data-mh-search-page data-testid="searchPageBox"', false)->assertSee('<label class="visually-hidden" for="searchWords">Search</label>', false);
-        $page->assertSee('autocomplete="off"  autofocus', false)->assertDontSee('Words to find');
+        $page->assertSee('data-mh-search-page data-testid="searchPageBox"', false)->assertSee('<label class="form-label visually-hidden" for="searchWords">Search</label>', false);
+        $page->assertSee('autocomplete="off" autofocus', false)->assertDontSee('Words to find');
         $this->assertSame([], $this->api->callsTo('GET', self::GROUPS));
         $page->assertDontSee('data-testid="searchTooShort"', false)->assertDontSee(self::NOTHING);
     }

@@ -218,28 +218,18 @@
 
     <div class="row g-3">
         @foreach ([F::BEFORE => ['Minutes before', 'startsBeforeSeconds', $set['startsBeforeSeconds'], 'Before each meeting starts, from 0 to 120.'], F::AFTER => ['Minutes after', 'endsAfterSeconds', $set['endsAfterSeconds'], 'After each meeting ends, from 0 to 120.']] as $field => [$label, $sent, $seconds, $hint])
-            @php
-                $fault = $faults->fieldFor($accessForm, $accessPrefix.$sent);
-            @endphp
             <div class="col-12 col-sm-6">
-                <label class="form-label" for="{{ $id($field) }}">{{ $label }}</label>
-                <input type="number" min="0" max="{{ F::MOST_MINUTES }}" step="1" inputmode="numeric" @class(['form-control', 'is-invalid' => $fault !== null]) id="{{ $id($field) }}"
-                       name="{{ $group }}[{{ $field }}]" value="{{ $minutes($field, $seconds) }}" required
-                       aria-describedby="{{ $id($field) }}-hint{{ $fault !== null ? ' '.$id($field).'-error' : '' }}" @if ($fault !== null) aria-invalid="true" @endif>
-                @if ($fault !== null)
-                    <div class="invalid-feedback" id="{{ $id($field) }}-error">{{ $fault }}</div>
-                @endif
+                <x-field :field="$group.'.'.$field" :name="$group.'['.$field.']'" :id="$id($field)" :label="$label" type="number" min="0" :max="F::MOST_MINUTES" step="1" inputmode="numeric"
+                         :value="$minutes($field, $seconds)" required :hint="$hint" :error="$faults->fieldFor($accessForm, $accessPrefix.$sent)" />
                 <input type="hidden" name="{{ $group }}[{{ F::DRAWN_SECONDS }}][{{ $field }}]" value="{{ $seconds }}">
-                <div class="form-hint" id="{{ $id($field) }}-hint">{{ $hint }}</div>
             </div>
         @endforeach
     </div>
 
-    <label class="form-check mt-3 mb-0">
-        <input class="form-check-input" type="checkbox" name="{{ $group }}[{{ F::OUTSIDE }}]" value="1" @checked($outside) aria-describedby="{{ $id('outsideHint') }}" data-testid="eventAccessOutside">
-        <span class="form-check-label">Outside doors wait for an instructor</span>
-    </label>
-    <div class="form-hint" id="{{ $id('outsideHint') }}">{{ EventAccessWords::WAITS_HINT }}</div>
+    <div class="mt-3">
+        <x-field :field="$group.'.'.F::OUTSIDE" :name="$group.'['.F::OUTSIDE.']'" :id="$id('outside')" label="Outside doors wait for an instructor" type="checkbox" :checked="$outside"
+                 :hint="EventAccessWords::WAITS_HINT" testid="eventAccessOutside" />
+    </div>
     @if (($accessNote ?? null) !== null)
         <p class="form-hint mb-0" data-testid="eventAccessNote">{{ $accessNote }}</p>
     @endif

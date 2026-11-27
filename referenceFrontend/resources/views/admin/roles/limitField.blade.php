@@ -35,9 +35,8 @@
     }
     $keptFor = static fn (?HoldingLimitType $type): array => array_filter($kept, static fn (GivenRoleLimit $limit): bool => $type === null ? ! $limit->type instanceof HoldingLimitType : $limit->type === $type);
 @endphp
-<div class="mb-3">
-    <label class="form-label" for="{{ $fieldId }}">Limited to</label>
-    <select @class(['form-select', 'is-invalid' => $limitFault !== null]) id="{{ $fieldId }}" name="{{ LimitChoice::FIELD }}" aria-describedby="{{ $fieldId }}Hint {{ $fieldId }}Error" data-testid="roleLimit">
+<x-field :field="LimitChoice::FIELD" :id="$fieldId" label="Limited to" type="select" testid="roleLimit" :error="$limitFault"
+         hint="An area reaches that area and everything inside it. A course reaches the instructors' own classes and the certifications it grants. A mailing list limits sending to that list.">
         <option value="" @selected($chosen === '')>Everything</option>
         @foreach ($keptFor(null) as $keptValue => $keptLimit)
             <option value="{{ $keptValue }}" @selected($chosen === $keptValue)>{{ ucfirst(HoldingLimitWords::one($keptLimit)) }}</option>
@@ -70,9 +69,4 @@
                 @endif
             </optgroup>
         @endforeach
-    </select>
-    <div class="form-hint" id="{{ $fieldId }}Hint">An area reaches that area and everything inside it. A course reaches the instructors' own classes and the certifications it grants. A mailing list limits sending to that list.</div>
-    @if ($limitFault !== null)
-        <div class="invalid-feedback d-block" id="{{ $fieldId }}Error">{{ $limitFault }}</div>
-    @endif
-</div>
+</x-field>

@@ -72,15 +72,9 @@
                                 <input type="hidden" name="{{ \App\Services\Admin\Reauthentications::STATE_FIELD }}" value="{{ $state }}">
                                 <input type="hidden" name="{{ \App\Services\Admin\Reauthentications::WAY_FIELD }}" value="{{ $way }}">
                                 @if ($dialog->passwordInUse)
-                                    <div class="mb-2">
-                                        <label class="form-label" for="confirmInUse-{{ $way }}">Current password</label>
-                                        <input class="form-control" type="password" id="confirmInUse-{{ $way }}" name="{{ \App\Services\Admin\Reauthentications::PASSWORD_IN_USE_FIELD }}" autocomplete="current-password" required>
-                                    </div>
+                                    <x-field :field="\App\Services\Admin\Reauthentications::PASSWORD_IN_USE_FIELD" :id="'confirmInUse-'.$way" label="Current password" type="password" autocomplete="current-password" required />
                                 @endif
-                                <div class="mb-2">
-                                    <label class="form-label" for="confirmAnswer-{{ $way }}">{{ $words['label'] }}</label>
-                                    <input class="form-control" type="{{ $way === 'password' ? 'password' : 'text' }}" id="confirmAnswer-{{ $way }}" name="{{ \App\Services\Admin\Reauthentications::ANSWER_FIELD }}" autocomplete="{{ $words['complete'] }}" @if ($words['mode'] !== null) inputmode="{{ $words['mode'] }}" @endif required>
-                                </div>
+                                <x-field :field="\App\Services\Admin\Reauthentications::ANSWER_FIELD" :id="'confirmAnswer-'.$way" :label="$words['label']" :type="$way === 'password' ? 'password' : 'text'" :autocomplete="$words['complete']" :inputmode="$words['mode']" required />
                                 <x-button variant="primary">Confirm</x-button>
                             </form>
                             @if ($way === 'recoveryCode' && $dialog->elsewhere)
@@ -102,10 +96,7 @@
                             <input type="hidden" name="{{ \App\Services\Admin\Reauthentications::WAY_FIELD }}" value="passkeyOrSecurityKey">
                             <input type="hidden" name="{{ \App\Services\Admin\Reauthentications::ANSWER_FIELD }}" value="">
                             @if ($dialog->passwordInUse)
-                                <div class="mb-2">
-                                    <label class="form-label" for="confirmInUse-passkey">Current password</label>
-                                    <input class="form-control" type="password" id="confirmInUse-passkey" name="{{ \App\Services\Admin\Reauthentications::PASSWORD_IN_USE_FIELD }}" autocomplete="current-password" required>
-                                </div>
+                                <x-field :field="\App\Services\Admin\Reauthentications::PASSWORD_IN_USE_FIELD" id="confirmInUse-passkey" label="Current password" type="password" autocomplete="current-password" required />
                             @endif
                             <p class="text-danger" data-mh-passkey-problem hidden></p>
                             <noscript><p>JavaScript is disabled in this browser, so a passkey cannot be used. Use another way.</p></noscript>

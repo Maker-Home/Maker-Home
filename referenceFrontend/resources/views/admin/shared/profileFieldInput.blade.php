@@ -36,7 +36,9 @@
 @endphp
 <input type="hidden" name="{{ $name }}[{{ ProfileFieldInput::TYPE }}]" value="{{ $fieldType->value }}" @disabled($noPermission)>
 @if ($fieldType === ProfileFieldType::MultipleChoice)
-    @php($ticked = is_array($entered) ? ProfileFieldInput::listOf($entered) : [])
+    @php
+        $ticked = is_array($entered) ? ProfileFieldInput::listOf($entered) : [];
+    @endphp
     <fieldset class="mb-3" id="{{ $inputId }}" data-testid="profileFieldInput" @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif>
         <legend class="form-label">{{ $definition->name }}</legend>
         @foreach ([...$offered, ...$kept] as $choice)
@@ -53,32 +55,19 @@
         @endif
     </fieldset>
 @else
-    @php($chosen = is_string($entered) ? $entered : '')
-    <div class="mb-3" data-testid="profileFieldInput">
-        <label class="form-label" for="{{ $inputId }}">{{ $definition->name }}</label>
-        @if ($fieldType === ProfileFieldType::Boolean || $fieldType === ProfileFieldType::Choice)
-            @php($options = $fieldType === ProfileFieldType::Boolean
-                ? [ProfileFieldInput::YES => ProfileFieldWords::YES, ProfileFieldInput::NO => ProfileFieldWords::NO]
-                : [...array_combine($offered, $offered), ...array_combine($kept, array_map(static fn (string $choice): string => $choice.ProfileFieldWords::NO_LONGER_OFFERED, $kept))])
-            <select @class(['form-select', 'is-invalid' => $fault !== null]) id="{{ $inputId }}" name="{{ $valueName }}" @disabled($noPermission)
-                    @if ($fault !== null) aria-invalid="true" @endif @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif>
-                <option value="">{{ ProfileFieldWords::NO_ANSWER }}</option>
-                @foreach ($options as $optionValue => $optionWords)
-                    <option value="{{ $optionValue }}" @selected((string) $optionValue === $chosen)>{{ $optionWords }}</option>
-                @endforeach
-            </select>
-        @else
-            <input type="{{ match ($fieldType) { ProfileFieldType::Number => 'number', ProfileFieldType::Date => 'date', default => 'text' } }}"
-                   @class(['form-control', 'is-invalid' => $fault !== null]) id="{{ $inputId }}" name="{{ $valueName }}" value="{{ $chosen }}" autocomplete="off"
-                   @if ($fieldType === ProfileFieldType::Number) step="any" @endif @if ($fieldType === ProfileFieldType::Text) maxlength="{{ \App\Http\Controllers\Admin\People\PersonInput::PROFILE_FIELD_MAX_LENGTH }}" @endif
-                   @disabled($noPermission) @if ($fault !== null) aria-invalid="true" @endif
-                   @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif>
-        @endif
-        @if ($hintText !== null)
-            <div class="form-hint" id="{{ $inputId }}-hint">{{ $hintText }}</div>
-        @endif
-        @if ($fault !== null)
-            <div class="invalid-feedback" id="{{ $inputId }}-error">{{ $fault }}</div>
-        @endif
+    @php
+        $chosen = is_string($entered) ? $entered : '';
+        $choiceField = $fieldType === ProfileFieldType::Boolean || $fieldType === ProfileFieldType::Choice;
+        $options = match (true) {
+            $fieldType === ProfileFieldType::Boolean => ['' => ProfileFieldWords::NO_ANSWER, ProfileFieldInput::YES => ProfileFieldWords::YES, ProfileFieldInput::NO => ProfileFieldWords::NO],
+            $choiceField => ['' => ProfileFieldWords::NO_ANSWER, ...array_combine($offered, $offered), ...array_combine($kept, array_map(static fn (string $choice): string => $choice.ProfileFieldWords::NO_LONGER_OFFERED, $kept))],
+            default => null,
+        };
+    @endphp
+    <div data-testid="profileFieldInput">
+        <x-field :field="$field" :name="$valueName" :id="$inputId" :label="$definition->name" :value="$chosen" :error="$fault" :no-permission="$noPermission" :options="$options"
+                 :type="$choiceField ? 'select' : match ($fieldType) { ProfileFieldType::Number => 'number', ProfileFieldType::Date => 'date', default => 'text' }"
+                 :autocomplete="$choiceField ? null : 'off'" :step="$fieldType === ProfileFieldType::Number ? 'any' : null"
+                 :maxlength="$fieldType === ProfileFieldType::Text ? \App\Http\Controllers\Admin\People\PersonInput::PROFILE_FIELD_MAX_LENGTH : null" />
     </div>
 @endif

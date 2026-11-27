@@ -98,15 +98,7 @@
                             @endif
                             @if ($chosenPrices !== [])
                                 <div class="mt-2" data-testid="donateChosen">
-                                    <div class="mb-2">
-                                        <label class="form-label" for="{{ $amountId }}">Amount</label>
-                                        <input @class(['form-control', 'is-invalid' => $amountFault !== null]) type="text" inputmode="decimal" id="{{ $amountId }}" name="{{ GiveDonation::AMOUNT }}[{{ $entry->id }}]"
-                                               value="{{ is_string($typed) ? $typed : '' }}" autocomplete="off"
-                                               @if ($amountFault !== null) aria-invalid="true" aria-describedby="{{ $amountId }}-error" @endif>
-                                        @if ($amountFault !== null)
-                                            <div class="invalid-feedback" id="{{ $amountId }}-error">{{ $amountFault }}</div>
-                                        @endif
-                                    </div>
+                                    <x-field :field="GiveDonation::AMOUNT.'.'.$entry->id" :name="GiveDonation::AMOUNT.'['.$entry->id.']'" :id="$amountId" label="Amount" inputmode="decimal" :value="is_string($typed) ? $typed : ''" autocomplete="off" :error="$amountFault" />
                                     @if (count($chosenPrices) > 1)
                                         <x-choices class="mb-2" :name="GiveDonation::CHOSEN_PRICE.'['.$entry->id.']'" :id="'term-'.$entry->id" label="How often" :choices="$chosenPrices"
                                                    :value="is_string($priceTyped) && isset($chosenPrices[$priceTyped]) ? $priceTyped : array_key_first($chosenPrices)" />

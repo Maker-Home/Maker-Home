@@ -209,8 +209,8 @@ final class EventLinksScreensTest extends EventsScreenTestCase
         $this->assertSame(['PUT '.self::LINKS], $this->changes());
         $page = $this->get(self::EDIT)->assertOk();
         $html = (string) $page->getContent();
-        $page->assertSeeInOrder(['name="links[0][title]" value="Safety video"', 'name="links[0][address]" value="video.example.org/saw"', 'data-testid="classLinkAddressFault">'.self::ADDRESS_WORDS.'</div>', 'name="links[1][title]" value="Slides"'], false);
-        $this->assertSame(1, substr_count($html, 'data-testid="classLinkAddressFault"'));
+        $page->assertSeeInOrder(['name="links[0][title]" value="Safety video"', 'name="links[0][address]" value="video.example.org/saw"', '-address-error">'.self::ADDRESS_WORDS.'</div>', 'name="links[1][title]" value="Slides"'], false);
+        $this->assertSame(1, preg_match_all('#<div class="invalid-feedback" id="[^"]+-address-error">#', $html));
         $again = self::editAsDrawn($html);
         $this->assertSame($form[EventLinksInput::DRAWN], $again[EventLinksInput::DRAWN], 'The list goes back with what it was first drawn with.');
         $this->assertSame(self::EVENT_TAG, $again['etag']);
@@ -271,7 +271,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
         $this->assertSame(self::TAG_ONE, $this->api->callsTo('PUT', self::LINKS)[0]['headers']['If-Match'] ?? null);
         $page = $this->get(self::EDIT)->assertOk();
         $html = (string) $page->getContent();
-        $page->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', 'name="links[1][address]" value="video.example.org"', 'data-testid="classLinkAddressFault">'.self::ADDRESS_WORDS.'</div>'], false);
+        $page->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', 'name="links[1][address]" value="video.example.org"', '-address-error">'.self::ADDRESS_WORDS.'</div>'], false);
         $this->assertStringContainsString('name="etag" value="'.e(self::TAG_ONE).'"', $html);
 
         $again = self::editAsDrawn($html);

@@ -30,23 +30,7 @@
 @use('App\Support\Admin\Words')
 @php
     $form = ReportChoices::FORM;
-    $refused = $faults->form === $form;
-    $typed = static function (string $field, string $now) use ($refused): string {
-        $old = $refused ? old($field) : null;
-
-        return is_string($old) ? $old : $now;
-    };
-    $oldParameters = $refused ? old('parameters', []) : null;
-    $parameterValue = static function (string $name) use ($oldParameters, $choices): string {
-        if (is_array($oldParameters)) {
-            return is_string($oldParameters[$name] ?? null) ? $oldParameters[$name] : '';
-        }
-
-        return $choices->parameters[$name] ?? '';
-    };
-    $compare = $refused ? old('comparePrevious') === '1' : $choices->comparePrevious;
     $groupable = array_values(array_filter($report->columns, static fn (\App\ApiClient\ReportColumnDefinition $column): bool => ! $column->totaled));
-    $fault = static fn (string $field): ?string => $faults->fieldFor($form, $field);
     $waiting = $run !== null && $run->state === ReportRunState::Waiting;
     $result = $done ? $run->result : null;
 @endphp
@@ -124,52 +108,21 @@
                     <p class="form-hint mb-3" data-testid="reportReadsNow">Shows things as they stand when it is run. It takes no day.</p>
                 @endif
                 @foreach ($report->parameters as $parameter)
-                    @php
-                        $field = 'parameters.'.$parameter->name;
-                        $inputId = 'run-parameter-'.$loop->index;
-                        $parameterFault = $fault($field);
-                        $value = $parameterValue($parameter->name);
-                    @endphp
-                    <div class="mb-3" data-testid="reportParameter">
-                        <label @class(['form-label', 'required' => $parameter->required]) for="{{ $inputId }}">{{ Words::of($parameter->name) }}</label>
-                        @if ($parameter->choices !== [])
-                            <select @class(['form-select', 'is-invalid' => $parameterFault !== null]) id="{{ $inputId }}" name="parameters[{{ $parameter->name }}]" aria-describedby="{{ $inputId }}-hint{{ $parameterFault !== null ? ' '.$inputId.'-error' : '' }}" @if ($parameter->required) required @endif>
-                                <option value="" @selected($value === '')>{{ $parameter->required ? 'Choose one' : 'Any' }}</option>
-                                @foreach ($parameter->choices as $choice)
-                                    <option value="{{ $choice }}" @selected($value === $choice)>{{ Words::of($choice) }}</option>
-                                @endforeach
-                            </select>
-                        @else
-                            <input type="text" @class(['form-control', 'is-invalid' => $parameterFault !== null]) id="{{ $inputId }}" name="parameters[{{ $parameter->name }}]" value="{{ $value }}" autocomplete="off" aria-describedby="{{ $inputId }}-hint{{ $parameterFault !== null ? ' '.$inputId.'-error' : '' }}" @if ($parameter->required) required @endif>
-                        @endif
-                        <div class="form-hint" id="{{ $inputId }}-hint">{{ $parameter->description }}</div>
-                        @if ($parameterFault !== null)
-                            <div class="invalid-feedback d-block" id="{{ $inputId }}-error">{{ $parameterFault }}</div>
-                        @endif
+                    <div data-testid="reportParameter">
+                        <x-field :form="$form" :faults="$faults" :field="'parameters.'.$parameter->name" :id="'run-parameter-'.$loop->index" :label="Words::of($parameter->name)"
+                                 :type="$parameter->choices !== [] ? 'select' : 'text'" :value="$choices->parameters[$parameter->name] ?? ''" :required="$parameter->required" :hint="$parameter->description" autocomplete="off"
+                                 :options="$parameter->choices !== [] ? ['' => $parameter->required ? 'Choose one' : 'Any'] + collect($parameter->choices)->mapWithKeys(static fn (string $choice): array => [$choice => Words::of($choice)])->all() : null" />
                     </div>
                 @endforeach
                 @if ($groupable !== [])
-                    @php($groupFault = $fault('groupBy'))
-                    @php($group = $typed('groupBy', $choices->groupBy))
-                    <div class="mb-3">
-                        <label class="form-label" for="run-groupBy">Group by</label>
-                        <select @class(['form-select', 'is-invalid' => $groupFault !== null]) id="run-groupBy" name="groupBy" aria-describedby="run-groupBy-hint{{ $groupFault !== null ? ' run-groupBy-error' : '' }}">
-                            <option value="" @selected($group === '')>None</option>
-                            @foreach ($groupable as $column)
-                                <option value="{{ $column->key }}" @selected($group === $column->key)>{{ $column->title }}</option>
-                            @endforeach
-                        </select>
-                        <div class="form-hint" id="run-groupBy-hint">One row for each value, with how many rows it holds and the sums of the columns that are added up.</div>
-                        @if ($groupFault !== null)
-                            <div class="invalid-feedback" id="run-groupBy-error">{{ $groupFault }}</div>
-                        @endif
-                    </div>
+                    <x-field :form="$form" :faults="$faults" field="groupBy" label="Group by" type="select" :value="$choices->groupBy"
+                             :options="['' => 'None'] + collect($groupable)->mapWithKeys(static fn ($column): array => [$column->key => $column->title])->all()"
+                             hint="One row for each value, with how many rows it holds and the sums of the columns that are added up." />
                 @endif
                 @if ($report->comparesPeriods)
-                    <label class="form-check mb-3">
-                        <input class="form-check-input" type="checkbox" name="comparePrevious" value="1" @checked($compare)>
-                        <span class="form-check-label">Compare with the previous period</span>
-                    </label>
+                    <div class="mb-3">
+                        <x-field :form="$form" :faults="$faults" field="comparePrevious" label="Compare with the previous period" type="checkbox" :checked="$choices->comparePrevious" />
+                    </div>
                 @endif
                 <x-button variant="primary" testid="runReport">Run</x-button>
             </form>

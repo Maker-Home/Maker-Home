@@ -19,16 +19,7 @@
     $error = is_string($error) && $error !== '' ? $error : null;
     $invalid = $invalid || $error !== null;
 @endphp
-<div class="mb-0">
-    <label @class(['form-label', 'required' => $required]) for="{{ $id }}">{{ $label }}</label>
-    <input type="file" @class(['form-control', 'is-invalid' => $invalid]) id="{{ $id }}" name="{{ $name }}"
-           accept="image/png,image/jpeg,image/gif,image/webp" aria-describedby="{{ $id }}-hint{{ $error !== null ? ' '.$id.'-error' : '' }}" @if ($required) required @endif @if ($invalid) aria-invalid="true" @endif
-           data-mh-picture data-mh-picture-bytes="{{ $picture->mostBytes() }}" data-mh-picture-side="{{ $picture->longestSide() }}">
-    <div class="form-hint" id="{{ $id }}-hint">A PNG, JPEG, GIF or WebP picture.</div>
-    @if ($error !== null)
-        <div class="invalid-feedback" id="{{ $id }}-error">{{ $error }}</div>
-    @endif
-</div>
+<x-field :field="$name" :id="$id" :label="$label" type="file" :picture="$picture" :required="$required" hint="A PNG, JPEG, GIF or WebP picture." :error="$error" :class="$invalid ? 'is-invalid' : ''" />
 <div class="mt-3" data-mh-camera="{{ $id }}" data-testid="{{ $testid }}" hidden>
     <input type="file" accept="image/*" capture="{{ $camera === 'environment' ? 'environment' : 'user' }}" data-mh-camera-shot tabindex="-1" aria-hidden="true" hidden>
     <x-button small type="button" data-mh-camera-start>Take a picture</x-button>

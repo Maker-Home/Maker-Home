@@ -10,7 +10,6 @@
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 @php
-    $courseFault = $faults->fieldFor($form, 'courseId');
     $picked = $faults->form === $form ? (string) old('courseId', $chosen) : $chosen;
     $groups = array_filter([
         'Need teachers' => array_values(array_filter($choices, static fn ($choice): bool => $choice->needsTeachers)),
@@ -22,27 +21,17 @@
     <x-modal-page :title="$title" id="applyToTeach" testid="applyToTeachForm" save="Send"
                   :back="$back" :action="$action" :refusal="$faults->refusalFor($form)">
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-        <div class="mb-3">
-            <label class="form-label required" for="applyToTeach-courseId">Course</label>
-            <select @class(['form-select', 'is-invalid' => $courseFault !== null]) id="applyToTeach-courseId" name="courseId" required @disabled($none)
-                    @if ($courseFault !== null) aria-invalid="true" @endif
-                    @if ($none || $courseFault !== null) aria-describedby="{{ trim(($none ? 'applyToTeach-courseId-hint ' : '').($courseFault !== null ? 'applyToTeach-courseId-error' : '')) }}" @endif data-testid="applyCourse">
-                <option value="" @selected($picked === '')>Choose a course</option>
-                @foreach ($groups as $groupLabel => $group)
-                    <optgroup label="{{ $groupLabel }}">
-                        @foreach ($group as $choice)
-                            <option value="{{ $choice->id }}" @selected($picked === $choice->id) @disabled($choice->disabled)>{{ $choice->label }}</option>
-                        @endforeach
-                    </optgroup>
-                @endforeach
-            </select>
-            @if ($none)
-                <div class="form-hint" id="applyToTeach-courseId-hint" data-testid="noCourseToTeach">{{ \App\Support\Portal\CourseToTeach::NONE }}</div>
-            @endif
-            @if ($courseFault !== null)
-                <div class="invalid-feedback" id="applyToTeach-courseId-error">{{ $courseFault }}</div>
-            @endif
-        </div>
+        <x-field :form="$form" :faults="$faults" field="courseId" id="applyToTeach-courseId" label="Course" type="select" required :disabled="$none" testid="applyCourse"
+                 :hint="$none ? \App\Support\Portal\CourseToTeach::NONE : null">
+            <option value="" @selected($picked === '')>Choose a course</option>
+            @foreach ($groups as $groupLabel => $group)
+                <optgroup label="{{ $groupLabel }}">
+                    @foreach ($group as $choice)
+                        <option value="{{ $choice->id }}" @selected($picked === $choice->id) @disabled($choice->disabled)>{{ $choice->label }}</option>
+                    @endforeach
+                </optgroup>
+            @endforeach
+        </x-field>
         <x-field :form="$form" :faults="$faults" field="note" label="What you know about it" type="textarea" required />
     </x-modal-page>
 </x-layouts.portal>

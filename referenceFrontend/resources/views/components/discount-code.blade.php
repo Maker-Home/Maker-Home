@@ -55,13 +55,10 @@
                     <input type="hidden" name="{{ is_array($value) ? $name.'[]' : $name }}" value="{{ $one }}">
                 @endforeach
             @endforeach
-            <label class="form-label" for="discountCodeField">Discount code</label>
-            <div class="d-flex align-items-center gap-2">
-                <input type="text" @class(['form-control', 'is-invalid' => $refusal !== null && ! DiscountCodeWords::unsure($refusal)]) id="discountCodeField" name="{{ DiscountCodeWords::FIELD }}"
-                       value="{{ $typed }}" maxlength="{{ DiscountCodeWords::MOST_CHARACTERS }}" autocomplete="off" autocapitalize="off" spellcheck="false" required
-                       @if ($refusal !== null) aria-describedby="discountCodeRefusal" @endif>
-                <x-button variant="soft" small>Apply</x-button>
-            </div>
+            <x-field :field="DiscountCodeWords::FIELD" id="discountCodeField" label="Discount code" :value="$typed" :maxlength="DiscountCodeWords::MOST_CHARACTERS" autocomplete="off" autocapitalize="off" spellcheck="false" required
+                     :class="$refusal !== null && ! DiscountCodeWords::unsure($refusal) ? 'is-invalid' : ''" :aria-describedby="$refusal !== null ? 'discountCodeRefusal' : null">
+                <x-slot:suffix><x-button variant="soft" small>Apply</x-button></x-slot:suffix>
+            </x-field>
         </form>
     @endif
     @if ($refusal !== null)

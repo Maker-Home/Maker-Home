@@ -261,7 +261,7 @@ final class TeachingForMembersTest extends PortalTestCase
         $form->assertSeeInOrder(['Interested in teaching a course', '<optgroup label="Need teachers">', 'Applied course (applied)', 'Beta needed', 'Zebra needed',
             '<optgroup label="Other courses">', 'Alpha extra', 'Closed extra', 'woodshop extra', 'What you know about it', 'Send'], false);
         $content = (string) $form->getContent();
-        $form->assertDontSee('Taught course')->assertDontSee('data-testid="noCourseToTeach"', false);
+        $form->assertDontSee('Taught course')->assertDontSee('id="applyToTeach-courseId-hint"', false);
         $this->assertMatchesRegularExpression('#value="'.A::id('applied').'"[^>]*\bdisabled[^>]*>#', $content);
         $this->assertMatchesRegularExpression('#value="'.A::id('closed').'"[^>]*\bdisabled[^>]*>#', $content);
         $this->assertMatchesRegularExpression('#value="'.A::id('alpha').'"[^>]*\bselected[^>]*>Alpha extra#', $content);
@@ -276,7 +276,7 @@ final class TeachingForMembersTest extends PortalTestCase
         $form = $this->get('/portal/teaching/applications/new')->assertOk();
 
         $this->assertMatchesRegularExpression('#<select[^>]*required\s+disabled#s', (string) $form->getContent());
-        $form->assertSee('data-testid="noCourseToTeach">'.e("You can't apply to teach any course now.").'</div>', false);
+        $form->assertSee('id="applyToTeach-courseId-hint">'.e("You can't apply to teach any course now.").'</div>', false);
     }
 
     public function test_interested_in_teaching_sends_the_course_and_what_you_know_with_the_key_working_with_script_off(): void

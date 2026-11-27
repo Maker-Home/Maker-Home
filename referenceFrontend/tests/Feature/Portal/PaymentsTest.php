@@ -294,8 +294,8 @@ final class PaymentsTest extends CheckoutTestCase
 
         $content = (string) $this->get('/portal/payments')->assertOk()->getContent();
 
-        $this->assertStringContainsString('name="saveMethod" value="1" id="saveMethod'.$this->invoiceId.'" checked>', $content, 'A membership\'s term saves the card unless the person unticks it.');
-        $this->assertStringContainsString('name="saveMethod" value="1" id="saveMethod'.$fee.'" >', $content, 'Any other invoice leaves it unticked.');
+        $this->assertStringContainsString('id="saveMethod'.$this->invoiceId.'" name="saveMethod" value="1" checked', $content, 'A membership\'s term saves the card unless the person unticks it.');
+        $this->assertMatchesRegularExpression('/id="saveMethod'.$fee.'" name="saveMethod" value="1"\s*>/', $content, 'Any other invoice leaves it unticked.');
     }
 
     public function test_each_form_that_pays_carries_a_key_of_its_own_and_an_unsure_refusal_gives_its_key_back_to_that_form_alone(): void
@@ -674,7 +674,7 @@ final class PaymentsTest extends CheckoutTestCase
         $this->scriptPage(false);
         $form = self::between((string) $this->get('/portal/payments')->getContent(), 'data-testid="payWithNewCardForm"', '</form>');
 
-        $this->assertMatchesRegularExpression('/name="saveMethod" value="1" id="saveMethod'.$this->invoiceId.'"\s*>/', $form, 'The box the member left unticked is drawn unticked, though the invoice pays a term.');
+        $this->assertMatchesRegularExpression('/id="saveMethod'.$this->invoiceId.'" name="saveMethod" value="1"\s*>/', $form, 'The box the member left unticked is drawn unticked, though the invoice pays a term.');
         $this->assertStringContainsString('name="pluginId[pay]" value="'.A::id('secondPlugin').'" checked', $form, 'The way to pay chosen is kept.');
     }
 }

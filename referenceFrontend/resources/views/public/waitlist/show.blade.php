@@ -38,17 +38,8 @@
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $takeKey }}">
                     @foreach (array_filter(['name' => ['Your name', 'text', 'name'], 'dateOfBirth' => $asksDateOfBirth ? ['Your date of birth', 'date', 'bday'] : null]) as $field => [$label, $type, $autocomplete])
-                        @php($fault = $faults->fieldFor(ShowWaitlistPlace::FORM, $field))
-                        @php($entered = old($field, ''))
-                        <div class="mb-3">
-                            <label class="form-label" for="waitlistTake-{{ $field }}">{{ $label }}</label>
-                            <input type="{{ $type }}" @class(['form-control', 'is-invalid' => $fault !== null]) id="waitlistTake-{{ $field }}" name="{{ $field }}"
-                                   value="{{ is_scalar($entered) ? $entered : '' }}" autocomplete="{{ $autocomplete }}"
-                                   @if ($fault !== null) aria-invalid="true" aria-describedby="waitlistTake-{{ $field }}-error" @endif>
-                            @if ($fault !== null)
-                                <div class="invalid-feedback" id="waitlistTake-{{ $field }}-error">{{ $fault }}</div>
-                            @endif
-                        </div>
+                        <x-field :field="$field" :id="'waitlistTake-'.$field" :label="$label" :type="$type" :value="is_scalar(old($field, '')) ? (string) old($field, '') : ''" :autocomplete="$autocomplete"
+                                 :error="$faults->fieldFor(ShowWaitlistPlace::FORM, $field)" />
                     @endforeach
                     @if ($levelEvent !== null)
                         @include('public.events.levelChoice', ['event' => $levelEvent, 'people' => $levelPeople, 'idPrefix' => 'waitlistTakeLevel'])

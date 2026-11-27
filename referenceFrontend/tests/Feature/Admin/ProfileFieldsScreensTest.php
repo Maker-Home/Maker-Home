@@ -165,7 +165,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
 
         $again->assertSee('That key is taken. Choose another.')->assertSee('value="skills"', false);
         $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="profileField-key"/', (string) $again->getContent());
-        $this->assertMatchesRegularExpression('#value="profile" checked#', (string) $again->getContent());
+        $this->assertMatchesRegularExpression('#value="profile" required checked#', (string) $again->getContent());
     }
 
     public function test_a_new_field_with_no_choice_of_who_sees_it_is_refused_on_that_choice_and_not_sent(): void
@@ -195,7 +195,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
         $page->assertSee('data-mh-modal-title="Edit Skills"', false)->assertSee('>Save</button>', false)->assertSee('name="_method" value="PATCH"', false);
         $this->assertMatchesRegularExpression('#id="profileFieldChange-key" name="key"\s+value="skills"[^>]*disabled#', $html);
         $page->assertSee('Can&#039;t be changed.', false)->assertSee('value="Skills"', false)->assertSee('<input type="hidden" name="etag" value="'.e(self::ETAG).'">', false);
-        $this->assertMatchesRegularExpression('#value="name" checked#', $html);
+        $this->assertMatchesRegularExpression('#value="name" required checked#', $html);
         $this->assertMatchesRegularExpression('#name="inWebsiteDirectory" value="1"\s+checked#', $html);
         $this->assertSame(['cursor' => 'later', 'limit' => '100'], $this->api->callsTo('GET', self::FIELDS)[1]['query']);
         $call = $this->api->callsTo('PATCH', self::FIELDS.'/skills')[0];
@@ -215,7 +215,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
         $again = $this->get('/admin/profileFields/skills/edit', self::FROM_MODAL);
 
         $again->assertSee('<div class="invalid-feedback d-block" id="profileFieldChange-visibility-error">'.$words.'</div>', false);
-        $this->assertMatchesRegularExpression('#value="name" checked#', (string) $again->getContent());
+        $this->assertMatchesRegularExpression('#value="name" required checked#', (string) $again->getContent());
     }
 
     public function test_the_edit_form_of_a_key_on_no_page_is_not_found(): void
@@ -261,7 +261,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/profileFields/new', self::FROM_MODAL)->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#name="type" data-testid="profileFieldType"[^>]*>\s*<option value="text"\s*selected>Text</option>\s*<option value="number"\s*>Number</option>\s*<option value="date"\s*>Date</option>\s*<option value="boolean"\s*>Yes or no</option>\s*<option value="choice"\s*>Single choice</option>\s*<option value="multipleChoice"\s*>Multiple choice</option>#', $html);
+        $this->assertMatchesRegularExpression('#name="type"\s+data-testid="profileFieldType"[^>]*>\s*<option value="text"\s*selected>Text</option>\s*<option value="number"\s*>Number</option>\s*<option value="date"\s*>Date</option>\s*<option value="boolean"\s*>Yes or no</option>\s*<option value="choice"\s*>Single choice</option>\s*<option value="multipleChoice"\s*>Multiple choice</option>#', $html);
         $this->assertStringContainsString('The type can&#039;t be changed later.', $html);
         $this->assertStringContainsString('data-testid="profileFieldChoices"  data-mh-shown-when="type:choice multipleChoice"', $html);
         $this->assertStringContainsString('One per line, in the order people see them.', $html);
@@ -310,11 +310,11 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('<div class="form-hint" id="profileFieldChange-type-hint">Can&#039;t be changed.</div>', $two);
         $this->assertMatchesRegularExpression('#name="choices"[^>]*>S\nM</textarea>#', $two);
         $this->assertStringContainsString('People who picked a choice you remove keep it until they change their answer.', $two);
-        $this->assertMatchesRegularExpression('#value="name"\s*disabled>#', $two);
-        $this->assertMatchesRegularExpression('#value="profile" checked\s*>#', $two);
-        $this->assertMatchesRegularExpression('#value="admin"\s*>#', $two, 'A narrower class stays open.');
+        $this->assertMatchesRegularExpression('#value="name"\s*disabled required[^>]*>#', $two);
+        $this->assertMatchesRegularExpression('#value="profile" required checked[^>]*>#', $two);
+        $this->assertMatchesRegularExpression('#value="admin" required[^>]*>#', $two, 'A narrower class stays open.');
         $this->assertStringContainsString('2 people have a value. To show this field to more people, delete it and make a new one.', $two);
-        $this->assertMatchesRegularExpression('#value="name"\s*disabled>.*value="profile"\s*disabled>#s', $one);
+        $this->assertMatchesRegularExpression('#value="name"\s*disabled required[^>]*>.*value="profile"\s*disabled required[^>]*>#s', $one);
         $this->assertStringContainsString('1 person has a value. To show this field to more people, delete it and make a new one.', $one);
         $this->assertDoesNotMatchRegularExpression('#name="visibility"[^>]*disabled#', $none);
         $this->assertStringNotContainsString('data-testid="profileFieldWider"', $none);

@@ -25,8 +25,10 @@
     it, with the kit's one sentence as its hint in place of any hint given, never left out. `hideLabel`
     keeps the label for a screen reader alone, where a row's heading says it. `testid` names the input
     for the tests. Any other attribute (autocomplete, maxlength, min, placeholder) is written on the
-    input, and a class given is added to its own. A `prefix` or a `suffix` slot stands beside a line's
-    input in one input group: a unit as <span class="input-group-text">minutes</span>, or a button.
+    input, a class given is added to its own, and an `aria-describedby` given (words shown only while
+    the field is disabled) stands before its hint's and its error's ids. A `prefix` or a `suffix` slot
+    stands beside a line's input in one input group: a unit as <span class="input-group-text">minutes</span>,
+    or a button.
 
         <x-field :form="SavePlace::FORM" :faults="$faults" field="name" label="Name" required autocomplete="off" :value="$place?->name" />
 --}}
@@ -40,7 +42,7 @@
     $redrawn = $form !== null && $faults->form === $form;
     $off = $noPermission || $disabled;
     $hintText = $noPermission ? \App\Support\Kit\NoPermission::WORDS : $hint;
-    $describedBy = trim(($hintText !== null ? $inputId.'-hint ' : '').($fault !== null ? $inputId.'-error' : ''));
+    $describedBy = trim(trim((string) $attributes->get('aria-describedby', '')).' '.($hintText !== null ? $inputId.'-hint ' : '').($fault !== null ? $inputId.'-error' : ''));
     if ($fieldType->ticked()) {
         $sent = is_scalar($value) && $value !== '' ? (string) $value : '1';
         $ticked = $redrawn ? (is_scalar(old($field)) && (string) old($field) === $sent) : (bool) $checked;
@@ -50,7 +52,7 @@
     }
     $given = array_values(array_filter(explode(' ', (string) $attributes->get('class', '')), static fn (string $class): bool => $class !== '' && $class !== 'is-invalid'));
     $look = static fn (string $own): string => \Illuminate\Support\Arr::toCssClasses([$own, ...$given, 'is-invalid' => $fault !== null || str_contains(' '.$attributes->get('class', '').' ', ' is-invalid ')]);
-    $rest = $attributes->except('class');
+    $rest = $attributes->except(['class', 'aria-describedby']);
     $states = ($testid !== null ? ' data-testid="'.e($testid).'"' : '').($required ? ' required' : '').($off ? ' disabled' : '')
         .($fault !== null ? ' aria-invalid="true"' : '').($describedBy !== '' ? ' aria-describedby="'.e($describedBy).'"' : '');
     $grouped = isset($prefix) || isset($suffix);

@@ -99,7 +99,7 @@ final class AccessCardAssigningTest extends AdminTestCase
         $this->assertSame('text', $number->getAttribute('type'));
         $this->assertSame('off', $number->getAttribute('autocomplete'));
         $this->assertTrue($number->hasAttribute('autofocus'));
-        $this->assertFalse($number->hasAttribute('value'), 'The number\'s field is drawn with no value.');
+        $this->assertSame('', $number->getAttribute('value'), 'The number\'s field is drawn with no value.');
         $form->assertSeeInOrder(['Card number', 'Scan the card, or type its number.', 'Name', 'Left empty, it is called Card.', '>Assign</button>'], false);
         $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/accessCards'), 'Assign reads nothing.');
     }

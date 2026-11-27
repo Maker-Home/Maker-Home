@@ -107,10 +107,9 @@
             @if ($side->takesChildren && $side->childRows > 0)
                 <fieldset class="mb-3" data-testid="eventChildren">
                     <legend class="form-label">Children attending</legend>
-                    <label class="form-check mb-3" data-testid="eventAttendsToo">
-                        <input class="form-check-input" type="checkbox" name="{{ StartEventPurchase::ATTENDS_FIELD }}" value="1" @checked($side->attends)>
-                        <span class="form-check-label">{{ NonmemberSide::ATTENDS_TOO }}</span>
-                    </label>
+                    <div class="mb-3" data-testid="eventAttendsToo">
+                        <x-field :field="StartEventPurchase::ATTENDS_FIELD" id="eventPurchase-attends" :label="NonmemberSide::ATTENDS_TOO" type="checkbox" :checked="$side->attends" />
+                    </div>
                     @unless ($side->asksDateOfBirth)
                         @include('public.events.purchaseField', ['field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Your date of birth', 'type' => 'date', 'autocomplete' => 'bday'])
                     @endunless

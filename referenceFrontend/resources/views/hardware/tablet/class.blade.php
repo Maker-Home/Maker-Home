@@ -80,8 +80,7 @@
             </div>
             <form method="post" action="{{ $scanAction }}" id="scanForm" data-mh-target="{{ \App\Http\Controllers\Hardware\Tablet\ShowTabletClass::ANSWERED }}" data-testid="tabletScanForm">
                 @csrf
-                <label class="form-label" for="tabletCode">{{ TabletWords::SCAN_FIELD }}</label>
-                <input class="form-control form-control-lg" type="text" id="tabletCode" name="{{ RosterActions::CREDENTIAL }}" value="" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus>
+                <x-field :field="RosterActions::CREDENTIAL" id="tabletCode" :label="TabletWords::SCAN_FIELD" value="" class="form-control-lg" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus />
             </form>
         </div>
 

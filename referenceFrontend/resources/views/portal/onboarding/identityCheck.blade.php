@@ -14,8 +14,6 @@
 @use('App\Support\PersonNames')
 @php
     $form = RecordIdentityCheck::FORM;
-    $chosen = $faults->form === $form ? old('documentType') : null;
-    $typeFault = $faults->fieldFor($form, 'documentType');
 @endphp
 <x-layouts.portal :title="$title" width="reading">
     <x-modal-page :title="$title" id="identityCheck" testid="identityCheckForm" save="Save"
@@ -26,17 +24,6 @@
             <input type="hidden" name="{{ PersonInput::DRAWN }}[legalName]" value="{{ $person->legalName ?? '' }}">
         @endif
         <x-field :form="$form" :faults="$faults" field="legalName" :label="PersonNames::LEGAL_LABEL" :value="$person->legalName ?? ''" :hint="$hint" testid="legalName" autocomplete="off" :maxlength="PersonNames::MAX_LENGTH" :disabled="$locked" />
-        <div class="mb-3">
-            <label class="form-label required" for="{{ $form }}-documentType">Document type</label>
-            <select @class(['form-select', 'is-invalid' => $typeFault !== null]) id="{{ $form }}-documentType" name="documentType" required data-testid="documentType"
-                    @if ($typeFault !== null) aria-invalid="true" aria-describedby="{{ $form }}-documentType-error" @endif>
-                @foreach ($types as $value => $words)
-                    <option value="{{ $value }}" @selected($chosen === $value)>{{ $words }}</option>
-                @endforeach
-            </select>
-            @if ($typeFault !== null)
-                <div class="invalid-feedback" id="{{ $form }}-documentType-error">{{ $typeFault }}</div>
-            @endif
-        </div>
+        <x-field :form="$form" :faults="$faults" field="documentType" label="Document type" type="select" :options="$types" required testid="documentType" />
     </x-modal-page>
 </x-layouts.portal>

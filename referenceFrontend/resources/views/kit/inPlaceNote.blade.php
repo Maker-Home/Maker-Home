@@ -8,13 +8,6 @@
 <x-layouts.portal title="Edit the note" width="reading">
     <x-modal-page title="Edit the note" id="inPlaceNoteForm" testid="inPlaceNoteForm" save="Save"
                   :back="route('kit.inPlace', [], false)" :action="route('kit.inPlace.send', ['press' => 'note'], false)" :refusal="$refusal">
-        <div class="mb-3">
-            <label class="form-label" for="inPlaceNoteForm-note">Note</label>
-            <textarea @class(['form-control', 'is-invalid' => $refusal?->concerns('note') === true]) id="inPlaceNoteForm-note" name="note" rows="3"
-                      @if ($refusal?->concerns('note') === true) aria-invalid="true" aria-describedby="inPlaceNoteForm-note-error" @endif>{{ is_string($typed) ? $typed : $note }}</textarea>
-            @if ($refusal?->concerns('note') === true)
-                <div class="invalid-feedback d-block" id="inPlaceNoteForm-note-error">{{ $refusal->fields['note'] }}</div>
-            @endif
-        </div>
+        <x-field field="note" id="inPlaceNoteForm-note" label="Note" type="textarea" :value="is_string($typed) ? $typed : $note" :error="$refusal?->concerns('note') === true ? $refusal->fields['note'] : null" />
     </x-modal-page>
 </x-layouts.portal>

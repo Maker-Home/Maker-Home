@@ -64,12 +64,10 @@
                             @endforeach
                         @endforeach
                         <input type="hidden" name="{{ DonationLine::PRICE_FIELD }}" value="{{ $price['id'] }}">
-                        <label class="form-label" for="{{ $fieldId }}">{{ DonationLine::OTHER }}</label>
-                        <div class="d-flex align-items-center gap-2">
-                            <input type="text" inputmode="decimal" @class(['form-control', 'is-invalid' => $faulted]) id="{{ $fieldId }}" name="{{ DonationLine::AMOUNT_FIELD }}"
-                                   value="{{ $faulted ? $typed : '' }}" required @if ($faulted) aria-describedby="donationLineRefusal" @endif>
-                            <x-button variant="soft" small @class(['active' => $line->chosen === $price['id']]) :aria-pressed="$line->chosen === $price['id'] ? 'true' : 'false'">Add</x-button>
-                        </div>
+                        <x-field :field="DonationLine::AMOUNT_FIELD" :id="$fieldId" :label="DonationLine::OTHER" :value="$faulted ? $typed : ''" inputmode="decimal" required
+                                 :class="$faulted ? 'is-invalid' : ''" :aria-describedby="$faulted ? 'donationLineRefusal' : null">
+                            <x-slot:suffix><x-button variant="soft" small @class(['active' => $line->chosen === $price['id']]) :aria-pressed="$line->chosen === $price['id'] ? 'true' : 'false'">Add</x-button></x-slot:suffix>
+                        </x-field>
                     </form>
                 @endif
             @endforeach

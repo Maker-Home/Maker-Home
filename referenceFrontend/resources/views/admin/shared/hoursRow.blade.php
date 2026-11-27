@@ -13,20 +13,16 @@
 @endphp
 <div class="row g-2 align-items-end" data-testid="hoursRow">
     <div class="col-sm-4">
-        <label class="form-label" for="{{ $rowId }}-day">Day</label>
-        <select @class(['form-select', 'is-invalid' => isset($faultsHere[HoursInput::DAY])]) id="{{ $rowId }}-day" name="{{ $name }}[{{ HoursInput::DAY }}]">
-            @foreach (HoursWords::DAYS as $value => $words)
-                <option value="{{ $value }}" @selected($row['dayOfWeek'] === $value)>{{ $words }}</option>
-            @endforeach
-        </select>
+        <x-field :field="HoursInput::FIELD.'.'.$place.'.'.HoursInput::DAY" :name="$name.'['.HoursInput::DAY.']'" :id="$rowId.'-day'" label="Day" type="select" :options="HoursWords::DAYS" :value="$row['dayOfWeek']"
+                 :class="isset($faultsHere[HoursInput::DAY]) ? 'is-invalid' : ''" />
     </div>
     <div class="col-6 col-sm-4">
-        <label class="form-label" for="{{ $rowId }}-opens">Opens</label>
-        <input @class(['form-control', 'is-invalid' => isset($faultsHere[HoursInput::OPENS])]) type="text" placeholder="09:00" id="{{ $rowId }}-opens" name="{{ $name }}[{{ HoursInput::OPENS }}]" value="{{ $row['opens'] }}" autocomplete="off">
+        <x-field :field="HoursInput::FIELD.'.'.$place.'.'.HoursInput::OPENS" :name="$name.'['.HoursInput::OPENS.']'" :id="$rowId.'-opens'" label="Opens" placeholder="09:00" :value="$row['opens']" autocomplete="off"
+                 :class="isset($faultsHere[HoursInput::OPENS]) ? 'is-invalid' : ''" />
     </div>
     <div class="col-6 col-sm-4">
-        <label class="form-label" for="{{ $rowId }}-closes">Closes</label>
-        <input @class(['form-control', 'is-invalid' => isset($faultsHere[HoursInput::CLOSES])]) type="text" placeholder="17:00" id="{{ $rowId }}-closes" name="{{ $name }}[{{ HoursInput::CLOSES }}]" value="{{ $row['closes'] }}" autocomplete="off">
+        <x-field :field="HoursInput::FIELD.'.'.$place.'.'.HoursInput::CLOSES" :name="$name.'['.HoursInput::CLOSES.']'" :id="$rowId.'-closes'" label="Closes" placeholder="17:00" :value="$row['closes']" autocomplete="off"
+                 :class="isset($faultsHere[HoursInput::CLOSES]) ? 'is-invalid' : ''" />
     </div>
     @foreach ($faultsHere as $words)
         <div class="col-12 mt-0">

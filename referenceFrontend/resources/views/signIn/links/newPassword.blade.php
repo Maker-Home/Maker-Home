@@ -28,17 +28,8 @@
                 @if ($opened !== null)
                     <input type="hidden" name="{{ \App\Support\SignIn\OpenedLink::FIELD }}" value="{{ $opened->openingId }}">
                 @endif
-                <div class="mb-3">
-                    <label class="form-label" for="newPassword">New password</label>
-                    <input type="password" @class(['form-control', 'is-invalid' => $fault !== null]) id="newPassword" name="password" value=""
-                           autocomplete="new-password" required
-                           @if ($opened?->minPasswordLength !== null) minlength="{{ $opened->minPasswordLength }}" @endif
-                           @if ($fault !== null) aria-invalid="true" @endif
-                           aria-describedby="newPassword-hint{{ $fault !== null ? ' newPassword-error' : '' }}">
-                    @if ($fault !== null)
-                        <div class="invalid-feedback" id="newPassword-error">{{ $fault }}</div>
-                    @endif
-                </div>
+                <x-field field="password" id="newPassword" label="New password" type="password" autocomplete="new-password" required :minlength="$opened?->minPasswordLength"
+                         aria-describedby="newPassword-hint" :error="$fault" />
                 <x-button variant="primary">Set password</x-button>
             </form>
         </div>

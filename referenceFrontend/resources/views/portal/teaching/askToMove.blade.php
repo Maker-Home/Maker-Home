@@ -19,9 +19,6 @@
 @php
     $refusal = $faults->refusalFor($form);
     $doubleBooked = $refusal?->knownCode() === RefusalCode::AreaClash;
-    $refused = $faults->form === $form;
-    $areaChosen = $refused && is_string(old('areaId')) ? old('areaId') : $areaNow;
-    $areaFault = $faults->fieldFor($form, 'areaId');
     $meetingsFault = $faults->fieldFor($form, 'meetings');
 @endphp
 <x-layouts.portal :title="$title" width="reading">
@@ -60,21 +57,8 @@
             <div class="invalid-feedback d-block mb-3" data-testid="meetingsFault">{{ $meetingsFault }}</div>
         @endif
         @if ($areas !== [])
-            <div class="mb-3">
-                <label class="form-label" for="{{ $form }}-areaId">Area</label>
-                <select @class(['form-select', 'is-invalid' => $areaFault !== null]) id="{{ $form }}-areaId" name="areaId"
-                        @if ($areaFault !== null) aria-invalid="true" aria-describedby="{{ $form }}-areaId-error" @endif>
-                    @if ($areaNow === '')
-                        <option value="">Choose an area</option>
-                    @endif
-                    @foreach ($areas as $area)
-                        <option value="{{ $area['id'] }}" @selected($areaChosen === $area['id'])>{{ $area['name'] }}</option>
-                    @endforeach
-                </select>
-                @if ($areaFault !== null)
-                    <div class="invalid-feedback" id="{{ $form }}-areaId-error">{{ $areaFault }}</div>
-                @endif
-            </div>
+            <x-field :form="$form" :faults="$faults" field="areaId" label="Area" type="select" :value="$areaNow"
+                     :options="($areaNow === '' ? ['' => 'Choose an area'] : []) + collect($areas)->mapWithKeys(static fn (array $area): array => [$area['id'] => $area['name']])->all()" />
         @endif
         <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" required />
         @include('admin.events.doubleBooking', ['refusal' => $refusal])

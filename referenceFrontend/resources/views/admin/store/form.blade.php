@@ -57,18 +57,13 @@
     $pricesFault = $faults->fieldFor($form, ItemInput::PRICES);
     $takenBy = $item === null ? ItemTakenBy::MembersInGoodStanding->value : ($item->takenBy instanceof \BackedEnum ? $item->takenBy->value : $item->takenBy);
     $takenBy = $typed ? old('takenBy', $takenBy) : $takenBy;
-    $offered = $typed ? old('offered') === '1' : ($item?->offered ?? true);
-    $shown = $typed ? old(ItemInput::SHOWN_IN_STORE) === '1' : ($item?->shownInStore ?? true);
     $donation = $item?->donation ?? ($typed && old('donation') === '1');
     $numbered = $typed && old('numbered') === '1';
     $graceDays = $item === null ? '0' : (string) intdiv($item->gracePeriodSeconds, ItemInput::DAY);
-    $hintNumbered = $form.'-numberedHint';
-    $hintDonation = $form.'-donationHint';
     $setWhenMade = $form.'-setWhenMade';
     $chosenDonation = $item?->donation ?? $donation;
     $chosenNumbered = $item?->numbered ?? $numbered;
     $terms = ItemPriceTerm::cases();
-    $chosenClass = $typed ? (string) old(SaveItem::TAX_CLASS, '') : ($item?->taxClassKey ?? '');
     $yesNo = ['0' => 'No', '1' => 'Yes'];
 @endphp
 <x-layouts.admin :title="$title" width="full">
@@ -82,51 +77,22 @@
         <div data-testid="itemFacts">
             <x-field :form="$form" :faults="$faults" field="name" label="Name" :value="$item?->name" required autocomplete="off" />
             <x-field :form="$form" :faults="$faults" field="description" label="Description" type="textarea" :value="$item?->description" />
-            <fieldset class="mb-3" data-testid="donationField" @disabled($item !== null) aria-describedby="{{ $hintDonation }}{{ $item === null ? '' : ' '.$setWhenMade.'-donation' }}">
-                <legend class="form-label">This is a donation</legend>
-                @foreach ($yesNo as $value => $label)
-                    <label class="form-check form-check-inline">
-                        <input class="form-check-input" type="radio" name="donation" value="{{ $value }}" @checked(($chosenDonation ? '1' : '0') === (string) $value)>
-                        <span class="form-check-label">{{ $label }}</span>
-                    </label>
-                @endforeach
-                <div class="form-hint" id="{{ $hintDonation }}">{{ StoreWords::DONATION_HINT }}</div>
+            <div class="mb-3" data-testid="donationField">
+                <x-choices name="donation" :id="$form.'-donation'" label="This is a donation" :choices="$yesNo" :value="$chosenDonation ? '1' : '0'" :disabled="$item !== null"
+                           :hint="StoreWords::DONATION_HINT" :form="$form" field="donation" :faults="$faults" :aria-describedby="$item === null ? null : $setWhenMade.'-donation'" />
                 @if ($item !== null)
                     <div class="form-hint" id="{{ $setWhenMade }}-donation" data-testid="donationSetWhenMade">{{ StoreWords::SET_WHEN_MADE }}</div>
                 @endif
-                @if ($faults->fieldFor($form, 'donation') !== null)
-                    <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'donation') }}</div>
-                @endif
-            </fieldset>
-            <fieldset class="mb-3">
-                <legend class="form-label required">Who can buy it</legend>
-                @foreach (ItemTakenBy::cases() as $case)
-                    <label class="form-check">
-                        <input @class(['form-check-input', 'is-invalid' => $faults->fieldFor($form, 'takenBy') !== null]) type="radio" name="takenBy" value="{{ $case->value }}" required @checked($takenBy === $case->value)>
-                        <span class="form-check-label">{{ StoreWords::buyerChoice($case) }}</span>
-                    </label>
-                @endforeach
-                @if ($faults->fieldFor($form, 'takenBy') !== null)
-                    <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'takenBy') }}</div>
-                @endif
-            </fieldset>
-            <fieldset class="mb-3" @if ($item === null) data-mh-enabled-when="donation:0" @endif data-testid="numberedField" @disabled($item !== null)
-                      aria-describedby="{{ $hintNumbered }} {{ $item === null ? $form.'-numberedDonation' : $setWhenMade.'-numbered' }}">
-                <legend class="form-label">Numbered units</legend>
-                @foreach ($yesNo as $value => $label)
-                    <label class="form-check form-check-inline">
-                        <input class="form-check-input" type="radio" name="numbered" value="{{ $value }}" @checked(($chosenNumbered ? '1' : '0') === (string) $value)>
-                        <span class="form-check-label">{{ $label }}</span>
-                    </label>
-                @endforeach
-                <div class="form-hint" id="{{ $hintNumbered }}">{{ StoreWords::NUMBERED_HINT }}</div>
+            </div>
+            <x-choices class="mb-3" name="takenBy" :id="$form.'-takenBy'" label="Who can buy it" required stacked :hide-label="false" :value="$takenBy" :form="$form" field="takenBy" :faults="$faults"
+                       :choices="collect(ItemTakenBy::cases())->mapWithKeys(static fn (ItemTakenBy $case): array => [$case->value => StoreWords::buyerChoice($case)])->all()" />
+            <fieldset class="mb-3" @if ($item === null) data-mh-enabled-when="donation:0" @endif data-testid="numberedField" @disabled($item !== null)>
+                <x-choices name="numbered" :id="$form.'-numbered'" label="Numbered units" :choices="$yesNo" :value="$chosenNumbered ? '1' : '0'"
+                           :hint="StoreWords::NUMBERED_HINT" :form="$form" field="numbered" :faults="$faults" :aria-describedby="$item === null ? $form.'-numberedDonation' : $setWhenMade.'-numbered'" />
                 @if ($item === null)
                     <div class="form-hint" id="{{ $form }}-numberedDonation" data-mh-disabled-words hidden data-testid="numberedDonation">{{ StoreWords::NO_UNITS_FOR_DONATION }}</div>
                 @else
                     <div class="form-hint" id="{{ $setWhenMade }}-numbered" data-testid="numberedSetWhenMade">{{ StoreWords::SET_WHEN_MADE }}</div>
-                @endif
-                @if ($faults->fieldFor($form, 'numbered') !== null)
-                    <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'numbered') }}</div>
                 @endif
             </fieldset>
             <x-field :form="$form" :faults="$faults" field="gracePeriodDays" label="Grace period, in days" type="number" :value="$graceDays" required :hint="StoreWords::GRACE_HINT" api-field="gracePeriodSeconds" />
@@ -134,24 +100,8 @@
                 <x-refusal :refusal="$classesRefusal" />
             @elseif ($classes !== null)
                 <fieldset @if ($item === null) data-mh-enabled-when="donation:0" @endif @disabled($item?->donation === true) data-testid="taxClassField">
-                    <div class="mb-3">
-                        <label class="form-label" for="{{ $form }}-taxClassKey">Tax class</label>
-                        @php($taxHint = $mayTax ? null : \App\Support\Kit\NoPermission::WORDS)
-                        <select @class(['form-select', 'is-invalid' => $faults->fieldFor($form, SaveItem::TAX_CLASS) !== null]) id="{{ $form }}-taxClassKey" name="{{ SaveItem::TAX_CLASS }}" data-testid="taxClass" {{ $mayTax ? '' : 'disabled' }} @if ($taxHint !== null) aria-describedby="{{ $form }}-taxClassKeyHint" @endif>
-                            @if ($classes !== [] || $chosenClass === '')
-                                <option value="" @selected($chosenClass === '')>Default</option>
-                            @endif
-                            @foreach ($classes as $class)
-                                <option value="{{ $class->key }}" @selected($chosenClass === $class->key)>{{ $class->name }}{{ $class->taxed ? '' : ' (not taxed)' }}</option>
-                            @endforeach
-                        </select>
-                        @if ($taxHint !== null)
-                            <div class="form-hint" id="{{ $form }}-taxClassKeyHint">{{ $taxHint }}</div>
-                        @endif
-                        @if ($faults->fieldFor($form, SaveItem::TAX_CLASS) !== null)
-                            <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, SaveItem::TAX_CLASS) }}</div>
-                        @endif
-                    </div>
+                    <x-field :form="$form" :faults="$faults" :field="SaveItem::TAX_CLASS" label="Tax class" type="select" :value="$item?->taxClassKey ?? ''" testid="taxClass" :no-permission="! $mayTax"
+                             :options="($classes !== [] || ($item?->taxClassKey ?? '') === '' ? ['' => 'Default'] : []) + collect($classes)->mapWithKeys(static fn ($class): array => [$class->key => $class->name.($class->taxed ? '' : ' (not taxed)')])->all()" />
                     <x-field :form="$form" :faults="$faults" :field="SaveItem::ADVISED_BY" :name="SaveItem::ADVISED_BY" label="Who advised this tax class" value="" autocomplete="off" :no-permission="! $mayTax" />
                     @if ($item === null || $item->donation)
                         <div class="form-hint mb-3" data-mh-disabled-words @if ($item === null) hidden @endif data-testid="taxClassDonation">{{ StoreWords::DONATION_TAX }}</div>
@@ -159,18 +109,10 @@
                 </fieldset>
             @endif
             <div class="mb-3">
-                <label class="form-check mb-0">
-                    <input class="form-check-input" type="checkbox" name="offered" value="1" @checked($offered) aria-describedby="{{ $form }}-offeredHint">
-                    <span class="form-check-label">Offered in the Store</span>
-                </label>
-                <div class="form-hint" id="{{ $form }}-offeredHint">{{ StoreWords::OFFERED_HINT }}</div>
+                <x-field :form="$form" :faults="$faults" field="offered" label="Offered in the Store" type="checkbox" :checked="$item?->offered ?? true" :hint="StoreWords::OFFERED_HINT" />
             </div>
             <div class="mb-3" data-testid="shownInStoreField">
-                <label class="form-check mb-0">
-                    <input class="form-check-input" type="checkbox" name="{{ ItemInput::SHOWN_IN_STORE }}" value="1" @checked($shown) aria-describedby="{{ $form }}-shownInStoreHint">
-                    <span class="form-check-label">Shown in the Store</span>
-                </label>
-                <div class="form-hint" id="{{ $form }}-shownInStoreHint">{{ StoreWords::SHOWN_IN_STORE_HINT }}</div>
+                <x-field :form="$form" :faults="$faults" :field="ItemInput::SHOWN_IN_STORE" label="Shown in the Store" type="checkbox" :checked="$item?->shownInStore ?? true" :hint="StoreWords::SHOWN_IN_STORE_HINT" />
             </div>
         </div>
         <div data-testid="itemPrices">
