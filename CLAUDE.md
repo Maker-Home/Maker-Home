@@ -10,7 +10,7 @@ Project map for MakerHome, the Tampa Hackerspace member system: where things are
 MakerHome is a member management system for Tampa Hackerspace that replaces Wild Apricot: the member roll, payments, certifications, access to doors and machines, classes and events, and messages. `docs/overview.md` is the plan in brief. Read it first.
 
 ## Stage
-The status line at the top of `docs/design.md` says what stage the project is at and which phases are being built (`docs/design.md` section 18, D304). Code is written for those and for no later one. The documents stay the authority: a change of mind is written in the documents before it is written in code. An operation declares itself in its code, and the API contract, `api/openapi.json`, is generated from the code and never written by hand (`docs/design.md` API-1).
+Progress is read from the Built column of the feature tables in `docs/overview.md`: a row marked built is done, a row marked Part is partly done, and a blank row of a phase being built is what is left (`docs/design.md` section 18, D304). Code is written for the phases being built and for no later one. The documents stay the authority: a change of mind is written in the documents before it is written in code. An operation declares itself in its code, and the API contract, `api/openapi.json`, is generated from the code and never written by hand (`docs/design.md` API-1).
 
 ## Where things are
 | Path | What it holds | Open it |
@@ -37,6 +37,7 @@ The system runs in containers. These are the commands and ports a session needs 
 docker compose up -d                Start the containers
 ./mh db install --load-samples      Install the database with the sample data, on a fresh checkout
 ./mh lint                           The formatter, the code checker, the standards test and the check of the dependencies
+./mh test rules                     The tests that hold a rule over every operation, list, route or view, run with lint before a change is landed
 ./mh test phpunit unit              The unit tests
 ./mh test phpunit integration       The integration tests
 ```
