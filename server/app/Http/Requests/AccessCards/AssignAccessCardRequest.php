@@ -18,7 +18,7 @@ use Illuminate\Validation\Validator;
  * reader at a desk types it, what to list it by, and the person's card it replaces, if any. The number is
  * a scanned credential: never logged, kept as given or repeated back.
  */
-#[Describes('The card\'s number, as a card reader at a desk types it: 1 to 64 letters and digits, kept exactly as given, with nothing after the last. It is matched, here and at every reader, whatever zeros lead it and whatever case its letters have, and in no other way: 0000510001 and 510001 are one card, and ab12 and AB12 are one card. It is never shown again.', field: 'number', checkedBeyondRules: true)]
+#[Describes('The card\'s number, as a card reader at a desk types it: 1 to 64 letters and digits, kept as given, with nothing after the last, or a 26-bit card\'s facility code and card number joined by a dash or a space, kept as the facility code followed by the card number in five digits, so 123-45678 is 12345678. It is matched, here and at every reader, whatever zeros lead it and whatever case its letters have, and in no other way: 0000510001 and 510001 are one card, ab12 and AB12 are one card, and 123-45678 and 12345678 are one card. It is never shown again.', field: 'number', checkedBeyondRules: true)]
 #[Describes('What the card is listed by, so it can be told from the person\'s others and unassigned by itself.', field: 'name')]
 #[Describes('The id of the person\'s card this one replaces, which is unassigned in the same step; left out where it replaces none.', field: 'replacementFor')]
 #[InputDefault('name', AccessCards::DEFAULT_NAME)]
@@ -35,7 +35,7 @@ final class AssignAccessCardRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'number' => ['required', 'string', 'regex:/^[0-9A-Za-z]{1,64}$/'],
+            'number' => ['required', 'string', 'regex:/^([0-9A-Za-z]{1,64}|[0-9]{1,3}[- ][0-9]{1,5})$/'],
             'name' => ['sometimes', 'string', 'min:1', 'max:100'],
             'replacementFor' => ['sometimes', 'string', 'min:1', 'max:64'],
         ];
@@ -54,7 +54,7 @@ final class AssignAccessCardRequest extends ApiRequest
                 if ($validator->errors()->has('number') || ! is_string($number) || AccessCardNumber::parse($number) !== null) {
                     return;
                 }
-                $validator->errors()->add('number', 'A card\'s number is 1 to 64 letters and digits, with nothing after the last.');
+                $validator->errors()->add('number', 'A card\'s number is 1 to 64 letters and digits, or a facility code and card number such as 123-45678, with nothing after the last.');
             },
         ];
     }

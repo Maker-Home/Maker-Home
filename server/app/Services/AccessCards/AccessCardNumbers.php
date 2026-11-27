@@ -59,14 +59,17 @@ final readonly class AccessCardNumbers implements ReencryptableStore
     /**
      * The digest of any text, so a scanned text of any shape costs the same to look for. This is the one
      * place a number is matched to a card, when it is assigned and at every scan: the text is first
-     * brought to its one form, its leading zeros dropped (one of zeros alone is `0`) and its letters read
-     * as capitals, so `0000510001` and `510001` are one card, and `ab12` and `AB12` are one card. Nothing
-     * else of the text is changed, so a text that differs in any other way is another card's or nobody's.
+     * brought to its one form, a facility code and card number written as one number
+     * ({@see AccessCardNumber::written()}), its leading zeros dropped (one of zeros alone is `0`) and its
+     * letters read as capitals, so `0000510001` and `510001` are one card, `ab12` and `AB12` are one card,
+     * and `123-45678` and `12345678` are one card. Nothing else of the text is changed, so a text that
+     * differs in any other way is another card's or nobody's.
      *
      * @param  string  $text  The text.
      */
     public function digestOf(#[\SensitiveParameter] string $text): string
     {
+        $text = AccessCardNumber::written($text);
         $unpadded = ltrim($text, '0');
         $form = strtoupper($unpadded === '' && $text !== '' ? '0' : $unpadded);
 

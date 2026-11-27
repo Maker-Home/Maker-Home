@@ -56,6 +56,19 @@ final class AccessCardNumberFormTest extends AccessCardsTestCase
         $this->assertSame($numbers->digestOf('AB12'), $numbers->digest($number), 'An assigned number is digested in the same one place.');
     }
 
+    public function test_a_facility_code_and_card_number_is_the_facility_then_the_card_in_five_digits_as_a_reader_sends_it(): void
+    {
+        $numbers = $this->app->make(AccessCardNumbers::class);
+
+        $this->assertSame('12345678', AccessCardNumber::parse('123-45678')?->text());
+        $this->assertSame('12304567', AccessCardNumber::parse('123 4567')?->text());
+        $this->assertSame('9900012', AccessCardNumber::parse('99-12')?->text());
+        $this->assertSame($numbers->digestOf('12345678'), $numbers->digestOf('123-45678'), 'A scan that types the dash is the same card.');
+        $this->assertNull(AccessCardNumber::parse('300-45678'), 'No 26-bit card has a facility code above 255.');
+        $this->assertNull(AccessCardNumber::parse('99-123456'), 'No 26-bit card has a card number above 65535.');
+        $this->assertNull(AccessCardNumber::parse('123-45678 '));
+    }
+
     public function test_a_number_that_differs_only_by_leading_zeros_or_case_is_refused_to_another_person_and_as_a_replacement(): void
     {
         $admin = $this->cardAdmin();
