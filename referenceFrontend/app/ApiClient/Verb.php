@@ -23,6 +23,7 @@ enum Verb: string
     case Accept = 'accept';
     case Decline = 'decline';
     case Cancel = 'cancel';
+    case ChangePricingLevel = 'changePricingLevel';
     case Reactivate = 'reactivate';
     case End = 'end';
     case SendSetUpLink = 'sendSetUpLink';
@@ -108,6 +109,7 @@ enum Verb: string
             self::Accept => 'Accept',
             self::Decline => 'Decline',
             self::Cancel => 'Cancel',
+            self::ChangePricingLevel => 'Change pricing level',
             self::Reactivate => 'Reactivate',
             self::End => 'End',
             self::SendSetUpLink => 'Send set-up link',

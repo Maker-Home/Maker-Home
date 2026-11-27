@@ -4,7 +4,9 @@
     carries that the server gives, each linked by its title with "Sign it before the class", or "Sign it"
     once it has started, beside each the server names as still theirs to sign (portal.documents.carried),
     and while anything is left the line "Still to sign:" with each and its Sign it
-    (portal.documents.stillToSign), how it stands, and "Cancel my
+    (portal.documents.stillToSign), how it stands, Edit option where the event offers several options, which
+    opens App\Http\Controllers\Portal\Registrations\ShowChangePricingLevel in the modal and redraws the list when
+    it closes, or the same press drawn disabled with why it cannot be changed now (EVT-44), and "Cancel my
     registration" behind an "are you sure" box (<x-confirm-action>) that says first what canceling now
     gives back, or, where the server says it may be canceled no more, that it is too late and no cancel,
     or, while the payment goes through, that sentence and no cancel; then the past and
@@ -77,6 +79,15 @@
                             <p class="mb-0" data-testid="comingPaying">{{ MemberSide::PAYING_WORDS }}</p>
                         @else
                             <p class="mb-2"><span class="badge bg-success-lt">{{ RegistrationsReader::stateWords(\App\ApiClient\RegistrationState::Confirmed) }}</span></p>
+                            @if (($row['level'] ?? null) !== null)
+                                <p class="mb-2">
+                                    @if ($row['levelChangeOpen'])
+                                        <x-button small :href="route('portal.registrations.option', ['eventRegistrationId' => $row['registrationId']])" modal target="comingList earlierList" testid="changeOption">Edit option</x-button>
+                                    @else
+                                        <x-permitted-action :when="false" label="Edit option" testid="changeOption" :words="$row['levelChangeWords']" />
+                                    @endif
+                                </p>
+                            @endif
                             @if (! $row['cancelable'])
                                 <p class="mb-0" data-testid="comingTooLate">{{ MemberSide::TOO_LATE_WORDS }}</p>
                             @else

@@ -108,7 +108,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
             'id' => A::id('first'),
             'etag' => '"r6a5ea846378ba6d5b05d2ac75466672a"', 'eventId' => self::EVENT, 'eventTitle' => 'Safety class one', 'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => 'canceled', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => true,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => A::MOMENT, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => A::MOMENT, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ], 'givenBack' => null, 'refundOrderId' => null]);
 
         $this->call('POST', self::PAGE.'/registrations/'.A::id('first').'/cancellation', ['etag' => self::ROW_TAG, 'reason' => '', 'idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::pressed(ShowEvent::REGISTRATIONS, self::PAGE))

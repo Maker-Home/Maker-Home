@@ -9,6 +9,7 @@ use App\Enums\Events\EventAudience;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Events\AgreementsAskedFields;
 use App\Http\Requests\Events\EventAccessFields;
+use App\Http\Requests\Events\PricingLevelChangeFields;
 use App\Http\Requests\Events\PricingLevelFields;
 use App\Services\Courses\CourseEditableFields;
 use App\Support\Contract\Describes;
@@ -49,6 +50,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The length of a meeting of every class of it, in seconds, which a meeting sent with no end takes. Left out or null, it is not set.', field: 'lengthSeconds')]
 #[Describes('The seats of every class of it, counting the people who attend and never an instructor. Left out or null, there is no limit.', field: 'seats')]
 #[InputDefault('agreementsAsked', true)]
+#[Describes(PricingLevelChangeFields::WORDS.' Left out, a person may not change it.', field: PricingLevelChangeFields::FIELD)]
 #[Describes('The categories every class of the course is listed under, none to eight. A category not on record, or retired, is refused with unknownReference.', field: 'categoryIds')]
 #[Describes(AgreementsAskedFields::COURSE_WORDS.' Left out, they are asked.', field: 'agreementsAsked')]
 #[Describes(CourseFields::ROSTER_TYPE_WORDS, field: 'rosterType')]
@@ -122,6 +124,7 @@ final class CreateCourseRequest extends ApiRequest
             categoryIds: CourseFields::categoryIds($this) ?? [],
             rosterType: (string) $this->validated('rosterType', InputDefault::of(self::class, 'rosterType')),
             rosterScope: CourseFields::rosterScope($this) ?? RosterScope::Registered,
+            pricingLevelChangeHoursBefore: PricingLevelChangeFields::of($this->validated()),
         );
     }
 

@@ -30,6 +30,7 @@ final readonly class NewCourse
      * @param  list<string>  $categoryIds  The public ids of its categories, none to eight.
      * @param  string  $rosterType  The key of the roster type its classes' instructors use, one that is declared.
      * @param  RosterScope  $rosterScope  Whom its instructors see.
+     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration; null where a person may not (EVT-44).
      */
     public function __construct(
         public string $name,
@@ -43,5 +44,6 @@ final readonly class NewCourse
         public array $categoryIds = [],
         public string $rosterType = RosterTypes::STANDARD,
         public RosterScope $rosterScope = RosterScope::Registered,
+        public ?int $pricingLevelChangeHoursBefore = null,
     ) {}
 }

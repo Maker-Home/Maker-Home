@@ -22,4 +22,6 @@ enum PurchaseType: string
 
     /** An item of the Store bought with a card entered, a donation among them: its subject is the item (POR-20, PAY-18). */
     case Item = 'item';
+    /** The difference a change of a registration to a dearer pricing level costs: its subject is the event (EVT-44). */
+    case EventPricingLevelChange = 'eventPricingLevelChange';
 }

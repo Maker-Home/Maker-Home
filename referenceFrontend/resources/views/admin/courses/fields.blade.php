@@ -35,6 +35,7 @@
         \App\Support\Admin\Events\PricingLevelForm::FIELD => \App\Support\Admin\Events\PricingLevelForm::signatureOf($course->pricingLevels),
         CourseInput::LENGTH => $course->lengthSeconds === null ? '' : (string) intdiv($course->lengthSeconds, CourseInput::MINUTE),
         'seats' => $course->seats === null ? '' : (string) $course->seats,
+        CourseInput::CHANGE_HOURS => $course->pricingLevelChangeHoursBefore === null ? '' : (string) $course->pricingLevelChangeHoursBefore,
         CourseInput::CATEGORIES => implode(' ', array_map(static fn (\App\ApiClient\CalendarNamed $category): string => $category->id, $course->categories)),
         CourseInput::AGREEMENTS => $course->agreementsAsked ? '1' : '0',
         CourseInput::ROSTER_TYPE => $course->rosterType,
@@ -148,6 +149,7 @@
     <div class="form-hint">Each class asks the agreements of the place it is held in, and none online. The doors there ask them either way.</div>
 </div>
 @include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $course?->pricingLevels, 'currency' => $currency])
+<x-field :form="$form" :faults="$faults" :field="CourseInput::CHANGE_HOURS" label="Change of option, hours before the class" type="number" :hint="\App\Support\Admin\Events\PricingLevelForm::CHANGE_HOURS_HINT" :value="$drawn[CourseInput::CHANGE_HOURS] ?? ''" />
 @include('admin.courses.taxClassFields')
 <div class="row g-3">
     <div class="col-12 col-md-6">

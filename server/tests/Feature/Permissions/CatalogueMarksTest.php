@@ -26,6 +26,7 @@ final class CatalogueMarksTest extends RegistrationsTestCase
     private const array UNDER_18 = [
         'events.eventRegistration.mine.acknowledgeNoShow' => ['guardian'],
         'events.eventRegistration.mine.cancel' => ['guardian'],
+        'events.eventRegistration.mine.changePricingLevel' => ['guardian'],
         'events.eventRegistration.mine.create' => ['guardian'],
         'events.eventRegistration.mine.reissuePass' => ['guardian'],
         'events.eventRegistration.mine.view' => ['guardian'],

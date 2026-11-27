@@ -42,6 +42,17 @@ final readonly class FormOutcome
     ) {}
 
     /**
+     * Go on to the next page of a flow, with nothing said: a step of a flow, such as the checkout page a
+     * press opens, or the page of a code to scan.
+     *
+     * @param  string  $to  The page's address.
+     */
+    public function to(string $to): RedirectResponse
+    {
+        return new RedirectResponse($to, 303);
+    }
+
+    /**
      * The action was done: back to a page that says so.
      *
      * @param  Request  $request  The form's request.

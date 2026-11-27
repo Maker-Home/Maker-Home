@@ -153,6 +153,7 @@ final readonly class Courses implements CourseBook
                 'description' => $course->description,
                 'length_seconds' => $course->lengthSeconds,
                 'seats' => $course->seats,
+                'pricing_level_change_hours_before' => $course->pricingLevelChangeHoursBefore,
                 'audience' => $course->audience,
                 'agreements_asked' => $course->agreementsAsked,
                 ...self::accessColumns($access),
@@ -229,6 +230,9 @@ final readonly class Courses implements CourseBook
             }
             if ($change->seatsSent) {
                 $columns['seats'] = $change->seats;
+            }
+            if ($change->pricingLevelChangeHoursBeforeSent) {
+                $columns['pricing_level_change_hours_before'] = $change->pricingLevelChangeHoursBefore;
             }
             if ($change->audience !== null) {
                 $columns['audience'] = $change->audience;
@@ -588,6 +592,7 @@ final readonly class Courses implements CourseBook
                 $course->retired_at !== null,
                 $access[$course->id],
                 $course->roster_type,
+                $course->pricing_level_change_hours_before,
             );
         }
 

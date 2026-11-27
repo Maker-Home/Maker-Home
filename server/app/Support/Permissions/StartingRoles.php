@@ -536,6 +536,7 @@ final class StartingRoles
                 Permission::EventsEventPurchaseDelete,
                 Permission::EventsEventPurchaseView,
                 Permission::EventsEventRegistrationCancel,
+                Permission::EventsEventRegistrationChangePricingLevel,
                 Permission::EventsEventRegistrationCreate,
                 Permission::EventsEventRegistrationReissuePass,
                 Permission::EventsEventRegistrationView,

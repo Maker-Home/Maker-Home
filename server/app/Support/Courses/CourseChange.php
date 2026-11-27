@@ -31,6 +31,8 @@ final readonly class CourseChange
      * @param  ?list<string>  $categoryIds  The public ids of the categories that replace its own; null where none were sent.
      * @param  ?string  $rosterType  The key of the roster type its classes' instructors use from now; null where it was not sent.
      * @param  ?RosterScope  $rosterScope  Whom its instructors see from now; null where it was not sent.
+     * @param  bool  $pricingLevelChangeHoursBeforeSent  Whether until when a person changes their pricing level was sent.
+     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration; null where a person may not (EVT-44).
      */
     public function __construct(
         public ?string $name,
@@ -46,5 +48,7 @@ final readonly class CourseChange
         public ?array $categoryIds = null,
         public ?string $rosterType = null,
         public ?RosterScope $rosterScope = null,
+        public bool $pricingLevelChangeHoursBeforeSent = false,
+        public ?int $pricingLevelChangeHoursBefore = null,
     ) {}
 }

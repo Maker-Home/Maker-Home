@@ -127,11 +127,13 @@ enum PermissionKey: string
     case EventsEventPurchaseDelete = 'events.eventPurchase.delete';
     case EventsEventPurchaseView = 'events.eventPurchase.view';
     case EventsEventRegistrationCancel = 'events.eventRegistration.cancel';
+    case EventsEventRegistrationChangePricingLevel = 'events.eventRegistration.changePricingLevel';
     case EventsEventRegistrationClearNoShowExcuse = 'events.eventRegistration.clearNoShowExcuse';
     case EventsEventRegistrationCreate = 'events.eventRegistration.create';
     case EventsEventRegistrationExcuseNoShow = 'events.eventRegistration.excuseNoShow';
     case EventsEventRegistrationMineAcknowledgeNoShow = 'events.eventRegistration.mine.acknowledgeNoShow';
     case EventsEventRegistrationMineCancel = 'events.eventRegistration.mine.cancel';
+    case EventsEventRegistrationMineChangePricingLevel = 'events.eventRegistration.mine.changePricingLevel';
     case EventsEventRegistrationMineConfirmAddress = 'events.eventRegistration.mine.confirmAddress';
     case EventsEventRegistrationMineCreate = 'events.eventRegistration.mine.create';
     case EventsEventRegistrationMineReissuePass = 'events.eventRegistration.mine.reissuePass';

@@ -44,6 +44,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $description Plain text, every line ended by a line feed.
  * @property ?int $length_seconds The length of a meeting of every class of it, in seconds; null for none.
  * @property ?int $seats The seats of every class of it; null for no limit.
+ * @property ?int $pricing_level_change_hours_before Until how many hours before a class's first meeting a person changes the pricing level of their own registration; null where a person may not (EVT-44).
  * @property EventAudience $audience Who every class of it is for.
  * @property bool $agreements_asked Whether every class of it asks the agreements the place it is held in requires (the course's own documents are asked either way).
  * @property ?CarbonImmutable $retired_at When it was retired; null while it is offered.
@@ -57,7 +58,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('courses')]
-#[Fillable(['name', 'description', 'length_seconds', 'seats', 'audience', 'agreements_asked', 'retired_at', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'instructor_certification_id', 'roster_type', 'roster_scope'])]
+#[Fillable(['name', 'description', 'length_seconds', 'seats', 'audience', 'agreements_asked', 'retired_at', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'instructor_certification_id', 'roster_type', 'roster_scope', 'pricing_level_change_hours_before'])]
 final class Course extends Model implements AuditedRecord, InstructedCourseRecord
 {
     use Audited;
@@ -87,6 +88,7 @@ final class Course extends Model implements AuditedRecord, InstructedCourseRecor
             'instructor_certification_id' => AuditClass::Ordinary,
             'roster_type' => AuditClass::Ordinary,
             'roster_scope' => AuditClass::Ordinary,
+            'pricing_level_change_hours_before' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -151,6 +153,7 @@ final class Course extends Model implements AuditedRecord, InstructedCourseRecor
         return [
             'length_seconds' => 'integer',
             'seats' => 'integer',
+            'pricing_level_change_hours_before' => 'integer',
             'audience' => EventAudience::class,
             'roster_scope' => RosterScope::class,
             'agreements_asked' => 'boolean',

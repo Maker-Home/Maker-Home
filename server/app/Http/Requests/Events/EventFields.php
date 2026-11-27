@@ -91,6 +91,7 @@ final class EventFields
             'seats' => ['sometimes', 'nullable', 'integer:strict', 'min:1', 'max:'.self::MOST_SEATS],
             ...PricingLevelFields::rules(),
             ...AgreementsAskedFields::rules(),
+            ...PricingLevelChangeFields::rules(),
             ...WhoCanComeFields::rules(false),
             'cancelHoursBefore' => ['sometimes', 'integer:strict', 'min:0', 'max:'.self::MOST_CANCEL_HOURS],
             'refundPercentAfter' => ['sometimes', 'integer:strict', 'min:0', 'max:100'],
@@ -314,6 +315,7 @@ final class EventFields
             note: is_string($note) ? DocumentText::body($note) : null,
             guestLimit: is_int($body['guestLimit'] ?? null) ? $body['guestLimit'] : null,
             waitlistMode: is_string($body['waitlistMode'] ?? null) ? WaitlistMode::from($body['waitlistMode']) : null,
+            pricingLevelChangeHoursBefore: PricingLevelChangeFields::of($body),
         );
     }
 

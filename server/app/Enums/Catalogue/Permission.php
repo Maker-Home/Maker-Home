@@ -365,6 +365,9 @@ enum Permission: string
     /** Cancel a registration. */
     case EventsEventRegistrationCancel = 'events.eventRegistration.cancel';
 
+    /** Change a registration's option. */
+    case EventsEventRegistrationChangePricingLevel = 'events.eventRegistration.changePricingLevel';
+
     /** Clear a no-show's excuse. */
     case EventsEventRegistrationClearNoShowExcuse = 'events.eventRegistration.clearNoShowExcuse';
 
@@ -379,6 +382,9 @@ enum Permission: string
 
     /** Cancel a registration. */
     case EventsEventRegistrationMineCancel = 'events.eventRegistration.mine.cancel';
+
+    /** Change a registration's option. */
+    case EventsEventRegistrationMineChangePricingLevel = 'events.eventRegistration.mine.changePricingLevel';
 
     /** Confirm a registration's address. */
     case EventsEventRegistrationMineConfirmAddress = 'events.eventRegistration.mine.confirmAddress';
@@ -1659,6 +1665,7 @@ enum Permission: string
             self::EventsEventCheckInMineEdit => ['instructor'],
             self::EventsEventRegistrationMineAcknowledgeNoShow => ['guardian', 'own'],
             self::EventsEventRegistrationMineCancel => ['guardian', 'own', 'registrar', 'scopeSubject'],
+            self::EventsEventRegistrationMineChangePricingLevel => ['guardian', 'instructor', 'own', 'registrar'],
             self::EventsEventRegistrationMineConfirmAddress => ['scopeSubject'],
             self::EventsEventRegistrationMineCreate => ['guardian', 'householdAdult', 'own', 'payer'],
             self::EventsEventRegistrationMineReissuePass => ['guardian', 'own'],

@@ -76,7 +76,7 @@ final class TeachingForMembersTest extends PortalTestCase
             'lengthSeconds' => 7200, 'seats' => 6, 'categories' => [],
             'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
             'agreementsAsked' => false, 'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [],
-            'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => true, 'lastClass' => null, 'nextClass' => null,
+            'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'pricingLevelChangeHoursBefore' => null, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => true, 'lastClass' => null, 'nextClass' => null,
             'yours' => [...['classRequest' => null, 'mayRequest' => false, 'missing' => null, 'instructor' => null, 'instructorApplication' => null, 'mayApply' => true], ...$yours],
             'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
             ...$fields,

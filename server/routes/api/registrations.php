@@ -9,7 +9,7 @@
  * codes an instructor makes to let a person in at the door (EVT-40); and a person acknowledging the warning
  * for a missed class (EVT-21); an event's access records (EVT-37), a class's check-in tablets (HW-11), and
  * the requests for a signature that a tablet makes from a credential scanned at it (HW-12), which are a
- * class's check-in. Loaded under /api/v1 in the api group.
+ * class's check-in; and changing a registration's pricing level (EVT-44). Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\Registrations\AcknowledgeNoShow;
 use App\Http\Controllers\Api\Registrations\CancelEventPurchase;
 use App\Http\Controllers\Api\Registrations\CancelEventRegistration;
 use App\Http\Controllers\Api\Registrations\ChangeEventCheckIn;
+use App\Http\Controllers\Api\Registrations\ChangeEventRegistrationPricingLevel;
 use App\Http\Controllers\Api\Registrations\CheckInRegistration;
 use App\Http\Controllers\Api\Registrations\ClearRegistrationCompletion;
 use App\Http\Controllers\Api\Registrations\ClearRegistrationNoShow;
@@ -110,6 +111,21 @@ Route::post('/eventRegistrations/{eventRegistrationId}/cancel', [CancelEventRegi
     DeclareRefusals::using(RefusalCode::RegistrationClosed, RefusalCode::RegistrationsRestOnThis, RefusalCode::PaymentUnderWay, RefusalCode::NotRefundableHere, RefusalCode::PluginNotOffered, RefusalCode::CurrencyRefused, RefusalCode::UnknownReference, RefusalCode::RefundTooLarge, RefusalCode::PartRefundNotOffered, RefusalCode::RefundOrderLapsed, RefusalCode::PaymentDisputed, RefusalCode::Unavailable),
     // A repeat answers what the first cancel gave back, and gives nothing back twice.
     KeepIdempotency::class,
+    RequireIfMatch::of('eventRegistrationId'),
+]);
+// A change of the pricing level (EVT-44): by the person, their guardian or whoever registered and paid for them,
+// until the time the event sets; by an admin who manages events, and an instructor of the class, until attendance
+// is submitted. A repeat answers what the first change did, and gives nothing back or opens nothing twice.
+Route::post('/eventRegistrations/{eventRegistrationId}/changePricingLevel', [ChangeEventRegistrationPricingLevel::class, '__invoke'])->middleware([
+    CheckPermission::byPath(alsoFor: [Relationship::Guardian, Relationship::Own, Relationship::Registrar, Relationship::Instructor]),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    // notFound: a payer merged away meanwhile. The rest: what the refunds part and the purchases part refuse.
+    DeclareRefusals::using(RefusalCode::RegistrationNotValid, RefusalCode::EventCanceled, RefusalCode::PricingLevelChangeNotAllowed, RefusalCode::PricingLevelChangeClosed, RefusalCode::AttendanceSubmitted, RefusalCode::UnknownReference, RefusalCode::PricingLevelSoldOut, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::OverLimit, RefusalCode::NotRefundableHere, RefusalCode::PluginNotOffered, RefusalCode::RefundTooLarge, RefusalCode::PartRefundNotOffered, RefusalCode::RefundOrderLapsed, RefusalCode::PaymentDisputed, RefusalCode::NotFound, RefusalCode::Unavailable),
+    KeepIdempotency::class,
+    // A repeat sent without a key would give back, or open a purchase of the difference, twice (API-4).
+    RequireIdempotencyKey::class,
     RequireIfMatch::of('eventRegistrationId'),
 ]);
 // A new class pass in place of a lost one, sent to the address the confirmation went to and counted

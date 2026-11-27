@@ -27,7 +27,8 @@
     is false, or `guests['permitted']` is for Fewer and More, it is drawn disabled with the kit's sentence
     (<x-permitted-action>), in place of being left out. Each form also carries
     {@see \App\Services\Events\RosterActions::FROM_SHEET}, so a refusal comes back to this sheet. Last,
-    Close, back to the roster (`back`). Every address and word is the page's. `testid` names the sheet;
+    Edit option (`option`), where the page gives where it leads, which opens the form that changes the
+    person's option in the same dialog (EVT-44). Close, back to the roster (`back`). Every address and word is the page's. `testid` names the sheet;
     each act is named by its own.
     `level` is the title's heading level, 1 for a page of its own.
 
@@ -36,7 +37,7 @@
 
     Classes: .mh-roster-sheet, .mh-roster-sheet__guests, .mh-roster-sheet__acts.
 --}}
-@props(['name', 'back', 'line' => null, 'acts' => [], 'guests' => null, 'refusal' => null, 'email' => null, 'testid' => 'rosterSheet', 'level' => 1])
+@props(['name', 'back', 'line' => null, 'acts' => [], 'guests' => null, 'refusal' => null, 'email' => null, 'testid' => 'rosterSheet', 'level' => 1, 'option' => null])
 @use('App\Services\Events\RosterActions')
 @use('App\Services\Portal\TeachingSignatureRequests')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -161,6 +162,9 @@
                 </x-permitted-action>
             @endforeach
         </div>
+    @endif
+    @if ($option !== null)
+        <x-button class="w-100 mt-2" :href="$option" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER" :testid="$testid.'ChangeOption'">Edit option</x-button>
     @endif
     <footer class="mh-modal__actions">
         <a class="btn btn-link" href="{{ $back }}" data-mh-modal-close data-testid="{{ $testid }}Close">Close</a>

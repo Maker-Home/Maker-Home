@@ -29,6 +29,9 @@ final readonly class PricingLevelForm
     /** The rows' field, named as the operations name the levels. */
     public const string FIELD = 'pricingLevels';
 
+    /** What the field of until when a person changes their option says under it, on a course's form and a general event's (EVT-44). */
+    public const string CHANGE_HOURS_HINT = 'Where there are several options, a person can change theirs until this many hours before the first meeting. Empty: they can\'t change it themselves. An admin or the instructor can change it until attendance is submitted.';
+
     /** A row's fields, as the operations name them. */
     public const array CELLS = ['id', 'name', 'description', 'memberPrice', 'nonmemberPrice', 'materialsFee', 'limit'];
 

@@ -4,7 +4,9 @@
     App\Http\Controllers\Admin\Events\EventRegistrants): each person by name, how their registration
     stands, how many guests they bring, what they still have to sign, and when they registered, the first registered first, a
     page at a time. "Add a person", which opens the search for them in a modal and then the form in the
-    same modal, whose save redraws the card as a Cancel does, and on
+    same modal, whose save redraws the card as a Cancel does, and on each registration not canceled of an event
+    that offers several options, Edit option, which opens App\Http\Controllers\Portal\Registrations\ShowChangePricingLevel
+    in the modal and redraws the card as a Cancel does (EVT-44), and on
     each registration not canceled "Cancel", an "are you sure" box with a reason, each drawn disabled for an
     admin who may not make its call (registerPersonForEvent, cancelEventRegistration). A refusal of the list or of a cancel is drawn in the server's words. $registrantKeys holds
     each row's cancel box's idempotency key, by the registration's id ($registrantKeys), each row its own. Under each registration's state, where the server answers them,
@@ -106,6 +108,9 @@
                                 @if ($faults->refusalFor(ReissueRegistrantPass::form($registrant->id)) !== null)
                                     <div class="mt-2" data-testid="registrantNewPassRefused"><x-refusal :refusal="$faults->refusalFor(ReissueRegistrantPass::form($registrant->id))" /></div>
                                 @endif
+                            @endif
+                            @if ($registrant->state !== \App\ApiClient\RegistrationState::Canceled && $event->severalPricingLevels === true)
+                                <x-button small class="mb-2" operation="changeEventRegistrationPricingLevel" :href="route('portal.registrations.option', ['eventRegistrationId' => $registrant->id, \App\Http\Controllers\Portal\Registrations\OptionChangePlace::FIELD => \App\Http\Controllers\Portal\Registrations\OptionChangePlace::Admin->value])" modal :target="\App\Http\Controllers\Admin\Events\ShowEvent::REGISTRATIONS" testid="registrantChangeOption">Edit option</x-button>
                             @endif
                             @if ($registrant->state !== \App\ApiClient\RegistrationState::Canceled)
                                 <x-permitted-action operation="cancelEventRegistration" :relationships="Relationships::named($viewerId, [Relationship::Own->value => [$registrant->person->id]])" label="Cancel" testid="cancelRegistrant" small>

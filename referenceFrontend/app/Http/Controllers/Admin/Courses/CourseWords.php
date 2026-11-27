@@ -149,6 +149,20 @@ final class CourseWords
     }
 
     /**
+     * Until when a person changes their own option, as a course's page and an event's say it (EVT-44).
+     *
+     * @param  ?int  $hours  The hours before the first meeting; null where a person may not.
+     */
+    public static function optionChange(?int $hours): string
+    {
+        return match (true) {
+            $hours === null => 'Not by the person',
+            $hours === 1 => 'Until 1 hour before',
+            default => "Until {$hours} hours before",
+        };
+    }
+
+    /**
      * The day a class starts where the organization is, as the list of courses shows it: the day of the month, the month in short and the year.
      *
      * @param  \DateTimeInterface  $startsAt  When it starts, as the API gave it.

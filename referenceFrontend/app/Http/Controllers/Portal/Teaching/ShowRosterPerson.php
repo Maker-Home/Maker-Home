@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Portal\Teaching;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Portal\Registrations\OptionChangePlace;
 use App\Services\Events\RosterSheet;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Admin\IdempotencyKeys;
@@ -80,6 +81,8 @@ final readonly class ShowRosterPerson
                 'keyFor' => fn (string $form): string => $this->keys->forForm($request, $form),
                 'permitted' => $permitted,
             ] : null,
-        ], $permitted || $open, $this->urls->route('portal.teaching.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]), 'layouts.portal', $permitted);
+        ], $permitted || $open, $this->urls->route('portal.teaching.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]), 'layouts.portal', $permitted,
+            // Change option, for a class of several options whose attendance is not submitted (EVT-44).
+            $open && $event->severalPricingLevels === true ? $this->urls->route('portal.registrations.option', ['eventRegistrationId' => $eventRegistrationId, OptionChangePlace::FIELD => OptionChangePlace::Teaching->value]) : null);
     }
 }

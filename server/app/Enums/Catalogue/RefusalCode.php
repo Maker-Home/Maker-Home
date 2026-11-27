@@ -632,6 +632,12 @@ enum RefusalCode: string
     /** The pricing level chosen has reached its number at the event, so nobody more registers as it; another level may still have room (EVT-43). */
     case PricingLevelSoldOut = 'pricingLevelSoldOut';
 
+    /** The time until which a person changes the pricing level of their own registration has passed: the event's number of hours before its first meeting (EVT-44). An admin or an instructor of the class still may, until attendance is submitted. */
+    case PricingLevelChangeClosed = 'pricingLevelChangeClosed';
+
+    /** The event lets no person change the pricing level of their own registration (EVT-44). An admin or an instructor of the class still may, until attendance is submitted. */
+    case PricingLevelChangeNotAllowed = 'pricingLevelChangeNotAllowed';
+
     /** The event has seats left for the caller, so they register instead of joining its waitlist (EVT-31). */
     case EventNotFull = 'eventNotFull';
 
@@ -668,8 +674,8 @@ enum RefusalCode: string
     case RegistrationsRestOnThis = 'registrationsRestOnThis';
 
     /**
-     * The registration is not one to check in, or to mark, at that meeting: it is of another event, it is
-     * not confirmed (waiting, held unpaid or canceled), the meeting is of another event, the meeting's
+     * The registration is not one to check in, or to mark, at that meeting, or to change the pricing level of:
+     * it is of another event, it is not confirmed (waiting, held unpaid or canceled), the meeting is of another event, the meeting's
      * day has not come for a no-show mark, or it is earlier than a check-in is taken where the organization
      * refuses an early one outright. The words say which, and when it can be done (EVT-9).
      */
@@ -1226,6 +1232,8 @@ enum RefusalCode: string
             // The registrations part.
             self::EventFull,
             self::PricingLevelSoldOut,
+            self::PricingLevelChangeClosed,
+            self::PricingLevelChangeNotAllowed,
             self::EventNotFull,
             self::RegistrationClosed,
             self::AlreadyRegistered,

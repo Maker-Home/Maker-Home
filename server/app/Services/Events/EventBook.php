@@ -993,6 +993,7 @@ final readonly class EventBook
             $event->registration_closes_at?->toDateTimeImmutable(),
             $event->guest_limit,
             $event->waitlist_mode,
+            $general ? $event->pricing_level_change_hours_before : null,
         );
     }
 
@@ -1260,6 +1261,7 @@ final readonly class EventBook
             $input->has('registrationClosesAt') ? $input->registrationClosesAt : $base->registrationClosesAt,
             $input->has('guestLimit') && $input->guestLimit !== null ? $input->guestLimit : $base->guestLimit,
             $input->has('waitlistMode') ? $input->waitlistMode : $base->waitlistMode,
+            $input->has('pricingLevelChangeHoursBefore') ? $input->pricingLevelChangeHoursBefore : ($from === null ? $base->pricingLevelChangeHoursBefore : $from->pricingLevelChangeHoursBefore),
         ))->settled($currency, $audience);
         $both = $settled->courseKey === null ? PricingLevels::bothLimitsRefusal($settled->seats, $settled->pricingLevels) : null;
         if ($both !== null) {
@@ -1452,6 +1454,7 @@ final readonly class EventBook
             'seat_limit' => $facts->seats,
             'length_seconds' => $facts->lengthSeconds,
             'agreements_asked' => $facts->agreementsAsked,
+            'pricing_level_change_hours_before' => $facts->pricingLevelChangeHoursBefore,
             'cancel_hours_before' => $facts->cancelHoursBefore,
             'refund_percent_after' => $facts->refundPercentAfter,
             'registration_closes_at' => $facts->registrationClosesAt === null ? null : CarbonImmutable::instance($facts->registrationClosesAt),
@@ -1610,6 +1613,7 @@ final readonly class EventBook
             'registrationClosesAt' => $before->registrationClosesAt?->getTimestamp() !== $after->registrationClosesAt?->getTimestamp(),
             'guestLimit' => $before->guestLimit !== $after->guestLimit,
             'waitlistMode' => $before->waitlistMode !== $after->waitlistMode,
+            'pricingLevelChangeHoursBefore' => $before->pricingLevelChangeHoursBefore !== $after->pricingLevelChangeHoursBefore,
         ];
 
         return array_keys(array_filter($changed));

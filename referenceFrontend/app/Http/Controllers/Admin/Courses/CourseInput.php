@@ -101,6 +101,9 @@ final readonly class CourseInput
     /** The field that says whether every class of the course asks the agreements of its place, `1` or `0`. */
     public const string AGREEMENTS = 'agreementsAsked';
 
+    /** The field of until how many hours before a class a person changes their option, as the API names it (EVT-44). */
+    public const string CHANGE_HOURS = 'pricingLevelChangeHoursBefore';
+
     /** Seconds in a minute: the length is typed in minutes. */
     public const int MINUTE = 60;
 
@@ -149,6 +152,7 @@ final readonly class CourseInput
             $read['seats'] ?? Omitted::Field,
             FormInput::values($this->request, self::CATEGORIES) === [] ? Omitted::Field : FormInput::values($this->request, self::CATEGORIES),
             agreementsAsked: $agreements === '' ? Omitted::Field : $agreements === '1',
+            pricingLevelChangeHoursBefore: $read[self::CHANGE_HOURS] ?? Omitted::Field,
             grantedCertificationIds: FormInput::values($this->request, self::GRANTED) === [] ? Omitted::Field : FormInput::values($this->request, self::GRANTED),
             requiredCertificationIds: FormInput::values($this->request, self::REQUIRED) === [] ? Omitted::Field : FormInput::values($this->request, self::REQUIRED),
             whoCanCome: $whoCanCome ?? Omitted::Field,
@@ -207,6 +211,7 @@ final readonly class CourseInput
             $changed('seats') ? $read['seats'] : Omitted::Field,
             $this->categoriesChanged($categories) ? $categories : Omitted::Field,
             agreementsAsked: $agreements !== '' && $changed(self::AGREEMENTS) ? $agreements === '1' : Omitted::Field,
+            pricingLevelChangeHoursBefore: $this->request->request->has(self::CHANGE_HOURS) && $changed(self::CHANGE_HOURS) ? $read[self::CHANGE_HOURS] : Omitted::Field,
             grantedCertificationIds: $this->ticksChanged(self::GRANTED) ? FormInput::values($this->request, self::GRANTED) : Omitted::Field,
             requiredCertificationIds: $this->ticksChanged(self::REQUIRED) ? FormInput::values($this->request, self::REQUIRED) : Omitted::Field,
             whoCanCome: $whoCanCome !== null && WhoCanComeForm::changed($this->request, $whoCanCome) ? $whoCanCome : Omitted::Field,
@@ -326,7 +331,7 @@ final readonly class CourseInput
      * null for each default left empty.
      *
      * @param  array<string, string>  $faults  The fields at fault, which a number that cannot be read joins.
-     * @return array{name: string, description: string, lengthSeconds: ?int, seats: ?int}
+     * @return array{name: string, description: string, lengthSeconds: ?int, seats: ?int, pricingLevelChangeHoursBefore: ?int}
      */
     private function read(array &$faults): array
     {
@@ -337,8 +342,9 @@ final readonly class CourseInput
         $minutes = $this->whole(self::LENGTH, self::LENGTH_SENT, 'Enter a whole number of minutes, or leave it empty.', $faults);
         $read[self::LENGTH_SENT] = $minutes === null ? null : $minutes * self::MINUTE;
         $read['seats'] = $this->whole('seats', 'seats', 'Enter a whole number, or leave it empty.', $faults);
+        $read[self::CHANGE_HOURS] = $this->whole(self::CHANGE_HOURS, self::CHANGE_HOURS, 'Enter a whole number of hours, or leave it empty.', $faults);
 
-        /** @var array{name: string, description: string, lengthSeconds: ?int, seats: ?int} $read Every field was read above. */
+        /** @var array{name: string, description: string, lengthSeconds: ?int, seats: ?int, pricingLevelChangeHoursBefore: ?int} $read Every field was read above. */
         return $read;
     }
 

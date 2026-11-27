@@ -18,10 +18,10 @@ use App\Enums\Events\WaitlistMode;
 final readonly class EventInput
 {
     /** The facts that can be sent, by the API's names. */
-    public const array FIELDS = ['title', 'description', 'categoryIds', 'courseId', 'whoCanCome', 'private', 'note', 'registration', 'seats', 'pricingLevels', 'agreementsAsked', 'cancelHoursBefore', 'refundPercentAfter', 'registrationClosesAt', 'guestLimit', 'waitlistMode'];
+    public const array FIELDS = ['title', 'description', 'categoryIds', 'courseId', 'whoCanCome', 'private', 'note', 'registration', 'seats', 'pricingLevels', 'agreementsAsked', 'cancelHoursBefore', 'refundPercentAfter', 'registrationClosesAt', 'guestLimit', 'waitlistMode', 'pricingLevelChangeHoursBefore'];
 
     /** The facts of a general event's own, which a class reads from its course and is never sent. */
-    public const array COURSE_FACTS = ['title', 'description', 'categoryIds', 'whoCanCome', 'agreementsAsked', 'seats', 'pricingLevels'];
+    public const array COURSE_FACTS = ['title', 'description', 'categoryIds', 'whoCanCome', 'agreementsAsked', 'seats', 'pricingLevels', 'pricingLevelChangeHoursBefore'];
 
     /**
      * @param  list<string>  $sent  The facts sent, each one of {@see FIELDS}.
@@ -42,6 +42,7 @@ final readonly class EventInput
      * @param  ?int  $cancelHoursBefore  The hours before its first meeting until which a cancel gives back everything.
      * @param  ?int  $refundPercentAfter  The share given back after that, in whole percent.
      * @param  ?\DateTimeImmutable  $registrationClosesAt  When registration closes; null, sent, for when the first meeting starts.
+     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before its first meeting a person changes the pricing level of their own registration; null, sent, where a person may not (EVT-44).
      *
      * @throws \InvalidArgumentException When a fact named as sent is not one of {@see FIELDS}.
      */
@@ -64,6 +65,7 @@ final readonly class EventInput
         public ?string $note = null,
         public ?int $guestLimit = null,
         public ?WaitlistMode $waitlistMode = null,
+        public ?int $pricingLevelChangeHoursBefore = null,
     ) {
         if (array_diff($sent, self::FIELDS) !== []) {
             throw new \InvalidArgumentException('Only the facts of an event are sent.');

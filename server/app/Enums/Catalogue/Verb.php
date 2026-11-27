@@ -40,6 +40,8 @@ enum Verb: string
 
     case Cancel = 'cancel';
 
+    case ChangePricingLevel = 'changePricingLevel';
+
     case Reactivate = 'reactivate';
 
     case End = 'end';

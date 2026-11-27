@@ -72,7 +72,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
             ]],
             'agreementsAsked' => true,
             'rosterType' => 'standard',
-            'rosterTypeDeclared' => true, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [],
+            'rosterTypeDeclared' => true, 'pricingLevelChangeHoursBefore' => null, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [],
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []],
             'grantedCertifications' => [],
             'refreshedCertifications' => [],

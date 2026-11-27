@@ -21,6 +21,7 @@ final readonly class ChangeCourseRequest
      * @param  int|null|Omitted  $seats  The seats of every class of it, counting the people who attend and never an instructor; null for no limit. Lowered below what a class has taken, that class is full and nobody loses a seat.
      * @param  list<string>|Omitted  $categoryIds  The categories every class of the course is listed under from now, whole, none to eight. A category not on record, or retired, is refused with unknownReference.
      * @param  bool|Omitted  $agreementsAsked  Whether every class of the course asks the agreements the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. The course's own documents are asked either way, and a door asks what its area requires either way.
+     * @param  int|null|Omitted  $pricingLevelChangeHoursBefore  Until how many hours before the first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for, from 0 to 8760; null where a person may not change it. An admin who manages events, and an instructor of the class, change it until attendance is submitted whatever it says. It matters only where several levels are offered. A registration already made follows it from now.
      * @param  string|Omitted  $rosterType  The key of the roster type its classes' instructors use: which page they use for each class's people, one of those listRosterTypes gives. A key that is not declared is refused with unknownReference.
      * @param  RosterScope|Omitted  $rosterScope  Whom its classes' instructors see: `registered`, the people registered for the classes they teach; or `notCompleted`, with them every member in good standing who has not completed it, for an instructor on its list of instructors. `notCompleted` asks the permission members.personList.view for every person too, or it is refused with permissionMissing and nothing is changed; and a course that grants no certification is refused it with courseGrantsNothing. A course that later grants nothing reads as `registered`.
      * @param  list<string>|Omitted  $grantedCertificationIds  The certifications completing a class of it grants, whole: each one named becomes this course's and leaves the course that granted it before, and one this course granted that is not named is granted by no course. Up to 25. Sending it needs the permission certifications.certification.edit too, or it is refused with permissionMissing and nothing is changed. A certification not on record, deleted, or not the caller's to manage, is refused with unknownReference. One the caller may not manage that the course grants is kept as it is. Left out, it is unchanged.
@@ -38,6 +39,7 @@ final readonly class ChangeCourseRequest
         public int|null|Omitted $seats = Omitted::Field,
         public array|Omitted $categoryIds = Omitted::Field,
         public bool|Omitted $agreementsAsked = Omitted::Field,
+        public int|null|Omitted $pricingLevelChangeHoursBefore = Omitted::Field,
         public string|Omitted $rosterType = Omitted::Field,
         public RosterScope|Omitted $rosterScope = Omitted::Field,
         public array|Omitted $grantedCertificationIds = Omitted::Field,
@@ -65,6 +67,7 @@ final readonly class ChangeCourseRequest
             seats: array_key_exists('seats', $data) ? (($data['seats']) === null ? null : Decode::asInt($data['seats'])) : Omitted::Field,
             categoryIds: array_key_exists('categoryIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['categoryIds']))) : Omitted::Field,
             agreementsAsked: array_key_exists('agreementsAsked', $data) ? (Decode::asBool($data['agreementsAsked'])) : Omitted::Field,
+            pricingLevelChangeHoursBefore: array_key_exists('pricingLevelChangeHoursBefore', $data) ? (($data['pricingLevelChangeHoursBefore']) === null ? null : Decode::asInt($data['pricingLevelChangeHoursBefore'])) : Omitted::Field,
             rosterType: array_key_exists('rosterType', $data) ? (Decode::asString($data['rosterType'])) : Omitted::Field,
             rosterScope: array_key_exists('rosterScope', $data) ? (Decode::case(RosterScope::class, Decode::asString($data['rosterScope']))) : Omitted::Field,
             grantedCertificationIds: array_key_exists('grantedCertificationIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['grantedCertificationIds']))) : Omitted::Field,
@@ -104,6 +107,9 @@ final readonly class ChangeCourseRequest
         }
         if ($this->agreementsAsked !== Omitted::Field) {
             $fields['agreementsAsked'] = $this->agreementsAsked;
+        }
+        if ($this->pricingLevelChangeHoursBefore !== Omitted::Field) {
+            $fields['pricingLevelChangeHoursBefore'] = $this->pricingLevelChangeHoursBefore;
         }
         if ($this->rosterType !== Omitted::Field) {
             $fields['rosterType'] = $this->rosterType;

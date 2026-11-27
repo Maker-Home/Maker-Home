@@ -38,7 +38,7 @@ final class CourseAnswers
             'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
             'agreementsAsked' => true,
             'rosterType' => 'standard',
-            'rosterTypeDeclared' => true,
+            'rosterTypeDeclared' => true, 'pricingLevelChangeHoursBefore' => null,
             'rosterScope' => 'registered',
             'instructorEditableFields' => [],
             'documents' => [],

@@ -7839,6 +7839,31 @@ final readonly class ApiClient
     }
 
     /**
+     * Change the pricing level of a registration for an event.
+     *
+     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/changePricingLevel`, permission events.eventRegistration.changePricingLevel.
+     *
+     * @param  string  $eventRegistrationId  The event registration's id.
+     * @param  ChangeEventRegistrationPricingLevelRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeEventRegistrationPricingLevel(string $eventRegistrationId, ChangeEventRegistrationPricingLevelRequest $body, string $idempotencyKey, string $ifMatch): RegistrationPricingLevelChange|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/changePricingLevel', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RegistrationPricingLevelChange::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Mark a person completed, a tap on the roster by an instructor of the class or an admin who takes attendance.
      *
      * `PUT /api/v1/eventRegistrations/{eventRegistrationId}/completion`, permission events.eventAttendance.edit.

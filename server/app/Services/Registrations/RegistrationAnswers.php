@@ -23,6 +23,7 @@ use App\Http\Resources\Registrations\AttendeeSummary;
 use App\Http\Resources\Registrations\CanceledRegistration;
 use App\Http\Resources\Registrations\EventCheckIn as CheckInAnswer;
 use App\Http\Resources\Registrations\NoShowExcuse;
+use App\Http\Resources\Registrations\PricingLevelChangeOption;
 use App\Http\Resources\Registrations\Registrant;
 use App\Http\Resources\Registrations\RegistrantMoney;
 use App\Http\Resources\Registrations\Registration as RegistrationAnswer;
@@ -53,6 +54,7 @@ use App\Support\Certifications\ClassCertification;
 use App\Support\Events\EventRuleSet;
 use App\Support\Memberships\Money as MoneyValue;
 use App\Support\PublicId;
+use App\Support\Refusal;
 use App\Support\Registrations\RegistrationCanceled;
 use App\Support\Registrations\RegistrationsMade;
 
@@ -87,7 +89,8 @@ final readonly class RegistrationAnswers
      * @param  RegistrationReader  $reader  The lines of each registration canceled, for what is held of them as credit.
      * @param  AttachedDocumentAnswers  $documents  The documents each class's course carries.
      * @param  EventLinks  $links  The links each event lists of its own, and who is given them.
-     * @param  RecordReach  $reach  Whether the caller reads a registration only as the person who registered it.
+     * @param  RecordReach  $reach  Whether the caller reads a registration only as the person who registered it, or as an instructor of its class.
+     * @param  PricingLevelChangeRules  $changes  Whether each registration's pricing level may be changed now, and what a change costs.
      */
     public function __construct(
         private RegistrationChecks $checks,
@@ -114,6 +117,7 @@ final readonly class RegistrationAnswers
         private AttachedDocumentAnswers $documents,
         private EventLinks $links,
         private RecordReach $reach,
+        private PricingLevelChangeRules $changes,
     ) {}
 
     /**
@@ -132,7 +136,58 @@ final readonly class RegistrationAnswers
             && $this->reach->reachedThrough($caller, [Permission::EventsEventRegistrationView, Permission::EventsEventRegistrationMineView], $registration) === [Relationship::Registrar]
             && $this->reach->forRecordUnstamped($caller, Permission::EventsEventRegistrationView, $registration) !== true;
 
-        return $this->registrations([$registration], $byLink, heldUpGiven: ! $registrarAlone)[0];
+        $answer = $this->registrations([$registration], $byLink, heldUpGiven: ! $registrarAlone, changer: $byLink ? null : $caller, teachingAsked: true)[0];
+
+        return $answer->mayChangePricingLevel ? $answer->withPricingLevelChanges($this->changeOptions($registration)) : $answer;
+    }
+
+    /**
+     * Each other level a registration may change to, with what a change costs or gives back now, in its
+     * event's order (EVT-44).
+     *
+     * @param  Registration  $registration  The registration.
+     * @return list<PricingLevelChangeOption>
+     */
+    private function changeOptions(Registration $registration): array
+    {
+        $event = Event::query()->whereKey($registration->event_id)->firstOrFail();
+        $soldOut = $this->changes->soldOutOf($event);
+        $options = [];
+        foreach ($this->changes->quotesOf($registration) as $levelId => $quote) {
+            $id = PublicId::fromText($levelId);
+            if (! $id instanceof PublicId || $quote instanceof Refusal) {
+                continue;
+            }
+            $options[] = new PricingLevelChangeOption($id, $quote->cost->isZero() ? null : Money::of($quote->cost), $quote->givenBack->isZero() ? null : Money::of($quote->givenBack), in_array($levelId, $soldOut, true));
+        }
+
+        return $options;
+    }
+
+    /**
+     * Whether a caller changes any registration's pricing level as an admin: a key, or a caller who holds the
+     * permission for every registration.
+     *
+     * @param  Caller  $caller  Who is calling.
+     */
+    private function changesAsAdmin(Caller $caller): bool
+    {
+        return ($caller->integrationKeyId !== null && $caller->personId === null)
+            || $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventRegistrationChangePricingLevel) === true;
+    }
+
+    /**
+     * Whether a caller changes a registration's pricing level as an admin or an instructor of its class, and
+     * not as its person (EVT-44): a key, a caller who holds the permission for every registration, or an
+     * instructor of the class.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Registration  $registration  The registration.
+     */
+    public function changesAsStaff(Caller $caller, Registration $registration): bool
+    {
+        return $this->changesAsAdmin($caller)
+            || in_array(Relationship::Instructor, $this->reach->reachedThrough($caller, [Permission::EventsEventRegistrationChangePricingLevel, Permission::EventsEventRegistrationMineChangePricingLevel], $registration), true);
     }
 
     /**
@@ -147,7 +202,7 @@ final readonly class RegistrationAnswers
     {
         $byLink = in_array(TokenScope::ManageRegistrationLink, $caller->scopes, true) || in_array(TokenScope::NoShowAppealLink, $caller->scopes, true);
 
-        return $this->registrations($registrations, $byLink);
+        return $this->registrations($registrations, $byLink, changer: $byLink ? null : $caller);
     }
 
     /**
@@ -162,9 +217,15 @@ final readonly class RegistrationAnswers
      *                                registrations presents them; null for none.
      * @param  bool  $heldUpGiven  Whether each is given the later registrations of its person that rest on it;
      *                             false for a caller who reaches it only as the person who registered it.
+     * @param  ?Caller  $changer  The caller whether each may be changed to another pricing level is answered
+     *                            for, as an admin or an instructor where they are one; null to answer it as
+     *                            its person would be answered.
+     * @param  bool  $teachingAsked  Whether the changer is asked whether they teach each one's class, as the
+     *                               read of one registration asks; otherwise they are answered as an admin
+     *                               where they are one, and as the person otherwise.
      * @return list<RegistrationAnswer>
      */
-    public function registrations(array $registrations, bool $byLink = false, ?Caller $presentedTo = null, bool $heldUpGiven = true): array
+    public function registrations(array $registrations, bool $byLink = false, ?Caller $presentedTo = null, bool $heldUpGiven = true, ?Caller $changer = null, bool $teachingAsked = false): array
     {
         if ($registrations === []) {
             return [];
@@ -193,8 +254,16 @@ final readonly class RegistrationAnswers
         $links = $this->links->of($linked);
         $toSign = $presentedTo === null ? [] : $this->toSignOf($registrations, $events->all(), $people, $meetings, $presentedTo);
         $levels = $this->levels->byKeys(array_map(static fn (Registration $registration): int => $registration->pricing_level_id, $registrations));
+        $starts = [];
+        foreach ($registrations as $registration) {
+            $starts[$registration->id] = $terms[$registration->id]->startsAt;
+        }
+        // The read of one registration asks whether its caller teaches its class; any other answer asks once
+        // whether the caller is an admin of every registration, so a page costs the same however many it holds.
+        $asAdmin = $changer !== null && ! $teachingAsked && $this->changesAsAdmin($changer);
+        $changing = $this->changes->rulesOf($registrations, $events->all(), $sets, $starts, fn (Registration $registration): bool => $changer !== null && ($teachingAsked ? $this->changesAsStaff($changer, $registration) : $asAdmin));
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links, $courses, $heldUpGiven, $levels): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links, $courses, $heldUpGiven, $levels, $changing): RegistrationAnswer {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
@@ -243,6 +312,8 @@ final readonly class RegistrationAnswers
                 isset($toSign[$registration->id]) ? array_map(CalendarToSign::of(...), $toSign[$registration->id]) : null,
                 in_array($event->id, $linked, true) ? $links[$event->id] ?? [] : null,
                 PricingLevelSummary::of($levels[$registration->pricing_level_id] ?? throw new \LogicException('A registration names a pricing level on record.')),
+                $changing[$registration->id]->may(),
+                $changing[$registration->id]->until,
             );
         }, $registrations);
     }

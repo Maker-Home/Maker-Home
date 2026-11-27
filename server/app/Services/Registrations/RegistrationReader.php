@@ -340,18 +340,16 @@ final readonly class RegistrationReader
     }
 
     /**
-     * The lines a registration is billed by, its seat's and its materials', in the order they were raised.
+     * The lines a registration is billed by, its seat's and its materials', in the order they were raised:
+     * those of the invoice it was registered on, then those a change to a dearer pricing level raised on an
+     * invoice of their own (EVT-44).
      *
      * @param  Registration  $registration  The registration.
      * @return list<InvoiceLine>
      */
     public function linesOf(Registration $registration): array
     {
-        if ($registration->invoice_id === null) {
-            return [];
-        }
-
-        return array_values(InvoiceLine::query()->where('invoice_id', $registration->invoice_id)->where('for_record', $registration->public_id)
-            ->whereIn('type', array_map(static fn (InvoiceLineType $type): string => $type->value, self::LINE_TYPES))->orderBy('position')->get()->all());
+        return array_values(InvoiceLine::query()->where('for_record', $registration->public_id)
+            ->whereIn('type', array_map(static fn (InvoiceLineType $type): string => $type->value, self::LINE_TYPES))->orderBy('invoice_id')->orderBy('position')->get()->all());
     }
 }

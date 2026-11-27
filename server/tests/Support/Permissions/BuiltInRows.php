@@ -46,6 +46,7 @@ final class BuiltInRows
         'events.eventCheckIn.mine.edit' => 'instructor',
         'events.eventRegistration.mine.acknowledgeNoShow' => 'guardian own',
         'events.eventRegistration.mine.cancel' => 'guardian own scopeSubject',
+        'events.eventRegistration.mine.changePricingLevel' => 'guardian instructor own',
         'events.eventRegistration.mine.confirmAddress' => 'scopeSubject',
         'events.eventRegistration.mine.create' => 'guardian own',
         'events.eventRegistration.mine.reissuePass' => 'guardian own',

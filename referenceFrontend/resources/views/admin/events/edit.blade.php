@@ -120,6 +120,7 @@
     if (! $isClass) {
         $values += [
             // An event limited by its levels' numbers has no number of its own to draw (EVT-43).
+            \App\Http\Controllers\Admin\Events\EventInput::CHANGE_HOURS => $event->pricingLevelChangeHoursBefore === null ? '' : (string) $event->pricingLevelChangeHoursBefore,
             'seats' => $event->seats?->limit === null || array_filter($event->pricingLevels ?? [], static fn (\App\ApiClient\PricingLevel $level): bool => ! $level->retired && $level->limit !== null) !== [] ? '' : (string) $event->seats->limit,
             \App\Support\Admin\Events\PricingLevelForm::FIELD => \App\Support\Admin\Events\PricingLevelForm::signatureOf($event->pricingLevels),
             ...EventTaxClasses::values($event->taxClasses, $event->pricingLevels),

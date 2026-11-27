@@ -197,6 +197,7 @@ final readonly class CourseAnswers
                 $documents[$course->id] ?? [],
                 $everyCourse || $taught === null || $paysShown || $taxShown || $instructorsShown || in_array($course->id, $taught, true) ? $course : null,
                 taxClasses: LineTypeTaxClass::setApart($levels[$course->id]),
+                pricingLevelChangeHoursBefore: $course->pricing_level_change_hours_before,
             );
         }
 

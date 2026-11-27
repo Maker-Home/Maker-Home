@@ -37,6 +37,7 @@ use Illuminate\Validation\Validator;
 #[NamedInput(WhoCanComeFields::FIELD, WhoCanComeFields::SCHEMA)]
 #[Describes('How a person comes. With none it is free: the prices of its levels are zero and it has no seat limit. Left out, people register here.', field: 'registration')]
 #[Describes('How many people may attend a general event, an instructor never among them; null for no limit. A class is never sent it: its seats are its course\'s, and sending them is refused with setOnTheCourse.', field: 'seats')]
+#[Describes(PricingLevelChangeFields::WORDS.' Left out, a person may not change it. A class is never sent it: it is its course\'s, and sending it is refused with setOnTheCourse.', field: PricingLevelChangeFields::FIELD)]
 #[Describes(AgreementsAskedFields::EVENT_WORDS.' Left out, it does. A class is never sent it: it is its course\'s, and sending it is refused with setOnTheCourse.', field: 'agreementsAsked')]
 #[Describes('The hours before its first meeting until which a person who cancels is given back everything they paid. Left out, it is the previous event\'s, else the setting eventCancelHoursBefore.', field: 'cancelHoursBefore')]
 #[Describes('The share of what was paid given back to a person who cancels after that and before it starts, in whole percent. Left out, it is the previous event\'s, else the setting eventRefundAfterDeadline.', field: 'refundPercentAfter')]

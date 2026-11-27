@@ -58,6 +58,8 @@ use App\Services\Registrations\EventWalkInCodePathResolver;
 use App\Services\Registrations\EventWalkInCodeReferenceHolder;
 use App\Services\Registrations\MeetingAttendanceReader;
 use App\Services\Registrations\PersonSignatureRequestsInclude;
+use App\Services\Registrations\PricingLevelChangePurchaseType;
+use App\Services\Registrations\PricingLevelChanges;
 use App\Services\Registrations\RefundsNotMadeQueue;
 use App\Services\Registrations\RegisteredPeopleReader;
 use App\Services\Registrations\RegistrationAccessReader;
@@ -128,7 +130,8 @@ use Illuminate\Support\ServiceProvider;
  * `materialsFee`; and registers what follows a charge of the origin `eventRegistration`: a charge that
  * failed or was dropped cancels the registrations it was for. It answers whether a member's registration
  * still holds the use of a discount code its call claimed ({@see Registrations::claimingLive()}). It sells a seat at an event as a type of
- * purchase ({@see EventPurchaseType}), adds the seats open purchases hold to those an event has taken, and
+ * purchase ({@see EventPurchaseType}), and the difference a change of a registration to a dearer pricing level
+ * costs ({@see PricingLevelChangePurchaseType}), adds the seats open purchases hold to those an event has taken, and
  * owns a registration's two single-purpose links, the one that manages it and the one that proves its
  * address. It resolves the path parameter
  * `eventRegistrationId`, and those of taking attendance, `eventCheckInId` and `meetingId`, registers its holder of references to people for a merge, and declares the two
@@ -179,6 +182,8 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->make(SeatsTaken::class)->addByLevel(RegistrationChecks::WAITLIST_SEATS, fn (array $eventKeys): array => $this->app->make(WaitlistReader::class)->seatsAskedByLevel($eventKeys));
         $this->app->make(SeatsTaken::class)->add(RegistrationChecks::WAITLIST_SEATS, fn (array $eventKeys): array => $this->app->make(WaitlistReader::class)->seatsAsked($eventKeys), 2);
         $this->app->make(PurchaseTypes::class)->add(PurchaseType::EventRegistration, fn (): EventPurchaseType => $this->app->make(EventPurchaseType::class));
+        $this->app->make(SeatsTaken::class)->addByLevel(PricingLevelChanges::HELD_SEATS, fn (array $eventKeys): array => $this->app->make(PricingLevelChanges::class)->heldSeatsByLevel($eventKeys));
+        $this->app->make(PurchaseTypes::class)->add(PurchaseType::EventPricingLevelChange, fn (): PricingLevelChangePurchaseType => $this->app->make(PricingLevelChangePurchaseType::class));
         $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::EventRegistration, fn (string $id): ?LinkSubject => $this->app->make(RegistrationLinks::class)->subject($id));
         $linkTypes = $this->app->make(SinglePurposeLinkTypes::class);
         $linkTypes->own(SinglePurposeLinkType::ManageRegistration, fn (string $id): bool => $this->app->make(RegistrationLinks::class)->manageStands($id));

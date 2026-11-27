@@ -10,6 +10,6 @@
         <div data-testid="rosterSheetRefused"><x-refusal :refusal="$readRefused" /></div>
     @else
         <x-roster.sheet :name="$sheet['name']" :line="$sheet['line']" :back="$sheet['back']" :acts="$sheet['acts']" :email="$sheet['email'] ?? null"
-                        :guests="$sheet['guests']" :refusal="$sheet['refusal']" />
+                        :guests="$sheet['guests']" :refusal="$sheet['refusal']" :option="$sheet['option'] ?? null" />
     @endif
 </x-dynamic-component>

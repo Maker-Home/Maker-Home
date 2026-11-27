@@ -33,6 +33,8 @@ final class PurchaseTypes
         RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::AlreadyRegistered, RefusalCode::CertificationRequired, RefusalCode::GuestsNotAllowed, RefusalCode::WalkInCodeRefused,
         // An item: it is no longer offered at the price, or no longer to anyone.
         RefusalCode::ItemNotOffered,
+        // A change of a registration to a dearer pricing level: the registration was canceled or changed meanwhile, the level sold out or is no longer offered, or the time for the change passed.
+        RefusalCode::RegistrationNotValid, RefusalCode::PricingLevelSoldOut, RefusalCode::PricingLevelChangeClosed, RefusalCode::PricingLevelChangeNotAllowed, RefusalCode::AttendanceSubmitted, RefusalCode::UnknownReference,
     ];
 
     /** @var array<string, \Closure(): PurchaseType> Each type's class, made when first asked, by the type's value. */

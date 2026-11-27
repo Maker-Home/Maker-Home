@@ -115,11 +115,13 @@ events.eventPublisher.view
 events.eventPurchase.delete		
 events.eventPurchase.view	yes	
 events.eventRegistration.cancel		
+events.eventRegistration.changePricingLevel		
 events.eventRegistration.clearNoShowExcuse	yes	
 events.eventRegistration.create		
 events.eventRegistration.excuseNoShow	yes	
 events.eventRegistration.mine.acknowledgeNoShow		
 events.eventRegistration.mine.cancel		
+events.eventRegistration.mine.changePricingLevel		
 events.eventRegistration.mine.confirmAddress		
 events.eventRegistration.mine.create		
 events.eventRegistration.mine.reissuePass		

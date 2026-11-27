@@ -49,7 +49,10 @@ final readonly class Registration
      * @param  list<DocumentSummary>|null  $documents  The documents its class's course carries, such as a handout, that the caller may read, in the course's order: given by the list of a person's registrations, as the portal reads it, for a class, and empty where there are none; null for a general event and in every other answer (CNT-7).
      * @param  list<CalendarToSign>|null  $toSign  What its event asks its person to sign that they are not current in now, worked out at the moment of the answer: the agreements its place requires where it asks them, then each agreement its course asks, each by its document, its current version and that version's title, as the event's own `yours.toSign` gives them to the person. For a person under 18 a document is named while either their own part or a guardian's is missing. Given by the list of a person's registrations, and only to a caller who may read that person's agreements, as the read of them decides it: the person, their guardian, and a role that reads agreements; for one not canceled whose event has not ended, and empty for any other there and where nothing is left. Null to any other caller, and in every other answer (AGR-5, CNT-7).
      * @param  list<EventLink>|null  $links  The links its event lists of its own, such as an instructor's slides or a video, in order: given by the list of a person's registrations, as the portal reads it, to a caller given the event's links, as the event's own answer gives them, and empty where there are none; null to any other caller, a person whose registration for it is canceled among them, and in every other answer (EVT-11).
-     * @param  PricingLevelSummary|null  $pricingLevel  The pricing level it was registered as, which it keeps whatever later becomes of the level (EVT-43): given in every answer; a page names it where the event offers several.
+     * @param  PricingLevelSummary|null  $pricingLevel  The pricing level it holds: the one it was registered as, which it keeps whatever later becomes of the level, until it is changed (EVT-43, EVT-44): given in every answer; a page names it where the event offers several.
+     * @param  bool  $mayChangePricingLevel  Whether the caller may change its pricing level now, by the one rule the change asks (EVT-44): its person, their guardian or whoever registered and paid for it until the time its event sets, where the event offers several levels and sets one; an admin who manages events, and an instructor of the class, until attendance is submitted. A list of a person's registrations answers it as the person would be answered.
+     * @param  \DateTimeImmutable|null  $pricingLevelChangeUntil  The moment after which its person changes its pricing level no more: the event's number of hours before its first meeting; null where no person may, or the event has no meeting yet.
+     * @param  list<PricingLevelChangeOption>|null  $pricingLevelChanges  Each other level its event offers, with what a change to it costs or gives back now and whether it is sold out, in the event's order: given by the read alone, where the caller may change it now, and null otherwise.
      */
     public function __construct(
         public string $id,
@@ -88,6 +91,9 @@ final readonly class Registration
         public ?array $toSign,
         public ?array $links,
         public ?PricingLevelSummary $pricingLevel,
+        public bool $mayChangePricingLevel,
+        public ?\DateTimeImmutable $pricingLevelChangeUntil,
+        public ?array $pricingLevelChanges,
     ) {}
 
     /**
@@ -136,6 +142,9 @@ final readonly class Registration
             toSign: ($data['toSign'] ?? null) === null ? null : array_map(static fn (mixed $item): CalendarToSign => CalendarToSign::fromArray(Decode::asObject($item)), Decode::asList($data['toSign'] ?? null)),
             links: ($data['links'] ?? null) === null ? null : array_map(static fn (mixed $item): EventLink => EventLink::fromArray(Decode::asObject($item)), Decode::asList($data['links'] ?? null)),
             pricingLevel: ($data['pricingLevel'] ?? null) === null ? null : PricingLevelSummary::fromArray(Decode::asObject($data['pricingLevel'] ?? null)),
+            mayChangePricingLevel: Decode::asBool(Decode::field($data, 'mayChangePricingLevel')),
+            pricingLevelChangeUntil: (Decode::field($data, 'pricingLevelChangeUntil')) === null ? null : Decode::asMoment(Decode::field($data, 'pricingLevelChangeUntil')),
+            pricingLevelChanges: ($data['pricingLevelChanges'] ?? null) === null ? null : array_map(static fn (mixed $item): PricingLevelChangeOption => PricingLevelChangeOption::fromArray(Decode::asObject($item)), Decode::asList($data['pricingLevelChanges'] ?? null)),
         );
     }
 
@@ -183,6 +192,9 @@ final readonly class Registration
         $fields['toSign'] = $this->toSign === null ? null : array_map(static fn (CalendarToSign $item): array => $item->toArray(), $this->toSign);
         $fields['links'] = $this->links === null ? null : array_map(static fn (EventLink $item): array => $item->toArray(), $this->links);
         $fields['pricingLevel'] = $this->pricingLevel === null ? null : $this->pricingLevel->toArray();
+        $fields['mayChangePricingLevel'] = $this->mayChangePricingLevel;
+        $fields['pricingLevelChangeUntil'] = $this->pricingLevelChangeUntil === null ? null : Decode::moment($this->pricingLevelChangeUntil);
+        $fields['pricingLevelChanges'] = $this->pricingLevelChanges === null ? null : array_map(static fn (PricingLevelChangeOption $item): array => $item->toArray(), $this->pricingLevelChanges);
 
         return $fields;
     }

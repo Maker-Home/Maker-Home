@@ -112,6 +112,9 @@
                         @include('admin.shared.pricingLevelFacts', ['levels' => $course->pricingLevels])
                         <dt class="col-7">Duration of a meeting</dt><dd class="col-5" data-testid="length">{{ CourseWords::length($course->lengthSeconds) }}</dd>
                         <dt class="col-7">Seats</dt><dd class="col-5" data-testid="seats">{{ CourseWords::seats($course->seats) }}</dd>
+                        @if (count(array_filter($course->pricingLevels, static fn (\App\ApiClient\PricingLevel $level): bool => ! $level->retired)) > 1)
+                            <dt class="col-7">Change of option</dt><dd class="col-5" data-testid="optionChange">{{ CourseWords::optionChange($course->pricingLevelChangeHoursBefore) }}</dd>
+                        @endif
                         <dt class="col-7">Created</dt><dd class="col-5"><x-moment :at="$course->createdAt" /></dd>
                         <dt class="col-7">Last updated</dt><dd class="col-5"><x-moment :at="$course->updatedAt" /></dd>
                         @if ($course->retiredAt !== null)

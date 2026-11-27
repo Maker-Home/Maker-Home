@@ -168,6 +168,8 @@ final class RefusalCodes
         // The registrations part.
         'eventFull' => 409,
         'pricingLevelSoldOut' => 409,
+        'pricingLevelChangeClosed' => 409,
+        'pricingLevelChangeNotAllowed' => 409,
         'eventNotFull' => 409,
         'registrationClosed' => 409,
         'alreadyRegistered' => 409,

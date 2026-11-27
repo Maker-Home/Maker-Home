@@ -10,6 +10,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Documents\AttachedDocumentFields;
 use App\Http\Requests\Events\AgreementsAskedFields;
 use App\Http\Requests\Events\EventAccessFields;
+use App\Http\Requests\Events\PricingLevelChangeFields;
 use App\Http\Requests\Events\PricingLevelFields;
 use App\Http\Requests\OneLine;
 use App\Http\Requests\People\ProfileFieldRules;
@@ -100,6 +101,7 @@ final class CourseFields
             'categoryIds' => ['sometimes', 'list', 'max:'.self::MOST_CATEGORIES],
             'categoryIds.*' => ['string', self::ID_PATTERN, 'distinct'],
             ...AgreementsAskedFields::rules(),
+            ...PricingLevelChangeFields::rules(),
             'rosterType' => ['sometimes', 'string', 'regex:'.RosterType::KEY_PATTERN],
             'rosterScope' => ['sometimes', 'string', Rule::enum(RosterScope::class)],
             'grantedCertificationIds' => ['sometimes', 'list', 'max:'.CourseCertifications::MOST_GRANTED],

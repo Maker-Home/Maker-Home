@@ -79,6 +79,7 @@ final readonly class CalendarEvent
      * @param  list<EventListing>|null  $listings  Where it is posted, one for each place it has, by the place's name: until it is published every place an event can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone, only to a caller who reads every event.
      * @param  EventRangeCounts|null  $ranges  How many events, and how many people registered on them, a cancel or a move would change for each of the three choices: this event, this and following events, and all events of its run, the last two null for an event of no run. Given by the read alone, only to a caller who reads every event.
      * @param  list<LineTypeTaxClass>|null  $taxClasses  The lines of a general event set apart in a tax class of their own (PAY-67), level by level, each naming its level, its seat (`classSeat`) before its materials fee (`materialsFee`); empty where none is, and left out for a class, whose lines its course sets apart. Given only to a caller who reads every event and holds the permission to read the tax table or to manage it.
+     * @param  int|null  $pricingLevelChangeHoursBefore  Until how many hours before its first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for: its course's for a class, its own for a general event; null where a person may not (EVT-44). Left out of the short answer.
      */
     public function __construct(
         public string $id,
@@ -146,6 +147,7 @@ final readonly class CalendarEvent
         public ?array $listings,
         public ?EventRangeCounts $ranges,
         public ?array $taxClasses,
+        public ?int $pricingLevelChangeHoursBefore,
     ) {}
 
     /**
@@ -223,6 +225,7 @@ final readonly class CalendarEvent
             listings: ($data['listings'] ?? null) === null ? null : array_map(static fn (mixed $item): EventListing => EventListing::fromArray(Decode::asObject($item)), Decode::asList($data['listings'] ?? null)),
             ranges: ($data['ranges'] ?? null) === null ? null : EventRangeCounts::fromArray(Decode::asObject($data['ranges'] ?? null)),
             taxClasses: ($data['taxClasses'] ?? null) === null ? null : array_map(static fn (mixed $item): LineTypeTaxClass => LineTypeTaxClass::fromArray(Decode::asObject($item)), Decode::asList($data['taxClasses'] ?? null)),
+            pricingLevelChangeHoursBefore: ($data['pricingLevelChangeHoursBefore'] ?? null) === null ? null : Decode::asInt($data['pricingLevelChangeHoursBefore'] ?? null),
         );
     }
 
@@ -299,6 +302,7 @@ final readonly class CalendarEvent
         $fields['listings'] = $this->listings === null ? null : array_map(static fn (EventListing $item): array => $item->toArray(), $this->listings);
         $fields['ranges'] = $this->ranges === null ? null : $this->ranges->toArray();
         $fields['taxClasses'] = $this->taxClasses === null ? null : array_map(static fn (LineTypeTaxClass $item): array => $item->toArray(), $this->taxClasses);
+        $fields['pricingLevelChangeHoursBefore'] = $this->pricingLevelChangeHoursBefore;
 
         return $fields;
     }

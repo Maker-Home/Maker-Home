@@ -60,10 +60,11 @@ final readonly class RosterSheet
      * @param  string  $back  The roster.
      * @param  string  $layout  The layout of the roster it was opened from.
      * @param  bool  $permitted  Whether the person may take the attendance; where not, each act is drawn disabled.
+     * @param  ?string  $option  Where Change option leads, for an event of several options whose attendance is not submitted (EVT-44); null where it is not offered.
      *
      * @throws NotFoundHttpException For a registration that is not a confirmed one of the event.
      */
-    public function page(string $eventId, string $meetingId, string $registrationId, \Closure $addresses, bool $editable, string $back, string $layout, bool $permitted = true): Response
+    public function page(string $eventId, string $meetingId, string $registrationId, \Closure $addresses, bool $editable, string $back, string $layout, bool $permitted = true, ?string $option = null): Response
     {
         $lines = $this->roster->lines($eventId, $meetingId);
         $readRefused = $lines instanceof ShownRefusal ? $lines : null;
@@ -91,6 +92,7 @@ final readonly class RosterSheet
             'sheet' => $line === null || $at === null ? null : [
                 ...$this->of($line, $at['checkIn'], $at['noShow'], $editable, $at['guestsChange'], $back, $refusal, $permitted),
                 'email' => $email === null ? null : $this->email($line, $email['action'], $email['keyFor'], $email['permitted'], $faults),
+                'option' => $option,
             ],
         ])->render());
     }

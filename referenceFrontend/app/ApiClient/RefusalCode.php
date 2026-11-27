@@ -160,6 +160,8 @@ enum RefusalCode: string
     case NotCourseInstructor = 'notCourseInstructor';
     case EventFull = 'eventFull';
     case PricingLevelSoldOut = 'pricingLevelSoldOut';
+    case PricingLevelChangeClosed = 'pricingLevelChangeClosed';
+    case PricingLevelChangeNotAllowed = 'pricingLevelChangeNotAllowed';
     case EventNotFull = 'eventNotFull';
     case RegistrationClosed = 'registrationClosed';
     case AlreadyRegistered = 'alreadyRegistered';

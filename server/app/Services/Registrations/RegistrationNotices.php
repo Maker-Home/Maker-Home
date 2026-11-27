@@ -16,6 +16,7 @@ use App\Enums\Notifications\Timing;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Models\Certifications\Certification;
 use App\Models\Events\Event;
+use App\Models\Events\PricingLevel;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
@@ -91,6 +92,12 @@ final readonly class RegistrationNotices
     public const string CANCELED = 'events.registrationCanceled';
 
     /**
+     * A registration an admin or an instructor changed to another pricing level (EVT-44). Its cause is who
+     * changed it, by public id, then what makes the change its own, after a full stop.
+     */
+    public const string LEVEL_CHANGED = 'events.pricingLevelChanged';
+
+    /**
      * A registration that rested on an earlier class whose attendance was submitted without its person's
      * completion, so it needs the certification by the time its class starts (CERT-5). Its cause is the
      * earlier registration's public id.
@@ -149,10 +156,10 @@ final readonly class RegistrationNotices
     public const string FULL_REFUND_WORDS = 'If that no longer suits, the registration can be canceled for a full refund until it starts.';
 
     /** Every key, in the catalogue's order. */
-    private const array KEYS = [self::REGISTERED, self::NOT_PAID, self::CHANGED, self::CANCELED, self::NOT_EARNED, self::STILL_TO_SIGN, self::SIGN_REMINDER];
+    private const array KEYS = [self::REGISTERED, self::NOT_PAID, self::CHANGED, self::CANCELED, self::NOT_EARNED, self::STILL_TO_SIGN, self::SIGN_REMINDER, self::LEVEL_CHANGED];
 
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = ['pass' => ClassPassSentences::SAMPLE, 'confirm' => self::CONFIRM_WORDS.' https://members.example.org'.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=sample', 'name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is being refunded to the card it was paid with.', 'fullRefund' => self::FULL_REFUND_WORDS, 'earlier' => 'Wood shop safety', 'earlierDay' => 'Saturday 27 April', 'certification' => 'Wood shop safety', 'documents' => 'Laser safety rules: https://members.example.org/portal/documents/h4Tq9ZsLw2RxK7nVb5McJp', 'toSign' => self::TO_SIGN_SAMPLE, 'registrant' => 'Sample Registrant'];
+    private const array SAMPLES = ['pass' => ClassPassSentences::SAMPLE, 'confirm' => self::CONFIRM_WORDS.' https://members.example.org'.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=sample', 'name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is being refunded to the card it was paid with.', 'fullRefund' => self::FULL_REFUND_WORDS, 'earlier' => 'Wood shop safety', 'earlierDay' => 'Saturday 27 April', 'certification' => 'Wood shop safety', 'documents' => 'Laser safety rules: https://members.example.org/portal/documents/h4Tq9ZsLw2RxK7nVb5McJp', 'toSign' => self::TO_SIGN_SAMPLE, 'registrant' => 'Sample Registrant', 'level' => 'With a kit to take home', 'changedBy' => 'Sample Instructor'];
 
     /**
      * @param  Notifier  $notifier  Sends them.
@@ -192,7 +199,7 @@ final readonly class RegistrationNotices
     ) {}
 
     /**
-     * The seven, as the catalogue of notifications holds them.
+     * The eight, as the catalogue of notifications holds them.
      *
      * @return list<NotificationEntry>
      */
@@ -213,20 +220,22 @@ final readonly class RegistrationNotices
                 "Hello {name}. {registrant} registered {person} for {event} with {organization}. It starts {when}, at {where}.\n\n{toSign}", carried: [self::TO_SIGN], typed: ['registrant' => 'someone']),
             self::entry(self::SIGN_REMINDER, 'Still to sign before {event}',
                 "Hello {name}. {event} with {organization} starts {when}, at {where}. Something still needs to be signed for {person}.\n\n{toSign}", carried: [self::TO_SIGN], handedAgainOnSchedule: true),
+            self::entry(self::LEVEL_CHANGED, 'Your option for {event} was changed',
+                'Hello {name}. {changedBy} changed the option of the registration of {person} for {event} with {organization} to {level}. It starts {when}, at {where}. What it cost or gave back is on your billing.', typed: ['changedBy' => 'An admin']),
         ];
     }
 
     /**
      * Send one notice about a registration, where its reason still holds.
      *
-     * @param  string  $key  One of the five keys sent on their own: `events.stillToSign` goes with the
+     * @param  string  $key  One of the six keys sent on their own: `events.stillToSign` goes with the
      *                       confirmation, and `events.signReminder` from {@see sendSignReminder()}.
      * @param  string  $registrationId  The registration's public id.
      * @param  ?string  $cause  What caused it, where one registration can be told of it more than once; null otherwise.
      * @return bool Whether it was handed to the notifier: false for a registration gone, and one that no
      *              longer stands as the notice says.
      *
-     * @throws \LogicException For a key that is not one of the five.
+     * @throws \LogicException For a key that is not one of the six.
      */
     public function send(string $key, string $registrationId, ?string $cause = null): bool
     {
@@ -238,7 +247,7 @@ final readonly class RegistrationNotices
         $missed = $registration !== null && $earlier !== null ? $this->onItsWay->missedBy($registration, $earlier) : [];
         $holds = $registration !== null && match ($key) {
             self::REGISTERED => $registration->canceled_at === null && $registration->confirmed_at !== null,
-            self::CHANGED => $registration->canceled_at === null,
+            self::CHANGED, self::LEVEL_CHANGED => $registration->canceled_at === null,
             self::NOT_EARNED => $missed !== [],
             default => $registration->canceled_at !== null,
         };
@@ -268,6 +277,11 @@ final readonly class RegistrationNotices
         }
         if ($key === self::CANCELED) {
             $parameters['refund'] = $this->refundWords($registration, $cause);
+        }
+        if ($key === self::LEVEL_CHANGED) {
+            $changer = $cause === null || str_starts_with($cause, '.') ? null : Person::query()->where('public_id', explode('.', $cause)[0])->first();
+            $parameters['changedBy'] = $changer->display_name ?? 'An admin';
+            $parameters['level'] = (string) (PricingLevel::query()->whereKey($registration->pricing_level_id)->value('name') ?? 'another option');
         }
         $left = [];
         $guardians = [];

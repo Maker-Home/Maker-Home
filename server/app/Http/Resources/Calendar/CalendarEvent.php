@@ -199,5 +199,7 @@ final readonly class CalendarEvent
         #[MayBeLeftOut, ReadAlone, ShownWith(Permission::EventsEventView, countsAsUse: false)] #[Derived] public ?EventRangeCounts $ranges = null,
         /** @var ?list<LineTypeTaxClass> The lines of a general event set apart in a tax class of their own (PAY-67), level by level, each naming its level, its seat (`classSeat`) before its materials fee (`materialsFee`); empty where none is, and left out for a class, whose lines its course sets apart. Given only to a caller who reads every event and holds the permission to read the tax table or to manage it. */
         #[MayBeLeftOut, ShownWith(Permission::MoneyTaxTableView, Permission::MoneyTaxClassEdit, countsAsUse: false)] public ?array $taxClasses = null,
+        /** @var ?int Until how many hours before its first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for: its course's for a class, its own for a general event; null where a person may not (EVT-44). Left out of the short answer. */
+        #[MayBeLeftOut] public ?int $pricingLevelChangeHoursBefore = null,
     ) {}
 }

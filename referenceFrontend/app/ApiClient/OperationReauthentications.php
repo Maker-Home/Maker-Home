@@ -320,6 +320,7 @@ final class OperationReauthentications
         'readEventRegistration' => Reauthentication::None,
         'acknowledgeNoShow' => Reauthentication::None,
         'cancelEventRegistration' => Reauthentication::None,
+        'changeEventRegistrationPricingLevel' => Reauthentication::None,
         'setRegistrationCompletion' => Reauthentication::None,
         'clearRegistrationCompletion' => Reauthentication::None,
         'confirmRegistrationAddress' => Reauthentication::None,
