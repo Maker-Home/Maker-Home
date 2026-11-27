@@ -17,6 +17,6 @@
                   :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $asked->etag)">
         <x-slot:line>{{ $asked->event->title }}</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-        @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true])
+        <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" required />
     </x-modal-page>
 </x-layouts.admin>

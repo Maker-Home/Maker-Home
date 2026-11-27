@@ -138,7 +138,7 @@
                                                     @include('admin.shared.formRefusal', ['form' => $billerForm])
                                                     <p>This system stops billing it. It is paid through {{ MembershipWords::day($row->paidThrough, 'no day') }}.</p>
                                                     <p>Turn its automatic renewal back on at the source afterwards.</p>
-                                                    @include('admin.shared.field', ['form' => $billerForm, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => '', 'hint' => 'Kept with the membership.'])
+                                                    <x-field :form="$billerForm" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required hint="Kept with the membership." />
                                                     <p class="mb-0">You may be asked to confirm it is you.</p>
                                                 </x-confirm-action>
                                             </x-permitted-action>
@@ -164,7 +164,7 @@
                                                             <p>{{ $line }}</p>
                                                         @endforeach
                                                     </div>
-                                                    @include('admin.shared.field', ['form' => $billerForm, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'value' => '', 'hint' => 'Needed when no card is saved. Kept with the membership.'])
+                                                    <x-field :form="$billerForm" :faults="$faults" field="reason" label="Reason" type="textarea" value="" hint="Needed when no card is saved. Kept with the membership." />
                                                     <p class="mb-0">You may be asked to confirm it is you.</p>
                                                 </x-confirm-action>
                                             </x-permitted-action>

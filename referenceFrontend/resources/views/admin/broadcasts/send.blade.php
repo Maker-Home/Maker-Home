@@ -58,8 +58,7 @@
             @endif
         </fieldset>
         <div data-mh-shown-when="when:later">
-            @include('admin.shared.field', ['form' => $form, 'field' => 'sendAt', 'name' => 'sendAt', 'label' => 'Date and time', 'type' => 'datetime-local', 'testid' => 'sendAt',
-                'hint' => 'In the organization\'s time.'])
+            <x-field :form="$form" :faults="$faults" field="sendAt" label="Date and time" type="datetime-local" hint="In the organization's time." testid="sendAt" />
         </div>
         <p class="text-secondary mb-0">You may be asked to confirm it is you.</p>
         <x-slot:actions>

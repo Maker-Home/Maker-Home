@@ -64,8 +64,8 @@
         @endif
         <input type="hidden" name="{{ RequirementRows::DRAWN }}" value="1">
         <div data-testid="certificationFields">
-            @include('admin.shared.field', ['form' => $form, 'field' => 'name', 'name' => 'name', 'label' => 'Name', 'required' => true, 'autocomplete' => 'off', 'value' => $certification?->name])
-            @include('admin.shared.field', ['form' => $form, 'field' => 'description', 'name' => 'description', 'label' => 'Description', 'type' => 'textarea', 'value' => $certification?->description, 'hint' => 'What it covers, as plain text.'])
+            <x-field :form="$form" :faults="$faults" field="name" label="Name" :value="$certification?->name" required autocomplete="off" />
+            <x-field :form="$form" :faults="$faults" field="description" label="Description" type="textarea" :value="$certification?->description" hint="What it covers, as plain text." />
             @if ($areas !== null)
                 <input type="hidden" name="{{ SaveCertification::AREA_DRAWN }}" value="1">
             @endif
@@ -82,9 +82,9 @@
                 <div class="form-hint" id="certificationAreaHint">{{ $areas !== null ? "That area's steward defines, grants and revokes it. It says nothing of what it opens: that is set on each tool and area." : NoPermission::WORDS }}</div>
                 <x-admin.field-error field="areaId" id="certificationAreaError" />
             </div>
-            @include('admin.shared.field', ['form' => $form, 'field' => 'validityDays', 'name' => 'validityDays', 'label' => 'Valid for, in days', 'autocomplete' => 'off', 'value' => $drawnValidity, 'hint' => 'Leave empty for one that does not expire. A new figure counts from today for everyone who holds it.'])
-            @include('admin.shared.field', ['form' => $form, 'field' => 'renewalOpensDays', 'name' => 'renewalOpensDays', 'label' => 'Renewal opens, days before it expires', 'autocomplete' => 'off', 'value' => $certification === null ? null : (string) $certification->renewalOpensDays, 'hint' => 'Leave empty for the usual figure.'])
-            @include('admin.shared.field', ['form' => $form, 'field' => 'renewableDaysAfterExpiry', 'name' => 'renewableDaysAfterExpiry', 'label' => 'Can be renewed, days after it expires', 'autocomplete' => 'off', 'value' => $certification === null ? null : (string) $certification->renewableDaysAfterExpiry, 'hint' => 'After that it is earned again from the start. Leave empty for the usual figure.'])
+            <x-field :form="$form" :faults="$faults" field="validityDays" label="Valid for, in days" :value="$drawnValidity" hint="Leave empty for one that does not expire. A new figure counts from today for everyone who holds it." autocomplete="off" />
+            <x-field :form="$form" :faults="$faults" field="renewalOpensDays" label="Renewal opens, days before it expires" :value="$certification === null ? null : (string) $certification->renewalOpensDays" hint="Leave empty for the usual figure." autocomplete="off" />
+            <x-field :form="$form" :faults="$faults" field="renewableDaysAfterExpiry" label="Can be renewed, days after it expires" :value="$certification === null ? null : (string) $certification->renewableDaysAfterExpiry" hint="After that it is earned again from the start. Leave empty for the usual figure." autocomplete="off" />
             <fieldset class="mb-3" data-testid="renewalMethodsField">
                 <legend class="form-label">Renews by</legend>
                 @foreach (RenewalMethod::cases() as $method)

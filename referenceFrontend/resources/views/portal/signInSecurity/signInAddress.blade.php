@@ -50,15 +50,7 @@
                     @if ($fromProfile)
                         <input type="hidden" name="{{ ChangeSignInAddress::FROM_FIELD }}" value="{{ ChangeSignInAddress::FROM_PROFILE }}">
                     @endif
-                    <div class="mb-3">
-                        <label class="form-label" for="{{ $form }}-address">New email address</label>
-                        <input type="email" @class(['form-control', 'is-invalid' => $addressFault !== null]) id="{{ $form }}-address" name="{{ ChangeSignInAddress::ADDRESS_FIELD }}"
-                               value="{{ $entered }}" autocomplete="email" maxlength="254"
-                               @if ($addressFault !== null) aria-invalid="true" aria-describedby="{{ $form }}-address-error" @endif>
-                        @if ($addressFault !== null)
-                            <div class="invalid-feedback" id="{{ $form }}-address-error">{{ $addressFault }}</div>
-                        @endif
-                    </div>
+                    <x-field :id="$form.'-address'" :field="ChangeSignInAddress::ADDRESS_FIELD" label="New email address" type="email" :value="$entered" autocomplete="email" maxlength="254" :error="$addressFault" />
                     @if ($reauthentication !== null)
                         @include('portal.signInSecurity.reauthentication', ['button' => 'Change email'])
                     @else

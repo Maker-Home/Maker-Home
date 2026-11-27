@@ -19,9 +19,9 @@
                   :back="route('admin.profileFields.index')" :action="route('admin.profileFields.change', ['profileFieldKey' => $field->key])"
                   :refusal="$faults->refusalFor(ChangeProfileField::FORM)"
                   :etag="RecordTags::forForm(request(), ChangeProfileField::FORM, $field->etag)">
-        @include('admin.shared.field', ['form' => ChangeProfileField::FORM, 'field' => 'name', 'name' => 'name', 'label' => 'Name', 'required' => true, 'autocomplete' => 'off', 'maxlength' => 200, 'value' => $field->name])
-        @include('admin.shared.field', ['form' => ChangeProfileField::FORM, 'field' => 'key', 'name' => 'key', 'label' => 'Key', 'value' => $field->key, 'disabled' => true, 'hint' => ProfileFieldWords::KEY_FIXED, 'testid' => 'profileFieldKey'])
-        @include('admin.shared.field', ['form' => ChangeProfileField::FORM, 'field' => 'type', 'name' => 'type', 'label' => 'Type', 'value' => ProfileFieldWords::type($field), 'disabled' => true, 'hint' => ProfileFieldWords::KEY_FIXED, 'testid' => 'profileFieldType'])
+        <x-field :form="ChangeProfileField::FORM" :faults="$faults" field="name" label="Name" :value="$field->name" required autocomplete="off" maxlength="200" />
+        <x-field :form="ChangeProfileField::FORM" :faults="$faults" field="key" label="Key" :value="$field->key" :hint="ProfileFieldWords::KEY_FIXED" disabled testid="profileFieldKey" />
+        <x-field :form="ChangeProfileField::FORM" :faults="$faults" field="type" label="Type" :value="ProfileFieldWords::type($field)" :hint="ProfileFieldWords::KEY_FIXED" disabled testid="profileFieldType" />
         @if (in_array(ProfileFieldInput::typeOf($field->type), ProfileFieldInput::WITH_CHOICES, true))
             @include('admin.profileFields.choices', ['form' => ChangeProfileField::FORM, 'choices' => $field->choices ?? [], 'hint' => ProfileFieldWords::CHOICES_KEPT])
         @endif

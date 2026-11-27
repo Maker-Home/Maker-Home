@@ -44,10 +44,7 @@
                     <form method="post" action="/signIn/linkRequest" data-mh-page>
                         @csrf
                         <input type="hidden" name="type" value="signIn">
-                        <div class="mb-3">
-                            <label class="form-label" for="linkAddress">Email address</label>
-                            <input type="text" class="form-control" id="linkAddress" name="address" value="{{ $linkAddress }}" required autocomplete="username" autocapitalize="none" spellcheck="false">
-                        </div>
+                        <x-field id="linkAddress" field="address" label="Email address" :value="$linkAddress" required autocomplete="username" autocapitalize="none" spellcheck="false" />
                         <button type="submit" class="btn btn-secondary w-100">Send me a sign-in link</button>
                     </form>
                 </div>

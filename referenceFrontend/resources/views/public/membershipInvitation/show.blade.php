@@ -26,16 +26,7 @@
             <form method="post" action="{{ route('membershipInvitation.response', ['membershipInvitationId' => $invitation->id], false) }}" autocomplete="off" data-testid="membershipInvitationForm" data-mh-page>
                 @csrf
                 <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowMembershipInvitation::FORM, $invitation->etag)" />
-                <div class="mb-3">
-                    <label class="form-label" for="membershipInvitation-dateOfBirth">Date of birth</label>
-                    <input type="date" @class(['form-control', 'is-invalid' => $fault !== null]) id="membershipInvitation-dateOfBirth" name="dateOfBirth"
-                           value="{{ $faults->form === ShowMembershipInvitation::FORM && is_string(old('dateOfBirth')) ? old('dateOfBirth') : '' }}"
-                           aria-describedby="membershipInvitation-dateOfBirth-hint{{ $fault !== null ? ' membershipInvitation-dateOfBirth-error' : '' }}" @if ($fault !== null) aria-invalid="true" @endif>
-                    <div class="form-hint" id="membershipInvitation-dateOfBirth-hint">Needed to accept.</div>
-                    @if ($fault !== null)
-                        <div class="invalid-feedback" id="membershipInvitation-dateOfBirth-error">{{ $fault }}</div>
-                    @endif
-                </div>
+                <x-field :form="ShowMembershipInvitation::FORM" :faults="$faults" field="dateOfBirth" label="Date of birth" type="date" :error="$fault" hint="Needed to accept." />
                 @if ($invitation->ownMembership !== null)
                     <div class="mb-3" data-testid="membershipInvitationOwnMembership">
                         @foreach (ShowMembershipInvitation::ownMembershipLines($invitation->ownMembership) as $line)

@@ -78,7 +78,7 @@
             @if ($ownOff)
                 <div class="form-hint mb-2" data-testid="placeOwnFieldsNoPermission">{{ $whyOff }}</div>
             @endif
-            @include('admin.shared.field', ['form' => SavePlace::FORM, 'field' => 'name', 'name' => 'name', 'label' => 'Name', 'required' => true, 'autocomplete' => 'off', 'value' => $place?->name, 'hint' => $tools ? 'Such as Laser cutter or Table saw.' : 'Such as Main building, Wood shop or Wood room.'])
+            <x-field :form="SavePlace::FORM" :faults="$faults" field="name" label="Name" :value="$place?->name" required :hint="$tools ? 'Such as Laser cutter or Table saw.' : 'Such as Main building, Wood shop or Wood room.'" autocomplete="off" />
             @if ($tools)
                 @if ($areas === null)
                     <fieldset class="mb-3" disabled data-testid="placeAreaGroup">
@@ -138,12 +138,12 @@
                     <legend class="form-label">Address</legend>
                     <p class="form-hint">Leave empty to use the address of the area it is inside.</p>
                     @for ($line = 0; $line < SavePlace::ADDRESS_LINES; $line++)
-                        @include('admin.shared.field', ['form' => SavePlace::FORM, 'field' => 'address.lines.'.$line, 'name' => 'address[lines]['.$line.']', 'label' => 'Address line '.($line + 1), 'autocomplete' => 'off', 'value' => $address->lines[$line] ?? ''])
+                        <x-field :form="SavePlace::FORM" :faults="$faults" :field="'address.lines.'.$line" :name="'address[lines]['.$line.']'" :label="'Address line '.($line + 1)" :value="$address->lines[$line] ?? ''" autocomplete="off" />
                     @endfor
-                    @include('admin.shared.field', ['form' => SavePlace::FORM, 'field' => 'address.city', 'name' => 'address[city]', 'label' => 'City', 'autocomplete' => 'off', 'value' => $address?->city ?? ''])
-                    @include('admin.shared.field', ['form' => SavePlace::FORM, 'field' => 'address.region', 'name' => 'address[region]', 'label' => 'State or region', 'autocomplete' => 'off', 'value' => $address?->region ?? ''])
-                    @include('admin.shared.field', ['form' => SavePlace::FORM, 'field' => 'address.postalCode', 'name' => 'address[postalCode]', 'label' => 'Postal code', 'autocomplete' => 'off', 'value' => $address?->postalCode ?? ''])
-                    @include('admin.shared.field', ['form' => SavePlace::FORM, 'field' => 'address.country', 'name' => 'address[country]', 'label' => 'Country', 'autocomplete' => 'off', 'hint' => 'Two letters, such as US.', 'value' => $address?->country ?? ''])
+                    <x-field :form="SavePlace::FORM" :faults="$faults" field="address.city" label="City" :value="$address?->city ?? ''" autocomplete="off" />
+                    <x-field :form="SavePlace::FORM" :faults="$faults" field="address.region" label="State or region" :value="$address?->region ?? ''" autocomplete="off" />
+                    <x-field :form="SavePlace::FORM" :faults="$faults" field="address.postalCode" label="Postal code" :value="$address?->postalCode ?? ''" autocomplete="off" />
+                    <x-field :form="SavePlace::FORM" :faults="$faults" field="address.country" label="Country" :value="$address?->country ?? ''" hint="Two letters, such as US." autocomplete="off" />
                 </fieldset>
             @endif
         </fieldset>

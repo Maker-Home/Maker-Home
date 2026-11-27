@@ -59,8 +59,8 @@
             @endforeach
             @unless ($signedIn)
                 <x-card title="Your details" id="donateDetailsTitle" testid="donateDetails">
-                    @include('portal.shared.field', ['field' => 'name', 'name' => 'name', 'label' => 'Your name', 'autocomplete' => 'name'])
-                    @include('portal.shared.field', ['field' => 'email', 'name' => 'email', 'label' => 'Email address', 'type' => 'email', 'autocomplete' => 'email'])
+                    <x-field :form="$form" :faults="$faults" field="name" label="Your name" autocomplete="name" />
+                    <x-field :form="$form" :faults="$faults" field="email" label="Email address" type="email" autocomplete="email" />
                 </x-card>
             @endunless
             @if ($challenge !== null)

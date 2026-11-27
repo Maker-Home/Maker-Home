@@ -19,8 +19,8 @@
 <x-dynamic-component :component="$layout" :title="ShowAddMembershipPerson::TITLE" width="reading">
     <x-modal-page :title="ShowAddMembershipPerson::TITLE" id="addPerson" testid="addPersonForm" save="Add" :back="$back" :action="$action" :refusal="$faults->refusalFor($form)">
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
-        @include('admin.shared.field', ['form' => $form, 'field' => 'legalName', 'name' => 'legalName', 'label' => PersonNames::LEGAL_LABEL, 'required' => true, 'maxlength' => PersonNames::MAX_LENGTH, 'hint' => PersonNames::LEGAL_HINT_OTHER, 'autocomplete' => 'off'])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'email', 'name' => 'email', 'label' => 'Email', 'type' => 'email', 'autocomplete' => 'off', 'hint' => 'Their own address. An adult is sent an invitation to it. A child may be added without one, and is sent a link to set up their own sign-in where one is given.'])
+        <x-field :form="$form" :faults="$faults" field="legalName" :label="PersonNames::LEGAL_LABEL" required :hint="PersonNames::LEGAL_HINT_OTHER" :maxlength="PersonNames::MAX_LENGTH" autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="email" label="Email" type="email" hint="Their own address. An adult is sent an invitation to it. A child may be added without one, and is sent a link to set up their own sign-in where one is given." autocomplete="off" />
         <div class="mb-3">
             <label class="form-label required" for="addPerson-ageBand">Age group</label>
             <select @class(['form-select', 'is-invalid' => $bandFault !== null]) id="addPerson-ageBand" name="ageBand" required @if ($bandFault !== null) aria-invalid="true" aria-describedby="addPerson-ageBand-error" @endif>

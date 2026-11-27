@@ -21,16 +21,15 @@
     $chosen = $typed?->websiteVisibility ?? $website;
     $websiteFault = $faults->fieldFor($form, $faultPrefix.AnnouncementInput::WEBSITE);
 @endphp
-@include('admin.shared.field', ['form' => $form, 'field' => 'title', 'apiField' => $faultPrefix.'title', 'name' => 'title', 'label' => 'Title', 'required' => true, 'autocomplete' => 'off', 'maxlength' => 200, 'value' => $typed?->title, 'testid' => 'announcementTitle'])
-@include('admin.shared.field', ['form' => $form, 'field' => 'body', 'apiField' => $faultPrefix.'body', 'name' => 'body', 'label' => 'Body', 'type' => 'textarea', 'rows' => 8, 'required' => true, 'value' => $typed?->body, 'testid' => 'announcementBody',
-    'hint' => 'Plain text with the marks below. Everything else shows exactly as typed, a tag or a script included.'])
+<x-field :form="$form" :faults="$faults" field="title" label="Title" :value="$typed?->title" required :api-field="$faultPrefix.'title'" autocomplete="off" maxlength="200" testid="announcementTitle" />
+<x-field :form="$form" :faults="$faults" field="body" label="Body" type="textarea" :value="$typed?->body" required hint="Plain text with the marks below. Everything else shows exactly as typed, a tag or a script included." :api-field="$faultPrefix.'body'" rows="8" testid="announcementBody" />
 @include('admin.announcements.marks')
 @if ($period === 'startsAndEnds')
-    @include('admin.shared.field', ['form' => $form, 'field' => AnnouncementInput::STARTS, 'apiField' => $faultPrefix.AnnouncementInput::STARTS, 'name' => AnnouncementInput::STARTS, 'label' => 'Starts', 'type' => 'datetime-local', 'value' => $startsAt, 'testid' => 'announcementStarts'])
+    <x-field :form="$form" :faults="$faults" :field="AnnouncementInput::STARTS" :name="AnnouncementInput::STARTS" label="Starts" type="datetime-local" :value="$startsAt" :api-field="$faultPrefix.AnnouncementInput::STARTS" testid="announcementStarts" />
     <input type="hidden" name="{{ AnnouncementInput::STARTS_SHOWN }}" value="{{ $startsAtShown }}">
 @endif
 @if ($period === 'startsAndEnds' || $period === 'ends')
-    @include('admin.shared.field', ['form' => $form, 'field' => AnnouncementInput::ENDS, 'apiField' => $faultPrefix.AnnouncementInput::ENDS, 'name' => AnnouncementInput::ENDS, 'label' => 'Ends', 'type' => 'datetime-local', 'required' => true, 'value' => $endsAt, 'testid' => 'announcementEnds'])
+    <x-field :form="$form" :faults="$faults" :field="AnnouncementInput::ENDS" :name="AnnouncementInput::ENDS" label="Ends" type="datetime-local" :value="$endsAt" required :api-field="$faultPrefix.AnnouncementInput::ENDS" testid="announcementEnds" />
 @endif
 
 <fieldset class="mb-3" data-testid="website">

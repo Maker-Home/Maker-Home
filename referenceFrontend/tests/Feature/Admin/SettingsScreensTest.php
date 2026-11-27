@@ -216,7 +216,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
             ->assertSeeTextInOrder(['Organization postal address', 'Reasons to join', 'Shown to a person who is not signed in and opens something for members.']);
         $page = $this->get('/admin/settings/organizationReasonsToJoin')->assertOk()
             ->assertSeeTextInOrder(['Reasons to join', 'Shown to a person who is not signed in and opens something for members.', 'New value']);
-        $page->assertSee("name=\"value\" rows=\"6\" autocomplete=\"off\" aria-describedby=\"valueHelp\" >Tools for members.\nClasses &lt;b&gt;every&lt;/b&gt; week.</textarea>", false)
+        $page->assertSee("name=\"value\" rows=\"6\" autocomplete=\"off\" required aria-describedby=\"value-hint\">Tools for members.\nClasses &lt;b&gt;every&lt;/b&gt; week.</textarea>", false)
             ->assertDontSee('<b>every</b>', false);
     }
 
@@ -316,7 +316,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $html = (string) $response->getContent();
         $this->assertMatchesRegularExpression('#data-testid="settingDefault">\s*<span>26 hours</span>#', $html);
         $this->assertMatchesRegularExpression('#data-testid="unsetValues">\s*<dt[^>]*>Now</dt>\s*<dd[^>]*>\s*<span>2 days \(48 hours\)</span>\s*</dd>\s*<dt[^>]*>The default</dt>\s*<dd[^>]*>\s*<span>26 hours</span>#', $html);
-        $response->assertSee('<div class="form-hint" id="valueUnit">In hours.</div>', false);
+        $response->assertSee('<div class="form-hint" id="value-hint">In hours.</div>', false);
         $response->assertSee('href="http://localhost/admin/audit?settingKey=backupStaleAfterHours"', false);
         self::assertNothingInline($response);
     }
@@ -332,7 +332,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $number = $this->get('/admin/settings/mailPort')->assertOk();
 
         $text->assertSee('>Not shown</span>', false)->assertSee('Leave the field empty to keep the current value.');
-        $text->assertSee('type="checkbox" name="clear" value="1"', false);
+        $text->assertSee('type="checkbox" class="form-check-input" id="clear" name="clear" value="1"', false);
         $number->assertDontSee('name="clear"', false);
     }
 
@@ -348,7 +348,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
         $this->assertSame([], $this->sent('PUT', '/api/v1/settings/mailApiKey'));
         $page->assertSee('Nothing was changed. The secret is the same as before. Type a new value to replace it.');
-        $page->assertSee('id="valueError"', false)->assertSee('is-invalid', false);
+        $page->assertSee('id="value-error"', false)->assertSee('is-invalid', false);
     }
 
     public function test_clearing_a_secret_is_its_own_tick_and_sends_empty_text_whatever_the_field_holds(): void

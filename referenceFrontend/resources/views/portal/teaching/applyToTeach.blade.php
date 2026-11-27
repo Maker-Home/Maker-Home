@@ -43,6 +43,6 @@
                 <div class="invalid-feedback" id="applyToTeach-courseId-error">{{ $courseFault }}</div>
             @endif
         </div>
-        @include('admin.shared.field', ['form' => $form, 'field' => 'note', 'name' => 'note', 'label' => 'What you know about it', 'type' => 'textarea', 'required' => true])
+        <x-field :form="$form" :faults="$faults" field="note" label="What you know about it" type="textarea" required />
     </x-modal-page>
 </x-layouts.portal>

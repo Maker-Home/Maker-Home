@@ -40,17 +40,17 @@
         <input type="hidden" name="{{ PlanInput::DRAWN }}[{{ implode('][', explode('.', (string) $key)) }}]" value="{{ is_scalar($value) ? $value : '' }}">
     @endforeach
 @endif
-@include('admin.shared.field', ['field' => 'name', 'name' => 'name', 'label' => 'Name', 'required' => true, 'autocomplete' => 'off', 'value' => $plan?->name ?? ''])
-@include('admin.shared.field', ['field' => 'description', 'name' => 'description', 'label' => 'Description', 'type' => 'textarea', 'rows' => 4, 'hint' => 'What the plan is and who it is for, shown on the join page. Plain text.', 'value' => $plan?->description ?? ''])
+<x-field :form="$form" :faults="$faults" field="name" label="Name" :value="$plan?->name ?? ''" required autocomplete="off" />
+<x-field :form="$form" :faults="$faults" field="description" label="Description" type="textarea" :value="$plan?->description ?? ''" hint="What the plan is and who it is for, shown on the join page. Plain text." rows="4" />
 <div class="row g-3">
     <div class="col-12 col-md-6">
-        @include('admin.shared.field', ['field' => 'price.amount', 'name' => 'price[amount]', 'label' => 'Price', 'required' => true, 'autocomplete' => 'off', 'hint' => 'For each month or year, such as 25.00.', 'value' => $price])
+        <x-field :form="$form" :faults="$faults" field="price.amount" label="Price" :value="$price" required hint="For each month or year, such as 25.00." autocomplete="off" />
     </div>
     <div class="col-12 col-md-6">
         @if ($planCurrency !== '')
             <input type="hidden" name="price[currency]" value="{{ $planCurrency }}">
         @else
-            @include('admin.shared.field', ['field' => 'price.currency', 'name' => 'price[currency]', 'label' => 'Currency', 'required' => true, 'autocomplete' => 'off', 'hint' => 'Three letters, such as USD.', 'value' => $plan?->price->currency ?? ''])
+            <x-field :form="$form" :faults="$faults" field="price.currency" label="Currency" :value="$plan?->price->currency ?? ''" required hint="Three letters, such as USD." autocomplete="off" />
         @endif
     </div>
 </div>
@@ -62,10 +62,10 @@
 </div>
 <div class="row g-3">
     <div class="col-12 col-md-6">
-        @include('admin.shared.field', ['field' => 'peopleCovered', 'name' => 'peopleCovered', 'label' => 'People it covers', 'type' => 'number', 'required' => true, 'value' => $plan === null ? '1' : (string) $plan->peopleCovered])
+        <x-field :form="$form" :faults="$faults" field="peopleCovered" label="People it covers" type="number" :value="$plan === null ? '1' : (string) $plan->peopleCovered" required />
     </div>
     <div class="col-12 col-md-6">
-        @include('admin.shared.field', ['field' => 'gracePeriodDays', 'apiField' => 'gracePeriodSeconds', 'name' => 'gracePeriodDays', 'label' => 'Grace period, in days', 'type' => 'number', 'required' => true, 'hint' => 'How many days a membership still counts after a missed payment.', 'value' => $graceDays])
+        <x-field :form="$form" :faults="$faults" field="gracePeriodDays" label="Grace period, in days" type="number" :value="$graceDays" required hint="How many days a membership still counts after a missed payment." api-field="gracePeriodSeconds" />
     </div>
 </div>
 @foreach (['needsApproval' => 'An admin approves each new membership before it starts', 'publicCanBuy' => 'Anyone can join on it. Left off, only an admin can assign it'] as $field => $label)

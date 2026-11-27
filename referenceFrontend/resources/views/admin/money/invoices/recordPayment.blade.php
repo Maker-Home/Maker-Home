@@ -34,8 +34,8 @@
                 <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'method') }}</div>
             @endif
         </fieldset>
-        @include('admin.shared.field', ['form' => $form, 'field' => 'amount', 'name' => 'amount', 'label' => 'Amount, in '.$invoice->owed->currency, 'required' => true, 'autocomplete' => 'off', 'value' => MoneyAmount::typed($invoice->owed->amount, $invoice->owed->currency)])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'receivedOn', 'name' => 'receivedOn', 'label' => 'The day it was received', 'type' => 'date', 'required' => true, 'value' => ''])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'note', 'name' => 'note', 'label' => 'Note', 'type' => 'textarea', 'value' => '', 'hint' => 'Such as the number of the check, or who handed it over.'])
+        <x-field :form="$form" :faults="$faults" field="amount" :label="'Amount, in '.$invoice->owed->currency" :value="MoneyAmount::typed($invoice->owed->amount, $invoice->owed->currency)" required autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="receivedOn" label="The day it was received" type="date" value="" required />
+        <x-field :form="$form" :faults="$faults" field="note" label="Note" type="textarea" value="" hint="Such as the number of the check, or who handed it over." />
     </x-modal-page>
 </x-layouts.admin>

@@ -14,8 +14,7 @@
 <input type="hidden" name="minor" value="1">
 <fieldset class="mb-3" data-testid="paperMemberPart">
     <legend class="form-label fw-bold">The member's signature</legend>
-    @include('admin.shared.field', ['form' => $form, 'field' => 'nameAsSigned', 'name' => 'nameAsSigned', 'label' => 'Name as signed', 'autocomplete' => 'off', 'testid' => 'nameAsSigned',
-        'hint' => 'As it is written on the paper. Leave it empty where only a parent or guardian signed.'])
+    <x-field :form="$form" :faults="$faults" field="nameAsSigned" label="Name as signed" hint="As it is written on the paper. Leave it empty where only a parent or guardian signed." autocomplete="off" testid="nameAsSigned" />
 </fieldset>
 <fieldset class="mb-3" data-testid="paperGuardianPart">
     <legend class="form-label fw-bold">A parent or guardian's signature</legend>
@@ -32,6 +31,5 @@
             <div class="invalid-feedback" id="{{ $form }}-guardianPersonId-error">{{ $signerFault }}</div>
         @endif
     </div>
-    @include('admin.shared.field', ['form' => $form, 'field' => 'guardianNameAsSigned', 'name' => 'guardianNameAsSigned', 'label' => 'Name as signed', 'autocomplete' => 'off', 'testid' => 'guardianNameAsSigned',
-        'hint' => 'As it is written on the paper. Leave it empty where the member signed alone.'])
+    <x-field :form="$form" :faults="$faults" field="guardianNameAsSigned" label="Name as signed" hint="As it is written on the paper. Leave it empty where the member signed alone." autocomplete="off" testid="guardianNameAsSigned" />
 </fieldset>

@@ -51,7 +51,7 @@
                     <li data-testid="voidLine">{{ $line->event->title }}: {{ EarningWords::amount($line) }}</li>
                 @endforeach
             </ul>
-            @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => '', 'testid' => 'reason'])
+            <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required testid="reason" />
         </x-modal-page>
     @endif
 </x-layouts.admin>

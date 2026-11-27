@@ -21,8 +21,8 @@
                   :action="route('admin.discountCodes.store')" :refusal="$faults->refusalFor($form)">
         <x-slot:line>What a code takes off never changes once it is created. A lower price for one sponsored member is a code for that person.</x-slot:line>
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $currency }}">
-        @include('admin.shared.field', ['form' => $form, 'field' => 'code', 'name' => 'code', 'label' => 'Code', 'required' => true, 'autocomplete' => 'off', 'value' => '', 'hint' => 'Six to forty letters, digits and dashes. It is kept in capitals.'])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'words', 'name' => 'words', 'label' => 'Description', 'required' => true, 'autocomplete' => 'off', 'value' => '', 'hint' => 'As the invoice line it takes something off shows it.'])
+        <x-field :form="$form" :faults="$faults" field="code" label="Code" value="" required hint="Six to forty letters, digits and dashes. It is kept in capitals." autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="words" label="Description" value="" required hint="As the invoice line it takes something off shows it." autocomplete="off" />
         <div class="mb-3">
             <label class="form-label" for="createCode-lineType">Applies to</label>
             <select class="form-select" id="createCode-lineType" name="lineType">
@@ -47,10 +47,10 @@
             </label>
         </fieldset>
         <div data-mh-shown-when="off:amount">
-            @include('admin.shared.field', ['form' => $form, 'field' => 'amountOff', 'name' => 'amountOff', 'label' => 'Amount, in '.$currency, 'autocomplete' => 'off', 'value' => ''])
+            <x-field :form="$form" :faults="$faults" field="amountOff" :label="'Amount, in '.$currency" value="" autocomplete="off" />
         </div>
         <div data-mh-shown-when="off:share">
-            @include('admin.shared.field', ['form' => $form, 'field' => 'shareOff', 'apiField' => 'shareOffMillionths', 'name' => 'shareOff', 'label' => 'Percentage', 'autocomplete' => 'off', 'value' => '', 'hint' => 'Such as 25 for a quarter off.'])
+            <x-field :form="$form" :faults="$faults" field="shareOff" label="Percentage" value="" hint="Such as 25 for a quarter off." api-field="shareOffMillionths" autocomplete="off" />
         </div>
         @include('admin.money.discountCodes.limits', ['usesAllowed' => '', 'usesPerPerson' => '', 'startsOn' => $today, 'endsOn' => ''])
     </x-modal-page>

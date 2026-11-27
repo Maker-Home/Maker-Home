@@ -34,7 +34,7 @@
                 <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'type') }}</div>
             @endif
         </fieldset>
-        @include('admin.shared.field', ['form' => $form, 'field' => 'amount', 'name' => 'amount', 'label' => 'Amount, in '.$line->total->currency, 'required' => true, 'autocomplete' => 'off', 'value' => '', 'hint' => 'Tax included. A waived amount is at most what is still owed.'])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => ''])
+        <x-field :form="$form" :faults="$faults" field="amount" :label="'Amount, in '.$line->total->currency" value="" required hint="Tax included. A waived amount is at most what is still owed." autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required />
     </x-modal-page>
 </x-layouts.admin>

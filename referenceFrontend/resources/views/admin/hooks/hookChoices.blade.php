@@ -11,14 +11,8 @@
     $hooksAtFault = $refusal !== null && $refusal->concerns('hooks');
     $carriesAtFault = $refusal !== null && $refusal->concerns('carriesPersonalData');
 @endphp
-<div class="mb-3">
-    <label class="form-label required" for="subscriptionAddress">URL</label>
-    <input type="url" @class(['form-control', 'is-invalid' => $addressAtFault]) id="subscriptionAddress" name="address" value="{{ $address }}" autocomplete="off" required aria-describedby="subscriptionAddressHint{{ $addressAtFault ? ' subscriptionAddressError' : '' }}" @if ($addressAtFault) aria-invalid="true" @endif>
-    <div class="form-hint" id="subscriptionAddressHint">Where the messages are sent. It must start with https:// and be reachable from the internet.</div>
-    @if ($addressAtFault)
-        <div class="invalid-feedback" id="subscriptionAddressError">{{ $refusal->fields['address'] }}</div>
-    @endif
-</div>
+<x-field id="subscriptionAddress" field="address" label="URL" type="url" :value="$address" required autocomplete="off" :error="$addressAtFault ? $refusal->fields['address'] : null"
+         hint="Where the messages are sent. It must start with https:// and be reachable from the internet." />
 <fieldset class="mb-3" @if ($hooksAtFault) aria-describedby="subscriptionHooksError" @endif>
     <legend class="form-label required">Send it a message when</legend>
     <div class="row">
@@ -35,11 +29,5 @@
         <div class="invalid-feedback d-block" id="subscriptionHooksError">{{ $refusal->fields['hooks'] }}</div>
     @endif
 </fieldset>
-<label class="form-check mb-1">
-    <input @class(['form-check-input', 'is-invalid' => $carriesAtFault]) type="checkbox" name="carriesPersonalData" value="1" @checked($carries) aria-describedby="subscriptionCarriesHint">
-    <span class="form-check-label">Include personal data</span>
-</label>
-<div class="form-hint mb-3" id="subscriptionCarriesHint">Without this, a message says only which record changed and which fields, with no personal details. With it, you need the permission to export personal data, each message is recorded as an export, and the board is told.</div>
-@if ($carriesAtFault)
-    <div class="invalid-feedback d-block mb-3">{{ $refusal->fields['carriesPersonalData'] }}</div>
-@endif
+<x-field id="subscriptionCarries" field="carriesPersonalData" label="Include personal data" type="checkbox" :checked="$carries" :error="$carriesAtFault ? $refusal->fields['carriesPersonalData'] : null"
+         hint="Without this, a message says only which record changed and which fields, with no personal details. With it, you need the permission to export personal data, each message is recorded as an export, and the board is told." />

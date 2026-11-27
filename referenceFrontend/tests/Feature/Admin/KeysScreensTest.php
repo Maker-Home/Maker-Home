@@ -369,7 +369,7 @@ final class KeysScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('data-mh-modal-body', false)->assertSee('name="_method" value="PATCH"', false);
-        $page->assertSee('value="Door reader" required maxlength="100"', false)->assertSee('min="30" max="31536000"', false)->assertSee('value="300"', false);
+        $page->assertSee('value="Door reader" maxlength="100" required', false)->assertSee('min="30" max="31536000"', false)->assertSee('value="300"', false);
         $page->assertDontSee('name="permissions[]"', false)->assertDontSee('name="expiresAt"', false);
     }
 

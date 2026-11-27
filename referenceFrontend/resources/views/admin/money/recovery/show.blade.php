@@ -211,7 +211,7 @@
                                     @csrf
                                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $noteKey }}">
                                     <input type="hidden" name="form" value="{{ $noteForm }}">
-                                    @include('admin.shared.field', ['form' => $noteForm, 'field' => 'words', 'name' => 'words', 'label' => 'Note', 'type' => 'textarea', 'required' => true, 'value' => '', 'hint' => 'For the admins. The payer is not shown it.'])
+                                    <x-field :form="$noteForm" :faults="$faults" field="words" label="Note" type="textarea" value="" required hint="For the admins. The payer is not shown it." />
                                     <div class="mb-3">
                                         <label class="form-check">
                                             <input class="form-check-input" type="checkbox" name="contact" value="1" @checked($faults->form === $noteForm && old('contact') === '1')>

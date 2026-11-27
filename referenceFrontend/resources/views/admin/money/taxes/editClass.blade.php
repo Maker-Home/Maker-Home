@@ -14,16 +14,8 @@
                   :action="route('admin.taxes.classes.update', ['taxClassKey' => $class->key])" :refusal="$faults->refusalFor($form)"
                   :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $class->etag)">
         <x-slot:line>A class is switched on only once it has a rate. A price already worked out, and a line already invoiced, keep their tax. You may be asked to confirm it is you.</x-slot:line>
-        @include('admin.shared.field', ['form' => $form, 'field' => 'name', 'name' => 'name', 'label' => 'Name', 'required' => true, 'autocomplete' => 'off', 'value' => $class->name])
-        <div class="mb-3">
-            <label class="form-check">
-                <input class="form-check-input" type="checkbox" name="taxed" value="1" @checked($taxed)>
-                <span class="form-check-label">Taxed</span>
-            </label>
-            @if ($faults->fieldFor($form, 'taxed') !== null)
-                <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'taxed') }}</div>
-            @endif
-        </div>
-        @include('admin.shared.field', ['form' => $form, 'field' => 'advisedBy', 'name' => 'advisedBy', 'label' => 'Advised by', 'autocomplete' => 'off', 'value' => $class->advisedBy ?? '', 'hint' => 'Who confirmed it, such as your accountant. Needed to switch the class on.'])
+        <x-field :form="$form" :faults="$faults" field="name" label="Name" :value="$class->name" required autocomplete="off" />
+        <x-field id="taxClass-taxed" field="taxed" label="Taxed" type="checkbox" :checked="$taxed" :error="$faults->fieldFor($form, 'taxed')" />
+        <x-field :form="$form" :faults="$faults" field="advisedBy" label="Advised by" :value="$class->advisedBy ?? ''" hint="Who confirmed it, such as your accountant. Needed to switch the class on." autocomplete="off" />
     </x-modal-page>
 </x-layouts.admin>

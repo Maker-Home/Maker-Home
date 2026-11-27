@@ -18,7 +18,7 @@
                   :back="route('admin.profileFields.index')" :action="route('admin.profileFields.store')"
                   :refusal="$faults->refusalFor(CreateProfileField::FORM)">
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-        @include('admin.shared.field', ['form' => CreateProfileField::FORM, 'field' => 'name', 'name' => 'name', 'label' => 'Name', 'required' => true, 'autocomplete' => 'off', 'maxlength' => 200])
+        <x-field :form="CreateProfileField::FORM" :faults="$faults" field="name" label="Name" required autocomplete="off" maxlength="200" />
         @php
             $keyId = CreateProfileField::FORM.'-key';
             $keyFault = $faults->fieldFor(CreateProfileField::FORM, 'key');

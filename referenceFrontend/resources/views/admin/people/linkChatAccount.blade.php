@@ -27,19 +27,12 @@
                       :action="route('admin.people.chatAccounts.tie', ['personId' => $person->id])"
                       :refusal="$faults->refusalFor($form)" :etag="$etag">
             <x-slot:line>{{ $person->displayName }}</x-slot:line>
-            <div class="mb-3">
-                <label class="form-label required" for="chatAccount-pluginId">Chat service</label>
-                <select @class(['form-select', 'is-invalid' => $fault !== null]) id="chatAccount-pluginId" name="pluginId" required
-                        @if ($fault !== null) aria-invalid="true" aria-describedby="chatAccount-pluginId-error" @endif>
-                    @foreach ($transports as $transport)
-                        <option value="{{ $transport->pluginId }}" @selected($chosen === $transport->pluginId)>{{ $transport->name }}{{ isset($linked[$transport->pluginId]) ? ', replacing '.$linked[$transport->pluginId] : '' }}</option>
-                    @endforeach
-                </select>
-                @if ($fault !== null)
-                    <div class="invalid-feedback" id="chatAccount-pluginId-error">{{ $fault }}</div>
-                @endif
-            </div>
-            @include('admin.shared.field', ['form' => $form, 'field' => 'account', 'name' => 'account', 'label' => 'Account ID', 'required' => true, 'autocomplete' => 'off', 'value' => ''])
+            <x-field id="chatAccount-pluginId" field="pluginId" label="Chat service" type="select" required :error="$fault">
+                @foreach ($transports as $transport)
+                    <option value="{{ $transport->pluginId }}" @selected($chosen === $transport->pluginId)>{{ $transport->name }}{{ isset($linked[$transport->pluginId]) ? ', replacing '.$linked[$transport->pluginId] : '' }}</option>
+                @endforeach
+            </x-field>
+            <x-field :form="$form" :faults="$faults" field="account" label="Account ID" value="" required autocomplete="off" />
         </x-modal-page>
     @endif
 </x-layouts.admin>

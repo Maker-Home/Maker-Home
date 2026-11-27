@@ -141,11 +141,10 @@
                             @endif
                         </fieldset>
                     @endif
-                    @include('admin.shared.field', ['form' => $form, 'field' => DocumentInput::TITLE, 'name' => DocumentInput::TITLE, 'label' => 'Title', 'required' => true, 'autocomplete' => 'off', 'value' => $input->title])
+                    <x-field :form="$form" :faults="$faults" :field="DocumentInput::TITLE" :name="DocumentInput::TITLE" label="Title" :value="$input->title" required autocomplete="off" />
                     @if ($link || $creating)
                         <div @if ($creating) data-mh-shown-when="{{ DocumentInput::BODY_TYPE }}:{{ DocumentInput::LINK }}" @endif data-testid="linkAddressField">
-                            @include('admin.shared.field', ['form' => $form, 'field' => DocumentInput::LINK_ADDRESS, 'name' => DocumentInput::LINK_ADDRESS, 'label' => 'Web address', 'required' => $link, 'autocomplete' => 'off', 'maxlength' => 2000,
-                                'value' => $input->linkAddress, 'testid' => 'linkAddress', 'hint' => 'It starts with http:// or https://, and opens in a new tab.'])
+                            <x-field :form="$form" :faults="$faults" :field="DocumentInput::LINK_ADDRESS" :name="DocumentInput::LINK_ADDRESS" label="Web address" :value="$input->linkAddress" :required="$link" hint="It starts with http:// or https://, and opens in a new tab." autocomplete="off" maxlength="2000" testid="linkAddress" />
                         </div>
                     @endif
                     @if ($agreement)

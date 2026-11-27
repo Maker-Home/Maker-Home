@@ -23,6 +23,6 @@
         @if ($toBoard)
             <input type="hidden" name="{{ CaseForms::RETURN }}" value="{{ CaseForms::BOARD }}">
         @endif
-        @include('admin.shared.field', ['form' => $form, 'field' => 'words', 'name' => 'words', 'label' => 'Note', 'type' => 'textarea', 'required' => true, 'value' => '', 'hint' => 'What was said, or how the payer was reached. For the admins; the payer is not shown it.'])
+        <x-field :form="$form" :faults="$faults" field="words" label="Note" type="textarea" value="" required hint="What was said, or how the payer was reached. For the admins; the payer is not shown it." />
     </x-modal-page>
 </x-layouts.admin>

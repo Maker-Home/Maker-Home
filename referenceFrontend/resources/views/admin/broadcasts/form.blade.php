@@ -63,8 +63,7 @@
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         @endif
         <div data-testid="broadcastMessage">
-            @include('admin.shared.field', ['form' => $form, 'field' => 'name', 'name' => 'name', 'label' => 'Name', 'required' => true, 'autocomplete' => 'off', 'value' => $broadcast?->name, 'testid' => 'broadcastName',
-                'hint' => 'For the admins. Nobody it is sent to reads it.'])
+            <x-field :form="$form" :faults="$faults" field="name" label="Name" :value="$broadcast?->name" required hint="For the admins. Nobody it is sent to reads it." autocomplete="off" testid="broadcastName" />
 
             <fieldset class="mb-3" data-testid="sendBy">
                 <legend class="form-label">Send by</legend>
@@ -79,12 +78,9 @@
                 @endif
             </fieldset>
 
-            @include('admin.shared.field', ['form' => $form, 'field' => 'longVersion.subject', 'name' => 'longVersion[subject]', 'label' => 'Subject', 'autocomplete' => 'off', 'value' => $broadcast?->longVersion?->subject, 'testid' => 'broadcastSubject',
-                'hint' => 'For email.'])
-            @include('admin.shared.field', ['form' => $form, 'field' => 'longVersion.body', 'name' => 'longVersion[body]', 'label' => 'Body', 'type' => 'textarea', 'rows' => 10, 'value' => $broadcast?->longVersion?->body, 'testid' => 'broadcastBody',
-                'hint' => 'The long version, for email. Plain text.'])
-            @include('admin.shared.field', ['form' => $form, 'field' => 'shortVersion.body', 'name' => 'shortVersion[body]', 'label' => 'Text version', 'type' => 'textarea', 'rows' => 3, 'value' => $broadcast?->shortVersion?->body, 'testid' => 'broadcastText',
-                'hint' => 'Texts end with Reply STOP to end texts.'])
+            <x-field :form="$form" :faults="$faults" field="longVersion.subject" label="Subject" :value="$broadcast?->longVersion?->subject" hint="For email." autocomplete="off" testid="broadcastSubject" />
+            <x-field :form="$form" :faults="$faults" field="longVersion.body" label="Body" type="textarea" :value="$broadcast?->longVersion?->body" hint="The long version, for email. Plain text." rows="10" testid="broadcastBody" />
+            <x-field :form="$form" :faults="$faults" field="shortVersion.body" label="Text version" type="textarea" :value="$broadcast?->shortVersion?->body" hint="Texts end with Reply STOP to end texts." rows="3" testid="broadcastText" />
         </div>
 
         <div data-testid="broadcastRecipients">

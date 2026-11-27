@@ -15,14 +15,6 @@
     <x-modal-page :title="ShowAttachScan::TITLE" id="attachScan" testid="attachScanForm" save="Attach it" method="put" files
                   :back="$back" :action="$action" :refusal="$faults->refusalFor(AttachScan::FORM)" :etag="$etag"
                   line="A scan is attached once and cannot be replaced.">
-        <div class="mb-0">
-            <label class="form-label required" for="attachScan-scan">Scan</label>
-            <input type="file" @class(['form-control', 'is-invalid' => $scanFault !== null]) id="attachScan-scan" name="{{ RecordPaperSignature::FILE_FIELD }}" required
-                   accept="application/pdf,image/jpeg,image/png" aria-describedby="attachScan-scan-hint{{ $scanFault !== null ? ' attachScan-scan-error' : '' }}" @if ($scanFault !== null) aria-invalid="true" @endif>
-            <div class="form-hint" id="attachScan-scan-hint">A PDF, JPEG or PNG of the signed paper.</div>
-            @if ($scanFault !== null)
-                <div class="invalid-feedback" id="attachScan-scan-error">{{ $scanFault }}</div>
-            @endif
-        </div>
+        <x-field id="attachScan-scan" :field="RecordPaperSignature::FILE_FIELD" label="Scan" type="file" required accept="application/pdf,image/jpeg,image/png" :error="$scanFault" hint="A PDF, JPEG or PNG of the signed paper." />
     </x-modal-page>
 </x-layouts.admin>

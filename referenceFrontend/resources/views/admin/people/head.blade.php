@@ -67,7 +67,7 @@
                                   :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\People\SuspendPerson::FORM, $person->etag)"
                                   :open="$faults->form === 'suspend'">
                     <p>They lose access now and are signed out everywhere.</p>
-                    @include('admin.shared.field', ['form' => 'suspend', 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => ''])
+                    <x-field form="suspend" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required />
                 </x-confirm-action>
             </x-permitted-action>
         @endif

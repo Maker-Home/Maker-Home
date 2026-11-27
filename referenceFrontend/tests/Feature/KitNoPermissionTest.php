@@ -77,8 +77,8 @@ final class KitNoPermissionTest extends TestCase
     public function test_a_field_the_person_may_not_change_is_drawn_disabled_with_its_value_and_the_sentence_as_its_hint(): void
     {
         $faults = new FormFaults;
-        $input = (string) $this->blade("@include('admin.shared.field', ['form' => 'details', 'field' => 'name', 'name' => 'name', 'label' => 'Name', 'value' => 'Sample Person', 'hint' => 'As on the badge.', 'noPermission' => true])", ['faults' => $faults]);
-        $textarea = (string) $this->blade("@include('admin.shared.field', ['form' => 'details', 'field' => 'note', 'name' => 'note', 'label' => 'Note', 'type' => 'textarea', 'value' => 'Bring glasses.', 'noPermission' => true])", ['faults' => $faults]);
+        $input = (string) $this->blade('<x-field form="details" :faults="$faults" field="name" label="Name" value="Sample Person" hint="As on the badge." no-permission />', ['faults' => $faults]);
+        $textarea = (string) $this->blade('<x-field form="details" :faults="$faults" field="note" label="Note" type="textarea" value="Bring glasses." no-permission />', ['faults' => $faults]);
 
         $this->assertMatchesRegularExpression('#<input type="text" class="form-control" id="details-name" name="name"\s+value="Sample Person"[^>]*\sdisabled\s[^>]*aria-describedby="details-name-hint"#', $input);
         $this->assertStringContainsString('<div class="form-hint" id="details-name-hint">'.NoPermission::WORDS.'</div>', $input);

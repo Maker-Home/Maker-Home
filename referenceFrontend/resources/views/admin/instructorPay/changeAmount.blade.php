@@ -37,7 +37,7 @@
         @if ($more)
             <p class="text-secondary">This class has more lines than are shown here.</p>
         @endif
-        @include('admin.shared.field', ['form' => $form, 'field' => 'amount', 'apiField' => $amountField, 'name' => 'amount', 'label' => 'Amount', 'required' => true, 'autocomplete' => 'off', 'value' => '', 'testid' => 'amount', 'hint' => 'What '.$name.' is to get for this class in all, in '.$line->amount->currency.'.'])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => '', 'testid' => 'reason'])
+        <x-field :form="$form" :faults="$faults" field="amount" label="Amount" value="" required :hint="'What '.$name.' is to get for this class in all, in '.$line->amount->currency.'.'" :api-field="$amountField" autocomplete="off" testid="amount" />
+        <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required testid="reason" />
     </x-modal-page>
 </x-layouts.admin>

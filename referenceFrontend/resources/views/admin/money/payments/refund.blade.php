@@ -39,21 +39,14 @@
                 <input type="hidden" name="{{ RefundOfItem::FIELD }}[{{ $itemLineId }}]" value="{{ $itemLineOwed }}">
             @endforeach
         @endif
-        @include('admin.shared.field', ['form' => $form, 'field' => 'amount', 'name' => 'amount', 'label' => 'Amount to refund, in '.$upTo->currency, 'required' => true, 'autocomplete' => 'off',
-            'value' => MoneyAmount::typed(($fromItem['owed'] ?? $upTo)->amount, $upTo->currency),
-            'hint' => match (true) {
-                $fromItem !== null => 'At most '.MoneyWords::money($fromItem['owed']).', what is owed back for the canceled event. Tax included.',
-                $payment->awaitingDecision => 'At most '.MoneyWords::money($upTo).', the credit this payment left. Tax included.',
-                default => 'At most '.MoneyWords::money($upTo).', what is left of the payment to refund. Tax included.',
-            }])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => '', 'hint' => 'Kept with the refund. Admins read it.'])
+        <x-field :form="$form" :faults="$faults" field="amount" :label="'Amount to refund, in '.$upTo->currency" :value="MoneyAmount::typed(($fromItem['owed'] ?? $upTo)->amount, $upTo->currency)" required :hint="match (true) { $fromItem !== null => 'At most '.MoneyWords::money($fromItem['owed']).', what is owed back for the canceled event. Tax included.', $payment->awaitingDecision => 'At most '.MoneyWords::money($upTo).', the credit this payment left. Tax included.', default => 'At most '.MoneyWords::money($upTo).', what is left of the payment to refund. Tax included.', }" autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required hint="Kept with the refund. Admins read it." />
         @if (! $payment->awaitingDecision && $fromItem === null && $payment->paidLines !== [])
             <fieldset class="mb-3" data-testid="refundLines">
                 <legend class="form-label">Amount to refund from each line</legend>
                 <div class="form-hint mb-2">Leave these empty to take the amount from the lines in the order the payment paid them. Filled in, they add up to the amount.</div>
                 @foreach ($payment->paidLines as $paid)
-                    @include('admin.shared.field', ['form' => $form, 'field' => OrderRefund::LINES.'.'.$paid->lineId, 'name' => OrderRefund::LINES.'['.$paid->lineId.']',
-                        'label' => $paid->words.' ('.$paid->invoiceReference.'), paid '.MoneyWords::money($paid->amount), 'autocomplete' => 'off', 'value' => ''])
+                    <x-field :form="$form" :faults="$faults" :field="OrderRefund::LINES.'.'.$paid->lineId" :name="OrderRefund::LINES.'['.$paid->lineId.']'" :label="$paid->words.' ('.$paid->invoiceReference.'), paid '.MoneyWords::money($paid->amount)" value="" autocomplete="off" />
                 @endforeach
             </fieldset>
         @endif

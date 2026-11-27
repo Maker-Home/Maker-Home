@@ -15,7 +15,7 @@
                   :back="route('admin.store.show', ['itemId' => $itemId])"
                   :action="$unit === null ? route('admin.store.units.add', ['itemId' => $itemId]) : route('admin.store.unit.change', ['itemUnitId' => $unit->id])"
                   :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $etag)">
-        @include('admin.shared.field', ['form' => $form, 'field' => 'number', 'name' => 'number', 'label' => 'Number', 'required' => true, 'autocomplete' => 'off', 'value' => $unit?->number, 'hint' => 'As it is labeled, such as 14 or B-3. Letters and digits, with spaces, dots and dashes inside it.'])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'location', 'name' => 'location', 'label' => 'Location', 'required' => true, 'autocomplete' => 'off', 'value' => $unit?->location, 'hint' => 'As a person finds it, such as Rack B, top shelf.'])
+        <x-field :form="$form" :faults="$faults" field="number" label="Number" :value="$unit?->number" required hint="As it is labeled, such as 14 or B-3. Letters and digits, with spaces, dots and dashes inside it." autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="location" label="Location" :value="$unit?->location" required hint="As a person finds it, such as Rack B, top shelf." autocomplete="off" />
     </x-modal-page>
 </x-layouts.admin>

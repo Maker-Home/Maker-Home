@@ -34,11 +34,7 @@
             @foreach ($certifications as $certification)
                 <input type="hidden" name="{{ Grant::CERTIFICATIONS }}[]" value="{{ $certification['id'] }}">
             @endforeach
-            <div class="mb-3">
-                <label class="form-label" for="grant-note">Note</label>
-                <textarea class="form-control" id="grant-note" name="{{ Grant::NOTE }}" rows="3" aria-describedby="grant-note-hint" data-testid="grantNote">{{ $typed }}</textarea>
-                <div class="form-hint" id="grant-note-hint">You can't undo this here. An admin can revoke it.</div>
-            </div>
+            <x-field id="grant-note" :field="Grant::NOTE" label="Note" type="textarea" :value="$typed" testid="grantNote" hint="You can't undo this here. An admin can revoke it." />
         </x-modal-page>
     @endif
 </x-layouts.portal>

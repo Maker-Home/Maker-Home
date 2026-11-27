@@ -124,7 +124,7 @@
             </label>
             <div class="form-hint" id="assignFreeHint">Left off, the first payment is charged now to the saved card of whoever pays for them. Later payments are charged as usual.</div>
         </div>
-        @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason for assigning it without charge', 'type' => 'textarea', 'hint' => 'Only when it is given without charge. Only admins read it.'])
+        <x-field :form="$form" :faults="$faults" field="reason" label="Reason for assigning it without charge" type="textarea" hint="Only when it is given without charge. Only admins read it." />
     </x-modal-page>
     @endif
 </x-layouts.admin>

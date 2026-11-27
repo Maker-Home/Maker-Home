@@ -13,7 +13,7 @@
                   :action="route('admin.recoveryCases.putGraceExtension', ['recoveryCaseId' => $case->id])" :refusal="$faults->refusalFor($form)"
                   :etag="$etag">
         <x-slot:line>The membership stays in grace through this day, or through the plan's grace where that runs later.</x-slot:line>
-        @include('admin.shared.field', ['form' => $form, 'field' => 'until', 'name' => 'until', 'label' => 'Until', 'type' => 'date', 'required' => true, 'value' => $case->graceExtension?->until ?? ''])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => $case->graceExtension?->reason ?? '', 'hint' => 'For the admins. The member is not shown it.'])
+        <x-field :form="$form" :faults="$faults" field="until" label="Until" type="date" :value="$case->graceExtension?->until ?? ''" required />
+        <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" :value="$case->graceExtension?->reason ?? ''" required hint="For the admins. The member is not shown it." />
     </x-modal-page>
 </x-layouts.admin>

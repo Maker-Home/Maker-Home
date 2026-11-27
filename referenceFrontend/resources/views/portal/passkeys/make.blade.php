@@ -18,11 +18,7 @@
             <form method="post" action="{{ route('portal.security.passkeys.register') }}" data-mh-passkey="create" data-mh-passkey-options="{{ $options }}">
                 @csrf
                 <input type="hidden" name="setUpId" value="{{ $setUpId }}">
-                <div class="mb-3">
-                    <label class="form-label" for="passkeyName">Name</label>
-                    <input type="text" class="form-control" id="passkeyName" name="name" value="{{ $name }}" maxlength="{{ $longestName }}" autocomplete="off" aria-describedby="passkeyNameHint">
-                    <div class="form-hint" id="passkeyNameHint">What you will call it, such as the phone or the key it is on.</div>
-                </div>
+                <x-field id="passkeyName" field="name" label="Name" :value="$name" :maxlength="$longestName" autocomplete="off" hint="What you will call it, such as the phone or the key it is on." />
                 <p>Press Create passkey, then follow what your browser asks: use your phone's or computer's lock, or touch your security key. Do it within a few minutes.</p>
                 <p>It works on this site only. You also get new recovery codes, and your old ones stop working.</p>
                 @if ($numberAddress)

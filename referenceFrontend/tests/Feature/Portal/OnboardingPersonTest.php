@@ -497,7 +497,7 @@ final class OnboardingPersonTest extends PortalTestCase
         $this->api->answer('GET', self::PERSON, 200, self::newMember(checks: [['id' => A::id('check'), 'etag' => '"r328760fd25306d446c5f8f4b93899a08"', 'personId' => self::NEW_MEMBER, 'documentType' => 'idCard', 'checkedBy' => ['id' => A::id('admin'), 'etag' => '"rb245feecb423200b8b7a58525fde8937"', 'name' => 'Sample Admin'], 'checkedAt' => $earlier->format('Y-m-d\TH:i:s\Z')]], fields: ['legalNameLocked' => true]));
 
         $this->get(self::PAGE.'/identityChecks/new')->assertOk()
-            ->assertSee('value="Samuel Sample"  autocomplete="off"', false)
+            ->assertSee('value="Samuel Sample" autocomplete="off"', false)
             ->assertSee('Checked against an ID on '.$earlier->format('F j, Y').'. An admin can change it.')
             ->assertSeeInOrder(['data-testid="legalName"', 'disabled'], false)
             ->assertDontSee('name="drawn[legalName]"', false);

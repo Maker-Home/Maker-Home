@@ -15,18 +15,12 @@
                   :action="route('admin.taxes.items.update', ['itemId' => $item->id])" :refusal="$faults->refusalFor($form)"
                   :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $item->etag)">
         <x-slot:line>Its lines are taxed from now on as the class is. A line already invoiced keeps the class it was priced in. You may be asked to confirm it is you.</x-slot:line>
-        <div class="mb-3">
-            <label class="form-label" for="itemClass-taxClassKey">Class</label>
-            <select class="form-select" id="itemClass-taxClassKey" name="taxClassKey">
-                <option value="" @selected($chosen === '')>As recurring items</option>
-                @foreach ($classes as $class)
-                    <option value="{{ $class->key }}" @selected($chosen === $class->key)>{{ $class->name }}{{ $class->taxed ? '' : ' (not taxed)' }}</option>
-                @endforeach
-            </select>
-            @if ($faults->fieldFor($form, 'taxClassKey') !== null)
-                <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'taxClassKey') }}</div>
-            @endif
-        </div>
-        @include('admin.shared.field', ['form' => $form, 'field' => 'advisedBy', 'name' => 'advisedBy', 'label' => 'Advised by', 'autocomplete' => 'off', 'value' => '', 'hint' => 'Who confirmed it, such as your accountant. Needed for a taxed class.'])
+        <x-field id="itemClass-taxClassKey" field="taxClassKey" label="Class" type="select" :error="$faults->fieldFor($form, 'taxClassKey')">
+            <option value="" @selected($chosen === '')>As recurring items</option>
+            @foreach ($classes as $class)
+                <option value="{{ $class->key }}" @selected($chosen === $class->key)>{{ $class->name }}{{ $class->taxed ? '' : ' (not taxed)' }}</option>
+            @endforeach
+        </x-field>
+        <x-field :form="$form" :faults="$faults" field="advisedBy" label="Advised by" value="" hint="Who confirmed it, such as your accountant. Needed for a taxed class." autocomplete="off" />
     </x-modal-page>
 </x-layouts.admin>

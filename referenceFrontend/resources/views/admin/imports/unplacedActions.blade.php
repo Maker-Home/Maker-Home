@@ -64,12 +64,8 @@
             </x-slot:fields>
             <p>This record is gone from the system you are importing from. Marking it as resolved takes it off this list and out of the counts.</p>
             @if ($isMembership)
-                <label class="form-label" for="endsOn-{{ $rowId }}">The membership's last day</label>
-                <input type="date" @class(['form-control', 'is-invalid' => $endsOnAtFault]) id="endsOn-{{ $rowId }}" name="{{ $endsOnField }}" value="{{ $thisRow ? old($endsOnField, '') : '' }}" aria-describedby="endsOn-{{ $rowId }}Hint{{ $endsOnAtFault ? ' endsOn-'.$rowId.'Error' : '' }}" @if ($endsOnAtFault) aria-invalid="true" @endif>
-                <div class="form-hint" id="endsOn-{{ $rowId }}Hint">Give a day and the membership ends on it. It then has its plan's grace period, then lapses. Leave it empty to change nothing about the membership.</div>
-                @if ($endsOnAtFault)
-                    <div class="invalid-feedback" id="endsOn-{{ $rowId }}Error">{{ $refusal->fields[$endsOnField] }}</div>
-                @endif
+                <x-field :id="'endsOn-'.$rowId" :field="$endsOnField" label="The membership's last day" type="date" :value="$thisRow ? old($endsOnField, '') : ''" :error="$endsOnAtFault ? $refusal->fields[$endsOnField] : null"
+                         hint="Give a day and the membership ends on it. It then has its plan's grace period, then lapses. Leave it empty to change nothing about the membership." />
             @endif
             <p class="mt-3 mb-0">You may be asked to confirm it is you.</p>
         </x-confirm-action>

@@ -70,18 +70,14 @@
         @endif
         <p @class(['form-hint', 'mb-3' => $moveToNeeded, 'mb-0' => ! $moveToNeeded]) data-testid="retirePastEvents">Past events keep this area as where they were held.</p>
         @if ($moveToNeeded)
-            <div class="mb-3">
-                <label class="form-label" for="retireMoveTo">Move what is inside to</label>
-                <select @class(['form-select', 'is-invalid' => $refused?->concerns('moveTo')]) id="retireMoveTo" name="moveTo" required aria-describedby="retireMoveToHint">
-                    <option value="">Choose an area</option>
-                    @include('admin.places.areaOptions', ['rows' => $areas, 'chosen' => $chosen])
-                </select>
-                <div class="form-hint" id="retireMoveToHint">{{ $unseen ? 'Everything listed moves there, what you can\'t see here included.' : 'Who may open a door or use a tool there then follows what that area requires.' }}</div>
-                @if ($hardware)
-                    <p class="form-hint mb-0" data-testid="retireReadersKeepWorking">Each reader keeps working. From then on it lets people in by what the area you choose requires.</p>
-                @endif
-                <x-admin.field-error field="moveTo" id="retireMoveToError" />
-            </div>
+            <x-field id="retireMoveTo" field="moveTo" label="Move what is inside to" type="select" required :error="$refused?->fields['moveTo'] ?? null"
+                     :hint="$unseen ? 'Everything listed moves there, what you can\'t see here included.' : 'Who may open a door or use a tool there then follows what that area requires.'">
+                <option value="">Choose an area</option>
+                @include('admin.places.areaOptions', ['rows' => $areas, 'chosen' => $chosen])
+            </x-field>
+            @if ($hardware)
+                <p class="form-hint mb-3" data-testid="retireReadersKeepWorking">Each reader keeps working. From then on it lets people in by what the area you choose requires.</p>
+            @endif
         @endif
     </x-modal-page>
 </x-layouts.admin>

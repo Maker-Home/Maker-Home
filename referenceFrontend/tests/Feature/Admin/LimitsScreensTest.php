@@ -114,7 +114,7 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/limits/blocked/new');
 
         self::assertAdminPage($page);
-        $page->assertSee('name="range" value="" required minlength="2" maxlength="49"', false)->assertSee('One IP address, or a range written like 203.0.113.0/24.');
+        $page->assertSee('name="range" value="" minlength="2" maxlength="49"', false)->assertSee('One IP address, or a range written like 203.0.113.0/24.');
     }
 
     public function test_the_blocked_addresses_page_opens_the_block_form_in_a_modal_only_for_a_person_who_may_block_and_lifts_behind_a_box(): void

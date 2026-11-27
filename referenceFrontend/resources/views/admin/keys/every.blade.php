@@ -4,9 +4,5 @@
     the last sending brought back, if any. Empty means a key that is not used regularly, so no warning
     comes.
 --}}
-<div class="mb-3">
-    <label class="form-label" for="keyEvery">Warn if not used for (seconds)</label>
-    <input type="number" min="30" max="31536000" step="1" inputmode="numeric" @class(['form-control', 'is-invalid' => $refused?->concerns('heartbeatIntervalSeconds')]) id="keyEvery" name="heartbeatIntervalSeconds" value="{{ $every }}" aria-describedby="keyEveryHint keyEveryError">
-    <div class="form-hint" id="keyEveryHint">Between 30 seconds and one year (31536000). Leave empty if the key is not used regularly.</div>
-    <x-admin.field-error field="heartbeatIntervalSeconds" id="keyEveryError" />
-</div>
+<x-field id="keyEvery" field="heartbeatIntervalSeconds" label="Warn if not used for (seconds)" type="number" :value="$every" min="30" max="31536000" step="1" inputmode="numeric"
+         :error="$refused?->fields['heartbeatIntervalSeconds'] ?? null" hint="Between 30 seconds and one year (31536000). Leave empty if the key is not used regularly." />

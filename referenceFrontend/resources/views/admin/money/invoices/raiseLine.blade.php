@@ -19,9 +19,9 @@
         </select>
     </div>
     <div class="col-sm-5">
-        @include('admin.shared.field', ['form' => $form, 'field' => 'lines.'.$place.'.words', 'name' => 'lines['.$place.'][words]', 'label' => 'Description', 'autocomplete' => 'off', 'value' => ''])
+        <x-field :form="$form" :faults="$faults" :field="'lines.'.$place.'.words'" :name="'lines['.$place.'][words]'" label="Description" value="" autocomplete="off" />
     </div>
     <div class="col-sm-4">
-        @include('admin.shared.field', ['form' => $form, 'field' => 'lines.'.$place.'.amount', 'name' => 'lines['.$place.'][amount]', 'label' => 'Amount before tax, in '.$currency, 'autocomplete' => 'off', 'value' => ''])
+        <x-field :form="$form" :faults="$faults" :field="'lines.'.$place.'.amount'" :name="'lines['.$place.'][amount]'" :label="'Amount before tax, in '.$currency" value="" autocomplete="off" />
     </div>
 </div>

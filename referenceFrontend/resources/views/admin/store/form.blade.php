@@ -79,8 +79,8 @@
                   :action="$item === null ? route('admin.store.add') : route('admin.store.change', ['itemId' => $item->id])"
                   :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $item?->etag)">
         <div data-testid="itemFacts">
-            @include('admin.shared.field', ['form' => $form, 'field' => 'name', 'name' => 'name', 'label' => 'Name', 'required' => true, 'autocomplete' => 'off', 'value' => $item?->name])
-            @include('admin.shared.field', ['form' => $form, 'field' => 'description', 'name' => 'description', 'label' => 'Description', 'type' => 'textarea', 'value' => $item?->description])
+            <x-field :form="$form" :faults="$faults" field="name" label="Name" :value="$item?->name" required autocomplete="off" />
+            <x-field :form="$form" :faults="$faults" field="description" label="Description" type="textarea" :value="$item?->description" />
             <fieldset class="mb-3" data-testid="donationField" @disabled($item !== null) aria-describedby="{{ $hintDonation }}{{ $item === null ? '' : ' '.$setWhenMade.'-donation' }}">
                 <legend class="form-label">This is a donation</legend>
                 @foreach ($yesNo as $value => $label)
@@ -128,7 +128,7 @@
                     <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'numbered') }}</div>
                 @endif
             </fieldset>
-            @include('admin.shared.field', ['form' => $form, 'field' => 'gracePeriodDays', 'apiField' => 'gracePeriodSeconds', 'name' => 'gracePeriodDays', 'label' => 'Grace period, in days', 'type' => 'number', 'required' => true, 'value' => $graceDays, 'hint' => StoreWords::GRACE_HINT])
+            <x-field :form="$form" :faults="$faults" field="gracePeriodDays" label="Grace period, in days" type="number" :value="$graceDays" required :hint="StoreWords::GRACE_HINT" api-field="gracePeriodSeconds" />
             @if ($classesRefusal !== null)
                 <x-refusal :refusal="$classesRefusal" />
             @elseif ($classes !== null)
@@ -151,7 +151,7 @@
                             <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, SaveItem::TAX_CLASS) }}</div>
                         @endif
                     </div>
-                    @include('admin.shared.field', ['form' => $form, 'field' => SaveItem::ADVISED_BY, 'name' => SaveItem::ADVISED_BY, 'label' => 'Who advised this tax class', 'autocomplete' => 'off', 'value' => '', 'noPermission' => ! $mayTax])
+                    <x-field :form="$form" :faults="$faults" :field="SaveItem::ADVISED_BY" :name="SaveItem::ADVISED_BY" label="Who advised this tax class" value="" autocomplete="off" :no-permission="! $mayTax" />
                     @if ($item === null || $item->donation)
                         <div class="form-hint mb-3" data-mh-disabled-words @if ($item === null) hidden @endif data-testid="taxClassDonation">{{ StoreWords::DONATION_TAX }}</div>
                     @endif

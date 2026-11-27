@@ -5,7 +5,7 @@
     three things asked (the legal name, the email and the date of birth), the email address twice ("Email" and "Confirm email", which must match), and may
     add the rest now or later on their profile. A display name left empty is the legal name. The inputs are named as
     startMembershipPurchase names its fields (App\Http\Controllers\Public\Join\JoinInput), so a field the
-    server finds at fault is marked (portal.shared.field). Above the form a person with an account is
+    server finds at fault is marked (<x-field>). Above the form a person with an account is
     offered to sign in and come back here. A person signed in ($signedIn) sees no field but the date of
     birth where their record holds none ($asksDateOfBirth): they join as themselves by one press. An
     address put back by "Change it" ($emailPutBack) fills the first email field, and the second is typed again. A refusal is drawn above the form in the server's words; an address on file
@@ -70,41 +70,41 @@
                 @if ($signedIn)
                     <p data-testid="joinAsYourself">You join as yourself, with the details on your profile. Next you sign the agreements, then you pay.</p>
                     @if ($asksDateOfBirth)
-                        @include('portal.shared.field', ['field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Date of birth', 'type' => 'date', 'autocomplete' => 'bday', 'hint' => 'Your profile does not have it yet. Members are 18 or older.'])
+                        <x-field :form="$form" :faults="$faults" field="dateOfBirth" label="Date of birth" type="date" hint="Your profile does not have it yet. Members are 18 or older." autocomplete="bday" />
                     @endif
                     @if ($referralsOn)
-                        @include('portal.shared.field', ['field' => JoinReferral::FIELD, 'name' => JoinReferral::FIELD, 'label' => 'Referral code (optional)', 'value' => $referralCode, 'maxlength' => JoinReferral::MAX_LENGTH, 'hint' => 'From a member who referred you.'])
+                        <x-field :form="$form" :faults="$faults" :field="JoinReferral::FIELD" :name="JoinReferral::FIELD" label="Referral code (optional)" :value="$referralCode" hint="From a member who referred you." :maxlength="JoinReferral::MAX_LENGTH" autocomplete="off" />
                     @endif
                     <button type="submit" class="btn btn-primary w-100" data-testid="joinContinue">Continue</button>
                 @else
                     <p data-testid="joinHaveAccount">Have an account already? <a href="{{ $signInHref }}" data-testid="joinHaveAccountSignIn">Sign in</a> and join as yourself.</p>
-                    @include('portal.shared.field', ['field' => 'legalName', 'name' => 'legalName', 'label' => PersonNames::LEGAL_LABEL, 'autocomplete' => 'name', 'required' => true, 'maxlength' => PersonNames::MAX_LENGTH, 'hint' => PersonNames::LEGAL_HINT])
-                    @include('portal.shared.field', ['field' => 'displayName', 'name' => 'displayName', 'label' => PersonNames::DISPLAY_LABEL, 'autocomplete' => 'nickname', 'maxlength' => PersonNames::MAX_LENGTH, 'hint' => PersonNames::DISPLAY_HINT_NEW])
-                    @include('portal.shared.field', ['field' => 'email', 'name' => 'email', 'label' => 'Email', 'type' => 'email', 'autocomplete' => 'email', 'hint' => 'We send a link here to set up your sign-in, and your receipt.', 'value' => $emailPutBack])
-                    @include('portal.shared.field', ['field' => StartJoining::CONFIRM_EMAIL_FIELD, 'name' => StartJoining::CONFIRM_EMAIL_FIELD, 'label' => 'Confirm email', 'type' => 'email', 'autocomplete' => 'email'])
-                    @include('portal.shared.field', ['field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Date of birth', 'type' => 'date', 'autocomplete' => 'bday', 'hint' => 'Members are 18 or older. Under 18, come to the desk with a parent or guardian.'])
+                    <x-field :form="$form" :faults="$faults" field="legalName" :label="PersonNames::LEGAL_LABEL" required :hint="PersonNames::LEGAL_HINT" autocomplete="name" :maxlength="PersonNames::MAX_LENGTH" />
+                    <x-field :form="$form" :faults="$faults" field="displayName" :label="PersonNames::DISPLAY_LABEL" :hint="PersonNames::DISPLAY_HINT_NEW" autocomplete="nickname" :maxlength="PersonNames::MAX_LENGTH" />
+                    <x-field :form="$form" :faults="$faults" field="email" label="Email" type="email" :value="$emailPutBack" hint="We send a link here to set up your sign-in, and your receipt." autocomplete="email" />
+                    <x-field :form="$form" :faults="$faults" :field="StartJoining::CONFIRM_EMAIL_FIELD" :name="StartJoining::CONFIRM_EMAIL_FIELD" label="Confirm email" type="email" autocomplete="email" />
+                    <x-field :form="$form" :faults="$faults" field="dateOfBirth" label="Date of birth" type="date" hint="Members are 18 or older. Under 18, come to the desk with a parent or guardian." autocomplete="bday" />
                     <fieldset class="mb-3" data-testid="joinMore">
                         <legend class="form-label">You can add these now, or later on your profile</legend>
-                        @include('portal.shared.field', ['field' => 'phone', 'name' => 'phone', 'label' => 'Phone', 'type' => 'tel', 'autocomplete' => 'tel'])
+                        <x-field :form="$form" :faults="$faults" field="phone" label="Phone" type="tel" autocomplete="tel" />
                         <fieldset class="mb-3">
                             <legend class="form-label">Postal address</legend>
                             @for ($line = 0; $line < JoinInput::ADDRESS_LINES; $line++)
-                                @include('portal.shared.field', ['field' => 'postalAddress.lines.'.$line, 'name' => 'postalAddress[lines]['.$line.']', 'label' => 'Address line '.($line + 1), 'autocomplete' => 'address-line'.($line + 1)])
+                                <x-field :form="$form" :faults="$faults" :field="'postalAddress.lines.'.$line" :name="'postalAddress[lines]['.$line.']'" :label="'Address line '.($line + 1)" :autocomplete="'address-line'.($line + 1)" />
                             @endfor
-                            @include('portal.shared.field', ['field' => 'postalAddress.city', 'name' => 'postalAddress[city]', 'label' => 'City', 'autocomplete' => 'address-level2'])
-                            @include('portal.shared.field', ['field' => 'postalAddress.region', 'name' => 'postalAddress[region]', 'label' => 'State or region', 'autocomplete' => 'address-level1'])
-                            @include('portal.shared.field', ['field' => 'postalAddress.postalCode', 'name' => 'postalAddress[postalCode]', 'label' => 'Postal code', 'autocomplete' => 'postal-code'])
-                            @include('portal.shared.field', ['field' => 'postalAddress.country', 'name' => 'postalAddress[country]', 'label' => 'Country', 'autocomplete' => 'country', 'hint' => 'The two-letter code, such as US.'])
+                            <x-field :form="$form" :faults="$faults" field="postalAddress.city" label="City" autocomplete="address-level2" />
+                            <x-field :form="$form" :faults="$faults" field="postalAddress.region" label="State or region" autocomplete="address-level1" />
+                            <x-field :form="$form" :faults="$faults" field="postalAddress.postalCode" label="Postal code" autocomplete="postal-code" />
+                            <x-field :form="$form" :faults="$faults" field="postalAddress.country" label="Country" hint="The two-letter code, such as US." autocomplete="country" />
                         </fieldset>
                         <fieldset class="mb-0">
                             <legend class="form-label">Emergency contact</legend>
-                            @include('portal.shared.field', ['field' => 'emergencyContact.name', 'name' => 'emergencyContact[name]', 'label' => 'Their name'])
-                            @include('portal.shared.field', ['field' => 'emergencyContact.phone', 'name' => 'emergencyContact[phone]', 'label' => 'Their phone', 'type' => 'tel'])
-                            @include('portal.shared.field', ['field' => 'emergencyContact.relationship', 'name' => 'emergencyContact[relationship]', 'label' => 'Their relationship to you'])
+                            <x-field :form="$form" :faults="$faults" field="emergencyContact.name" label="Their name" autocomplete="off" />
+                            <x-field :form="$form" :faults="$faults" field="emergencyContact.phone" label="Their phone" type="tel" autocomplete="off" />
+                            <x-field :form="$form" :faults="$faults" field="emergencyContact.relationship" label="Their relationship to you" autocomplete="off" />
                         </fieldset>
                     </fieldset>
                     @if ($referralsOn)
-                        @include('portal.shared.field', ['field' => JoinReferral::FIELD, 'name' => JoinReferral::FIELD, 'label' => 'Referral code (optional)', 'value' => $referralCode, 'maxlength' => JoinReferral::MAX_LENGTH, 'hint' => 'From a member who referred you.'])
+                        <x-field :form="$form" :faults="$faults" :field="JoinReferral::FIELD" :name="JoinReferral::FIELD" label="Referral code (optional)" :value="$referralCode" hint="From a member who referred you." :maxlength="JoinReferral::MAX_LENGTH" autocomplete="off" />
                     @endif
                     <button type="submit" class="btn btn-primary w-100" data-testid="joinContinue">Continue</button>
                     <p class="form-hint mt-2 mb-0">Nothing is charged yet. Next you sign the agreements, then you pay.</p>

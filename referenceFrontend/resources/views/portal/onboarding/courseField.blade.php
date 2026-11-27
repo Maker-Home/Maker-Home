@@ -19,11 +19,11 @@
                   :back="$back" :action="$action" :refusal="$faults->refusalFor($form)" :etag="$etag">
         <input type="hidden" name="{{ SetCourseField::FIELD }}" value="{{ $field }}">
         @if ($type === InstructorEditableField::DateOfBirth)
-            @include('admin.shared.field', ['field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Date of birth', 'type' => 'date', 'autocomplete' => 'off', 'value' => $person->dateOfBirth ?? ''])
+            <x-field :form="$form" :faults="$faults" field="dateOfBirth" label="Date of birth" type="date" :value="$person->dateOfBirth ?? ''" autocomplete="off" />
         @elseif ($type === InstructorEditableField::EmergencyContact)
-            @include('admin.shared.field', ['field' => 'emergencyContact.name', 'name' => 'emergencyContact[name]', 'label' => 'Name', 'autocomplete' => 'off', 'value' => $contact?->name ?? ''])
-            @include('admin.shared.field', ['field' => 'emergencyContact.phone', 'name' => 'emergencyContact[phone]', 'label' => 'Phone', 'type' => 'tel', 'autocomplete' => 'off', 'value' => $contact?->phone ?? ''])
-            @include('admin.shared.field', ['field' => 'emergencyContact.relationship', 'name' => 'emergencyContact[relationship]', 'label' => 'Relationship', 'autocomplete' => 'off', 'value' => $contact?->relationship ?? ''])
+            <x-field :form="$form" :faults="$faults" field="emergencyContact.name" label="Name" :value="$contact?->name ?? ''" autocomplete="off" />
+            <x-field :form="$form" :faults="$faults" field="emergencyContact.phone" label="Phone" type="tel" :value="$contact?->phone ?? ''" autocomplete="off" />
+            <x-field :form="$form" :faults="$faults" field="emergencyContact.relationship" label="Relationship" :value="$contact?->relationship ?? ''" autocomplete="off" />
         @else
             @include('admin.shared.profileFieldInput', ['field' => 'profileFields.0.value', 'name' => SetCourseField::VALUE, 'definition' => $definition, 'value' => $value])
         @endif

@@ -22,8 +22,8 @@
 <fieldset class="mb-3" data-testid="dateAndTime">
     <legend class="form-label">Date and time</legend>
     @if ($rows === null)
-        @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.0.startsAt', 'name' => 'meetings[0][startsAt]', 'label' => 'Starts', 'type' => 'datetime-local', 'hint' => 'Left empty, the event has no time yet.'])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.0.endsAt', 'name' => 'meetings[0][endsAt]', 'label' => 'Ends', 'type' => 'datetime-local', 'hint' => 'For a class, leave it empty to use the course\'s duration.'])
+        <x-field :form="$form" :faults="$faults" field="meetings.0.startsAt" label="Starts" type="datetime-local" hint="Left empty, the event has no time yet." />
+        <x-field :form="$form" :faults="$faults" field="meetings.0.endsAt" label="Ends" type="datetime-local" hint="For a class, leave it empty to use the course's duration." />
     @else
         <div class="mb-3" data-testid="meetingRows">
             <p class="form-hint mt-0">An end left empty is the start and the event's duration.</p>

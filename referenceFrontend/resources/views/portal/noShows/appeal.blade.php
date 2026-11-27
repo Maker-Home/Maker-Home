@@ -21,13 +21,6 @@
         @foreach ($carried as $field => $value)
             <input type="hidden" name="{{ $field }}" value="{{ $value }}">
         @endforeach
-        <div class="mb-3">
-            <label class="form-label required" for="noShowAppeal-reason">Reason</label>
-            <textarea @class(['form-control', 'is-invalid' => $fault !== null]) id="noShowAppeal-reason" name="reason" rows="4" maxlength="{{ NoShowAppealForm::REASON_MAX }}" required
-                      data-testid="noShowAppealReason" @if ($fault !== null) aria-invalid="true" aria-describedby="noShowAppeal-reason-error" @endif>{{ $typed }}</textarea>
-            @if ($fault !== null)
-                <div class="invalid-feedback" id="noShowAppeal-reason-error">{{ $fault }}</div>
-            @endif
-        </div>
+        <x-field id="noShowAppeal-reason" field="reason" label="Reason" type="textarea" rows="4" :value="$typed" :maxlength="NoShowAppealForm::REASON_MAX" required :error="$fault" testid="noShowAppealReason" />
     </x-modal-page>
 </x-layouts.portal>

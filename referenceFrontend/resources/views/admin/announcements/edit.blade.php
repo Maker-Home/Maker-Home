@@ -22,14 +22,12 @@
                   :back="route('admin.announcements.show', ['announcementId' => $announcement->id])" :action="route('admin.announcements.change', ['announcementId' => $announcement->id])"
                   :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $announcement->etag)">
         <x-slot:line>The homes show the change. What was sent stays sent.</x-slot:line>
-        @include('admin.shared.field', ['form' => $form, 'field' => 'title', 'name' => 'title', 'label' => 'Title', 'required' => true, 'autocomplete' => 'off', 'maxlength' => 200, 'value' => $announcement->title, 'testid' => 'announcementTitle'])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'body', 'name' => 'body', 'label' => 'Body', 'type' => 'textarea', 'rows' => 8, 'required' => true, 'value' => $announcement->body, 'testid' => 'announcementBody',
-            'hint' => 'Plain text with the marks below. Everything else shows exactly as typed, a tag or a script included.'])
+        <x-field :form="$form" :faults="$faults" field="title" label="Title" :value="$announcement->title" required autocomplete="off" maxlength="200" testid="announcementTitle" />
+        <x-field :form="$form" :faults="$faults" field="body" label="Body" type="textarea" :value="$announcement->body" required hint="Plain text with the marks below. Everything else shows exactly as typed, a tag or a script included." rows="8" testid="announcementBody" />
         @include('admin.announcements.marks')
-        @include('admin.shared.field', ['form' => $form, 'field' => AnnouncementInput::STARTS, 'name' => AnnouncementInput::STARTS, 'label' => 'Starts', 'type' => 'datetime-local', 'value' => $startsAt, 'testid' => 'announcementStarts',
-            'disabled' => ! $startEditable, 'hint' => $startEditable ? null : 'It has started.'])
+        <x-field :form="$form" :faults="$faults" :field="AnnouncementInput::STARTS" :name="AnnouncementInput::STARTS" label="Starts" type="datetime-local" :value="$startsAt" :hint="$startEditable ? null : 'It has started.'" testid="announcementStarts" :disabled="! $startEditable" />
         <input type="hidden" name="{{ AnnouncementInput::STARTS.ChangeAnnouncement::SHOWN }}" value="{{ $announcement->startsAt->format(DATE_ATOM) }}">
-        @include('admin.shared.field', ['form' => $form, 'field' => AnnouncementInput::ENDS, 'name' => AnnouncementInput::ENDS, 'label' => 'Ends', 'type' => 'datetime-local', 'required' => true, 'value' => $endsAt, 'testid' => 'announcementEnds'])
+        <x-field :form="$form" :faults="$faults" :field="AnnouncementInput::ENDS" :name="AnnouncementInput::ENDS" label="Ends" type="datetime-local" :value="$endsAt" required testid="announcementEnds" />
         <input type="hidden" name="{{ AnnouncementInput::ENDS.ChangeAnnouncement::SHOWN }}" value="{{ $announcement->endsAt->format(DATE_ATOM) }}">
 
         <fieldset class="mb-3" data-testid="website">

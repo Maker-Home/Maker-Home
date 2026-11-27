@@ -13,6 +13,6 @@
                   :back="route($routes.'show', ['placeId' => $place->id])" :action="route($routes.'mark', ['placeId' => $place->id])"
                   :refusal="$faults->refusalFor(MarkPlace::FORM)" :etag="\App\Support\Admin\RecordTags::forForm(request(), MarkPlace::FORM, $place->etag)">
         <x-slot:line>Every scan here is refused until it is returned to service. A reader here shows the reason.</x-slot:line>
-        @include('admin.shared.field', ['form' => MarkPlace::FORM, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'required' => true, 'autocomplete' => 'off', 'value' => $place->outOfServiceReason, 'hint' => 'One short line, such as Blade being replaced.'])
+        <x-field :form="MarkPlace::FORM" :faults="$faults" field="reason" label="Reason" :value="$place->outOfServiceReason" required hint="One short line, such as Blade being replaced." autocomplete="off" />
     </x-modal-page>
 </x-layouts.admin>

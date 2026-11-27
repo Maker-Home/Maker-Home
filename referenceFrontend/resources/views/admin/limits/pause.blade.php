@@ -10,11 +10,6 @@
     <x-modal-page title="Pause checkout" id="pause" testid="pauseForm" save="Pause checkout" method="put"
                   :back="route('admin.limits.checkout')" :action="route('admin.limits.pause')" :refusal="$refusal" :etag="$etag">
         <x-slot:line>Nobody can pay on the public pages until an admin resumes it. Members paying their own invoices while signed in still can.</x-slot:line>
-        <div class="mb-0">
-            <label class="form-label required" for="pauseReason">Reason</label>
-            <input type="text" @class(['form-control', 'is-invalid' => $refusal?->concerns('reason')]) id="pauseReason" name="reason" value="{{ old('reason', '') }}" required maxlength="500" aria-describedby="pauseReasonHint pauseReasonError">
-            <div class="form-hint" id="pauseReasonHint">Only admins see it.</div>
-            <x-admin.field-error field="reason" id="pauseReasonError" />
-        </div>
+        <x-field id="pauseReason" field="reason" label="Reason" :value="old('reason', '')" required maxlength="500" :error="$refusal?->fields['reason'] ?? null" hint="Only admins see it." />
     </x-modal-page>
 </x-layouts.admin>

@@ -22,7 +22,7 @@
         <x-slot:line>They have {{ MoneyWords::money($credit) }} in credit. Nothing is spent yet: the next page names the amount and the person, and you confirm it there once the money is handed over.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $credit->currency }}">
-        @include('admin.shared.field', ['form' => $form, 'field' => 'amount', 'name' => 'amount', 'label' => 'Amount, in '.$credit->currency, 'required' => true, 'autocomplete' => 'off', 'value' => MoneyAmount::typed($credit->amount, $credit->currency), 'hint' => 'At most '.MoneyWords::money($credit).'.'])
+        <x-field :form="$form" :faults="$faults" field="amount" :label="'Amount, in '.$credit->currency" :value="MoneyAmount::typed($credit->amount, $credit->currency)" required :hint="'At most '.MoneyWords::money($credit).'.'" autocomplete="off" />
         <fieldset class="mb-3">
             <legend class="form-label required">Payment method</legend>
             @foreach (LedgerOutsideMethod::cases() as $method)
@@ -35,6 +35,6 @@
                 <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'method') }}</div>
             @endif
         </fieldset>
-        @include('admin.shared.field', ['form' => $form, 'field' => 'note', 'name' => 'note', 'label' => 'Note', 'type' => 'textarea', 'value' => '', 'hint' => 'Such as where the check is to go.'])
+        <x-field :form="$form" :faults="$faults" field="note" label="Note" type="textarea" value="" hint="Such as where the check is to go." />
     </x-modal-page>
 </x-layouts.admin>

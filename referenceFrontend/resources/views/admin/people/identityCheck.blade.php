@@ -27,8 +27,7 @@
         @if (! $locked)
             <input type="hidden" name="{{ PersonInput::DRAWN }}[legalName]" value="{{ $person->legalName ?? '' }}">
         @endif
-        @include('admin.shared.field', ['form' => $form, 'field' => 'legalName', 'name' => 'legalName', 'testid' => 'legalName', 'label' => PersonNames::LEGAL_LABEL, 'autocomplete' => 'off', 'maxlength' => PersonNames::MAX_LENGTH, 'value' => $person->legalName ?? '', 'disabled' => $locked,
-            'hint' => $locked ? 'An earlier ID check accepted this name. An admin who may correct names changes it.' : 'Check that the ID shows this name. Correct it here if it differs. After you save, only an admin who may correct names changes it.'])
+        <x-field :form="$form" :faults="$faults" field="legalName" :label="PersonNames::LEGAL_LABEL" :value="$person->legalName ?? ''" :hint="$locked ? 'An earlier ID check accepted this name. An admin who may correct names changes it.' : 'Check that the ID shows this name. Correct it here if it differs. After you save, only an admin who may correct names changes it.'" testid="legalName" autocomplete="off" :maxlength="PersonNames::MAX_LENGTH" :disabled="$locked" />
         <div class="mb-3">
             <label class="form-label required" for="identityCheck-documentType">Document type</label>
             <select @class(['form-select', 'is-invalid' => $typeFault !== null]) id="identityCheck-documentType" name="documentType" required data-testid="documentType"

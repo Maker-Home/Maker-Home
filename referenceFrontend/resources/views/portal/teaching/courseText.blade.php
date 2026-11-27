@@ -38,8 +38,7 @@
                 <input type="hidden" name="{{ ShowCourseText::FROM_EVENT }}" value="{{ $eventId }}">
             @endif
             <input type="hidden" name="{{ ChangeCourseText::DRAWN }}[description]" value="{{ $course->description }}">
-            @include('admin.shared.field', ['form' => $form, 'field' => 'description', 'name' => 'description', 'label' => 'Description', 'type' => 'textarea', 'rows' => 8, 'value' => $course->description,
-                'hint' => 'Plain text. Say here what to bring and what to wear, and the materials.'])
+            <x-field :form="$form" :faults="$faults" field="description" label="Description" type="textarea" :value="$course->description" hint="Plain text. Say here what to bring and what to wear, and the materials." rows="8" />
             @include('admin.courses.pictureFields', ['course' => $course, 'form' => $form, 'pictureAddress' => $pictureAddress])
         </x-modal-page>
     @endif

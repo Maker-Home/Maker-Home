@@ -41,8 +41,8 @@
         @if ($list === null)
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         @endif
-        @include('admin.shared.field', ['form' => $form, 'field' => MailingListInput::NAME, 'name' => MailingListInput::NAME, 'label' => 'Name', 'required' => true, 'autocomplete' => 'off', 'value' => $list?->name, 'hint' => 'As people read it, such as Newsletter.'])
-        @include('admin.shared.field', ['form' => $form, 'field' => MailingListInput::DESCRIPTION, 'name' => MailingListInput::DESCRIPTION, 'label' => 'Description', 'type' => 'textarea', 'value' => $list?->description, 'hint' => 'What the list is for, shown to people choosing it.'])
+        <x-field :form="$form" :faults="$faults" :field="MailingListInput::NAME" :name="MailingListInput::NAME" label="Name" :value="$list?->name" required hint="As people read it, such as Newsletter." autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" :field="MailingListInput::DESCRIPTION" :name="MailingListInput::DESCRIPTION" label="Description" type="textarea" :value="$list?->description" hint="What the list is for, shown to people choosing it." />
         @if ($list === null)
             <fieldset class="mb-3">
                 <legend class="form-label required">Type</legend>

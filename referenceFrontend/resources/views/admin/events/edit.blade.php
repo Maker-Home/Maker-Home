@@ -249,7 +249,7 @@
                     @include('admin.events.doubleBooking', ['refusal' => $refusal])
                     @if ($isMove)
                         <div data-testid="moveReason"@if ($faults->form !== $form) data-mh-shown-on-change="meetings place"@endif>
-                            @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'hint' => 'Asked where a time or the location changes. People read it on the calendar, beside the event.', 'faults' => $timesFaults])
+                            <x-field :form="$form" :faults="$timesFaults" field="reason" label="Reason" type="textarea" hint="Asked where a time or the location changes. People read it on the calendar, beside the event." />
                         </div>
                     @endif
                 </div>

@@ -28,8 +28,7 @@
         @endif
     </div>
     <div class="col-sm-4">
-        @include('admin.shared.field', ['form' => $form, 'field' => ItemInput::PRICES.'.'.$place.'.'.ItemInput::AMOUNT,
-            'name' => ItemInput::PRICES.'['.$place.']['.ItemInput::AMOUNT.']', 'label' => 'Amount', 'autocomplete' => 'off', 'value' => $row['amount'] === '' || $row['any'] ? '' : $row['amount']])
+        <x-field :form="$form" :faults="$faults" :field="ItemInput::PRICES.'.'.$place.'.'.ItemInput::AMOUNT" :name="ItemInput::PRICES.'['.$place.']['.ItemInput::AMOUNT.']'" label="Amount" :value="$row['amount'] === '' || $row['any'] ? '' : $row['amount']" autocomplete="off" />
     </div>
     <fieldset class="col-sm-3 mb-3" @if ($item === null) data-mh-enabled-when="donation:1" @endif @disabled($item !== null && ! $item->donation) data-testid="anyAmount">
         <label class="form-check mb-0">

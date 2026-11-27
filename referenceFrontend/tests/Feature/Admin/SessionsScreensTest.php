@@ -55,7 +55,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
 
         $member = $this->get('/admin/sessions');
 
-        $member->assertSeeInOrder(['for="tokenName">Name</label>', '<div class="form-hint" id="tokenNameHint">'.e('A personal access token lets your own scripts do anything you can do here, including paying and, if you hold a role, your admin work. It cannot change your password, sign-in email address or second factor, or make tokens or keys. Anyone who has it can do the same until it expires or you revoke it.').' Up to 100 characters.</div>'], false);
+        $member->assertSeeInOrder(['for="tokenName">Name</label>', '<div class="form-hint" id="tokenName-hint">'.e('A personal access token lets your own scripts do anything you can do here, including paying and, if you hold a role, your admin work. It cannot change your password, sign-in email address or second factor, or make tokens or keys. Anyone who has it can do the same until it expires or you revoke it.').' Up to 100 characters.</div>'], false);
         $member->assertDontSee('You hold an admin role. A token of yours can do your admin work.');
     }
 

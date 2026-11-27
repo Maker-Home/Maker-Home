@@ -45,7 +45,7 @@
                         <x-refusal :refusal="$refusal->withoutFields([AgreementTick::FIELD, 'nameAsSigned'])" />
                     @endif
                     @include('portal.shared.agreeBox', ['agreeLabel' => \App\Http\Controllers\Public\Signing\ShowSignatureRequest::AGREE])
-                    @include('portal.shared.field', ['field' => 'nameAsSigned', 'name' => 'nameAsSigned', 'label' => ShowChildAgreement::NAME_LABEL, 'autocomplete' => 'name'])
+                    <x-field :form="$form" :faults="$faults" field="nameAsSigned" :label="ShowChildAgreement::NAME_LABEL" autocomplete="name" />
                     <button type="submit" class="btn btn-primary w-100" data-testid="childAgreementSignButton">Sign</button>
                 </div>
             </form>

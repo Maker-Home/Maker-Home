@@ -14,7 +14,7 @@
                   :action="route('admin.recoveryCases.putHold', ['recoveryCaseId' => $case->id])" :refusal="$faults->refusalFor($form)"
                   :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $case->etag)">
         <x-slot:line>While it is on hold no message is sent and no retry is made. A hold with a day ends after that day, and the messages start again from the first.</x-slot:line>
-        @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => '', 'hint' => 'A hardship, or what the payer promised. For the admins; the payer is not shown it.'])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'expectedPaymentOn', 'name' => 'expectedPaymentOn', 'label' => 'Expected payment date', 'type' => 'date', 'value' => '', 'hint' => 'For a promise to pay. Leave it empty for a hardship.'])
+        <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required hint="A hardship, or what the payer promised. For the admins; the payer is not shown it." />
+        <x-field :form="$form" :faults="$faults" field="expectedPaymentOn" label="Expected payment date" type="date" value="" hint="For a promise to pay. Leave it empty for a hardship." />
     </x-modal-page>
 </x-layouts.admin>

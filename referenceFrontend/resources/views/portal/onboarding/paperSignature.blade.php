@@ -41,11 +41,11 @@
                 <div class="invalid-feedback" id="{{ $form }}-documentId-error">{{ $agreementFault }}</div>
             @endif
         </div>
-        @include('admin.shared.field', ['form' => $form, 'field' => 'signedOn', 'name' => 'signedOn', 'label' => 'Signed on', 'type' => 'date', 'required' => true, 'autocomplete' => 'off', 'value' => $today, 'testid' => 'signedOn'])
+        <x-field :form="$form" :faults="$faults" field="signedOn" label="Signed on" type="date" :value="$today" required autocomplete="off" testid="signedOn" />
         @if ($minor)
             @include('admin.shared.paperParts', ['form' => $form, 'guardians' => $guardians])
         @else
-            @include('admin.shared.field', ['form' => $form, 'field' => 'nameAsSigned', 'name' => 'nameAsSigned', 'label' => 'Name as signed', 'required' => true, 'autocomplete' => 'off', 'hint' => 'As it is written on the paper.', 'testid' => 'nameAsSigned'])
+            <x-field :form="$form" :faults="$faults" field="nameAsSigned" label="Name as signed" required hint="As it is written on the paper." autocomplete="off" testid="nameAsSigned" />
         @endif
     </x-modal-page>
 </x-layouts.portal>

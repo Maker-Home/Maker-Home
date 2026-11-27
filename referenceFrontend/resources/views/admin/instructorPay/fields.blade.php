@@ -101,7 +101,7 @@
             @endif
         @endforeach
         <div data-mh-shown-when="{{ $group }}[type]:feePercent" data-testid="feePercentFields">
-            @include('admin.shared.field', ['form' => $form, 'field' => $group.'.percent', 'name' => $group.'[percent]', 'label' => 'Percent', 'type' => 'number', 'required' => true, 'autocomplete' => 'off', 'value' => $drawn['percent'], 'hint' => '1 to 100.'])
+            <x-field :form="$form" :faults="$faults" :field="$group.'.percent'" :name="$group.'[percent]'" label="Percent" type="number" :value="$drawn['percent']" required hint="1 to 100." autocomplete="off" />
             <label class="form-check mb-3">
                 <input class="form-check-input" type="checkbox" name="{{ $group }}[materialsFeeCounts]" value="1" @checked($materials)>
                 <span class="form-check-label">Count the materials fee</span>

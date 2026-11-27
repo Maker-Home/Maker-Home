@@ -147,7 +147,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
 
         $this->assertSame(1, substr_count((string) $form->getContent(), 'data-mh-modal-body'));
         $form->assertSee('data-mh-modal-title="Pause checkout"', false)->assertSee('>Pause checkout</button>', false)->assertSee('name="_method" value="PUT"', false);
-        $form->assertSee('name="reason" value="" required maxlength="500"', false)->assertSee('href="http://localhost/admin/limits/checkout" data-mh-modal-close>Cancel</a>', false);
+        $form->assertSee('name="reason" value="" maxlength="500" required', false)->assertSee('href="http://localhost/admin/limits/checkout" data-mh-modal-close>Cancel</a>', false);
         $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/limits/checkout');
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/checkoutState/pause'));
     }

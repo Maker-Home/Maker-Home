@@ -182,7 +182,7 @@
                 @endif
             </div>
             <div data-mh-shown-when="{{ DirectorySyncInput::CHANNEL }}:{{ DirectorySyncInput::NEW }}" data-testid="newChannel">
-                @include('admin.shared.field', ['form' => $form, 'field' => DirectorySyncInput::NAME, 'name' => DirectorySyncInput::NAME, 'label' => 'Name', 'autocomplete' => 'off', 'value' => ''])
+                <x-field :form="$form" :faults="$faults" :field="DirectorySyncInput::NAME" :name="DirectorySyncInput::NAME" label="Name" value="" autocomplete="off" />
                 <div class="mb-3">
                     <label class="form-check">
                         <input class="form-check-input" type="checkbox" name="{{ DirectorySyncInput::PRIVATE }}" value="1" @checked($private)>

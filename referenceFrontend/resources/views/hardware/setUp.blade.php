@@ -39,17 +39,8 @@
                 </div>
                 <form method="post" action="{{ route('hardware.setUp.send') }}" id="scanForm" novalidate data-mh-page data-testid="hardwareSetUpForm">
                     @csrf
-                    <div class="mb-3">
-                        <label class="form-label" for="hardwareSetUpKey">{{ PresenceWords::KEY_LABEL }}</label>
-                        <input type="text" @class(['form-control', 'font-monospace', 'is-invalid' => $keyFault !== null]) id="hardwareSetUpKey" name="{{ $field }}"
-                               value="" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="512" required
-                               aria-describedby="hardwareSetUpKeyHint{{ $keyFault !== null ? ' hardwareSetUpKeyError' : '' }}"
-                               @if ($keyFault !== null) aria-invalid="true" @endif data-testid="hardwareSetUpKey">
-                        <div class="form-hint" id="hardwareSetUpKeyHint">{{ PresenceWords::KEY_HINT }}</div>
-                        @if ($keyFault !== null)
-                            <div class="invalid-feedback" id="hardwareSetUpKeyError">{{ $keyFault }}</div>
-                        @endif
-                    </div>
+                    <x-field id="hardwareSetUpKey" :field="$field" :label="PresenceWords::KEY_LABEL" value="" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="512" required class="font-monospace"
+                             :error="$keyFault" :hint="PresenceWords::KEY_HINT" testid="hardwareSetUpKey" />
                     <button type="submit" class="btn btn-primary" data-testid="hardwareSetUpSend">{{ PresenceWords::SET_UP }}</button>
                 </form>
             @endif

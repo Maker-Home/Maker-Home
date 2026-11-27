@@ -136,7 +136,7 @@
                         @else
                             <p>It frees its area. A published event stays on the calendar, marked canceled with your reason, until it is over. This cannot be undone.</p>
                         @endif
-                        @include('admin.shared.field', ['form' => ShowEvent::CANCEL_FORM, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'hint' => 'People read it on the calendar.'])
+                        <x-field :form="ShowEvent::CANCEL_FORM" :faults="$faults" field="reason" label="Reason" type="textarea" required hint="People read it on the calendar." />
                     </x-confirm-action>
                 </x-permitted-action>
             @endif

@@ -72,7 +72,7 @@ final class HardwarePagesTest extends TestCase
         $this->post('/hardware/setUp', ['credential' => self::KEY])->assertRedirect('/hardware/setUp');
         $page = $this->get('/hardware/setUp')->assertOk();
 
-        $page->assertSee(e(PresenceWords::NOT_A_DEVICE), false)->assertSee('id="hardwareSetUpKeyError"', false);
+        $page->assertSee(e(PresenceWords::NOT_A_DEVICE), false)->assertSee('id="hardwareSetUpKey-error"', false);
         $this->assertNull(session(HardwareKeys::SESSION), 'Nothing is kept.');
         $page->assertDontSee(self::KEY);
     }

@@ -58,10 +58,9 @@
             @endif
         </div>
         <div data-mh-shown-when="start:{{ AcceptOffer::TYPED }}">
-            @include('admin.shared.field', ['form' => $form, 'field' => 'startsAt', 'name' => 'startsAt', 'label' => 'Another start', 'type' => 'datetime-local'])
+            <x-field :form="$form" :faults="$faults" field="startsAt" label="Another start" type="datetime-local" />
         </div>
-        @include('admin.shared.field', ['form' => $form, 'field' => 'endsAt', 'name' => 'endsAt', 'label' => 'End', 'type' => 'datetime-local', 'required' => $length === null,
-            'hint' => $length === null ? null : 'Left empty, '.CourseWords::length($length).' after the start.'])
+        <x-field :form="$form" :faults="$faults" field="endsAt" label="End" type="datetime-local" :required="$length === null" :hint="$length === null ? null : 'Left empty, '.CourseWords::length($length).' after the start.'" />
         <div class="mb-3">
             <label class="form-label" for="{{ $form }}-areaId">Area</label>
             <select @class(['form-select', 'is-invalid' => $areaFault !== null]) id="{{ $form }}-areaId" name="areaId"

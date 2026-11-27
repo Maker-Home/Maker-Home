@@ -16,6 +16,6 @@
         @if ($fromCertification)
             <input type="hidden" name="{{ RevokeCertification::FROM_CERTIFICATION }}" value="1">
         @endif
-        @include('admin.shared.field', ['form' => RevokeCertification::FORM, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'hint' => 'Such as Ran the router without its dust collection.'])
+        <x-field :form="RevokeCertification::FORM" :faults="$faults" field="reason" label="Reason" type="textarea" required hint="Such as Ran the router without its dust collection." />
     </x-modal-page>
 </x-layouts.admin>

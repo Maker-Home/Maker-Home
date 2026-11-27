@@ -15,9 +15,9 @@
                   :refusal="$faults->refusalFor('create')">
         <x-slot:line>They get no sign-in. One can be given from their page.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-        @include('admin.shared.field', ['form' => 'create', 'field' => 'legalName', 'name' => 'legalName', 'label' => PersonNames::LEGAL_LABEL, 'required' => true, 'autocomplete' => 'name', 'maxlength' => PersonNames::MAX_LENGTH, 'hint' => PersonNames::LEGAL_HINT])
-        @include('admin.shared.field', ['form' => 'create', 'field' => 'displayName', 'name' => 'displayName', 'label' => PersonNames::DISPLAY_LABEL, 'autocomplete' => 'off', 'maxlength' => PersonNames::MAX_LENGTH, 'hint' => PersonNames::DISPLAY_HINT_NEW])
-        @include('admin.shared.field', ['form' => 'create', 'field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Date of birth', 'type' => 'date', 'autocomplete' => 'off'])
+        <x-field form="create" :faults="$faults" field="legalName" :label="PersonNames::LEGAL_LABEL" required :hint="PersonNames::LEGAL_HINT" autocomplete="name" :maxlength="PersonNames::MAX_LENGTH" />
+        <x-field form="create" :faults="$faults" field="displayName" :label="PersonNames::DISPLAY_LABEL" :hint="PersonNames::DISPLAY_HINT_NEW" autocomplete="off" :maxlength="PersonNames::MAX_LENGTH" />
+        <x-field form="create" :faults="$faults" field="dateOfBirth" label="Date of birth" type="date" autocomplete="off" />
         @include('admin.people.detailsFields', ['form' => 'create', 'person' => null])
     </x-modal-page>
 </x-layouts.admin>

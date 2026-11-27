@@ -19,11 +19,7 @@
                   :action="route('admin.keys.change', ['integrationKeyId' => $key->id])"
                   :refusal="$refused" :etag="$etag">
         <x-slot:line>Permissions cannot be changed: for other permissions, create a new key.</x-slot:line>
-        <div class="mb-3">
-            <label class="form-label required" for="keyName">Name</label>
-            <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('name')]) id="keyName" name="name" value="{{ old('name', $key->name) }}" required maxlength="100" aria-describedby="keyNameError">
-            <x-admin.field-error field="name" id="keyNameError" />
-        </div>
+        <x-field id="keyName" field="name" label="Name" :value="old('name', $key->name)" required maxlength="100" :error="$refused?->fields['name'] ?? null" />
         @include('admin.keys.every', ['every' => old('heartbeatIntervalSeconds', $key->heartbeatIntervalSeconds ?? ''), 'refused' => $refused])
         <input type="hidden" name="{{ \App\Http\Controllers\Admin\Keys\ChangeIntegrationKey::DRAWN_BUILDING }}" value="{{ $drawn->buildingNetwork ? '1' : '0' }}">
         <input type="hidden" name="{{ \App\Http\Controllers\Admin\Keys\ChangeIntegrationKey::DRAWN_RANGES }}" value="{{ $drawn->lines() }}">

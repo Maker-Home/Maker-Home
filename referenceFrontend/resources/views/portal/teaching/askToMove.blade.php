@@ -44,10 +44,10 @@
                     <legend class="form-label">Meeting {{ $index + 1 }}</legend>
                 @endif
                 <input type="hidden" name="meetings[{{ $index }}][id]" value="{{ $row['id'] }}">
-                @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.'.$index.'.date', 'apiField' => 'meetings.'.$index.'.date', 'name' => 'meetings['.$index.'][date]', 'label' => 'Date', 'type' => 'date', 'required' => true, 'value' => $row['date']])
-                @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.'.$index.'.startTime', 'apiField' => 'meetings.'.$index.'.startsAt', 'name' => 'meetings['.$index.'][startTime]', 'label' => 'Start time', 'type' => 'time', 'required' => true, 'value' => $row['startTime']])
+                <x-field :form="$form" :faults="$faults" :field="'meetings.'.$index.'.date'" :name="'meetings['.$index.'][date]'" label="Date" type="date" :value="$row['date']" required :api-field="'meetings.'.$index.'.date'" />
+                <x-field :form="$form" :faults="$faults" :field="'meetings.'.$index.'.startTime'" :name="'meetings['.$index.'][startTime]'" label="Start time" type="time" :value="$row['startTime']" required :api-field="'meetings.'.$index.'.startsAt'" />
                 @if ($row['endShown'] === null)
-                    @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.'.$index.'.endTime', 'apiField' => 'meetings.'.$index.'.endsAt', 'name' => 'meetings['.$index.'][endTime]', 'label' => 'End time', 'type' => 'time', 'required' => true, 'value' => $row['endTime']])
+                    <x-field :form="$form" :faults="$faults" :field="'meetings.'.$index.'.endTime'" :name="'meetings['.$index.'][endTime]'" label="End time" type="time" :value="$row['endTime']" required :api-field="'meetings.'.$index.'.endsAt'" />
                 @else
                     <div class="mb-3" data-testid="endShown">
                         <span class="form-label">End time</span>
@@ -76,7 +76,7 @@
                 @endif
             </div>
         @endif
-        @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true])
+        <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" required />
         @include('admin.events.doubleBooking', ['refusal' => $refusal])
     </x-modal-page>
 </x-layouts.portal>

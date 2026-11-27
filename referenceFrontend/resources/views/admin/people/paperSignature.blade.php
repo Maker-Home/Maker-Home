@@ -44,14 +44,12 @@
                 <div class="invalid-feedback" id="paperSignature-documentId-error">{{ $agreementFault }}</div>
             @endif
         </div>
-        @include('admin.shared.field', ['form' => $form, 'field' => 'versionNumber', 'name' => 'versionNumber', 'label' => 'Version', 'type' => 'number', 'required' => true, 'autocomplete' => 'off',
-            'value' => count($agreements) === 1 ? (string) $agreements[0]->version : '',
-            'hint' => $versions === '' ? 'The version printed on the paper.' : 'The version printed on the paper. Current versions: '.$versions.'.'])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'signedOn', 'name' => 'signedOn', 'label' => 'Date signed', 'type' => 'date', 'required' => true, 'autocomplete' => 'off', 'hint' => 'Today or earlier.'])
+        <x-field :form="$form" :faults="$faults" field="versionNumber" label="Version" type="number" :value="count($agreements) === 1 ? (string) $agreements[0]->version : ''" required :hint="$versions === '' ? 'The version printed on the paper.' : 'The version printed on the paper. Current versions: '.$versions.'.'" autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="signedOn" label="Date signed" type="date" required hint="Today or earlier." autocomplete="off" />
         @if ($minor)
             @include('admin.shared.paperParts', ['form' => $form, 'guardians' => $person->guardians ?? []])
         @else
-            @include('admin.shared.field', ['form' => $form, 'field' => 'nameAsSigned', 'name' => 'nameAsSigned', 'label' => 'Name as signed', 'required' => true, 'autocomplete' => 'off', 'hint' => 'As it is written on the paper.'])
+            <x-field :form="$form" :faults="$faults" field="nameAsSigned" label="Name as signed" required hint="As it is written on the paper." autocomplete="off" />
         @endif
         <div class="mb-0">
             <label class="form-label required" for="paperSignature-scan">Scan</label>

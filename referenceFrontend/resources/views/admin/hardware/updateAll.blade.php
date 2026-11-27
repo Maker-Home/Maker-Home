@@ -29,15 +29,11 @@
         @if ($releases === [])
             <p class="mb-0" data-testid="noReleaseInstalled">No reader runs a release on file yet. Update one reader first.</p>
         @else
-            <div class="mb-3">
-                <label class="form-label" for="updateAllVersion">Version</label>
-                <select @class(['form-select', 'is-invalid' => $refused?->concerns(UpdateHardware::RELEASE_FIELD)]) id="updateAllVersion" name="{{ UpdateHardware::RELEASE_FIELD }}" data-testid="updateAllVersion">
-                    @foreach ($releases as $release)
-                        <option value="{{ $release->id }}" @selected($chosen === '' ? $loop->first : $chosen === $release->id)>{{ $release->version }}{{ count(HardwareWords::releaseTypes()) > 1 ? ' ('.HardwareWords::type($release->type).')' : '' }}</option>
-                    @endforeach
-                </select>
-                <x-admin.field-error :field="UpdateHardware::RELEASE_FIELD" id="updateAllVersionError" />
-            </div>
+            <x-field id="updateAllVersion" :field="UpdateHardware::RELEASE_FIELD" label="Version" type="select" testid="updateAllVersion" :error="$refused?->fields[UpdateHardware::RELEASE_FIELD] ?? null">
+                @foreach ($releases as $release)
+                    <option value="{{ $release->id }}" @selected($chosen === '' ? $loop->first : $chosen === $release->id)>{{ $release->version }}{{ count(HardwareWords::releaseTypes()) > 1 ? ' ('.HardwareWords::type($release->type).')' : '' }}</option>
+                @endforeach
+            </x-field>
         @endif
     </x-modal-page>
 </x-layouts.admin>

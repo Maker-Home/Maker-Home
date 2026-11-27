@@ -12,7 +12,7 @@
                   :action="route('admin.discountCodes.update', ['discountCodeId' => $code->id])" :refusal="$faults->refusalFor($form)"
                   :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $code->etag)">
         <x-slot:line>It takes {{ BillingWords::takesOff($code) }} off, which never changes. A limit lowered below the {{ $code->uses }} uses claimed leaves them standing and refuses the next.</x-slot:line>
-        @include('admin.shared.field', ['form' => $form, 'field' => 'words', 'name' => 'words', 'label' => 'Description', 'required' => true, 'autocomplete' => 'off', 'value' => $code->words])
+        <x-field :form="$form" :faults="$faults" field="words" label="Description" :value="$code->words" required autocomplete="off" />
         @include('admin.money.discountCodes.limits', ['usesAllowed' => (string) ($code->usesAllowed ?? ''), 'usesPerPerson' => (string) ($code->usesPerPerson ?? ''), 'startsOn' => $code->startsOn, 'endsOn' => $code->endsOn ?? ''])
     </x-modal-page>
 </x-layouts.admin>

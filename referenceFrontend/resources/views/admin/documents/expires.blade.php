@@ -22,6 +22,6 @@
     </label>
     <div class="form-hint">Most agreements do not expire. Choose yes only where a person must sign again after a time.</div>
     <div class="mt-2" data-mh-shown-when="{{ AgreementInput::EXPIRES }}:yes">
-        @include('admin.shared.field', ['form' => $form, 'field' => AgreementInput::DAYS, 'name' => AgreementInput::DAYS, 'label' => 'Days a signature counts', 'type' => 'number', 'autocomplete' => 'off', 'value' => $days === null ? '' : (string) $days, 'hint' => 'A person is current while their signature is younger than this. A change counts for every signature, old ones too.'])
+        <x-field :form="$form" :faults="$faults" :field="AgreementInput::DAYS" :name="AgreementInput::DAYS" label="Days a signature counts" type="number" :value="$days === null ? '' : (string) $days" hint="A person is current while their signature is younger than this. A change counts for every signature, old ones too." autocomplete="off" />
     </div>
 </fieldset>

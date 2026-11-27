@@ -15,21 +15,21 @@
 <input type="hidden" name="{{ $levelName }}[id]" value="{{ $row['id'] }}">
 <div class="row g-2">
     <div class="col-md-4">
-        @include('admin.shared.field', ['form' => $form, 'field' => $levelField.'.name', 'name' => $levelName.'[name]', 'label' => 'Level name', 'autocomplete' => 'off', 'value' => $row['name'], 'hint' => 'Needed where there are several, such as VIP or Kit B.'])
+        <x-field :form="$form" :faults="$faults" :field="$levelField.'.name'" :name="$levelName.'[name]'" label="Level name" :value="$row['name']" hint="Needed where there are several, such as VIP or Kit B." autocomplete="off" />
     </div>
     <div class="col-md-8">
-        @include('admin.shared.field', ['form' => $form, 'field' => $levelField.'.description', 'name' => $levelName.'[description]', 'label' => 'Level description', 'autocomplete' => 'off', 'value' => $row['description'], 'hint' => 'One line, shown beside it. Optional.'])
+        <x-field :form="$form" :faults="$faults" :field="$levelField.'.description'" :name="$levelName.'[description]'" label="Level description" :value="$row['description']" hint="One line, shown beside it. Optional." autocomplete="off" />
     </div>
     <div class="col-6 col-md-3">
-        @include('admin.shared.field', ['form' => $form, 'field' => $levelField.'.memberPrice', 'apiField' => $levelField.'.memberPrice', 'name' => $levelName.'[memberPrice]', 'label' => 'A member\'s price', 'autocomplete' => 'off', 'value' => $row['memberPrice'], 'readonly' => $currency === ''])
+        <x-field :form="$form" :faults="$faults" :field="$levelField.'.memberPrice'" :name="$levelName.'[memberPrice]'" label="A member's price" :value="$row['memberPrice']" :api-field="$levelField.'.memberPrice'" autocomplete="off" :readonly="$currency === ''" />
     </div>
     <div class="col-6 col-md-3">
-        @include('admin.shared.field', ['form' => $form, 'field' => $levelField.'.nonmemberPrice', 'name' => $levelName.'[nonmemberPrice]', 'label' => 'A nonmember\'s price', 'autocomplete' => 'off', 'value' => $row['nonmemberPrice'], 'readonly' => $currency === '', 'hint' => $nonmemberWhy])
+        <x-field :form="$form" :faults="$faults" :field="$levelField.'.nonmemberPrice'" :name="$levelName.'[nonmemberPrice]'" label="A nonmember's price" :value="$row['nonmemberPrice']" :hint="$nonmemberWhy" autocomplete="off" :readonly="$currency === ''" />
     </div>
     <div class="col-6 col-md-3">
-        @include('admin.shared.field', ['form' => $form, 'field' => $levelField.'.materialsFee', 'name' => $levelName.'[materialsFee]', 'label' => 'Materials fee', 'autocomplete' => 'off', 'value' => $row['materialsFee'], 'readonly' => $currency === '', 'hint' => 'Empty is none.'])
+        <x-field :form="$form" :faults="$faults" :field="$levelField.'.materialsFee'" :name="$levelName.'[materialsFee]'" label="Materials fee" :value="$row['materialsFee']" hint="Empty is none." autocomplete="off" :readonly="$currency === ''" />
     </div>
     <div class="col-6 col-md-3">
-        @include('admin.shared.field', ['form' => $form, 'field' => $levelField.'.limit', 'name' => $levelName.'[limit]', 'label' => 'Most registrations', 'type' => 'number', 'value' => $row['limit'], 'hint' => 'Empty is no number of its own.'])
+        <x-field :form="$form" :faults="$faults" :field="$levelField.'.limit'" :name="$levelName.'[limit]'" label="Most registrations" type="number" :value="$row['limit']" hint="Empty is no number of its own." />
     </div>
 </div>

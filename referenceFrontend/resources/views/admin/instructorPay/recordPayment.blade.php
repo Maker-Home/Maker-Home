@@ -92,9 +92,9 @@
                     <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'method') }}</div>
                 @endif
             </fieldset>
-            @include('admin.shared.field', ['form' => $form, 'field' => 'reference', 'name' => 'reference', 'label' => 'Reference', 'autocomplete' => 'off', 'value' => '', 'testid' => 'reference', 'hint' => 'Check number or transfer reference'])
-            @include('admin.shared.field', ['form' => $form, 'field' => 'paidOn', 'name' => 'paidOn', 'label' => 'Date paid', 'type' => 'date', 'required' => true, 'value' => $today, 'testid' => 'paidOn'])
-            @include('admin.shared.field', ['form' => $form, 'field' => 'note', 'name' => 'note', 'label' => 'Note', 'type' => 'textarea', 'value' => '', 'testid' => 'note'])
+            <x-field :form="$form" :faults="$faults" field="reference" label="Reference" value="" hint="Check number or transfer reference" autocomplete="off" testid="reference" />
+            <x-field :form="$form" :faults="$faults" field="paidOn" label="Date paid" type="date" :value="$today" required testid="paidOn" />
+            <x-field :form="$form" :faults="$faults" field="note" label="Note" type="textarea" value="" testid="note" />
         </x-modal-page>
     @endif
 </x-layouts.admin>

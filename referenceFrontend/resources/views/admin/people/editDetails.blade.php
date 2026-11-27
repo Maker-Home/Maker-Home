@@ -55,18 +55,18 @@
             @if (! $imported)
                 <input type="hidden" name="{{ PersonInput::DRAWN }}[legalName]" value="{{ $person->legalName }}">
             @endif
-            @include('admin.shared.field', ['form' => 'details', 'field' => 'legalName', 'name' => 'legalName', 'testid' => 'legalName', 'label' => PersonNames::LEGAL_LABEL, 'required' => $mayCorrectName && ! $imported && ! $ownLocked, 'autocomplete' => 'name', 'maxlength' => PersonNames::MAX_LENGTH, 'value' => $person->legalName, 'disabled' => $imported || $ownLocked, 'noPermission' => ! $mayCorrectName, 'hint' => $legalHint])
+            <x-field form="details" :faults="$faults" field="legalName" :label="PersonNames::LEGAL_LABEL" :value="$person->legalName" :required="$mayCorrectName && ! $imported && ! $ownLocked" :hint="$legalHint" testid="legalName" autocomplete="name" :maxlength="PersonNames::MAX_LENGTH" :disabled="$imported || $ownLocked" :no-permission="! $mayCorrectName" />
             @if ($locked && ! $imported && ! $ownLocked)
-                @include('admin.shared.field', ['form' => 'details', 'field' => 'reason', 'name' => 'reason', 'testid' => 'reason', 'label' => 'Reason', 'autocomplete' => 'off', 'maxlength' => PersonNames::REASON_MAX_LENGTH, 'value' => '', 'noPermission' => ! $mayCorrectName, 'hint' => 'Say why the legal name changes.'])
+                <x-field form="details" :faults="$faults" field="reason" label="Reason" value="" hint="Say why the legal name changes." testid="reason" autocomplete="off" :maxlength="PersonNames::REASON_MAX_LENGTH" :no-permission="! $mayCorrectName" />
             @endif
         @endif
         <input type="hidden" name="{{ PersonInput::DRAWN }}[displayName]" value="{{ $person->displayName }}">
-        @include('admin.shared.field', ['form' => 'details', 'field' => 'displayName', 'name' => 'displayName', 'testid' => 'displayName', 'label' => PersonNames::DISPLAY_LABEL, 'required' => $mayChangeName, 'autocomplete' => 'off', 'maxlength' => PersonNames::MAX_LENGTH, 'value' => $person->displayName, 'noPermission' => ! $mayChangeName, 'hint' => PersonNames::DISPLAY_HINT_CHANGE])
+        <x-field form="details" :faults="$faults" field="displayName" :label="PersonNames::DISPLAY_LABEL" :value="$person->displayName" :required="$mayChangeName" :hint="PersonNames::DISPLAY_HINT_CHANGE" testid="displayName" autocomplete="off" :maxlength="PersonNames::MAX_LENGTH" :no-permission="! $mayChangeName" />
         @if ($birthShown)
             @if (! $imported)
                 <input type="hidden" name="{{ PersonInput::DRAWN }}[dateOfBirth]" value="{{ $person->dateOfBirth ?? '' }}">
             @endif
-            @include('admin.shared.field', ['form' => 'details', 'field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Date of birth', 'type' => 'date', 'autocomplete' => 'off', 'value' => $person->dateOfBirth ?? '', 'disabled' => $imported || $ownRecord, 'noPermission' => ! $mayCorrectBirth, 'hint' => $imported ? 'Imported' : ($ownRecord ? "You can't change your own date of birth. Another admin can." : null)])
+            <x-field form="details" :faults="$faults" field="dateOfBirth" label="Date of birth" type="date" :value="$person->dateOfBirth ?? ''" :hint="$imported ? 'Imported' : ($ownRecord ? 'You can\'t change your own date of birth. Another admin can.' : null)" autocomplete="off" :disabled="$imported || $ownRecord" :no-permission="! $mayCorrectBirth" />
         @endif
         @if ($person->contactPoints !== null)
             @include('admin.people.detailsFields', ['form' => 'details', 'imported' => $imported, 'drawn' => $mayChangeContact, 'noPermission' => ! $mayChangeContact])

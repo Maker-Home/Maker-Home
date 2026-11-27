@@ -50,10 +50,10 @@
                     <div class="invalid-feedback" id="{{ $form }}-courseId-error">{{ $courseFault }}</div>
                 @endif
             </div>
-            @include('admin.shared.field', ['form' => $form, 'field' => 'date', 'name' => 'date', 'label' => 'Date', 'type' => 'date', 'required' => true])
-            @include('admin.shared.field', ['form' => $form, 'field' => 'startTime', 'apiField' => 'meetings.0.startsAt', 'name' => 'startTime', 'label' => 'Start time', 'type' => 'time', 'required' => true])
+            <x-field :form="$form" :faults="$faults" field="date" label="Date" type="date" required />
+            <x-field :form="$form" :faults="$faults" field="startTime" label="Start time" type="time" required api-field="meetings.0.startsAt" />
             @if ($course?->lengthSeconds === null)
-                @include('admin.shared.field', ['form' => $form, 'field' => 'endTime', 'apiField' => 'meetings.0.endsAt', 'name' => 'endTime', 'label' => 'End time', 'type' => 'time', 'required' => true])
+                <x-field :form="$form" :faults="$faults" field="endTime" label="End time" type="time" required api-field="meetings.0.endsAt" />
             @else
                 <div class="mb-3" data-testid="endShown">
                     <span class="form-label">End time</span>

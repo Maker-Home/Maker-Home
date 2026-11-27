@@ -22,16 +22,7 @@
     <x-modal-page :title="ShowAddItemPicture::TITLE" id="itemPicture" testid="addPicture" save="Add picture" files :refusal="$refusal"
                   :back="route('admin.store.show', ['itemId' => $itemId])" :action="route('admin.store.pictures.add', ['itemId' => $itemId])">
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $pictureKey }}">
-        <div class="mb-3">
-            <label class="form-label required" for="item-picture">Picture</label>
-            <input type="file" @class(['form-control', 'is-invalid' => $fileFault !== null]) id="item-picture" name="{{ AddItemPicture::FILE_FIELD }}"
-                   accept="image/jpeg,image/png,image/webp" aria-describedby="item-picture-hint{{ $fileFault !== null ? ' item-picture-error' : '' }}" required data-testid="pictureFile"
-                   @if ($fileFault !== null) aria-invalid="true" @endif
-                   data-mh-picture data-mh-picture-bytes="{{ PictureField::ItemPicture->mostBytes() }}" data-mh-picture-side="{{ PictureField::ItemPicture->longestSide() }}">
-            <div class="form-hint" id="item-picture-hint">JPEG, PNG or WebP, up to 10 MB. Shown to everyone who can see the item.</div>
-            @if ($fileFault !== null)
-                <div class="invalid-feedback" id="item-picture-error" data-testid="pictureError">{{ $fileFault }}</div>
-            @endif
-        </div>
+        <x-field id="item-picture" :field="AddItemPicture::FILE_FIELD" label="Picture" type="file" :picture="PictureField::ItemPicture" accept="image/jpeg,image/png,image/webp" required testid="pictureFile" :error="$fileFault"
+                 hint="JPEG, PNG or WebP, up to 10 MB. Shown to everyone who can see the item." />
     </x-modal-page>
 </x-layouts.admin>

@@ -18,15 +18,7 @@
             <p>Give the address you sign in with. A link to choose a new password is sent to it.</p>
             <form method="post" action="{{ \App\Support\SignIn\LinkPaths::RESET }}" data-testid="resetForm" data-mh-page>
                 @csrf
-                <div class="mb-3">
-                    <label class="form-label" for="resetAddress">Email address</label>
-                    <input type="text" inputmode="email" @class(['form-control', 'is-invalid' => $fault !== null]) id="resetAddress" name="address"
-                           value="{{ is_string($entered) ? $entered : '' }}" autocomplete="username" required
-                           @if ($fault !== null) aria-invalid="true" aria-describedby="resetAddress-error" @endif>
-                    @if ($fault !== null)
-                        <div class="invalid-feedback" id="resetAddress-error">{{ $fault }}</div>
-                    @endif
-                </div>
+                <x-field id="resetAddress" field="address" label="Email address" :value="is_string($entered) ? $entered : ''" inputmode="email" autocomplete="username" required :error="$fault" />
                 <button type="submit" class="btn btn-primary">Send me a reset link</button>
             </form>
             <p class="mt-3 mb-0"><a href="{{ \App\Support\SignIn\LinkPaths::SIGN_IN }}">Back to sign in</a></p>

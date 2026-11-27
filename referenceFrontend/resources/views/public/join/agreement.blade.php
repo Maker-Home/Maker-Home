@@ -29,7 +29,7 @@
                         <x-refusal :refusal="$refusal->withoutFields([\App\Support\Portal\AgreementTick::FIELD, 'nameAsSigned'])" />
                     @endif
                     @include('portal.shared.agreeBox')
-                    @include('portal.shared.field', ['field' => 'nameAsSigned', 'name' => 'nameAsSigned', 'label' => 'Full name', 'autocomplete' => 'name', 'hint' => 'Typing your full name and pressing Sign is your signature.'])
+                    <x-field :form="$form" :faults="$faults" field="nameAsSigned" label="Full name" hint="Typing your full name and pressing Sign is your signature." autocomplete="name" />
                     <button type="submit" class="btn btn-primary w-100" data-testid="agreementSignButton">Sign</button>
                 </div>
             </form>

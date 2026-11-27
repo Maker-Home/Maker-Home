@@ -19,8 +19,8 @@
                   :refusal="$faults->refusalFor($form)">
         <x-slot:line>{{ $person->displayName }}</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-        @include('admin.shared.field', ['form' => $form, 'field' => 'newAddress', 'name' => 'newAddress', 'label' => 'New sign-in email', 'type' => 'email', 'required' => true, 'autocomplete' => 'off', 'value' => ''])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'idTypeSeen', 'name' => 'idTypeSeen', 'label' => 'Photo ID type', 'required' => true, 'autocomplete' => 'off', 'hint' => 'Such as a driver license or a passport.', 'value' => ''])
+        <x-field :form="$form" :faults="$faults" field="newAddress" label="New sign-in email" type="email" value="" required autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="idTypeSeen" label="Photo ID type" value="" required hint="Such as a driver license or a passport." autocomplete="off" />
         <p class="mb-0" data-testid="tokensKeepWorking">Their personal access tokens keep working.@if ($signInsRevocable ?? false) Revoke them on the Sign-ins and tokens card if this account may be in the wrong hands.@endif</p>
     </x-modal-page>
 </x-layouts.admin>

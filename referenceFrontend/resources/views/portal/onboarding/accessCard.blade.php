@@ -15,6 +15,6 @@
     <x-modal-page :title="$title" id="assignAccessCard" testid="assignAccessCardForm" save="Assign"
                   :back="$back" :action="$action" :refusal="$faults->refusalFor($form)">
         @include('admin.shared.accessCardNumber', ['form' => $form, 'hint' => 'Hold the card to the desk reader, or type its number.'])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'name', 'name' => 'name', 'testid' => 'cardName', 'label' => 'Name', 'maxlength' => 100, 'autocomplete' => 'off', 'placeholder' => 'Card', 'hint' => 'What the card is listed by.'])
+        <x-field :form="$form" :faults="$faults" field="name" label="Name" hint="What the card is listed by." testid="cardName" maxlength="100" autocomplete="off" placeholder="Card" />
     </x-modal-page>
 </x-layouts.portal>

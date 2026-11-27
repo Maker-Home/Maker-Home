@@ -163,7 +163,7 @@ final class PeopleListViewsTest extends AdminTestCase
 
         $form = $this->get('/admin/listViews/new?from='.rawurlencode($address))->assertOk();
         $form->assertSee('<input type="hidden" name="from" value="'.e($address).'">', false);
-        $form->assertSee('<input class="form-check-input" type="checkbox" name="shared" value="1" checked>', false);
+        $form->assertSee('<input type="checkbox" class="form-check-input" id="listShared" name="shared" value="1" checked', false);
         $form->assertSee('Share with everyone who can open this list');
 
         $this->api->answer('POST', self::VIEWS, 201, self::savedView(self::MINE, 'Lapsed Adas', ['standing' => 'lapsed', 'suspended' => 'true', 'search' => 'ada'], '-displayName', true));
@@ -223,7 +223,7 @@ final class PeopleListViewsTest extends AdminTestCase
         $form = $this->get('/admin/listViews/new?from='.rawurlencode($address))->assertOk();
         $form->assertSee('You already have a view of this list by that name.');
         $form->assertSee('value="Lapsed"', false);
-        $form->assertSee('<input class="form-check-input" type="checkbox" name="shared" value="1" >', false);
+        $this->assertMatchesRegularExpression('#id="listShared" name="shared" value="1"\s*>#', (string) $form->getContent());
     }
 
     public function test_share_and_unshare_are_one_press_each_and_go_back_to_the_list(): void

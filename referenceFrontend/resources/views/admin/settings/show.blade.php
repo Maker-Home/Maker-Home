@@ -91,41 +91,30 @@
                         @if ($setting->secret)
                             <input type="hidden" name="wasSecret" value="1">
                         @endif
-                        <div class="mb-3">
-                            @if ($type === SettingType::Boolean)
+                        @php($valueError = $valueFault ? $refusal->fields['value'] : null)
+                        @php($valueNow = $setting->secret ? '' : old('value', $current))
+                        @php($valueFill = $setting->secret ? 'new-password' : 'off')
+                        @if ($type === SettingType::Boolean)
+                            <div class="mb-3">
                                 <x-choices name="value" id="value" label="New value" :choices="['true' => 'On', 'false' => 'Off']" :value="old('value', $current) === 'true' ? 'true' : 'false'" />
-                            @elseif ($type === SettingType::Structured)
-                                <label class="form-label required" for="value">The whole value</label>
-                                <textarea @class(['form-control', 'font-monospace', 'is-invalid' => $valueFault]) id="value" name="value" rows="8" spellcheck="false" autocomplete="{{ $setting->secret ? 'new-password' : 'off' }}" aria-describedby="valueHelp{{ $valueFault ? ' valueError' : '' }}">{{ $setting->secret ? '' : old('value', $current) }}</textarea>
-                                <div class="form-hint" id="valueHelp">Write the whole value in JSON, such as {"name": "value"} or ["one", "two"]. It replaces the current value.</div>
-                            @elseif ($type === SettingType::Text && \App\Support\Admin\SettingWords::severalLines($settingKey))
-                                <label class="form-label required" for="value">New value</label>
-                                <textarea @class(['form-control', 'is-invalid' => $valueFault]) id="value" name="value" rows="6" autocomplete="{{ $setting->secret ? 'new-password' : 'off' }}" aria-describedby="valueHelp{{ $valueFault ? ' valueError' : '' }}" @if ($valueFault) aria-invalid="true" @endif>{{ $setting->secret ? '' : old('value', $current) }}</textarea>
-                                <div class="form-hint" id="valueHelp">Plain text. Each line you write is shown as its own line.</div>
-                            @else
-                                <label class="form-label required" for="value">New value</label>
-                                <input @class(['form-control', 'is-invalid' => $valueFault])
-                                       type="{{ $type === SettingType::Integer ? 'number' : 'text' }}"
-                                       @if ($type === SettingType::Integer) step="1" @endif
-                                       id="value" name="value" autocomplete="{{ $setting->secret ? 'new-password' : 'off' }}" spellcheck="false"
-                                       value="{{ $setting->secret ? '' : old('value', $current) }}"
-                                       @if ($unit !== null || $valueFault) aria-describedby="{{ trim(($unit !== null ? 'valueUnit' : '').($valueFault ? ' valueError' : '')) }}" @endif
-                                       @if ($valueFault) aria-invalid="true" @endif>
-                                @if ($unit !== null)
-                                    <div class="form-hint" id="valueUnit">{{ $unit }}</div>
+                                @if ($valueError !== null)
+                                    <div class="invalid-feedback d-block" id="valueError">{{ $valueError }}</div>
                                 @endif
-                            @endif
-                            @if ($valueFault)
-                                <div class="invalid-feedback d-block" id="valueError">{{ $refusal->fields['value'] }}</div>
-                            @endif
-                        </div>
+                            </div>
+                        @elseif ($type === SettingType::Structured)
+                            <x-field id="value" field="value" label="The whole value" type="textarea" rows="8" :value="$valueNow" :error="$valueError" :required="! $setting->secret"
+                                     hint='Write the whole value in JSON, such as {"name": "value"} or ["one", "two"]. It replaces the current value.' class="font-monospace" spellcheck="false" :autocomplete="$valueFill" />
+                        @elseif ($type === SettingType::Text && \App\Support\Admin\SettingWords::severalLines($settingKey))
+                            <x-field id="value" field="value" label="New value" type="textarea" rows="6" :value="$valueNow" :error="$valueError" :required="! $setting->secret"
+                                     hint="Plain text. Each line you write is shown as its own line." :autocomplete="$valueFill" />
+                        @else
+                            <x-field id="value" field="value" label="New value" :type="$type === SettingType::Integer ? 'number' : 'text'" :value="$valueNow" :error="$valueError" :required="! $setting->secret"
+                                     :hint="$unit" :step="$type === SettingType::Integer ? '1' : null" :autocomplete="$valueFill" spellcheck="false" />
+                        @endif
                         @if ($setting->secret)
                             <p class="form-hint" data-testid="secretHint">This value is hidden: once saved it is never shown again. Leave the field empty to keep the current value. Resetting to the default removes it.</p>
                             @if ($setting->isSet && $type === SettingType::Text)
-                                <label class="form-check mb-3">
-                                    <input class="form-check-input" type="checkbox" name="clear" value="1">
-                                    <span class="form-check-label">Clear the value and save it as empty</span>
-                                </label>
+                                <x-field id="clear" field="clear" label="Clear the value and save it as empty" type="checkbox" />
                             @endif
                         @endif
                         <div class="btn-list">
@@ -164,14 +153,8 @@
                     @csrf
                     <x-record-tag :etag="$etag" />
                     <fieldset {{ $mayChange ? '' : 'disabled' }}>
-                        <div class="mb-3">
-                            <label class="form-label required" for="patch">Entries to change</label>
-                            <textarea @class(['form-control', 'font-monospace', 'is-invalid' => $refusal?->concerns('patch')]) id="patch" name="patch" rows="6" spellcheck="false" required aria-describedby="patchHelp{{ $refusal?->concerns('patch') ? ' patchError' : '' }}">{{ old('patch', '') }}</textarea>
-                            <div class="form-hint" id="patchHelp">Write only the entries to change, in JSON, such as {"name": "value"}. An entry set to null is removed. The rest stays as it is.</div>
-                            @if ($refusal?->concerns('patch'))
-                                <div class="invalid-feedback" id="patchError">{{ $refusal->fields['patch'] }}</div>
-                            @endif
-                        </div>
+                        <x-field id="patch" field="patch" label="Entries to change" type="textarea" rows="6" :value="old('patch', '')" :error="$refusal?->fields['patch'] ?? null" required
+                                 hint='Write only the entries to change, in JSON, such as {"name": "value"}. An entry set to null is removed. The rest stays as it is.' class="font-monospace" spellcheck="false" />
                         <x-permitted-action operation="changeSetting" label="Save these entries" testid="saveEntries">
                             <button type="submit" class="btn btn-primary" data-testid="saveEntries">Save these entries</button>
                         </x-permitted-action>

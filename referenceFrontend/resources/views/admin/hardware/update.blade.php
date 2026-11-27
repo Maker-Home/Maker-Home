@@ -27,15 +27,11 @@
         @elseif ($releases === [])
             <p class="mb-0" data-testid="noReleaseOfType">No release of its type is uploaded yet. Upload one under Releases.</p>
         @else
-            <div class="mb-3">
-                <label class="form-label" for="updateVersion">Version</label>
-                <select @class(['form-select', 'is-invalid' => $refused?->concerns(UpdateHardware::RELEASE_FIELD)]) id="updateVersion" name="{{ UpdateHardware::RELEASE_FIELD }}" data-testid="updateVersion">
-                    @foreach ($releases as $release)
-                        <option value="{{ $release->id }}" @selected($chosen === '' ? $loop->first : $chosen === $release->id)>{{ $release->version }}{{ ReleaseVersions::higher($stated, $release->version) ? ' (goes back from '.$stated.')' : (ReleaseVersions::same($stated, $release->version) ? ' (it runs this now)' : '') }}</option>
-                    @endforeach
-                </select>
-                <x-admin.field-error :field="UpdateHardware::RELEASE_FIELD" id="updateVersionError" />
-            </div>
+            <x-field id="updateVersion" :field="UpdateHardware::RELEASE_FIELD" label="Version" type="select" testid="updateVersion" :error="$refused?->fields[UpdateHardware::RELEASE_FIELD] ?? null">
+                @foreach ($releases as $release)
+                    <option value="{{ $release->id }}" @selected($chosen === '' ? $loop->first : $chosen === $release->id)>{{ $release->version }}{{ ReleaseVersions::higher($stated, $release->version) ? ' (goes back from '.$stated.')' : (ReleaseVersions::same($stated, $release->version) ? ' (it runs this now)' : '') }}</option>
+                @endforeach
+            </x-field>
         @endif
     </x-modal-page>
 </x-layouts.admin>

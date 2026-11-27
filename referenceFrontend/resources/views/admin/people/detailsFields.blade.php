@@ -43,21 +43,21 @@
     <input type="hidden" name="{{ $drawnName }}[emergencyContact][phone]" value="{{ $contact?->phone ?? '' }}">
     <input type="hidden" name="{{ $drawnName }}[emergencyContact][relationship]" value="{{ $relationship }}">
 @endif
-@include('admin.shared.field', ['noPermission' => $noPermission, 'field' => 'email', 'name' => 'email', 'label' => $signsIn ? 'Email for messages' : 'Email', 'type' => 'email', 'autocomplete' => 'off', 'value' => $emailValue, 'disabled' => $isImported, 'hint' => $emailHint])
-@include('admin.shared.field', ['noPermission' => $noPermission, 'field' => 'phone', 'name' => 'phone', 'label' => 'Phone', 'type' => 'tel', 'autocomplete' => 'off', 'value' => $person?->phone ?? '', 'disabled' => $isImported, 'hint' => $isImported ? 'Imported' : null])
+<x-field :form="$form" :faults="$faults" field="email" :label="$signsIn ? 'Email for messages' : 'Email'" type="email" :value="$emailValue" :hint="$emailHint" :no-permission="$noPermission" autocomplete="off" :disabled="$isImported" />
+<x-field :form="$form" :faults="$faults" field="phone" label="Phone" type="tel" :value="$person?->phone ?? ''" :hint="$isImported ? 'Imported' : null" :no-permission="$noPermission" autocomplete="off" :disabled="$isImported" />
 <fieldset class="mb-3">
     <legend class="form-label">Address</legend>
     @for ($line = 0; $line < $lines; $line++)
-        @include('admin.shared.field', ['noPermission' => $noPermission, 'field' => 'postalAddress.lines.'.$line, 'name' => 'postalAddress[lines]['.$line.']', 'label' => 'Address line '.($line + 1), 'autocomplete' => 'off', 'value' => $address->lines[$line] ?? '', 'disabled' => false, 'hint' => null])
+        <x-field :form="$form" :faults="$faults" :field="'postalAddress.lines.'.$line" :name="'postalAddress[lines]['.$line.']'" :label="'Address line '.($line + 1)" :value="$address->lines[$line] ?? ''" :hint="null" :no-permission="$noPermission" autocomplete="off" />
     @endfor
-    @include('admin.shared.field', ['noPermission' => $noPermission, 'field' => 'postalAddress.city', 'name' => 'postalAddress[city]', 'label' => 'City', 'autocomplete' => 'off', 'value' => $address?->city ?? '', 'disabled' => false, 'hint' => null])
-    @include('admin.shared.field', ['noPermission' => $noPermission, 'field' => 'postalAddress.region', 'name' => 'postalAddress[region]', 'label' => 'State or region', 'autocomplete' => 'off', 'value' => $address?->region ?? '', 'disabled' => false, 'hint' => null])
-    @include('admin.shared.field', ['noPermission' => $noPermission, 'field' => 'postalAddress.postalCode', 'name' => 'postalAddress[postalCode]', 'label' => 'Postal code', 'autocomplete' => 'off', 'value' => $address?->postalCode ?? '', 'disabled' => false, 'hint' => null])
-    @include('admin.shared.field', ['noPermission' => $noPermission, 'field' => 'postalAddress.country', 'name' => 'postalAddress[country]', 'label' => 'Country', 'autocomplete' => 'off', 'hint' => 'Two letters, such as US.', 'value' => $address?->country ?? '', 'disabled' => false])
+    <x-field :form="$form" :faults="$faults" field="postalAddress.city" label="City" :value="$address?->city ?? ''" :hint="null" :no-permission="$noPermission" autocomplete="off" />
+    <x-field :form="$form" :faults="$faults" field="postalAddress.region" label="State or region" :value="$address?->region ?? ''" :hint="null" :no-permission="$noPermission" autocomplete="off" />
+    <x-field :form="$form" :faults="$faults" field="postalAddress.postalCode" label="Postal code" :value="$address?->postalCode ?? ''" :hint="null" :no-permission="$noPermission" autocomplete="off" />
+    <x-field :form="$form" :faults="$faults" field="postalAddress.country" label="Country" :value="$address?->country ?? ''" hint="Two letters, such as US." :no-permission="$noPermission" autocomplete="off" />
 </fieldset>
 <fieldset class="mb-3">
     <legend class="form-label">Emergency contact</legend>
-    @include('admin.shared.field', ['noPermission' => $noPermission, 'field' => 'emergencyContact.name', 'name' => 'emergencyContact[name]', 'label' => 'Name', 'autocomplete' => 'off', 'value' => $contact?->name ?? '', 'disabled' => false, 'hint' => null])
-    @include('admin.shared.field', ['noPermission' => $noPermission, 'field' => 'emergencyContact.phone', 'name' => 'emergencyContact[phone]', 'label' => 'Phone', 'type' => 'tel', 'autocomplete' => 'off', 'value' => $contact?->phone ?? '', 'disabled' => false, 'hint' => null])
-    @include('admin.shared.field', ['noPermission' => $noPermission, 'field' => 'emergencyContact.relationship', 'name' => 'emergencyContact[relationship]', 'label' => 'Relationship', 'autocomplete' => 'off', 'value' => $relationship, 'disabled' => false, 'hint' => null])
+    <x-field :form="$form" :faults="$faults" field="emergencyContact.name" label="Name" :value="$contact?->name ?? ''" :hint="null" :no-permission="$noPermission" autocomplete="off" />
+    <x-field :form="$form" :faults="$faults" field="emergencyContact.phone" label="Phone" type="tel" :value="$contact?->phone ?? ''" :hint="null" :no-permission="$noPermission" autocomplete="off" />
+    <x-field :form="$form" :faults="$faults" field="emergencyContact.relationship" label="Relationship" :value="$relationship" :hint="null" :no-permission="$noPermission" autocomplete="off" />
 </fieldset>

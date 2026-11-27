@@ -35,11 +35,9 @@
                 <input type="hidden" name="{{ RefundOfItem::FIELD }}[{{ $itemLineId }}]" value="{{ $itemLineOwed }}">
             @endforeach
         @endif
-        @include('admin.shared.field', ['form' => $form, 'field' => 'amount', 'name' => 'amount', 'label' => 'Amount refunded, in '.$upTo->currency, 'required' => true, 'autocomplete' => 'off',
-            'value' => $fromItem === null ? '' : MoneyAmount::typed($fromItem['owed']->amount, $upTo->currency),
-            'hint' => $fromItem === null ? 'At most '.MoneyWords::money($upTo).'. What the payment left as credit is refunded first, then what it paid.' : 'At most '.MoneyWords::money($fromItem['owed']).', what is owed back for the canceled event.'])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'givenBackOn', 'name' => 'givenBackOn', 'label' => 'Refund date', 'type' => 'date', 'required' => true, 'value' => ''])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => ''])
+        <x-field :form="$form" :faults="$faults" field="amount" :label="'Amount refunded, in '.$upTo->currency" :value="$fromItem === null ? '' : MoneyAmount::typed($fromItem['owed']->amount, $upTo->currency)" required :hint="$fromItem === null ? 'At most '.MoneyWords::money($upTo).'. What the payment left as credit is refunded first, then what it paid.' : 'At most '.MoneyWords::money($fromItem['owed']).', what is owed back for the canceled event.'" autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="givenBackOn" label="Refund date" type="date" value="" required />
+        <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required />
         @if ($disputes !== [])
             <fieldset class="mb-3" data-testid="disputeChoice">
                 <legend class="form-label">The dispute it answers</legend>

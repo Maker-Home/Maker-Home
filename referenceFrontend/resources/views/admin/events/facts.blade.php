@@ -170,9 +170,9 @@
         @if (! $courseFixed && $keptCourse === null)
             <p class="form-hint mt-0">For a general event alone. A class is sent none of these: it takes them from its course.</p>
         @endif
-        @include('admin.shared.field', ['form' => $form, 'field' => 'title', 'name' => 'title', 'label' => 'Title', 'value' => $values['title'] ?? '', 'hint' => 'A general event\'s name. A class is called by its course\'s name.'])
+        <x-field :form="$form" :faults="$faults" field="title" label="Title" :value="$values['title'] ?? ''" hint="A general event's name. A class is called by its course's name." />
 
-        @include('admin.shared.field', ['form' => $form, 'field' => 'description', 'name' => 'description', 'label' => 'What it is', 'type' => 'textarea', 'value' => $values['description'] ?? '', 'hint' => 'Plain text.'.($fromLabel !== null ? ' Left empty, it is the text of the event it starts from.' : '')])
+        <x-field :form="$form" :faults="$faults" field="description" label="What it is" type="textarea" :value="$values['description'] ?? ''" :hint="'Plain text.'.($fromLabel !== null ? ' Left empty, it is the text of the event it starts from.' : '')" />
 
         <fieldset class="mb-3">
             <legend class="form-label">Categories</legend>
@@ -338,13 +338,13 @@
                             @endif
                         </div>
                     @endforeach
-                    @include('admin.shared.field', ['form' => $form, 'field' => EventTaxClasses::ADVISED_BY, 'name' => EventTaxClasses::ADVISED_BY, 'label' => 'Advised by', 'autocomplete' => 'off', 'value' => '', 'noPermission' => ! $taxChoices['mayTax']])
+                    <x-field :form="$form" :faults="$faults" :field="EventTaxClasses::ADVISED_BY" :name="EventTaxClasses::ADVISED_BY" label="Advised by" value="" autocomplete="off" :no-permission="! $taxChoices['mayTax']" />
                 </div>
             @endif
-            @include('admin.shared.field', ['form' => $form, 'field' => 'seats', 'name' => 'seats', 'label' => 'Seats', 'type' => 'number', 'value' => $values['seats'] ?? '', 'hint' => 'How many people may attend. An instructor never takes a seat. '.($fromLabel !== null ? 'Left empty, it is as in the event it starts from.' : 'Empty is no limit.')])
+            <x-field :form="$form" :faults="$faults" field="seats" label="Seats" type="number" :value="$values['seats'] ?? ''" :hint="'How many people may attend. An instructor never takes a seat. '.($fromLabel !== null ? 'Left empty, it is as in the event it starts from.' : 'Empty is no limit.')" />
         </div>
     @endif
-    @include('admin.shared.field', ['form' => $form, 'field' => 'guestLimit', 'name' => 'guestLimit', 'label' => 'Guests each person may bring', 'type' => 'number', 'value' => $values['guestLimit'] ?? '', 'hint' => 'From 0 to 8. Each guest takes a seat and is not named. Only an event that is free, requires no agreements and is open to every age alone takes guests.'])
+    <x-field :form="$form" :faults="$faults" field="guestLimit" label="Guests each person may bring" type="number" :value="$values['guestLimit'] ?? ''" hint="From 0 to 8. Each guest takes a seat and is not named. Only an event that is free, requires no agreements and is open to every age alone takes guests." />
     <div class="mb-3" data-testid="waitlistModeChoices">
         <x-choices name="waitlistMode" id="{{ $form }}-waitlistMode" label="When a seat frees" :value="$now('waitlistMode')" :choices="EventWords::WAITLIST_MODES" />
         @if ($fault('waitlistMode') !== null)
@@ -353,4 +353,4 @@
     </div>
 </fieldset>
 
-@include('admin.shared.field', ['form' => $form, 'field' => 'note', 'name' => 'note', 'label' => 'A note for this one', 'type' => 'textarea', 'value' => $values['note'] ?? '', 'hint' => 'Plain text, shown with this event alone, such as what to bring this time. Left empty, there is none.'])
+<x-field :form="$form" :faults="$faults" field="note" label="A note for this one" type="textarea" :value="$values['note'] ?? ''" hint="Plain text, shown with this event alone, such as what to bring this time. Left empty, there is none." />

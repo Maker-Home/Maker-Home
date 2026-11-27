@@ -1,0 +1,95 @@
+{{--
+    The kit's field (docs/codingStandards.md, Pages): a view writes it, never the markup. Its label is
+    tied to its input; a hint stands under it; where the API's refusal of its form names it, the error
+    stands under it in the server's words, and the input carries aria-invalid and names its hint and its
+    error by aria-describedby (WCAG 2.1 SC 3.3.1, 4.1.3).
+
+    `form` is the form's name on its page and `field` the field as the operation names it
+    (postalAddress.city); `name` is the input's name, postalAddress[city] unless given; `apiField` the
+    operation's field where it is not the one typed (a grace period typed in days and sent in seconds).
+    The input's id is the form's name and the field's, unless `id` is given. `faults` is what the last
+    form left for the page (App\Support\Admin\FormFaults), read from the session unless given; `error`,
+    the words of a refusal of this field, stands in place of what the faults say.
+
+    `type` is a case of App\Enums\FieldType or its value: a line (text, email, number, date,
+    datetime-local, time, tel, url, search, password), a textarea of `rows` lines, a select of
+    `options` (each value sent by what it says, a list of them under a group's words, or the slot's own
+    options where there is none), a checkbox or a switch, sent with `value` where `checked`, or a file;
+    `picture`, a case of App\Enums\PictureField, makes a file field a picture field, whose size the
+    script makes smaller before it is sent (public/assets/camera.js).
+
+    `value` is what the record holds now. A form drawn again after a refusal of it shows what was typed
+    in its place, and a checkbox as it was ticked; a password is never drawn back. `required` is marked
+    on the label and said to a screen reader. `disabled` draws it and does not send it, as a field
+    another system is in charge of; `noPermission` too, for a person who lacks the permission to change
+    it, with the kit's one sentence as its hint in place of any hint given, never left out. `hideLabel`
+    keeps the label for a screen reader alone, where a row's heading says it. `testid` names the input
+    for the tests. Any other attribute (autocomplete, maxlength, min, placeholder) is written on the
+    input, and a class given is added to its own.
+
+        <x-field :form="SavePlace::FORM" :faults="$faults" field="name" label="Name" required autocomplete="off" :value="$place?->name" />
+--}}
+@props(['form' => null, 'field', 'name' => null, 'label', 'type' => \App\Enums\FieldType::Text, 'value' => null, 'options' => null, 'hint' => null, 'required' => false, 'disabled' => false, 'noPermission' => false, 'apiField' => null, 'testid' => null, 'faults' => null, 'error' => null, 'id' => null, 'checked' => false, 'rows' => 3, 'picture' => null, 'hideLabel' => false])
+@php
+    $fieldType = $type instanceof \App\Enums\FieldType ? $type : \App\Enums\FieldType::from($type);
+    $faults ??= \App\Support\Admin\FormFaults::fromSession(app(\Illuminate\Contracts\Session\Session::class));
+    $name ??= preg_replace('/\.([^.]+)/', '[$1]', $field);
+    $inputId = $id ?? ($form !== null ? $form.'-' : '').str_replace(['.', '[', ']'], '-', $field);
+    $fault = is_string($error) && $error !== '' ? $error : ($form !== null ? $faults->fieldFor($form, $apiField ?? $field) : null);
+    $redrawn = $form !== null && $faults->form === $form;
+    $off = $noPermission || $disabled;
+    $hintText = $noPermission ? \App\Support\Kit\NoPermission::WORDS : $hint;
+    $describedBy = trim(($hintText !== null ? $inputId.'-hint ' : '').($fault !== null ? $inputId.'-error' : ''));
+    if ($fieldType->ticked()) {
+        $sent = is_scalar($value) && $value !== '' ? (string) $value : '1';
+        $ticked = $redrawn ? (is_scalar(old($field)) && (string) old($field) === $sent) : (bool) $checked;
+    } else {
+        $entered = $redrawn && $fieldType !== \App\Enums\FieldType::Password ? old($field, $value ?? '') : ($value ?? '');
+        $entered = $fieldType === \App\Enums\FieldType::Password ? '' : (is_scalar($entered) ? (string) $entered : '');
+    }
+    $look = static fn (string $own): string => \Illuminate\Support\Arr::toCssClasses([$own, (string) $attributes->get('class', '') => $attributes->has('class'), 'is-invalid' => $fault !== null]);
+    $rest = $attributes->except('class');
+    $states = ($testid !== null ? ' data-testid="'.e($testid).'"' : '').($required ? ' required' : '').($off ? ' disabled' : '')
+        .($fault !== null ? ' aria-invalid="true"' : '').($describedBy !== '' ? ' aria-describedby="'.e($describedBy).'"' : '');
+@endphp
+<div @class(['mb-3' => ! $fieldType->ticked()])>
+    @if ($fieldType->ticked())
+        <label @class(['form-check', 'form-switch' => $fieldType === \App\Enums\FieldType::Switch]) for="{{ $inputId }}">
+            <input type="checkbox" class="{{ $look('form-check-input') }}" id="{{ $inputId }}" name="{{ $name }}" value="{{ $sent }}" @checked($ticked) {{ $rest }}{!! $states !!}>
+            <span @class(['form-check-label', 'required' => $required, 'visually-hidden' => $hideLabel])>{{ $label }}</span>
+        </label>
+    @else
+        <label @class(['form-label', 'required' => $required, 'visually-hidden' => $hideLabel]) for="{{ $inputId }}">{{ $label }}</label>
+        @if ($fieldType === \App\Enums\FieldType::Textarea)
+            <textarea class="{{ $look('form-control') }}" id="{{ $inputId }}" name="{{ $name }}" rows="{{ (int) $rows }}" {{ $rest }}{!! $states !!}>{{ $entered }}</textarea>
+        @elseif ($fieldType === \App\Enums\FieldType::Select)
+            <select class="{{ $look('form-select') }}" id="{{ $inputId }}" name="{{ $name }}" {{ $rest }}{!! $states !!}>
+                @if ($options === null)
+                    {{ $slot }}
+                @else
+                    @foreach ($options as $optionValue => $optionWords)
+                        @if (is_array($optionWords))
+                            <optgroup label="{{ $optionValue }}">
+                                @foreach ($optionWords as $groupValue => $groupWords)
+                                    <option value="{{ $groupValue }}" @selected((string) $groupValue === $entered)>{{ $groupWords }}</option>
+                                @endforeach
+                            </optgroup>
+                        @else
+                            <option value="{{ $optionValue }}" @selected((string) $optionValue === $entered)>{{ $optionWords }}</option>
+                        @endif
+                    @endforeach
+                @endif
+            </select>
+        @elseif ($fieldType === \App\Enums\FieldType::File)
+            <input type="file" class="{{ $look('form-control') }}" id="{{ $inputId }}" name="{{ $name }}" {{ $rest }}@if ($picture instanceof \App\Enums\PictureField)@unless ($attributes->has('accept')) accept="image/png,image/jpeg,image/gif,image/webp"@endunless data-mh-picture data-mh-picture-bytes="{{ $picture->mostBytes() }}" data-mh-picture-side="{{ $picture->longestSide() }}"@endif{!! $states !!}>
+        @else
+            <input type="{{ $fieldType->value }}" class="{{ $look('form-control') }}" id="{{ $inputId }}" name="{{ $name }}" value="{{ $entered }}" {{ $rest }}{!! $states !!}>
+        @endif
+    @endif
+    @if ($hintText !== null)
+        <div class="form-hint" id="{{ $inputId }}-hint">{{ $hintText }}</div>
+    @endif
+    @if ($fault !== null)
+        <div @class(['invalid-feedback', 'd-block' => $fieldType->ticked()]) id="{{ $inputId }}-error">{{ $fault }}</div>
+    @endif
+</div>

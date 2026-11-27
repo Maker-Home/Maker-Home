@@ -4,4 +4,4 @@
     App\Support\Kit\Repeater::PLACE in the template of an empty row; $first the place of the first row
     drawn; what was typed comes back after a refusal or a press of Add or Remove with script off.
 --}}
-@include('admin.shared.field', ['form' => $form, 'field' => 'starts.'.$place, 'name' => 'starts['.$place.']', 'label' => 'Date', 'type' => 'datetime-local', 'required' => (string) $place === (string) $first])
+<x-field :form="$form" :faults="$faults" :field="'starts.'.$place" :name="'starts['.$place.']'" label="Date" type="datetime-local" :required="(string) $place === (string) $first" />

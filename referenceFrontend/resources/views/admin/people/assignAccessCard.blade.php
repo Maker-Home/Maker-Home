@@ -24,6 +24,6 @@
             <x-slot:line>The card it replaces stops working now.</x-slot:line>
         @endif
         @include('admin.shared.accessCardNumber', ['form' => $form, 'hint' => 'Scan the card, or type its number.'])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'name', 'name' => 'name', 'label' => 'Name', 'maxlength' => 100, 'autocomplete' => 'off', 'hint' => 'Left empty, it is called Card.'])
+        <x-field :form="$form" :faults="$faults" field="name" label="Name" hint="Left empty, it is called Card." maxlength="100" autocomplete="off" />
     </x-modal-page>
 </x-layouts.admin>

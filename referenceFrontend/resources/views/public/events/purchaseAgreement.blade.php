@@ -42,7 +42,7 @@
                         @if ($refusal !== null)
                             <x-refusal :refusal="$refusal" />
                         @endif
-                        @include('portal.shared.field', ['field' => 'nameAsSigned', 'name' => 'nameAsSigned', 'label' => 'Your name, as you sign it', 'autocomplete' => 'name', 'hint' => 'Typing your name and pressing Sign is your signature.'])
+                        <x-field :form="$form" :faults="$faults" field="nameAsSigned" label="Your name, as you sign it" hint="Typing your name and pressing Sign is your signature." autocomplete="name" />
                         <button type="submit" class="btn btn-primary w-100" data-testid="purchaseAgreementSign">Sign</button>
                     </div>
                 </form>

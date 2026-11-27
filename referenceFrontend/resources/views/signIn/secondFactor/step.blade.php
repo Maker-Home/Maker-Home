@@ -72,10 +72,7 @@
                                     @csrf
                                     <input type="hidden" name="step" value="{{ $step }}">
                                     <input type="hidden" name="way" value="{{ $way->value }}">
-                                    <div class="mb-3">
-                                        <label class="form-label" for="secondFactorCode">The code your app shows now</label>
-                                        <input class="form-control" id="secondFactorCode" name="answer" type="text" inputmode="numeric" autocomplete="one-time-code" required maxlength="64">
-                                    </div>
+                                    <x-field id="secondFactorCode" field="answer" label="The code your app shows now" inputmode="numeric" autocomplete="one-time-code" required maxlength="64" />
                                     <button type="submit" class="btn btn-primary">Continue</button>
                                 </form>
                             </div>
@@ -93,10 +90,7 @@
                                     @csrf
                                     <input type="hidden" name="step" value="{{ $step }}">
                                     <input type="hidden" name="way" value="{{ $way->value }}">
-                                    <div class="mb-3">
-                                        <label class="form-label" for="recoveryCode">Recovery code</label>
-                                        <input class="form-control" id="recoveryCode" name="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="64">
-                                    </div>
+                                    <x-field id="recoveryCode" field="answer" label="Recovery code" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="64" />
                                     <button type="submit" class="btn btn-primary">Continue</button>
                                 </form>
                             </div>

@@ -78,8 +78,8 @@
         <input type="hidden" name="{{ CourseInput::DRAWN }}[{{ $field }}]" value="{{ $text }}">
     @endforeach
 @endif
-@include('admin.shared.field', ['field' => 'name', 'name' => 'name', 'label' => 'Name', 'required' => true, 'autocomplete' => 'off', 'value' => $course?->name ?? ''])
-@include('admin.shared.field', ['field' => 'description', 'name' => 'description', 'label' => 'Description', 'type' => 'textarea', 'hint' => 'What every class of it is about, as plain text. Say here what a person needs before they attend.', 'value' => $course?->description ?? ''])
+<x-field :form="$form" :faults="$faults" field="name" label="Name" :value="$course?->name ?? ''" required autocomplete="off" />
+<x-field :form="$form" :faults="$faults" field="description" label="Description" type="textarea" :value="$course?->description ?? ''" hint="What every class of it is about, as plain text. Say here what a person needs before they attend." />
 <fieldset class="mb-3" data-testid="courseCategories">
     <legend class="form-label">Categories</legend>
     @forelse ($offered as $categoryId => $categoryName)
@@ -151,10 +151,10 @@
 @include('admin.courses.taxClassFields')
 <div class="row g-3">
     <div class="col-12 col-md-6">
-        @include('admin.shared.field', ['field' => CourseInput::LENGTH, 'apiField' => CourseInput::LENGTH_SENT, 'name' => CourseInput::LENGTH, 'label' => 'Duration of a meeting, in minutes', 'type' => 'number', 'hint' => 'Empty is not set.', 'value' => $drawn[CourseInput::LENGTH] ?? ''])
+        <x-field :form="$form" :faults="$faults" :field="CourseInput::LENGTH" :name="CourseInput::LENGTH" label="Duration of a meeting, in minutes" type="number" :value="$drawn[CourseInput::LENGTH] ?? ''" hint="Empty is not set." :api-field="CourseInput::LENGTH_SENT" />
     </div>
     <div class="col-12 col-md-6">
-        @include('admin.shared.field', ['field' => 'seats', 'name' => 'seats', 'label' => 'Seats', 'type' => 'number', 'hint' => 'The people who attend, never the instructor. Empty is no limit.', 'value' => $drawn['seats'] ?? ''])
+        <x-field :form="$form" :faults="$faults" field="seats" label="Seats" type="number" :value="$drawn['seats'] ?? ''" hint="The people who attend, never the instructor. Empty is no limit." />
     </div>
 </div>
 @if ($course === null || $course->access !== null)

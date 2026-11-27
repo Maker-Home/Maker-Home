@@ -321,7 +321,7 @@ final class LinkPagesTest extends TestCase
     {
         $page = $this->get('/signIn/reset');
         $page->assertOk()->assertSee('data-testid="resetForm"', false)->assertSee('action="/signIn/reset"', false);
-        $page->assertSee('<label class="form-label" for="resetAddress">Email address</label>', false)->assertSee('>Send me a reset link</button>', false);
+        $page->assertSee('<label class="form-label required" for="resetAddress">Email address</label>', false)->assertSee('>Send me a reset link</button>', false);
         $page->assertDontSee('type="email"', false);
         $this->api->answer('POST', self::LINK_REQUEST, 202);
 

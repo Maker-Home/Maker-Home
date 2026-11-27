@@ -15,17 +15,9 @@
                   :back="route('admin.documents.show', ['documentId' => $document->id])" :action="route('admin.documents.files.store', ['documentId' => $document->id])"
                   :refusal="$faults->refusalFor($form)" :etag="$etag">
         <x-slot:line>To {{ $document->title }}. Adding a file saves the document as version {{ $document->version + 1 }}.</x-slot:line>
-        <div class="mb-3">
-            <label class="form-label required" for="pageFile-file">File</label>
-            <input type="file" @class(['form-control', 'is-invalid' => $fileFault !== null]) id="pageFile-file" name="{{ AddDocumentFile::FILE_FIELD }}" required
-                   aria-describedby="pageFile-file-hint{{ $fileFault !== null ? ' pageFile-file-error' : '' }}">
-            <div class="form-hint" id="pageFile-file-hint">A picture (PNG, JPEG, GIF or WebP), a PDF, plain text or a CSV file. Its type is read from the file itself.</div>
-            @if ($fileFault !== null)
-                <div class="invalid-feedback" id="pageFile-file-error">{{ $fileFault }}</div>
-            @endif
-        </div>
-        @include('admin.shared.field', ['form' => $form, 'field' => AddDocumentFile::NAME_FIELD, 'name' => AddDocumentFile::NAME_FIELD, 'label' => 'Name', 'autocomplete' => 'off',
-            'hint' => 'Letters, digits, dots, hyphens and underscores, such as rules.pdf. Left empty, the file keeps its own name. A name the document already has replaces that file, and the body still shows it.'])
+        <x-field id="pageFile-file" :field="AddDocumentFile::FILE_FIELD" label="File" type="file" required :error="$fileFault"
+                 hint="A picture (PNG, JPEG, GIF or WebP), a PDF, plain text or a CSV file. Its type is read from the file itself." />
+        <x-field :form="$form" :faults="$faults" :field="AddDocumentFile::NAME_FIELD" :name="AddDocumentFile::NAME_FIELD" label="Name" hint="Letters, digits, dots, hyphens and underscores, such as rules.pdf. Left empty, the file keeps its own name. A name the document already has replaces that file, and the body still shows it." autocomplete="off" />
         @if (($document->files ?? []) !== [])
             <div class="mb-3" data-testid="existingFiles">
                 <div class="form-label">Files the document has now</div>

@@ -37,8 +37,8 @@
             @endif
         </fieldset>
         <div data-mh-shown-when="outcome:taken">
-            @include('admin.shared.field', ['form' => $form, 'field' => 'companyReference', 'name' => 'companyReference', 'label' => 'The payment company\'s id for the charge', 'autocomplete' => 'off', 'value' => '', 'hint' => 'As its own records show it.'])
-            @include('admin.shared.field', ['form' => $form, 'field' => 'takenOn', 'name' => 'takenOn', 'label' => 'Charge date', 'type' => 'date', 'value' => ''])
+            <x-field :form="$form" :faults="$faults" field="companyReference" label="The payment company's id for the charge" value="" hint="As its own records show it." autocomplete="off" />
+            <x-field :form="$form" :faults="$faults" field="takenOn" label="Charge date" type="date" value="" />
         </div>
     </x-modal-page>
 </x-layouts.admin>

@@ -198,7 +198,7 @@
                                         @csrf
                                         @include('admin.queues.backTo')
                                         <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $keys->forForm(request(), QueueItemForm::name('note', $item->id)) }}">
-                                        @include('admin.shared.field', ['form' => QueueItemForm::name('note', $item->id), 'field' => 'text', 'name' => 'text', 'label' => 'Add a note', 'type' => 'textarea', 'required' => true, 'value' => ''])
+                                        <x-field :form="QueueItemForm::name('note', $item->id)" :faults="$faults" field="text" label="Add a note" type="textarea" value="" required />
                                         <button type="submit" class="btn btn-outline-primary">Add the note</button>
                                     </form>
                                 </div>

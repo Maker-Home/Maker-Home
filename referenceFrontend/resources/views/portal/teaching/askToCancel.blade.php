@@ -18,6 +18,6 @@
         @if ($atOnce)
             <input type="hidden" name="{{ RequestChange::AT_ONCE }}" value="1">
         @endif
-        @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true])
+        <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" required />
     </x-modal-page>
 </x-layouts.portal>

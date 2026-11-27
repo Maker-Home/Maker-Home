@@ -84,12 +84,8 @@
         <x-card title="Create a personal access token" id="makeTokenTitle">
             <form method="post" action="{{ route('admin.sessions.makeToken') }}" novalidate data-mh-shown-once data-testid="makeTokenForm">
                 @csrf
-                <div class="mb-3">
-                    <label class="form-label required" for="tokenName">Name</label>
-                    <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('name')]) id="tokenName" name="name" value="{{ old('name', '') }}" required maxlength="100" aria-describedby="tokenNameHint tokenNameError">
-                    <div class="form-hint" id="tokenNameHint">A personal access token lets your own scripts do anything you can do here, including paying and, if you hold a role, your admin work. It cannot change your password, sign-in email address or second factor, or make tokens or keys. Anyone who has it can do the same until it expires or you revoke it. Up to 100 characters.</div>
-                    <x-admin.field-error field="name" id="tokenNameError" />
-                </div>
+                <x-field id="tokenName" field="name" label="Name" :value="old('name', '')" required maxlength="100" :error="$refused?->fields['name'] ?? null"
+                         hint="A personal access token lets your own scripts do anything you can do here, including paying and, if you hold a role, your admin work. It cannot change your password, sign-in email address or second factor, or make tokens or keys. Anyone who has it can do the same until it expires or you revoke it. Up to 100 characters." />
                 <p class="form-hint">You may be asked to confirm it is you. The token is shown once, on the next page.</p>
                 <button type="submit" class="btn btn-primary">Create the token</button>
             </form>

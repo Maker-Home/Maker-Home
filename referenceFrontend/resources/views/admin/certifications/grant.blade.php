@@ -95,6 +95,6 @@
                 <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'certificationId') }}</div>
             @endif
         </div>
-        @include('admin.shared.field', ['form' => $form, 'field' => 'note', 'name' => 'note', 'label' => 'Note', 'type' => 'textarea', 'required' => true, 'hint' => 'What the check covered, such as Showed safe start-up and shut-down.'])
+        <x-field :form="$form" :faults="$faults" field="note" label="Note" type="textarea" required hint="What the check covered, such as Showed safe start-up and shut-down." />
     </x-modal-page>
 </x-layouts.admin>

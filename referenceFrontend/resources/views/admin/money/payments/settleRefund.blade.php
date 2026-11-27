@@ -37,8 +37,8 @@
             @endif
         </fieldset>
         <div data-mh-shown-when="outcome:givenBack">
-            @include('admin.shared.field', ['form' => $form, 'field' => 'companyReference', 'name' => 'companyReference', 'label' => 'The payment company\'s id for the refund', 'autocomplete' => 'off', 'value' => '', 'hint' => 'As its own records show it.'])
-            @include('admin.shared.field', ['form' => $form, 'field' => 'givenBackOn', 'name' => 'givenBackOn', 'label' => 'Refund date', 'type' => 'date', 'value' => ''])
+            <x-field :form="$form" :faults="$faults" field="companyReference" label="The payment company's id for the refund" value="" hint="As its own records show it." autocomplete="off" />
+            <x-field :form="$form" :faults="$faults" field="givenBackOn" label="Refund date" type="date" value="" />
         </div>
     </x-modal-page>
 </x-layouts.admin>

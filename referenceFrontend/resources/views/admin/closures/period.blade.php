@@ -16,9 +16,9 @@
     <form method="post" action="{{ route('admin.closures.events') }}" class="card" data-testid="closurePeriod" data-mh-page>
         @csrf
         <div class="card-body">
-            @include('admin.shared.field', ['form' => ClosurePages::FORM, 'field' => 'startsAt', 'name' => 'startsAt', 'label' => 'From', 'type' => 'datetime-local', 'required' => true, 'value' => $draft->startsAt])
-            @include('admin.shared.field', ['form' => ClosurePages::FORM, 'field' => 'endsAt', 'name' => 'endsAt', 'label' => 'Until', 'type' => 'datetime-local', 'required' => true, 'value' => $draft->endsAt])
-            @include('admin.shared.field', ['form' => ClosurePages::FORM, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'required' => true, 'autocomplete' => 'off', 'value' => $draft->reason])
+            <x-field :form="ClosurePages::FORM" :faults="$faults" field="startsAt" label="From" type="datetime-local" :value="$draft->startsAt" required />
+            <x-field :form="ClosurePages::FORM" :faults="$faults" field="endsAt" label="Until" type="datetime-local" :value="$draft->endsAt" required />
+            <x-field :form="ClosurePages::FORM" :faults="$faults" field="reason" label="Reason" :value="$draft->reason" required autocomplete="off" />
             @foreach ($draft->announcement->hidden(false) as $field)
                 <input type="hidden" name="{{ $field['name'] }}" value="{{ $field['value'] }}">
             @endforeach

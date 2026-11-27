@@ -39,14 +39,7 @@
             <form method="post" action="{{ $action }}" autocomplete="off" data-testid="noShowAppealLinkForm" data-mh-page>
                 @csrf
                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-                <div class="mb-3">
-                    <label class="form-label required" for="noShowAppealLink-reason">Reason</label>
-                    <textarea @class(['form-control', 'is-invalid' => $fault !== null]) id="noShowAppealLink-reason" name="reason" rows="4" maxlength="{{ NoShowAppealForm::REASON_MAX }}" required
-                              @if ($fault !== null) aria-invalid="true" aria-describedby="noShowAppealLink-reason-error" @endif>{{ $typed }}</textarea>
-                    @if ($fault !== null)
-                        <div class="invalid-feedback" id="noShowAppealLink-reason-error">{{ $fault }}</div>
-                    @endif
-                </div>
+                <x-field id="noShowAppealLink-reason" field="reason" label="Reason" type="textarea" rows="4" :value="$typed" :maxlength="NoShowAppealForm::REASON_MAX" required :error="$fault" />
                 <button type="submit" class="btn btn-primary" data-testid="noShowAppealLinkSend">Send appeal</button>
             </form>
         @endif

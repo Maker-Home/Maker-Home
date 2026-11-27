@@ -331,7 +331,7 @@
     </x-menu>
     <x-tabs label="Sample pages with one the person may not open" class="my-3" :tabs="['admin.classDemand.index' => 'Demand', 'admin.classDemand.offers' => 'Offers']" current="admin.classDemand.index" :pages="['admin.classDemand.index', 'admin.classDemand.offers']"
             :disabled="\App\Support\Kit\NoPermission::tabs(['admin.classDemand.index' => 'listCourses', 'admin.classDemand.offers' => 'listTeachingOffers'], static fn (string $operation): bool => $operation === 'listCourses')" />
-    @include('admin.shared.field', ['form' => 'sampleNoPermissionField', 'faults' => new \App\Support\Admin\FormFaults(), 'field' => 'name', 'name' => 'name', 'label' => 'Name', 'value' => 'Sample Person', 'hint' => 'As it should appear on the badge.', 'noPermission' => true])
+    <x-field form="sampleNoPermissionField" :faults="new \App\Support\Admin\FormFaults()" field="name" label="Name" value="Sample Person" hint="As it should appear on the badge." no-permission />
     <form method="post" action="{{ $here }}" data-testid="sampleNoPermissionForm" data-mh-page>
         @csrf
         <fieldset disabled>

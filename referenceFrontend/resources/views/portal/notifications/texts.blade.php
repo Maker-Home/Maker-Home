@@ -81,9 +81,7 @@
             <form class="mh-modal__form" method="post" action="{{ $answer }}" data-testid="answerPhoneConfirmationForm">
                 @csrf
                 <div class="mh-modal__fields">
-                    <label class="form-label" for="phoneCode">Code</label>
-                    <input type="text" class="form-control" id="phoneCode" name="{{ AnswerPhoneConfirmation::CODE_FIELD }}" value=""
-                           inputmode="numeric" autocomplete="one-time-code" required maxlength="64">
+                    <x-field id="phoneCode" :field="AnswerPhoneConfirmation::CODE_FIELD" label="Code" value="" inputmode="numeric" autocomplete="one-time-code" required maxlength="64" />
                 </div>
                 <footer class="mh-modal__actions">
                     <a class="btn btn-link" href="{{ $back }}" data-mh-modal-close>Cancel</a>

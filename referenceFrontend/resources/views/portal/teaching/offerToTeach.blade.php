@@ -28,6 +28,6 @@
         @else
             <input type="hidden" name="eventId" value="{{ $eventId }}">
         @endif
-        @include('admin.shared.field', ['form' => $form, 'field' => 'note', 'name' => 'note', 'label' => 'Note', 'type' => 'textarea'])
+        <x-field :form="$form" :faults="$faults" field="note" label="Note" type="textarea" />
     </x-modal-page>
 </x-layouts.portal>

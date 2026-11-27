@@ -58,8 +58,8 @@
             @endif
         </fieldset>
         <div data-mh-shown-when="withoutCharge:{{ AssignMembership::SPONSORED }}" data-testid="sponsoredFields">
-            @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'hint' => 'For a sponsored membership.'])
-            @include('admin.shared.field', ['form' => $form, 'field' => 'endsOn', 'name' => 'endsOn', 'label' => 'Ends on', 'type' => 'date', 'hint' => 'For a sponsored membership. Leave empty for no end date.'])
+            <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" hint="For a sponsored membership." />
+            <x-field :form="$form" :faults="$faults" field="endsOn" label="Ends on" type="date" hint="For a sponsored membership. Leave empty for no end date." />
         </div>
     </x-modal-page>
 </x-layouts.admin>
