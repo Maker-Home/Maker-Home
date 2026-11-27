@@ -27,7 +27,7 @@ How the reference reader is written, for the people who write it and the people 
 | `cmd/signRelease/` | The tool for whoever signs releases: makes the key pair, signs a program, checks one. It never runs on a reader |
 | `plugins/` | What a plugin is built on: the input, output and latch interfaces, the status and the event, the lists the plugins register in, and a block of settings |
 | `plugins/builtin/` | The list of the plugins built into the reader, one line each |
-| `plugins/inputs/` | Where a scanned credential comes from, one folder for each plugin: a serial scanner, a keyboard scanner, typed lines |
+| `plugins/inputs/` | Where a scanned credential comes from, one folder for each plugin: a serial scanner, a keyboard scanner, typed lines, a card reader on Wiegand |
 | `plugins/outputs/` | What tells the person, one folder for each plugin: the screen, a pin for a light or a buzzer, the log |
 | `plugins/outputs/screen/panels/` | What the screen draws on, one folder for each panel: the e-paper panel with the reader's own driver, and a file |
 | `plugins/outputs/screen/layouts.go` | The screen's named layouts, and what a layout draws with |

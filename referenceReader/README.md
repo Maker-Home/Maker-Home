@@ -10,8 +10,9 @@ It speaks the real server's access check and its read of who is calling, which a
 - A USB 2D scanner, set to serial mode if it has one (keyboard mode works too)
 - A relay board on a GPIO pin, for the door strike or the machine's enable line
 - Optional: Pimoroni's Inky wHAT e-paper panel, an LED, a buzzer, and a push button for Done at a machine
+- Optional: a card reader with a Wiegand output, such as HID's MiniProx 5365, for the access card
 
-Pick the relay's pin with care. From power on until the reader drives it, GPIO0 to GPIO8 are pulled high and GPIO9 to GPIO27 low, so a relay that switches on when its pin is high belongs on a free pin from GPIO9 up, such as GPIO16, and one that switches on when its pin is low on GPIO4, 5 or 6. The reader won't start with a pin that would click the relay on while the Pi boots. The Inky wHAT takes SPI0 (GPIO7 to 11), GPIO17, 22 and 27, and I2C (GPIO2 and 3). [`docs/README.md`](docs/README.md) cites where the pulls come from.
+Pick the relay's pin with care. From power on until the reader drives it, GPIO0 to GPIO8 are pulled high and GPIO9 to GPIO27 low, so a relay that switches on when its pin is high belongs on a free pin from GPIO9 up, such as GPIO16, and one that switches on when its pin is low on GPIO4, 5 or 6. The reader won't start with a pin that would click the relay on while the Pi boots. The Inky wHAT takes SPI0 (GPIO7 to 11), GPIO17, 22 and 27, and I2C (GPIO2 and 3); with a card reader fitted, one line in `config.txt` gives GPIO7 and GPIO9 back (see A card reader on Wiegand). [`docs/README.md`](docs/README.md) cites where the pulls come from.
 
 ## Build and install
 
@@ -40,11 +41,52 @@ Start from [`etc/settings.example.json`](etc/settings.example.json). Each input,
 | `keyboardScanner` | input | Reads a scanner in keyboard mode, and keeps its keys from the rest of the Pi |
 | `typedLines` | input | Takes each line typed at the terminal as a scan, and `/done` as a press of Done |
 | `doneButton` | input | A push button on a pin that ends a session at a machine |
+| `wiegand` | input | A card reader or keypad on two pins, by Wiegand |
 | `pin` | latch | Switches a relay |
 | `standIn` | latch | Switches nothing and logs |
 | `screen` | output | Draws the state on an `inky` or `file` panel, in a layout the server names |
 | `pin` | output | Drives a light or a buzzer |
 | `log` | output | Logs each change of state |
+
+## A card reader on Wiegand
+
+A prox reader such as HID's MiniProx 5365 sends each card as a burst of short pulses on two wires, D0 for a 0 and D1 for a 1: Wiegand, the usual wiring between a reader and a door controller. The `wiegand` input reads them from two pins, checks the parity of a standard 26-bit card (H10301) and drops a misread one, and sends the card's number to the server's access check as it would send a badge. Nothing is decided on the Pi: the card is matched at the server like any other credential.
+
+With the Inky wHAT on the header, everything else goes through its rear breakout (3v3, sda, scl, #4, gnd, mosi, miso, sck, ce1, 5v). This keeps the door locked from power on with no other line in `config.txt`:
+
+| Wire | Breakout | Pin | Why |
+|---|---|---|---|
+| Reader D0, green | #4 | GPIO4 | Pulled high from power on, as Wiegand's lines rest |
+| Reader D1, white | ce1 | GPIO7 | Pulled high from power on |
+| Relay IN, for a relay that switches on when its pin is high | miso | GPIO9 | Pulled low from power on, so the relay stays off while the Pi boots |
+| Reader red, relay VCC | 5v | | The MiniProx takes 5 to 16 V, about 30 mA, 110 mA at its peak |
+| Reader black, relay GND | gnd | | One ground for all |
+
+The reader's data lines are 5 V and the Pi's pins take 3.3 V. Put a divider on each at the Pi's end, 10 kΩ from the reader's wire and 20 kΩ to ground, or a level shifter. Measure first: with the reader powered and nothing else connected, a line that rests near 5 V needs the divider; one that floats or rests near 0 V is open collector, and goes straight to the pin, which the input pulls up. The reader's LED and beeper wires, brown and yellow, are not used.
+
+GPIO7 and GPIO9 belong to SPI until `config.txt` gives them back. Keep SPI on and its first chip select, which the panel uses, and drop the second chip select and MISO, which the panel doesn't use:
+
+```
+dtparam=spi=on
+dtoverlay=spi0-1cs,no_miso
+```
+
+`/boot/firmware/overlays/README` lists `no_miso` under `spi0-1cs` on the Pi's own OS. Don't use `spi0-0cs`: it takes away the chip select the panel needs.
+
+```json
+"inputs": [{"type": "wiegand", "d0": "GPIO4", "d1": "GPIO7"}],
+"latch": {"type": "pin", "pin": "GPIO9", "activeLow": false}
+```
+
+`frameGapMilliseconds` is the quiet that ends a card, 25 if left out. `number` is what a 26-bit card sends: `facilityAndCard`, the default, its facility code and card number as one 24-bit number, or `card`, the card number alone, which is the one printed on many cards and repeats from one facility to the next. Any other length, such as HID's 35- and 37-bit formats, sends the number its bits make. A card is never logged; the journal says how many bits came and, for one not read, why.
+
+Bringing it up:
+
+1. Measure the reader's data lines, as above, and wire the divider or not.
+2. Add the overlay line, reboot, and check that the relay stays off through the boot. `pinctrl get 4,7,9` shows GPIO7 and GPIO9 as plain pins once it took.
+3. Put the `wiegand` input and the relay on GPIO9 in the settings and restart the reader. `journalctl -u makerhome-reader -f` says the reader has started.
+4. Tap a card. The journal says "a card was read" with `bits=26`, or why it was not. The server answers it as it answers any card: assign the card to someone first.
+5. Tap an assigned card, and check that the relay clicks at once, whatever the panel is still drawing.
 
 ## The e-paper panel
 
@@ -245,6 +287,7 @@ Each of these is a proposal or a guess of the reader's, and the real server has 
 - An optional `layout` in the access check's answer, naming how the answer is shown. The server hasn't built it. To confirm.
 - One latch per reader, until ACC-20 says how a request names its device. Until then no call names one, and `device` in the settings is kept but not sent. To confirm.
 - The health report's body: `PUT /api/v1/hardware/current/health` with `{"version": "0.3.0", "faults": [{"code": "inputDown", "part": "serialScanner", "text": "It is not answering: check its cable"}]}`, an empty list when well, answered 204. The server names the address and builds it later. The body is to confirm.
+- Which number a 26-bit card sends, its facility code and card number together or the card number alone, so that it is the number the cards already on file were assigned with (`docs/design.md` question 18). The default is both together. To confirm.
 - `link` and `linkNote` in a `device` waiting screen, for signing up for the class it needs. The access check's answer carries no link, so for a refusal with `certificationMissing` the reader reuses the waiting screen's. To confirm.
 
 All the addresses the reader calls are in [`internal/paths`](internal/paths/paths.go).

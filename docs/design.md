@@ -1154,6 +1154,7 @@ A member who is not signed off sees a red light and "Not certified / Take Laser 
 | A small computer on the network | A Raspberry Pi is the easiest to start with. A microcontroller with Wi-Fi, of the type programmed with the Arduino tools, does the same job for less once the first reader is proven |
 | A 2D scanner module | The embedded type sold for kiosks and turnstiles, with a USB or serial connection. It must be a 2D scanner that reads from phone screens, which most do. It lights the code, decodes it and hands over plain text |
 | A relay | A relay module the computer can switch, rated for the circuit it controls |
+| A card reader, where the access card is read | A 125 kHz prox reader with a Wiegand output, the usual wiring between a reader and a door controller, such as HID's MiniProx. Its 5 V data lines are brought to the computer's 3.3 V, and the card's number is sent to the access check as any credential is |
 | Something to tell the member | Two lights and a buzzer are enough. A small two-line display can show the two lines the answer carries |
 | A Done button | To end the session. Needed because the laser is set to "on and off" (ACC-9). A tool set to "on only" has no use for one |
 | A power supply and a box | |
