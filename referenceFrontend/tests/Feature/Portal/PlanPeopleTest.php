@@ -75,7 +75,7 @@ final class PlanPeopleTest extends PortalTestCase
 
         $page->assertSeeText('People on this plan (3 of 4)')->assertSeeText('Robin Example')->assertSeeText('Under 16')->assertSeeText('Link sent')
             ->assertSeeText('Comes in with you until they set up their own sign-in.')
-            ->assertSeeText('Sam Example')->assertSeeText('18 and over')->assertSeeText('Invited')
+            ->assertSeeText('Sam Example')->assertDontSeeText('18 and over')->assertSeeText('Invited')
             ->assertSee('href="http://localhost/portal/memberships/'.A::id('membershipgood').'/people/new" data-mh-modal data-mh-target="'.PlanPeoplePages::PART.'" data-testid="addPerson">Add a person</a>', false)
             ->assertDontSee('id="addPerson-ageBand"', false)
             ->assertSee('action="http://localhost/portal/memberships/'.A::id('membershipgood').'/people/'.A::id('child').'/remove"', false)

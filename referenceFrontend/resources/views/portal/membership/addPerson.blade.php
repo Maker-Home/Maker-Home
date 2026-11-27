@@ -1,6 +1,6 @@
 {{--
     The form that adds a person to a plan that covers more than one (App\Http\Controllers\Portal\Membership\ShowAddMembershipPerson,
-    MEM-2): a legal name, in one field, an email and an age group, from the organization's age groups
+    MEM-2): a legal name, in one field, an email and an age group, from the organization's age groups, the adults' first, since a plan's people are adults more often than children
     ($bands), sending $key once to $action. It is drawn in the member's layout or the admin's ($layout), as
     the page it was opened from is, and Cancel leads back there ($back). A form's own page (<x-modal-page>),
     which Add a person in the head of the card of the plan's people opens in a modal; its save redraws the
@@ -24,7 +24,7 @@
         <div class="mb-3">
             <label class="form-label required" for="addPerson-ageBand">Age group</label>
             <select @class(['form-select', 'is-invalid' => $bandFault !== null]) id="addPerson-ageBand" name="ageBand" required @if ($bandFault !== null) aria-invalid="true" aria-describedby="addPerson-ageBand-error" @endif>
-                @foreach (PlanPeopleWords::groups($bands) as $from => $words)
+                @foreach (array_reverse(PlanPeopleWords::groups($bands), true) as $from => $words)
                     <option value="{{ $from }}" @selected($entered === (string) $from)>{{ $words }}</option>
                 @endforeach
             </select>

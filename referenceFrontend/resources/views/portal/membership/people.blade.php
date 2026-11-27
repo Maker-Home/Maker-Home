@@ -2,7 +2,7 @@
     The people on a plan that covers more than one person (docs/design.md MEM-2, D271, D273), on the member's
     Billing page and on the admin's membership page: drawn only where the API gives the membership's people,
     which it gives to the payer and to an admin who may add people. "People on this plan (2 of 4)" counts the
-    payer, each other person and each invitation that waits. Each row has a name, an age group and a status:
+    payer, each other person and each invitation that waits. A plan's people are adults first, so each row has a name and a status, and an age group only for a person under 18:
     "Added", "Link sent" or "Signed in", or for an adult not yet on it "Invited", "Declined" or "Expired". A child
     who has not signed in also reads that they come in with the payer. A row offers "Send again", with an email
     field only while no link was ever sent, since an address is given once, and "Remove". "Add a person", in the
@@ -48,7 +48,7 @@
                     <li class="py-2 border-bottom" data-testid="planPerson">
                         <div class="d-flex flex-wrap align-items-center gap-2">
                             <strong>{{ $person->person->name }}</strong>
-                            @if ($person->ageBand !== null)
+                            @if (PlanPeopleWords::isChild($person->ageBand, $bands))
                                 <span class="text-secondary">{{ PlanPeopleWords::group($person->ageBand, $bands) }}</span>
                             @endif
                             <span class="badge bg-secondary-lt" data-testid="planPersonStatus">{{ PlanPeopleWords::personStatus($person) }}</span>
@@ -82,7 +82,9 @@
                     <li class="py-2 border-bottom" data-testid="planInvitation">
                         <div class="d-flex flex-wrap align-items-center gap-2">
                             <strong>{{ $invitation->legalName }}</strong>
-                            <span class="text-secondary">{{ PlanPeopleWords::group($invitation->ageBand, $bands) }}</span>
+                            @if (PlanPeopleWords::isChild($invitation->ageBand, $bands))
+                                <span class="text-secondary">{{ PlanPeopleWords::group($invitation->ageBand, $bands) }}</span>
+                            @endif
                             <span class="badge bg-secondary-lt" data-testid="planInvitationStatus">{{ PlanPeopleWords::invitationStatus($invitation) }}</span>
                             <span class="text-secondary small">{{ $invitation->email }}</span>
                         </div>

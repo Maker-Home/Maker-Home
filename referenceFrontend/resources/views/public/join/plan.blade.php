@@ -47,7 +47,7 @@
     @else
         @include('public.join.steps', ['at' => JoinSteps::DETAILS, 'signs' => $asksAgreements])
         @if ($plan->peopleCovered > 1)
-            <p data-testid="planHousehold">You join first, as the one who pays. The others in your household are added afterwards, at the desk.</p>
+            <p data-testid="planHousehold">You join first, as the one who pays. Then you add the other adults, and any children, from your Billing page.</p>
         @endif
         @if ($refusal !== null)
             <x-refusal :refusal="$refusal" />
