@@ -395,9 +395,20 @@
         };
         // Each change of the editor, typed, pasted or made by its toolbar, changes what it draws: once a
         // frame the text area is written where it now differs, and raises input as a typed field would.
+        // The editor's switch between its two modes is the editor's own and no field of the document: its
+        // radio buttons carry a name the editor makes anew at each drawing, so they are taken out of the form
+        // they stand in. They are then never sent, and a page that compares its fields with how they were
+        // drawn (public/assets/recordHead.js) never reads an editor drawn again as a change.
+        const freeSwitch = () => {
+            for (const button of holder.querySelectorAll(`input[name^="${SWITCH_NAME}"]:not([form])`)) {
+                button.setAttribute('form', '');
+            }
+        };
+        freeSwitch();
         let pending = false;
         const follow = () => {
             pending = false;
+            freeSwitch();
             if (editors.get(textarea) !== state) {
                 return;
             }
