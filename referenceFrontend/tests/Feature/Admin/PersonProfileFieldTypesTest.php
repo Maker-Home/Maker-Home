@@ -10,10 +10,10 @@ use Carbon\CarbonImmutable;
 
 /**
  * A person's values of the organization's fields by each field's type (docs/design.md MEM-13), on the
- * admin's side: Edit details draws the one input of each of the six types from the value on record, a
- * choice the field no longer offers drawn chosen and said so, and its save sends in each type's form only
- * what changed, a cleared one as none; a refused value comes back as it was sent and marked; and the
- * Details card shows each value by its type.
+ * admin's side: the Details section of the person's page, which is their form, draws the one input of each
+ * of the six types from the value on record, a choice the field no longer offers drawn chosen and said so,
+ * and its Save sends in each type's form only what changed, a cleared one as none; and a refused value comes
+ * back as it was sent and marked.
  */
 final class PersonProfileFieldTypesTest extends AdminTestCase
 {
@@ -27,7 +27,7 @@ final class PersonProfileFieldTypesTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::held()));
         $this->api->answer('GET', '/api/v1/profileFields', 200, self::page(self::fields()));
 
-        $html = (string) $this->get(self::PAGE.'/details/edit')->assertOk()->getContent();
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#<input type="text"\s+class="form-control" id="details-profileFields-note" name="profileFields\[note\]\[value\]" value="Hello"[^>]*maxlength="1000"#', $html);
         $this->assertMatchesRegularExpression('#<input type="number"\s+class="form-control" id="details-profileFields-height" name="profileFields\[height\]\[value\]" value="3.5"[^>]*step="any"#', $html);
@@ -49,7 +49,7 @@ final class PersonProfileFieldTypesTest extends AdminTestCase
         $this->api->answer('PUT', self::PERSON.'/profileFields', 200, self::person(self::OTHER));
         $this->api->answer('PUT', self::PERSON.'/profileFields', 200, self::person(self::OTHER));
 
-        $this->post(self::PAGE.'/details', [
+        $this->patch(self::PAGE, [
             'displayName' => 'Sample Person', 'drawn' => ['displayName' => 'Sample Person', 'profileFields' => self::drawn()],
             'profileFields' => [
                 'note' => ['type' => 'text', 'value' => ''],
@@ -61,7 +61,7 @@ final class PersonProfileFieldTypesTest extends AdminTestCase
             ],
             'etag' => self::PERSON_TAG,
         ])->assertRedirect('http://localhost'.self::PAGE);
-        $this->post(self::PAGE.'/details', [
+        $this->patch(self::PAGE, [
             'displayName' => 'Sample Person', 'drawn' => ['displayName' => 'Sample Person', 'profileFields' => self::drawn()],
             'profileFields' => ['height' => ['type' => 'number', 'value' => '3.50'], 'shirt' => ['type' => 'choice', 'value' => ''], 'skills' => ['type' => 'multipleChoice']],
             'etag' => self::PERSON_TAG,
@@ -79,9 +79,9 @@ final class PersonProfileFieldTypesTest extends AdminTestCase
         $this->api->answer('PUT', self::PERSON.'/profileFields', 400, self::refusal('malformed', 'Some of what you entered is not right.', ['values.0.value' => 'Enter a number, such as 12 or 3.5.', 'values.1.value' => 'Choose only from the choices offered.']));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::held()));
         $this->api->answer('GET', '/api/v1/profileFields', 200, self::page(self::fields()));
-        $form = self::PAGE.'/details/edit';
+        $form = self::PAGE;
 
-        $this->post(self::PAGE.'/details', [
+        $this->patch(self::PAGE, [
             'displayName' => 'Sample Person', 'drawn' => ['displayName' => 'Sample Person', 'profileFields' => self::drawn()],
             'profileFields' => [...self::drawn(), 'height' => ['type' => 'number', 'value' => 'twelve'], 'skills' => ['type' => 'multipleChoice', 'value' => ['Welding']]],
             'etag' => self::PERSON_TAG,
@@ -103,28 +103,13 @@ final class PersonProfileFieldTypesTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::held()));
         $this->api->answer('GET', '/api/v1/profileFields', 200, self::page(self::fields()));
 
-        $html = (string) $this->get(self::PAGE.'/details/edit')->assertOk()->getContent();
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#name="profileFields\[height\]\[value\]" value="3.5"[^>]*disabled#', $html);
         $this->assertMatchesRegularExpression('#<select class="form-select" id="details-profileFields-shirt" name="profileFields\[shirt\]\[value\]"\s+disabled#', $html);
         $this->assertMatchesRegularExpression('#value="Wood"\s*checked\s*disabled#', $html);
         $this->assertMatchesRegularExpression('#name="profileFields\[skills\]\[type\]" value="multipleChoice" disabled#', $html, 'Nothing of a field drawn disabled is sent.');
         $this->assertStringContainsString('<div class="form-hint" id="details-profileFields-skills-hint">'.NoPermission::WORDS.'</div>', $html);
-    }
-
-    public function test_the_details_card_shows_each_value_by_its_type(): void
-    {
-        $this->holding(PermissionKey::MembersPersonView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::held()));
-
-        $this->get(self::PAGE)->assertOk()->assertSeeInOrder([
-            '<dt>Note</dt>', '<dd data-testid="ownField">Hello</dd>',
-            '<dt>Height</dt>', '<dd data-testid="ownField">3.5</dd>',
-            '<dt>Joined</dt>', '<dd data-testid="ownField">'.CarbonImmutable::now('UTC')->subYears(2)->format('F j, Y').'</dd>',
-            '<dt>Has a car</dt>', '<dd data-testid="ownField">Yes</dd>',
-            '<dt>Shirt size</dt>', '<dd data-testid="ownField">XL</dd>',
-            '<dt>Skills</dt>', '<dd data-testid="ownField">Wood, Lathe</dd>',
-        ], false);
     }
 
     /**
@@ -156,7 +141,7 @@ final class PersonProfileFieldTypesTest extends AdminTestCase
     }
 
     /**
-     * The values Edit details carries as drawn, as its hidden fields send them.
+     * The values the Details section carries as drawn, as its hidden fields send them.
      *
      * @return array<string, array<string, mixed>>
      */

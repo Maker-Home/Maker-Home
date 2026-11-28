@@ -10,8 +10,9 @@ use App\Support\Kit\NoPermission;
 
 /**
  * The sections of the admin's page of one person (docs/design.md ADM-2, PAY-32), each a link of the page's
- * head (<x-record-head>) and a section under it (<x-record-section>), in order. Overview is open to every
- * caller who reads the person. Billing is the payer's billing, closed to a caller who may not see a
+ * head (<x-record-head>) and a section under it (<x-record-section>), in order. Details comes first: the
+ * person's own fields, which are the page's form, saved by the head's Save, and their two photos. Details and
+ * Overview are open to every caller who reads the person. Billing is the payer's billing, closed to a caller who may not see a
  * person's account, and, where the caller may open it, flagged "Overdue" while the person's balance has
  * an amount past its due day.
  * Access is what lets the person in and onto machines (their certifications, access cards and badge, and
@@ -32,7 +33,10 @@ use App\Support\Kit\NoPermission;
  */
 final readonly class PersonSections
 {
-    /** The Overview section's id, the fragment of its link. */
+    /** The Details section's id, the fragment of its link: the section the page's form wraps. */
+    public const string DETAILS = 'details';
+
+    /** The Overview section's id. */
     public const string OVERVIEW = 'overview';
 
     /** The Billing section's id. */
@@ -110,6 +114,7 @@ final readonly class PersonSections
         }
 
         return new self([
+            self::DETAILS => 'Details',
             self::OVERVIEW => 'Overview',
             self::BILLING => 'Billing',
             self::ACCESS => 'Access',

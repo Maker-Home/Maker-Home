@@ -15,7 +15,7 @@ use Tests\Support\InPlace;
 /**
  * A control of an operation built in for a relationship to the record (docs/design.md PRM-15) is drawn
  * enabled for whoever the page's read shows stands in it, as the server would answer them, and disabled
- * for anyone else without the permission: on a person's page, Edit of their details for the person
+ * for anyone else without the permission: on a person's page, Save of their details for the person
  * themselves and for their guardian; the Billing section, and the links to the household's people, for an
  * adult of the household, and not for one under 18 or whose date of birth is not on record, whom the
  * server refuses.
@@ -25,24 +25,24 @@ final class BuiltInHoldersTest extends AdminTestCase
     /** The household the viewer and the other person share. */
     private const string HOUSEHOLD = 'HouseHouseHouseHouse01';
 
-    public function test_edit_is_offered_on_the_viewers_own_record_and_their_childs_and_disabled_on_anothers(): void
+    public function test_save_is_offered_on_the_viewers_own_record_and_their_childs_and_disabled_on_anothers(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
         $this->answerOtherSections(self::ME);
         $this->answerOtherSections(self::OTHER);
         $this->api->answer('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME));
         $this->api->answer('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
-        $own = InPlace::part((string) $this->get('/admin/people/'.self::ME)->assertOk()->getContent(), 'personDetails');
-        $other = InPlace::part((string) $this->get('/admin/people/'.self::OTHER)->assertOk()->getContent(), 'personDetails');
+        $own = InPlace::part((string) $this->get('/admin/people/'.self::ME)->assertOk()->getContent(), 'personHead');
+        $other = InPlace::part((string) $this->get('/admin/people/'.self::OTHER)->assertOk()->getContent(), 'personHead');
 
-        $this->assertStringContainsString('href="http://localhost/admin/people/'.self::ME.'/details/edit"', $own, 'The person themselves edits their own details.');
-        $this->assertMatchesRegularExpression('/<button type="button"[^>]*disabled[^>]*data-testid="editDetails"/', $other);
+        $this->assertStringContainsString('data-mh-record-save="" data-testid="save">Save</button>', $own, 'The person themselves saves their own details.');
+        $this->assertMatchesRegularExpression('/<button type="button"[^>]*disabled[^>]*data-testid="save"/', $other);
 
         $guardian = ['id' => self::ME, 'etag' => '"r1"', 'name' => 'Sample Guardian', 'email' => null, 'phone' => null];
         $this->api->answer('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['guardians' => [$guardian]]));
-        $child = InPlace::part((string) $this->get('/admin/people/'.self::OTHER)->assertOk()->getContent(), 'personDetails');
+        $child = InPlace::part((string) $this->get('/admin/people/'.self::OTHER)->assertOk()->getContent(), 'personHead');
 
-        $this->assertStringContainsString('href="http://localhost/admin/people/'.self::OTHER.'/details/edit"', $child, 'A guardian edits their child\'s details.');
+        $this->assertStringContainsString('data-mh-record-save="" data-testid="save">Save</button>', $child, 'A guardian saves their child\'s details.');
     }
 
     public function test_a_household_adult_is_offered_the_billing_section_and_the_households_people(): void

@@ -243,12 +243,12 @@ final class PersonSignInsCardTest extends AdminTestCase
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['secondFactorSetUp' => true, 'signInAddress' => 'signs@example.org']));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
-        $form = $this->get(self::PAGE.'/signInAddress/edit')->assertOk();
+        $form = $this->get(self::PAGE.'/signInAddress/new')->assertOk();
 
         $this->assertStringContainsString('data-testid="tokensKeepWorking">Their personal access tokens keep working.</p>', InPlace::part($html, 'personHead'), 'An admin who may not revoke is not pointed to the card.');
         $form->assertSee('data-testid="tokensKeepWorking">Their personal access tokens keep working.</p>', false);
         $this->assertStringContainsString('data-mh-target="'.ShowPerson::SECOND_FACTOR.'"', InPlace::part($html, 'personHead'), 'Reset second factor redraws the card.');
-        $this->assertStringContainsString('data-mh-target="personSignIn personSignIns" data-testid="changeSignIn"', InPlace::part($html, 'personSignIn'), 'The change of sign-in email redraws the card.');
+        $this->assertStringContainsString('data-mh-target="'.ShowPerson::SIGN_IN.'" data-testid="changeSignIn"', InPlace::part($html, 'personSignIn'), 'The change of sign-in email redraws the card.');
     }
 
     public function test_an_admin_who_may_revoke_is_pointed_to_the_card_on_the_page_and_on_the_forms_own_page(): void
@@ -259,7 +259,7 @@ final class PersonSignInsCardTest extends AdminTestCase
         $this->api->always('GET', self::TOKENS, 200, A::list([]));
         $sentence = 'data-testid="tokensKeepWorking">Their personal access tokens keep working. Revoke them on the Sign-ins and tokens card if this account may be in the wrong hands.</p>';
 
-        foreach ([self::PAGE, self::PAGE.'/signInAddress/edit'] as $address) {
+        foreach ([self::PAGE, self::PAGE.'/signInAddress/new'] as $address) {
             $this->get($address)->assertOk()->assertSee($sentence, false);
         }
     }

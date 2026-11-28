@@ -17,7 +17,7 @@
     $locked = $person->legalNameLocked === true;
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="identityCheck" testid="identityCheckForm" save="Save"
+    <x-modal-page :title="$title" id="identityCheck" testid="identityCheckForm" save="Record"
                   :back="route('admin.people.show', ['personId' => $person->id])"
                   :action="route('admin.people.identityChecks.store', ['personId' => $person->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])"
                   :refusal="$faults->refusalFor($form)">
@@ -25,7 +25,7 @@
         @if (! $locked)
             <input type="hidden" name="{{ PersonInput::DRAWN }}[legalName]" value="{{ $person->legalName ?? '' }}">
         @endif
-        <x-field :form="$form" :faults="$faults" field="legalName" :label="PersonNames::LEGAL_LABEL" :value="$person->legalName ?? ''" :hint="$locked ? 'An earlier ID check accepted this name. An admin who may correct names changes it.' : 'Check that the ID shows this name. Correct it here if it differs. After you save, only an admin who may correct names changes it.'" testid="legalName" autocomplete="off" :maxlength="PersonNames::MAX_LENGTH" :disabled="$locked" />
+        <x-field :form="$form" :faults="$faults" field="legalName" :label="PersonNames::LEGAL_LABEL" :value="$person->legalName ?? ''" :hint="$locked ? 'An earlier ID check accepted this name. An admin who may correct names changes it.' : 'Check that the ID shows this name. Correct it here if it differs. Once it is recorded, only an admin who may correct names changes it.'" testid="legalName" autocomplete="off" :maxlength="PersonNames::MAX_LENGTH" :disabled="$locked" />
         <x-field :form="$form" :faults="$faults" field="documentType" label="Document type" type="select" :options="$types" required testid="documentType" />
     </x-modal-page>
 </x-layouts.admin>

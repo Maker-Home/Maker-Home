@@ -47,7 +47,7 @@ final readonly class ChangeSignInAddress
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.people.signInAddress.edit', ['personId' => $personId]);
+        $backTo = $this->urls->route('admin.people.signInAddress.new', ['personId' => $personId]);
         $input = new PersonInput($request);
         $changed = $this->api->changeSignInAddressForPerson(
             $personId,

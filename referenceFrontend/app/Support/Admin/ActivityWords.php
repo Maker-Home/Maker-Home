@@ -65,7 +65,7 @@ final readonly class ActivityWords
     ];
 
     /**
-     * A changed field in words, as the person's Details card names it, by the first part of its name. A
+     * A changed field in words, as the Details section of the person's page names it, by the first part of its name. A
      * field with no words here, as a moment the record keeps or an id, is not named.
      */
     private const array FIELDS = [

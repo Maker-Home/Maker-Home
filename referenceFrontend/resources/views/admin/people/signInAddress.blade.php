@@ -13,7 +13,7 @@
     $form = ShowChangeSignInAddress::FORM;
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="signInAddress" testid="signInAddressForm" save="Save"
+    <x-modal-page :title="$title" id="signInAddress" testid="signInAddressForm" save="Send"
                   :back="route('admin.people.show', ['personId' => $person->id])"
                   :action="route('admin.people.signInAddress', ['personId' => $person->id])"
                   :refusal="$faults->refusalFor($form)">

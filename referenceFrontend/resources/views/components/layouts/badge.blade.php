@@ -1,6 +1,6 @@
 {{--
     The badge page's layout: the one screen made to be held up to a reader. It stands on the page shell
-    (<x-layouts.page>) with no menu: the header holds the organization's name, leading to `home`, and
+    (<x-layouts.page>, kept: the worker keeps it, so it draws no sign-out form) with no menu: the header holds the organization's name, leading to `home`, and
     Close, a round link to `close`, which the badge's script turns into a step back to the page the badge
     was opened from, where there is one. Under it, the code on a white panel, as large as the phone's screen
     allows while the lines under it still fit; then `turn`, the line that says when the next code comes;
@@ -15,7 +15,7 @@
     Class: .mh-badge-close.
 --}}
 @props(['title', 'close', 'home' => null, 'siteName' => null, 'name' => '', 'turn' => '', 'notice' => null, 'scripts' => null])
-<x-layouts.page :title="$title" area="member" width="reading" :site-name="$siteName" :home="$home">
+<x-layouts.page :title="$title" area="member" width="reading" :site-name="$siteName" :home="$home" kept>
     <x-slot:scripts>{{ $scripts }}</x-slot:scripts>
     <x-slot:actions>
         <a class="mh-badge-close" href="{{ $close }}" aria-label="Close" data-testid="badgeClose"><x-icon name="x" /></a>

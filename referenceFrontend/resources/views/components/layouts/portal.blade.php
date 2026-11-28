@@ -30,7 +30,7 @@
     which registers the service worker and keeps the person's name and standing for the offline page
     (POR-3, public/assets/portal/portal.js). `offline` draws the layout as the offline page shows it: every
     entry of the bar greyed out, since each needs the network, and no banner, no switch, no account menu
-    and no sign-out form, so the page the worker keeps holds no forgery secret and no name, and asks the
+    and no sign-out form, the shell's own among them (kept), so the page the worker keeps holds no forgery secret and no name, and asks the
     API nothing.
 
     The header holds the search box (<x-search-box>) and its magnifier for a phone (<x-search-link>), which sends its words to the member's results page,
@@ -54,7 +54,7 @@
     $caller = $offline ? null : app(\App\Services\Admin\CurrentPerson::class);
     $hasAdminPages = ! $offline && app(\App\Services\Admin\CurrentPerson::class)->holdsRolePermission();
 @endphp
-<x-layouts.page :title="$title" area="member" :width="$width" body-class="mh-portal" :site-name="$siteName" :home="route('portal.home')">
+<x-layouts.page :title="$title" area="member" :width="$width" body-class="mh-portal" :site-name="$siteName" :home="route('portal.home')" :kept="$offline">
     <x-slot:head>
         <link rel="manifest" href="{{ route('portal.shell.manifest', [], false) }}">
         {{ $head }}

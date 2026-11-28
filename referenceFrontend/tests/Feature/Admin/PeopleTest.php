@@ -162,7 +162,7 @@ final class PeopleTest extends AdminTestCase
         $this->from('/admin/people/'.self::OTHER)->post('/admin/people/'.self::OTHER.'/suspension', ['reason' => 'Kept words', 'etag' => self::PERSON_TAG])->assertRedirect('http://localhost/admin/people/'.self::OTHER);
         $refused = (string) $this->get('/admin/people/'.self::OTHER)->assertOk()->getContent();
 
-        $page->assertSeeInOrder(['<h1 class="page-title">To Suspend</h1>', 'Good', 'data-testid="more"', 'Reset second factor', 'data-testid="suspend"', 'data-testid="sectionOverview"', 'data-testid="memberships"', 'data-testid="details"'], false);
+        $page->assertSeeInOrder(['<h1 class="page-title">To Suspend</h1>', 'Good', 'data-testid="more"', 'Reset second factor', 'data-testid="suspend"', 'data-testid="sectionDetails"', 'data-testid="details"', 'data-testid="sectionOverview"', 'data-testid="memberships"'], false);
         $page->assertSee('Suspend To Suspend?')->assertSee('action="http://localhost/admin/people/'.self::OTHER.'/suspension"', false);
         $this->assertDoesNotMatchRegularExpression('#id="suspend" data-mh-confirm-action\s+data-testid="suspend"\s+open#', (string) $page->getContent());
         $this->assertMatchesRegularExpression('#id="suspend" data-mh-confirm-action\s+data-testid="suspend"\s+open\s*>#', $refused, 'The box is drawn open, so the field the API named is seen.');
@@ -280,7 +280,7 @@ final class PeopleTest extends AdminTestCase
         foreach (['<dt>Email</dt>', 'data-testid="legalNameLine"', 'Date of birth', 'Sign-in email', 'Suspended', '<dt>Created</dt>', 'data-testid="guardians"', '>Messages</a>'] as $absent) {
             $page->assertDontSee($absent, false);
         }
-        self::assertControlDisabled($page, 'editDetails');
+        self::assertControlDisabled($page, 'save');
         $this->assertSame(['/api/v1/tokens/current', self::PEOPLE.'/'.self::OTHER, '/api/v1/organization'], array_column($this->api->calls, 'path'), 'Nothing beside the record and what every page reads (who is signed in, with what they may do, and the organization) is asked of a person who may not see it.');
     }
 
@@ -321,7 +321,7 @@ final class PeopleTest extends AdminTestCase
         $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
 
         $page->assertSee('Left the door propped open.')->assertSee('The Payer')->assertSee('Sample front desk role');
-        $page->assertSeeInOrder(['<dt>Email</dt>', 'sample@example.org', '<dt>Phone</dt>', '+15555550100', '<dt>Address</dt>', '1 Sample Street', 'Sampleton, SR 00000', '<dt>Date of birth</dt>', '<dt>Emergency contact</dt>', 'Kin Sample, +15555550199, Sister', '<dt>Created</dt>', '<dt>Updated</dt>'], false);
+        $page->assertSeeInOrder(['>Date of birth</label>', '>Created</dt>', '>Last updated</dt>', '>Email</label>', 'value="sample@example.org"', '>Phone</label>', 'value="+15555550100"', 'value="1 Sample Street"', 'value="Sampleton"', 'value="SR"', 'value="00000"', 'value="Kin Sample"', 'value="+15555550199"', 'value="Sister"'], false);
         $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/memberships/new" data-mh-modal data-mh-page data-testid="assignMembership">Assign membership</a>', false);
         $page->assertSee('Show ended memberships');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/households/HouseHouseHouseHouse01'), 'The household comes with the person\'s record.');
@@ -340,31 +340,33 @@ final class PeopleTest extends AdminTestCase
         $this->get('/admin/people/'.self::OTHER)->assertNotFound()->assertSee('That was not found.')->assertDontSee('A developer message');
     }
 
-    public function test_edit_details_is_one_form_with_the_two_names_the_date_of_birth_and_the_contact_details_and_what_it_was_drawn_with(): void
+    public function test_the_details_section_is_the_pages_one_form_with_the_two_names_the_date_of_birth_and_the_contact_details_and_what_it_was_drawn_with(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit, PermissionKey::MembersDateOfBirthView);
         $contact = ['name' => 'Kin Sample', 'phone' => '+15555550199', 'relationship' => 'Sister'];
         $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER, ['emergencyContact' => $contact]));
 
-        $page = $this->get('/admin/people/'.self::OTHER.'/details/edit')->assertOk();
+        $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
 
-        $page->assertSee('data-mh-modal-body', false)->assertSee('<h1 class="mh-modal__title" id="detailsTitle">Edit details</h1>', false)->assertSee('>Save</button>', false)->assertSee('>Cancel</a>', false);
-        $page->assertSee('action="http://localhost/admin/people/'.self::OTHER.'/details"', false);
+        $details = InPlace::part((string) $page->getContent(), 'personDetails');
+        $page->assertSee('form="personForm" id="personHeadSave" data-mh-record-save data-testid="save">Save</button>', false)->assertDontSee('data-testid="editDetails"', false)->assertDontSee('data-mh-modal-body', false);
+        $this->assertMatchesRegularExpression('#<form id="personForm"[^>]*action="http://localhost/admin/people/'.self::OTHER.'"[^>]*enctype="multipart/form-data"#', $details);
+        $this->assertStringContainsString('<input type="hidden" name="_method" value="PATCH">', $details);
         $page->assertSeeInOrder(['>Legal name</label>', 'As your government ID shows it.', '>Display name</label>', 'What other people see.', '>Date of birth</label>', '>Email</label>', '>Phone</label>', 'Address', 'Address line 1', 'Address line 2', 'City', 'State or region', 'Postal code', 'Country', 'Emergency contact', '>Name</label>', '>Phone</label>', '>Relationship</label>'], false);
         $page->assertDontSee('Address line 3')->assertDontSee('Imported');
-        $this->assertSame(0, preg_match_all('/<(input|select|textarea)\b[^>]*\sdisabled\b/', (string) $page->getContent()), 'No field is drawn disabled.');
+        $this->assertSame(0, preg_match_all('/<(input|select|textarea)\b[^>]*\sdisabled\b/', $details), 'No field is drawn disabled.');
         $page->assertSee('name="drawn[legalName]" value="Sample Person"', false)->assertSee('name="drawn[displayName]" value="Sample Person"', false)->assertSee('name="drawn[dateOfBirth]" value="'.self::on('-34 years').'"', false);
         $page->assertSee('name="drawn[email]" value="sample@example.org"', false)->assertSee('name="drawn[emergencyContact][relationship]" value="Sister"', false);
         self::assertEveryFormCarriesTheToken($page);
         self::assertNothingInline($page);
     }
 
-    public function test_edit_details_offers_only_what_the_caller_may_change_and_draws_what_the_import_keeps_disabled(): void
+    public function test_the_form_offers_only_what_the_caller_may_change_and_draws_what_the_import_keeps_disabled(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER, ['inChargeElsewhere' => true, 'postalAddress' => ['lines' => ['1 Sample Street', 'Unit 2', 'Floor 3'], 'city' => 'Sampleton', 'region' => 'SR', 'postalCode' => '00000', 'country' => 'US']]));
 
-        $page = $this->get('/admin/people/'.self::OTHER.'/details/edit')->assertOk();
+        $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
         $html = (string) $page->getContent();
 
         $this->assertMatchesRegularExpression('#id="details-legalName"\s+name="legalName"\s+value="Sample Person"[^>]*disabled#', $html);
@@ -382,7 +384,7 @@ final class PeopleTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER, ['dateOfBirth' => null]));
 
-        $html = (string) $this->get('/admin/people/'.self::OTHER.'/details/edit')->assertOk()->assertDontSee('name="dateOfBirth"', false)->assertSee('name="email"', false)->getContent();
+        $html = (string) $this->get('/admin/people/'.self::OTHER)->assertOk()->assertDontSee('name="dateOfBirth"', false)->assertSee('name="email"', false)->getContent();
 
         $this->assertMatchesRegularExpression('#id="details-legalName"[^>]*disabled#', $html);
         $this->assertDoesNotMatchRegularExpression('#id="details-displayName"[^>]*disabled#', $html);
@@ -400,10 +402,10 @@ final class PeopleTest extends AdminTestCase
         $contact = ['name' => '', 'phone' => '', 'relationship' => ''];
         $drawn = ['legalName' => 'Sample Person', 'displayName' => 'Sample Person', 'dateOfBirth' => '2000-01-02', 'email' => 'sample@example.org', 'phone' => '+15555550100', 'postalAddress' => $address, 'emergencyContact' => $contact];
 
-        $this->post('/admin/people/'.self::OTHER.'/details', [...$drawn, 'drawn' => $drawn, 'etag' => self::PERSON_TAG])->assertSessionHas('admin.done', 'Nothing was changed.');
-        $this->post('/admin/people/'.self::OTHER.'/details', [...$drawn, 'legalName' => 'Right Name', 'dateOfBirth' => '', 'phone' => '+15555550123', 'drawn' => $drawn, 'etag' => self::PERSON_TAG])
+        $this->patch('/admin/people/'.self::OTHER, [...$drawn, 'drawn' => $drawn, 'etag' => self::PERSON_TAG])->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch('/admin/people/'.self::OTHER, [...$drawn, 'legalName' => 'Right Name', 'dateOfBirth' => '', 'phone' => '+15555550123', 'drawn' => $drawn, 'etag' => self::PERSON_TAG])
             ->assertRedirect('http://localhost/admin/people/'.self::OTHER)->assertSessionHas('admin.done', 'The details were saved.');
-        $this->post('/admin/people/'.self::OTHER.'/details', [...$drawn, 'displayName' => 'Sam', 'emergencyContact' => ['name' => 'Kin Sample', 'phone' => '+15555550199', 'relationship' => ''], 'drawn' => $drawn, 'etag' => self::PERSON_TAG])
+        $this->patch('/admin/people/'.self::OTHER, [...$drawn, 'displayName' => 'Sam', 'emergencyContact' => ['name' => 'Kin Sample', 'phone' => '+15555550199', 'relationship' => ''], 'drawn' => $drawn, 'etag' => self::PERSON_TAG])
             ->assertSessionHas('admin.done', 'The details were saved.');
 
         $order = array_map(static fn (array $call): string => $call['method'].' '.$call['path'], array_values(array_filter($this->api->calls, static fn (array $call): bool => $call['method'] !== 'GET')));
@@ -420,25 +422,46 @@ final class PeopleTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit, PermissionKey::MembersDateOfBirthView);
         $path = self::PEOPLE.'/'.self::OTHER;
-        $form = '/admin/people/'.self::OTHER.'/details/edit';
+        $form = '/admin/people/'.self::OTHER;
         $this->api->answer('PUT', $path.'/legalName', 200, self::person(self::OTHER, ['legalName' => 'Right Name']));
         $this->api->answer('PUT', $path.'/dateOfBirth', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['dateOfBirth' => 'A date of birth is in the past.']));
         $this->api->answer('PUT', $path.'/legalName', 422, self::refusal('inChargeElsewhere', 'The import source is in charge of the name.'));
         $this->api->always('GET', $path, 200, self::person(self::OTHER, ['legalName' => 'Right Name']));
         $drawn = ['legalName' => 'Sample Person', 'dateOfBirth' => '2000-01-02', 'email' => 'sample@example.org', 'phone' => '+15555550100'];
 
-        $this->post('/admin/people/'.self::OTHER.'/details', [...$drawn, 'legalName' => 'Right Name', 'dateOfBirth' => self::on('+1 year'), 'phone' => '+15555550123', 'drawn' => $drawn, 'etag' => self::PERSON_TAG], [AnswerModal::HEADER => '1'])
+        $this->patch('/admin/people/'.self::OTHER, [...$drawn, 'legalName' => 'Right Name', 'dateOfBirth' => self::on('+1 year'), 'phone' => '+15555550123', 'drawn' => $drawn, 'etag' => self::PERSON_TAG], [AnswerModal::HEADER => '1'])
             ->assertRedirect('http://localhost'.$form);
         $again = $this->get($form)->assertOk();
-        $this->post('/admin/people/'.self::OTHER.'/details', [...$drawn, 'legalName' => 'Another', 'drawn' => $drawn, 'etag' => self::PERSON_TAG])->assertRedirect('http://localhost'.$form);
+        $this->patch('/admin/people/'.self::OTHER, [...$drawn, 'legalName' => 'Another', 'drawn' => $drawn, 'etag' => self::PERSON_TAG])->assertRedirect('http://localhost'.$form);
         $nameRefused = $this->get($form)->assertOk();
 
         $this->assertSame([], $this->api->callsTo('PATCH', $path), 'The contact details are not sent after a refusal.');
-        $again->assertSee('data-testid="othersSaved">Some changes were saved. Save again to send the rest.</div>', false)->assertSee('A date of birth is in the past.')->assertSee('data-mh-modal-refusal', false);
+        $again->assertSee('data-testid="othersSaved">Some changes were saved. Save again to send the rest.</div>', false)->assertSee('A date of birth is in the past.')->assertSee('data-testid="detailsRefused"', false);
         $again->assertSee('value="'.self::on('+1 year').'"', false)->assertSee('value="+15555550123"', false)->assertSee('name="drawn[legalName]" value="Right Name"', false);
         $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="details-dateOfBirth"#', (string) $again->getContent());
         $nameRefused->assertSee('The import source is in charge of the name.')->assertDontSee('data-testid="othersSaved"', false);
         $this->assertCount(1, $this->api->callsTo('PUT', $path.'/dateOfBirth'));
+    }
+
+    public function test_a_save_over_a_person_changed_since_the_page_read_them_is_refused_whole_and_comes_back_with_what_was_typed_and_the_tag_sent(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
+        $path = self::PEOPLE.'/'.self::OTHER;
+        $page = '/admin/people/'.self::OTHER;
+        $this->api->answer('PATCH', $path, 412, self::refusal('changedSinceRead', 'Someone changed this person since you opened the page. Look again and save.'));
+        $this->api->always('GET', $path, 200, self::person(self::OTHER, ['etag' => '"r99999999999999999999999999999999"']));
+        $drawn = ['displayName' => 'Sample Person', 'phone' => '+15555550100'];
+
+        $this->from($page)->patch($page, [...$drawn, 'phone' => '+15555550123', 'drawn' => $drawn, 'etag' => self::PERSON_TAG])->assertRedirect('http://localhost'.$page);
+        $again = $this->get($page)->assertOk();
+        $form = InPlace::part((string) $again->getContent(), 'personDetails');
+
+        $this->assertSame([self::PERSON_TAG], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $this->api->callsTo('PATCH', $path)), 'The save goes with the tag the page was drawn with.');
+        $this->assertStringContainsString('Someone changed this person since you opened the page.', $form, 'The refusal stands at the top of the form, in the server\'s words.');
+        $this->assertStringContainsString('value="+15555550123"', $form, 'What was typed is kept.');
+        $this->assertStringContainsString('name="etag" value="'.htmlspecialchars(self::PERSON_TAG, ENT_QUOTES).'"', $form, 'The form drawn again with nothing saved keeps the tag it was sent with, so a second press is refused again.');
+        $again->assertSee('data-mh-record-changed', false);
+        $again->assertSee('href="http://localhost'.$page.'" data-mh-target="'.ShowPerson::DETAILS.'"', false);
     }
 
     public function test_what_the_import_source_is_in_charge_of_is_not_sent_and_the_rest_is(): void
@@ -447,7 +470,7 @@ final class PeopleTest extends AdminTestCase
         $path = self::PEOPLE.'/'.self::OTHER;
         $this->api->answer('PATCH', $path, 200, self::person(self::OTHER, ['inChargeElsewhere' => true]));
 
-        $this->post('/admin/people/'.self::OTHER.'/details', [
+        $this->patch('/admin/people/'.self::OTHER, [
             'postalAddress' => ['lines' => ['1 Sample Street', ''], 'city' => 'Sampleton', 'region' => 'SR', 'postalCode' => '00000', 'country' => 'US'],
             'emergencyContact' => ['name' => 'Kin Sample', 'phone' => '+15555550199', 'relationship' => ''],
             'drawn' => ['postalAddress' => ['lines' => ['', ''], 'city' => '', 'region' => '', 'postalCode' => '', 'country' => ''], 'emergencyContact' => ['name' => '', 'phone' => '', 'relationship' => '']],
@@ -514,7 +537,7 @@ final class PeopleTest extends AdminTestCase
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $html = (string) $this->get('/admin/people/'.self::OTHER, InPlace::read(ShowPerson::GUARDIANS))->assertOk()->getContent();
 
-        $opener->assertSee('data-mh-modal data-mh-target="personGuardians" data-testid="addGuardian"', false);
+        $opener->assertSee('data-mh-modal data-mh-target="'.ShowPerson::GUARDIANS.'" data-testid="addGuardian"', false);
         $this->assertStringContainsString('Found Adult', InPlace::part($html, 'personGuardians'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">The guardian was added.</div>', $html);
     }
@@ -606,7 +629,7 @@ final class PeopleTest extends AdminTestCase
         $this->assertSame(['mergedPersonId' => self::THIRD, 'keepSignInOfPersonId' => self::THIRD], $sent[1]['body']);
     }
 
-    public function test_edit_details_saved_from_the_modal_redraws_the_details_and_the_head_in_place(): void
+    public function test_save_redraws_the_form_and_the_head_in_place(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $path = self::PEOPLE.'/'.self::OTHER;
@@ -619,12 +642,12 @@ final class PeopleTest extends AdminTestCase
         $drawn = ['displayName' => 'Sample Person', 'email' => 'sample@example.org', 'phone' => '+15555550100', 'postalAddress' => $address, 'emergencyContact' => $contact];
 
         $opener = InPlace::part((string) $this->get($page)->assertOk()->getContent(), 'personDetails');
-        $this->call('POST', $page.'/details', [...$drawn, 'displayName' => 'Sam', 'phone' => '+15555550123', 'drawn' => $drawn, 'etag' => self::PERSON_TAG], [], [], InPlace::fromModal('http://localhost'.$page))
+        $this->call('PATCH', $page, [...$drawn, 'displayName' => 'Sam', 'phone' => '+15555550123', 'drawn' => $drawn, 'etag' => self::PERSON_TAG], [], [], InPlace::pressed(ShowPerson::DETAILS, 'http://localhost'.$page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.$page);
         $html = (string) $this->get($page, InPlace::read(ShowPerson::DETAILS))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowPerson::DETAILS);
 
-        $this->assertStringContainsString('data-mh-modal="" data-mh-target="'.ShowPerson::DETAILS.'" data-testid="editDetails">Edit</a>', $opener);
+        $this->assertStringContainsString('data-mh-target="'.ShowPerson::DETAILS.'" data-testid="personForm"', $opener);
         $this->assertStringContainsString('+15555550123', $parts['personDetails']);
         $this->assertStringContainsString('<h1 class="page-title">Sam</h1>', $parts['personHead']);
         $this->assertStringContainsString('data-mh-notice data-testid="done">The details were saved.</div>', $html);
@@ -646,7 +669,7 @@ final class PeopleTest extends AdminTestCase
         $this->call('POST', $page.'/guardians/'.self::THIRD.'/removal', [], [], [], InPlace::pressed(ShowPerson::GUARDIANS, 'http://localhost'.$page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.$page);
         $html = (string) $this->get($page, InPlace::read(ShowPerson::GUARDIANS))->assertOk()->getContent();
-        $guardians = InPlace::part($html, ShowPerson::GUARDIANS);
+        $guardians = InPlace::part($html, 'personGuardians');
         $this->call('POST', $page.'/guardians', ['guardianPersonId' => self::ME, 'find' => 'found'], [], [], InPlace::pressed('foundList', 'http://localhost'.$find.'?find=found'))
             ->assertRedirect('http://localhost'.$find.'?find=found');
         $found = InPlace::part((string) $this->get($find.'?find=found', InPlace::read('foundList'))->assertOk()->getContent(), 'foundList');
@@ -667,6 +690,6 @@ final class PeopleTest extends AdminTestCase
 
         $html = (string) $this->get('/admin/people/'.self::OTHER, InPlace::read(ShowPerson::GUARDIANS))->assertOk()->getContent();
 
-        InPlace::assertDisabledIn(InPlace::part($html, ShowPerson::GUARDIANS), 'removeGuardian');
+        InPlace::assertDisabledIn(InPlace::part($html, 'personGuardians'), 'removeGuardian');
     }
 }

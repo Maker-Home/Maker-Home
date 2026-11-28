@@ -29,8 +29,12 @@ final class PersonMessagesReader implements PooledReader
     /** The query's name of the messages' cursor. */
     public const string CURSOR = 'messagesCursor';
 
-    /** The part Link chat account's save and Unlink redraw in place (public/assets/parts.js): the Channels card. */
-    public const string CHANNELS = 'personChannels';
+    /**
+     * The parts Link chat account's save and Unlink redraw in place (public/assets/parts.js): the Channels
+     * card, and the page's form ({@see ShowPerson::FORM_PART}), since each changes the person's chat accounts
+     * untied by hand, which the person's version tag is made from.
+     */
+    public const string CHANNELS = 'personChannels personDetails';
 
     /** The part of the Messages card, which its pager redraws. */
     public const string MESSAGES = 'messagesList';

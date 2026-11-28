@@ -20,7 +20,8 @@ use Tests\TestCase;
  * - A page that is its form does not grow an Edit again. Every view that writes `<x-record-head>` with
  *   `form` is read with the route that draws it, and it fails where a route whose path starts with the
  *   page's own path ends in `/edit`; where an `<x-modal-page>` names as its `action` the route the page's
- *   own form is sent to; where the view writes no `<x-record-section>`, or its head is given no
+ *   own form is sent to; where a `<form>`, or a component of the kit whose view writes one, stands inside
+ *   the page's form, includes followed; where the view writes no `<x-record-section>`, or its head is given no
  *   `sections`; and where the page's route, or the view a route draws, cannot be found from the
  *   controller's source. A route it cannot read fails, and never passes unread.
  * - A record's page has no tabs. It fails a view that writes both `<x-record-head>` or
@@ -201,6 +202,7 @@ final class RecordPagesTest extends TestCase
         if ($sentTo === null) {
             $faults[] = "{$path}: the form its head names, or the route that form is sent to, cannot be read.";
         }
+        $faults = [...$faults, ...($formId === null ? [] : $this->formsInsideTheForm($path, $formId, $whole, $views))];
         $drawnBy = $this->routesDrawing($path, $routes);
         if ($drawnBy === []) {
             $faults[] = "{$path}: no route's controller draws it, as the controller's source says.";
@@ -223,6 +225,90 @@ final class RecordPagesTest extends TestCase
         }
 
         return $faults;
+    }
+
+    /**
+     * What stands inside the page's form that writes a form of its own: a `<form>`, or a component of the
+     * kit whose view writes one (`<x-confirm-action>` among them), in the form's own view or in any view
+     * included inside it, includes followed. A form inside a form is not valid, and the browser drops it,
+     * so its button would send the page's form.
+     *
+     * @param  string  $path  The page's view.
+     * @param  string  $formId  The id of the form its head names.
+     * @param  array<string, string>  $whole  The page's view and every view it includes, by path.
+     * @param  array<string, string>  $views  Every view, by path, its comments removed.
+     * @return list<string>
+     */
+    private function formsInsideTheForm(string $path, string $formId, array $whole, array $views): array
+    {
+        $writers = [];
+        foreach ($views as $view => $blade) {
+            if (str_starts_with($view, 'components/') && preg_match('/<form\b/', $blade) === 1 && $view !== 'components/layouts/page.blade.php') {
+                $writers[] = 'x-'.str_replace('/', '.', substr($view, strlen('components/'), -strlen('.blade.php')));
+            }
+        }
+        foreach ($whole as $file => $blade) {
+            $inside = $this->insideForm($formId, $blade);
+            if ($inside === null) {
+                continue;
+            }
+            $texts = [$file => $inside];
+            preg_match_all(self::INCLUDES, $inside, $included);
+            foreach ($included[1] as $name) {
+                $texts += $this->withIncludes(str_replace('.', '/', $name).'.blade.php', $views);
+            }
+            $faults = [];
+            foreach ($texts as $where => $text) {
+                foreach (ViewMarkup::tags($text) as $tag) {
+                    if (! $tag['closing'] && ($tag['name'] === 'form' || in_array($tag['name'], $writers, true))) {
+                        $faults[] = "{$path}: <{$tag['name']}> in {$where} stands inside the page's form {$formId}, which can hold no form.";
+                    }
+                }
+            }
+
+            return $faults;
+        }
+
+        return [];
+    }
+
+    /**
+     * What a view writes between the opening of the form of this id and its own closing tag; null where
+     * the view does not open that form.
+     *
+     * @param  string  $formId  The form's id.
+     * @param  string  $blade  The view, its comments removed.
+     */
+    private function insideForm(string $formId, string $blade): ?string
+    {
+        $tags = ViewMarkup::tags($blade);
+        foreach ($tags as $index => $tag) {
+            $id = ViewMarkup::attribute($tag['attributes'], 'id');
+            if ($tag['name'] !== 'form' || $tag['closing'] || $id === null) {
+                continue;
+            }
+            $echo = preg_match('/^\{\{\s*(.*?)\s*\}\}$/', $id['value'], $inner) === 1;
+            if ($this->value($echo ? $inner[1] : $id['value'], $echo, ViewMarkup::imports($blade)) !== $formId) {
+                continue;
+            }
+            $depth = 0;
+            foreach (array_slice($tags, $index + 1) as $later) {
+                if ($later['name'] !== 'form') {
+                    continue;
+                }
+                if (! $later['closing']) {
+                    $depth++;
+                } elseif ($depth > 0) {
+                    $depth--;
+                } else {
+                    return substr($blade, $tag['end'], $later['start'] - $tag['end']);
+                }
+            }
+
+            return substr($blade, $tag['end']);
+        }
+
+        return null;
     }
 
     /**

@@ -8,7 +8,7 @@ use App\ApiClient\ProfileFieldType;
 
 /**
  * A person's value of a field the organization defines, between its form and the API (docs/design.md
- * MEM-13), by the field's type. Every form that sets one (the profile, the admin's Edit details,
+ * MEM-13), by the field's type. Every form that sets one (the profile, the Details section of the admin's page of a person,
  * onboarding's step) draws the one input `admin.shared.profileFieldInput`, named `{name}[value]` beside a
  * hidden `{name}[type]`, and reads what it sent back here ({@see fromForm()}). A value is never guessed
  * from its shape: the type sent with it says what it is. Nothing is checked here that the API checks, so a
@@ -91,7 +91,7 @@ final class ProfileFieldInput
 
     /**
      * A value as hidden fields send it, by each field's name: `{name}[type]`, and `{name}[value]`, or
-     * `{name}[value][0]` and on for a list. Confirm sends the value on record so, and Edit details carries
+     * `{name}[value][0]` and on for a list. Confirm sends the value on record so, and the Details section carries
      * the value it was drawn with so.
      *
      * @param  string  $name  The field's input's name, as the form names it (`drawn[profileFields][skills]`).

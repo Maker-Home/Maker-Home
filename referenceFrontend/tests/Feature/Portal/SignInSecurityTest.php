@@ -7,6 +7,7 @@ namespace Tests\Feature\Portal;
 use App\ApiClient\ApiTransport;
 use App\Http\Controllers\Portal\SecondFactors\FinishSecondFactors;
 use App\Http\Controllers\Portal\SignInSecurity\ShowSignInSecurity;
+use App\Http\Controllers\SignIn\SignOut;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\BrowserHandle;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -82,7 +83,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $page = $this->get('/portal/security/signIn');
 
         $page->assertSee('Please sign in again.')->assertSee('data-testid="signInAgainWay"', false)->assertSee('>Sign in again</button>', false);
-        $page->assertSee('<form method="post" action="/signOut" data-mh-sign-out>', false)->assertSee('name="returnTo" value="/portal/security/signIn"', false);
+        $page->assertSee('<form id="'.SignOut::FORM_ID.'" method="post" action="/signOut" data-mh-sign-out hidden>', false)->assertSee('name="returnTo" value="/portal/security/signIn" form="'.SignOut::FORM_ID.'"', false);
 
         $this->post('/signOut', ['returnTo' => '/portal/security/signIn'])->assertRedirect('/signIn?returnTo=%2Fportal%2Fsecurity%2FsignIn');
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendSignIns/signOuts'), 'The frontend\'s sign-in is ended at the server.');

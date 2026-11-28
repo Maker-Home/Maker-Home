@@ -26,8 +26,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/details`: save the person's one Edit (docs/design.md ADM-2, MEM-1, MEM-13,
- * MEM-18, AGE-1). None of its calls asks a reauthentication. It sends, in this order, each only where its
+ * `PATCH /admin/people/{personId}`: the Save of the person's page, which is their form: the fields of its
+ * Details section ({@see PersonDetailsReader}; docs/design.md ADM-2, MEM-1, MEM-13, MEM-18, AGE-1). None of its calls asks a reauthentication. It sends, in this order, each only where its
  * fields were typed otherwise than the form was drawn with, or a file was chosen: setPersonLegalName, with the
  * reason where one was typed (asked where an ID check accepted the legal name, MEM-13),
  * changePersonDateOfBirth (a date left empty is sent as none on record), and changePerson with the display
@@ -45,11 +45,12 @@ use Illuminate\Http\Request;
  * The calls go as {@see SeveralCallSave} says: the first with the person's version tag the form was drawn
  * with ({@see RecordTags}), so a person changed since the form was opened is refused in the server's words
  * and nothing is saved, and each after it with the tag the call before it answered. A refusal with nothing
- * saved yet goes back to the form with the server's words and what was typed, a file chosen asked for again.
+ * saved yet goes back to the page with the server's words and what was typed, a file chosen asked for again.
  * A refusal after an earlier call saved goes back with the refusal at its field and, above it, that the other
  * changes were saved, or that some were and the rest is to be sent again where a call or a file was still to
  * come: with what was typed where a call of the fields was refused, and drawn from the person as
- * they now stand where a file was refused. Saved, it goes to the person's page.
+ * they now stand where a file was refused. Saved, it goes to the person's page; every way back keeps the list the
+ * page was opened from, so its head keeps its stepping.
  */
 final readonly class ChangePerson
 {
@@ -59,7 +60,7 @@ final readonly class ChangePerson
     /**
      * @param  ApiClient  $api  The API.
      * @param  PersonPages  $pages  The person's page.
-     * @param  UrlGenerator  $urls  The form's page.
+     * @param  UrlGenerator  $urls  The person's page, which is the form.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
      * @param  FileUploads  $uploads  The one reader of the files chosen.
@@ -83,7 +84,7 @@ final readonly class ChangePerson
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
-        $form = $this->urls->route('admin.people.details.edit', ['personId' => $personId, ...ChangeCourse::listOf($request)]);
+        $form = $this->urls->route(ShowPerson::ROUTE, ['personId' => $personId, ...ChangeCourse::listOf($request)]);
         $photos = [
             PersonPhotoInput::photo($request, $this->maySetPhoto($request, $personId), $this->uploads),
             PersonPhotoInput::privatePhoto($request, $this->access->mayCall('setPersonPrivatePhoto'), $this->uploads),

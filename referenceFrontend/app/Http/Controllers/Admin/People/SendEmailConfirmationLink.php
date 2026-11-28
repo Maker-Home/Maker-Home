@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -40,7 +41,8 @@ final readonly class SendEmailConfirmationLink
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
-        $backTo = $this->pages->person($personId);
+        // Back to the page with the list it was opened from, so its head keeps its stepping.
+        $backTo = $this->pages->person($personId, ChangeCourse::listOf($request));
         $sent = $this->api->sendEmailConfirmationLink($personId, FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($sent instanceof Refusal) {
             return $this->outcome->refused($request, $sent, 'sendEmailConfirmationLink', 'emailLink', $backTo);

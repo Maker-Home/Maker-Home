@@ -1,5 +1,5 @@
 // The kit's picture field (referenceFrontend/public/assets/camera.js, App\Enums\PictureField), on the
-// Photo group of a person's Edit, which the person's page opens in the modal: a picture longer than the kit draws
+// Photo card of the Details section of a person's page, which is its form, saved by the head's Save: a picture longer than the kit draws
 // one (4000 pixels, 3 MB), or larger in bytes than the field takes, is put back into the field smaller, as
 // a JPEG, drawn upright as the phone recorded it; a picture within both (1200 pixels, 300 KB) is left as it
 // was chosen, and so is a file that is no picture; and a
@@ -19,7 +19,7 @@ const AS_ADMIN = { fixture: 'adminScreens', method: 'admin', path: '/admin/docum
 const LONGEST_SIDE = 1600;
 
 /**
- * Open a new person's page and their Edit in the modal, and give back the field of its Photo group.
+ * Open a new person's page, which is their form, and give back the field of its Photo card.
  *
  * @param {import('@playwright/test').Page} page The page, signed in.
  * @param {import('@playwright/test').APIRequestContext} request The stage's requests.
@@ -28,8 +28,7 @@ const LONGEST_SIDE = 1600;
 async function openPhotoForm(page, request) {
     const person = await runFixture(request, 'adminScreens', 'personNamed', { name: ownWord('Pictured') });
     await openAdminPage(page, `/admin/people/${person.publicId}`);
-    await page.getByTestId('details').getByRole('link', { name: 'Edit' }).click();
-    const form = page.getByTestId('modalDialog').getByTestId('detailsForm');
+    const form = page.getByTestId('personForm');
     await expect(form).toBeVisible();
     return form.getByTestId('photoGroup').getByLabel('Picture');
 }
@@ -50,8 +49,13 @@ async function sent(page, button) {
     return sending.postDataBuffer();
 }
 
-/** The save of the person's Edit in the modal. */
-const SAVE = 'Save';
+/**
+ * The head's Save, which sends the person's form.
+ *
+ * @param {import('@playwright/test').Page} page The page.
+ * @returns {import('@playwright/test').Locator} The button.
+ */
+const saveOf = (page) => page.getByTestId('recordHead').getByTestId('save');
 
 test('a picture longer than the kit draws one is sent smaller, as a JPEG, upright', async ({ page, request }) => {
     await signInAsAdmin(page, request);
@@ -63,7 +67,7 @@ test('a picture longer than the kit draws one is sent smaller, as a JPEG, uprigh
     await expect.poll(async () => (await heldIn(field))?.type).toBe('image/jpeg');
     await expect.poll(async () => (await heldIn(field))?.size).toBeLessThan(picture.buffer.length);
     const held = await heldIn(field);
-    const body = await sent(page, page.getByTestId('modalDialog').getByRole('button', { name: SAVE, exact: true }));
+    const body = await sent(page, saveOf(page));
 
     expect(held.type).toBe('image/jpeg');
     expect(held.name).toBe('camera.jpg');
@@ -78,7 +82,7 @@ test('a picture longer than the kit draws one is sent smaller, as a JPEG, uprigh
 test('a picture within the kit\'s side and the field\'s bytes, and a file that is no picture, are sent as they were chosen', async ({ page, request }) => {
     await signInAsAdmin(page, request);
     let field = await openPhotoForm(page, request);
-    const save = () => page.getByTestId('modalDialog').getByRole('button', { name: SAVE, exact: true });
+    const save = () => saveOf(page);
     const within = await makePicture(page, { name: 'within.jpg', type: 'image/jpeg', width: 1200, height: 900, bytes: 300_000 });
 
     await field.setInputFiles(within);
@@ -104,7 +108,7 @@ test('a picture within the kit\'s side but over the field\'s bytes is sent small
     await field.setInputFiles(heavy);
     await expect.poll(async () => (await heldIn(field))?.size).toBeLessThan(most);
     expect(await heldIn(field)).toMatchObject({ name: 'heavy.jpg', type: 'image/jpeg', width: 1200, height: 900 });
-    const body = await sent(page, page.getByTestId('modalDialog').getByRole('button', { name: SAVE, exact: true }));
+    const body = await sent(page, saveOf(page));
 
     expect(body.length, 'what is sent is within the field\'s bytes').toBeLessThan(most);
     await expect(page.getByTestId('notice').filter({ hasText: 'The photo was saved.' })).toBeVisible();
@@ -131,7 +135,7 @@ test('a document\'s file field is never touched, whatever picture is chosen in i
 test('a request the web server refuses as too large says beside the field that the file did not arrive, and can be sent again', async ({ page, request }) => {
     await signInAsAdmin(page, request);
     const field = await openPhotoForm(page, request);
-    const sending = page.getByTestId('modalDialog').locator('form').filter({ has: field });
+    const sending = page.getByTestId('personForm');
     const words = await sending.getAttribute('data-mh-file-not-arrived');
     expect(words).toMatch(/^That file didn't arrive\. Files up to \d+ MB can be sent; try again, or choose a smaller one\.$/);
     const action = await sending.getAttribute('action');
@@ -141,10 +145,10 @@ test('a request the web server refuses as too large says beside the field that t
         : route.continue()));
 
     await field.setInputFiles(await makePicture(page, { name: 'photo.png', type: 'image/png', width: 40, height: 30 }));
-    const save = page.getByTestId('modalDialog').getByRole('button', { name: SAVE, exact: true });
+    const save = saveOf(page);
     await save.click();
 
-    await expect(page.getByTestId('modalDialog').getByText(words, { exact: true })).toBeVisible();
+    await expect(page.getByTestId('personForm').getByText(words, { exact: true })).toBeVisible();
     await expect(field).toHaveAttribute('aria-invalid', 'true');
     await expect(save).toBeEnabled();
 });

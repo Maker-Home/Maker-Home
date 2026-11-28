@@ -10,7 +10,8 @@
     and the form sends none of them. For a person who signs in, where the read gave their sign-in address,
     the email field is Email for messages: their separate address, empty where they have none, so emptied
     it sends their messages to the address they sign in with (MEM-21); the sign-in address is never a field
-    here. Otherwise it is Email, the address the read gave.
+    here. Otherwise it is Email, the address the read gave. With $confirmation true, under the email field,
+    whether the address on record is confirmed, where it has one and the read says.
 --}}
 @php
     $address = $person?->postalAddress;
@@ -44,6 +45,15 @@
     <input type="hidden" name="{{ $drawnName }}[emergencyContact][relationship]" value="{{ $relationship }}">
 @endif
 <x-field :form="$form" :faults="$faults" field="email" :label="$signsIn ? 'Email for messages' : 'Email'" type="email" :value="$emailValue" :hint="$emailHint" :no-permission="$noPermission" autocomplete="off" :disabled="$isImported" />
+@if (($confirmation ?? false) && $emailValue !== '' && $person?->emailConfirmed !== null)
+    <div class="mb-3" data-testid="emailState">
+        @if ($person->emailConfirmed)
+            <x-status tone="success" data-testid="emailConfirmed">Email confirmed</x-status>
+        @else
+            <x-status tone="warning" data-testid="emailNotConfirmed">Email not confirmed</x-status>
+        @endif
+    </div>
+@endif
 <x-field :form="$form" :faults="$faults" field="phone" label="Phone" type="tel" :value="$person?->phone ?? ''" :hint="$isImported ? 'Imported' : null" :no-permission="$noPermission" autocomplete="off" :disabled="$isImported" />
 <fieldset class="mb-3">
     <legend class="form-label">Address</legend>

@@ -17,10 +17,11 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * A person's photo and private photo (docs/design.md MEM-13, MEM-18): the person's page draws each where it
- * did, with no press of its own, and the person's one Edit holds a group for each, saved by its one Save after
- * the other changes, the photo before the private photo, each with the tag the call before answered. A group
- * the caller may not change is drawn disabled, its picture neither read nor drawn, and nothing of it is sent.
+ * A person's photo and private photo (docs/design.md MEM-13, MEM-18): the Details section of the person's
+ * page, which is their form, holds a card for each, with the picture the page read at the kit's size and its
+ * field, saved by the head's one Save after the other changes, the photo before the private photo, each with
+ * the tag the call before answered. A group the caller may not change is drawn disabled, and nothing of it is
+ * sent.
  * A picture's bytes and its address are checked without being printed where a check fails.
  */
 final class PersonEditPhotosTest extends AdminTestCase
@@ -29,9 +30,9 @@ final class PersonEditPhotosTest extends AdminTestCase
 
     private const string PAGE = '/admin/people/'.self::OTHER;
 
-    private const string FORM = self::PAGE.'/details/edit';
+    private const string FORM = self::PAGE;
 
-    private const string SAVE = self::PAGE.'/details';
+    private const string SAVE = self::PAGE;
 
     /** A picture's bytes, as the server would answer them. */
     private const string PICTURE = "\x89PNG\r\n\x1a\nportrait";
@@ -48,7 +49,7 @@ final class PersonEditPhotosTest extends AdminTestCase
     /** The tags the calls of one save answer, in turn. */
     private const array TAGS = ['"r11111111111111111111111111111111"', '"r22222222222222222222222222222222"', '"r33333333333333333333333333333333"'];
 
-    public function test_the_page_draws_both_pictures_where_it_did_with_no_press_of_their_own(): void
+    public function test_the_details_section_draws_each_group_in_its_card_with_its_picture_at_the_kits_size_its_field_and_the_tick(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersPrivatePhotoEdit);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true, 'privatePhoto' => self::TAKEN]));
@@ -57,23 +58,30 @@ final class PersonEditPhotosTest extends AdminTestCase
 
         $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $details = InPlace::part($page, 'personDetails');
-        $private = InPlace::part($page, 'personPrivatePhoto');
 
-        $this->assertTrue(str_contains($details, 'src="data:image/png;base64,'.base64_encode(self::PICTURE).'" alt="Sample Person\'s photo"'), 'The Details card draws the photo.');
-        $this->assertLessThan(strpos($details, '<dt>Email</dt>'), strpos($details, 'data-testid="personPhoto"'), 'The photo comes first in the card.');
-        $this->assertTrue(str_contains($private, 'class="mh-private-photo" src="data:image/png;base64,'.base64_encode(self::PRIVATE_PICTURE).'"'), 'The Private photo card draws the private photo.');
-        $this->assertStringNotContainsString('orientation', strtolower($private));
-        foreach (['changePersonPhoto', 'removePersonPhoto', 'addPersonPhoto', 'replacePrivatePhoto', 'addPrivatePhoto', '/photo/edit', 'privatePhoto/edit'] as $gone) {
+        $this->assertTrue(str_contains($details, 'class="mh-form-photo" src="data:image/png;base64,'.base64_encode(self::PICTURE).'" alt="Sample Person\'s photo"'), 'The photo is drawn at the size the kit draws a person\'s photo on a form.');
+        $this->assertTrue(str_contains($details, 'class="mh-form-photo" src="data:image/png;base64,'.base64_encode(self::PRIVATE_PICTURE).'" alt="Private photo of Sample Person"'), 'So is the private photo.');
+        $this->assertStringNotContainsString('<img class="img-fluid', $details, 'No picture fills its card.');
+        $order = ['data-testid="sectionDetails"', 'data-testid="photoGroup"', 'data-testid="photoGroupPicture"', 'id="details-photo" name="photo"', 'data-mh-camera="details-photo"', 'id="details-removePhoto" name="removePhoto" value="1"', 'Remove the photo',
+            'data-testid="privatePhotoGroup"', 'data-testid="privatePhotoGroupPicture"', 'id="details-privatePhoto" name="privatePhoto"', 'data-mh-camera="details-privatePhoto"'];
+        $at = 0;
+        foreach ($order as $piece) {
+            $found = strpos($details, $piece, $at);
+            $this->assertNotFalse($found, $piece.' stands in the form, in order.');
+            $at = (int) $found;
+        }
+        $this->assertSame(1, substr_count($details, 'name="removePhoto"'), 'Nothing removes a private photo, so it has no tick.');
+        $this->assertStringNotContainsString('orientation', strtolower($details));
+        foreach (['editDetails', 'changePersonPhoto', 'addPersonPhoto', 'replacePrivatePhoto', '/photo/edit', 'privatePhoto/edit', '/details/edit'] as $gone) {
             $this->assertStringNotContainsString($gone, $page);
         }
-        $this->assertStringContainsString('data-mh-target="'.ShowPerson::DETAILS.'" data-testid="editDetails">Edit</a>', $details);
-        $this->assertStringContainsString('personPrivatePhoto', ShowPerson::DETAILS, 'A save of Edit redraws the Private photo card.');
+        $this->assertStringContainsString('personDetails', ShowPerson::DETAILS, 'Save redraws the form, with both pictures.');
         $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/photo'));
         $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/privatePhoto'));
-        $this->assertMatchesRegularExpression('#<script src="/assets/camera\.js\?v=\d+" defer></script>#', $page, 'Edit opens in a modal over the page, which takes the picture.');
+        $this->assertMatchesRegularExpression('#<script src="/assets/camera\.js\?v=\d+" defer></script>#', $page, 'The page takes the picture.');
     }
 
-    public function test_with_none_and_with_a_refused_read_the_page_says_so_and_reads_none_it_need_not(): void
+    public function test_with_none_and_with_a_refused_read_the_form_says_so_and_reads_none_it_need_not(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
@@ -83,84 +91,61 @@ final class PersonEditPhotosTest extends AdminTestCase
         unset($notShown['contactPoints'], $notShown['hasPhoto']);
         $this->api->answer('GET', self::PERSON, 200, $notShown);
 
-        $none = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $none = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personDetails');
         $refused = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personDetails');
         $notGiven = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personDetails');
 
-        $this->assertStringContainsString('No photo.', InPlace::part($none, 'personDetails'));
-        $this->assertStringContainsString('No private photo', InPlace::part($none, 'personPrivatePhoto'));
+        $this->assertStringContainsString('data-testid="photoGroupNone">No photo.</p>', $none);
+        $this->assertStringContainsString('data-testid="privatePhotoGroupNone">No private photo.</p>', $none);
+        $this->assertStringNotContainsString('name="removePhoto"', $none);
         $this->assertSame(1, substr_count($refused, 'Photos cannot be read just now.'));
-        $this->assertStringNotContainsString('data-testid="personPhoto"', $notGiven);
+        $this->assertStringNotContainsString('data-testid="photoGroupNone"', $notGiven, 'Where the contact details were not given, no photo is drawn.');
+        $this->assertStringNotContainsString('data-testid="photoGroupPicture"', $notGiven);
         $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/photo'), 'The photo is read only where the record says there is one and the contact details were given.');
         $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/privatePhoto'));
     }
 
-    public function test_edit_draws_each_group_with_its_picture_its_field_and_the_tick_where_a_photo_was_given(): void
-    {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersPrivatePhotoEdit);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true, 'privatePhoto' => self::TAKEN]));
-        $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
-        $this->api->answerFile('GET', self::PERSON.'/privatePhoto', self::PRIVATE_PICTURE, 'image/png', 'privatePhoto.png');
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-
-        $with = $this->get(self::FORM)->assertOk();
-        $none = $this->get(self::FORM)->assertOk();
-
-        $with->assertSee('enctype="multipart/form-data"', false)
-            ->assertSeeInOrder(['data-testid="photoGroup"', '<legend class="form-label">Photo</legend>', 'data-testid="photoGroupPicture"', 'id="details-photo" name="photo"', 'data-mh-camera="details-photo"', 'id="details-removePhoto" name="removePhoto" value="1"', 'Remove the photo',
-                'data-testid="privatePhotoGroup"', '<legend class="form-label">Private photo</legend>', 'data-testid="privatePhotoGroupPicture"', 'id="details-privatePhoto" name="privatePhoto"', 'data-mh-camera="details-privatePhoto"', '>Save</button>'], false);
-        $this->assertTrue(str_contains((string) $with->getContent(), 'src="data:image/png;base64,'.base64_encode(self::PRIVATE_PICTURE).'"'), 'Edit draws the private photo on record.');
-        $this->assertSame(1, substr_count((string) $with->getContent(), 'name="removePhoto"'), 'Nothing removes a private photo, so it has no tick.');
-        $this->assertMatchesRegularExpression('#<script src="/assets/camera\.js\?v=\d+" defer></script>#', (string) $with->getContent());
-        $none->assertSee('data-testid="photoGroupNone">No photo.</p>', false)->assertSee('data-testid="privatePhotoGroupNone">No private photo.</p>', false)->assertDontSee('name="removePhoto"', false);
-        $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/photo'));
-        $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/privatePhoto'), 'A picture is read only where the record says there is one.');
-    }
-
-    public function test_a_group_the_caller_may_not_change_is_disabled_its_picture_never_read_and_nothing_of_it_is_sent(): void
+    public function test_a_group_the_caller_may_not_change_is_disabled_with_its_picture_and_nothing_of_it_is_sent(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['privatePhoto' => self::TAKEN]));
+        $this->api->answerFile('GET', self::PERSON.'/privatePhoto', self::PRIVATE_PICTURE, 'image/png', 'privatePhoto.png');
         $this->api->answer('PUT', self::PERSON.'/photo', 200, self::person(self::OTHER, ['hasPhoto' => true]));
 
-        $form = $this->get(self::FORM)->assertOk();
-        $this->post(self::SAVE, [...self::UNCHANGED, 'etag' => self::PERSON_TAG, 'photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE),
+        $form = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personDetails');
+        $this->patch(self::SAVE, [...self::UNCHANGED, 'etag' => self::PERSON_TAG, 'photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE),
             'privatePhoto' => UploadedFile::fake()->createWithContent('private.png', self::PRIVATE_PICTURE)])->assertSessionHas('admin.done', 'The photo was saved.');
 
-        $form->assertSee('<fieldset class="mt-3 mb-0" disabled data-testid="privatePhotoGroup">', false)
-            ->assertSee('data-testid="privatePhotoGroupNoPermission">'.NoPermission::WORDS.'</div>', false)
-            ->assertDontSee('data-testid="privatePhotoGroupPicture"', false);
-        $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/privatePhoto'), 'The private photo is never read for a caller who may not set it.');
+        $this->assertMatchesRegularExpression('#data-testid="privatePhotoGroup">.*?<fieldset class="mb-0" disabled="">.*?data-testid="privatePhotoGroupNoPermission">'.preg_quote(NoPermission::WORDS, '#').'</div>.*?data-testid="privatePhotoGroupPicture"#s', $form, 'The private photo is drawn for the caller who may see it, and its field disabled.');
         $this->assertSame([], $this->api->callsTo('PUT', self::PERSON.'/privatePhoto'), 'A private photo posted anyway is not sent.');
         $this->assertCount(1, $this->api->callsTo('PUT', self::PERSON.'/photo'));
     }
 
-    public function test_a_caller_who_may_set_the_private_photo_alone_finds_edit_enabled_and_the_photo_disabled(): void
+    public function test_a_caller_who_may_set_the_private_photo_alone_finds_save_enabled_and_the_photo_disabled(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPrivatePhotoEdit);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true]));
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
         $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
-        $form = $this->get(self::FORM)->assertOk();
-        $this->post(self::SAVE, [...self::UNCHANGED, 'removePhoto' => '1', 'etag' => self::PERSON_TAG, 'photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)])
+        $form = InPlace::part($page, 'personDetails');
+        $this->patch(self::SAVE, [...self::UNCHANGED, 'removePhoto' => '1', 'etag' => self::PERSON_TAG, 'photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)])
             ->assertSessionHas('admin.done', 'Nothing was changed.');
 
-        $this->assertStringContainsString('data-testid="editDetails">Edit</a>', $page);
-        $form->assertSee('<fieldset class="mt-3 mb-0" disabled data-testid="photoGroup">', false)
-            ->assertSee('data-testid="photoGroupNoPermission">'.NoPermission::WORDS.'</div>', false)
-            ->assertDontSee('data-testid="photoGroupPicture"', false)->assertDontSee('name="removePhoto"', false);
-        $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/photo'), 'The page reads the photo; the form does not.');
+        $this->assertStringContainsString('data-mh-record-save="" data-testid="save">Save</button>', InPlace::part($page, 'personHead'));
+        $this->assertMatchesRegularExpression('#data-testid="photoGroup">.*?<fieldset class="mb-0" disabled="">.*?data-testid="photoGroupNoPermission">'.preg_quote(NoPermission::WORDS, '#').'</div>#s', $form);
+        $this->assertStringNotContainsString('name="removePhoto"', $form);
+        $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/photo'), 'The page reads the photo once.');
         $this->assertSame([], $this->api->callsTo('PUT', self::PERSON.'/photo'));
         $this->assertSame([], $this->api->callsTo('DELETE', self::PERSON.'/photo'));
     }
 
-    public function test_edit_is_disabled_for_a_caller_who_may_change_no_group(): void
+    public function test_save_is_disabled_for_a_caller_who_may_change_nothing_of_the_person(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 
-        self::assertControlDisabled($this->get(self::PAGE)->assertOk(), 'editDetails');
+        self::assertControlDisabled($this->get(self::PAGE)->assertOk(), 'save');
     }
 
     public function test_save_sends_the_fields_then_the_photo_then_the_private_photo_each_with_the_tag_before_it(): void
@@ -173,10 +158,10 @@ final class PersonEditPhotosTest extends AdminTestCase
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
         $this->api->answerFile('GET', self::PERSON.'/privatePhoto', self::PRIVATE_PICTURE, 'image/png', 'privatePhoto.png');
 
-        $this->call('POST', self::SAVE, ['displayName' => 'Sample Renamed', 'drawn' => ['displayName' => 'Sample Person'], 'etag' => self::PERSON_TAG], [], [
+        $this->call('PATCH', self::SAVE, ['displayName' => 'Sample Renamed', 'drawn' => ['displayName' => 'Sample Person'], 'etag' => self::PERSON_TAG], [], [
             'photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE),
             'privatePhoto' => UploadedFile::fake()->createWithContent('private.png', self::PRIVATE_PICTURE),
-        ], InPlace::fromModal('http://localhost'.self::PAGE))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+        ], InPlace::pressed(ShowPerson::DETAILS, 'http://localhost'.self::PAGE))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::DETAILS))->assertOk()->getContent();
 
         $calls = array_values(array_filter($this->api->calls, static fn (array $call): bool => $call['method'] !== 'GET'));
@@ -184,8 +169,8 @@ final class PersonEditPhotosTest extends AdminTestCase
             array_map(static fn (array $call): array => [$call['method'], $call['path'], $call['headers']['If-Match'] ?? null], $calls));
         $this->assertTrue($calls[1]['body'] === self::PICTURE && $calls[2]['body'] === self::PRIVATE_PICTURE, 'Each file goes as it came.');
         $this->assertStringContainsString('data-mh-notice data-testid="done">The details were saved.</div>', $html);
-        $this->assertStringContainsString('data-testid="personPicture"', InPlace::part($html, 'personDetails'));
-        $this->assertStringContainsString('data-testid="privatePhotoPicture"', InPlace::part($html, 'personPrivatePhoto'));
+        $this->assertStringContainsString('data-testid="photoGroupPicture"', InPlace::part($html, 'personDetails'));
+        $this->assertStringContainsString('data-testid="privatePhotoGroupPicture"', InPlace::part($html, 'personDetails'));
     }
 
     public function test_a_photo_alone_is_sent_only_when_chosen_and_says_what_was_done(): void
@@ -193,8 +178,8 @@ final class PersonEditPhotosTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersPrivatePhotoEdit);
         $this->api->answer('PUT', self::PERSON.'/privatePhoto', 200, self::person(self::OTHER, ['privatePhoto' => self::TAKEN]));
 
-        $this->post(self::SAVE, [...self::UNCHANGED, 'etag' => self::PERSON_TAG])->assertSessionHas('admin.done', 'Nothing was changed.');
-        $this->post(self::SAVE, [...self::UNCHANGED, 'etag' => self::PERSON_TAG, 'privatePhoto' => UploadedFile::fake()->createWithContent('private.png', self::PRIVATE_PICTURE)])
+        $this->patch(self::SAVE, [...self::UNCHANGED, 'etag' => self::PERSON_TAG])->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch(self::SAVE, [...self::UNCHANGED, 'etag' => self::PERSON_TAG, 'privatePhoto' => UploadedFile::fake()->createWithContent('private.png', self::PRIVATE_PICTURE)])
             ->assertSessionHas('admin.done', 'The private photo was saved.');
 
         $this->assertSame([], $this->api->callsTo('PUT', self::PERSON.'/photo'));
@@ -210,8 +195,8 @@ final class PersonEditPhotosTest extends AdminTestCase
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true]));
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
-        $this->post(self::SAVE, [...self::UNCHANGED, 'removePhoto' => '1', 'etag' => self::PERSON_TAG])->assertSessionHas('admin.done', 'The photo was removed.');
-        $this->post(self::SAVE, [...self::UNCHANGED, 'removePhoto' => '1', 'etag' => self::PERSON_TAG])->assertRedirect('http://localhost'.self::FORM);
+        $this->patch(self::SAVE, [...self::UNCHANGED, 'removePhoto' => '1', 'etag' => self::PERSON_TAG])->assertSessionHas('admin.done', 'The photo was removed.');
+        $this->patch(self::SAVE, [...self::UNCHANGED, 'removePhoto' => '1', 'etag' => self::PERSON_TAG])->assertRedirect('http://localhost'.self::FORM);
         $again = $this->get(self::FORM)->assertOk();
 
         $again->assertSee('<div class="invalid-feedback" id="details-photo-error">'.PersonPhotoInput::NO_UPLOAD.'</div>', false)
@@ -225,7 +210,7 @@ final class PersonEditPhotosTest extends AdminTestCase
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true]));
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
-        $this->post(self::SAVE, ['displayName' => 'Sample Renamed', 'drawn' => ['displayName' => 'Sample Person'], 'removePhoto' => '1', 'etag' => self::PERSON_TAG, 'photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)])
+        $this->patch(self::SAVE, ['displayName' => 'Sample Renamed', 'drawn' => ['displayName' => 'Sample Person'], 'removePhoto' => '1', 'etag' => self::PERSON_TAG, 'photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)])
             ->assertRedirect('http://localhost'.self::FORM);
 
         $this->get(self::FORM)->assertOk()->assertSee('<div class="invalid-feedback" id="details-photo-error">'.PersonPhotoInput::PHOTO_OR_REMOVE.'</div>', false)->assertSee('value="Sample Renamed"', false);
@@ -238,7 +223,7 @@ final class PersonEditPhotosTest extends AdminTestCase
         $this->api->answer('PUT', self::PERSON.'/photo', 422, self::refusal('fileRefused', 'That file is not a picture we can use.'));
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
 
-        $this->post(self::SAVE, [...self::UNCHANGED, 'etag' => self::PERSON_TAG, 'photo' => UploadedFile::fake()->createWithContent('photo.png', 'not a picture'),
+        $this->patch(self::SAVE, [...self::UNCHANGED, 'etag' => self::PERSON_TAG, 'photo' => UploadedFile::fake()->createWithContent('photo.png', 'not a picture'),
             'privatePhoto' => UploadedFile::fake()->createWithContent('private.png', self::PRIVATE_PICTURE)])->assertRedirect('http://localhost'.self::FORM);
         $again = $this->get(self::FORM)->assertOk();
 
@@ -257,7 +242,7 @@ final class PersonEditPhotosTest extends AdminTestCase
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['etag' => self::TAGS[1], 'displayName' => 'Sample Renamed', 'hasPhoto' => true]));
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
-        $this->post(self::SAVE, ['displayName' => 'Sample Renamed', 'drawn' => ['displayName' => 'Sample Person'], 'etag' => self::PERSON_TAG, 'photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE),
+        $this->patch(self::SAVE, ['displayName' => 'Sample Renamed', 'drawn' => ['displayName' => 'Sample Person'], 'etag' => self::PERSON_TAG, 'photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE),
             'privatePhoto' => UploadedFile::fake()->createWithContent('private.png', 'too large')])->assertRedirect('http://localhost'.self::FORM);
         $again = $this->get(self::FORM)->assertOk();
 
@@ -277,13 +262,13 @@ final class PersonEditPhotosTest extends AdminTestCase
         $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainAnswers', 204, null);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['etag' => self::TAGS[0], 'displayName' => 'Sample Renamed']));
 
-        $this->from(self::FORM)->call('POST', self::SAVE, ['displayName' => 'Sample Renamed', 'drawn' => ['displayName' => 'Sample Person'], 'etag' => self::PERSON_TAG], [], [
+        $this->from(self::FORM)->call('PATCH', self::SAVE, ['displayName' => 'Sample Renamed', 'drawn' => ['displayName' => 'Sample Person'], 'etag' => self::PERSON_TAG], [], [
             'photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE),
             'privatePhoto' => UploadedFile::fake()->createWithContent('private.png', self::PRIVATE_PICTURE),
         ])->assertRedirect(self::FORM);
         $dialog = session(Reauthentications::DIALOG_KEY);
         $this->assertIsArray($dialog);
-        $resumed = $this->from(self::FORM)->post(self::SAVE, [Reauthentications::STATE_FIELD => $dialog['state'], Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456']);
+        $resumed = $this->from(self::FORM)->patch(self::SAVE, [Reauthentications::STATE_FIELD => $dialog['state'], Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456']);
 
         $resumed->assertRedirect('http://localhost'.self::FORM);
         $this->assertCount(2, $this->api->callsTo('PATCH', self::PERSON), 'The fields go again once the dialog is answered.');
@@ -303,7 +288,7 @@ final class PersonEditPhotosTest extends AdminTestCase
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['etag' => self::TAGS[0], 'legalName' => 'Right Name']));
         $drawn = ['legalName' => 'Sample Person', 'dateOfBirth' => '2000-01-02'];
 
-        $this->call('POST', self::SAVE, [...$drawn, 'legalName' => 'Right Name', 'dateOfBirth' => self::on('+1 year'), 'drawn' => $drawn, 'etag' => self::PERSON_TAG], [], [
+        $this->call('PATCH', self::SAVE, [...$drawn, 'legalName' => 'Right Name', 'dateOfBirth' => self::on('+1 year'), 'drawn' => $drawn, 'etag' => self::PERSON_TAG], [], [
             'photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE),
         ])->assertRedirect('http://localhost'.self::FORM);
 

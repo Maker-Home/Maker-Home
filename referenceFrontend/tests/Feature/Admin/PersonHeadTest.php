@@ -121,16 +121,17 @@ final class PersonHeadTest extends AdminTestCase
         $page->assertDontSee('data-testid="suspensionLine"', false)->assertDontSee('You may be asked to confirm it is you');
     }
 
-    public function test_more_holds_merge_and_reset_then_a_divider_and_suspend_and_merge_leads_to_merge_records(): void
+    public function test_more_holds_merge_reset_and_resend_then_a_divider_and_suspend_and_merge_leads_to_merge_records(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonMerge, PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate, PermissionKey::MembersSecondFactorReset);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['secondFactorSetUp' => true]));
 
         $head = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personHead');
 
-        $this->assertMatchesRegularExpression('#data-testid="more".*href="http://localhost'.self::PAGE.'/merges"[^>]*data-testid="merge"[^>]*>.*Merge.*data-testid="resetSecondFactor".*class="dropdown-divider.*data-testid="suspend"#s', $head);
+        $this->assertMatchesRegularExpression('#data-testid="more".*href="http://localhost'.self::PAGE.'/merges"[^>]*data-testid="merge"[^>]*>.*Merge.*data-testid="resetSecondFactor".*data-testid="emailLink".*class="dropdown-divider.*data-testid="suspend"#s', $head);
         $this->assertMatchesRegularExpression('#<a [^>]*href="http://localhost'.self::PAGE.'/merges"[^>]*data-mh-modal#', $head, 'Merge opens Merge records in the modal.');
-        $this->assertStringNotContainsString('data-testid="save"', $head, 'The page is no form.');
+        $this->assertStringContainsString('data-testid="save"', $head, 'The page is the person\'s form, saved by Save.');
+        $this->assertStringNotContainsString('>Edit<', $head, 'It has no Edit.');
     }
 
     public function test_every_section_is_on_the_one_page_at_open_and_no_tab_has_an_address(): void
@@ -141,7 +142,8 @@ final class PersonHeadTest extends AdminTestCase
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
-        foreach ([PersonSections::OVERVIEW, PersonSections::BILLING, PersonSections::ACCESS, PersonSections::REGISTRATIONS, PersonSections::MESSAGES, PersonSections::ACTIVITY] as $section) {
+        $this->assertMatchesRegularExpression('#data-mh-record-link="'.PersonSections::DETAILS.'">Details.*data-mh-record-link="'.PersonSections::OVERVIEW.'">Overview.*data-mh-record-link="'.PersonSections::BILLING.'">Billing.*data-mh-record-link="'.PersonSections::ACCESS.'">Access.*data-mh-record-link="'.PersonSections::REGISTRATIONS.'">Registrations.*data-mh-record-link="'.PersonSections::MESSAGES.'">Messages.*data-mh-record-link="'.PersonSections::ACTIVITY.'">Activity#s', InPlace::part($html, 'personHead'), 'The head links to the seven sections, Details first.');
+        foreach ([PersonSections::DETAILS, PersonSections::OVERVIEW, PersonSections::BILLING, PersonSections::ACCESS, PersonSections::REGISTRATIONS, PersonSections::MESSAGES, PersonSections::ACTIVITY] as $section) {
             $this->assertStringContainsString('<a href="#'.$section.'" data-mh-record-link="'.$section.'">', $html, $section.' has its link.');
             $this->assertNotSame('', PersonPageAnswers::section($html, $section), $section.' stands on the page.');
         }
@@ -223,7 +225,7 @@ final class PersonHeadTest extends AdminTestCase
         $this->assertSame([self::PERSON_TAG, self::NEWER], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $this->api->callsTo('POST', self::PERSON.'/suspend')),
             'Suspend sends the tag it was drawn with.');
         $this->assertStringContainsString('name="etag" value="'.e(self::NEWER).'"', $parts['personHead'], 'The head is drawn again with the tag the change left.');
-        $this->assertStringContainsString('id="personDetails"', $parts['personDetails'], 'The Details card, which carries the tag too, is drawn again.');
+        $this->assertStringContainsString('id="personDetails"', $parts['personDetails'], 'The form, which carries the tag too, is drawn again.');
     }
 
     public function test_suspend_on_a_person_opened_from_the_list_keeps_previous_next_and_the_place_in_the_redrawn_head(): void

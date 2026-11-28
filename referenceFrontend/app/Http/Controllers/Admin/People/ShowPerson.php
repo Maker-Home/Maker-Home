@@ -30,11 +30,12 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/people/{personId}`: the admin's page of one person (docs/design.md ADM-2, API-25, PAY-32),
- * one page in six sections under the record head: Overview, Billing, Access, Registrations, Messages and
- * Activity ({@see PersonSections}), each with the cards it holds, and everything the page shows is on it
- * when it opens. A section the caller may not open stands with its heading and the kit's sentence, and none
- * of its reads is made. The page is no form: the person's details keep their one Edit, on the Details card,
- * which opens their form in the modal ({@see ChangePerson}).
+ * one page in seven sections under the record head: Details, Overview, Billing, Access, Registrations,
+ * Messages and Activity ({@see PersonSections}), each with the cards it holds, and everything the page shows
+ * is on it when it opens. A section the caller may not open stands with its heading and the kit's sentence,
+ * and none of its reads is made. The page is the person's form: the Details section holds their own fields
+ * and their two photos open, filled in and ready to change ({@see PersonDetailsReader}), saved by the head's
+ * Save ({@see ChangePerson}), with Discard beside it, and it has no Edit.
  *
  * The record is read with the includes its cards draw: where the person stands in each agreement with each
  * signature (AGR-2, AGR-7), their ID checks (MEM-18), their certification holdings, for the card What they
@@ -49,7 +50,7 @@ use Illuminate\Http\Response;
  * The page asks for its reads at once where they do not depend on each other (docs/codingStandards.md,
  * Pages). The read of who is calling goes first, alone. Then, together, the person ({@see PersonPageRecord})
  * and the organization. Then, once the person is given, together, every read of the open sections that
- * needs only the person, the account among them, and, where the page was opened from a list, the person's
+ * needs only the person, the account and the fields the organization defines among them, and, where the page was opened from a list, the person's
  * neighbors in it: nothing about the person is read before the person is given. Then, together, what waits
  * on those answers: Billing's five lists and each membership billed, once the account is given, and the
  * page of personal tokens, once the sessions are shown. Then the plan of a membership with free months left.
@@ -70,10 +71,10 @@ use Illuminate\Http\Response;
  * after an unsure answer is answered with the first. Times are shown in the organization's time zone.
  * What keeps a press of its own, and why:
  *
- * - The sign-in email (Add sign-in email, Change email): it asks the caller to confirm it is them, asks that an
+ * - The sign-in email (Add sign-in email, Change email), whose form confirms with Send: it asks the caller to confirm it is them, asks that an
  *   ID was seen, and sends a link to the new address.
- * - Resend confirmation email: it sends a message, and changes nothing of the record.
- * - Check ID: it makes another record, the ID check.
+ * - Resend confirmation email, in the head's More: it sends a message, and changes nothing of the record.
+ * - Check ID, whose form confirms with Record: it makes another record, the ID check.
  * - Suspend, Reinstate, Merge and Reset second factor, in the head's More: acts on the whole person, each
  *   with an effect of its own.
  * - The cards' rows and the other records' cards (memberships, items, agreements, guardians, the badge, chat
@@ -129,43 +130,52 @@ final readonly class ShowPerson
      * The parts of the page a press redraws in place (public/assets/parts.js), each drawn always, empty
      * where it shows nothing. Each set names, the part the press is made in first, every part that shows
      * the same fact, and a press that changes the person also every part that holds a form carrying the
-     * person's version tag (App\Support\Admin\RecordTags), the head and the Details card, so a second
-     * press sends the new tag. A press that redraws the head redraws the refusal of Suspend and Reinstate
-     * under it too, so a refusal never outlives the next press; and each such press goes back to the page
-     * with the list it was opened from (ChangeCourse::listOf()), so the head keeps its stepping. Suspend and Reinstate change the standing, in the head and on the
+     * person's version tag (App\Support\Admin\RecordTags): the head, and the Details section, the part that
+     * holds the page's form ({@see self::FORM_PART}), so a second press sends the new tag. A press that
+     * redraws the form asks first where it holds changes not saved (public/assets/recordHead.js). A press
+     * that redraws the head redraws the refusals under it too, so a refusal never outlives the next press;
+     * and each such press goes back to the page with the list it was opened from (ChangeCourse::listOf()),
+     * so the head keeps its stepping. Suspend and Reinstate change the standing, in the head and on the
      * memberships, with their refusal under the head, and the activity, which records the change.
      */
     public const string STANDING = 'personHead personActs membershipsList personDetails personActivity';
 
     /**
      * Reset second factor: the head, the Sign-in card's line, and the Sign-ins and tokens card, since a
-     * reset ends the person's other sign-ins.
+     * reset ends the person's other sign-ins, and the form, whose tag it moves.
      */
-    public const string SECOND_FACTOR = 'personHead personActs personSignIn personSignIns';
+    public const string SECOND_FACTOR = 'personHead personActs personSignIn personSignIns personDetails';
 
-    /** Edit: the Details card, with the photo, the names in the head, and the Private photo card. */
-    public const string DETAILS = 'personDetails personHead personActs personPrivatePhoto';
+    /** The id of the page's form, which the head's Save sends. */
+    public const string FORM_ID = 'personForm';
 
-    /** Resend confirmation email: the Details card, which says whether the email address is confirmed. */
-    public const string EMAIL = 'personDetails';
+    /** The part that holds the page's form: the Details section. */
+    public const string FORM_PART = 'personDetails';
 
-    /** Check ID: the ID check card and the legal name in the head, which a check accepts. */
-    public const string IDENTITY = 'identityChecks personHead personActs';
+    /** Save and Discard: the head, with the names, the refusals under it, and the form. */
+    public const string DETAILS = 'personHead personActs personDetails';
+
+    /** Resend confirmation email, in More: the head, which draws it again with a new key, and its refusal under it. */
+    public const string EMAIL = 'personHead personActs';
+
+    /** Check ID: the ID check card, the legal name in the head, and the form, whose legal name a check locks. */
+    public const string IDENTITY = 'identityChecks personHead personActs personDetails';
 
     /** Record a paper signature and Attach the scan: the Agreements card. */
     public const string AGREEMENTS = 'personAgreements';
 
     /**
      * Add sign-in email and Change email: the Sign-in card, and the Sign-ins and tokens card, since
-     * a change ends the person's other sign-ins.
+     * a change ends the person's other sign-ins; and the form, whose tag it moves, its email being the
+     * address for messages beside the one they sign in with.
      */
-    public const string SIGN_IN = 'personSignIn personSignIns';
+    public const string SIGN_IN = 'personSignIn personSignIns personDetails';
 
     /** End, Revoke and Sign out everywhere: the Sign-ins and tokens card. */
     public const string SIGN_INS = 'personSignIns';
 
-    /** Add or remove a guardian: the Guardians card. */
-    public const string GUARDIANS = 'personGuardians';
+    /** Add or remove a guardian: the Guardians card, and the form, whose tag it moves. */
+    public const string GUARDIANS = 'personGuardians personDetails';
 
     /** Import now: the Import card, which shows the run it started. */
     public const string IMPORT = 'personImport';
@@ -173,6 +183,7 @@ final readonly class ShowPerson
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PersonPageRecord  $record  The person, read in the page's first round.
+     * @param  PersonDetailsReader  $details  The Details section, the page's form.
      * @param  PersonOverviewReader  $overview  The reads of the Overview's cards.
      * @param  PayerBillingReader  $billing  The reads of the Billing section.
      * @param  PersonAccessReader  $accessCards  The reads of the Access section.
@@ -190,6 +201,7 @@ final readonly class ShowPerson
     public function __construct(
         private ApiPool $pool,
         private PersonPageRecord $record,
+        private PersonDetailsReader $details,
         private PersonOverviewReader $overview,
         private PayerBillingReader $billing,
         private PersonAccessReader $accessCards,
@@ -228,6 +240,8 @@ final readonly class ShowPerson
         $sections = PersonSections::of($person, $this->access);
         // Round 2: every read of the open sections that needs only the person, and the neighbors where the
         // page was opened from a list: no read about the person is made before the person is given.
+        $this->details->open();
+        $this->details->ask();
         $this->overview->open($request);
         $this->overview->ask();
         $this->billing->open();
@@ -285,6 +299,7 @@ final readonly class ShowPerson
             'identityChecks' => self::included($person, PersonInclude::IdentityChecks, $person->included?->identityChecks),
             'ownRecord' => $this->access->id() === $person->id,
             'relationships' => Relationships::toPerson($person, $this->access),
+            ...$this->details->shown($request, $person),
             ...$this->overview->shown(),
             ...$this->billingShown($account),
             ...($sections->opens(PersonSections::ACCESS) ? $this->accessCards->shown() : ['certifications' => null, 'accessCards' => null, 'phones' => null]),

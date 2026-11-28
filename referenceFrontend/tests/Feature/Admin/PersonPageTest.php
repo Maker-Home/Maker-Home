@@ -22,7 +22,7 @@ use Tests\Support\ItemAnswers;
  * the Overview, a card for each thing that reads, whose one button opens a form of its own, and the
  * Messages section with the messages and the channels. The page reads only what it draws when it opens, each
  * act is offered only to a caller the API says may use it, and each refusal is shown in the API's words.
- * The forms of Edit details, Add guardian and Merge records are PeopleTest's.
+ * The Details section, which is the page's form, and the forms of Add guardian and Merge records are PeopleTest's.
  */
 final class PersonPageTest extends AdminTestCase
 {
@@ -88,18 +88,18 @@ final class PersonPageTest extends AdminTestCase
         $page = $this->get(self::PAGE)->assertOk();
         $html = PersonPageAnswers::section((string) $page->getContent(), PersonSections::OVERVIEW);
 
-        $page->assertSeeInOrder(['data-testid="sectionOverview"', 'data-testid="memberships"', 'data-testid="recurringItems"', 'data-testid="agreements"', 'data-testid="signIn"', 'data-testid="roles"', 'data-testid="household"', 'data-testid="guardians"', 'data-testid="importRefresh"', 'data-testid="details"', 'data-testid="sectionBilling"'], false);
+        $page->assertSeeInOrder(['data-testid="sectionDetails"', 'data-testid="details"', 'data-testid="sectionOverview"', 'data-testid="memberships"', 'data-testid="recurringItems"', 'data-testid="agreements"', 'data-testid="signIn"', 'data-testid="roles"', 'data-testid="household"', 'data-testid="guardians"', 'data-testid="importRefresh"', 'data-testid="sectionBilling"'], false);
         $this->assertStringNotContainsString('data-testid="history"', $html);
-        $page->assertSee('href="http://localhost'.self::PAGE.'/details/edit" data-mh-modal data-mh-target="'.ShowPerson::DETAILS.'" data-testid="editDetails">Edit</a>', false);
+        $page->assertDontSee('data-testid="editDetails"', false);
         $page->assertSee('data-mh-modal data-mh-page data-testid="assignMembership">Assign membership</a>', false);
-        $page->assertSee('href="http://localhost'.self::PAGE.'/signInAddress/edit" data-mh-modal data-mh-target="'.ShowPerson::SIGN_IN.'" data-testid="changeSignIn">Change email</a>', false);
+        $page->assertSee('href="http://localhost'.self::PAGE.'/signInAddress/new" data-mh-modal data-mh-target="'.ShowPerson::SIGN_IN.'" data-testid="changeSignIn">Change email</a>', false);
         $page->assertSee('href="http://localhost/admin/roles/people/'.self::OTHER.'">Manage roles</a>', false);
-        $page->assertSee('href="http://localhost'.self::PAGE.'/guardians/new" data-mh-modal data-mh-target="personGuardians" data-testid="addGuardian">Add guardian</a>', false);
+        $page->assertSee('href="http://localhost'.self::PAGE.'/guardians/new" data-mh-modal data-mh-target="'.ShowPerson::GUARDIANS.'" data-testid="addGuardian">Add guardian</a>', false);
         $page->assertSee('Import now');
         $this->assertStringNotContainsString('Changes to this person', $html);
         $page->assertSeeInOrder(['Payer', 'The Payer', 'Plan', 'Sample plan', 'People', 'Sample Person']);
-        $page->assertSee('Resend confirmation email')->assertSee('data-testid="imported">Imported</span>', false);
-        $this->assertMatchesRegularExpression('#<h1 class="page-title">Sample Person</h1>.*data-testid="sectionLinks".*>Overview<.*>Billing<.*>Access<.*>Messages<#s', (string) $page->getContent());
+        $page->assertSee('Resend confirmation email')->assertSee('Imported');
+        $this->assertMatchesRegularExpression('#<h1 class="page-title">Sample Person</h1>.*data-testid="sectionLinks".*>Details<.*>Overview<.*>Billing<.*>Access<.*>Messages<#s', (string) $page->getContent());
         foreach (['name="newAddress"', 'name="idTypeSeen"', 'name="account"', 'name="pluginId"', 'name="email"', 'name="name"', 'name="find"', 'name="postalAddress'] as $field) {
             $this->assertStringNotContainsString($field, $html, 'No form with fields is drawn on the page: '.$field);
         }
@@ -117,7 +117,7 @@ final class PersonPageTest extends AdminTestCase
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        foreach (['editDetails', 'changeSignIn', 'addGuardian', 'importNow', 'emailLink', 'suspend', 'merge'] as $disabled) {
+        foreach (['save', 'changeSignIn', 'addGuardian', 'importNow', 'emailLink', 'suspend', 'merge'] as $disabled) {
             self::assertControlDisabled($page, $disabled);
         }
         self::assertControlDisabled($page, 'untieChat');
@@ -145,15 +145,12 @@ final class PersonPageTest extends AdminTestCase
                 $this->api->answer('GET', '/api/v1/registrationBlocks', 200, self::page([]));
                 $this->api->answer('GET', self::PERSON.'/signInSessions', 200, self::page([]));
                 $this->api->answer('GET', self::PERSON.'/personalTokens', 200, self::page([]));
-            }, ['giveItem', 'toAccount', 'grantCertification', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson']);
+            }, ['giveItem', 'toAccount', 'grantCertification', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson', 'discard', 'discardItem']);
         }
         $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView], function (): void {
             $this->answerOtherSections(self::OTHER);
             $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()], ...self::included(['messages' => self::page([])])]));
-        }, ['giveItem', 'recordPaper', 'changeSignIn', 'endAllSignIns', 'toAccount', 'grantCertification', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson']);
-        $this->assertControlsDisabledNotLeftOut(self::PAGE.'/details/edit', [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView], function (): void {
-            $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        });
+        }, ['giveItem', 'recordPaper', 'changeSignIn', 'endAllSignIns', 'toAccount', 'grantCertification', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson', 'discard', 'discardItem']);
     }
 
     public function test_the_acts_behind_an_are_you_sure_box_are_drawn_disabled_for_a_caller_without_their_permission(): void
@@ -180,7 +177,7 @@ final class PersonPageTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersDateOfBirthView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 
-        $html = (string) $this->get(self::PAGE.'/details/edit')->assertOk()->getContent();
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
         foreach (['dateOfBirth', 'email', 'phone', 'postalAddress[city]', 'emergencyContact[name]'] as $field) {
             $this->assertMatchesRegularExpression('/name="'.preg_quote($field, '/').'"[^>]* disabled/', $html, $field.' is drawn disabled.');
@@ -188,14 +185,14 @@ final class PersonPageTest extends AdminTestCase
         $this->assertStringNotContainsString('name="drawn[email]"', $html, 'The form sends nothing of the contact details it cannot change.');
     }
 
-    public function test_a_caller_who_may_only_correct_the_date_of_birth_opens_edit_and_finds_that_field_alone_enabled(): void
+    public function test_a_caller_who_may_only_correct_the_date_of_birth_finds_that_field_alone_enabled_and_save_enabled(): void
     {
         $this->holding(PermissionKey::MembersDateOfBirthEdit);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['dateOfBirth' => null]));
 
         $page = $this->get(self::PAGE)->assertOk();
-        $page->assertSee('href="http://localhost'.self::PAGE.'/details/edit" data-mh-modal data-mh-target="'.ShowPerson::DETAILS.'" data-testid="editDetails">Edit</a>', false);
-        $html = (string) $this->get(self::PAGE.'/details/edit')->assertOk()->getContent();
+        $page->assertSee('data-mh-record-save data-testid="save">Save</button>', false);
+        $html = (string) $page->getContent();
 
         $this->assertMatchesRegularExpression('/<input[^>]*name="dateOfBirth"/', $html, 'The date of birth is drawn, though the read gave none.');
         $this->assertDoesNotMatchRegularExpression('/name="dateOfBirth"[^>]* disabled/', $html, 'The date of birth is enabled.');
@@ -212,7 +209,7 @@ final class PersonPageTest extends AdminTestCase
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="signsInWith">None</dd>', false)->assertSee('>Add sign-in email</a>', false);
     }
 
-    public function test_a_person_who_signs_in_reads_one_line_email_and_the_sign_in_card_offers_change_email_with_no_address_row(): void
+    public function test_a_person_who_signs_in_reads_their_sign_in_email_on_the_sign_in_card_and_the_form_holds_no_separate_address(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonChangeSignInAddress);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'Sample@example.org', 'secondFactorSetUp' => true, 'emailConfirmed' => true]));
@@ -220,75 +217,52 @@ final class PersonPageTest extends AdminTestCase
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
         $details = InPlace::part($html, 'personDetails');
-        $this->assertMatchesRegularExpression('#<dt>Email</dt>\s*<dd data-testid="email">\s*Sample@example.org\s*<span class="badge bg-success-lt" data-testid="emailConfirmed">Confirmed</span>#', $details, 'Email is the address they sign in with.');
-        $this->assertStringNotContainsString('Email for messages', $details, 'An address set that is the sign-in address in another case of letters is no separate address.');
+        $this->assertMatchesRegularExpression('#Email for messages</label>\s*<input[^>]*name="email"[^>]*value=""#', $details, 'An address set that is the sign-in address in another case of letters is no separate address.');
+        $this->assertStringNotContainsString('Sample@example.org', $details, 'The sign-in address is never a field of the form.');
+        $this->assertStringNotContainsString('data-testid="emailState"', $details, 'An empty field says nothing of whether it is confirmed.');
         $signIn = InPlace::part($html, 'personSignIn');
-        $this->assertStringNotContainsString('data-testid="signsInWith"', $signIn, 'The Sign-in card draws no address row.');
-        $this->assertStringNotContainsString('Sample@example.org', $signIn);
+        $this->assertStringContainsString('<dt>Sign-in email</dt>', $signIn);
+        $this->assertStringContainsString('data-testid="signsInWith">Sample@example.org <span class="badge bg-success-lt" data-testid="emailConfirmed">Confirmed</span></dd>', $signIn, 'The Sign-in card draws the address they sign in with, and, as it is their only address, whether it is confirmed.');
         $this->assertStringContainsString('data-testid="changeSignIn">Change email</a>', $signIn);
     }
 
-    public function test_a_person_with_a_separate_address_reads_both_lines_with_the_badge_and_resend_on_the_second(): void
+    public function test_the_form_of_a_person_who_signs_in_holds_email_for_messages_with_whether_it_is_confirmed_and_emptied_it_sends_none(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'signs@example.org', 'secondFactorSetUp' => true, 'emailConfirmed' => false]));
-
-        $details = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personDetails');
-
-        $this->assertMatchesRegularExpression('#<dt>Email</dt>\s*<dd data-testid="email">\s*signs@example.org\s*</dd>#', $details, 'The first line carries no badge and no button.');
-        $this->assertMatchesRegularExpression('#<dt>Email for messages</dt>\s*<dd data-testid="messageEmail">\s*sample@example.org\s*<span class="badge bg-warning-lt" data-testid="emailNotConfirmed">Not confirmed</span>.*data-testid="emailLink">.*Resend confirmation email.*</dd>#s', $details);
-    }
-
-    public function test_the_edit_form_of_a_person_who_signs_in_holds_email_for_messages_and_emptied_it_sends_none(): void
-    {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'signs@example.org', 'secondFactorSetUp' => true]));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'sample@example.org', 'secondFactorSetUp' => true]));
         $this->api->answer('PATCH', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'signs@example.org', 'secondFactorSetUp' => true]));
 
-        $separate = (string) $this->get(self::PAGE.'/details/edit')->assertOk()->getContent();
-        $none = (string) $this->get(self::PAGE.'/details/edit')->assertOk()->getContent();
+        $separate = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personDetails');
+        $none = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personDetails');
 
         $this->assertMatchesRegularExpression('#Email for messages</label>\s*<input[^>]*name="email"[^>]*value="sample@example.org"#', $separate);
+        $this->assertMatchesRegularExpression('#name="email"[^>]*value="sample@example.org".*data-testid="emailNotConfirmed">Email not confirmed</span>#s', $separate, 'The address for messages says it is not confirmed.');
         $this->assertStringContainsString('Leave empty to send messages to the email they sign in with.', $separate);
         $this->assertStringNotContainsString('signs@example.org', $separate, 'The sign-in address is never a field of the form.');
+        $this->assertStringNotContainsString('Resend confirmation email', $separate, 'No press stands inside the form.');
         $this->assertMatchesRegularExpression('#Email for messages</label>\s*<input[^>]*name="email"[^>]*value=""#', $none, 'Empty where they have no separate address.');
         $this->assertStringContainsString('name="drawn[email]" value=""', $none);
 
         $address = ['lines' => ['', ''], 'city' => '', 'region' => '', 'postalCode' => '', 'country' => ''];
         $contact = ['name' => '', 'phone' => '', 'relationship' => ''];
         $drawn = ['displayName' => 'Sample Person', 'email' => 'sample@example.org', 'phone' => '+15555550100', 'postalAddress' => $address, 'emergencyContact' => $contact];
-        $this->post(self::PAGE.'/details', [...$drawn, 'email' => '', 'drawn' => $drawn, 'etag' => self::PERSON_TAG])->assertSessionHas('admin.done', 'The details were saved.');
+        $this->patch(self::PAGE, [...$drawn, 'email' => '', 'drawn' => $drawn, 'etag' => self::PERSON_TAG])->assertSessionHas('admin.done', 'The details were saved.');
 
         $this->assertSame(['email' => null], $this->api->callsTo('PATCH', self::PERSON)[0]['body'], 'Emptied, the separate address is taken away.');
     }
 
-    public function test_a_person_with_no_sign_in_reads_email_and_todays_form(): void
-    {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
-        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['emailConfirmed' => false]));
-
-        $details = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personDetails');
-        $form = (string) $this->get(self::PAGE.'/details/edit')->assertOk()->getContent();
-
-        $this->assertMatchesRegularExpression('#<dt>Email</dt>\s*<dd data-testid="email">\s*sample@example.org\s*<span class="badge bg-warning-lt" data-testid="emailNotConfirmed">Not confirmed</span>.*Resend confirmation email#s', $details);
-        $this->assertStringNotContainsString('Email for messages', $details);
-        $this->assertMatchesRegularExpression('#>Email</label>\s*<input[^>]*name="email"[^>]*value="sample@example.org"#', $form);
-        $this->assertStringNotContainsString('Email for messages', $form);
-    }
-
-    public function test_an_admin_not_given_the_sign_in_address_sees_one_line_email_and_todays_form(): void
+    public function test_an_admin_not_given_the_sign_in_address_finds_email_with_whether_it_is_confirmed(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         foreach ([true, false] as $confirmed) {
             $this->api->always('GET', self::PERSON, 200, array_diff_key(self::person(self::OTHER, ['emailConfirmed' => $confirmed]), ['signInAddress' => true, 'secondFactorSetUp' => true]));
 
-            $details = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personDetails');
-            $form = (string) $this->get(self::PAGE.'/details/edit')->assertOk()->getContent();
+            $form = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personDetails');
 
-            $this->assertMatchesRegularExpression('#<dt>Email</dt>\s*<dd data-testid="email">\s*sample@example.org\s*<span class="badge[^"]*" data-testid="'.($confirmed ? 'emailConfirmed' : 'emailNotConfirmed').'">#', $details, 'The address given is drawn with whether it is confirmed.');
-            $this->assertStringNotContainsString('Email for messages', $details);
             $this->assertMatchesRegularExpression('#>Email</label>\s*<input[^>]*name="email"[^>]*value="sample@example.org"#', $form);
+            $this->assertStringContainsString('data-testid="'.($confirmed ? 'emailConfirmed' : 'emailNotConfirmed').'">', $form, 'The address given is drawn with whether it is confirmed.');
+            $this->assertStringNotContainsString('Email for messages', $form);
             $this->assertStringNotContainsString('Leave empty to send messages', $form);
         }
     }
@@ -302,8 +276,8 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
         $this->api->answer('POST', self::PERSON.'/changeSignInAddress', 202);
 
-        $form = $this->get(self::PAGE.'/signInAddress/edit')->assertOk();
-        $form->assertSeeInOrder(['Photo ID type', 'data-testid="tokensKeepWorking">Their personal access tokens keep working.</p>', 'Save'], false);
+        $form = $this->get(self::PAGE.'/signInAddress/new')->assertOk();
+        $form->assertSeeInOrder(['Photo ID type', 'data-testid="tokensKeepWorking">Their personal access tokens keep working.</p>', 'Send'], false);
         $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $form->getContent(), $found), 'The form carries an idempotency key it drew.');
         $key = $found[1] ?? '';
         $this->from(self::PAGE)->post(self::PAGE.'/signInAddress', ['newAddress' => 'given@example.org', 'idTypeSeen' => 'Driver license', 'idempotencyKey' => $key])
@@ -320,7 +294,7 @@ final class PersonPageTest extends AdminTestCase
         $this->assertCount(2, $calls);
         $this->assertSame(['newAddress' => 'given@example.org', 'idTypeSeen' => 'Driver license'], $calls[1]['body']);
         $this->assertSame([$key, $key], [$calls[0]['headers']['Idempotency-Key'], $calls[1]['headers']['Idempotency-Key']], 'The sending after the reauthentication carries the same key.');
-        $form->assertSee('data-mh-modal-body', false)->assertSee('<h1 class="mh-modal__title" id="signInAddressTitle">Add sign-in email</h1>', false)->assertSee('Photo ID type')->assertSee('>Save</button>', false);
+        $form->assertSee('data-mh-modal-body', false)->assertSee('<h1 class="mh-modal__title" id="signInAddressTitle">Add sign-in email</h1>', false)->assertSee('Photo ID type')->assertSee('>Send</button>', false);
         self::assertEveryFormCarriesTheToken($form);
         self::assertNothingInline($form);
     }
@@ -330,7 +304,7 @@ final class PersonPageTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonChangeSignInAddress);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'old@example.org']));
         $this->api->answer('POST', self::PERSON.'/changeSignInAddress', 403, self::refusal('roleHolder', 'For a person who holds a role, a system admin changes the sign-in address.'));
-        $form = self::PAGE.'/signInAddress/edit';
+        $form = self::PAGE.'/signInAddress/new';
 
         $this->from($form)->post(self::PAGE.'/signInAddress', ['newAddress' => 'new@example.org', 'idTypeSeen' => 'Passport', 'idempotencyKey' => str_repeat('ab', 16)], [AnswerModal::HEADER => '1'])
             ->assertRedirect('http://localhost'.$form);
@@ -347,7 +321,7 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('POST', self::PERSON.'/changeSignInAddress', 503, self::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
         $this->api->answer('POST', self::PERSON.'/changeSignInAddress', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['newAddress' => 'This is not an email address.']));
         $sent = str_repeat('cd', 16);
-        $form = self::PAGE.'/signInAddress/edit';
+        $form = self::PAGE.'/signInAddress/new';
 
         $this->post(self::PAGE.'/signInAddress', ['newAddress' => 'given@example.org', 'idTypeSeen' => 'Passport', 'idempotencyKey' => $sent])->assertRedirect('http://localhost'.$form);
         $again = $this->get($form)->assertOk();
@@ -363,7 +337,8 @@ final class PersonPageTest extends AdminTestCase
         $this->holding(...PermissionKey::cases());
         $this->api->always('GET', self::PERSON, 404, self::refusal('notFound', 'That was not found.'));
 
-        foreach (['/details/edit', '/signInAddress/edit', '/chatAccounts/new', '/guardians/new?find=adult', '/merges?find=adult'] as $path) {
+        $this->get(self::PAGE)->assertNotFound()->assertSee('That was not found.');
+        foreach (['/signInAddress/new', '/chatAccounts/new', '/guardians/new?find=adult', '/merges?find=adult'] as $path) {
             $this->get(self::PAGE.$path)->assertNotFound()->assertSee('That was not found.');
         }
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'), 'The roll is not searched for a person not found.');
@@ -669,19 +644,24 @@ final class PersonPageTest extends AdminTestCase
         $this->post(self::PAGE.'/emailConfirmationLinks', ['idempotencyKey' => $key])
             ->assertSessionHas('admin.done', 'A confirmation link is on its way, if the address can get one. An earlier link still works.');
 
-        $page->assertSeeInOrder(['data-testid="details"', 'data-testid="emailNotConfirmed"', 'Resend confirmation email'], false);
+        $page->assertSeeInOrder(['data-testid="more"', 'data-testid="emailLink"', 'Resend confirmation email', 'data-testid="sectionDetails"', 'data-testid="emailNotConfirmed"'], false);
         $page->assertDontSee('messages to it leave out anything a person typed');
         $again->assertSee('The system cannot answer just now.')->assertSee('name="idempotencyKey" value="'.$key.'"', false);
         $calls = $this->api->callsTo('POST', self::PERSON.'/sendEmailConfirmationLink');
         $this->assertSame([$key, $key], array_map(static fn (array $call): string => $call['headers']['Idempotency-Key'], $calls), 'The press after an unsure answer repeats the first sending.');
     }
 
-    public function test_a_confirmed_email_address_offers_no_link(): void
+    public function test_resend_confirmation_email_is_drawn_disabled_with_why_where_the_address_is_confirmed_or_there_is_none(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['emailConfirmed' => true]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['email' => null]));
 
-        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="emailConfirmed"', false)->assertDontSee('Resend confirmation email');
+        $confirmed = $this->get(self::PAGE)->assertOk()->assertSee('data-testid="emailConfirmed"', false);
+        $none = $this->get(self::PAGE)->assertOk();
+
+        $confirmed->assertSee('Their email address is confirmed.')->assertDontSee('/emailConfirmationLinks', false)->assertSee('data-testid="emailLink"', false);
+        $none->assertSee('They have no email address.')->assertDontSee('/emailConfirmationLinks', false)->assertSee('data-testid="emailLink"', false);
     }
 
     public function test_the_link_is_drawn_disabled_for_a_caller_who_may_not_change_the_details(): void
@@ -745,7 +725,7 @@ final class PersonPageTest extends AdminTestCase
         return ['included' => $given === [] ? new \stdClass : $given, 'includable' => ['messages', 'agreements'], 'includeWaiting' => []];
     }
 
-    public function test_resend_confirmation_email_acts_in_place_redrawing_the_details(): void
+    public function test_resend_confirmation_email_acts_in_place_redrawing_the_head_that_holds_it(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['emailConfirmed' => false]));
@@ -754,10 +734,10 @@ final class PersonPageTest extends AdminTestCase
         $this->call('POST', self::PAGE.'/emailConfirmationLinks', ['idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(ShowPerson::EMAIL, 'http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::EMAIL))->assertOk()->getContent();
-        $details = InPlace::part($html, ShowPerson::EMAIL);
+        $head = InPlace::part($html, 'personHead');
 
-        $this->assertStringContainsString('data-mh-target="'.ShowPerson::EMAIL.'" data-testid="emailLink"', $details);
-        $this->assertStringContainsString('data-testid="emailNotConfirmed"', $details);
+        $this->assertStringContainsString('data-mh-target="'.ShowPerson::EMAIL.'" data-testid="emailLink"', $head);
+        $this->assertStringNotContainsString(ShowPerson::FORM_PART, ShowPerson::EMAIL, 'It sends and changes nothing of the person, so it leaves the form as typed.');
         $this->assertStringContainsString('data-mh-notice data-testid="done">A confirmation link is on its way', $html);
     }
 
@@ -797,6 +777,20 @@ final class PersonPageTest extends AdminTestCase
         $this->assertStringContainsString('data-mh-notice data-testid="done">If the new email address can be used, a message was sent to it.', $html);
     }
 
+    public function test_unlink_moves_the_persons_tag_so_it_redraws_the_form_with_the_new_tag(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonEdit, PermissionKey::MessagesChatAccountCreate, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
+        $moved = '"r77777777777777777777777777777777"';
+        $this->api->answer('DELETE', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 204);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['etag' => $moved]));
+
+        $this->call('POST', self::PAGE.'/chatAccounts/'.self::TRANSPORT.'/removal', [], [], [], InPlace::pressed(PersonMessagesReader::CHANNELS, 'http://localhost'.self::PAGE))->assertNoContent();
+        $parts = InPlace::parts((string) $this->get(self::PAGE, InPlace::read(PersonMessagesReader::CHANNELS))->assertOk()->getContent(), PersonMessagesReader::CHANNELS);
+
+        $this->assertStringContainsString(ShowPerson::FORM_PART, PersonMessagesReader::CHANNELS, 'Link and Unlink name the part that holds the form.');
+        $this->assertStringContainsString('name="etag" value="'.htmlspecialchars($moved, ENT_QUOTES).'"', $parts['personDetails'], 'The form carries the tag the person now has, so the next Save is not refused.');
+    }
+
     public function test_a_chat_account_linked_from_the_modal_and_unlinked_redraws_the_channels_in_place(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MessagesChatAccountCreate, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
@@ -808,7 +802,7 @@ final class PersonPageTest extends AdminTestCase
         $this->call('POST', self::PAGE.'/chatAccounts', ['pluginId' => self::TRANSPORT, 'account' => 'U0SAMPLE01', 'etag' => self::PERSON_TAG], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::MESSAGES);
         $linked = (string) $this->get(self::PAGE, InPlace::read(PersonMessagesReader::CHANNELS))->assertOk()->getContent();
-        $channels = InPlace::part($linked, PersonMessagesReader::CHANNELS);
+        $channels = InPlace::part($linked, 'personChannels');
         $this->call('POST', self::PAGE.'/chatAccounts/'.self::TRANSPORT.'/removal', [], [], [], InPlace::pressed(PersonMessagesReader::CHANNELS, 'http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::MESSAGES);
         $unlinked = (string) $this->get(self::PAGE, InPlace::read(PersonMessagesReader::CHANNELS))->assertOk()->getContent();
@@ -816,7 +810,7 @@ final class PersonPageTest extends AdminTestCase
         $this->assertStringContainsString('Sample chat: U0SAMPLE01', $channels);
         $this->assertStringContainsString('data-mh-target="'.PersonMessagesReader::CHANNELS.'"', $channels, 'Unlink names the card.');
         $this->assertStringContainsString('data-mh-notice data-testid="done">The chat account was linked.</div>', $linked);
-        $this->assertStringNotContainsString('U0SAMPLE01', InPlace::part($unlinked, PersonMessagesReader::CHANNELS));
+        $this->assertStringNotContainsString('U0SAMPLE01', InPlace::part($unlinked, 'personChannels'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">The chat account was unlinked.</div>', $unlinked);
         $this->assertCount(1, $this->api->callsTo('DELETE', self::PERSON.'/chatAccounts/'.self::TRANSPORT), 'Unlinked once.');
     }
@@ -828,7 +822,7 @@ final class PersonPageTest extends AdminTestCase
 
         $html = (string) $this->get(self::PAGE, InPlace::read(PersonMessagesReader::CHANNELS))->assertOk()->getContent();
 
-        InPlace::assertDisabledIn(InPlace::part($html, PersonMessagesReader::CHANNELS), 'untieChat');
+        InPlace::assertDisabledIn(InPlace::part($html, 'personChannels'), 'untieChat');
     }
 
     /**

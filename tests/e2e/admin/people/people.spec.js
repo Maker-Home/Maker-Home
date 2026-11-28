@@ -1,5 +1,5 @@
 // The people screens (docs/design.md ADM-1, ADM-2, MEM-14, AGE-8), on a desktop: finding a person on
-// the list, changing their name and phone in the one form Edit details opens in a modal, making a new
+// the list, changing their name and phone in the Details section of their page, which is its form, saved by the head's Save, making a new
 // person in a modal over the list, adding a guardian found on Add guardian, and merging two lookalikes
 // found on Merge records; and on a phone, the list's rows stacked and its filters drawn in the bar. Suspending asks a reauthentication each time, in the dialog over the page;
 // suspension.spec.js gives it.
@@ -24,21 +24,19 @@ test('a person is found on the roll and their details are changed', async ({ pag
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
     await openPage(page, new URL(page.url()).pathname);
 
-    await page.getByTestId('editDetails').click();
-    const modal = page.getByTestId('modalDialog');
-    const form = modal.getByTestId('detailsForm');
+    const form = page.getByTestId('personForm');
     const renamed = ownWord('Renamed');
-    await form.locator('input[name="name"]').fill(renamed);
+    await form.locator('input[name="displayName"]').fill(renamed);
     await form.locator('input[name="phone"]').fill('+15555550142');
     await page.evaluate(() => {
         window.mhNotLoaded = true;
     });
-    await form.getByRole('button', { name: 'Save' }).click();
+    await page.getByTestId('recordHead').getByTestId('save').click();
 
     await expect(page.getByTestId('notice').filter({ hasText: 'The details were saved.' })).toBeVisible();
     expect(await page.evaluate(() => window.mhNotLoaded === true), 'no load of the page').toBe(true);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(renamed);
-    await expect(page.getByTestId('details').getByTestId('phone')).toContainText('+15555550142');
+    await expect(page.getByTestId('personForm').locator('input[name="phone"]')).toHaveValue('+15555550142');
 });
 
 test('a new person is made in a modal over the list, and a refused address is marked on its field there', async ({ page, request }) => {

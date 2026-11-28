@@ -15,6 +15,10 @@
     that ends the frontend's sign-in and goes to the sign-in form, coming back to this page by its path
     (App\Http\Controllers\SignIn\SignOut::RETURN_TO), never by an address that holds a link's secret.
 
+    Neither way out writes a form: each button sends the one sign-out form the page shell draws outside every
+    other form (SignOut::FORM_ID) by its `form` attribute, with the path to come back to as its own name and
+    value, so a refusal drawn inside a page's form, beside the fields it concerns, sends that form never.
+
     `notice` marks a refusal of a form that has no place beside its control, drawn at the page's top, as
     a notice (data-mh-notice): where a press redraws the page's parts in place (public/assets/parts.js),
     its sentence is said in the shell's place for notices and stays until it is closed. A refusal that
@@ -49,13 +53,7 @@
             @endif
             @if ($signInNeeded)
                 <div class="btn-list mt-3" data-testid="signInAgainWay">
-                    <form method="post" action="{{ route('signOut', [], false) }}" data-mh-sign-out>
-                        @csrf
-                        @if ($comeBackTo !== null)
-                            <input type="hidden" name="{{ \App\Http\Controllers\SignIn\SignOut::RETURN_TO }}" value="{{ $comeBackTo }}">
-                        @endif
-                        <x-button variant="primary">Sign in again</x-button>
-                    </form>
+                    <x-button variant="primary" :form="\App\Http\Controllers\SignIn\SignOut::FORM_ID" :name="$comeBackTo !== null ? \App\Http\Controllers\SignIn\SignOut::RETURN_TO : null" :value="$comeBackTo" testid="signInAgain">Sign in again</x-button>
                 </div>
             @endif
             @if ($lapsed)
@@ -64,10 +62,7 @@
                         <x-button variant="primary" :href="$wayOn" testid="secondFactorAgain">Verify</x-button>
                     @else
                         <p class="w-100 mb-2">Sign out and sign in again to restore your admin access.</p>
-                        <form method="post" action="{{ route('signOut') }}" data-mh-sign-out>
-                            @csrf
-                            <x-button variant="primary">Sign out</x-button>
-                        </form>
+                        <x-button variant="primary" :form="\App\Http\Controllers\SignIn\SignOut::FORM_ID" testid="signOutAgain">Sign out</x-button>
                     @endif
                     <x-button :href="route('signIn.security')">Sign-in and security</x-button>
                 </div>

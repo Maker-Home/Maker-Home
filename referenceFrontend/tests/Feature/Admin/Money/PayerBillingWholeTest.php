@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin\Money;
 
+use App\Http\Controllers\SignIn\SignOut;
 use App\Support\Admin\PersonSections;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -333,7 +334,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
 
         $this->assertSame(1, substr_count($html, 'data-testid="billByInvoice"'));
         $this->assertStringContainsString('action="http://localhost/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership').'/byInvoice" data-mh-target="billedList billingSummary"', $html);
-        $this->assertSame(0, preg_match_all('#<form[^>]*>#', self::after($html, 'data-testid="payerRecurring"')), 'The new cards have no press.');
+        $this->assertSame(0, preg_match_all('#<form(?![^>]*id="'.SignOut::FORM_ID.'")[^>]*>#', self::after($html, 'data-testid="payerRecurring"')), 'The new cards have no press.');
     }
 
     /**

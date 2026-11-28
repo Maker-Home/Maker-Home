@@ -49,10 +49,12 @@ final class ReauthenticationTest extends AdminTestCase
         $page->assertSee('data-testid="confirmDialog"', false)->assertSee('<p data-testid="reauthentication-action">'.self::WORDS.'</p>', false)
             ->assertSee('With a code from your authenticator app')->assertSee('With a recovery code')
             ->assertDontSee('With your password')->assertDontSee('Email me a link')->assertDontSee('data-mh-passkey=', false)
-            ->assertSee('action="'.self::ACTION.'"', false)->assertDontSee('name="_method"', false)
+            ->assertSee('action="'.self::ACTION.'"', false)
             ->assertSee('/assets/confirm.js?v=', false)->assertDontSee('/assets/passkey.js', false)
             ->assertSee('href="http://localhost/confirm/cancel?state=', false);
         $page->assertDontSee('Left the door propped open.');
+        $dialog = (string) strstr((string) $page->getContent(), 'data-testid="confirmDialog"');
+        $this->assertStringNotContainsString('name="_method"', (string) strstr($dialog, '</form>', true), 'The dialog sends the suspension as it was sent, by POST.');
         self::assertEveryFormCarriesTheToken($page);
         self::assertNothingInline($page);
         $state = $this->stateDrawnIn((string) $page->getContent());
@@ -317,7 +319,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->holding(PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit);
         $this->api->answerOutsideTheContract('PUT', '/api/v1/people/'.self::OTHER.'/legalName', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
 
-        $this->post('/admin/people/'.self::OTHER.'/details', ['legalName' => 'A Name', 'etag' => self::PERSON_TAG])->assertSessionHas('admin.refusal.code', 'reauthenticationNeeded');
+        $this->patch('/admin/people/'.self::OTHER, ['legalName' => 'A Name', 'etag' => self::PERSON_TAG])->assertSessionHas('admin.refusal.code', 'reauthenticationNeeded');
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendReauthentications'));
     }

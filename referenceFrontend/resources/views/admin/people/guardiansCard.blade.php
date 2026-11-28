@@ -32,7 +32,7 @@
                             <x-permitted-action operation="removeGuardian" label="Remove" testid="removeGuardian" small>
                                 <x-confirm-action :id="'removeGuardian-'.$guardian->id" testid="removeGuardian" label="Remove" confirm="Remove" small level="3"
                                                   :title="'Remove '.$guardian->name.' as a guardian?'"
-                                                  :action="route('admin.people.guardians.remove', ['personId' => $person->id, 'guardianPersonId' => $guardian->id])"
+                                                  :action="route('admin.people.guardians.remove', ['personId' => $person->id, 'guardianPersonId' => $guardian->id, ...($fromList ?? [])])"
                                                   :target="\App\Http\Controllers\Admin\People\ShowPerson::GUARDIANS">
                                     <p class="mb-0">{{ $guardian->name }} is no longer {{ $person->displayName }}'s guardian.</p>
                                 </x-confirm-action>

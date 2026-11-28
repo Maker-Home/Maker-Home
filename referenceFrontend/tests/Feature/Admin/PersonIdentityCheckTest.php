@@ -14,7 +14,7 @@ use Tests\Support\InPlace;
  * A person's ID checks on their admin page (docs/design.md MEM-13, MEM-18): the ID check card, read with
  * the person, says whether and how they were checked and whether the check accepted their legal name; Check
  * ID records a check in a modal, with the legal name as the ID shows it where it changed and the document
- * is a government ID; a locked legal name is drawn disabled there and on Edit details, which then asks a
+ * is a government ID; a locked legal name is drawn disabled there and in the Details section of the person's page, which then asks a
  * reason; and the page's head marks a locked legal name. Every control is drawn disabled for a caller who
  * lacks its permission, and on the caller's own record.
  */
@@ -179,7 +179,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
                 'includable' => ['agreements', 'identityChecks'],
             ]));
             $this->scriptParts(self::OTHER);
-        }, ['giveItem', 'grantCertification', 'toAccount', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson']);
+        }, ['giveItem', 'grantCertification', 'toAccount', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson', 'discard', 'discardItem']);
     }
 
     public function test_without_the_permission_to_record_check_id_is_drawn_disabled(): void
@@ -219,9 +219,9 @@ final class PersonIdentityCheckTest extends AdminTestCase
 
         $form->assertSee('data-mh-modal-body', false)->assertSee('<h1 class="mh-modal__title" id="identityCheckTitle">Check Sam Sample&#039;s ID</h1>', false)
             ->assertSee('<input type="hidden" name="drawn[legalName]" value="Samira Sample">', false)
-            ->assertSee('Check that the ID shows this name. Correct it here if it differs. After you save, only an admin who may correct names changes it.')
+            ->assertSee('Check that the ID shows this name. Correct it here if it differs. Once it is recorded, only an admin who may correct names changes it.')
             ->assertSeeInOrder(['>Driving license</option>', '>ID card</option>', '>Passport</option>', '>Proof of address</option>'], false)
-            ->assertSee('name="idempotencyKey"', false)->assertSee('>Save</button>', false);
+            ->assertSee('name="idempotencyKey"', false)->assertSee('>Record</button>', false);
         $this->assertMatchesRegularExpression('#id="identityCheck-legalName" name="legalName"\s+value="Samira Sample"[^>]*maxlength="200"#', (string) $form->getContent());
         $this->assertDoesNotMatchRegularExpression('#id="identityCheck-legalName"[^>]*disabled#', (string) $form->getContent());
     }
@@ -293,51 +293,52 @@ final class PersonIdentityCheckTest extends AdminTestCase
         $this->get(self::PAGE)->assertOk()->assertSee('Legal name: Samira Sample')->assertDontSee('legalNameChecked', false);
     }
 
-    public function test_edit_details_on_a_locked_name_asks_a_reason_and_sends_it_with_the_name(): void
+    public function test_the_form_on_a_locked_name_asks_a_reason_and_sends_it_with_the_name(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit, PermissionKey::MembersIdentityCheckView, PermissionKey::MembersIdentityCheckMineView);
         $this->api->answer('GET', self::PERSON, 200, self::withChecks([self::check('passport', '-5 days')], ['legalName' => 'Samira Sample', 'legalNameLocked' => true]));
         $this->api->answer('PUT', self::PERSON.'/legalName', 200, self::person(self::OTHER, ['legalName' => 'Samira Newname']));
 
-        $html = (string) $this->get(self::PAGE.'/details/edit')->assertOk()->getContent();
-        $this->post(self::PAGE.'/details', ['legalName' => 'Samira Newname', 'reason' => 'Married.', 'drawn' => ['legalName' => 'Samira Sample'], 'etag' => self::PERSON_TAG])
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $this->patch(self::PAGE, ['legalName' => 'Samira Newname', 'reason' => 'Married.', 'drawn' => ['legalName' => 'Samira Sample'], 'etag' => self::PERSON_TAG])
             ->assertRedirect('http://localhost'.self::PAGE);
 
-        $this->assertSame(['include' => 'identityChecks'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
+        $this->assertContains('identityChecks', explode(',', (string) ($this->api->callsTo('GET', self::PERSON)[0]['query']['include'] ?? '')), 'The page reads the checks with the person.');
         $this->assertStringContainsString('<div class="form-hint" id="details-legalName-hint">Accepted by an ID check on '.self::day('-5 days').'.</div>', $html);
         $this->assertMatchesRegularExpression('#<label class="form-label" for="details-reason">Reason</label>\s+<input type="text" class="form-control" id="details-reason" name="reason"\s+value=""\s+autocomplete="off"\s+maxlength="500"#', $html);
         $this->assertStringContainsString('<div class="form-hint" id="details-reason-hint">Say why the legal name changes.</div>', $html);
         $this->assertSame([['legalName' => 'Samira Newname', 'reason' => 'Married.']], array_column($this->api->callsTo('PUT', self::PERSON.'/legalName'), 'body'));
     }
 
-    public function test_edit_details_draws_the_servers_refusal_of_a_missing_reason_at_the_reason(): void
+    public function test_the_form_draws_the_servers_refusal_of_a_missing_reason_at_the_reason(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit);
         $this->api->answer('PUT', self::PERSON.'/legalName', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['reason' => 'Say why the legal name changes.']));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['legalName' => 'Samira Sample', 'legalNameLocked' => true]));
 
-        $this->post(self::PAGE.'/details', ['legalName' => 'Samira Newname', 'reason' => ' ', 'drawn' => ['legalName' => 'Samira Sample'], 'etag' => self::PERSON_TAG])
-            ->assertRedirect('http://localhost'.self::PAGE.'/details/edit');
-        $form = $this->get(self::PAGE.'/details/edit')->assertOk();
+        $this->patch(self::PAGE, ['legalName' => 'Samira Newname', 'reason' => ' ', 'drawn' => ['legalName' => 'Samira Sample'], 'etag' => self::PERSON_TAG])
+            ->assertRedirect('http://localhost'.self::PAGE);
+        $form = $this->get(self::PAGE)->assertOk();
 
         $this->assertSame([['legalName' => 'Samira Newname']], array_column($this->api->callsTo('PUT', self::PERSON.'/legalName'), 'body'), 'A blank reason is not sent.');
         $form->assertSee('<div class="invalid-feedback" id="details-reason-error">Say why the legal name changes.</div>', false)
             ->assertSee('<div class="form-hint" id="details-legalName-hint">Accepted by an ID check.</div>', false);
     }
 
-    public function test_edit_details_on_ones_own_locked_record_draws_the_legal_name_disabled_with_why(): void
+    public function test_the_form_on_ones_own_locked_record_draws_the_legal_name_disabled_with_why(): void
     {
         $this->holding(...PermissionKey::cases());
         $this->api->answer('GET', '/api/v1/people/'.self::ME, 200, self::withChecks([self::check('passport', '-5 days')], ['legalName' => 'Me Legal', 'legalNameLocked' => true], self::ME));
+        $this->answerOtherSections(self::ME);
 
-        $html = (string) $this->get('/admin/people/'.self::ME.'/details/edit')->assertOk()->getContent();
+        $html = InPlace::part((string) $this->get('/admin/people/'.self::ME)->assertOk()->getContent(), 'personDetails');
 
         $this->assertMatchesRegularExpression('#id="details-legalName" name="legalName"\s+value="Me Legal"[^>]*disabled#', $html);
-        $this->assertStringContainsString('<div class="form-hint" id="details-legalName-hint">You can&#039;t change your own legal name after your ID check. Another admin can.</div>', $html);
+        $this->assertStringContainsString('<div class="form-hint" id="details-legalName-hint">You can\'t change your own legal name after your ID check. Another admin can.</div>', $html);
         $this->assertStringNotContainsString('name="reason"', $html);
         $this->assertStringNotContainsString(NoPermission::WORDS, $html);
         $this->assertMatchesRegularExpression('#id="details-dateOfBirth" name="dateOfBirth"[^>]*disabled#', $html);
-        $this->assertStringContainsString('You can&#039;t change your own date of birth. Another admin can.', $html);
-        $this->assertStringContainsString('You can&#039;t set your own private photo. Another admin can.', $html);
+        $this->assertStringContainsString('You can\'t change your own date of birth. Another admin can.', $html);
+        $this->assertStringContainsString('You can\'t set your own private photo. Another admin can.', $html);
     }
 }

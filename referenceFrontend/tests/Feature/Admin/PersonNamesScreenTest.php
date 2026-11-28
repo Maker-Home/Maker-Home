@@ -8,7 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\Support\Kit\NoPermission;
 
 /**
- * The admin's Edit details as it draws a person's two names (docs/design.md MEM-13, D312): the legal
+ * The Details section of the admin's page of a person, which is its form, as it draws a person's two names (docs/design.md MEM-13, D312): the legal
  * name, which only a caller who may correct a person changes, is drawn disabled with the kit's sentence
  * for anyone else and never left out; drawn for a caller who holds the permission, it is sent by
  * setPersonLegalName. The display name is drawn the same way against the permission to change a person.
@@ -18,8 +18,8 @@ final class PersonNamesScreenTest extends AdminScreenTestCase
     /** The person whose details are edited. */
     private const string PERSON = 'PersonPersonPersonPe07';
 
-    /** The form's page. */
-    private const string FORM = '/admin/people/'.self::PERSON.'/details/edit';
+    /** The person's page, which is their form. */
+    private const string FORM = '/admin/people/'.self::PERSON;
 
     /**
      * Script the person's record, whose two names differ.
@@ -33,11 +33,12 @@ final class PersonNamesScreenTest extends AdminScreenTestCase
         ]);
     }
 
-    public function test_edit_details_draws_every_name_field_for_the_view_permission_alone(): void
+    public function test_the_form_draws_every_name_field_for_the_view_permission_alone(): void
     {
         $this->assertControlsDisabledNotLeftOut(self::FORM, [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView], function (): void {
+            $this->answerOtherSections(self::PERSON);
             $this->scriptPerson();
-        });
+        }, ['giveItem', 'recordPaper', 'changeSignIn', 'endAllSignIns', 'toAccount', 'grantCertification', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson', 'discard', 'discardItem']);
     }
 
     public function test_the_legal_name_is_drawn_disabled_with_the_sentence_without_the_permission_to_correct_a_person(): void
@@ -59,7 +60,7 @@ final class PersonNamesScreenTest extends AdminScreenTestCase
         $this->api->answer('PUT', '/api/v1/people/'.self::PERSON.'/legalName', 200, ['id' => self::PERSON, 'etag' => '"r6703bfa646bef9ff4acf7c46d73d2cc6"', 'displayName' => 'Sam Sample', 'legalName' => 'Samira New-Legal']);
 
         $html = (string) $this->get(self::FORM)->assertOk()->getContent();
-        $this->post('/admin/people/'.self::PERSON.'/details', ['legalName' => 'Samira New-Legal', 'drawn' => ['legalName' => 'Samira Sample-Legal'], 'etag' => '"r6703bfa646bef9ff4acf7c46d73d2cc6"'])
+        $this->patch('/admin/people/'.self::PERSON, ['legalName' => 'Samira New-Legal', 'drawn' => ['legalName' => 'Samira Sample-Legal'], 'etag' => '"r6703bfa646bef9ff4acf7c46d73d2cc6"'])
             ->assertRedirect('http://localhost/admin/people/'.self::PERSON);
 
         $this->assertMatchesRegularExpression('#id="details-legalName" name="legalName"\s+value="Samira Sample-Legal"\s+autocomplete="name"\s+maxlength="200"\s+data-testid="legalName"\s+required\s#', $html, 'The legal name is drawn to be typed in, one long line.');

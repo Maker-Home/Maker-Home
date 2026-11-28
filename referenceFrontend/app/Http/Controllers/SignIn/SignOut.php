@@ -57,6 +57,12 @@ final readonly class SignOut
     public const string RETURN_TO = 'returnTo';
 
     /**
+     * The id of the one sign-out form the page shell draws outside every other form, which a button drawn
+     * anywhere on the page sends by its `form` attribute (<x-refusal>), so no form ever stands inside another.
+     */
+    public const string FORM_ID = 'mhSignOut';
+
+    /**
      * Sign out.
      *
      * @param  Request  $request  The form, which may name a page to sign in again for and this phone's

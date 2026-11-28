@@ -1,7 +1,11 @@
 {{--
-    One person's page (App\Http\Controllers\Admin\People\ShowPerson, ADM-2, PAY-32), one page in six sections
+    One person's page (App\Http\Controllers\Admin\People\ShowPerson, ADM-2, PAY-32), one page in seven sections
     under its head (<x-record-head>, the part #personHead), which stays in view. Everything the page shows is
-    on it when it opens: no section is read later, and each link of the head jumps to its section.
+    on it when it opens: no section is read later, and each link of the head jumps to its section. The page
+    is the person's form: the Details section (admin.people.detailsSection) is the form the head's Save sends
+    (ShowPerson::FORM_ID), and Discard reads the page again to put every field back. $saveWhyOff is the kit's
+    sentence where the caller may change nothing of the person: Save is then drawn disabled with it. A form
+    sent back with a refusal starts with its changes not saved.
 
     The head: the stepping ($steps, <x-stepping>, the page's one way back: opened from the list of people it
     draws Back with the way to step through it, otherwise Back alone to People with nothing set); the display
@@ -9,31 +13,34 @@
     while they are suspended: "Legal name:" and the legal name where the read gave it and the two differ
     (MEM-13), marked "ID checked" where an ID check accepted it; the standing; "Suspended" while they are; the
     plan with the day it is paid through; and while they are suspended, when and why, and who suspended them,
-    a link to their page, where the read names them (MEM-10). The page is no form and has no main act: the
-    person's details keep their one Edit, on the Details card. More holds Merge, which opens Merge records,
-    the search for the record to merge into this one, in a modal, whose Review leads on to the page that
-    compares the two; Reset second factor, where the read answered that one is set up, whose box says that
-    the person's personal access tokens keep working and, for a caller who may revoke them
-    ($signInsRevocable), that they are revoked on the Sign-ins and tokens card; a divider; then Suspend or
-    Reinstate where the read answered whether they are suspended. Each is drawn disabled for a caller who may
-    not make its call (mergePeople or mergePeopleWithSignIn, resetSecondFactor, suspendPerson,
+    a link to their page, where the read names them (MEM-10). More holds Merge, which opens Merge records, the
+    search for the record to merge into this one, in a modal, whose Review leads on to the page that compares
+    the two; Reset second factor, where the read answered that one is set up, whose box says that the
+    person's personal access tokens keep working and, for a caller who may revoke them ($signInsRevocable),
+    that they are revoked on the Sign-ins and tokens card; Resend confirmation email, which sends the link
+    that confirms their email address again with the idempotency key $emailLinkKey (SEC-14), drawn disabled
+    with why where they have no email address or it is confirmed; a divider; then Suspend or Reinstate where
+    the read answered whether they are suspended. Each is drawn disabled for a caller who may not make its
+    call (mergePeople or mergePeopleWithSignIn, resetSecondFactor, sendEmailConfirmationLink, suspendPerson,
     reinstatePerson), and each acts in place (public/assets/parts.js), naming every part of the page that
-    shows the same fact (ShowPerson::STANDING, ShowPerson::SECOND_FACTOR). Suspend and Reinstate carry the
-    person's version tag as the page read it (App\Support\Admin\RecordTags), and their refusal stands under
-    the head, in the part #personActs. Each press that redraws the head (these, Edit and Check ID) carries
-    the list the page was opened from ($fromList) and comes back to it, so the head keeps Previous, Next and
-    the place.
+    shows the same fact and the part that holds the form where it moves the person's version tag
+    (ShowPerson::STANDING, ShowPerson::SECOND_FACTOR, ShowPerson::EMAIL). Suspend and Reinstate carry the
+    person's version tag as the page read it (App\Support\Admin\RecordTags). The refusals of More's acts stand
+    under the head, in the part #personActs. Each press that redraws the head carries the list the page was
+    opened from ($fromList) and comes back to it, so the head keeps Previous, Next and the place.
 
     The sections, by $sections (App\Support\Admin\PersonSections), each a link of the head, Billing with
     "Overdue" beside its link while the person's balance has an amount past its due day. A section the caller
     may not open stands with its heading and the kit's sentence for a part the person lacks the permission
     for, and none of its reads was made; it still draws, empty, each part a press of the page names, so every
     press redraws in place.
+    - Details: the form (admin.people.detailsSection), with the Photo and Private photo cards beside it.
     - Overview: the main column holds the memberships, the items and the agreements, then the Sign-in,
-      Sign-ins and tokens, What they can do, Household, Guardians and Import cards; the side holds the
-      Details, ID check and Private photo cards.
+      Sign-ins and tokens, What they can do, Household, Guardians and Import cards; the side holds the ID
+      check card.
     - Billing: the account refused is drawn in the section in the server's words; otherwise its cards
-      (admin.money.billing.payer).
+      (admin.money.billing.payer), with the summary and the saved card in the side column
+      (admin.money.billing.payerSummary).
     - Access: the Certifications, Access cards and Badge cards, and the Scans card, the way to the person's
       scans at doors and machines.
     - Registrations: the Registrations and No-shows cards.
@@ -45,14 +52,15 @@
     page, drawn always, empty where it shows nothing. Every list pages as it did on its own: each pager keeps
     the page's other cursors in its link (ShowPerson::KEPT) and redraws every paged card together
     (ShowPerson::PAGED), so the address describes the screen. $looksLike are the people a person just made
-    looks like. The page loads public/assets/camera.js for the photo fields of the person's Edit, which it
-    opens in a modal, and public/assets/recordHead.js for the head.
+    looks like. The page loads public/assets/camera.js for the photo fields, and public/assets/recordHead.js
+    for the head.
 --}}
 @use('App\Http\Controllers\Admin\People\ShowPerson')
 @use('App\Http\Controllers\Admin\People\SuspendPerson')
 @use('App\Http\Controllers\Admin\People\ReinstatePerson')
 @use('App\Support\Admin\PersonSections')
 @use('App\Support\Admin\RecordTags')
+@use('App\Support\Admin\IdempotencyKeys')
 @php
     $paidThrough = $person->paidThrough === null ? null : (\DateTimeImmutable::createFromFormat('!Y-m-d', $person->paidThrough)?->format('j M Y') ?? $person->paidThrough);
     $standing = $person->standing instanceof \BackedEnum ? (\App\ApiClient\Standing::tryFrom((string) $person->standing->value) ?? (string) $person->standing->value) : $person->standing;
@@ -61,6 +69,13 @@
     $steps ??= \App\Support\Admin\Lists\Steps::backAlone(route('admin.people.index'));
     // The list the page was opened from, which every act that redraws the head carries back, so its stepping stays.
     $fromList = \App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request());
+    // Resend confirmation email applies where an address on record is not confirmed; it says why where not.
+    $emailLinkWhyOff = match (true) {
+        ! $currentPerson->mayCallAs('sendEmailConfirmationLink', $relationships) => \App\Support\Kit\NoPermission::WORDS,
+        $person->email === null || $person->contactPoints === null => 'They have no email address.',
+        $person->emailConfirmed !== false => 'Their email address is confirmed.',
+        default => null,
+    };
 @endphp
 <x-layouts.admin :title="$person->displayName">
     <x-slot:scripts>
@@ -68,7 +83,8 @@
         <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-record-head :title="$person->displayName" :steps="$steps" :sections="$sections->sections" :flags="$sections->flags" part="personHead" :tone="$tone">
+    <x-record-head :title="$person->displayName" :steps="$steps" :sections="$sections->sections" :flags="$sections->flags" part="personHead" :tone="$tone"
+                   :form="ShowPerson::FORM_ID" :save-why-off="$saveWhyOff" :discard="route(ShowPerson::ROUTE, ['personId' => $person->id, ...$fromList])" :redraw="ShowPerson::DETAILS" :changed="$faults->form === 'details'">
         <x-slot:line>
             @if ($person->legalName !== null && $person->legalName !== $person->displayName)
                 <span data-testid="legalNameLine">Legal name: {{ $person->legalName }}@if ($person->legalNameLocked === true) <x-status tone="success" data-testid="legalNameChecked">ID checked</x-status>@endif</span>
@@ -99,6 +115,13 @@
                     </x-confirm-action>
                 </x-permitted-action>
             @endif
+            <x-permitted-action item operation="sendEmailConfirmationLink" :relationships="$relationships" :when="$emailLinkWhyOff === null" :words="$emailLinkWhyOff ?? ''" label="Resend confirmation email" testid="emailLink">
+                <form method="post" action="{{ route('admin.people.emailLink', ['personId' => $person->id, ...$fromList]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::EMAIL }}" data-testid="emailLink">
+                    @csrf
+                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $emailLinkKey }}">
+                    <x-dropdown.item>Resend confirmation email</x-dropdown.item>
+                </form>
+            </x-permitted-action>
             @if ($person->suspended !== null)
                 <x-dropdown.divider />
             @endif
@@ -131,6 +154,7 @@
         <div id="personActs" data-mh-part>
             @include('admin.shared.formRefusal', ['form' => 'suspend'])
             @include('admin.shared.formRefusal', ['form' => 'reinstate'])
+            @include('admin.shared.formRefusal', ['form' => 'emailLink'])
         </div>
         @if ($looksLike !== [])
             <x-alert tone="warning" title="This person looks like someone already on record" data-testid="looksLike">
@@ -145,6 +169,8 @@
             </x-alert>
         @endif
 
+        @include('admin.people.detailsSection')
+
         <x-record-section :id="PersonSections::OVERVIEW" title="Overview" testid="sectionOverview">
             @include('admin.people.membershipsCard')
             @include('admin.store.personCard', ['holdings' => $recurringItems, 'personId' => $person->id])
@@ -158,9 +184,7 @@
                 @include('admin.people.importCard')
             </x-grid>
             <x-slot:side>
-                @include('admin.people.detailsCard')
                 @include('admin.people.identityChecksCard', ['checks' => $identityChecks, 'own' => $ownRecord, 'zone' => $zone])
-                @include('admin.people.privatePhotoCard', ['photo' => $privatePhoto])
             </x-slot:side>
         </x-record-section>
 
@@ -175,6 +199,9 @@
                 <div id="billingSummary" data-mh-part hidden></div>
             @else
                 @include('admin.money.billing.payer')
+                <x-slot:side>
+                    @include('admin.money.billing.payerSummary')
+                </x-slot:side>
             @endif
         </x-record-section>
 

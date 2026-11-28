@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use Tests\Support\InPlace;
 
 /**
  * A person's values of the fields the organization defines for itself, on their page (docs/design.md
- * ADM-2, MEM-13): the Details card lists those seen wherever the name is, then those seen as contact
- * details are, then those admins keep, each list where the read gave it; Edit details reads the fields in
- * use and draws one for each class the read gave, and its save sends only the values that changed, last,
- * an emptied one as none, its refusal stopping it and marked on its field.
+ * ADM-2, MEM-13): the Details section, the page's form, reads the fields in use and draws one for each class
+ * the read gave, in the list's order, drawn disabled for a caller who may not change them, and its Save
+ * sends only the values that changed, last, an emptied one as none, its refusal stopping it and marked on
+ * its field.
  */
 final class PersonProfileFieldsTest extends AdminTestCase
 {
@@ -19,30 +20,31 @@ final class PersonProfileFieldsTest extends AdminTestCase
 
     private const string PAGE = '/admin/people/'.self::OTHER;
 
-    public function test_the_card_lists_the_three_classes_in_order_after_the_emergency_contact_and_leaves_out_a_class_not_given(): void
+    public function test_a_caller_who_may_only_view_finds_each_class_given_drawn_disabled_and_a_class_not_given_left_out(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::values(true)));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::values(false)));
+        $this->api->always('GET', '/api/v1/profileFields', 200, self::page(self::fields()));
 
-        $all = $this->get(self::PAGE)->assertOk();
-        $noAdmin = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $all = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personDetails');
+        $noAdmin = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personDetails');
 
-        $all->assertSeeInOrder(['<dt>Emergency contact</dt>', '<dt>Pronouns</dt>', 'they/them', '<dt>Skills</dt>', 'Welding', '<dt>Cubby</dt>', 'Cubby 12', '<dt>Created</dt>'], false);
-        $this->assertStringContainsString('<dt>Skills</dt>', $noAdmin);
-        $this->assertStringNotContainsString('Cubby', $noAdmin);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/profileFields'), 'The page does not read the fields in use; the form does.');
+        $this->assertMatchesRegularExpression('#>Cubby</label>.*name="profileFields\[locker\]\[value\]"\s+value="Cubby 12"[^>]*disabled.*>Pronouns</label>.*value="they/them"[^>]*disabled.*>Skills</label>.*value="Welding"[^>]*disabled#s', $all, 'Each value given is drawn in its field, disabled for a caller who may not change it.');
+        $this->assertStringContainsString('>Skills</label>', $noAdmin);
+        $this->assertStringNotContainsString('Cubby', $noAdmin, 'A class the read did not give is left out.');
+        $this->assertCount(2, $this->api->callsTo('GET', '/api/v1/profileFields'), 'The page reads the fields in use, once each time it opens.');
     }
 
-    public function test_edit_details_draws_a_field_for_each_class_given_with_its_value_from_the_list_of_fields(): void
+    public function test_the_form_draws_a_field_for_each_class_given_with_its_value_from_the_list_of_fields(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::values(false)));
         $this->api->answer('GET', '/api/v1/profileFields', 200, self::page(self::fields()));
 
-        $form = $this->get(self::PAGE.'/details/edit')->assertOk();
+        $form = $this->get(self::PAGE)->assertOk();
 
-        $form->assertSeeInOrder(['Emergency contact', 'Leave a field empty to clear it.', 'for="details-profileFields-pronouns">Pronouns</label>', 'value="they/them"', 'for="details-profileFields-skills">Skills</label>', 'value="Welding"', 'for="details-profileFields-tshirt">T-shirt size</label>', 'value=""', '>Save</button>'], false);
+        $form->assertSeeInOrder(['>Save</button>', 'data-testid="sectionDetails"', 'Leave a field empty to clear it.', 'for="details-profileFields-pronouns">Pronouns</label>', 'value="they/them"', 'for="details-profileFields-skills">Skills</label>', 'value="Welding"', 'for="details-profileFields-tshirt">T-shirt size</label>', 'value=""', 'Emergency contact'], false);
         $form->assertDontSee('Cubby')->assertSee('name="drawn[profileFields][skills][value]" value="Welding"', false);
         $this->assertSame([['limit' => '100']], array_column($this->api->callsTo('GET', '/api/v1/profileFields'), 'query'));
     }
@@ -53,7 +55,7 @@ final class PersonProfileFieldsTest extends AdminTestCase
         $this->api->answer('PATCH', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('PUT', self::PERSON.'/profileFields', 200, self::person(self::OTHER, ['nameFields' => [], 'profileFields' => []]));
 
-        $this->post(self::PAGE.'/details', [
+        $this->patch(self::PAGE, [
             'displayName' => 'Sample Renamed', 'drawn' => ['displayName' => 'Sample Person', 'profileFields' => ['pronouns' => self::text('they/them'), 'skills' => self::text('Welding'), 'tshirt' => self::text('')]],
             'profileFields' => ['pronouns' => self::text(''), 'skills' => self::text('Welding'), 'tshirt' => self::text('Large')], 'etag' => self::PERSON_TAG,
         ])->assertRedirect('http://localhost'.self::PAGE)->assertSessionHas('admin.done', 'The details were saved.');
@@ -69,9 +71,9 @@ final class PersonProfileFieldsTest extends AdminTestCase
         $this->api->answer('PUT', self::PERSON.'/profileFields', 400, self::refusal('malformed', 'Some of what you entered is not right.', ['values.0.value' => 'Write at most 1000 characters.']));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::values(false)));
         $this->api->answer('GET', '/api/v1/profileFields', 200, self::page(self::fields()));
-        $form = self::PAGE.'/details/edit';
+        $form = self::PAGE;
 
-        $this->post(self::PAGE.'/details', [
+        $this->patch(self::PAGE, [
             'displayName' => 'Sample Renamed', 'drawn' => ['displayName' => 'Sample Person', 'profileFields' => ['skills' => self::text('Welding'), 'tshirt' => self::text('')]],
             'profileFields' => ['skills' => self::text('Welding'), 'tshirt' => self::text('Far too long')], 'etag' => self::PERSON_TAG,
         ])->assertRedirect('http://localhost'.$form);

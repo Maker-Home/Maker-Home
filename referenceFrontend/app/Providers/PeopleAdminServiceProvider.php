@@ -8,6 +8,7 @@ use App\ApiClient\Metric;
 use App\Http\Controllers\Admin\People\PeopleList;
 use App\Http\Controllers\Admin\People\PersonAccessReader;
 use App\Http\Controllers\Admin\People\PersonActivityReader;
+use App\Http\Controllers\Admin\People\PersonDetailsReader;
 use App\Http\Controllers\Admin\People\PersonMessagesReader;
 use App\Http\Controllers\Admin\People\PersonOverviewReader;
 use App\Http\Controllers\Admin\People\PersonPageRecord;
@@ -48,6 +49,7 @@ final class PeopleAdminServiceProvider extends ServiceProvider
     {
         // The readers of a person's page are bound for the request, so each round reads what the one before asked.
         $this->app->scoped(PersonPageRecord::class);
+        $this->app->scoped(PersonDetailsReader::class);
         $this->app->scoped(PersonOverviewReader::class);
         $this->app->scoped(PersonAccessReader::class);
         $this->app->scoped(PersonRegistrationsReader::class);

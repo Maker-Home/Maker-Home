@@ -172,6 +172,24 @@ final class PersonPageRoundsTest extends AdminTestCase
         $this->assertStringContainsString('data-testid="noPermission"', PersonPageAnswers::section($html, PersonSections::ACTIVITY), 'No relationship gives the activity.');
     }
 
+    public function test_the_fields_the_organization_defines_are_read_with_the_other_sections_once_the_person_gives_a_class_of_them(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonEdit);
+        $this->answerOtherSections(self::OTHER);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['nameFields' => [['fieldKey' => 'pronouns', 'name' => 'Pronouns', 'type' => 'text', 'value' => 'they/them']]]));
+        $this->api->answer('GET', '/api/v1/profileFields', 200, self::page([]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+
+        $this->get(self::PAGE)->assertOk();
+        $given = $this->api->sentTogether;
+        $this->api->sentTogether = [];
+        $this->get(self::PAGE)->assertOk();
+
+        $this->assertSame(['readPerson', 'readOrganization'], $given[0]);
+        $this->assertContains('listProfileFields', $given[1], 'The fields are read in the round after the person, with the sections\' reads.');
+        $this->assertNotContains('listProfileFields', array_merge(...$this->api->sentTogether), 'A person whose read gives no class of them has none read.');
+    }
+
     public function test_a_person_refused_has_nothing_read_after_the_person(): void
     {
         $this->holding(...PermissionKey::cases());
