@@ -24,15 +24,27 @@
     (admin.people.detailsFields), drawn disabled without $mayChangeContact. The side holds the Photo and
     Private photo cards (admin.people.photoFields). No other form stands inside this one: Resend confirmation
     email is in the head's More.
+
+    With $person null it is the Details section of a new person's page (admin.people.create,
+    App\Http\Controllers\Admin\People\ShowCreatePerson): the same form and section, empty, with the fields
+    the new person's form sends (createPerson, MEM-1, MEM-13): the legal name, asked; the display name, which
+    may be left empty when it is the legal name; the date of birth; and the contact details. It sends no
+    photo, no private photo and none of the organization's own fields, which are set on the person's page once
+    the person is made. The form is sent as a page (POST to admin.people.store, data-mh-page) with its
+    idempotency key ($idempotencyKey), so a second press makes no second person, and no version tag. Every
+    field is drawn disabled with the kit's sentence where $saveWhyOff says the caller may not make a person.
 --}}
 @use('App\Http\Controllers\Admin\People\PersonInput')
 @use('App\Http\Controllers\Admin\People\PersonPhotoInput')
 @use('App\Http\Controllers\Admin\People\ShowPerson')
 @use('App\Support\Admin\PersonSections')
 @use('App\Support\PersonNames')
+@use('App\Http\Controllers\Admin\People\CreatePerson')
 @php
-    $imported = $person->inChargeElsewhere === true;
-    $locked = $person->legalNameLocked === true;
+    $new = $person === null;
+    $form = $new ? CreatePerson::FORM : 'details';
+    $imported = $person?->inChargeElsewhere === true;
+    $locked = $person?->legalNameLocked === true;
     $ownLocked = $locked && $ownRecord;
     $legalHint = match (true) {
         $imported => 'Imported',
@@ -40,23 +52,32 @@
         $locked => $acceptedOn !== null ? 'Accepted by an ID check on '.$acceptedOn.'.' : 'Accepted by an ID check.',
         default => PersonNames::LEGAL_HINT,
     };
-    $refusal = $faults->refusalFor('details');
+    $refusal = $faults->refusalFor($form);
     $fileOnly = $refusal !== null && in_array($refusal->message, array_intersect_key($refusal->fields, [PersonPhotoInput::PHOTO_FIELD => true, PersonPhotoInput::PRIVATE_PHOTO_FIELD => true]), true);
 @endphp
 <div id="personDetails" data-mh-part>
-    <form id="{{ ShowPerson::FORM_ID }}" class="mh-record__form" method="post" action="{{ route('admin.people.change', ['personId' => $person->id, ...$fromList]) }}" enctype="multipart/form-data"
-          data-mh-file-not-arrived="{{ app(\App\Support\Kit\FileUploads::class)->notArrived() }}" data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::DETAILS }}" data-testid="personForm">
+    <form id="{{ ShowPerson::FORM_ID }}" class="mh-record__form" method="post" action="{{ $new ? route('admin.people.store') : route('admin.people.change', ['personId' => $person->id, ...$fromList]) }}"
+          @if ($new) data-mh-page @else enctype="multipart/form-data" data-mh-file-not-arrived="{{ app(\App\Support\Kit\FileUploads::class)->notArrived() }}" data-mh-target="{{ ShowPerson::DETAILS }}"@endif data-testid="personForm">
         @csrf
-        <x-record-tag :etag="$etag" />
-        @method('PATCH')
+        @if ($new)
+            <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+        @else
+            <x-record-tag :etag="$etag" />
+            @method('PATCH')
+        @endif
         @if ($refusal !== null && ! $fileOnly)
             <div class="mh-record__refusal" data-testid="detailsRefused"><x-refusal :refusal="$refusal" /></div>
         @endif
-        @if ($othersSaved)
+        @if (! $new && $othersSaved)
             <x-alert tone="info" data-testid="othersSaved">{{ $othersSaved }}</x-alert>
         @endif
         <x-record-section :id="PersonSections::DETAILS" title="Details" testid="sectionDetails">
             <x-card title="Personal details" id="personalDetailsTitle" testid="details" :level="3">
+                @if ($new)
+                    <x-field :form="$form" :faults="$faults" field="legalName" :label="PersonNames::LEGAL_LABEL" required :hint="PersonNames::LEGAL_HINT" testid="legalName" autocomplete="name" :maxlength="PersonNames::MAX_LENGTH" :no-permission="$saveWhyOff !== null" />
+                    <x-field :form="$form" :faults="$faults" field="displayName" :label="PersonNames::DISPLAY_LABEL" :hint="PersonNames::DISPLAY_HINT_NEW" testid="displayName" autocomplete="off" :maxlength="PersonNames::MAX_LENGTH" :no-permission="$saveWhyOff !== null" />
+                    <x-field :form="$form" :faults="$faults" field="dateOfBirth" label="Date of birth" type="date" autocomplete="off" :no-permission="$saveWhyOff !== null" />
+                @else
                 @if ($person->legalName !== null)
                     @if (! $imported)
                         <input type="hidden" name="{{ PersonInput::DRAWN }}[legalName]" value="{{ $person->legalName }}">
@@ -91,15 +112,22 @@
                         <dt class="col-5">Last updated</dt><dd class="col-7 mb-0"><x-moment :at="$person->updatedAt" /></dd>
                     </dl>
                 @endif
+                @endif
             </x-card>
-            @if ($person->contactPoints !== null)
+            @if ($new)
+                <x-card title="Contact" id="contactTitle" testid="contact" :level="3">
+                    @include('admin.people.detailsFields', ['noPermission' => $saveWhyOff !== null])
+                </x-card>
+            @elseif ($person->contactPoints !== null)
                 <x-card title="Contact" id="contactTitle" testid="contact" :level="3">
                     @include('admin.people.detailsFields', ['form' => 'details', 'imported' => $imported, 'drawn' => $mayChangeContact, 'noPermission' => ! $mayChangeContact, 'confirmation' => true])
                 </x-card>
             @endif
-            <x-slot:side>
-                @include('admin.people.photoFields')
-            </x-slot:side>
+            @unless ($new)
+                <x-slot:side>
+                    @include('admin.people.photoFields')
+                </x-slot:side>
+            @endunless
         </x-record-section>
     </form>
 </div>

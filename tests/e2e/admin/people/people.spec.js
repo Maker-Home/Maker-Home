@@ -1,6 +1,6 @@
 // The people screens (docs/design.md ADM-1, ADM-2, MEM-14, AGE-8), on a desktop: finding a person on
 // the list, changing their name and phone in the Details section of their page, which is its form, saved by the head's Save, making a new
-// person in a modal over the list, adding a guardian found on Add guardian, and merging two lookalikes
+// person on its own page, the person's Details section empty, with Create in the head, adding a guardian found on Add guardian, and merging two lookalikes
 // found on Merge records; and on a phone, the list's rows stacked and its filters drawn in the bar. Suspending asks a reauthentication each time, in the dialog over the page;
 // suspension.spec.js gives it.
 
@@ -39,29 +39,31 @@ test('a person is found on the roll and their details are changed', async ({ pag
     await expect(page.getByTestId('personForm').locator('input[name="phone"]')).toHaveValue('+15555550142');
 });
 
-test('a new person is made in a modal over the list, and a refused address is marked on its field there', async ({ page, request }) => {
+test('a new person is made on its page, and a refused address is marked on its field there', async ({ page, request }) => {
     await signInAsAdmin(page, request, AS_ADMIN);
     const name = ownWord('Newcomer');
 
     await openPage(page, '/admin/people');
     await page.getByTestId('newPerson').click();
-    const modal = page.getByTestId('modalDialog');
-    await expect(modal).toBeVisible();
-    await expect(page).toHaveURL(/\/admin\/people$/);
-    const form = modal.getByTestId('createPerson');
-    await form.locator('input[name="name"]').fill(name);
+    await expect(page).toHaveURL(/\/admin\/people\/new$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('New person');
+    const head = page.getByTestId('recordHead');
+    await expect(head.getByTestId('save')).toHaveText('Create');
+    await expect(head.getByTestId('save')).toBeEnabled();
+    await expect(head.getByTestId('more')).toHaveCount(0);
+    const form = page.getByTestId('personForm');
+    await form.locator('input[name="legalName"]').fill(name);
     // The browser itself holds back what is not an address at all; this one it sends, and the API refuses.
     await form.getByLabel('Email', { exact: true }).fill('two..dots@example.org');
-    await form.getByRole('button', { name: 'Add the person' }).click();
-    await expect(modal.getByTestId('refusal')).toBeVisible();
-    await expect(page).toHaveURL(/\/admin\/people$/);
-    const again = modal.getByTestId('createPerson');
-    await expect(again.locator('input[name="name"]')).toHaveValue(name);
+    await head.getByTestId('save').click();
+    await expect(page.getByTestId('detailsRefused')).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/people\/new$/);
+    const again = page.getByTestId('personForm');
+    await expect(again.locator('input[name="legalName"]')).toHaveValue(name);
     await expect(again.getByLabel('Email', { exact: true })).toHaveAttribute('aria-invalid', 'true');
 
     await again.getByLabel('Email', { exact: true }).fill(`${name.toLowerCase()}@example.org`);
-    await again.getByRole('button', { name: 'Add the person' }).click();
-    await expect(modal).toBeHidden();
+    await page.getByTestId('recordHead').getByTestId('save').click();
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The person was added.');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
 });
@@ -69,14 +71,14 @@ test('a new person is made in a modal over the list, and a refused address is ma
 test.describe('with script off', () => {
     test.use({ javaScriptEnabled: false });
 
-    test('New person is a page of its own, and Cancel leads back to the list', async ({ page, request }) => {
+    test('New person is a page of its own, and Back leads back to the list', async ({ page, request }) => {
         await signInAsAdmin(page, request, AS_ADMIN);
 
         await openPage(page, '/admin/people');
         await page.getByTestId('newPerson').click();
         await expect(page).toHaveURL(/\/admin\/people\/new$/);
-        await expect(page.getByTestId('createPerson')).toBeVisible();
-        await page.getByRole('link', { name: 'Cancel' }).click();
+        await expect(page.getByTestId('personForm')).toBeVisible();
+        await page.getByTestId('recordHead').getByTestId('back').click();
         await expect(page).toHaveURL(/\/admin\/people$/);
     });
 });

@@ -60,10 +60,10 @@ test('a new person pressed twice is sent once and made once', async ({ page, req
     const name = ownWord('Twice');
     await openPage(page, '/admin/people/new');
     const hold = await holdSendings(page, /\/admin\/people$/);
-    const form = page.getByTestId('createPerson');
-    await form.getByLabel('Name', { exact: true }).fill(name);
+    const form = page.getByTestId('personForm');
+    await form.locator('input[name="legalName"]').fill(name);
 
-    await pressTwice(form, form.getByRole('button', { name: 'Add the person' }));
+    await pressTwice(form, page.getByTestId('recordHead').getByTestId('save'));
     hold.release();
 
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The person was added.');

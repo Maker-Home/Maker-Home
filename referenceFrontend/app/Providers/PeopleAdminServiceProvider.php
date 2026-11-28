@@ -63,7 +63,7 @@ final class PeopleAdminServiceProvider extends ServiceProvider
         });
         $this->callAfterResolving(HomeShortcuts::class, static function (HomeShortcuts $shortcuts): void {
             $shortcuts->add(new HomeShortcut('Find a person', 'admin.people.index', 10, 'listPeople', 'search'));
-            $shortcuts->add(new HomeShortcut('Add a person', 'admin.people.create', 20, 'createPerson', 'user', modal: true));
+            $shortcuts->add(new HomeShortcut('Add a person', 'admin.people.create', 20, 'createPerson', 'user'));
         });
         $this->callAfterResolving(HomeNumbers::class, static function (HomeNumbers $numbers): void {
             $numbers->add(new HomeNumber(

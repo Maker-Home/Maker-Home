@@ -9,7 +9,7 @@
     was checked in by as the server recorded it, or that none was shown, and, where the read gives the person
     who pointed the tablet at the class, names them as a link to their page; an agreement never signed says so. A signature is never changed or removed, so no
     row offers either. For a person under 18 ($personName), the first row of an agreement says who has
-    signed its two parts (App\Support\Portal\MinorSignatures). Record a paper signature opens its form in a modal, and, for a paper signature without
+    signed its two parts (App\Support\Portal\MinorSignatures). Record a paper signature leads to its page, carrying the list the person's page was opened from ($fromList), and, for a paper signature without
     its scan, Attach the scan opens its own; each is drawn disabled where the caller may not make its call (recordPaperSignature, setSignatureScan). A scan the API refused when the paper was recorded
     is shown here, in its words. $zone is the organization's time zone, which the days are in. The card
     is the part personAgreements, drawn empty and hidden where there is no card, and each save redraws it
@@ -48,7 +48,7 @@
     <section id="personAgreements" data-mh-part class="card" aria-labelledby="agreementsTitle" data-testid="agreements">
         <div class="card-header">
             <h2 class="card-title" id="agreementsTitle">Agreements</h2>
-            <div class="card-actions"><x-button :href="route('admin.people.paperSignatures.create', ['personId' => $personId])" modal :target="\App\Http\Controllers\Admin\People\ShowPerson::AGREEMENTS" testid="recordPaper" operation="recordPaperSignature">Record a paper signature</x-button></div>
+            <div class="card-actions"><x-button :href="route('admin.people.paperSignatures.create', ['personId' => $personId, ...$fromList])" testid="recordPaper" operation="recordPaperSignature">Record a paper signature</x-button></div>
         </div>
         @if ($scanRefused !== null)
             <div class="card-body" data-testid="scanNotAttached">

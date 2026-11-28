@@ -12,8 +12,8 @@
     day of the membership each member stands by, then the standing, each empty for a person no membership
     covers. Each row's link carries the list's address ($bar->from), so the person's page steps through
     the list as it stands. A person's page holds their membership. $people is null where the API refused,
-    with $refusal then. New person opens in a modal, and is a page of its own with script off; its save
-    leads to the new person's page. It and Add the first person are drawn disabled for a person who may
+    with $refusal then. New person leads to the new person's page, whose Create
+    leads to that person's page. It and Add the first person are drawn disabled for a person who may
     not add people.
 --}}
 @use('App\Support\Admin\MembershipWords')
@@ -37,7 +37,7 @@
     </x-slot:scripts>
     <x-page-header title="People">
         <x-slot:actions>
-            <x-button variant="primary" :href="route('admin.people.create')" modal testid="newPerson" data-mh-page operation="createPerson">New person</x-button>
+            <x-button variant="primary" :href="route('admin.people.create')" testid="newPerson" operation="createPerson">New person</x-button>
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
@@ -54,7 +54,7 @@
                     @if ($filtered)
                         <x-slot:action><x-button :href="route('admin.people.index')" :target="\App\Support\Admin\Lists\ListBar::TARGET">Show everyone</x-button></x-slot:action>
                     @else
-                        <x-slot:action><x-button variant="primary" :href="route('admin.people.create')" modal testid="addFirstPerson" data-mh-page operation="createPerson">Add the first person</x-button></x-slot:action>
+                        <x-slot:action><x-button variant="primary" :href="route('admin.people.create')" testid="addFirstPerson" operation="createPerson">Add the first person</x-button></x-slot:action>
                     @endif
                 </x-empty>
                 <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage" label="Pages of people" />

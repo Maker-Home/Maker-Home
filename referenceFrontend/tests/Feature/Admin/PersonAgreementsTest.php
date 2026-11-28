@@ -7,7 +7,11 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\ShowPerson;
 use App\Http\Middleware\AnswerModal;
+use App\Support\Kit\NoPermission;
+use Dom\HTMLDocument;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
@@ -62,7 +66,7 @@ final class PersonAgreementsTest extends AdminTestCase
             'Portal',
             'Tool rules', 'Not current', 'Paper', 'Attach the scan',
             'Photo release', 'Not signed']);
-        $page->assertSee('href="http://localhost'.self::PAGE.'/paperSignatures/new" data-mh-modal', false);
+        $page->assertSee('href="http://localhost'.self::PAGE.'/paperSignatures/new" data-testid="recordPaper"', false);
         $page->assertSee('href="http://localhost'.self::PAGE.'/agreementSignatures/'.self::SCANNED.'/scan" data-testid="downloadScan"', false);
         $page->assertSee('href="http://localhost'.self::PAGE.'/agreementSignatures/'.self::UNSCANNED.'/scan/new" data-mh-modal', false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="downloadScan"'));
@@ -202,8 +206,9 @@ final class PersonAgreementsTest extends AdminTestCase
         $this->assertSame(['signing' => 'true', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/documents')[0]['query']);
         $this->assertSame(['include' => 'agreements'], $this->api->callsTo('GET', self::PERSON)[0]['query'], 'The form reads the person with their agreements, for the parts they take.');
         $form->assertSee('enctype="multipart/form-data"', false)->assertSee('data-testid="paperSignatureForm"', false);
+        $this->assertSame('Record', self::recordButton($form), 'The act\'s own verb stands where Save stands.');
         $form->assertSeeInOrder(['Record a paper signature', 'For Sample Child.', 'Agreement', 'Choose an agreement', 'Liability waiver', 'Tool rules',
-            'Version', 'Current versions: Liability waiver 3, Tool rules 1.', 'Date signed', "The member's signature", 'Name as signed', "A parent or guardian's signature", 'Not on record', 'Sample Guardian', 'Name as signed', 'Scan', 'Record it'], false);
+            'Version', 'Current versions: Liability waiver 3, Tool rules 1.', 'Date signed', "The member's signature", 'Name as signed', "A parent or guardian's signature", 'Not on record', 'Sample Guardian', 'Name as signed', 'Scan'], false);
         $form->assertSee('name="scan"', false)->assertSee('accept="application/pdf,image/jpeg,image/png"', false);
         $this->assertSame(1, preg_match('/name="idempotencyKey" value="[0-9a-f]{32}"/', (string) $form->getContent()));
         self::assertEveryFormCarriesTheToken($form);
@@ -233,8 +238,67 @@ final class PersonAgreementsTest extends AdminTestCase
         $two = $this->get(self::FORM)->assertOk();
         $one = $this->get(self::FORM)->assertOk();
 
-        $two->assertSeeInOrder(["The member's signature", "A parent or guardian's signature", 'Record it'], false);
-        $one->assertSee('Name as signed')->assertSee('Record it')->assertDontSee("A parent or guardian's signature", false);
+        $two->assertSeeInOrder(["The member's signature", "A parent or guardian's signature", 'name="scan"'], false);
+        $one->assertSee('Name as signed')->assertSee('name="scan"', false)->assertDontSee("A parent or guardian's signature", false);
+    }
+
+    public function test_the_form_is_an_acts_page_with_back_alone_to_the_person_keeping_the_list_they_were_opened_from(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
+        $from = '?'.http_build_query(['from' => '/admin/people?standing=good']);
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['displayName' => 'Sample Signer', ...self::agreementsIncluded([self::line('liabilityWaiverxxxxxxx', 'Liability waiver', false, [])])]));
+        $this->api->always('GET', self::PERSON.'/neighbors', 200, ['etag' => '"rfbbbf2ea2a259c9ad27270c6c3d15d56"', 'previous' => null, 'next' => null, 'place' => 1, 'totalSize' => 1, 'totalSizeIsMore' => false, 'inList' => true]);
+        $this->api->answer('GET', '/api/v1/documents', 200, self::page([self::agreement('liabilityWaiverxxxxxxx', 'Liability waiver', 3)]));
+        $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, ['items' => [self::signature(self::UNSCANNED, 'paper', 2, false, self::at('-1 day'))]]);
+        $this->api->answer('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan', 200, self::signature(self::UNSCANNED, 'paper', 2, true, self::at('-1 day')));
+
+        $person = $this->get(self::PAGE.$from)->assertOk();
+        $page = $this->get(self::FORM.$from)->assertOk();
+        $this->post(self::PAGE.'/paperSignatures'.$from, [...self::typed(), 'scan' => UploadedFile::fake()->createWithContent('release.pdf', self::PDF)])
+            ->assertRedirect('http://localhost'.self::PAGE.$from);
+
+        $card = HTMLDocument::createFromString((string) $person->getContent(), LIBXML_NOERROR)->querySelector('a[data-testid="recordPaper"]');
+        $this->assertSame('http://localhost'.self::FORM.$from, $card?->getAttribute('href'), 'The card leads to the page, carrying the list.');
+        $this->assertFalse($card->hasAttribute('data-mh-modal'));
+        $html = (string) $page->getContent();
+        $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $this->assertStringNotContainsString('data-mh-modal-body', $html, 'It is no modal.');
+        $head = $document->querySelector('[data-testid="recordHead"]');
+        $this->assertNotNull($head);
+        $this->assertSame('Record a paper signature', trim((string) $head->querySelector('h1')?->textContent));
+        $back = $head->querySelector('[data-testid="back"]');
+        $this->assertSame('http://localhost'.self::PAGE.$from, $back?->getAttribute('href'));
+        $this->assertSame('Back to Sample Signer', $back->getAttribute('title'));
+        $record = $head->querySelector('[data-testid="save"]');
+        $this->assertSame('paperSignatureForm', $record?->getAttribute('form'));
+        $this->assertFalse($record->hasAttribute('disabled'), 'Record can be pressed from the start.');
+        foreach (['more', 'discard', 'previous'] as $absent) {
+            $this->assertNull($head->querySelector('[data-testid="'.$absent.'"]'), 'No '.$absent.'.');
+        }
+        $form = $document->getElementById('paperSignatureForm');
+        $this->assertSame('http://localhost'.self::PAGE.'/paperSignatures'.$from, $form?->getAttribute('action'));
+        $this->assertTrue($form->hasAttribute('data-mh-page'), 'Its answer is another address, so it is sent as a page.');
+        $this->assertNull($form->querySelector('form'), 'No form inside its form.');
+        self::assertEveryFormCarriesTheToken($page);
+        self::assertNothingInline($page);
+    }
+
+    public function test_the_forms_fields_and_record_are_drawn_disabled_for_a_person_who_may_not_record_one(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', '/api/v1/documents', 200, self::page([self::agreement('liabilityWaiverxxxxxxx', 'Liability waiver', 3)]));
+
+        $page = $this->get(self::FORM)->assertOk();
+
+        self::assertControlDisabled($page, 'save');
+        $this->assertSame('Record', self::recordButton($page));
+        $document = HTMLDocument::createFromString((string) $page->getContent(), LIBXML_NOERROR);
+        $this->assertTrue($document->querySelector('#paperSignatureForm fieldset.mh-record__fields')?->hasAttribute('disabled'), 'Its fields are drawn disabled, never left out.');
+        foreach (['documentId', 'versionNumber', 'signedOn', 'nameAsSigned', 'scan'] as $field) {
+            $this->assertNotNull($document->querySelector('#paperSignatureForm [name="'.$field.'"]'), $field.' is drawn.');
+        }
+        $page->assertSee('data-testid="paperSignatureNoPermission"', false)->assertSee(NoPermission::WORDS);
     }
 
     public function test_recording_sends_the_paper_with_the_forms_key_then_the_scans_bytes_and_goes_to_the_person(): void
@@ -385,7 +449,7 @@ final class PersonAgreementsTest extends AdminTestCase
         $refused->assertSee('There is nothing here.');
     }
 
-    public function test_a_paper_signature_and_a_scan_saved_from_their_modals_redraw_the_card_in_place(): void
+    public function test_a_paper_signature_recorded_on_its_page_goes_to_the_person_and_a_scan_saved_from_its_modal_redraws_the_card_in_place(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
         $kept = self::signature(self::UNSCANNED, 'paper', 2, true, self::at('-1 day'));
@@ -397,17 +461,29 @@ final class PersonAgreementsTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([self::line('liabilityWaiverxxxxxxx', 'Liability waiver', true, [self::signature(self::UNSCANNED, 'paper', 2, true, self::at('-1 day'))])])));
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowPerson::AGREEMENTS);
-        $this->call('POST', self::PAGE.'/paperSignatures', [...self::typed(), 'idempotencyKey' => str_repeat('ab', 16)], [], ['scan' => UploadedFile::fake()->createWithContent('release.pdf', self::PDF)], InPlace::fromModal('http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
-        $recorded = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::AGREEMENTS))->assertOk()->getContent();
+        $this->call('POST', self::PAGE.'/paperSignatures', [...self::typed(), 'idempotencyKey' => str_repeat('ab', 16)], [], ['scan' => UploadedFile::fake()->createWithContent('release.pdf', self::PDF)])
+            ->assertRedirect('http://localhost'.self::PAGE);
+        $recorded = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $this->call('PUT', self::PAGE.'/agreementSignatures/'.self::UNSCANNED.'/scan', ['etag' => self::SIGNATURE_TAG], [], ['scan' => UploadedFile::fake()->createWithContent('release.pdf', self::PDF)], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $attached = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::AGREEMENTS))->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-mh-target="'.ShowPerson::AGREEMENTS.'" data-testid="recordPaper"', $card);
+        $this->assertStringContainsString('/paperSignatures/new" data-testid="recordPaper"', $card, 'A plain link: the form is a page of its own.');
         $this->assertStringContainsString('data-testid="downloadScan"', InPlace::part($recorded, ShowPerson::AGREEMENTS));
         $this->assertStringContainsString('data-mh-notice data-testid="done">The paper signature was recorded with its scan.</div>', $recorded);
         $this->assertStringContainsString('data-mh-notice data-testid="done">The scan was attached.</div>', $attached);
+    }
+
+    /**
+     * The first words of the head's button that sends the form, without the kit's sentence of a disabled one.
+     *
+     * @param  TestResponse<Response>  $page  The form's page.
+     */
+    private static function recordButton(TestResponse $page): string
+    {
+        $button = HTMLDocument::createFromString((string) $page->getContent(), LIBXML_NOERROR)->querySelector('[data-testid="recordHead"] [data-testid="save"]');
+
+        return trim((string) $button?->firstChild?->textContent);
     }
 
     /**

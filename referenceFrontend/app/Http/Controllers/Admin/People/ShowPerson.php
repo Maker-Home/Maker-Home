@@ -161,7 +161,7 @@ final readonly class ShowPerson
     /** Check ID: the ID check card, the legal name in the head, and the form, whose legal name a check locks. */
     public const string IDENTITY = 'identityChecks personHead personActs personDetails';
 
-    /** Record a paper signature and Attach the scan: the Agreements card. */
+    /** Attach the scan: the Agreements card. Record a paper signature is a page of its own, which leads back to the person's page. */
     public const string AGREEMENTS = 'personAgreements';
 
     /**

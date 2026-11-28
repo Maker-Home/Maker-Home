@@ -10,6 +10,8 @@ use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Support\Kit\NoPermission;
+use Dom\Element;
+use Dom\HTMLDocument;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
@@ -106,50 +108,90 @@ final class PeopleTest extends AdminTestCase
         $none = $this->get('/admin/people')->assertOk();
 
         $matching->assertSee('data-testid="noPeople"', false)->assertSee('No results.')->assertSee('href="http://localhost/admin/people" data-mh-target="listBar listResults">Show everyone</a>', false);
-        $none->assertSee('Nobody is on record yet.')->assertSee('href="http://localhost/admin/people/new" data-mh-modal data-mh-page data-testid="addFirstPerson">Add the first person</a>', false)->assertDontSee('Show everyone');
+        $none->assertSee('Nobody is on record yet.')->assertSee('href="http://localhost/admin/people/new" data-testid="addFirstPerson">Add the first person</a>', false)->assertDontSee('Show everyone');
     }
 
-    public function test_new_person_opens_in_a_modal_over_the_list_and_its_page_is_one_form_with_one_save(): void
+    public function test_new_person_is_the_persons_details_section_empty_on_a_page_with_back_alone_and_create(): void
     {
         $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonCreate);
         $this->api->answer('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
 
         $list = $this->get('/admin/people')->assertOk();
-        $form = $this->get('/admin/people/new', [AnswerModal::HEADER => '1'])->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $page = $this->get('/admin/people/new')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
 
-        $list->assertSee('href="http://localhost/admin/people/new" data-mh-modal data-mh-page data-testid="newPerson">New person</a>', false);
-        $html = (string) $form->getContent();
-        $this->assertSame(1, substr_count($html, 'data-mh-modal-body'));
-        $this->assertSame(1, preg_match('#<section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="New person".*?</section>#s', $html, $found));
-        $body = $found[0] ?? '';
-        $this->assertStringContainsString('action="http://localhost/admin/people" data-testid="createPerson">', $body);
-        $this->assertStringContainsString('<a class="btn btn-link" href="http://localhost/admin/people" data-mh-modal-close>Cancel</a>', $body);
-        $this->assertSame(1, substr_count($body, 'type="submit"'), 'One Save.');
-        $this->assertStringContainsString('>Add the person</button>', $body);
-        $this->assertStringContainsString('name="idempotencyKey"', $body);
-        $this->assertStringNotContainsString('type="password"', $html);
-        self::assertEveryFormCarriesTheToken($form);
-        self::assertNothingInline($form);
+        $list->assertSee('href="http://localhost/admin/people/new" data-testid="newPerson">New person</a>', false);
+        $html = (string) $page->getContent();
+        $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $this->assertStringNotContainsString('data-mh-modal-body', $html, 'It is no modal.');
+        $head = $document->querySelector('[data-testid="recordHead"]');
+        $this->assertNotNull($head);
+        $this->assertSame('New person', trim((string) $head->querySelector('h1')?->textContent));
+        $back = $head->querySelector('[data-testid="back"]');
+        $this->assertSame('http://localhost/admin/people', $back?->getAttribute('href'));
+        $this->assertSame('Back to People', $back->getAttribute('title'), 'Back says where it leads.');
+        $create = $head->querySelector('[data-testid="save"]');
+        $this->assertNotNull($create);
+        $this->assertSame('Create', trim((string) $create->textContent));
+        $this->assertSame('personForm', $create->getAttribute('form'));
+        $this->assertFalse($create->hasAttribute('disabled'), 'Create can be pressed from the start.');
+        foreach (['more', 'discard', 'previous'] as $absent) {
+            $this->assertNull($head->querySelector('[data-testid="'.$absent.'"]'), 'No '.$absent.'.');
+        }
+        $this->assertNull($head->querySelector('a[href^="#"]'), 'One section: the head draws no links.');
+        $form = $document->getElementById('personForm');
+        $this->assertSame('http://localhost/admin/people', $form?->getAttribute('action'));
+        $this->assertTrue($form->hasAttribute('data-mh-page'), 'Its answer is another address, so it is sent as a page.');
+        $this->assertNotNull($form->querySelector('[data-testid="sectionDetails"]'), 'The person\'s Details section.');
+        $this->assertSame(1, preg_match('/name="idempotencyKey" value="[0-9a-f]{32}"/', $html));
+        $names = array_map(static fn (Element $field): string => (string) $field->getAttribute('name'), iterator_to_array($form->querySelectorAll('input:not([type="hidden"]), select, textarea')));
+        $this->assertSame(['legalName', 'displayName', 'dateOfBirth', 'email', 'phone', 'postalAddress[lines][0]', 'postalAddress[lines][1]', 'postalAddress[city]', 'postalAddress[region]', 'postalAddress[postalCode]', 'postalAddress[country]', 'emergencyContact[name]', 'emergencyContact[phone]', 'emergencyContact[relationship]'], $names, 'What the form sends, and no picture, no private photo and no field of the organization\'s own.');
+        $this->assertTrue($document->getElementById('create-legalName')?->hasAttribute('required'), 'The legal name is asked.');
+        foreach (['name="_method"', 'name="etag"', 'type="file"', 'type="password"', 'data-testid="photoGroup"', 'data-testid="privatePhotoGroup"', 'data-testid="personDates"'] as $absent) {
+            $this->assertStringNotContainsString($absent, $html);
+        }
+        $this->assertNull($form->querySelector('form'), 'No form inside its form.');
+        self::assertEveryFormCarriesTheToken($page);
+        self::assertNothingInline($page);
     }
 
-    public function test_a_new_person_from_the_modal_refused_is_drawn_again_in_it_and_saved_goes_to_their_page(): void
+    public function test_new_persons_fields_and_create_are_drawn_disabled_for_a_person_who_may_not_make_one(): void
+    {
+        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
+
+        $page = $this->get('/admin/people/new')->assertOk();
+
+        self::assertControlDisabled($page, 'save');
+        $document = HTMLDocument::createFromString((string) $page->getContent(), LIBXML_NOERROR);
+        $this->assertSame('Create', trim((string) $document->querySelector('[data-testid="save"]')?->firstChild?->textContent));
+        foreach (['legalName', 'displayName', 'dateOfBirth', 'email', 'phone', 'postalAddress[city]', 'emergencyContact[name]'] as $field) {
+            $input = $document->querySelector('#personForm [name="'.$field.'"]');
+            $this->assertNotNull($input, $field.' is drawn, never left out.');
+            $this->assertTrue($input->hasAttribute('disabled'), $field.' is drawn disabled.');
+        }
+        $page->assertSee(NoPermission::WORDS);
+    }
+
+    public function test_a_new_person_refused_comes_back_to_its_page_with_what_was_typed_and_created_goes_to_their_page(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonCreate);
-        $this->api->answer('POST', self::PEOPLE, 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['name' => 'Give the person a name.']));
+        $this->api->answer('POST', self::PEOPLE, 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['legalName' => 'Give the person a name.']));
         $this->api->answer('POST', self::PEOPLE, 201, ['person' => self::person(self::OTHER), 'possibleDuplicates' => []]);
-        $modal = [AnswerModal::HEADER => '1'];
 
-        $this->from('/admin/people')->post('/admin/people', ['name' => ' ', 'phone' => '+15555550123'], $modal)
+        $this->from('/admin/people/new')->post('/admin/people', ['legalName' => ' ', 'phone' => '+15555550123', 'idempotencyKey' => str_repeat('ab', 16)])
             ->assertStatus(303)->assertRedirect('http://localhost/admin/people/new');
-        $again = (string) $this->get('/admin/people/new', $modal)->assertOk()->getContent();
-        $saved = $this->from('/admin/people')->post('/admin/people', ['name' => 'New Person'], $modal);
+        $again = (string) $this->get('/admin/people/new')->assertOk()->getContent();
+        $created = $this->from('/admin/people/new')->post('/admin/people', ['legalName' => 'New Person', 'idempotencyKey' => str_repeat('cd', 16)]);
 
-        $this->assertMatchesRegularExpression('#<div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1">\s*<div class="alert alert-danger" role="alert" data-testid="refusal" data-code="malformed">#', $again);
+        $this->assertMatchesRegularExpression('#<div class="mh-record__refusal" data-testid="detailsRefused">\s*<div class="alert alert-danger" role="alert" data-testid="refusal" data-code="malformed">#', $again);
+        $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="create-legalName"/', $again, 'The refusal stands at its field.');
         $this->assertStringContainsString('Give the person a name.', $again);
         $this->assertStringContainsString('value="+15555550123"', $again, 'What was typed is put back.');
-        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/people/'.self::OTHER);
+        $this->assertStringContainsString('data-mh-record-changed', $again, 'The head starts with its changes not saved.');
+        $created->assertStatus(303)->assertRedirect('http://localhost/admin/people/'.self::OTHER);
         $this->assertSame('The person was added.', session(AdminFeedback::DONE));
-        $this->assertCount(2, $this->api->callsTo('POST', self::PEOPLE));
+        $calls = $this->api->callsTo('POST', self::PEOPLE);
+        $this->assertCount(2, $calls);
+        $this->assertSame([str_repeat('ab', 16), str_repeat('cd', 16)], array_map(static fn (array $call): ?string => $call['headers']['Idempotency-Key'] ?? null, $calls), 'Each press sends its form\'s key.');
     }
 
     public function test_the_persons_page_leads_with_its_actions_and_a_refused_suspension_opens_its_box_again_with_the_reason(): void

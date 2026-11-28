@@ -76,19 +76,19 @@ final class HomeTest extends AdminTestCase
         $this->assertStringContainsString('Add a person', (string) $add->textContent);
     }
 
-    public function test_add_a_person_and_add_an_event_open_their_forms_in_a_modal_as_their_lists_do(): void
+    public function test_add_a_person_leads_to_its_page_and_add_an_event_opens_its_form_in_a_modal_as_their_lists_do(): void
     {
         $this->holding(PermissionKey::MembersPersonCreate, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
 
         $document = HTMLDocument::createFromString((string) $this->get('/admin')->assertOk()->getContent(), LIBXML_NOERROR);
 
-        foreach (['admin.people.create' => 'http://localhost/admin/people/new', 'admin.events.new' => 'http://localhost/admin/events/new'] as $route => $address) {
-            $link = $document->querySelector('[data-testid="shortcuts"] a[data-testid="shortcut-'.$route.'"]');
-            $this->assertNotNull($link, $route.' is a link.');
-            $this->assertSame($address, $link->getAttribute('href'));
-            $this->assertTrue($link->hasAttribute('data-mh-modal') && $link->hasAttribute('data-mh-page'), $route.' opens in a modal, and its save goes where the form sends it.');
-        }
+        $person = $document->querySelector('[data-testid="shortcuts"] a[data-testid="shortcut-admin.people.create"]');
+        $this->assertSame('http://localhost/admin/people/new', $person?->getAttribute('href'));
+        $this->assertFalse($person->hasAttribute('data-mh-modal') || $person->hasAttribute('data-mh-page'), 'A new person is made on a page of its own, which the link leads to.');
+        $event = $document->querySelector('[data-testid="shortcuts"] a[data-testid="shortcut-admin.events.new"]');
+        $this->assertSame('http://localhost/admin/events/new', $event?->getAttribute('href'));
+        $this->assertTrue($event->hasAttribute('data-mh-modal') && $event->hasAttribute('data-mh-page'), 'It opens in a modal, and its save goes where the form sends it.');
         $find = $document->querySelector('[data-testid="shortcuts"] [data-testid="shortcut-admin.people.index"]');
         $this->assertFalse($find === null || $find->hasAttribute('data-mh-modal'), 'A shortcut to a list leads to it.');
     }

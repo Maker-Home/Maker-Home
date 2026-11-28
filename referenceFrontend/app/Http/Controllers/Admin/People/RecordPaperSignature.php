@@ -9,6 +9,7 @@ use App\ApiClient\Omitted;
 use App\ApiClient\RecordPaperSignatureRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -29,7 +30,8 @@ use Illuminate\Http\Request;
  * version tag that answer gave the signature, so nothing is read again; the scan's bytes go to the API as they
  * came, which reads their type from them. A form without a scan, or with a version that is not a whole number, is sent back before
  * anything is recorded. The signature is sent with the idempotency key the form's page drew, so a second
- * press records no second signature (API-4).
+ * press records no second signature (API-4). The form's page and the person's page it leads to keep the list
+ * the person's page was opened from ({@see ChangeCourse::listOf()}).
  *
  * A signature recorded stands, whatever happens to its scan: it is never changed or removed. So a scan
  * the API refuses after the signature was recorded sends the browser to the person's page, whose
@@ -74,7 +76,8 @@ final readonly class RecordPaperSignature
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.people.paperSignatures.create', ['personId' => $personId]);
+        $fromList = ChangeCourse::listOf($request);
+        $backTo = $this->urls->route('admin.people.paperSignatures.create', ['personId' => $personId, ...$fromList]);
         $file = $request->files->get(self::FILE_FIELD);
         $request->files->remove(self::FILE_FIELD);
         $scan = $this->uploads->read($file, 'Choose the scan of the paper.');
@@ -100,7 +103,7 @@ final readonly class RecordPaperSignature
         if ($signatures instanceof Refusal) {
             return $this->outcome->refused($request, $signatures, 'recordPaperSignature', self::FORM, $backTo);
         }
-        $person = $this->urls->route('admin.people.show', ['personId' => $personId]);
+        $person = $this->urls->route('admin.people.show', ['personId' => $personId, ...$fromList]);
         foreach ($signatures->items as $signature) {
             $kept = $this->api->setSignatureScan($signature->id, $scan->bytes, $signature->etag);
             if ($kept instanceof Refusal) {

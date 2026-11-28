@@ -91,8 +91,6 @@ final class RecordPagesTest extends TestCase
         'admin/mailingLists/form.blade.php',
         'admin/memberships/planCreate.blade.php',
         'admin/memberships/planEdit.blade.php',
-        'admin/people/create.blade.php',
-        'admin/people/paperSignature.blade.php',
         'admin/places/form.blade.php',
         'admin/profileFields/create.blade.php',
         'admin/profileFields/edit.blade.php',

@@ -1,23 +1,22 @@
 {{--
-    A new person, with no sign-in (App\Http\Controllers\Admin\People\ShowCreatePerson, MEM-1). It is a
-    form's own page (<x-modal-page>): the list of people opens it in a modal, and it is a page of its own
-    with script off. A refusal comes back to this page (App\Http\Controllers\Admin\People\CreatePerson),
-    so the modal draws the form again with the API's words and what was typed. $idempotencyKey is the key
-    the form sends, so a second press makes no second person. The legal name is asked, and the display
-    name may be left empty, when it is the legal name (MEM-13).
+    A new person's page (App\Http\Controllers\Admin\People\ShowCreatePerson, MEM-1, D317), which the list's New
+    person leads to: the person's page empty, a page that is its form, under the record head (<x-record-head>,
+    the part #personHead) with Back alone to the list ($steps), Create where Save stands, and no More and no
+    Discard. Its one section is the Details section of a person's page with no person
+    (admin.people.detailsSection), so the head draws no links. The form is sent as a page, its refusal drawn at
+    the top of it and a field's beside the field with what was typed kept, and Create can be pressed from the
+    start. Where the person may not make a person ($saveWhyOff, the kit's sentence) the fields and Create are
+    drawn disabled with it. A new person gets no sign-in: one can be given from their page.
 --}}
-@use('App\Support\Admin\IdempotencyKeys')
-@use('App\Support\PersonNames')
+@use('App\Http\Controllers\Admin\People\CreatePerson')
+@use('App\Http\Controllers\Admin\People\ShowPerson')
 <x-layouts.admin title="New person">
-    <x-modal-page title="New person" id="create" testid="createPerson" save="Add the person"
-                  :back="route('admin.people.index')"
-                  :action="route('admin.people.store')"
-                  :refusal="$faults->refusalFor('create')">
-        <x-slot:line>They get no sign-in. One can be given from their page.</x-slot:line>
-        <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-        <x-field form="create" :faults="$faults" field="legalName" :label="PersonNames::LEGAL_LABEL" required :hint="PersonNames::LEGAL_HINT" autocomplete="name" :maxlength="PersonNames::MAX_LENGTH" />
-        <x-field form="create" :faults="$faults" field="displayName" :label="PersonNames::DISPLAY_LABEL" :hint="PersonNames::DISPLAY_HINT_NEW" autocomplete="off" :maxlength="PersonNames::MAX_LENGTH" />
-        <x-field form="create" :faults="$faults" field="dateOfBirth" label="Date of birth" type="date" autocomplete="off" />
-        @include('admin.people.detailsFields', ['form' => 'create', 'person' => null])
-    </x-modal-page>
+    <x-slot:scripts>
+        <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
+    </x-slot:scripts>
+    <x-record-head title="New person" :steps="$steps" :form="ShowPerson::FORM_ID" save="Create" :save-why-off="$saveWhyOff" part="personHead" :changed="$faults->form === CreatePerson::FORM" />
+    <div class="mh-record">
+        <p class="text-secondary mh-record__line" data-testid="newPersonLine">They get no sign-in. One can be given from their page.</p>
+        @include('admin.people.detailsSection', ['person' => null])
+    </div>
 </x-layouts.admin>
