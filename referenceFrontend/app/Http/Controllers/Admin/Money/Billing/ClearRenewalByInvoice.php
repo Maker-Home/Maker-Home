@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Money\Billing;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\PersonSections;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -42,14 +43,14 @@ final readonly class ClearRenewalByInvoice
      */
     public function __invoke(Request $request, string $personId, string $membershipId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.billing.payer', ['personId' => $personId]);
+        $backTo = $this->urls->route('admin.people.show', ['personId' => $personId]).'#'.PersonSections::BILLING;
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'clearRenewalByInvoice', ShowPayerBilling::formFor($membershipId), $backTo);
+            return $this->outcome->untagged($request, 'clearRenewalByInvoice', PayerBillingReader::formFor($membershipId), $backTo);
         }
         $cleared = $this->api->clearRenewalByInvoice($membershipId, $etag);
         if ($cleared instanceof Refusal) {
-            return $this->outcome->refused($request, $cleared, 'clearRenewalByInvoice', ShowPayerBilling::formFor($membershipId), $backTo);
+            return $this->outcome->refused($request, $cleared, 'clearRenewalByInvoice', PayerBillingReader::formFor($membershipId), $backTo);
         }
 
         return $this->outcome->done($request, $backTo, 'The membership is charged to the saved payment method from its next billing day.');

@@ -18,6 +18,7 @@ use Illuminate\Routing\Router;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\Admin\PersonPageAnswers;
 use Tests\Support\FixedRandomSource;
 use Tests\Support\RoutedApiTransport;
 use Tests\TestCase;
@@ -120,6 +121,20 @@ abstract class AdminScreenTestCase extends TestCase
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
         $this->api->answer('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId, $permissions, $name, $signInAddress));
         $this->api->answer('GET', '/api/v1/organization', 200, A::organization($timeZone));
+    }
+
+    /**
+     * Answer every read of the sections of a person's page with nothing to show, wherever a test scripts
+     * nothing else for it ({@see PersonPageAnswers}): a test of one section or card of the page scripts
+     * what it shows and leaves the rest to these.
+     *
+     * @param  string  $personId  The person the page shows.
+     */
+    protected function answerOtherSections(string $personId): void
+    {
+        foreach (PersonPageAnswers::emptySections($personId) as [$path, $status, $body]) {
+            $this->api->fallback('GET', $path, $status, $body);
+        }
     }
 
     /**

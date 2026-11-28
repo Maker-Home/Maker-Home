@@ -8,7 +8,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\PersonTabs;
+use App\Support\Admin\PersonSections;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
  * What the forms of the no-shows share (docs/design.md EVT-21): the names each form is refused by, the
  * refusal of a reason left empty, and where a form goes back to. A form sent from a block's page carries
  * the block's id ({@see FROM_BLOCK}) and goes back there; one sent from a person's page carries the
- * person's id ({@see FROM_PERSON}) and goes back to the person's Registrations tab, where their no-shows are; one sent from an appeal's page carries the
+ * person's id ({@see FROM_PERSON}) and goes back to the Registrations section of the person's page, where their no-shows are; one sent from an appeal's page carries the
  * appeal's id ({@see FROM_APPEAL}) and goes back there (EVT-22).
  */
 final readonly class NoShowForms
@@ -103,7 +103,7 @@ final readonly class NoShowForms
 
     /**
      * Where a form goes back to: the appeal's page it names, else the block's page it names, else the
-     * Registrations tab of the person it names, else the block's page given.
+     * Registrations section of the page of the person it names, else the block's page given.
      *
      * @param  Request  $request  The form's request.
      * @param  ?string  $registrationBlockId  The block the form acts on, where it does; null for a no-show's form.
@@ -117,7 +117,7 @@ final readonly class NoShowForms
         return match (true) {
             preg_match(self::ID, $appeal) === 1 => $this->urls->route('admin.noShows.appeal', ['noShowAppealId' => $appeal]),
             preg_match(self::ID, $block) === 1 => $this->urls->route('admin.noShows.show', ['registrationBlockId' => $block]),
-            preg_match(self::ID, $person) === 1 => $this->urls->route(PersonTabs::REGISTRATIONS, ['personId' => $person]),
+            preg_match(self::ID, $person) === 1 => $this->urls->route('admin.people.show', ['personId' => $person]).'#'.PersonSections::REGISTRATIONS,
             $registrationBlockId !== null => $this->urls->route('admin.noShows.show', ['registrationBlockId' => $registrationBlockId]),
             default => $this->urls->route(BlockList::ROUTE),
         };

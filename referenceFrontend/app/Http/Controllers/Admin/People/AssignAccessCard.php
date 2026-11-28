@@ -25,7 +25,7 @@ use Illuminate\Http\Request;
  * calls the card Card. The operation asks a recent reauthentication, so the first answer may draw the
  * dialog that confirms it is you, whose one answer sends the form again. A repeat for the same person
  * answers the card as it stands, so the operation takes no idempotency key. A refusal goes back to the
- * form in the server's words; assigned, the browser goes to the person's Access tab, whose Access cards card
+ * form in the server's words; assigned, the browser goes to the Access section of the person's page, whose Access cards card
  * a modal's save redraws in place.
  */
 final readonly class AssignAccessCard
@@ -35,7 +35,7 @@ final readonly class AssignAccessCard
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  PersonPages  $pages  The person's Access tab.
+     * @param  PersonPages  $pages  The Access section of the person's page.
      * @param  UrlGenerator  $urls  The form's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      */

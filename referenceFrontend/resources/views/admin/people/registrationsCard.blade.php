@@ -1,15 +1,15 @@
 {{--
-    The Registrations card of a person's Registrations tab (EVT-7, EVT-8): each registration of the person's,
+    The Registrations card of the Registrations section of a person's page (EVT-7, EVT-8): each registration of the person's,
     the newest first, with its event, linked to the admin's page of it, and the guests it brings; when the
     event starts, or "No date yet"; when it was made; its status, with the moment of a cancel under it; and
     the person's attendance: completed, attended or a no-show. $registrations is the page of
     listPersonEventRegistrations, ten at a time with the pager in the foot, a ShownRefusal where it was
     refused, or null where the caller may not read the person's registrations, which draws no card. The acts
     on a registration are on its event's page. The card is the part personRegistrations, drawn empty where
-    there is no card; the pager redraws both paged cards (ShowPersonRegistrations::PAGED) and keeps the
+    there is no card; the pager redraws both paged cards (ShowPerson::PAGED) and keeps the
     no-shows' cursor.
 --}}
-@use('App\Http\Controllers\Admin\People\ShowPersonRegistrations')
+@use('App\Http\Controllers\Admin\People\PersonRegistrationsReader')
 @use('App\Support\Api\ShownRefusal')
 @php
     $value = static fn (\BackedEnum|string|null $field): ?string => $field instanceof \BackedEnum ? (string) $field->value : $field;
@@ -21,8 +21,8 @@
     };
 @endphp
 @if ($registrations !== null)
-    <section id="personRegistrations" data-mh-part class="card" aria-labelledby="registrationsTitle" data-testid="registrations">
-        <div class="card-header"><h2 class="card-title" id="registrationsTitle">Registrations</h2></div>
+    <section id="personRegistrations" data-mh-part class="card" aria-labelledby="personRegistrationsTitle" data-testid="registrations">
+        <div class="card-header"><h2 class="card-title" id="personRegistrationsTitle">Registrations</h2></div>
         @if ($registrations instanceof ShownRefusal)
             <div class="card-body"><x-refusal :refusal="$registrations" /></div>
         @elseif ($registrations->items === [])
@@ -65,8 +65,8 @@
             </x-table>
         @endif
         @if (! $registrations instanceof ShownRefusal)
-            <x-admin.pager :target="\App\Http\Controllers\Admin\People\ShowPersonRegistrations::PAGED" footer :list="$registrations" :cursor="$registrations->nextCursor" :name="ShowPersonRegistrations::CURSOR"
-                           :filters="ShowPersonRegistrations::CURSORS" label="Pages of the registrations" />
+            <x-admin.pager :target="\App\Http\Controllers\Admin\People\ShowPerson::PAGED" footer :list="$registrations" :cursor="$registrations->nextCursor" :name="PersonRegistrationsReader::CURSOR"
+                           :filters="\App\Http\Controllers\Admin\People\ShowPerson::KEPT" label="Pages of the registrations" />
         @endif
     </section>
 @else

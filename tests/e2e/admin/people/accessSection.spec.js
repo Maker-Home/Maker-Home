@@ -1,4 +1,4 @@
-// A person's Access tab on a phone (docs/design.md ADM-2, ACC-18): an admin opens a sample member's page,
+// A person's Access section on a phone (docs/design.md ADM-2, ACC-18): an admin opens a sample member's page,
 // switches to Access, and opens Unassign on the member's access card, whose "are you sure" says what it
 // does, then cancels it, and the card is still current. The spec unassigns nothing: the bench's samples,
 // loaded again, would assign the sample card as a new row and leave the unassigned one beside it, so an unassign
@@ -21,14 +21,14 @@ const CARD = 'Sample card';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-test('an admin opens Unassign on a sample member\'s access card from their Access tab and cancels it', async ({ page, request }) => {
+test('an admin opens Unassign on a sample member\'s access card from their Access section and cancels it', async ({ page, request }) => {
     await runFixture(request, 'accessBench', 'bench');
     await signInAsAdmin(page, request, AS_ADMIN);
 
     await openPage(page, `/admin/people?search=${encodeURIComponent(MEMBER)}`);
     await page.getByRole('link', { name: MEMBER }).first().click();
-    await page.locator('#tabStrip').getByRole('link', { name: 'Access' }).click();
-    await expect(page).toHaveURL(/\/admin\/people\/[^/]+\/access$/);
+    await page.getByRole('navigation', { name: 'Sections of this page' }).getByRole('link', { name: 'Access' }).click();
+    await expect(page).toHaveURL(/\/admin\/people\/[^/#]+#access$/);
 
     const cards = page.getByTestId('accessCards');
     const row = cards.getByTestId('accessCard').filter({ hasText: 'Current' }).filter({ hasText: CARD }).first();

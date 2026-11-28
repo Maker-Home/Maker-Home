@@ -6,19 +6,21 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\CreatePerson;
+use App\Http\Controllers\Admin\People\PersonMessagesReader;
 use App\Http\Controllers\Admin\People\ShowPerson;
-use App\Http\Controllers\Admin\People\ShowPersonMessages;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
+use App\Support\Admin\PersonSections;
 use App\Support\Kit\NoPermission;
+use Tests\Support\Admin\PersonPageAnswers;
 use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers;
 
 /**
  * A person's page as an admin reads it (docs/design.md ADM-2, MEM-21, SLK-2, MIG-29, AUD-7, MSG-8, R582):
  * the Overview, a card for each thing that reads, whose one button opens a form of its own, and the
- * Messages tab with the messages and the channels. Each page reads only what it draws when it opens, each
+ * Messages section with the messages and the channels. The page reads only what it draws when it opens, each
  * act is offered only to a caller the API says may use it, and each refusal is shown in the API's words.
  * The forms of Edit details, Add guardian and Merge records are PeopleTest's.
  */
@@ -28,17 +30,19 @@ final class PersonPageTest extends AdminTestCase
 
     private const string PAGE = '/admin/people/'.self::OTHER;
 
-    private const string MESSAGES = '/admin/people/'.self::OTHER.'/messages';
+    /** Where an act of the Messages section leads back to: the page, at the section. */
+    private const string MESSAGES = '/admin/people/'.self::OTHER.'#messages';
 
     private const string TRANSPORT = 'ChatChatChatChatChat01';
 
-    public function test_the_overview_asks_only_for_what_it_draws_when_it_opens(): void
+    public function test_the_page_asks_only_for_what_its_sections_draw_when_it_opens(): void
     {
         $this->holding(...PermissionKey::cases());
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['householdId' => 'HouseHouseHouseHouse01', 'contactPoints' => [self::chatPoint()], 'household' => ['id' => 'HouseHouseHouseHouse01', 'etag' => '"rfc44ea86b6fcf74434f526af21655604"', 'payer' => ['id' => self::OTHER, 'etag' => '"r31bf57d709879d129fd52a9d829b0685"', 'name' => 'Sample Person'], 'people' => [['id' => self::OTHER, 'etag' => '"r31bf57d709879d129fd52a9d829b0685"', 'name' => 'Sample Person']], 'plan' => null], 'roles' => [], 'memberships' => [], ...self::included([])]));
         $this->api->answer('GET', self::PERSON.'/recurringItems', 200, self::page([]));
         $this->api->answer('GET', self::PERSON.'/signInSessions', 200, self::page([]));
         $this->api->answer('GET', self::PERSON.'/personalTokens', 200, self::page([]));
+        $this->answerOtherSections(self::OTHER);
 
         $page = $this->get(self::PAGE)->assertOk();
 
@@ -49,10 +53,21 @@ final class PersonPageTest extends AdminTestCase
             'GET /api/v1/organization',
             'GET /api/v1/people/'.self::OTHER.'/recurringItems',
             'GET /api/v1/people/'.self::OTHER.'/signInSessions',
+            'GET /api/v1/people/'.self::OTHER.'/account',
+            'GET /api/v1/people/'.self::OTHER.'/certificationHoldings',
+            'GET /api/v1/people/'.self::OTHER.'/accessCards',
+            'GET /api/v1/people/'.self::OTHER.'/badgeEnrollments',
+            'GET /api/v1/people/'.self::OTHER.'/eventRegistrations',
+            'GET /api/v1/people/'.self::OTHER.'/noShows',
+            'GET /api/v1/registrationBlocks',
+            'GET /api/v1/people/'.self::OTHER.'/activity',
+            'GET /api/v1/people/'.self::OTHER.'/paymentMethods',
+            'GET /api/v1/people/'.self::OTHER.'/invoices',
+            'GET /api/v1/people/'.self::OTHER.'/payments',
+            'GET /api/v1/people/'.self::OTHER.'/recoveryCases',
             'GET /api/v1/people/'.self::OTHER.'/personalTokens',
-        ], $asked, 'No certifications, registrations, no-shows, messages, chat services, people or history are read for the Overview.');
-        $this->assertSame(['include' => 'agreements,identityChecks,certificationHoldings'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
-        $page->assertDontSee('data-testid="messages"', false)->assertDontSee('U0SAMPLE01')->assertDontSee('data-testid="certifications"', false)->assertDontSee('data-testid="personNoShows"', false);
+        ], $asked, 'No later page of the messages, chat services, people or audit entries are read when the page opens, and the items once.');
+        $this->assertSame(['include' => 'agreements,identityChecks,certificationHoldings,messages'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
         $this->assertSame('no-store, private', $page->headers->get('Cache-Control'));
     }
 
@@ -68,21 +83,23 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON.'/recurringItems', 200, self::page([]));
         $this->api->answer('GET', self::PERSON.'/signInSessions', 200, self::page([]));
         $this->api->answer('GET', self::PERSON.'/personalTokens', 200, self::page([]));
+        $this->answerOtherSections(self::OTHER);
 
         $page = $this->get(self::PAGE)->assertOk();
-        $html = (string) $page->getContent();
+        $html = PersonPageAnswers::section((string) $page->getContent(), PersonSections::OVERVIEW);
 
-        $page->assertSeeInOrder(['class="mh-split"', 'data-testid="details"', 'data-testid="memberships"', 'data-testid="recurringItems"', 'data-testid="agreements"', 'data-testid="signIn"', 'data-testid="roles"', 'data-testid="household"', 'data-testid="guardians"', 'data-testid="importRefresh"'], false);
-        $page->assertDontSee('data-testid="history"', false);
+        $page->assertSeeInOrder(['data-testid="sectionOverview"', 'data-testid="memberships"', 'data-testid="recurringItems"', 'data-testid="agreements"', 'data-testid="signIn"', 'data-testid="roles"', 'data-testid="household"', 'data-testid="guardians"', 'data-testid="importRefresh"', 'data-testid="details"', 'data-testid="sectionBilling"'], false);
+        $this->assertStringNotContainsString('data-testid="history"', $html);
         $page->assertSee('href="http://localhost'.self::PAGE.'/details/edit" data-mh-modal data-mh-target="'.ShowPerson::DETAILS.'" data-testid="editDetails">Edit</a>', false);
         $page->assertSee('data-mh-modal data-mh-page data-testid="assignMembership">Assign membership</a>', false);
         $page->assertSee('href="http://localhost'.self::PAGE.'/signInAddress/edit" data-mh-modal data-mh-target="'.ShowPerson::SIGN_IN.'" data-testid="changeSignIn">Change email</a>', false);
         $page->assertSee('href="http://localhost/admin/roles/people/'.self::OTHER.'">Manage roles</a>', false);
         $page->assertSee('href="http://localhost'.self::PAGE.'/guardians/new" data-mh-modal data-mh-target="personGuardians" data-testid="addGuardian">Add guardian</a>', false);
-        $page->assertSee('Import now')->assertDontSee('Changes to this person')->assertDontSee('Changes by this person');
+        $page->assertSee('Import now');
+        $this->assertStringNotContainsString('Changes to this person', $html);
         $page->assertSeeInOrder(['Payer', 'The Payer', 'Plan', 'Sample plan', 'People', 'Sample Person']);
         $page->assertSee('Resend confirmation email')->assertSee('data-testid="imported">Imported</span>', false);
-        $this->assertMatchesRegularExpression('#<h1 class="page-title">Sample Person</h1>.*aria-label="Pages of Sample Person".*>Overview</a>.*>Billing</a>.*>Access</a>.*>Messages</a>#s', $html);
+        $this->assertMatchesRegularExpression('#<h1 class="page-title">Sample Person</h1>.*data-testid="sectionLinks".*>Overview<.*>Billing<.*>Access<.*>Messages<#s', (string) $page->getContent());
         foreach (['name="newAddress"', 'name="idTypeSeen"', 'name="account"', 'name="pluginId"', 'name="email"', 'name="name"', 'name="find"', 'name="postalAddress'] as $field) {
             $this->assertStringNotContainsString($field, $html, 'No form with fields is drawn on the page: '.$field);
         }
@@ -103,17 +120,19 @@ final class PersonPageTest extends AdminTestCase
         foreach (['editDetails', 'changeSignIn', 'addGuardian', 'importNow', 'emailLink', 'suspend', 'merge'] as $disabled) {
             self::assertControlDisabled($page, $disabled);
         }
-        $page->assertDontSee('Unlink')->assertDontSee('Reset second factor');
+        self::assertControlDisabled($page, 'untieChat');
+        $page->assertDontSee('Reset second factor');
         $page->assertSee('data-testid="details"', false)->assertSee('data-testid="signIn"', false)->assertSee('Not set up');
         $this->assertSame(['/api/v1/tokens/current', self::PERSON, '/api/v1/organization'], array_column($this->api->calls, 'path'));
     }
 
-    public function test_each_tab_draws_every_act_disabled_for_a_caller_who_may_only_view_the_person(): void
+    public function test_each_section_draws_every_act_disabled_for_a_caller_who_may_only_view_the_person(): void
     {
         $agreements = ['agreements' => self::page([['etag' => '"r4849f99ed95cb13108ad93328bf0e8cd"', 'personId' => self::OTHER, 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver', 'currentVersionNumber' => 1, 'current' => true, 'stillToSign' => [], 'signers' => ['person'], 'signAgainBy' => null,
             'signatures' => [['id' => 'SignSignSignSignSign01', 'etag' => '"r3e6627fba51ae09820b57397fee3311a"', 'personId' => self::OTHER, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'paper', 'credentialType' => null, 'nameAsSigned' => 'Sample Person', 'signedAt' => self::at('-3 days'), 'voided' => false, 'hasScan' => false, 'counts' => true]]]])];
         foreach ([false, true] as $suspended) {
             $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView], function () use ($agreements, $suspended): void {
+                $this->answerOtherSections(self::OTHER);
                 $this->withSession([CreatePerson::LOOKS_LIKE_KEY => [['id' => self::THIRD, 'name' => 'Looks Alike']]]);
                 $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
                     'suspended' => $suspended, 'secondFactorSetUp' => true, 'inChargeElsewhere' => true, 'emailConfirmed' => false, 'roles' => [],
@@ -126,11 +145,12 @@ final class PersonPageTest extends AdminTestCase
                 $this->api->answer('GET', '/api/v1/registrationBlocks', 200, self::page([]));
                 $this->api->answer('GET', self::PERSON.'/signInSessions', 200, self::page([]));
                 $this->api->answer('GET', self::PERSON.'/personalTokens', 200, self::page([]));
-            }, ['giveItem']);
+            }, ['giveItem', 'toAccount', 'grantCertification', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson']);
         }
-        $this->assertControlsDisabledNotLeftOut(self::MESSAGES, [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView], function (): void {
+        $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView], function (): void {
+            $this->answerOtherSections(self::OTHER);
             $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()], ...self::included(['messages' => self::page([])])]));
-        });
+        }, ['giveItem', 'recordPaper', 'changeSignIn', 'endAllSignIns', 'toAccount', 'grantCertification', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson']);
         $this->assertControlsDisabledNotLeftOut(self::PAGE.'/details/edit', [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView], function (): void {
             $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         });
@@ -145,7 +165,7 @@ final class PersonPageTest extends AdminTestCase
 
         $page = $this->get(self::PAGE)->assertOk();
         $suspended = $this->get(self::PAGE)->assertOk();
-        $messages = $this->get(self::MESSAGES)->assertOk();
+        $messages = $this->get(self::PAGE)->assertOk();
 
         foreach (['suspend', 'resetSecondFactor', 'removeGuardian'] as $testid) {
             self::assertControlDisabled($page, $testid);
@@ -343,14 +363,14 @@ final class PersonPageTest extends AdminTestCase
         $this->holding(...PermissionKey::cases());
         $this->api->always('GET', self::PERSON, 404, self::refusal('notFound', 'That was not found.'));
 
-        foreach (['/messages', '/details/edit', '/signInAddress/edit', '/chatAccounts/new', '/guardians/new?find=adult', '/merges?find=adult'] as $path) {
+        foreach (['/details/edit', '/signInAddress/edit', '/chatAccounts/new', '/guardians/new?find=adult', '/merges?find=adult'] as $path) {
             $this->get(self::PAGE.$path)->assertNotFound()->assertSee('That was not found.');
         }
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'), 'The roll is not searched for a person not found.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/chatTransports'));
     }
 
-    public function test_the_messages_tab_reads_the_messages_with_the_person_and_shows_them_and_the_channels(): void
+    public function test_the_messages_section_reads_the_messages_with_the_person_and_shows_them_and_the_channels(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MessagesMessageView, PermissionKey::MessagesMessageMineView, PermissionKey::MessagesChatAccountCreate, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
@@ -364,16 +384,16 @@ final class PersonPageTest extends AdminTestCase
             ], 'pageTwo')]),
         ]));
 
-        $page = $this->get(self::MESSAGES)->assertOk();
+        $page = $this->get(self::PAGE)->assertOk();
 
-        $this->assertSame(['include' => 'messages'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
-        $this->assertSame(['/api/v1/tokens/current', self::PERSON, '/api/v1/organization'], array_column($this->api->calls, 'path'), 'The chat services are read by the form, not the tab.');
-        $this->assertMatchesRegularExpression('#href="http://localhost'.self::MESSAGES.'"[^>]*\saria-current="page"\s*>Messages</a>#', (string) $page->getContent());
+        $this->assertSame(['include' => 'agreements,identityChecks,certificationHoldings,messages'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
+        $this->assertSame(['/api/v1/tokens/current', self::PERSON, '/api/v1/organization'], array_column($this->api->calls, 'path'), 'The messages come with the person, and the chat services are read by the form, not the page.');
+        $page->assertSeeInOrder(['data-testid="sectionMessages"', 'data-testid="messages"'], false);
         $page->assertSeeInOrder(['data-testid="messages"', 'Notification', 'Channel', 'Sent', 'Status', 'Membership lapsed', 'Test', 'Email', 'Sent', 'Membership renewed', 'Chat message', 'Failed'], false);
         $page->assertSee('messagesCursor=pageTwo', false)->assertDontSee('Sent by');
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="testMessage"'));
         $page->assertSeeInOrder(['data-testid="channels"', 'Link chat account', 'Email: sample@example.org', 'Not working: bounced', 'Sample chat: U0SAMPLE01', 'Working', 'Linked by an admin', 'Unlink'], false);
-        $page->assertSee('href="http://localhost'.self::PAGE.'/chatAccounts/new" data-mh-modal data-mh-target="'.ShowPersonMessages::CHANNELS.'" data-testid="linkChatAccount"', false);
+        $page->assertSee('href="http://localhost'.self::PAGE.'/chatAccounts/new" data-mh-modal data-mh-target="'.PersonMessagesReader::CHANNELS.'" data-testid="linkChatAccount"', false);
         $page->assertSee('<details class="mh-confirm-action" id="untieChat-'.self::TRANSPORT.'"', false)->assertSee('Unlink U0SAMPLE01?');
         $page->assertSee('action="http://localhost'.self::PAGE.'/chatAccounts/'.self::TRANSPORT.'/removal"', false);
         self::assertEveryFormCarriesTheToken($page);
@@ -386,7 +406,7 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::included(['messages' => self::page([])])));
         $this->api->answer('GET', self::PERSON.'/messages', 200, self::page([['id' => 'MessageMessageMessag01', 'etag' => '"ra6b9b61048505b015dd6ea3aa6111696"', 'broadcast' => null, 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'sent', 'test' => false]]));
 
-        $this->get(self::MESSAGES.'?messagesCursor=pageTwo')->assertOk()->assertSee('Membership lapsed')->assertSee('href="http://localhost'.self::MESSAGES.'"', false);
+        $this->get(self::PAGE.'?messagesCursor=pageTwo')->assertOk()->assertSee('Membership lapsed');
 
         $this->assertSame([['cursor' => 'pageTwo', 'limit' => '10', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', self::PERSON.'/messages'), 'query'));
     }
@@ -401,7 +421,7 @@ final class PersonPageTest extends AdminTestCase
             ['id' => 'MessageMessageMessag02', 'etag' => '"rd8059466b450a75253ec63a566d25c4a"', 'broadcast' => null, 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-2 days'), 'state' => 'sent', 'test' => false],
         ])])));
 
-        $page = $this->get(self::MESSAGES)->assertOk();
+        $page = $this->get(self::PAGE)->assertOk();
 
         $page->assertSee('Broadcast: <a href="http://localhost/admin/broadcasts/'.$broadcastId.'" data-testid="messageBroadcast">Open house &lt;night&gt;</a>', false);
         $page->assertSee('Membership lapsed');
@@ -415,9 +435,9 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['included' => new \stdClass, 'includable' => ['messages'], 'includeWaiting' => []]));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['included' => new \stdClass, 'includable' => [], 'includeWaiting' => []]));
 
-        $waiting = $this->get(self::MESSAGES)->assertOk();
-        $failed = $this->get(self::MESSAGES)->assertOk();
-        $notOffered = $this->get(self::MESSAGES)->assertOk();
+        $waiting = $this->get(self::PAGE)->assertOk();
+        $failed = $this->get(self::PAGE)->assertOk();
+        $notOffered = $this->get(self::PAGE)->assertOk();
 
         $waiting->assertSeeInOrder(['data-testid="messages"', 'Confirm it is you to see this.'], false);
         $failed->assertSeeInOrder(['data-testid="messages"', 'This could not be read just now.'], false);
@@ -425,7 +445,7 @@ final class PersonPageTest extends AdminTestCase
         self::assertControlDisabled($notOffered, 'linkChatAccount');
     }
 
-    public function test_the_messages_tab_is_drawn_disabled_where_the_read_gives_neither_the_messages_nor_the_channels(): void
+    public function test_the_messages_section_is_closed_where_the_read_gives_neither_the_messages_nor_the_channels(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
         $withNeither = self::person(self::OTHER);
@@ -433,9 +453,14 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['untiedChatAccounts' => []]));
         $this->api->answer('GET', self::PERSON, 200, $withNeither);
 
-        $this->get(self::PAGE)->assertOk()->assertSee('href="http://localhost'.self::MESSAGES.'"', false);
-        $this->get(self::PAGE)->assertOk()->assertDontSee('href="http://localhost'.self::MESSAGES.'"', false)
-            ->assertSee('<a class="opacity-50" aria-disabled="true" title="'.NoPermission::WORDS.'">Messages<span class="visually-hidden">, '.NoPermission::WORDS.'</span></a>', false);
+        $open = PersonPageAnswers::section((string) $this->get(self::PAGE)->assertOk()->getContent(), PersonSections::MESSAGES);
+        $closed = PersonPageAnswers::section((string) $this->get(self::PAGE)->assertOk()->getContent(), PersonSections::MESSAGES);
+
+        $this->assertStringContainsString('data-testid="channels"', $open);
+        $this->assertStringNotContainsString('data-testid="noPermission"', $open);
+        $this->assertStringContainsString('data-testid="noPermission">', $closed);
+        $this->assertStringContainsString(NoPermission::WORDS, $closed);
+        $this->assertStringNotContainsString('data-testid="channels"', $closed);
     }
 
     public function test_a_chat_account_is_linked_from_its_own_form_at_a_service_that_takes_links_and_a_taken_one_comes_back_to_the_form(): void
@@ -492,7 +517,7 @@ final class PersonPageTest extends AdminTestCase
         $this->post(self::PAGE.'/chatAccounts/'.self::TRANSPORT.'/removal')->assertRedirect('http://localhost'.self::MESSAGES)->assertSessionHas('admin.done', 'The chat account was unlinked.');
         $this->post(self::PAGE.'/chatAccounts/'.self::TRANSPORT.'/removal')->assertRedirect('http://localhost'.self::MESSAGES);
 
-        $this->get(self::MESSAGES)->assertOk()->assertSeeInOrder(['data-testid="channels"', 'data-code="notFound"'], false);
+        $this->get(self::PAGE)->assertOk()->assertSeeInOrder(['data-testid="channels"', 'data-code="notFound"'], false);
         $this->assertCount(2, $this->api->callsTo('DELETE', self::PERSON.'/chatAccounts/'.self::TRANSPORT));
     }
 
@@ -506,8 +531,8 @@ final class PersonPageTest extends AdminTestCase
         ]]));
         $this->api->answerWithAValueAdded('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [[...self::chatPoint(), 'tiedBy' => 'laterWay']]]));
 
-        $known = $this->get(self::MESSAGES)->assertOk();
-        $unknown = $this->get(self::MESSAGES)->assertOk();
+        $known = $this->get(self::PAGE)->assertOk();
+        $unknown = $this->get(self::PAGE)->assertOk();
 
         $known->assertSeeInOrder(['U0BYHAND', 'Linked by an admin', 'U0BYMATCH', 'Matched by email', 'U0BYIMPORT', 'Imported']);
         $this->assertSame(3, substr_count((string) $known->getContent(), 'data-testid="tiedBy"'));
@@ -706,7 +731,7 @@ final class PersonPageTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 
-        $this->withSession([AdminFeedback::DONE => 'The chat account was linked.'])->get(self::MESSAGES)->assertOk()->assertSee('data-testid="done">The chat account was linked.</div>', false);
+        $this->withSession([AdminFeedback::DONE => 'The chat account was linked.'])->get(self::PAGE)->assertOk()->assertSee('data-testid="done">The chat account was linked.</div>', false);
     }
 
     /**
@@ -780,18 +805,18 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('DELETE', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 204);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 
-        $this->call('POST', self::PAGE.'/chatAccounts', ['pluginId' => self::TRANSPORT, 'account' => 'U0SAMPLE01', 'etag' => self::PERSON_TAG], [], [], InPlace::fromModal('http://localhost'.self::MESSAGES))
+        $this->call('POST', self::PAGE.'/chatAccounts', ['pluginId' => self::TRANSPORT, 'account' => 'U0SAMPLE01', 'etag' => self::PERSON_TAG], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::MESSAGES);
-        $linked = (string) $this->get(self::MESSAGES, InPlace::read(ShowPersonMessages::CHANNELS))->assertOk()->getContent();
-        $channels = InPlace::part($linked, ShowPersonMessages::CHANNELS);
-        $this->call('POST', self::PAGE.'/chatAccounts/'.self::TRANSPORT.'/removal', [], [], [], InPlace::pressed(ShowPersonMessages::CHANNELS, 'http://localhost'.self::MESSAGES))
+        $linked = (string) $this->get(self::PAGE, InPlace::read(PersonMessagesReader::CHANNELS))->assertOk()->getContent();
+        $channels = InPlace::part($linked, PersonMessagesReader::CHANNELS);
+        $this->call('POST', self::PAGE.'/chatAccounts/'.self::TRANSPORT.'/removal', [], [], [], InPlace::pressed(PersonMessagesReader::CHANNELS, 'http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::MESSAGES);
-        $unlinked = (string) $this->get(self::MESSAGES, InPlace::read(ShowPersonMessages::CHANNELS))->assertOk()->getContent();
+        $unlinked = (string) $this->get(self::PAGE, InPlace::read(PersonMessagesReader::CHANNELS))->assertOk()->getContent();
 
         $this->assertStringContainsString('Sample chat: U0SAMPLE01', $channels);
-        $this->assertStringContainsString('data-mh-target="'.ShowPersonMessages::CHANNELS.'"', $channels, 'Unlink names the card.');
+        $this->assertStringContainsString('data-mh-target="'.PersonMessagesReader::CHANNELS.'"', $channels, 'Unlink names the card.');
         $this->assertStringContainsString('data-mh-notice data-testid="done">The chat account was linked.</div>', $linked);
-        $this->assertStringNotContainsString('U0SAMPLE01', InPlace::part($unlinked, ShowPersonMessages::CHANNELS));
+        $this->assertStringNotContainsString('U0SAMPLE01', InPlace::part($unlinked, PersonMessagesReader::CHANNELS));
         $this->assertStringContainsString('data-mh-notice data-testid="done">The chat account was unlinked.</div>', $unlinked);
         $this->assertCount(1, $this->api->callsTo('DELETE', self::PERSON.'/chatAccounts/'.self::TRANSPORT), 'Unlinked once.');
     }
@@ -801,9 +826,9 @@ final class PersonPageTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()]]));
 
-        $html = (string) $this->get(self::MESSAGES, InPlace::read(ShowPersonMessages::CHANNELS))->assertOk()->getContent();
+        $html = (string) $this->get(self::PAGE, InPlace::read(PersonMessagesReader::CHANNELS))->assertOk()->getContent();
 
-        InPlace::assertDisabledIn(InPlace::part($html, ShowPersonMessages::CHANNELS), 'untieChat');
+        InPlace::assertDisabledIn(InPlace::part($html, PersonMessagesReader::CHANNELS), 'untieChat');
     }
 
     /**

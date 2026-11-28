@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\People;
 
+use App\Support\Admin\PersonSections;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
@@ -50,22 +51,22 @@ final readonly class PersonPages
     }
 
     /**
-     * A person's Access tab.
+     * The Access section of a person's page.
      *
      * @param  string  $personId  The person's id.
      */
     public function access(string $personId): string
     {
-        return $this->urls->route('admin.people.access', ['personId' => $personId]);
+        return $this->person($personId).'#'.PersonSections::ACCESS;
     }
 
     /**
-     * A person's Messages tab.
+     * The Messages section of a person's page.
      *
      * @param  string  $personId  The person's id.
      */
     public function messages(string $personId): string
     {
-        return $this->urls->route('admin.people.messages', ['personId' => $personId]);
+        return $this->person($personId).'#'.PersonSections::MESSAGES;
     }
 }

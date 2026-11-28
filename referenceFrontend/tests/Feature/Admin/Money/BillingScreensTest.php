@@ -43,7 +43,7 @@ final class BillingScreensTest extends AdminScreenTestCase
         $this->assertSame(['datePreset' => 'thisMonth', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/billingRuns')[0]['query']);
         $page->assertSeeInOrder(['Day', 'Payer', 'Result', 'Why', 'Invoice', 'Charge', 'The payer', 'Charged', 'Membership dues were invoiced and charged.', 'The invoice', 'Paid',
             'Not shown to you', 'Failed', 'The price could not be worked out.', 'None', 'None', 'Charged, and the card was declined.', 'Failed']);
-        $page->assertSee('href="http://localhost/admin/people/'.A::id('payer').'/billing"', false)
+        $page->assertSee('href="http://localhost/admin/people/'.A::id('payer').'#billing"', false)
             ->assertSee('href="http://localhost/admin/charges/'.A::id('charge').'"', false)
             ->assertSee('href="http://localhost/admin/billing/runs?cursor=nextRuns"', false);
         $page->assertSee('<p class="text-secondary" data-testid="daysShown">Showing the runs from 1 Jan 2030 to 31 Jan 2030.</p>', false);
@@ -112,7 +112,7 @@ final class BillingScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $this->assertSame(['datePreset' => 'thisMonth'], $this->api->callsTo('GET', '/api/v1/upcomingRenewals')[0]['query']);
         $page->assertSeeInOrder(['Day', 'Payer', 'What falls due', 'Amount', 'The payer', 'Sample Plan dues', 'Membership dues', '$50.00', '$50.00', 'Not shown to you']);
-        $page->assertSee('href="http://localhost/admin/people/'.A::id('payer').'/billing"', false)->assertSee('A renewal on hold is not listed here.');
+        $page->assertSee('href="http://localhost/admin/people/'.A::id('payer').'#billing"', false)->assertSee('A renewal on hold is not listed here.');
         $page->assertSee('<p class="text-secondary" data-testid="daysShown">Showing what falls due from 1 Jan 2030 to 31 Jan 2030.</p>', false);
         $this->assertMatchesRegularExpression('#data-testid="pill-from".*?<summary class="btn mh-btn--soft mh-pill">Due<#s', (string) $page->getContent(), 'Due is shown, not set.');
         $page->assertDontSee('data-testid="renewalFilters"', false)->assertDontSee('data-testid="pager"', false);
@@ -136,10 +136,10 @@ final class BillingScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->scriptPayer([B::billedThing(), B::billedThing(['type' => 'itemTerm', 'forId' => A::id('holding'), 'words' => 'Sample Cubby', 'renewsByInvoice' => true])], ['termRefunded']);
 
-        $page = $this->get('/admin/people/'.A::id('payer').'/billing');
+        $page = $this->get('/admin/people/'.A::id('payer'));
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Pages of Sample Payer', 'aria-current="page"', 'Billing'], false)->assertSee('href="http://localhost/admin/people/'.A::id('payer').'"', false)->assertSee('data-testid="toAccount"', false);
+        $page->assertSeeInOrder(['data-testid="sectionLinks"', 'href="#billing"', 'data-testid="sectionBilling"', 'data-testid="toAccount"'], false);
         $page->assertSeeInOrder(['Sample Plan dues', 'Renewal is on hold: the last term was refunded.', 'Saved payment method', 'Bill by invoice', 'Resume renewal', 'Sample Cubby', 'Invoice, paid by hand']);
         $page->assertSee('action="http://localhost/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership').'/byInvoice"', false);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/memberships/'.A::id('membership')), 'Only the membership is read for its hold.');
@@ -151,9 +151,9 @@ final class BillingScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->scriptPayer([B::billedThing()], []);
 
-        $html = (string) $this->get('/admin/people/'.A::id('payer').'/billing')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/people/'.A::id('payer'))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<nav class="mh-steps mb-2" aria-label="Back to the list" data-testid="stepping">\s*<span class="btn-group btn-group-sm" role="group">\s*<a class="btn btn-outline-primary" href="http://localhost/admin/people" data-testid="back">#', $html);
+        $this->assertMatchesRegularExpression('#<nav class="mh-steps[^"]*" aria-label="Back to the list" data-testid="stepping">\s*<span class="btn-group btn-group-sm" role="group">\s*<a class="btn btn-outline-primary" href="http://localhost/admin/people" data-testid="back">#', $html);
         $this->assertStringNotContainsString('mh-page-header__back', $html);
     }
 
@@ -162,15 +162,16 @@ final class BillingScreensTest extends AdminScreenTestCase
         $this->signInHolding(['money.billingRun.view', 'money.account.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.membership.view', 'members.freeMonthGrant.view']);
         $this->scriptPayer([B::billedThing(['renewsByInvoice' => true])], ['termVoided']);
 
-        $page = $this->get('/admin/people/'.A::id('payer').'/billing');
+        $page = $this->get('/admin/people/'.A::id('payer'));
 
         $page->assertSee('Renewal is on hold: the last term was voided.')->assertSee('Invoice, paid by hand');
         self::assertControlDisabled($page, 'chargeSavedMethod');
         self::assertControlDisabled($page, 'resumeRenewal');
         $page->assertDontSee('/billing/memberships/'.A::id('membership').'/bySavedMethod', false)->assertDontSee('/billing/memberships/'.A::id('membership').'/resume', false);
-        $this->assertControlsDisabledNotLeftOut('/admin/people/'.A::id('payer').'/billing', [PermissionKey::MoneyBillingRunView, PermissionKey::MoneyAccountView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/people/'.A::id('payer'), [PermissionKey::MoneyBillingRunView, PermissionKey::MoneyAccountView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView], function (): void {
+            $this->answerOtherSections(A::id('payer'));
             $this->scriptPayer([B::billedThing(['renewsByInvoice' => true])], ['termVoided']);
-        }, ['merge']);
+        }, ['merge', 'giveItem', 'recordPaper', 'changeSignIn', 'endAllSignIns', 'grantCertification', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson']);
     }
 
     public function test_a_payers_billing_page_reads_no_membership_for_a_person_who_may_not_read_memberships(): void
@@ -178,7 +179,7 @@ final class BillingScreensTest extends AdminScreenTestCase
         $this->signInHolding(['money.billingRun.view', 'money.account.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
         $this->scriptPayer([B::billedThing()], ['termRefunded']);
 
-        $page = $this->get('/admin/people/'.A::id('payer').'/billing')->assertOk();
+        $page = $this->get('/admin/people/'.A::id('payer'))->assertOk();
 
         $this->assertCount(0, $this->api->callsTo('GET', '/api/v1/memberships/'.A::id('membership')), 'The page asks for nothing it would be refused.');
         $page->assertSee('Sample Plan dues')->assertDontSee('Renewal is on hold');
@@ -192,9 +193,9 @@ final class BillingScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', $path, 200, B::membership());
         $base = '/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership');
 
-        $this->post($base.'/byInvoice', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/people/'.A::id('payer').'/billing');
+        $this->post($base.'/byInvoice', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/people/'.A::id('payer').'#billing');
         $this->assertSame('The membership is billed by invoice from its next billing day.', session('admin.done'));
-        $this->post($base.'/bySavedMethod', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/people/'.A::id('payer').'/billing');
+        $this->post($base.'/bySavedMethod', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/people/'.A::id('payer').'#billing');
         $this->assertSame('The membership is charged to the saved payment method from its next billing day.', session('admin.done'));
         $this->assertCount(1, $this->api->callsTo('PUT', $path));
         $this->assertCount(1, $this->api->callsTo('DELETE', $path));
@@ -207,18 +208,18 @@ final class BillingScreensTest extends AdminScreenTestCase
         $this->scriptPayer([B::billedThing()], []);
 
         $this->assertBackWithRefusal($this->post('/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership').'/byInvoice', ['etag' => '"rTestTag"']),
-            '/admin/people/'.A::id('payer').'/billing', 'You may not run billing. Ask for a role that holds the permission.');
+            '/admin/people/'.A::id('payer').'#billing', 'You may not run billing. Ask for a role that holds the permission.');
     }
 
     public function test_a_held_renewal_is_resumed_through_a_reauthentication(): void
     {
         $this->signInHolding(self::TREASURER);
-        $from = '/admin/people/'.A::id('payer').'/billing';
-        $action = $from.'/memberships/'.A::id('membership').'/resume';
+        $from = '/admin/people/'.A::id('payer');
+        $action = $from.'/billing/memberships/'.A::id('membership').'/resume';
 
         $again = $this->sendThroughReauthentication('DELETE', '/api/v1/memberships/'.A::id('membership').'/renewalHold', 200, B::membership(), $from, 'POST', $action, ['etag' => '"rTestTag"'], 'resumeRenewal', ['membershipId' => A::id('membership')]);
 
-        $again->assertRedirect('http://localhost'.$from);
+        $again->assertRedirect('http://localhost'.$from.'#billing');
         $this->assertSame('Renewal is back on. The next term is billed at the next billing run.', session('admin.done'));
     }
 

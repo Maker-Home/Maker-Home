@@ -30,18 +30,22 @@ use App\Services\Portal\PortalRecurring;
 use App\Support\Api\ShownRefusal;
 
 /**
- * The reads of a payer's Billing tab ({@see ShowPayerBilling}), in three rounds once the person is read
+ * The reads of the Billing section of a person's page (App\Http\Controllers\Admin\People\ShowPerson), in three rounds once the person is read
  * ({@see PersonPageRecord}). First the account (`readAccount`), alone. Then, once the account is given and
  * only then, together, the saved methods, the recurring items, the invoices, the payments and the open
  * cases, with each membership billed to the person, which the account names, where the caller may read
  * memberships ({@see self::askAfterAccount()}): a caller the account is refused, or whose read of it
  * fails, has none of them read. Then the plan of each membership that has free months left
- * ({@see self::askPlans()}).
+ * ({@see self::askPlans()}). The recurring items are the page's one read of them, where the Overview
+ * asked it, and asked here only where it did not.
  *
  * It is bound for the request, and opening it forgets what an earlier opening asked.
  */
 final class PayerBillingReader implements PooledReader
 {
+    /** The parts each press of a row redraws (public/assets/parts.js): what is billed, with the row's refusal, then the summary. */
+    public const string BILLED = 'billedList billingSummary';
+
     /** Whether the first round was asked since the page opened. */
     private bool $asked = false;
 
@@ -69,6 +73,16 @@ final class PayerBillingReader implements PooledReader
         private readonly ApiPool $pool,
         private readonly RefusalsForPeople $refusals,
     ) {}
+
+    /**
+     * The form of a membership's row, as its refusal names it.
+     *
+     * @param  string  $membershipId  The membership's id.
+     */
+    public static function formFor(string $membershipId): string
+    {
+        return 'renewal'.$membershipId;
+    }
 
     /**
      * Forget what was asked before.
@@ -111,15 +125,17 @@ final class PayerBillingReader implements PooledReader
      * the things billed, where the caller may read memberships: the page asks nothing it would be refused,
      * and shows no hold reasons to anyone else. Where the account was not given, nothing is asked. It sends
      * nothing.
+     *
+     * @param  ?PendingCall<RecurringItemList>  $recurring  The page's read of the recurring items where another section asked it, which is not asked twice; null where none did.
      */
-    public function askAfterAccount(): void
+    public function askAfterAccount(?PendingCall $recurring = null): void
     {
         $account = $this->account();
         $person = $this->record->person();
         if (! $account instanceof BillingAccountSummary || ! $person instanceof Person || $this->lists !== null) {
             return;
         }
-        $this->askLists($person->id);
+        $this->askLists($person->id, $recurring);
         $mayRead = $this->access->mayCall('readMembership');
         foreach ($account->things as $thing) {
             if ($thing->type === InvoiceLineType::MembershipTerm && ! array_key_exists($thing->forId, $this->memberships)) {
@@ -145,7 +161,7 @@ final class PayerBillingReader implements PooledReader
     }
 
     /**
-     * What the tab draws from these reads, by the names its view takes, once the account was given.
+     * What the section draws from these reads, by the names its view takes, once the account was given.
      *
      * @return array{holds: array<string, ?list<RenewalHoldReason|string>>, tags: array<string, ?string>, freeMonths: array<string, int>, terms: array<string, PlanTerm|string|null>, method: mixed, methodsRefused: ShownRefusal|string|null, recurring: list<mixed>, moreRecurring: bool, recurringRefused: ShownRefusal|string|null, invoices: list<mixed>, moreInvoices: bool, invoicesRefused: ShownRefusal|string|null, payments: list<mixed>, morePayments: bool, paymentsRefused: ShownRefusal|string|null, cases: list<mixed>, casesRefused: ShownRefusal|string|null}
      */
@@ -197,15 +213,16 @@ final class PayerBillingReader implements PooledReader
     }
 
     /**
-     * Add the five lists of the tab to the request's pool.
+     * Add the five lists of the section to the request's pool.
      *
      * @param  string  $personId  The payer's id.
+     * @param  ?PendingCall<RecurringItemList>  $recurring  The recurring items already asked; null where they were not.
      */
-    private function askLists(string $personId): void
+    private function askLists(string $personId, ?PendingCall $recurring): void
     {
         $this->lists = [
             'methods' => $this->pool->listPersonPaymentMethods($personId),
-            'recurring' => $this->pool->listPersonRecurringItems($personId, null, PortalRecurring::LIST_LIMIT),
+            'recurring' => $recurring ?? $this->pool->listPersonRecurringItems($personId, null, PortalRecurring::LIST_LIMIT),
             'invoices' => $this->pool->listPersonInvoices($personId, null, ShowPayments::LIST_LIMIT),
             'payments' => $this->pool->listPersonPayments($personId, null, ShowPayments::LIST_LIMIT),
             'cases' => $this->pool->listPersonRecoveryCases($personId, limit: ShowPayments::LIST_LIMIT, standing: PaymentProblems::standings()),

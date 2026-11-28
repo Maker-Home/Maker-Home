@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Money\Billing;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\PersonSections;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -43,14 +44,14 @@ final readonly class ResumeHeldRenewal
      */
     public function __invoke(Request $request, string $personId, string $membershipId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.billing.payer', ['personId' => $personId]);
+        $backTo = $this->urls->route('admin.people.show', ['personId' => $personId]).'#'.PersonSections::BILLING;
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'resumeRenewal', ShowPayerBilling::formFor($membershipId), $backTo);
+            return $this->outcome->untagged($request, 'resumeRenewal', PayerBillingReader::formFor($membershipId), $backTo);
         }
         $resumed = $this->api->resumeRenewal($membershipId, $etag);
         if ($resumed instanceof Refusal) {
-            return $this->outcome->refused($request, $resumed, 'resumeRenewal', ShowPayerBilling::formFor($membershipId), $backTo, ['membershipId' => $membershipId]);
+            return $this->outcome->refused($request, $resumed, 'resumeRenewal', PayerBillingReader::formFor($membershipId), $backTo, ['membershipId' => $membershipId]);
         }
 
         return $this->outcome->done($request, $backTo, 'Renewal is back on. The next term is billed at the next billing run.');

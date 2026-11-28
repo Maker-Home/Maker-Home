@@ -17,7 +17,7 @@
 @endphp
 <x-layouts.admin :title="$title" width="reading">
     <x-modal-page :title="$title" id="assignAccessCard" testid="assignAccessCardForm" save="Assign"
-                  :back="route('admin.people.access', ['personId' => $personId])"
+                  :back="route('admin.people.show', ['personId' => $personId]).'#'.\App\Support\Admin\PersonSections::ACCESS"
                   :action="$action"
                   :refusal="$faults->refusalFor($form)">
         @if ($replaced !== null)

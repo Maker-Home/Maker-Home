@@ -13,7 +13,7 @@ use Tests\Support\ItemAnswers as I;
 
 /**
  * Free months on the admin's billing screens (docs/design.md PAY-73, PAY-32), with the client faked: a
- * payer's Billing tab says how many free months a membership has left, where it has any, and what they do
+ * payer's Billing section says how many free months a membership has left, where it has any, and what they do
  * on its plan's term, with the day it renews on a yearly plan, leading to its page, and draws the next charge's line a free month covers with the change that takes its dues off, as
  * the server answers it, for a monthly and a yearly plan; the upcoming renewals mark a renewal a free month
  * covers as the server marks it.
@@ -43,7 +43,7 @@ final class FreeMonthBillingTest extends AdminScreenTestCase
         $this->scriptPayer(['things' => [B::billedThing(['nextChargedOn' => $chargedOn])]], 2);
         $this->api->fallback('GET', '/api/v1/plans/'.A::id('plan'), 200, ['term' => $term] + I::plan('plan', 'Sample Plan'));
 
-        $page = $this->get('/admin/people/'.A::id('payer').'/billing')->assertOk();
+        $page = $this->get('/admin/people/'.A::id('payer'))->assertOk();
 
         $page->assertSeeInOrder(['Sample Plan dues', $sentence]);
         $page->assertSee('<div class="small" data-testid="freeMonthsLeft"><a href="http://localhost/admin/memberships/'.A::id('membership').'">'.$sentence.'</a></div>', false);
@@ -54,7 +54,7 @@ final class FreeMonthBillingTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->scriptPayer([], 0);
 
-        $this->get('/admin/people/'.A::id('payer').'/billing')->assertOk()->assertDontSee('data-testid="freeMonthsLeft"', false)->assertDontSee('free month');
+        $this->get('/admin/people/'.A::id('payer'))->assertOk()->assertDontSee('data-testid="freeMonthsLeft"', false)->assertDontSee('free month');
     }
 
     /**
@@ -77,7 +77,7 @@ final class FreeMonthBillingTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/plans/'.A::id('plan'), 200, I::plan('plan', 'Sample Plan'));
         $this->scriptPayer(['nextCharge' => ['dueOn' => $from, 'lines' => [self::coveredLine($words, $from, $to, $dues)], 'tax' => M::money(0), 'taxes' => [], 'total' => M::money(0)]], 1);
 
-        $page = $this->get('/admin/people/'.A::id('payer').'/billing')->assertOk();
+        $page = $this->get('/admin/people/'.A::id('payer'))->assertOk();
 
         $page->assertSeeInOrder(['Next charge', '$0.00 on 15 Feb 2030', $words, '$0.00', 'Free month: Ran the open night.', $shown, 'Owed now']);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="nextChargePriceChange"'));

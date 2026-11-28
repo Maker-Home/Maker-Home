@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin\Money;
 
+use App\Support\Admin\PersonSections;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\Response;
@@ -11,14 +12,16 @@ use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
+use Tests\Support\Admin\PersonPageAnswers;
 use Tests\Support\ItemAnswers as I;
 
 /**
- * A payer's Billing tab shows their billing whole, as the member's own Billing page does (docs/design.md
+ * The Billing section of a payer's page shows their billing whole, as the member's own Billing page does (docs/design.md
  * PAY-32, ADM-2), with the client faked: the summary with what is overdue, the credit and the next charge's
  * lines, the saved card, the recurring items, the invoices, the payments and the failed payments still open,
  * each row a link to its admin page; a list the caller may not see says so in its card's place, a list
- * refused otherwise is drawn in the server's words, and the rest of the tab stands.
+ * refused otherwise is drawn in the server's words, and the rest of the section stands. The account not
+ * given is drawn in the section in the server's words, and none of its lists is read.
  */
 final class PayerBillingWholeTest extends AdminScreenTestCase
 {
@@ -26,8 +29,8 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
     private const array TREASURER = ['money.billingRun.view', 'money.account.chargeDue', 'money.membershipRenewal.delete', 'money.membershipRenewal.edit', 'money.account.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.membership.view', 'members.freeMonthGrant.view',
         'money.invoice.view', 'money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'money.paymentMethod.view', 'members.recurringItem.view', 'money.recoveryCase.view'];
 
-    /** The tab's address. */
-    private const string PAGE = '/admin/people/{payer}/billing';
+    /** The page's address. */
+    private const string PAGE = '/admin/people/{payer}';
 
     /** What each list's card says where the caller may not see it, by the list's path, in the order the tab reads them. */
     private const array WITHHELD = [
@@ -149,29 +152,32 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         $this->tab()->assertDontSee('Failed payments')->assertDontSee('data-testid="payerFailedPayments"', false);
     }
 
-    public function test_each_list_the_caller_may_not_see_says_so_in_its_place_and_the_rest_of_the_tab_stands(): void
+    public function test_each_list_the_caller_may_not_see_says_so_in_its_place_and_the_rest_of_the_section_stands(): void
     {
         $this->signInHolding(self::TREASURER);
 
         foreach (self::WITHHELD as $withheld => $words) {
             $this->scriptPayer(lists: self::everyList(), refused: [$withheld => [403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'money.invoice.view')]]);
 
-            $page = $this->tab()->assertOk();
+            $section = PersonPageAnswers::section((string) $this->tab()->assertOk()->getContent(), PersonSections::BILLING);
 
-            $page->assertSee($words)->assertDontSee('You can&#039;t do that', false);
-            $page->assertSee('data-testid="summary"', false)->assertSee('data-testid="billedThing"', false)->assertSee('$15.00');
+            $this->assertStringContainsString(e($words), $section);
+            $this->assertStringNotContainsString('You can&#039;t do that', $section);
+            foreach (['data-testid="summary"', 'data-testid="billedThing"', '$15.00'] as $shown) {
+                $this->assertStringContainsString($shown, $section);
+            }
             foreach (self::WITHHELD as $other => $otherWords) {
                 if ($other !== $withheld) {
-                    $page->assertDontSee($otherWords);
-                    $page->assertSee(self::shownOf($other), false);
+                    $this->assertStringNotContainsString(e($otherWords), $section);
+                    $this->assertStringContainsString(self::shownOf($other), $section);
                 }
             }
-            $page->assertDontSee(self::shownOf($withheld), false);
+            $this->assertStringNotContainsString(self::shownOf($withheld), $section);
         }
     }
 
     #[DataProvider('everyListPath')]
-    public function test_a_list_refused_otherwise_is_drawn_in_the_servers_words_in_its_card_and_the_rest_of_the_tab_stands(string $refused, string $card): void
+    public function test_a_list_refused_otherwise_is_drawn_in_the_servers_words_in_its_card_and_the_rest_of_the_section_stands(string $refused, string $card): void
     {
         $this->signInHolding(self::TREASURER);
         $this->scriptPayer(lists: self::everyList(), refused: [$refused => [503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.')]]);
@@ -256,7 +262,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/people/'.A::id('payer').'/account'));
     }
 
-    public function test_the_tab_reads_the_person_then_the_account_with_its_lists_then_the_membership_then_its_plan(): void
+    public function test_the_page_reads_the_person_then_the_account_with_the_items_then_its_lists_then_the_membership_then_its_plan(): void
     {
         $this->signInHolding(self::TREASURER);
         $this->scriptPayer(lists: self::everyList());
@@ -270,9 +276,9 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
             'GET /api/v1/tokens/current',
             'GET '.$payer,
             'GET /api/v1/organization',
+            'GET '.$payer.'/recurringItems',
             'GET '.$payer.'/account',
             'GET '.$payer.'/paymentMethods',
-            'GET '.$payer.'/recurringItems',
             'GET '.$payer.'/invoices',
             'GET '.$payer.'/payments',
             'GET '.$payer.'/recoveryCases',
@@ -281,8 +287,8 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         ], array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls));
         $this->assertSame([
             ['readPerson', 'readOrganization'],
-            ['readAccount'],
-            ['listPersonPaymentMethods', 'listPersonRecurringItems', 'listPersonInvoices', 'listPersonPayments', 'listPersonRecoveryCases', 'readMembership'],
+            ['listPersonRecurringItems', 'readAccount'],
+            ['listPersonPaymentMethods', 'listPersonInvoices', 'listPersonPayments', 'listPersonRecoveryCases', 'readMembership'],
             ['readPlan'],
         ], $this->api->sentTogether);
     }
@@ -307,10 +313,13 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         $this->scriptPayer(lists: self::everyList());
         $this->api->answer('GET', '/api/v1/people/'.A::id('payer').'/account', $status, A::refusal($code, 'The account could not be read.'));
 
-        $this->tab()->assertStatus($status);
+        $html = (string) $this->tab()->assertOk()->getContent();
 
+        $this->assertStringContainsString('The account could not be read.', $html);
+        $this->assertStringContainsString('data-testid="accountRefused"', $html);
+        $this->assertStringNotContainsString('data-testid="summary"', $html);
         foreach (B::payerLists() as $path) {
-            $this->assertSame([], $this->api->callsTo('GET', $path), $path.' is read only once the account is given.');
+            $this->assertCount(str_ends_with($path, '/recurringItems') ? 1 : 0, $this->api->callsTo('GET', $path), $path.' is read only once the account is given, the items once for the Overview\'s card alone.');
         }
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/memberships/'.A::id('membership')));
     }
@@ -328,7 +337,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
     }
 
     /**
-     * Open the tab.
+     * Open the page.
      *
      * @return TestResponse<Response>
      */

@@ -41,7 +41,7 @@
                             <td>{{ MembershipWords::day($run->onDay) }}</td>
                             <td>
                                 @if ($run->payer !== null)
-                                    <a href="{{ route('admin.billing.payer', ['personId' => $run->payer->id]) }}" data-testid="runPayer">The payer</a>
+                                    <a href="{{ route('admin.people.show', ['personId' => $run->payer->id]).'#'.\App\Support\Admin\PersonSections::BILLING }}" data-testid="runPayer">The payer</a>
                                 @else
                                     <span class="text-secondary">Not shown to you</span>
                                 @endif

@@ -45,7 +45,7 @@
     </x-slot:scripts>
     <x-modal-page :title="ShowEditDetails::TITLE" id="details" testid="detailsForm" save="Save" files
                   :back="route('admin.people.show', ['personId' => $person->id])"
-                  :action="route('admin.people.details', ['personId' => $person->id])"
+                  :action="route('admin.people.details', ['personId' => $person->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])"
                   :refusal="$fileOnly ? null : $refusal" :etag="$etag">
         <x-slot:line>{{ $person->displayName }}</x-slot:line>
         @if ($othersSaved)

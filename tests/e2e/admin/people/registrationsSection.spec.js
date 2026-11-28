@@ -1,4 +1,4 @@
-// A person's Registrations tab on a phone (docs/design.md ADM-2, EVT-7): an admin opens the sample set's
+// A person's Registrations section on a phone (docs/design.md ADM-2, EVT-7): an admin opens the sample set's
 // people, finds a sample member with more registrations than one page holds, switches to Registrations
 // from their page, and pages to the older ones. The page is not loaded again, the address carries the
 // registrations' cursor, and the first page is one press back. The order, the words of each status and
@@ -18,11 +18,11 @@ const LOOKED_AT = 25;
 test.use({ viewport: { width: 390, height: 844 } });
 
 /**
- * The address of the first person on the people list's first page whose Registrations tab has a second
+ * The address of the first person on the people list's first page whose Registrations section has a second
  * page, or null where none has.
  *
  * @param {import('@playwright/test').Page} page The page.
- * @returns {Promise<string|null>} The person's page, without the tab.
+ * @returns {Promise<string|null>} The person's page, without the section.
  */
 async function personWithOlderRegistrations(page) {
     await openPage(page, '/admin/people');
@@ -30,7 +30,7 @@ async function personWithOlderRegistrations(page) {
         (anchors) => [...new Set(anchors.map((anchor) => new URL(anchor.href).pathname))],
     );
     for (const address of links.filter((path) => /^\/admin\/people\/[A-Za-z0-9]+$/.test(path)).slice(0, LOOKED_AT)) {
-        await openPage(page, `${address}/registrations`);
+        await openPage(page, `${address}#registrations`);
         if (await page.getByTestId('registrations').getByTestId('nextPage').count() > 0) {
             return address;
         }
@@ -38,14 +38,14 @@ async function personWithOlderRegistrations(page) {
     return null;
 }
 
-test('an admin pages to a sample member\'s older registrations on their Registrations tab', async ({ page, request }) => {
+test('an admin pages to a sample member\'s older registrations on their Registrations section', async ({ page, request }) => {
     await signInAsAdmin(page, request, AS_ADMIN);
     const address = await personWithOlderRegistrations(page);
     expect(address, 'A sample member has more registrations than one page holds.').not.toBeNull();
 
     await openPage(page, address);
-    await page.locator('#tabStrip').getByRole('link', { name: 'Registrations' }).click();
-    await expect(page).toHaveURL(new RegExp(`${address}/registrations$`));
+    await page.getByRole('navigation', { name: 'Sections of this page' }).getByRole('link', { name: 'Registrations' }).click();
+    await expect(page).toHaveURL(new RegExp(`${address}\#registrations$`));
     const card = page.getByTestId('registrations');
     await expect(card.getByTestId('registration')).toHaveCount(10);
     const firstOfFirstPage = await card.getByTestId('registration').first().innerText();
@@ -59,6 +59,6 @@ test('an admin pages to a sample member\'s older registrations on their Registra
     await checkNoSidewaysScroll(page);
 
     await card.getByRole('link', { name: 'First page' }).click();
-    await expect(page).toHaveURL(new RegExp(`${address}/registrations$`));
+    await expect(page).toHaveURL(new RegExp(`${address}\#registrations$`));
     await expect(card.getByTestId('registration').first()).toHaveText(firstOfFirstPage);
 });

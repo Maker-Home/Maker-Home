@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\RecordTags;
 use Illuminate\Http\RedirectResponse;
@@ -41,7 +42,7 @@ final readonly class ReinstatePerson
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
-        $backTo = $this->pages->person($personId);
+        $backTo = $this->pages->person($personId, ChangeCourse::listOf($request));
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'reinstatePerson', self::FORM, $backTo);

@@ -12,6 +12,7 @@ use App\ApiClient\RefusalCode;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\PersonSections;
 use App\Support\Admin\RequirementWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
@@ -25,7 +26,7 @@ use Illuminate\Http\Request;
  * API asks for a recent reauthentication (SEC-59), so the first answer may draw the dialog that confirms it
  * is you over the page, and its one answer sends the kept form again. The form carries the idempotency key
  * its page drew, and the sending after the reauthentication carries the same, so a second press and a
- * retry after an unsure answer each grant once (API-4). Back to the person's Access tab, or to the
+ * retry after an unsure answer each grant once (API-4). Back to the Access section of the person's page, or to the
  * certification's page where the form was opened from there.
  *
  * A grant refused because the person does not meet every requirement (CERT-15) goes back to the form,
@@ -95,7 +96,7 @@ final readonly class GrantCertification
         }
         $to = $fromCertification
             ? $this->urls->route('admin.certifications.show', ['certificationId' => $granted->certification->id])
-            : $this->urls->route('admin.people.access', ['personId' => $personId]);
+            : $this->urls->route('admin.people.show', ['personId' => $personId]).'#'.PersonSections::ACCESS;
 
         $without = RequirementWords::grantedWithout($granted->lastGrant->unmetRequirements);
 

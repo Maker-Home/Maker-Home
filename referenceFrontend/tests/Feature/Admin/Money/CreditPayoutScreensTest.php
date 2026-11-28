@@ -131,14 +131,15 @@ final class CreditPayoutScreensTest extends AdminScreenTestCase
         $this->get('/admin/creditPayouts/'.A::id('order'))->assertSee('This payout waited too long. Order it again.');
     }
 
-    public function test_the_persons_page_leads_to_their_billing_for_a_role_that_may_see_it(): void
+    public function test_the_persons_page_holds_their_billing_for_a_role_that_may_see_it(): void
     {
         $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'money.account.view']);
         $this->api->answer('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
         $this->api->answer('GET', '/api/v1/people/'.A::id('payer').'/privatePhoto', 404, A::refusal('notFound', 'There is no such photo.'));
+        $this->answerOtherSections(A::id('payer'));
 
         $page = $this->get('/admin/people/'.A::id('payer'));
 
-        $page->assertSee('href="http://localhost/admin/people/'.A::id('payer').'/billing" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-billing-payer"  >Billing</a>', false)->assertDontSee('Their account');
+        $page->assertSee('<a href="#billing" data-mh-record-link="billing">Billing<', false)->assertSee('data-testid="sectionBilling"', false)->assertDontSee('Their account');
     }
 }

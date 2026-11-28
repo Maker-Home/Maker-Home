@@ -14,9 +14,9 @@ use App\Contracts\PooledReader;
 /**
  * The person an admin's page of a person shows (readPerson), with the includes its cards draw. It is the
  * page's first round: every other read of the page needs its answer, to know whether the caller may make
- * it, by what they are to the person, and what the record says there is to read. Each tab says which
- * person it shows and which includes it draws ({@see self::open()}, {@see self::include()}) before it asks
- * ({@see self::ask()}); the readers of the tab's cards then read the record from that call.
+ * it, by what they are to the person, and what the record says there is to read. The page says which
+ * person it shows and which includes its sections draw ({@see self::open()}, {@see self::include()}) before
+ * it asks ({@see self::ask()}); the readers of the sections' cards then read the record from that call.
  *
  * It is bound for the request, and opening it forgets what an earlier opening asked.
  */

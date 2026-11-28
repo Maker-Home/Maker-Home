@@ -18,7 +18,7 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * The read of the Messages card of a person's page ({@see ShowPersonMessages}): the first ten messages come
+ * The read of the Messages card of a person's page ({@see ShowPerson}): the first ten messages come
  * with the person, as the include `messages` ({@see PersonPageRecord}), and a later page, where the address
  * asks for one, is asked once the person is read and only where the read gave the first.
  *
@@ -26,6 +26,18 @@ use Illuminate\Http\Request;
  */
 final class PersonMessagesReader implements PooledReader
 {
+    /** The query's name of the messages' cursor. */
+    public const string CURSOR = 'messagesCursor';
+
+    /** The part Link chat account's save and Unlink redraw in place (public/assets/parts.js): the Channels card. */
+    public const string CHANNELS = 'personChannels';
+
+    /** The part of the Messages card, which its pager redraws. */
+    public const string MESSAGES = 'messagesList';
+
+    /** How many messages a page shows, as the include gives them. */
+    public const int PAGE = 10;
+
     /** The cursor of the page of messages the address asks for; null for the first. */
     private ?string $cursor = null;
 
@@ -53,7 +65,7 @@ final class PersonMessagesReader implements PooledReader
      */
     public function open(Request $request): void
     {
-        $this->cursor = FormInput::query($request, ShowPersonMessages::CURSOR);
+        $this->cursor = FormInput::query($request, self::CURSOR);
         $this->asked = false;
         $this->later = null;
     }
@@ -78,7 +90,7 @@ final class PersonMessagesReader implements PooledReader
         }
         $this->asked = true;
         if ($this->cursor !== null && ShowPerson::included($person, PersonInclude::Messages, $person->included?->messages) !== null) {
-            $this->later = $this->pool->listPersonMessages($person->id, $this->cursor, ShowPersonMessages::PAGE, returnTotalSize: true);
+            $this->later = $this->pool->listPersonMessages($person->id, $this->cursor, self::PAGE, returnTotalSize: true);
         }
     }
 

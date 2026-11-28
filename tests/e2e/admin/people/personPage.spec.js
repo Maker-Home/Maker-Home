@@ -34,8 +34,8 @@ test('a change made in edit details shows in the history the activity tab\'s his
     expect(await page.evaluate(() => window.mhNotLoaded === true), 'no load of the page').toBe(true);
     await expect(page.getByTestId('details').getByTestId('postalAddress')).toContainText(`1 ${name} Street`);
 
-    await page.locator('#tabStrip').getByRole('link', { name: 'Activity' }).click();
-    await expect(page).toHaveURL(new RegExp(`/admin/people/${person.publicId}/activity$`));
+    await page.getByRole('navigation', { name: 'Sections of this page' }).getByRole('link', { name: 'Activity' }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/people/${person.publicId}\#activity$`));
     await page.getByTestId('history').getByRole('link', { name: 'Changes to this person' }).click();
     await expect(page).toHaveURL(new RegExp(`/admin/audit\\?aboutPersonId=${person.publicId}$`));
     await expect(page.getByLabel('About the person')).toHaveValue(person.publicId);
@@ -87,9 +87,9 @@ test('the messages tab shows the person\'s channels under the same head', async 
     const person = await runFixture(request, 'adminScreens', 'personNamed', { name });
 
     await openPage(page, `/admin/people/${person.publicId}`);
-    await page.getByRole('navigation', { name: `Pages of ${name}` }).getByRole('link', { name: 'Messages' }).click();
+    await page.getByRole('navigation', { name: 'Sections of this page' }).getByRole('link', { name: 'Messages' }).click();
 
-    await expect(page).toHaveURL(new RegExp(`/admin/people/${person.publicId}/messages$`));
+    await expect(page).toHaveURL(new RegExp(`/admin/people/${person.publicId}\#messages$`));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
     await expect(page.getByTestId('channels').getByTestId('channel').first()).toContainText('Email:');
     await expect(page.getByTestId('details')).toHaveCount(0);

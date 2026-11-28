@@ -225,7 +225,7 @@ final class PersonSignInsCardTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->answer('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME));
-        $this->api->answer('GET', '/api/v1/people/'.self::ME.'/recurringItems', 200, A::list([]));
+        $this->answerOtherSections(self::ME);
 
         $card = InPlace::part((string) $this->get('/admin/people/'.self::ME)->assertOk()->getContent(), ShowPerson::SIGN_INS);
 
@@ -247,11 +247,11 @@ final class PersonSignInsCardTest extends AdminTestCase
 
         $this->assertStringContainsString('data-testid="tokensKeepWorking">Their personal access tokens keep working.</p>', InPlace::part($html, 'personHead'), 'An admin who may not revoke is not pointed to the card.');
         $form->assertSee('data-testid="tokensKeepWorking">Their personal access tokens keep working.</p>', false);
-        $this->assertStringContainsString('data-mh-target="personHead personSignIn personSignIns"', InPlace::part($html, 'personHead'), 'Reset second factor redraws the card.');
+        $this->assertStringContainsString('data-mh-target="'.ShowPerson::SECOND_FACTOR.'"', InPlace::part($html, 'personHead'), 'Reset second factor redraws the card.');
         $this->assertStringContainsString('data-mh-target="personSignIn personSignIns" data-testid="changeSignIn"', InPlace::part($html, 'personSignIn'), 'The change of sign-in email redraws the card.');
     }
 
-    public function test_an_admin_who_may_revoke_is_pointed_to_the_card_on_every_tab_and_on_the_forms_own_page(): void
+    public function test_an_admin_who_may_revoke_is_pointed_to_the_card_on_the_page_and_on_the_forms_own_page(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersSecondFactorReset, PermissionKey::MembersPersonChangeSignInAddress, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['secondFactorSetUp' => true, 'signInAddress' => 'signs@example.org']));
@@ -259,7 +259,7 @@ final class PersonSignInsCardTest extends AdminTestCase
         $this->api->always('GET', self::TOKENS, 200, A::list([]));
         $sentence = 'data-testid="tokensKeepWorking">Their personal access tokens keep working. Revoke them on the Sign-ins and tokens card if this account may be in the wrong hands.</p>';
 
-        foreach ([self::PAGE, self::PAGE.'/messages', self::PAGE.'/signInAddress/edit'] as $address) {
+        foreach ([self::PAGE, self::PAGE.'/signInAddress/edit'] as $address) {
             $this->get($address)->assertOk()->assertSee($sentence, false);
         }
     }

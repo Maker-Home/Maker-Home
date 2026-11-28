@@ -5,84 +5,88 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\BillingAccountSummary;
 use App\ApiClient\Person;
 use App\ApiClient\PersonInclude;
 use App\ApiClient\PersonSummary;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Money\Billing\PayerBillingReader;
+use App\Http\Controllers\Admin\NoShows\NoShowHistory;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
+use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\IncludeStatus;
+use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\Stepping;
-use App\Support\Admin\PersonTabs;
+use App\Support\Admin\PersonSections;
 use App\Support\Admin\Relationships;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people/{personId}`: the Overview tab of one person's page (docs/design.md ADM-2, API-25,
- * readPerson), with only the fields the API answers for this caller, among them the household, the
- * memberships not ended and the roles the person holds now, which the record carries. The record is read
- * with its includes beside it, where the person stands in each agreement with each signature (AGR-2,
- * AGR-7), their ID checks (MEM-18), and their certification holdings, for the card What they can do, each
- * of which the answer says whether this caller may be given. Every membership ever held
- * (listPersonMemberships) is read only when the page is opened to show the memberships that have ended
- * (`memberships=all`), or at a later page of them. The extra items the person holds, ended ones among
- * them (listPersonRecurringItems), are read where the caller may see holdings (SVC-12). The person's private photo
- * (readPersonPrivatePhoto, MEM-13, MEM-18) is read where the caller may read people and the record
- * says there is one (`privatePhoto`), and drawn into the page as the member's own photo is
- * ({@see PersonPictures}). The person's own photo (readPersonPhoto, MEM-13), part of their profile, is read
- * where the read gave their contact details, which are of the same class, and says they have one
- * (`hasPhoto`), and drawn into the Details card alike. Where the record says there is no photo, none is
- * asked for, and a refusal of a photo asked for is drawn as any refused part is. Where the Sign-in card
- * is drawn, the record is not the caller's own, the caller may end a person's sign-ins and revoke their
- * tokens ({@see PersonSignIns::revocableBy()}, with the reach to see the person), and the record shows their sign-in
- * (`secondFactorSetUp`), the first page of where the person is signed in and of their personal tokens
- * is read ({@see PersonSignIns}); the card is drawn disabled where the record does not show the
- * person's sign-in, or the API answers that the caller is not shown it. The page reads nothing else when it opens (R582): the certifications are the Access tab's, the registrations and the no-shows the Registrations tab's, the messages and the channels the Messages tab's, the activity and the ways to the history the Activity tab's, the chat
- * services are read by the form that links a chat account, the roll is searched by the forms that add a
- * guardian and that merge. The card What they can do, drawn where the record carries the person's roles,
- * says what each role and each certification that carries permissions gives them ({@see PersonPowers}): the
- * record is read with its include of the person's certification holdings too, which the API gives where
- * the caller may see them, and the roles, each certification that carries permissions and, where a source
- * carries an extra permission, the catalogue are read. A part the API refuses
- * shows its refusal in its place.
+ * `GET /admin/people/{personId}`: the admin's page of one person (docs/design.md ADM-2, API-25, PAY-32),
+ * one page in six sections under the record head: Overview, Billing, Access, Registrations, Messages and
+ * Activity ({@see PersonSections}), each with the cards it holds, and everything the page shows is on it
+ * when it opens. A section the caller may not open stands with its heading and the kit's sentence, and none
+ * of its reads is made. The page is no form: the person's details keep their one Edit, on the Details card,
+ * which opens their form in the modal ({@see ChangePerson}).
+ *
+ * The record is read with the includes its cards draw: where the person stands in each agreement with each
+ * signature (AGR-2, AGR-7), their ID checks (MEM-18), their certification holdings, for the card What they
+ * can do, and the first page of their messages; each of which the answer says whether this caller may be
+ * given. Each section's cards are read by a reader of its own ({@see PersonOverviewReader},
+ * {@see PayerBillingReader}, {@see PersonAccessReader}, {@see PersonRegistrationsReader},
+ * {@see PersonMessagesReader}, {@see PersonActivityReader}), each read only where the caller may make it
+ * and the record says there is something to read; a part the API refuses shows its refusal in its place,
+ * and the rest stands. The account refused draws its refusal in the Billing section, whose lists are then
+ * not read.
  *
  * The page asks for its reads at once where they do not depend on each other (docs/codingStandards.md,
- * Pages). The read of who is calling goes first, alone. Then, together, the person
- * ({@see PersonPageRecord}) and the organization. Then, once the person is given, together, every read of
- * the cards that needs only the person ({@see PersonOverviewReader}) and, where the page was opened from a
- * list, the person's neighbors in it. What waits on those answers is read in turn as the cards are drawn: the
- * personal tokens once the sessions are shown, a limited token's words, and the catalogue the powers are
+ * Pages). The read of who is calling goes first, alone. Then, together, the person ({@see PersonPageRecord})
+ * and the organization. Then, once the person is given, together, every read of the open sections that
+ * needs only the person, the account among them, and, where the page was opened from a list, the person's
+ * neighbors in it: nothing about the person is read before the person is given. Then, together, what waits
+ * on those answers: Billing's five lists and each membership billed, once the account is given, and the
+ * page of personal tokens, once the sessions are shown. Then the plan of a membership with free months left.
+ * The recurring items are read once, for the Overview's Items card and Billing's alike. What a card needs
+ * of its own answer is read as it is drawn: a limited token's words, and the catalogue the powers are
  * counted in.
  *
- * Each card reads, and its one button opens a form of its own; an act the caller lacks the permission
- * for is drawn disabled, and the API still answers each (docs/codingStandards.md, Pages). The run a refresh from the import source started
- * (`refreshRun`) is read where the caller may refresh people. The button that sends the confirming link
- * again carries an idempotency key ({@see IdempotencyKeys}), so a press repeated after an unsure answer is
- * answered with the first. Times are shown in the organization's time zone.
+ * Every list is paged as it was on its own page: each pager keeps the page's other cursors in its link
+ * ({@see self::KEPT}), and the paged cards are redrawn together ({@see self::PAGED}), so the address
+ * describes the screen. Every act on the page acts in place (public/assets/parts.js) and names the parts
+ * that show the same fact. Opened with {@see PersonActivityReader::CONFIRM}, where the activity holds lines
+ * back until the caller confirms it is them, the page is drawn under the one dialog that asks it; opened
+ * without, it never waits behind the dialog.
  *
- * The person has one Edit (docs/codingStandards.md, Pages), on the Details card ({@see ChangePerson}): their
- * names, date of birth, contact details, the fields the organization defines, their photo and their private
- * photo. The page draws the photo and the private photo where it draws them, with no press of their own. What
- * keeps a press of its own, and why:
+ * Each card reads, and its one button opens a form of its own; an act the caller lacks the permission
+ * for is drawn disabled, and the API still answers each (docs/codingStandards.md, Pages). The button that
+ * sends the confirming link again carries an idempotency key ({@see IdempotencyKeys}), so a press repeated
+ * after an unsure answer is answered with the first. Times are shown in the organization's time zone.
+ * What keeps a press of its own, and why:
  *
  * - The sign-in email (Add sign-in email, Change email): it asks the caller to confirm it is them, asks that an
  *   ID was seen, and sends a link to the new address.
  * - Resend confirmation email: it sends a message, and changes nothing of the record.
  * - Check ID: it makes another record, the ID check.
- * - Suspend, Reinstate, Merge and Reset second factor, in the head: acts on the whole person, each with an effect
- *   of its own.
+ * - Suspend, Reinstate, Merge and Reset second factor, in the head's More: acts on the whole person, each
+ *   with an effect of its own.
  * - The cards' rows and the other records' cards (memberships, items, agreements, guardians, the badge, chat
- *   accounts, roles, sign-ins and tokens, the import): each is another record, added or removed on its own.
+ *   accounts, roles, sign-ins and tokens, the import, access cards, renewals): each is another record,
+ *   added or removed on its own.
  */
 final readonly class ShowPerson
 {
-    /** The query's names of the parts' cursors. */
-    public const array CURSORS = ['memberships' => 'membershipsCursor'];
+    /** The page's route. */
+    public const string ROUTE = 'admin.people.show';
+
+    /** The query's name of the memberships' cursor. */
+    public const string MEMBERSHIPS_CURSOR = 'membershipsCursor';
 
     /** The query's name of the run a refresh from the import source started, to show its state. */
     public const string REFRESH_RUN = 'refreshRun';
@@ -90,29 +94,63 @@ final readonly class ShowPerson
     /** The query's name of the choice that shows every membership, ended ones among them, and its value. */
     public const array ALL_MEMBERSHIPS = ['memberships' => 'all'];
 
+    /** The head's part. */
+    public const string HEAD = 'personHead';
+
+    /**
+     * Every query field a pager or a link that narrows a list keeps: each list's cursor, the memberships'
+     * choice, the activity's types, and the list the page was opened from with the place in it, so that
+     * the address describes the whole screen.
+     */
+    public const array KEPT = [
+        ListAddress::FIELD,
+        Stepping::AT,
+        'memberships',
+        self::MEMBERSHIPS_CURSOR,
+        PersonSignIns::SESSIONS_CURSOR,
+        PersonSignIns::TOKENS_CURSOR,
+        PersonAccessReader::CARDS_CURSOR,
+        PersonAccessReader::PHONES_CURSOR,
+        PersonRegistrationsReader::CURSOR,
+        NoShowHistory::CURSOR,
+        PersonMessagesReader::CURSOR,
+        PersonActivityReader::TYPES,
+        PersonActivityReader::CURSOR,
+    ];
+
+    /**
+     * The paged parts of the page, which each of its pagers and each link that narrows a list redraws
+     * together, so the address describes the screen: the memberships, the sign-ins and tokens, the access
+     * cards, the badge's phones, the registrations, the no-shows, the messages and the activity.
+     */
+    public const string PAGED = 'membershipsList personSignIns personAccessCards personBadge personRegistrations noShowHistory messagesList personActivity';
+
     /**
      * The parts of the page a press redraws in place (public/assets/parts.js), each drawn always, empty
      * where it shows nothing. Each set names, the part the press is made in first, every part that shows
      * the same fact, and a press that changes the person also every part that holds a form carrying the
      * person's version tag (App\Support\Admin\RecordTags), the head and the Details card, so a second
-     * press sends the new tag. Suspend and Reinstate change the standing, in the head and on the memberships.
+     * press sends the new tag. A press that redraws the head redraws the refusal of Suspend and Reinstate
+     * under it too, so a refusal never outlives the next press; and each such press goes back to the page
+     * with the list it was opened from (ChangeCourse::listOf()), so the head keeps its stepping. Suspend and Reinstate change the standing, in the head and on the
+     * memberships, with their refusal under the head, and the activity, which records the change.
      */
-    public const string STANDING = 'personHead membershipsList personDetails';
+    public const string STANDING = 'personHead personActs membershipsList personDetails personActivity';
 
     /**
-     * Reset second factor: the head's button, the Sign-in card's line, and the Sign-ins and tokens card,
-     * since a reset ends the person's other sign-ins.
+     * Reset second factor: the head, the Sign-in card's line, and the Sign-ins and tokens card, since a
+     * reset ends the person's other sign-ins.
      */
-    public const string SECOND_FACTOR = 'personHead personSignIn personSignIns';
+    public const string SECOND_FACTOR = 'personHead personActs personSignIn personSignIns';
 
     /** Edit: the Details card, with the photo, the names in the head, and the Private photo card. */
-    public const string DETAILS = 'personDetails personHead personPrivatePhoto';
+    public const string DETAILS = 'personDetails personHead personActs personPrivatePhoto';
 
     /** Resend confirmation email: the Details card, which says whether the email address is confirmed. */
     public const string EMAIL = 'personDetails';
 
     /** Check ID: the ID check card and the legal name in the head, which a check accepts. */
-    public const string IDENTITY = 'identityChecks personHead';
+    public const string IDENTITY = 'identityChecks personHead personActs';
 
     /** Record a paper signature and Attach the scan: the Agreements card. */
     public const string AGREEMENTS = 'personAgreements';
@@ -133,17 +171,17 @@ final readonly class ShowPerson
     public const string IMPORT = 'personImport';
 
     /**
-     * The paged parts of the page, the memberships and the sign-ins and tokens, which each of its pagers
-     * redraws together, so the address describes the screen.
-     */
-    public const string PAGED = 'membershipsList personSignIns';
-
-    /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PersonPageRecord  $record  The person, read in the page's first round.
-     * @param  PersonOverviewReader  $reader  The reads of the Overview's cards.
-     * @param  CurrentPerson  $access  What the person may do.
+     * @param  PersonOverviewReader  $overview  The reads of the Overview's cards.
+     * @param  PayerBillingReader  $billing  The reads of the Billing section.
+     * @param  PersonAccessReader  $accessCards  The reads of the Access section.
+     * @param  PersonRegistrationsReader  $registrations  The reads of the Registrations section.
+     * @param  PersonMessagesReader  $messages  A later page of the messages.
+     * @param  PersonActivityReader  $activity  The activity.
+     * @param  CurrentPerson  $access  What the caller may do.
      * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  RefusalsForPeople  $refusals  The account's refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The idempotency keys of the forms that take one.
      * @param  OrganizationTime  $time  The organization's time zone, which times are shown in.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
@@ -152,9 +190,15 @@ final readonly class ShowPerson
     public function __construct(
         private ApiPool $pool,
         private PersonPageRecord $record,
-        private PersonOverviewReader $reader,
+        private PersonOverviewReader $overview,
+        private PayerBillingReader $billing,
+        private PersonAccessReader $accessCards,
+        private PersonRegistrationsReader $registrations,
+        private PersonMessagesReader $messages,
+        private PersonActivityReader $activity,
         private CurrentPerson $access,
         private AdminAnswers $pages,
+        private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private OrganizationTime $time,
         private Stepping $stepping,
@@ -164,20 +208,16 @@ final readonly class ShowPerson
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the memberships', the sign-in sessions' and the personal tokens' cursors, the run a refresh started and the list's address in its query.
+     * @param  Request  $request  The request, with each list's cursor, the activity's types, the run a refresh started, the list's address and the ask to confirm it is you in its query.
      * @param  string  $personId  The person's id, from the path.
      */
-    public function __invoke(Request $request, string $personId): Response
+    public function __invoke(Request $request, string $personId): Response|RedirectResponse
     {
-        $cursors = [];
-        foreach (self::CURSORS as $part => $name) {
-            $cursors[$part] = FormInput::query($request, $name);
-        }
         // Who is calling, alone and first: every read after it needs it.
         $this->access->token();
         // Round 1: the person with the includes the cards draw, and the organization.
         $this->record->open($personId);
-        $this->record->include(PersonInclude::Agreements, PersonInclude::IdentityChecks, PersonInclude::CertificationHoldings);
+        $this->record->include(PersonInclude::Agreements, PersonInclude::IdentityChecks, PersonInclude::CertificationHoldings, PersonInclude::Messages);
         $this->record->ask();
         $this->time->ask();
         $this->pool->send();
@@ -185,34 +225,114 @@ final readonly class ShowPerson
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', 'Person');
         }
-        // Round 2: every read of the cards that needs only the person, and the neighbors where the page was
-        // opened from a list: no read about the person is made before the person is given.
-        $this->reader->open($request);
-        $this->reader->ask();
-        $steps = $this->stepping->ask($request, PeopleList::ROUTE, $person->id, PersonTabs::OVERVIEW, 'personId');
+        $sections = PersonSections::of($person, $this->access);
+        // Round 2: every read of the open sections that needs only the person, and the neighbors where the
+        // page was opened from a list: no read about the person is made before the person is given.
+        $this->overview->open($request);
+        $this->overview->ask();
+        $this->billing->open();
+        $this->accessCards->open($request);
+        $this->registrations->open($request);
+        $this->messages->open($request);
+        $this->activity->open($request);
+        if ($sections->opens(PersonSections::BILLING)) {
+            $this->billing->ask();
+        }
+        if ($sections->opens(PersonSections::ACCESS)) {
+            $this->accessCards->ask();
+        }
+        if ($sections->opens(PersonSections::REGISTRATIONS)) {
+            $this->registrations->ask();
+        }
+        if ($sections->opens(PersonSections::MESSAGES)) {
+            $this->messages->ask();
+        }
+        if ($sections->opens(PersonSections::ACTIVITY)) {
+            $this->activity->ask();
+        }
+        $steps = $this->stepping->ask($request, PeopleList::ROUTE, $person->id, self::ROUTE, 'personId');
         $this->pool->send();
+        // Round 3: what waits on those answers. Billing's lists and memberships only once the account is given.
+        $account = $sections->opens(PersonSections::BILLING) ? $this->billing->account() : null;
+        if ($account instanceof BillingAccountSummary) {
+            $this->billing->askAfterAccount($this->overview->recurringItems());
+        }
+        $this->overview->askAfterSessions();
+        $this->pool->send();
+        // Round 4: the plan of a membership with free months left.
+        if ($account instanceof BillingAccountSummary) {
+            $this->billing->askPlans();
+            $this->pool->send();
+        }
+        $confirmed = $sections->opens(PersonSections::ACTIVITY) ? $this->activity->confirm($request) : null;
+        if ($confirmed instanceof RedirectResponse) {
+            return $confirmed;
+        }
         $agreements = self::included($person, PersonInclude::Agreements, $person->included?->agreements);
-        $relationships = Relationships::toPerson($person, $this->access);
 
         return new Response($this->views->make('admin.people.show', [
             'person' => $person,
+            'sections' => $sections,
             'signInsRevocable' => PersonSignIns::revocableBy($this->access, $person->id),
             'currentPerson' => $this->access,
             'birthShown' => $person->dateOfBirth !== null || $this->access->mayCall('changePersonDateOfBirth'),
             'signInShown' => $person->secondFactorSetUp !== null || $this->access->mayCall('changeSignInAddressForPerson'),
             'agreementsShown' => $agreements !== null || $this->access->mayCall('recordPaperSignature'),
-            'cursors' => $cursors,
+            'membershipsCursor' => FormInput::query($request, self::MEMBERSHIPS_CURSOR),
             'looksLike' => self::looksLike($request),
-            'allMemberships' => $this->reader->allMemberships(),
+            'allMemberships' => $this->overview->allMemberships(),
             'agreements' => $agreements,
             'identityChecks' => self::included($person, PersonInclude::IdentityChecks, $person->included?->identityChecks),
             'ownRecord' => $this->access->id() === $person->id,
-            'relationships' => $relationships,
-            ...$this->reader->shown(),
+            'relationships' => Relationships::toPerson($person, $this->access),
+            ...$this->overview->shown(),
+            ...$this->billingShown($account),
+            ...($sections->opens(PersonSections::ACCESS) ? $this->accessCards->shown() : ['certifications' => null, 'accessCards' => null, 'phones' => null]),
+            'mayGrant' => $this->access->mayCall('grantCertification'),
+            'mayRevoke' => $this->access->mayCall('revokeCertificationHolding'),
+            ...($sections->opens(PersonSections::REGISTRATIONS) ? $this->registrations->shown() : ['registrations' => null, 'noShowHistory' => null]),
+            'mayDecide' => $this->access->mayCall('excuseNoShow'),
+            'messages' => $sections->opens(PersonSections::MESSAGES) ? $this->messages->messages() : null,
+            'messagesCursor' => $this->messages->cursor(),
+            'activity' => $sections->opens(PersonSections::ACTIVITY) ? $this->activity->activity() : null,
+            'types' => $this->activity->types(),
+            'confirmRefused' => $confirmed,
             'emailLinkKey' => $this->keys->forForm($request, 'emailLink'),
             'zone' => $this->time->zone(),
             'steps' => $this->stepping->drawn($steps),
         ])->render());
+    }
+
+    /**
+     * The query of a link of one list on the page: the fields of the request that every pager and every
+     * link that narrows a list keeps ({@see self::KEPT}), with these set or, where null, taken off, so the
+     * page's other lists stay as they are.
+     *
+     * @param  Request  $request  The page's request.
+     * @param  array<string, ?string>  $set  The query fields to set, each null to take it off.
+     * @return array<string, string>
+     */
+    public static function kept(Request $request, array $set): array
+    {
+        $kept = array_filter(array_intersect_key($request->query(), array_flip(self::KEPT)), is_string(...));
+
+        return array_filter([...$kept, ...$set], is_string(...));
+    }
+
+    /**
+     * What the Billing section draws: the account with every list's answer where it was given; its refusal,
+     * as a person reads it, where it was not; nothing where the section is closed.
+     *
+     * @param  BillingAccountSummary|Refusal|null  $account  The account as read; null where the section is closed.
+     * @return array<string, mixed>
+     */
+    private function billingShown(BillingAccountSummary|Refusal|null $account): array
+    {
+        if ($account instanceof BillingAccountSummary) {
+            return ['account' => $account, 'accountRefused' => null, ...$this->billing->shown()];
+        }
+
+        return ['account' => null, 'accountRefused' => $account === null ? null : $this->refusals->forPerson($account, 'readAccount')];
     }
 
     /**

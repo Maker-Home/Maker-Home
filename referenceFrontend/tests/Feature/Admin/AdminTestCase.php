@@ -14,6 +14,7 @@ use Dom\HTMLDocument;
 use Illuminate\Routing\Router;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Admin\PersonPageAnswers;
 use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
@@ -131,6 +132,20 @@ abstract class AdminTestCase extends TestCase
             'onFamilyAccount' => false, 'member' => false, 'hasPhoto' => false, 'photoKeptAt' => null,
         ]);
         $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"rc68adfd60457f1654d92cd8696bc7432"', 'name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true]);
+    }
+
+    /**
+     * Answer every read of the sections of a person's page with nothing to show, wherever a test scripts
+     * nothing else for it ({@see PersonPageAnswers}): a test of one section or card of the page scripts
+     * what it shows and leaves the rest to these.
+     *
+     * @param  string  $personId  The person the page shows.
+     */
+    protected function answerOtherSections(string $personId): void
+    {
+        foreach (PersonPageAnswers::emptySections($personId) as [$path, $status, $body]) {
+            $this->api->always('GET', $path, $status, $body);
+        }
     }
 
     /**

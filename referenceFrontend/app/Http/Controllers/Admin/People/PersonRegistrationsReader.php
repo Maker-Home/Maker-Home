@@ -22,7 +22,7 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * The reads of the cards of the Registrations tab of a person's page ({@see ShowPersonRegistrations}),
+ * The reads of the cards of the Registrations section of a person's page ({@see ShowPerson}),
  * asked together once the person is read ({@see PersonPageRecord}), each only where the caller may see
  * it: a page of the person's registrations, the newest first, and their no-shows and blocks
  * ({@see NoShowHistory}), each by the cursor the address carries.
@@ -31,6 +31,15 @@ use Illuminate\Http\Request;
  */
 final class PersonRegistrationsReader implements PooledReader
 {
+    /** The query's name of the registrations' cursor. */
+    public const string CURSOR = 'registrationsCursor';
+
+    /** The part of the Registrations card. */
+    public const string REGISTRATIONS = 'personRegistrations';
+
+    /** How many registrations a page shows. */
+    public const int PAGE = 10;
+
     /** The cursor of the page of registrations; null for the first. */
     private ?string $registrationsCursor = null;
 
@@ -68,7 +77,7 @@ final class PersonRegistrationsReader implements PooledReader
      */
     public function open(Request $request): void
     {
-        $this->registrationsCursor = FormInput::query($request, ShowPersonRegistrations::CURSOR);
+        $this->registrationsCursor = FormInput::query($request, self::CURSOR);
         $this->noShowsCursor = FormInput::query($request, NoShowHistory::CURSOR);
         $this->asked = false;
         $this->registrations = null;
@@ -88,7 +97,7 @@ final class PersonRegistrationsReader implements PooledReader
         $this->asked = true;
         $relationships = Relationships::toPerson($person, $this->access);
         if ($this->access->mayCallAs('listPersonEventRegistrations', $relationships)) {
-            $this->registrations = $this->pool->listPersonEventRegistrations($person->id, sort: RegistrationSort::MinusCreatedAt, cursor: $this->registrationsCursor, limit: ShowPersonRegistrations::PAGE, returnTotalSize: true);
+            $this->registrations = $this->pool->listPersonEventRegistrations($person->id, sort: RegistrationSort::MinusCreatedAt, cursor: $this->registrationsCursor, limit: self::PAGE, returnTotalSize: true);
         }
         if ($this->access->mayCallAs('listPersonNoShows', $relationships)) {
             $this->noShows = $this->history->ask($person->id, $this->noShowsCursor);
@@ -96,7 +105,7 @@ final class PersonRegistrationsReader implements PooledReader
     }
 
     /**
-     * What the tab's cards draw from these reads, by the names its view takes: each answer, or its refusal
+     * What the section's cards draw from these reads, by the names its view takes: each answer, or its refusal
      * fit to show; null for a card the caller may not see, which is left out whole.
      *
      * @return array{registrations: RegistrationList|ShownRefusal|null, noShowHistory: ?array{noShows: PersonNoShowList|ShownRefusal, blocks: RegistrationBlockList|ShownRefusal}}

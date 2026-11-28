@@ -10,6 +10,7 @@ use App\ApiClient\Omitted;
 use App\ApiClient\RecordIdentityCheckRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -52,7 +53,7 @@ final readonly class RecordIdentityCheck
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.people.identityChecks.create', ['personId' => $personId]);
+        $backTo = $this->urls->route('admin.people.identityChecks.create', ['personId' => $personId, ...ChangeCourse::listOf($request)]);
         $type = IdentityDocumentType::tryFrom(FormInput::text($request, 'documentType'));
         if ($type === null) {
             return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', ['documentType' => 'Choose the document type.']), self::FORM, $backTo);
@@ -64,6 +65,6 @@ final readonly class RecordIdentityCheck
             return $this->outcome->refused($request, $check, 'recordIdentityCheck', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.people.show', ['personId' => $personId]), 'ID check recorded.');
+        return $this->outcome->done($request, $this->urls->route('admin.people.show', ['personId' => $personId, ...ChangeCourse::listOf($request)]), 'ID check recorded.');
     }
 }

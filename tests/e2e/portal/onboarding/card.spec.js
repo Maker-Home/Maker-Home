@@ -79,7 +79,7 @@ test('a sample card assigned from onboarding turns the step done, and its line n
     expect(await page.content()).not.toContain(number);
     await checkNoSidewaysScroll(page);
 
-    await openPage(page, `/admin/people/${address.split('/').pop()}/access`);
+    await openPage(page, `/admin/people/${address.split('/').pop()}#access`);
     const card = page.getByTestId('accessCards').getByTestId('accessCard').filter({ hasText: name });
     await card.getByTestId('unassignAccessCard').locator('summary').click();
     await page.getByTestId('modalDialog').getByRole('button', { name: 'Unassign' }).click();

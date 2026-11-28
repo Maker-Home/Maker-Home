@@ -135,7 +135,7 @@ final readonly class ImportedAccessCards
         $which = self::which($field);
         if ($last->unassigned_at !== null) {
             if ($namesOne && $this->cards->holdsByHand($person, $last)) {
-                $tally->difference(ImportType::People->value, $reference, "Its {$which} access card changed at the source. The card it named before was assigned here by hand, so it stays assigned: unassign it on the person's Access tab if it is no longer theirs.", $person->id);
+                $tally->difference(ImportType::People->value, $reference, "Its {$which} access card changed at the source. The card it named before was assigned here by hand, so it stays assigned: unassign it in the Access section of the person's page if it is no longer theirs.", $person->id);
             }
 
             return false;
@@ -144,7 +144,7 @@ final readonly class ImportedAccessCards
             return false;
         }
         if (! $namesOne) {
-            $tally->difference(ImportType::People->value, $reference, 'An access card the source brought for this record is no longer named there. It stays assigned here: unassign it on the person\'s Access tab if it is no longer theirs.', $person->id);
+            $tally->difference(ImportType::People->value, $reference, 'An access card the source brought for this record is no longer named there. It stays assigned here: unassign it in the Access section of the person\'s page if it is no longer theirs.', $person->id);
 
             return false;
         }

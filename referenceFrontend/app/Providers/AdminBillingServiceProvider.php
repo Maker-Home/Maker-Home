@@ -36,7 +36,7 @@ final class AdminBillingServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        // The reader of a payer's Billing tab is bound for the request, so each round reads what the one before asked.
+        // The reader of a payer's Billing section is bound for the request, so each round reads what the one before asked.
         $this->app->scoped(PayerBillingReader::class);
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
             $menu->add((new AdminMenuEntry('Billing', 'admin.billing.renewals', 40, 'listUpcomingRenewals'))->in(AdminMenuGroup::Money));

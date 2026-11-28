@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Sessions;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Services\Admin\AdminAnswers;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -38,12 +39,12 @@ final readonly class ResetSecondFactor
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.people.show', ['personId' => $personId]);
+        $backTo = $this->urls->route('admin.people.show', ['personId' => $personId, ...ChangeCourse::listOf($request)]);
         $reset = $this->api->resetSecondFactor($personId);
         if ($reset instanceof Refusal) {
             return $this->answers->actionRefused($reset, 'resetSecondFactor', ['personId' => $personId], $request, $backTo);
         }
 
-        return $this->answers->done($this->urls->route('admin.people.show', ['personId' => $personId]), 'The second factor was reset. The person sets up a new one when they next sign in, and has been told.');
+        return $this->answers->done($backTo, 'The second factor was reset. The person sets up a new one when they next sign in, and has been told.');
     }
 }

@@ -15,7 +15,7 @@
 @endphp
 <x-layouts.admin :title="ShowLinkChatAccount::TITLE" width="reading">
     @if ($transportsRefusal !== null || $transports === [])
-        <x-page-header :title="ShowLinkChatAccount::TITLE" :back="route('admin.people.messages', ['personId' => $person->id])" back-label="Messages" />
+        <x-page-header :title="ShowLinkChatAccount::TITLE" :back="route('admin.people.show', ['personId' => $person->id]).'#'.\App\Support\Admin\PersonSections::MESSAGES" back-label="Messages" />
         @if ($transportsRefusal !== null)
             <x-refusal :refusal="$transportsRefusal" />
         @else
@@ -23,7 +23,7 @@
         @endif
     @else
         <x-modal-page :title="ShowLinkChatAccount::TITLE" id="chatAccount" testid="linkChatAccountForm" save="Link"
-                      :back="route('admin.people.messages', ['personId' => $person->id])"
+                      :back="route('admin.people.show', ['personId' => $person->id]).'#'.\App\Support\Admin\PersonSections::MESSAGES"
                       :action="route('admin.people.chatAccounts.tie', ['personId' => $person->id])"
                       :refusal="$faults->refusalFor($form)" :etag="$etag">
             <x-slot:line>{{ $person->displayName }}</x-slot:line>

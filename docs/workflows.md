@@ -1551,7 +1551,7 @@ The hand-over, in which the admin passes their device to the person, is a future
 ### W-83 Who is behind on what
 **Who:** the membership role or the treasurer. **Starts when:** they open the payments board.
 1. One list shows everyone who owes anything, dues or a recurring item: the amount, how many days, what is affected, and where the recovery case stands (W-6).
-2. They filter (storage only, more than a week, no contact yet) and open the person's Billing tab.
+2. They filter (storage only, more than a week, no contact yet) and open the Billing section of the person's page.
 3. They log a contact, send a message from a template, or record a promise to pay. While a membership is in grace, they can extend its grace to a day with a reason, from the case's page (`design.md` PAY-26).
 
 **Ends with:** nothing owed that nobody is looking at.

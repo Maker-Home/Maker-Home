@@ -20,6 +20,7 @@ use App\Services\Admin\AskedPowers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\PersonPowers;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\Portal\PortalRecurring;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Relationships;
 use App\Support\Api\ShownRefusal;
@@ -32,9 +33,12 @@ use Illuminate\Http\Request;
  * there is something to read: every membership ever held, where the address asks for it; the extra items
  * the person holds; their photo and their private photo; a page of where they are signed in and of their
  * personal tokens; the roles and the certifications that say what they can do; and the run a refresh from
- * the import source started, where the address names one. What needs one of these answers is read as the
- * card is drawn: the personal tokens, once the sessions say the caller is shown the person's sign-in; the
- * words of a limited token's choices; and the catalogue the powers are counted in.
+ * the import source started, where the address names one. The page of personal tokens is asked in the
+ * page's next round ({@see askAfterSessions()}), once the sessions say the caller is shown the person's
+ * sign-in. What needs one of these answers is read as the card is drawn: the words of a limited token's
+ * choices, and the catalogue the powers are counted in. The extra items are read once for the page, as
+ * many as the Billing section shows ({@see PortalRecurring::LIST_LIMIT}), and that section is given the
+ * same read ({@see recurringItems()}).
  *
  * It is bound for the request, and opening it forgets what an earlier opening asked.
  */
@@ -111,7 +115,7 @@ final class PersonOverviewReader implements PooledReader
      */
     public function open(Request $request): void
     {
-        $this->membershipsCursor = FormInput::query($request, ShowPerson::CURSORS['memberships']);
+        $this->membershipsCursor = FormInput::query($request, ShowPerson::MEMBERSHIPS_CURSOR);
         $this->allMemberships = FormInput::query($request, array_key_first(ShowPerson::ALL_MEMBERSHIPS)) === ShowPerson::ALL_MEMBERSHIPS['memberships'] || $this->membershipsCursor !== null;
         $this->sessionsCursor = FormInput::query($request, PersonSignIns::SESSIONS_CURSOR);
         $this->tokensCursor = FormInput::query($request, PersonSignIns::TOKENS_CURSOR);
@@ -139,7 +143,7 @@ final class PersonOverviewReader implements PooledReader
             $this->memberships = $this->pool->listPersonMemberships($person->id, $this->membershipsCursor, returnTotalSize: true);
         }
         if ($this->access->mayCallAs('listPersonRecurringItems', $relationships)) {
-            $this->recurringItems = $this->pool->listPersonRecurringItems($person->id);
+            $this->recurringItems = $this->pool->listPersonRecurringItems($person->id, null, PortalRecurring::LIST_LIMIT);
         }
         $this->photoShown = $person->contactPoints !== null;
         $this->photo = $this->photoShown ? $this->pictures->askPhoto($person) : null;
@@ -154,6 +158,28 @@ final class PersonOverviewReader implements PooledReader
         if ($this->refreshRunId !== null && $this->access->mayCall('readPersonImportRefresh')) {
             $this->refreshRun = $this->pool->readPersonImportRefresh($person->id, $this->refreshRunId);
         }
+    }
+
+    /**
+     * Add the read of the page of personal tokens to the request's pool, once the sessions are answered,
+     * where they were asked and are shown ({@see PersonSignIns::askTokens()}).
+     */
+    public function askAfterSessions(): void
+    {
+        if ($this->askedSignIns !== null) {
+            $this->askedSignIns = $this->signIns->askTokens($this->askedSignIns);
+        }
+    }
+
+    /**
+     * The read of the extra items the person holds, where the caller may make it, for the Billing section
+     * to draw the same answer; null where it was not asked.
+     *
+     * @return ?PendingCall<RecurringItemList>
+     */
+    public function recurringItems(): ?PendingCall
+    {
+        return $this->recurringItems;
     }
 
     /**

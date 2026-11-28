@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\People\PersonAccessReader;
 use App\Http\Controllers\Admin\People\ShowAssignAccessCard;
-use App\Http\Controllers\Admin\People\ShowPersonAccess;
 use App\Http\Middleware\AnswerModal;
 use Dom\HTMLDocument;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -15,7 +15,7 @@ use Tests\Support\InPlace;
 use Tests\Support\MemoryLogger;
 
 /**
- * Assigning a card to a person and replacing one of theirs, from the Access cards card of their Access tab
+ * Assigning a card to a person and replacing one of theirs, from the Access cards card of the Access section of their page
  * (docs/design.md ACC-6, ACC-18), with the client faked. Assign card in the card's header and Replace on
  * each current card's row open the one form in a modal, and each is drawn disabled, with words that say
  * why, for an admin who may not assign cards. The form sends the number exactly as it was typed, the name
@@ -29,7 +29,7 @@ final class AccessCardAssigningTest extends AdminTestCase
 
     private const string PAGE = '/admin/people/'.self::OTHER;
 
-    private const string ACCESS = 'http://localhost/admin/people/'.self::OTHER.'/access';
+    private const string ACCESS = 'http://localhost/admin/people/'.self::OTHER;
 
     private const string CARD = 'CardCardCardCardCard01';
 
@@ -57,10 +57,10 @@ final class AccessCardAssigningTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob'), self::accessCard(self::OLD_CARD, 'Lost fob', ['unassignedAt' => self::at('-1 day')])]));
 
-        $card = InPlace::part((string) $this->get(self::ACCESS)->assertOk()->getContent(), ShowPersonAccess::CARDS);
+        $card = InPlace::part((string) $this->get(self::ACCESS)->assertOk()->getContent(), PersonAccessReader::CARDS);
 
-        $this->assertStringContainsString('href="http://localhost/admin/people/'.self::OTHER.'/accessCards/new" data-mh-modal="" data-mh-target="'.ShowPersonAccess::CARDS.'" data-testid="assignAccessCard">Assign card</a>', $card);
-        $this->assertStringContainsString('href="http://localhost/admin/people/'.self::OTHER.'/accessCards/'.self::CARD.'/replacement" data-mh-modal="" data-mh-target="'.ShowPersonAccess::CARDS.'" data-testid="replaceAccessCard">Replace</a>', $card);
+        $this->assertStringContainsString('href="http://localhost/admin/people/'.self::OTHER.'/accessCards/new" data-mh-modal="" data-mh-target="'.PersonAccessReader::CARDS.'" data-testid="assignAccessCard">Assign card</a>', $card);
+        $this->assertStringContainsString('href="http://localhost/admin/people/'.self::OTHER.'/accessCards/'.self::CARD.'/replacement" data-mh-modal="" data-mh-target="'.PersonAccessReader::CARDS.'" data-testid="replaceAccessCard">Replace</a>', $card);
         $this->assertSame(1, substr_count($card, 'data-testid="replaceAccessCard"'), 'A card unassigned already is offered no Replace.');
     }
 
@@ -113,14 +113,14 @@ final class AccessCardAssigningTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::NEW_CARD, 'Blue fob')]));
 
         $this->call('POST', self::PAGE.'/accessCards', ['cardNumber' => self::NUMBER, 'name' => 'Blue fob'], [], [], InPlace::fromModal(self::ACCESS))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::ACCESS);
-        $after = (string) $this->get(self::ACCESS, InPlace::read(ShowPersonAccess::CARDS))->assertOk()->getContent();
-        $this->from(self::ACCESS)->post(self::PAGE.'/accessCards', ['cardNumber' => 'ab12CD', 'name' => ''])->assertRedirect(self::ACCESS);
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::ACCESS.'#access');
+        $after = (string) $this->get(self::ACCESS, InPlace::read(PersonAccessReader::CARDS))->assertOk()->getContent();
+        $this->from(self::ACCESS)->post(self::PAGE.'/accessCards', ['cardNumber' => 'ab12CD', 'name' => ''])->assertRedirect(self::ACCESS.'#access');
 
         $sent = $this->api->callsTo('POST', self::PERSON.'/accessCards');
         $this->assertTrue($sent[0]['body'] === ['number' => self::NUMBER, 'name' => 'Blue fob'], 'The number is sent with its zeros, as typed.');
         $this->assertTrue($sent[1]['body'] === ['number' => 'ab12CD'], 'Its letters keep their case, and a name left empty is not sent.');
-        $this->assertStringContainsString('Blue fob', InPlace::part($after, ShowPersonAccess::CARDS));
+        $this->assertStringContainsString('Blue fob', InPlace::part($after, PersonAccessReader::CARDS));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Blue fob was assigned.</div>', $after);
         $this->assertNumberKeptNowhere(self::NUMBER, $after);
         $this->assertNumberKeptNowhere('ab12CD');
@@ -140,7 +140,7 @@ final class AccessCardAssigningTest extends AdminTestCase
 
         $this->api->answer('POST', self::PERSON.'/accessCards', 201, self::accessCard(self::NEW_CARD, 'Green fob'));
         $this->call('POST', self::PAGE.'/accessCards/'.self::CARD.'/replacement', ['cardNumber' => self::NUMBER, 'name' => 'Green fob'], [], [], InPlace::fromModal(self::ACCESS))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::ACCESS);
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::ACCESS.'#access');
 
         $this->assertTrue($this->api->callsTo('POST', self::PERSON.'/accessCards')[0]['body'] === ['number' => self::NUMBER, 'name' => 'Green fob', 'replacementFor' => self::CARD], 'The card it replaces is sent with the number.');
         $this->assertSame('Green fob was assigned, and the card it replaces stopped working.', $this->doneSentence());

@@ -36,7 +36,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Recovery cases', 'Opened', 'For', 'Owed', 'Reason', 'Status', 'Membership dues', '$50.00', 'Declined for now; it may work later', 'With admins']);
         $page->assertSee('href="http://localhost/admin/recoveryCases/'.A::id('case').'"', false)
             ->assertSee('href="http://localhost/admin/people/'.A::id('payer').'/account?casesCursor=nextCases"', false)
-            ->assertSee('href="http://localhost/admin/people/'.A::id('payer').'/billing"', false);
+            ->assertSee('href="http://localhost/admin/people/'.A::id('payer').'#billing"', false);
     }
 
     public function test_the_account_page_leaves_the_cases_out_for_a_person_who_may_not_view_them(): void
@@ -48,7 +48,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/people/'.A::id('payer').'/account');
 
         $page->assertDontSee('Recovery cases');
-        $page->assertSee('href="http://localhost/admin/people/'.A::id('payer').'/billing"', false);
+        $page->assertSee('href="http://localhost/admin/people/'.A::id('payer').'#billing"', false);
         $this->assertCount(0, $this->api->callsTo('GET', '/api/v1/people/'.A::id('payer').'/recoveryCases'));
     }
 

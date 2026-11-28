@@ -5,16 +5,18 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Support\Admin\PersonSections;
 use App\Support\Kit\NoPermission;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\Admin\PersonPageAnswers;
 use Tests\Support\InPlace;
 
 /**
  * A control of an operation built in for a relationship to the record (docs/design.md PRM-15) is drawn
  * enabled for whoever the page's read shows stands in it, as the server would answer them, and disabled
  * for anyone else without the permission: on a person's page, Edit of their details for the person
- * themselves and for their guardian; the Billing tab, and the links to the household's people, for an
+ * themselves and for their guardian; the Billing section, and the links to the household's people, for an
  * adult of the household, and not for one under 18 or whose date of birth is not on record, whom the
  * server refuses.
  */
@@ -26,8 +28,9 @@ final class BuiltInHoldersTest extends AdminTestCase
     public function test_edit_is_offered_on_the_viewers_own_record_and_their_childs_and_disabled_on_anothers(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
+        $this->answerOtherSections(self::ME);
+        $this->answerOtherSections(self::OTHER);
         $this->api->answer('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME));
-        $this->api->answer('GET', '/api/v1/people/'.self::ME.'/recurringItems', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
         $own = InPlace::part((string) $this->get('/admin/people/'.self::ME)->assertOk()->getContent(), 'personDetails');
         $other = InPlace::part((string) $this->get('/admin/people/'.self::OTHER)->assertOk()->getContent(), 'personDetails');
@@ -42,11 +45,11 @@ final class BuiltInHoldersTest extends AdminTestCase
         $this->assertStringContainsString('href="http://localhost/admin/people/'.self::OTHER.'/details/edit"', $child, 'A guardian edits their child\'s details.');
     }
 
-    public function test_a_household_adult_is_offered_the_billing_tab_and_the_households_people(): void
+    public function test_a_household_adult_is_offered_the_billing_section_and_the_households_people(): void
     {
         $page = $this->householdPage(['dateOfBirth' => self::on('-34 years'), 'under18' => false]);
 
-        $this->assertStringContainsString('href="http://localhost/admin/people/'.self::OTHER.'/billing"', $page, 'An adult of the household reads its people\'s billing.');
+        $this->assertStringContainsString('data-testid="summary"', PersonPageAnswers::section($page, PersonSections::BILLING), 'An adult of the household reads its people\'s billing.');
         $this->assertStringContainsString('<a href="http://localhost/admin/people/'.self::THIRD.'">The Payer</a>', $page, 'An adult of the household opens its payer\'s page.');
     }
 
@@ -69,7 +72,9 @@ final class BuiltInHoldersTest extends AdminTestCase
     {
         $page = $this->householdPage($age);
 
-        $this->assertStringContainsString('<a class="opacity-50" aria-disabled="true" title="'.NoPermission::WORDS.'">Billing', $page, 'The server refuses them the billing of the household\'s people.');
+        $billing = PersonPageAnswers::section($page, PersonSections::BILLING);
+        $this->assertStringContainsString(NoPermission::WORDS, $billing, 'The server refuses them the billing of the household\'s people.');
+        $this->assertStringNotContainsString('data-testid="summary"', $billing);
         $this->assertStringNotContainsString('href="http://localhost/admin/people/'.self::THIRD.'"', $page, 'Nor does it open the payer\'s page to them.');
         $this->assertStringContainsString('The Payer', $page, 'The payer is still named.');
     }
@@ -83,7 +88,7 @@ final class BuiltInHoldersTest extends AdminTestCase
     private function householdPage(array $age): string
     {
         $this->holding(PermissionKey::SystemQueueView);
-        $this->api->always('GET', '/api/v1/people/'.self::OTHER.'/recurringItems', 200, A::list([]));
+        $this->answerOtherSections(self::OTHER);
         $this->api->answer('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['householdId' => self::HOUSEHOLD, 'household' => self::household()]));
         $this->api->answer('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME, ['householdId' => self::HOUSEHOLD, 'household' => self::household(), ...$age]));
 

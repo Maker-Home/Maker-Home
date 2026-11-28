@@ -78,6 +78,22 @@ final readonly class PersonSignIns
     }
 
     /**
+     * Add the read of the page of tokens to the request's pool, once the sessions are answered and shown,
+     * so that it goes out with the page's next round; the tokens are not read where the sessions are not
+     * shown, as {@see drawn()} draws no card then.
+     *
+     * @param  AskedSignIns  $asked  The reads asked, the sessions answered.
+     */
+    public function askTokens(AskedSignIns $asked): AskedSignIns
+    {
+        if ($asked->tokens !== null || self::notShown($asked->sessions->answer())) {
+            return $asked;
+        }
+
+        return new AskedSignIns($asked->personId, $asked->tokensCursor, $asked->sessions, $this->pool->listPersonalTokens($asked->personId, $asked->tokensCursor, returnTotalSize: true));
+    }
+
+    /**
      * The person's sign-in sessions and personal tokens, from what {@see self::ask()} asked; the tokens are
      * read here where the sessions are shown, and the words of the choices where a token is limited.
      *
@@ -91,7 +107,7 @@ final readonly class PersonSignIns
         if (self::notShown($sessions)) {
             return null;
         }
-        $tokens = $this->pool->listPersonalTokens($asked->personId, $asked->tokensCursor, returnTotalSize: true)->answer();
+        $tokens = ($asked->tokens ?? $this->pool->listPersonalTokens($asked->personId, $asked->tokensCursor, returnTotalSize: true))->answer();
         if (self::notShown($tokens)) {
             return null;
         }

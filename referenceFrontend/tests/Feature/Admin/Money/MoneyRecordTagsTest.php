@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin\Money;
 
-use App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling;
+use App\Http\Controllers\Admin\Money\Billing\PayerBillingReader;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -43,10 +43,10 @@ final class MoneyRecordTagsTest extends AdminScreenTestCase
             $this->api->fallback('GET', $list, 200, A::list([]));
         }
         $this->api->answer('PUT', '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice', 200, B::membership());
-        $page = self::HERE.'/admin/people/'.A::id('payer').'/billing';
+        $page = self::HERE.'/admin/people/'.A::id('payer');
 
         $billed = InPlace::part((string) $this->get($page)->assertOk()->getContent(), 'billedList');
-        $this->call('POST', $page.'/memberships/'.A::id('membership').'/byInvoice', ['etag' => $tag], [], [], InPlace::pressed(ShowPayerBilling::BILLED, $page))->assertNoContent();
+        $this->call('POST', $page.'/billing/memberships/'.A::id('membership').'/byInvoice', ['etag' => $tag], [], [], InPlace::pressed(PayerBillingReader::BILLED, $page))->assertNoContent();
 
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($tag).'">', $billed);
         $this->assertSame($tag, $this->api->callsTo('PUT', '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice')[0]['headers']['If-Match'] ?? null);

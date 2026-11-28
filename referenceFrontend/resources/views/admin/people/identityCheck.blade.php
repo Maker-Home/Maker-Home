@@ -19,7 +19,7 @@
 <x-layouts.admin :title="$title" width="reading">
     <x-modal-page :title="$title" id="identityCheck" testid="identityCheckForm" save="Save"
                   :back="route('admin.people.show', ['personId' => $person->id])"
-                  :action="route('admin.people.identityChecks.store', ['personId' => $person->id])"
+                  :action="route('admin.people.identityChecks.store', ['personId' => $person->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])"
                   :refusal="$faults->refusalFor($form)">
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         @if (! $locked)

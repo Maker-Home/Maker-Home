@@ -80,9 +80,7 @@ final class RecordPagesTest extends TestCase
      *
      * @var list<string>
      */
-    private const array TABS_NOT_MOVED = [
-        'admin/people/head.blade.php',
-    ];
+    private const array TABS_NOT_MOVED = [];
 
     /** A view's includes, each by the view's dotted name. */
     private const string INCLUDES = '/@include(?:If|When|Unless)?\(\s*(?:[^\'"()]*,\s*)?[\'"]([\w.-]+)[\'"]/';

@@ -21,13 +21,13 @@ use Illuminate\Http\Request;
  * where the system found none by their email address (docs/design.md SLK-2), by `tieChatAccount`, with
  * the transport chosen and the transport's own id for the account, from Link chat account
  * ({@see ShowLinkChatAccount}), and the person's version tag the form was drawn with ({@see RecordTags}). A
- * refusal, an account another person holds among them, goes back to that form in the API's words. Linked, the browser goes to the person's Messages tab.
+ * refusal, an account another person holds among them, goes back to that form in the API's words. Linked, the browser goes to the Messages section of the person's page.
  */
 final readonly class TieChatAccount
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  PersonPages  $pages  The person's Messages tab.
+     * @param  PersonPages  $pages  The Messages section of the person's page.
      * @param  UrlGenerator  $urls  The form's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      */

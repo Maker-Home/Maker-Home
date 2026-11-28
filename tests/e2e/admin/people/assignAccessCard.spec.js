@@ -76,8 +76,8 @@ test('an admin assigns a card to a sample member and replaces it, each in a moda
 
     await openPage(page, `/admin/people?search=${encodeURIComponent(MEMBER)}`);
     await page.getByRole('link', { name: MEMBER }).first().click();
-    await page.locator('#tabStrip').getByRole('link', { name: 'Access' }).click();
-    await expect(page).toHaveURL(/\/admin\/people\/[^/]+\/access$/);
+    await page.getByRole('navigation', { name: 'Sections of this page' }).getByRole('link', { name: 'Access' }).click();
+    await expect(page).toHaveURL(/\/admin\/people\/[^/#]+#access$/);
     const address = page.url();
     const cards = page.getByTestId('accessCards');
 

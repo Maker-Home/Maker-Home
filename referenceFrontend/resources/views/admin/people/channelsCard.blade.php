@@ -1,11 +1,11 @@
 {{--
-    The Channels card of a person's Messages tab (SLK-2): each way the person can be reached, drawn where
+    The Channels card of the Messages section of a person's page (SLK-2): each way the person can be reached, drawn where
     the API answered the contact points (of the profile class): the channel, or the chat service for a chat
     account, the address, Working or Not working with the reason, and how a chat account was linked. Link
     chat account opens its form in a modal, and each chat account's row has Unlink, behind an "are you
     sure"; each is drawn disabled for a caller who may not make its call (tieChatAccount, untieChatAccount). The card is the
     part personChannels, drawn empty and hidden where there is no card, which the link's save and Unlink
-    redraw in place (ShowPersonMessages::CHANNELS), a refusal in the card.
+    redraw in place (PersonMessagesReader::CHANNELS), a refusal in the card.
 --}}
 @use('App\ApiClient\TiedBy')
 @use('App\Support\Admin\Words')
@@ -26,7 +26,7 @@
     <section id="personChannels" data-mh-part class="card" aria-labelledby="channelsTitle" data-testid="channels">
         <div class="card-header">
             <h2 class="card-title" id="channelsTitle">Channels</h2>
-            <div class="card-actions"><x-button small :href="route('admin.people.chatAccounts.create', ['personId' => $person->id])" modal :target="\App\Http\Controllers\Admin\People\ShowPersonMessages::CHANNELS" testid="linkChatAccount" operation="tieChatAccount">Link chat account</x-button></div>
+            <div class="card-actions"><x-button small :href="route('admin.people.chatAccounts.create', ['personId' => $person->id])" modal :target="\App\Http\Controllers\Admin\People\PersonMessagesReader::CHANNELS" testid="linkChatAccount" operation="tieChatAccount">Link chat account</x-button></div>
         </div>
         @if ($faults->refusalFor('chatAccount') !== null)
             <div class="card-body">@include('admin.shared.formRefusal', ['form' => 'chatAccount'])</div>
@@ -51,7 +51,7 @@
                                 <x-confirm-action :id="'untieChat-'.$point->pluginId" testid="untieChat" label="Unlink" confirm="Unlink" small level="3"
                                                   :title="'Unlink '.$point->address.'?'"
                                                   :action="route('admin.people.chatAccounts.untie', ['personId' => $person->id, 'pluginId' => $point->pluginId])"
-                                                  :target="\App\Http\Controllers\Admin\People\ShowPersonMessages::CHANNELS">
+                                                  :target="\App\Http\Controllers\Admin\People\PersonMessagesReader::CHANNELS">
                                     <p class="mb-0">{{ $person->displayName }} gets no messages on this chat account.</p>
                                 </x-confirm-action>
                             </x-permitted-action>

@@ -24,7 +24,7 @@
                 @if ($own)
                     <button type="button" class="btn btn-outline-secondary" disabled title="{{ $ownWords }}" data-testid="checkIdentity">Check ID<span class="visually-hidden">, {{ $ownWords }}</span></button>
                 @else
-                    <x-button :href="route('admin.people.identityChecks.create', ['personId' => $person->id])" modal :target="\App\Http\Controllers\Admin\People\ShowPerson::IDENTITY" testid="checkIdentity" id="checkIdentityOpen" operation="recordIdentityCheck">Check ID</x-button>
+                    <x-button :href="route('admin.people.identityChecks.create', ['personId' => $person->id, ...($fromList ?? [])])" modal :target="\App\Http\Controllers\Admin\People\ShowPerson::IDENTITY" testid="checkIdentity" id="checkIdentityOpen" operation="recordIdentityCheck">Check ID</x-button>
                 @endif
             </div>
         </div>

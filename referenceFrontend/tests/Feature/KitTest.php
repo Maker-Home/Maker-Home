@@ -236,37 +236,36 @@ final class KitTest extends TestCase
         $this->assertStringContainsString('<a href="'.route('admin.recoveryCases.index').'?standing=withAdmins&amp;view=built-in-with-admins" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-recoveryCases-index"  >To recover</a>', $html);
     }
 
-    public function test_tabs_for_one_record_pass_its_id_to_each_page_and_flag_the_one_that_needs_attention(): void
+    public function test_tabs_flag_the_one_that_needs_attention(): void
     {
         $html = (string) $this->blade(
-            '<x-tabs label="Sample record" :parameters="$parameters" :tabs="$tabs" :flags="$flags" current="admin.people.show" />',
+            '<x-tabs label="Sample area" :tabs="$tabs" :flags="$flags" current="admin.payments.index" />',
             [
-                'parameters' => ['personId' => 'code-1'],
-                'tabs' => ['admin.people.show' => 'Overview', 'admin.people.access' => 'Access', 'admin.people.activity' => 'Activity'],
-                'flags' => ['admin.people.access' => 'Over<due>', 'admin.people.activity' => ''],
+                'tabs' => ['admin.payments.index' => 'All payments', 'admin.recoveryCases.index' => 'To recover', 'admin.invoices.index' => 'Invoices'],
+                'flags' => ['admin.recoveryCases.index' => 'Over<due>', 'admin.invoices.index' => ''],
             ],
         );
 
-        $this->assertStringContainsString('<nav class="mh-tabs" aria-label="Sample record"  id="tabStrip" data-mh-part >', $html);
-        $this->assertStringContainsString('<a href="'.route('admin.people.show', ['personId' => 'code-1']).'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-people-show"   aria-current="page" >Overview</a>', $html);
-        $this->assertStringContainsString('<a href="'.route('admin.people.access', ['personId' => 'code-1']).'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-people-access"  >Access <span class="badge bg-danger-lt ms-1">Over&lt;due&gt;</span></a>', $html);
-        $this->assertStringContainsString('<a href="'.route('admin.people.activity', ['personId' => 'code-1']).'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-people-activity"  >Activity</a>', $html);
+        $this->assertStringContainsString('<nav class="mh-tabs" aria-label="Sample area"  id="tabStrip" data-mh-part >', $html);
+        $this->assertStringContainsString('<a href="'.route('admin.payments.index').'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-payments-index"   aria-current="page" >All payments</a>', $html);
+        $this->assertStringContainsString('<a href="'.route('admin.recoveryCases.index').'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-recoveryCases-index"  >To recover <span class="badge bg-danger-lt ms-1">Over&lt;due&gt;</span></a>', $html);
+        $this->assertStringContainsString('<a href="'.route('admin.invoices.index').'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-invoices-index"  >Invoices</a>', $html);
         $this->assertSame(1, substr_count($html, 'aria-current="page"'), 'Only the tab shown is marked.');
         $this->assertSame(1, substr_count($html, 'class="badge'), 'A tab with an empty flag draws no badge.');
     }
 
-    public function test_tabs_for_one_record_mark_the_tab_of_the_route_of_the_request(): void
+    public function test_tabs_mark_the_tab_of_the_route_of_the_request(): void
     {
-        $request = Request::create(route('admin.people.access', ['personId' => 'code-1']));
-        $route = app('router')->getRoutes()->getByName('admin.people.access');
+        $request = Request::create(route('admin.recoveryCases.index'));
+        $route = app('router')->getRoutes()->getByName('admin.recoveryCases.index');
         $this->assertInstanceOf(Route::class, $route);
         $request->setRouteResolver(static fn (): Route => $route);
         $this->app->instance('request', $request);
 
-        $html = (string) $this->blade('<x-tabs label="Sample record" :parameters="[\'personId\' => \'code-1\']" :tabs="[\'admin.people.show\' => \'Overview\', \'admin.people.access\' => \'Access\']" />');
+        $html = (string) $this->blade('<x-tabs label="Sample area" :tabs="[\'admin.payments.index\' => \'All payments\', \'admin.recoveryCases.index\' => \'To recover\']" />');
 
-        $this->assertStringContainsString('<a href="'.route('admin.people.show', ['personId' => 'code-1']).'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-people-show"  >Overview</a>', $html);
-        $this->assertStringContainsString('<a href="'.route('admin.people.access', ['personId' => 'code-1']).'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-people-access"   aria-current="page" >Access</a>', $html);
+        $this->assertStringContainsString('<a href="'.route('admin.payments.index').'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-payments-index"  >All payments</a>', $html);
+        $this->assertStringContainsString('<a href="'.route('admin.recoveryCases.index').'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-recoveryCases-index"   aria-current="page" >To recover</a>', $html);
     }
 
     public function test_the_component_page_shows_stepping_opened_from_a_list_and_back_alone_opened_another_way(): void

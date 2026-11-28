@@ -43,7 +43,7 @@
                     <x-button :href="route('admin.invoices.index', ['personId' => $person->id])" testid="theirInvoices" operation="listInvoices">Their invoices</x-button>
                     <x-button :href="route('admin.payments.index', ['personId' => $person->id])" testid="theirPayments" operation="listPayments">Their payments</x-button>
                     <x-permitted-action operation="readAccount" :relationships="$relationships" label="Billing" testid="theirBilling">
-                        <x-button :href="route('admin.billing.payer', ['personId' => $person->id])" testid="theirBilling">Billing</x-button>
+                        <x-button :href="route('admin.people.show', ['personId' => $person->id]).'#'.\App\Support\Admin\PersonSections::BILLING" testid="theirBilling">Billing</x-button>
                     </x-permitted-action>
                 </div>
             </x-card>

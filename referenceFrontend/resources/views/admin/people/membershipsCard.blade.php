@@ -2,12 +2,13 @@
     The Memberships card of a person's page (ADM-2): the memberships not ended, which the person's record
     carries ($person->memberships, null where the caller may not see them, which draws no card), or, where
     $allMemberships, every membership ever held ($memberships, read from listPersonMemberships a page at a
-    time by $cursors['memberships'], a ShownRefusal where it was refused). Each row is the plan, linked to
+    time by its cursor (ShowPerson::MEMBERSHIPS_CURSOR), a ShownRefusal where it was refused). Each row is the plan, linked to
     the membership, its standing and its days; under a plan another person pays, who pays it. Assign
     membership opens the assigned membership's form in a modal, drawn disabled for a caller who may not
     assign one (assignMembership). The foot shows the ended ones, drawn disabled for a caller who may
     not list a person's memberships (listPersonMemberships), or pages through them, each redrawing the
-    card in place with the page's other paged parts, as its pager does. The card is the part
+    card in place with the page's other paged parts, as its pager does, keeping the page's other lists
+    (ShowPerson::KEPT, ShowPerson::PAGED). The card is the part
     membershipsList, drawn empty and hidden where there is no card. Assign membership leads to the
     membership it makes, so its modal is a page's. Under the head, where the server answers them
     (REF-1, REF-4): "Referred by" the member who referred the person, leading to their page, with the
@@ -20,11 +21,6 @@
 @use('App\Support\Admin\ReferralWords')
 @use('App\Support\Api\ShownRefusal')
 @php
-    $pageQuery = static fn (?string $cursor): array => array_filter([
-        'personId' => $person->id,
-        ...ShowPerson::ALL_MEMBERSHIPS,
-        ShowPerson::CURSORS['memberships'] => $cursor,
-    ], static fn (?string $value): bool => $value !== null);
     $rows = $allMemberships
         ? ($memberships !== null && ! $memberships instanceof ShownRefusal ? $memberships->items : [])
         : ($person->memberships ?? []);
@@ -79,9 +75,9 @@
             </x-table>
         @endif
         @if ($allMemberships && $memberships !== null && ! $memberships instanceof ShownRefusal)
-            <x-admin.pager :list="$memberships" :target="$pagedParts ?? 'membershipsList'" footer :first="$cursors['memberships'] !== null ? route('admin.people.show', $pageQuery(null)) : null" :previous="$memberships->previousCursor !== null ? route('admin.people.show', $pageQuery($memberships->previousCursor)) : null" :next="$memberships->nextCursor !== null ? route('admin.people.show', $pageQuery($memberships->nextCursor)) : null" label="Pages of the memberships" />
+            <x-admin.pager :list="$memberships" :target="ShowPerson::PAGED" footer :cursor="$memberships->nextCursor" :name="ShowPerson::MEMBERSHIPS_CURSOR" :filters="ShowPerson::KEPT" label="Pages of the memberships" />
         @elseif (! $allMemberships)
-            <div class="card-footer"><x-permitted-action operation="listPersonMemberships" :relationships="$relationships" label="Show ended memberships" testid="endedMemberships" small><a href="{{ route('admin.people.show', ['personId' => $person->id, ...ShowPerson::ALL_MEMBERSHIPS]) }}" data-mh-target="{{ $pagedParts ?? 'membershipsList' }}" data-testid="endedMemberships">Show ended memberships</a></x-permitted-action></div>
+            <div class="card-footer"><x-permitted-action operation="listPersonMemberships" :relationships="$relationships" label="Show ended memberships" testid="endedMemberships" small><a href="{{ route('admin.people.show', ['personId' => $person->id, ...ShowPerson::kept(request(), ShowPerson::ALL_MEMBERSHIPS)]) }}" data-mh-target="{{ ShowPerson::PAGED }}" data-testid="endedMemberships">Show ended memberships</a></x-permitted-action></div>
         @endif
     </section>
 @else

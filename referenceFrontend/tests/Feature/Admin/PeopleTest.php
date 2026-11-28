@@ -162,7 +162,7 @@ final class PeopleTest extends AdminTestCase
         $this->from('/admin/people/'.self::OTHER)->post('/admin/people/'.self::OTHER.'/suspension', ['reason' => 'Kept words', 'etag' => self::PERSON_TAG])->assertRedirect('http://localhost/admin/people/'.self::OTHER);
         $refused = (string) $this->get('/admin/people/'.self::OTHER)->assertOk()->getContent();
 
-        $page->assertSeeInOrder(['<h1 class="page-title">To Suspend</h1>', 'Good', 'mh-page-header__actions', 'Suspend', 'Reset second factor', 'class="mh-split"', 'data-testid="details"', 'data-testid="memberships"'], false);
+        $page->assertSeeInOrder(['<h1 class="page-title">To Suspend</h1>', 'Good', 'data-testid="more"', 'Reset second factor', 'data-testid="suspend"', 'data-testid="sectionOverview"', 'data-testid="memberships"', 'data-testid="details"'], false);
         $page->assertSee('Suspend To Suspend?')->assertSee('action="http://localhost/admin/people/'.self::OTHER.'/suspension"', false);
         $this->assertDoesNotMatchRegularExpression('#id="suspend" data-mh-confirm-action\s+data-testid="suspend"\s+open#', (string) $page->getContent());
         $this->assertMatchesRegularExpression('#id="suspend" data-mh-confirm-action\s+data-testid="suspend"\s+open\s*>#', $refused, 'The box is drawn open, so the field the API named is seen.');
@@ -327,8 +327,8 @@ final class PeopleTest extends AdminTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/households/HouseHouseHouseHouse01'), 'The household comes with the person\'s record.');
         $this->assertSame([], $this->api->callsTo('GET', $person.'/memberships'), 'So do the memberships not ended.');
         $this->assertSame([], $this->api->callsTo('GET', $person.'/givenRoles'), 'So do the roles they hold.');
-        $this->assertSame(['include' => 'agreements,identityChecks,certificationHoldings'], $this->api->callsTo('GET', $person)[0]['query'], 'The messages are the Messages tab\'s.');
-        $page->assertDontSee('data-testid="messages"', false)->assertDontSee('Contact details')->assertDontSee('Summary');
+        $this->assertSame(['include' => 'agreements,identityChecks,certificationHoldings,messages'], $this->api->callsTo('GET', $person)[0]['query'], 'The messages come with the person, for the Messages section.');
+        $page->assertSeeInOrder(['data-testid="sectionMessages"', 'data-testid="messages"', 'This could not be read just now.'], false)->assertDontSee('Contact details');
         self::assertNothingInline($page);
     }
 
@@ -504,6 +504,7 @@ final class PeopleTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersGuardianCreate, PermissionKey::MembersGuardianDelete);
         $path = self::PEOPLE.'/'.self::OTHER;
         $page = url('/admin/people/'.self::OTHER);
+        $this->answerOtherSections(self::OTHER);
         $this->api->answer('GET', $path, 200, self::person(self::OTHER, ['displayName' => 'Young Sample', 'guardians' => []]));
         $this->api->answer('POST', $path.'/guardians', 204);
         $this->api->answer('GET', $path, 200, self::person(self::OTHER, ['displayName' => 'Young Sample', 'guardians' => [['id' => self::ME, 'etag' => '"r3d272cd999f2a4b7e108d67ca07e6228"', 'name' => 'Found Adult']]]));

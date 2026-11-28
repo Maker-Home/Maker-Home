@@ -23,6 +23,7 @@ final class PersonPowersCardTest extends AdminTestCase
     public function test_each_role_and_each_certification_that_carries_permissions_is_a_line_with_its_powers_and_its_last_use(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::SystemRoleView, PermissionKey::CertificationsCertificationHoldingView);
+        $this->answerOtherSections(self::OTHER);
         $until = CarbonImmutable::now('UTC')->modify('+30 days')->format('Y-m-d');
         $guide = CertificationPermissionsScreensTest::holding('guideHolding', 'other', 'Sample Person', 'guide', 'Orientation instructor', $until, null);
         $nothing = ['carries' => []] + CertificationPermissionsScreensTest::holding('laserHolding', 'other', 'Sample Person', 'laser', 'Laser cutter', null, null);
@@ -45,7 +46,7 @@ final class PersonPowersCardTest extends AdminTestCase
         $page->assertSeeInOrder(['What they can do', 'Membership (role)', 'Members 3 of 66', 'Last used',
             'Orientation instructor (certification, counts until '.MembershipWords::day($until).')', 'Members 1 of 66, Certifications 1 of 8, within its course', 'Never used']);
         $page->assertDontSee('Laser cutter (certification')->assertDontSee('Old steward');
-        $this->assertSame(['include' => 'agreements,identityChecks,certificationHoldings'], $this->api->callsTo('GET', self::PERSON)[0]['query'], 'The holdings come with the person, in the one call.');
+        $this->assertSame(['include' => 'agreements,identityChecks,certificationHoldings,messages'], $this->api->callsTo('GET', self::PERSON)[0]['query'], 'The holdings come with the person, in the one call.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/certifications/'.A::id('guide')));
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/certifications/'.A::id('laser')), 'One that carries nothing is not read.');
     }
@@ -72,6 +73,7 @@ final class PersonPowersCardTest extends AdminTestCase
     public function test_where_a_certification_cannot_be_read_its_line_says_its_powers_in_the_holdings_own_words(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::SystemRoleView, PermissionKey::CertificationsCertificationHoldingView);
+        $this->answerOtherSections(self::OTHER);
         $guide = ['carries' => ['members.personList.view', 'system.role.view'], 'carriedPermissions' => [
             ['permission' => 'members.personList.view', 'summary' => 'List people'], ['permission' => 'system.role.view', 'summary' => 'See the roles'],
         ]] + CertificationPermissionsScreensTest::holding('guideHolding', 'other', 'Sample Person', 'guide', 'Orientation instructor', null, null);

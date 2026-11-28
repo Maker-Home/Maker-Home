@@ -1,8 +1,7 @@
 {{--
     Links to sibling pages, as a strip of tabs, the one shown marked aria-current="page". `tabs` maps each
-    page's route name to what its tab says, in order. `parameters` are the route parameters every tab's
-    route takes: the record's id where the tabs are the pages of one record, and none where the pages take
-    none. `queries` maps a tab's route name to the query its link carries, as a list's tab opens one of its
+    page's route name to what its tab says, in order: pages of an area, never of one record, whose page is
+    one page in sections (<x-record-head>), so no tab's route takes a parameter. `queries` maps a tab's route name to the query its link carries, as a list's tab opens one of its
     built-in views. `flags` maps a tab's route name to a word drawn beside what the tab says as a red badge, where that
     page needs attention; a tab with no word, or an empty one, draws none. `disabled` maps a tab's route
     name to the few words that say why it cannot be opened, for a page the person lacks the permission
@@ -22,7 +21,7 @@
     drawn inside the region another strip switches: it is redrawn with that region and is no part of its
     own.
 --}}
-@props(['label', 'tabs', 'parameters' => [], 'queries' => [], 'flags' => [], 'current' => null, 'disabled' => [], 'pages' => [], 'nested' => false])
+@props(['label', 'tabs', 'queries' => [], 'flags' => [], 'current' => null, 'disabled' => [], 'pages' => [], 'nested' => false])
 @php($strip = ! $nested && array_diff(array_keys($tabs), $pages) !== [])
 <nav {{ $attributes->class(['mh-tabs']) }} aria-label="{{ $label }}" @if ($strip) id="tabStrip" data-mh-part @endif>
     @foreach ($tabs as $tabRoute => $tabLabel)
@@ -32,9 +31,9 @@
         @if ($why !== '')
             <a class="opacity-50" aria-disabled="true" title="{{ $why }}">{{ $tabLabel }}<span class="visually-hidden">, {{ $why }}</span></a>
         @elseif (in_array($tabRoute, $pages, true))
-            <a href="{{ route($tabRoute, [...$parameters, ...($queries[$tabRoute] ?? [])]) }}" data-mh-page @if ($shown) aria-current="page" @endif>{{ $tabLabel }}@if ($flag !== '') <span class="badge bg-danger-lt ms-1">{{ $flag }}</span>@endif</a>
+            <a href="{{ route($tabRoute, $queries[$tabRoute] ?? []) }}" data-mh-page @if ($shown) aria-current="page" @endif>{{ $tabLabel }}@if ($flag !== '') <span class="badge bg-danger-lt ms-1">{{ $flag }}</span>@endif</a>
         @else
-            <a href="{{ route($tabRoute, [...$parameters, ...($queries[$tabRoute] ?? [])]) }}" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab @if ($strip) id="tab-{{ str_replace('.', '-', $tabRoute) }}" @endif @if ($shown) aria-current="page" @endif>{{ $tabLabel }}@if ($flag !== '') <span class="badge bg-danger-lt ms-1">{{ $flag }}</span>@endif</a>
+            <a href="{{ route($tabRoute, $queries[$tabRoute] ?? []) }}" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab @if ($strip) id="tab-{{ str_replace('.', '-', $tabRoute) }}" @endif @if ($shown) aria-current="page" @endif>{{ $tabLabel }}@if ($flag !== '') <span class="badge bg-danger-lt ms-1">{{ $flag }}</span>@endif</a>
         @endif
     @endforeach
 </nav>

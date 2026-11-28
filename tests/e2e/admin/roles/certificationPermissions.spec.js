@@ -74,7 +74,7 @@ test('a system admin sets what the instructor certification carries, a role hold
     await expect(guidePage.getByTestId('stepPhotoAction')).toBeEnabled();
     await checkAccessibility(guidePage);
 
-    await openAdminPage(page, `/admin/people/${guide.person.publicId}/access`);
+    await openAdminPage(page, `/admin/people/${guide.person.publicId}#access`);
     await page.getByTestId('revokeCertification').first().click();
     await modal.getByLabel('Reason').fill('No longer teaching the orientation.');
     await modal.getByRole('button', { name: 'Revoke it' }).click();

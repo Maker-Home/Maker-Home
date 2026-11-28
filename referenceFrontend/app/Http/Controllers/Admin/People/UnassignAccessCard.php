@@ -12,8 +12,8 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/people/{personId}/accessCards/{accessCardId}/removal`: unassign one of a person's access
- * cards (docs/design.md ACC-18, unassignAccessCard), behind an "are you sure" on its row of the person's
- * Access tab, which the browser goes back to. The card stops opening doors and machines at once. The
+ * cards (docs/design.md ACC-18, unassignAccessCard), behind an "are you sure" on its row in the Access
+ * section of the person's page, which the browser goes back to. The card stops opening doors and machines at once. The
  * operation asks a recent reauthentication where the card is another person's, so the first answer may
  * draw the dialog that confirms it is you, whose one answer sends the form again. Unassigning is the same
  * whether it is sent once or twice, so the operation takes no idempotency key. A refusal is drawn beside
@@ -23,7 +23,7 @@ final readonly class UnassignAccessCard
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  PersonPages  $pages  The person's Access tab.
+     * @param  PersonPages  $pages  The Access section of the person's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
@@ -44,7 +44,7 @@ final readonly class UnassignAccessCard
         $backTo = $this->pages->access($personId);
         $unassigned = $this->api->unassignAccessCard($personId, $accessCardId);
         if ($unassigned instanceof Refusal) {
-            return $this->outcome->refused($request, $unassigned, 'unassignAccessCard', ShowPersonAccess::formFor($accessCardId), $backTo, ['personId' => $personId, 'accessCardId' => $accessCardId]);
+            return $this->outcome->refused($request, $unassigned, 'unassignAccessCard', PersonAccessReader::formFor($accessCardId), $backTo, ['personId' => $personId, 'accessCardId' => $accessCardId]);
         }
 
         return $this->outcome->done($request, $backTo, $unassigned->name.' was unassigned.');

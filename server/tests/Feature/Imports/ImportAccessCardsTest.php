@@ -182,7 +182,7 @@ final class ImportAccessCardsTest extends ImportsTestCase
 
         $cards = $this->cardsOf($person);
         $this->assertTrue(count($cards) === 1 && $cards[0]->unassigned_at === null, 'A field left empty unassigns nothing.');
-        $this->assertSame([['people', 'c7', 'An access card the source brought for this record is no longer named there. It stays assigned here: unassign it on the person\'s Access tab if it is no longer theirs.', $person->id]], $this->differencesOf($run));
+        $this->assertSame([['people', 'c7', 'An access card the source brought for this record is no longer named there. It stays assigned here: unassign it in the Access section of the person\'s page if it is no longer theirs.', $person->id]], $this->differencesOf($run));
     }
 
     public function test_a_changed_number_replaces_the_card_the_import_brought_from_that_field(): void
@@ -272,7 +272,7 @@ final class ImportAccessCardsTest extends ImportsTestCase
         $byHand = $this->stored(AccessCard::class)->where('person_id', $person->id)->whereNull('import_link_id')->sole();
         $this->assertNull($byHand->unassigned_at, 'A card assigned by hand is never unassigned by a run.');
         $this->assertSame(2, $this->stored(AccessCard::class)->where('person_id', $person->id)->whereNull('unassigned_at')->count(), 'The new number is brought beside it.');
-        $this->assertSame([['people', 'r2', 'Its first access card changed at the source. The card it named before was assigned here by hand, so it stays assigned: unassign it on the person\'s Access tab if it is no longer theirs.', $person->id]], $this->differencesOf($run));
+        $this->assertSame([['people', 'r2', 'Its first access card changed at the source. The card it named before was assigned here by hand, so it stays assigned: unassign it in the Access section of the person\'s page if it is no longer theirs.', $person->id]], $this->differencesOf($run));
     }
 
     public function test_two_records_that_name_one_card_bring_it_to_the_first_read_and_list_the_other_as_a_clash_at_the_source(): void

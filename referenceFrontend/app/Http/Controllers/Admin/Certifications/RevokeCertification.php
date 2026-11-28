@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RevokeCertificationHoldingRequest;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\PersonSections;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -19,7 +20,7 @@ use Illuminate\Http\Request;
  * with the reason typed (docs/design.md CERT-9, revokeCertificationHolding). Access to what it gates stops
  * at once, and a later grant starts a new holding. Where the API asks for a reauthentication, the dialog
  * that confirms it is you is drawn over the form's page and its one answer sends the form again. Back to
- * the holder's Access tab, or to the certification's where the form was opened from there.
+ * the Access section of the holder's page, or to the certification's where the form was opened from there.
  */
 final readonly class RevokeCertification
 {
@@ -60,7 +61,7 @@ final readonly class RevokeCertification
         }
         $to = $fromCertification
             ? $this->urls->route('admin.certifications.show', ['certificationId' => $revoked->certification->id])
-            : $this->urls->route('admin.people.access', ['personId' => $revoked->person->id]);
+            : $this->urls->route('admin.people.show', ['personId' => $revoked->person->id]).'#'.PersonSections::ACCESS;
 
         return $this->outcome->done($request, $to, $revoked->certification->name.' was revoked from '.$revoked->person->name.'. It no longer opens anything.');
     }

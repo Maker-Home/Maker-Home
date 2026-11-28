@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Money\Accounts;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling;
+use App\Http\Controllers\Admin\Money\Billing\PayerBillingReader;
 use App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -26,7 +26,7 @@ use Illuminate\Http\Response;
  * (listPersonCreditPayoutOrders), a page at a time. It makes two calls, the person and the account, and
  * a third, the orders, for a person who may pay credit out. For a person who may view cases of a failed
  * payment it lists theirs (listPersonRecoveryCases), a page at a time, each leading to its own page
- * ({@see ShowRecoveryCase}). It leads to their renewals ({@see ShowPayerBilling}), invoices and
+ * ({@see ShowRecoveryCase}). It leads to the Billing section of their page ({@see PayerBillingReader}), invoices and
  * payments, and offers raising an invoice and paying credit out, each drawn disabled for a person who
  * lacks its permission.
  */

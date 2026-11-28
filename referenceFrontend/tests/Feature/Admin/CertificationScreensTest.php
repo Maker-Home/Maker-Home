@@ -340,7 +340,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $action = '/admin/people/'.$personId.'/certifications';
         $this->sendThroughReauthentication('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, $granted, $formPath, 'POST', $action,
             ['certificationId' => A::id('laser'), 'note' => 'Showed safe start-up.', 'idempotencyKey' => str_repeat('c', 32)], 'grantCertification', ['personId' => $personId])
-            ->assertRedirect('/admin/people/'.$personId.'/access');
+            ->assertRedirect('/admin/people/'.$personId.'#access');
         $sent = $this->api->callsTo('POST', '/api/v1/people/'.$personId.'/certificationHoldings');
         $this->assertSame(['certificationId' => A::id('laser'), 'note' => 'Showed safe start-up.'], $sent[1]['body']);
         $this->assertSame(str_repeat('c', 32), $sent[1]['headers']['Idempotency-Key'] ?? null, 'The sending after the reauthentication carries the same key.');
@@ -444,7 +444,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current'));
 
         $this->post('/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Checked.', 'overrideUnmetRequirements' => A::id('laser'), 'idempotencyKey' => str_repeat('e', 32)])
-            ->assertRedirect('/admin/people/'.$personId.'/access');
+            ->assertRedirect('/admin/people/'.$personId.'#access');
 
         $this->assertSame(['certificationId' => A::id('laser'), 'note' => 'Checked.'], $this->api->callsTo('POST', '/api/v1/people/'.$personId.'/certificationHoldings')[0]['body']);
     }
@@ -469,7 +469,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, self::holding('adaLathe', 'ada', 'Ada Member', 'lathe', 'Wood lathe', 'current'));
 
         $this->post('/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('lathe'), 'note' => 'Checked.', 'overrideUnmetRequirements' => A::id('laser'), 'idempotencyKey' => str_repeat('e', 32)])
-            ->assertRedirect('/admin/people/'.$personId.'/access')->assertSessionHas(AdminFeedback::DONE, 'Wood lathe was granted to Ada Member.');
+            ->assertRedirect('/admin/people/'.$personId.'#access')->assertSessionHas(AdminFeedback::DONE, 'Wood lathe was granted to Ada Member.');
         $this->assertSame(['certificationId' => A::id('lathe'), 'note' => 'Checked.'], $this->api->callsTo('POST', '/api/v1/people/'.$personId.'/certificationHoldings')[1]['body']);
     }
 
@@ -491,7 +491,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $state = session(Reauthentications::DIALOG_KEY)['state'] ?? null;
         $this->assertIsString($state);
         $this->from($formPath)->post($action, [Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])
-            ->assertRedirect('/admin/people/'.$personId.'/access')->assertSessionHas(AdminFeedback::DONE, 'Laser cutter was granted to Ada Member. Granted without: Shop rules signed.');
+            ->assertRedirect('/admin/people/'.$personId.'#access')->assertSessionHas(AdminFeedback::DONE, 'Laser cutter was granted to Ada Member. Granted without: Shop rules signed.');
 
         $sent = $this->api->callsTo('POST', $grants);
         $this->assertCount(3, $sent);
@@ -622,7 +622,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="holderGrantedWithout"'), 'A grant with every requirement met says nothing.');
     }
 
-    public function test_revoking_sends_the_reason_and_goes_back_to_the_holders_access_tab(): void
+    public function test_revoking_sends_the_reason_and_goes_back_to_the_holders_access_section(): void
     {
         $this->signInHolding(['certifications.certificationHolding.view', 'certifications.certificationHolding.revoke']);
         $id = A::id('adaLaser');
@@ -635,7 +635,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $form->assertSeeInOrder(['Revoke Laser cutter', 'From Ada Member.', 'It stops opening anything at once.', 'Reason', 'Revoke it']);
         $form->assertDontSee('name="fromCertification"', false);
         $this->api->answer('POST', '/api/v1/certificationHoldings/'.$id.'/revoke', 200, ['state' => 'revoked', 'revocation' => ['revokedAt' => self::moment(), 'revokedBy' => null, 'reason' => 'Left it running.']] + $holding);
-        $this->put('/admin/certificationHoldings/'.$id.'/revocation', ['reason' => 'Left it running.', 'etag' => self::TAG])->assertRedirect('/admin/people/'.A::id('ada').'/access');
+        $this->put('/admin/certificationHoldings/'.$id.'/revocation', ['reason' => 'Left it running.', 'etag' => self::TAG])->assertRedirect('/admin/people/'.A::id('ada').'#access');
         $this->assertSame(['reason' => 'Left it running.'], $this->api->callsTo('POST', '/api/v1/certificationHoldings/'.$id.'/revoke')[0]['body']);
     }
 
@@ -835,11 +835,11 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $after->assertSee('data-mh-notice data-testid="done">Laser cutter was granted to Ada Member.</div>', false);
     }
 
-    public function test_a_grant_and_a_revoke_saved_in_the_modal_over_a_persons_access_tab_redraw_its_certifications_card_in_place(): void
+    public function test_a_grant_and_a_revoke_saved_in_the_modal_over_a_persons_access_section_redraw_its_certifications_card_in_place(): void
     {
         $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.view', 'certifications.certificationHolding.create', 'certifications.certificationHolding.revoke']);
         $personId = A::id('ada');
-        $page = 'http://localhost/admin/people/'.$personId.'/access';
+        $page = 'http://localhost/admin/people/'.$personId;
         $holding = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current');
         $revoked = ['state' => 'revoked', 'revocation' => ['revokedAt' => self::moment(), 'revokedBy' => null, 'reason' => 'Unsafe.']] + $holding;
         $this->api->fallback('GET', '/api/v1/people/'.$personId, 200, A::person('ada', 'Ada Member'));
@@ -847,7 +847,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, $holding);
 
         $this->call('POST', '/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Checked.', 'idempotencyKey' => str_repeat('f', 32)], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page.'#access');
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/people/'.$personId.'/certificationHoldings'));
         $this->api->answer('GET', '/api/v1/people/'.$personId.'/certificationHoldings', 200, A::list([$holding]));
         $this->api->answer('GET', '/api/v1/people/'.$personId.'/certificationHoldings', 200, A::list([$revoked]));
@@ -860,7 +860,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
         $this->api->answer('POST', '/api/v1/certificationHoldings/'.A::id('adaLaser').'/revoke', 200, $revoked);
         $this->call('PUT', '/admin/certificationHoldings/'.A::id('adaLaser').'/revocation', ['reason' => 'Unsafe.', 'etag' => self::TAG], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page.'#access');
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/certificationHoldings/'.A::id('adaLaser').'/revoke'));
 
         $this->assertStringNotContainsString('data-testid="revokeCertification"', InPlace::part((string) $this->get($page, InPlace::read('personCertifications'))->assertOk()->getContent(), 'personCertifications'));

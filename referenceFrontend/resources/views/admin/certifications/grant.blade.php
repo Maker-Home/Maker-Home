@@ -5,9 +5,9 @@
     of them is drawn; $certifications are those the API gave
     that may be granted by hand and are not deleted, with $certificationsRefusal where it refused. The
     certification is a choice, $chosen to start with where the form was opened from a certification's page,
-    which it then goes back to and Cancel leads to, and otherwise the person's Access tab; then the note of what the one-to-one check covered, which is plain text
+    which it then goes back to and Cancel leads to, and otherwise the Access section of the person's page; then the note of what the one-to-one check covered, which is plain text
     wherever it is shown. $idempotencyKey is the key the form sends, so a second press grants once. It is a
-    form's own page (<x-modal-page>): the person's Access tab opens it in a modal.
+    form's own page (<x-modal-page>): the Access section of the person's page opens it in a modal.
 
     $missing is what the person does not have of the certification the last sending named, each with what
     asks it (CERT-15), or null, and $anywayFor the certification Grant anyway is drawn for, or null for
@@ -41,7 +41,7 @@
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
     <x-modal-page :title="ShowGrantCertification::TITLE" id="grantCertification" testid="grantCertificationForm" :save="$anyway ? 'Grant anyway' : 'Grant it'"
-                  :back="$fromCertification ? route('admin.certifications.show', ['certificationId' => $chosen]) : route('admin.people.access', ['personId' => $personId])"
+                  :back="$fromCertification ? route('admin.certifications.show', ['certificationId' => $chosen]) : route('admin.people.show', ['personId' => $personId]).'#'.\App\Support\Admin\PersonSections::ACCESS"
                   :action="route('admin.people.certifications.store', ['personId' => $personId])"
                   :refusal="$refusalReplaced ? null : $faults->refusalFor($form)" :save-disabled="$overrideRefused ? ShowGrantCertification::NO_OVERRIDE : null"
                   :save-shown-when="$anyway ? 'certificationId:'.$anywayFor : null">

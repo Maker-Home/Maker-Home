@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin\Money;
 
 use App\Http\Controllers\Admin\Money\Accounts\ShowAccount;
 use App\Http\Controllers\Admin\Money\Accounts\ShowPayoutOrder;
-use App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling;
+use App\Http\Controllers\Admin\Money\Billing\PayerBillingReader;
 use App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode;
 use App\Http\Controllers\Admin\Money\Disputes\ShowDispute;
 use App\Http\Controllers\Admin\Money\Invoices\ShowInvoice;
@@ -252,39 +252,39 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
     public function test_billing_by_invoice_redraws_the_row_and_a_refusal_stands_in_the_row_it_is_about(): void
     {
         $this->signInHolding(self::TREASURER);
-        $page = self::HERE.'/admin/people/'.A::id('payer').'/billing';
-        $action = $page.'/memberships/'.A::id('membership').'/byInvoice';
+        $page = self::HERE.'/admin/people/'.A::id('payer');
+        $action = $page.'/billing/memberships/'.A::id('membership').'/byInvoice';
         $path = '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice';
         $this->api->answer('PUT', $path, 200, B::membership());
         $this->api->answer('PUT', $path, 403, A::refusal('permissionMissing', 'You may not run billing. Ask for a role that holds the permission.', permission: 'money.membershipRenewal.edit'));
         $this->scriptPayer([B::billedThing(['renewsByInvoice' => true])]);
 
-        $html = $this->pressed('POST', $action, ['etag' => '"rTestTag"'], ShowPayerBilling::BILLED, $page);
+        $html = $this->pressed('POST', $action, ['etag' => '"rTestTag"'], PayerBillingReader::BILLED, $page, $page.'#billing');
 
         $billed = InPlace::part($html, 'billedList');
         $this->assertStringContainsString('Invoice, paid by hand', $billed);
         $this->assertMatchesRegularExpression('/<details class="mh-confirm-action"[^>]*data-testid="chargeSavedMethod"/', $billed, 'Charging the saved method again keeps its "are you sure".');
         $this->assertNotice($html, 'The membership is billed by invoice from its next billing day.');
 
-        $this->call('POST', $action, ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowPayerBilling::BILLED, $page))->assertRedirect($page);
-        $row = InPlace::part((string) $this->get($page, InPlace::read(ShowPayerBilling::BILLED))->getContent(), 'billedList');
+        $this->call('POST', $action, ['etag' => '"rTestTag"'], [], [], InPlace::pressed(PayerBillingReader::BILLED, $page))->assertRedirect($page.'#billing');
+        $row = InPlace::part((string) $this->get($page, InPlace::read(PayerBillingReader::BILLED))->getContent(), 'billedList');
         $this->assertMatchesRegularExpression('/data-testid="billedThing".*You may not run billing\. Ask for a role that holds the permission\./s', $row, 'The refusal stands in the row.');
     }
 
     public function test_charging_the_saved_method_again_and_resuming_a_renewal_redraw_what_is_billed(): void
     {
         $this->signInHolding(self::TREASURER);
-        $page = self::HERE.'/admin/people/'.A::id('payer').'/billing';
+        $page = self::HERE.'/admin/people/'.A::id('payer');
         $this->api->answer('DELETE', '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice', 200, B::membership());
         $this->api->answer('DELETE', '/api/v1/memberships/'.A::id('membership').'/renewalHold', 200, B::membership());
         $this->scriptPayer([B::billedThing()]);
 
-        $html = $this->pressed('POST', $page.'/memberships/'.A::id('membership').'/bySavedMethod', ['etag' => '"rTestTag"'], ShowPayerBilling::BILLED, $page);
+        $html = $this->pressed('POST', $page.'/billing/memberships/'.A::id('membership').'/bySavedMethod', ['etag' => '"rTestTag"'], PayerBillingReader::BILLED, $page, $page.'#billing');
         $this->assertStringContainsString('Saved payment method', InPlace::part($html, 'billedList'));
         $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary btn-sm" data-testid="billByInvoice">Bill by invoice</button>', InPlace::part($html, 'billedList'), 'Bill by invoice acts on the first press.');
         $this->assertNotice($html, 'The membership is charged to the saved payment method from its next billing day.');
 
-        $html = $this->pressed('POST', $page.'/memberships/'.A::id('membership').'/resume', ['etag' => '"rTestTag"'], ShowPayerBilling::BILLED, $page);
+        $html = $this->pressed('POST', $page.'/billing/memberships/'.A::id('membership').'/resume', ['etag' => '"rTestTag"'], PayerBillingReader::BILLED, $page, $page.'#billing');
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/memberships/'.A::id('membership').'/renewalHold'), 'The press is sent once.');
         $this->assertNotice($html, 'Renewal is back on. The next term is billed at the next billing run.');
     }
@@ -509,7 +509,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         self::assertDisabledIn(InPlace::part($invoice, 'invoiceCharge'), 'chargeForm');
         self::assertDisabledIn(InPlace::part($invoice, 'invoiceHead'), 'recordPayment');
         self::assertDisabledIn(InPlace::part($invoice, 'invoiceFacts'), 'adjustLine');
-        $billing = (string) $this->get('/admin/people/'.A::id('payer').'/billing', InPlace::read(ShowPayerBilling::BILLED))->getContent();
+        $billing = (string) $this->get('/admin/people/'.A::id('payer'), InPlace::read(PayerBillingReader::BILLED))->getContent();
         self::assertDisabledIn(InPlace::part($billing, 'billedList'), 'billByInvoice');
         $case = (string) $this->get('/admin/recoveryCases/'.A::id('case'), InPlace::read(ShowRecoveryCase::HEAD))->getContent();
         self::assertDisabledIn(InPlace::part($case, 'caseHead'), 'sendReminder');
@@ -527,11 +527,12 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
      * @param  array<string, mixed>  $input  What the form sends.
      * @param  string  $target  The parts it names.
      * @param  string  $page  The page it is pressed on, whole.
+     * @param  ?string  $goes  Where the answer sends the page, at one of its sections; null for the page itself.
      * @return string The page read.
      */
-    private function pressed(string $method, string $action, array $input, string $target, string $page): string
+    private function pressed(string $method, string $action, array $input, string $target, string $page, ?string $goes = null): string
     {
-        $this->call($method, $action, $input, [], [], InPlace::pressed($target, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->call($method, $action, $input, [], [], InPlace::pressed($target, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $goes ?? $page);
 
         return (string) $this->get($page, InPlace::read($target))->assertOk()->getContent();
     }

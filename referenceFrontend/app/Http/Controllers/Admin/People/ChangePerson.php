@@ -12,6 +12,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\SetPersonLegalNameRequest;
 use App\ApiClient\SetPersonProfileFieldsRequest;
 use App\ApiClient\SetPersonProfileFieldsRequestValues;
+use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
@@ -82,7 +83,7 @@ final readonly class ChangePerson
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
-        $form = $this->urls->route('admin.people.details.edit', ['personId' => $personId]);
+        $form = $this->urls->route('admin.people.details.edit', ['personId' => $personId, ...ChangeCourse::listOf($request)]);
         $photos = [
             PersonPhotoInput::photo($request, $this->maySetPhoto($request, $personId), $this->uploads),
             PersonPhotoInput::privatePhoto($request, $this->access->mayCall('setPersonPrivatePhoto'), $this->uploads),
@@ -144,7 +145,7 @@ final readonly class ChangePerson
             }
         }
 
-        return $this->outcome->done($request, $this->pages->person($personId), match (true) {
+        return $this->outcome->done($request, $this->pages->person($personId, ChangeCourse::listOf($request)), match (true) {
             $calls > 0 || count($done) > 1 => 'The details were saved.',
             $done !== [] => $done[0],
             default => 'Nothing was changed.',

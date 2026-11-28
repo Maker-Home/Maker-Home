@@ -1,11 +1,12 @@
 {{--
-    The Messages card of a person's Messages tab (MSG-8): each message sent to the person, newest first,
+    The Messages card of the Messages section of a person's page (MSG-8): each message sent to the person, newest first,
     with its notification, or the broadcast it was, as a link to the broadcast's page (MSG-4), its channel, when it was sent and its status, and a mark on one an admin sent as
     a test. $messages is null where the caller may not be given them, which draws no card, an IncludeStatus
     where they wait or could not be read, a ShownRefusal where a later page was refused, and otherwise the
-    page, ten at a time, with the pager in the foot.
+    page, ten at a time, with the pager in the foot, which keeps the page's other lists and redraws every
+    paged card (ShowPerson::KEPT, ShowPerson::PAGED). $cursor is the messages' cursor the address carries.
 --}}
-@use('App\Http\Controllers\Admin\People\ShowPersonMessages')
+@use('App\Http\Controllers\Admin\People\PersonMessagesReader')
 @use('App\Support\Admin\IncludeStatus')
 @use('App\Support\Admin\Words')
 @use('App\Support\Api\ShownRefusal')
@@ -26,8 +27,8 @@
     };
 @endphp
 @if ($messages !== null)
-    <section id="messagesList" data-mh-part class="card" aria-labelledby="messagesTitle" data-testid="messages">
-        <div class="card-header"><h2 class="card-title" id="messagesTitle">Messages</h2></div>
+    <section id="messagesList" data-mh-part class="card" aria-labelledby="personMessagesTitle" data-testid="messages">
+        <div class="card-header"><h2 class="card-title" id="personMessagesTitle">Messages</h2></div>
         @if ($messages instanceof IncludeStatus)
             <div class="card-body"><p class="mb-0" data-testid="messagesNotShown">{{ $messages->sentence() }}</p></div>
         @elseif ($messages instanceof ShownRefusal)
@@ -56,11 +57,10 @@
             </x-table>
         @endif
         @if (! $messages instanceof ShownRefusal && ! $messages instanceof IncludeStatus)
-            <x-admin.pager :list="$messages" target="messagesList" footer
-                           :first="$cursor !== null ? route('admin.people.messages', ['personId' => $person->id]) : null"
-                           :previous="$messages->previousCursor !== null ? route('admin.people.messages', ['personId' => $person->id, ShowPersonMessages::CURSOR => $messages->previousCursor]) : null"
-                           :next="$messages->nextCursor !== null ? route('admin.people.messages', ['personId' => $person->id, ShowPersonMessages::CURSOR => $messages->nextCursor]) : null"
-                           label="Pages of the messages" />
+            <x-admin.pager :list="$messages" :target="\App\Http\Controllers\Admin\People\ShowPerson::PAGED" footer :cursor="$messages->nextCursor" :name="PersonMessagesReader::CURSOR"
+                           :filters="\App\Http\Controllers\Admin\People\ShowPerson::KEPT" label="Pages of the messages" />
         @endif
     </section>
+@else
+    <div id="messagesList" data-mh-part hidden></div>
 @endif
