@@ -11,7 +11,10 @@
     reader hears after the slot, which say what the button acts on where a row or a list holds several
     alike ("picture 2"). `modal` marks a link that opens its form's own page in the modal
     (data-mh-modal, public/assets/modal.js), and `target` names the parts of the page its answer redraws
-    (data-mh-target, public/assets/parts.js). `testid` names it for the tests, in both states below. Any
+    (data-mh-target, public/assets/parts.js). `shows-only` marks a button whose press only shows something
+    and writes nothing, as Preview does (data-mh-shows-only): sent in place, it goes without its form's
+    idempotency key, and its form can be sent again once its parts are drawn. A button that saves, sends,
+    charges or makes anything is never marked so. `testid` names it for the tests, in both states below. Any
     other attribute is written on the element as given, a bare one bare, and a class given is added to its
     own.
 
@@ -21,13 +24,14 @@
 
         <x-button variant="primary" :href="route('admin.plans.edit', ['planId' => $plan->id])" modal target="planPart" operation="changePlan" testid="editPlan">Edit</x-button>
 --}}
-@props(['variant' => \App\Enums\ButtonVariant::Secondary, 'small' => false, 'href' => null, 'name' => null, 'value' => null, 'icon' => null, 'of' => null, 'modal' => false, 'target' => null, 'testid' => null, 'operation' => null, 'also' => null, 'relationships' => [], 'when' => true])
+@props(['variant' => \App\Enums\ButtonVariant::Secondary, 'small' => false, 'href' => null, 'name' => null, 'value' => null, 'icon' => null, 'of' => null, 'modal' => false, 'target' => null, 'showsOnly' => false, 'testid' => null, 'operation' => null, 'also' => null, 'relationships' => [], 'when' => true])
 @php
     $look = $variant instanceof \App\Enums\ButtonVariant ? $variant : \App\Enums\ButtonVariant::from($variant);
     $classes = $attributes->class(['btn', $look->colour(), 'btn-sm' => $small])->get('class');
     $marks = ($name !== null ? ' name="'.e($name).'"' : '')
         .($value !== null ? ' value="'.e($value).'"' : '')
-        .($modal ? ' data-mh-modal' : '');
+        .($modal ? ' data-mh-modal' : '')
+        .($showsOnly ? ' data-mh-shows-only' : '');
     foreach ($attributes->except(['class', 'type'])->getAttributes() as $key => $given) {
         if ($given !== false && $given !== null) {
             $marks .= ' '.$key.($given === true ? '' : '="'.str_replace('"', '\\"', trim((string) $given)).'"');

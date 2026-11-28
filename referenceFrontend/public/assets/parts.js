@@ -48,7 +48,10 @@
 //
 // A POST form with a target is sent with fetch and the header MH-Target, in the order the presses were
 // made, with its own values and idempotency key as drawn, to the address, the method and the encoding
-// the pressed button names where it names them (formaction, formmethod, formenctype), and to the parts it names in data-mh-target where it names some. Its answer is read by its status, as
+// the pressed button names where it names them (formaction, formmethod, formenctype), and to the parts it names in data-mh-target where it names some.
+// A press that only shows something (a Preview), its button marked data-mh-shows-only, writes nothing: it
+// is sent without the form's idempotency key, which stays unspent for the press that writes, and its form
+// is free to be sent again once its round ends, whatever parts its answer drew. Its answer is read by its status, as
 // App\Http\Middleware\AnswerModal gives it: 204 with MH-Go at this page is a save, and that page is
 // fetched; a page at this address is a refusal, drawn from as it is; MH-Go at another page, or a
 // redirect to one, is gone to; a page that holds the dialog that confirms it is you is gone to, so there
@@ -237,6 +240,12 @@
 
     /** The id of a tab's page's header, where it differs between the tabs of its strip. */
     const TAB_HEAD = 'tabHead';
+
+    /** The field of a form that carries its idempotency key (App\Support\Admin\IdempotencyKeys::FIELD). */
+    const KEY_FIELD = 'idempotencyKey';
+
+    /** What marks a button whose press only shows something and writes nothing (<x-button shows-only>). */
+    const SHOWS_ONLY = 'data-mh-shows-only';
 
     /** What makes a form a page of its own, which this script never sends. */
     const PAGE_FORM = '[data-mh-page], [data-mh-shown-once], [data-mh-sign-out], [data-mh-passkey]';
@@ -905,7 +914,7 @@
      */
     const begin = (ids, control) => {
         if (round === null) {
-            round = { ids: new Set(), count: 0, spot: spotOf(control), inDialog: false, last: null, lost: false, go: null, failed: null, said: [], forms: new Set(), buttons: new Set(), tooLarge: [] };
+            round = { ids: new Set(), count: 0, spot: spotOf(control), inDialog: false, last: null, lost: false, go: null, failed: null, said: [], forms: new Set(), wrote: new Set(), buttons: new Set(), tooLarge: [] };
         }
         ids.forEach((id) => round.ids.add(id));
         markBusy(ids, true);
@@ -1049,7 +1058,8 @@
     /**
      * Free what the round held: its buttons, its parts and the forms it sent that are still on the
      * page. A form whose idempotency key went out and that its answer did not draw again stays switched
-     * off, so its key is never sent for a second press.
+     * off, so its key is never sent for a second press. A form that only presses that show something sent
+     * in the round sent no key, and is free again.
      *
      * @param {object} current The round.
      */
@@ -1057,7 +1067,7 @@
         current.buttons.forEach((button) => button.classList.remove('btn-loading'));
         markBusy(Array.from(current.ids), false);
         for (const form of current.forms) {
-            if (form.isConnected && form.querySelector('input[name="idempotencyKey"]') === null) {
+            if (form.isConnected && (form.querySelector(`input[name="${KEY_FIELD}"]`) === null || !current.wrote.has(form))) {
                 form.dispatchEvent(new CustomEvent('mh:release', { bubbles: true }));
             }
         }
@@ -1172,7 +1182,8 @@
     /**
      * Take a press of a POST form with a target: the parts the pressed button names in its own
      * data-mh-target where it names some (a document's Preview, which redraws its card alone), else the
-     * form's.
+     * form's. A press of a button marked SHOWS_ONLY is sent without the form's idempotency key; any other
+     * press writes, and its form is held as one whose key went out.
      *
      * @param {HTMLFormElement} form The form.
      * @param {FormData} data What it sends, read as it was pressed.
@@ -1182,8 +1193,15 @@
     const press = (form, data, submitter, sending) => {
         const own = submitter !== null ? submitter.getAttribute('data-mh-target') : null;
         const ids = idsOf(own !== null && own !== '' ? own : form.getAttribute('data-mh-target'));
+        const showsOnly = submitter !== null && submitter.hasAttribute(SHOWS_ONLY);
+        if (showsOnly) {
+            data.delete(KEY_FIELD);
+        }
         const current = begin(ids, submitter || document.activeElement);
         current.forms.add(form);
+        if (!showsOnly) {
+            current.wrote.add(form);
+        }
         enqueue(current, () => sendOne(current, data, sending, ids, form));
     };
 

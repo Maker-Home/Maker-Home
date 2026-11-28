@@ -10,7 +10,7 @@ use Tests\TestCase;
 
 /**
  * The kit's button (`<x-button>`, docs/codingStandards.md, Pages): a link or a button in the look of its
- * variant, with the marks of the modal and the parts it redraws, and drawn disabled with the kit's one
+ * variant, with the marks of the modal, the parts it redraws and a press that only shows, and drawn disabled with the kit's one
  * sentence where the person may not make its call.
  */
 final class KitButtonTest extends TestCase
@@ -36,6 +36,14 @@ final class KitButtonTest extends TestCase
         $html = trim((string) $this->blade('<x-button variant="primary" href="/join" modal target="planPart" testid="choose" data-mh-page aria-label="Choose {{ $name }}">Choose</x-button>', ['name' => 'A & B']));
 
         $this->assertSame('<a class="btn btn-primary" href="/join" data-mh-modal data-mh-page aria-label="Choose A &amp; B" data-mh-target="planPart" data-testid="choose">Choose</a>', $html);
+    }
+
+    public function test_a_button_that_only_shows_is_marked_so_and_any_other_is_not(): void
+    {
+        $html = trim((string) $this->blade('<x-button name="preview" value="1" target="documentPreview" testid="preview" shows-only>Preview</x-button>'));
+
+        $this->assertMatchesRegularExpression('#^<button type="submit" class="btn btn-outline-primary"\s*name="preview"\s+value="1"\s+data-mh-shows-only\s+data-mh-target="documentPreview"\s+data-testid="preview"\s*>Preview</button>$#', $html);
+        $this->assertStringNotContainsString('data-mh-shows-only', (string) $this->blade('<x-button variant="primary" testid="save">Save</x-button>'), 'A button that writes carries no mark.');
     }
 
     public function test_a_button_the_person_may_not_press_is_drawn_disabled_with_the_sentence(): void

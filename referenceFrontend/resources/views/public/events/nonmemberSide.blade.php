@@ -126,7 +126,7 @@
             @if ($side->takesChildren && $side->childRows === 0)
                 <p class="mh-register__after" data-testid="eventChildLine">
                     {{ NonmemberSide::CHILD_LINE }}
-                    <x-button variant="link" :name="StartEventPurchase::MORE_FIELD" value="1" testid="eventAddChild" class="p-0 align-baseline">{{ NonmemberSide::ADD_CHILD }}</x-button>
+                    <x-button variant="link" :name="StartEventPurchase::MORE_FIELD" value="1" testid="eventAddChild" class="p-0 align-baseline" shows-only>{{ NonmemberSide::ADD_CHILD }}</x-button>
                 </p>
             @endif
         </form>

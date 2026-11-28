@@ -17,7 +17,9 @@
     the rich text editor in its place (the page loads it, admin.documents.editorAssets), and writes the
     Markdown back into the text area as it changes. With script off the text area shows and is sent. Under
     it, one line says that Preview shows the document as members will read it, and Preview, a button of the
-    form named preview, which sends the form to be drawn again with what was typed.
+    form named preview, which sends the form to be drawn again with what was typed. Preview only shows and
+    writes nothing (`shows-only`), so in place it goes without the form's idempotency key and leaves the
+    form free for Save.
 --}}
 @use('App\Http\Controllers\Admin\Documents\DocumentForm')
 @use('App\Http\Controllers\Admin\Documents\DocumentInput')
@@ -55,5 +57,5 @@
     @endif
 </div>
 <div class="mb-3">
-    <x-button :name="DocumentInput::PREVIEW" value="1" testid="preview" :target="$previewPart ?? null">Preview</x-button>
+    <x-button :name="DocumentInput::PREVIEW" value="1" testid="preview" :target="$previewPart ?? null" shows-only>Preview</x-button>
 </div>

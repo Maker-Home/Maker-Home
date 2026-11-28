@@ -22,6 +22,8 @@
 // 10. a text nobody changed, switched to Markdown and back, sent exactly as it was loaded, so Save says
 //     nothing was changed and a save of the menu's tick alone publishes no version;
 // 11. a picture of the document drawn only from a path the browser reads on the page's own host.
+// 12. on a document's page, Preview after text typed, which goes without the form's key and leaves Save
+//     working, and Preview then a file added, after which Save still saves.
 // The cases are referenceFrontend/tests/Fixtures/markdown.json, which the frontend's Markdown reader
 // reads too; the two file ids the cases name are put in place of the ids of the document's own files.
 
@@ -645,4 +647,35 @@ test('a Save refused as changed since it was read, then a file removed: the next
     await expect(page.getByRole('button', { name: 'Save', exact: true }), 'The head stays marked as holding changes').toBeEnabled();
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByTestId('documentRefused')).toContainText('changed this since you opened it');
+});
+
+test('text typed, Preview, then Save: the preview shows the text, its request carries no key, and Save saves the text once', async ({ page, request }) => {
+    await openEditor(page, request, { files: true });
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    askNothing(page);
+    await putMarkdown(page, 'Typed before the preview.');
+    const previewing = page.waitForRequest((sent) => sent.method() === 'POST' && (sent.postData() ?? '').includes('preview=1'));
+    await page.getByTestId('preview').click();
+    expect((await previewing).postData(), 'Preview goes without the form\'s key').not.toContain('idempotencyKey');
+    await expect(page.getByTestId('pagePreview')).toContainText('Typed before the preview.');
+
+    const saving = page.waitForRequest((sent) => sent.method() === 'POST' && (sent.postData() ?? '').includes('idempotencyKey'));
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await saving;
+    await expect(page.locator('[data-mh-notice]').filter({ hasText: 'The document was saved as version' })).toBeVisible();
+});
+
+test('text typed, Preview, a file added, then Save: Save saves the text', async ({ page, request }) => {
+    await openEditor(page, request, { files: true });
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    askNothing(page);
+    await putMarkdown(page, 'Typed before the preview and the file.');
+    await page.getByTestId('preview').click();
+    await expect(page.getByTestId('pagePreview')).toContainText('Typed before the preview and the file.');
+    await addFile(page, { name: 'added-after-preview.txt', mimeType: 'text/plain', buffer: Buffer.from('Later.\n') });
+
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.locator('[data-mh-notice]').filter({ hasText: 'The document was saved as version' })).toBeVisible();
+    await switchTo(page, 'Markdown mode');
+    await expect.poll(() => surfaceOf(page).textContent()).toBe('Typed before the preview and the file.');
 });

@@ -535,6 +535,32 @@ final class DocumentPageFormTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'), 'Nothing is saved.');
     }
 
+    public function test_preview_only_shows_so_it_goes_without_the_key_and_save_after_it_sends_the_unspent_key_once(): void
+    {
+        $this->signInHolding(self::DOCUMENTS);
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
+        $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::text(['etag' => self::PUBLISHED, 'version' => 4]));
+
+        $html = (string) $this->get(self::page())->assertOk()->getContent();
+        $key = (string) self::dom($html)->querySelector('#documentForm input[name="idempotencyKey"]')?->getAttribute('value');
+        $previewSent = self::sent(['body' => "# Typed\n", 'preview' => '1']);
+        unset($previewSent['idempotencyKey']);
+        $this->patch(self::page(), $previewSent)->assertRedirect(self::page());
+        $previewed = InPlace::part((string) $this->get(self::page(), InPlace::read('documentPreview'))->assertOk()->getContent(), 'documentPreview');
+        $writesAfterPreview = array_values(array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => $call['method'] !== 'GET'));
+        $this->patch(self::page(), self::sent(['body' => "# Typed\n", 'idempotencyKey' => $key]))->assertRedirect(self::page());
+
+        $this->assertTrue(self::drawn($html, 'preview')->hasAttribute('data-mh-shows-only'), 'Preview is marked as a press that only shows.');
+        $this->assertFalse(self::drawn($html, 'save')->hasAttribute('data-mh-shows-only'), 'Save is not.');
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $key);
+        $this->assertSame([], $writesAfterPreview, 'A Preview sent without the key is answered and calls nothing that takes one.');
+        $this->assertStringContainsString('<h3 class="mt-3">Typed</h3>', $previewed);
+        $this->assertStringNotContainsString('idempotencyKey', $previewed, 'What Preview draws holds no key, so the form keeps the one it was drawn with.');
+        $sent = $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions');
+        $this->assertCount(1, $sent, 'Save after Preview publishes once.');
+        $this->assertSame($key, $sent[0]['headers']['Idempotency-Key'] ?? null, 'It sends the key the page was drawn with, which Preview left unspent.');
+    }
+
     public function test_a_save_with_nothing_to_send_over_a_tag_the_document_no_longer_has_is_refused_as_changed_with_what_was_typed_kept(): void
     {
         $this->signInHolding(self::DOCUMENTS);
