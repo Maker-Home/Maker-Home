@@ -18,9 +18,12 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PlanPeopleSection;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Relationships;
 use App\Support\Portal\MembershipChoices;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -48,25 +51,32 @@ use Illuminate\Http\Response;
  * permission to assign memberships, and is drawn disabled, with the server's own sentence, where the
  * server would refuse it: the caller's own membership or their household's, as far as the read names
  * the people on it, one lapsed or ended, and one that does not renew.
- * Each press of the page acts in place, and redraws every part that shows the membership
- * ({@see self::FROM_HEAD}, {@see self::FROM_STATE}).
+ *
+ * The page stands under the record head with no Save, since a membership has no field of its own. Its acts
+ * stand in the head's More, each with the "are you sure", the version tag and the idempotency key it carries:
+ * Cancel membership, Keep membership, Cancel change, Resume renewal, Give free months and End membership;
+ * Switch plan, which leads to the plans and their review, stands where Save would. Each is drawn disabled with
+ * the kit's sentence for a person who may not make it, and left out where the membership's state rules it
+ * out. Each press acts in place, comes back to the page as it was opened ({@see MembershipPresses}), and
+ * redraws every part that shows the membership ({@see self::FROM_HEAD}); a refusal is drawn in the press's box
+ * opened again, or, for a press with no box or one not drawn, as the page's notice. Its free months and the
+ * plan's people are sections of their own. No list holds memberships, so the head has Back alone: to the page
+ * it was opened from, where that is another page of the admin screens, and to the membership's person
+ * otherwise, which Back names ({@see OpenedFrom}).
  */
 final readonly class ShowMembership
 {
     /**
-     * The parts of the page a press in its header redraws (public/assets/parts.js): Cancel membership and
-     * End membership there. Each press on the page changes the one membership, so each redraws every part
-     * that shows it: the header with its standing and its actions, the lines under it (a change of plan
-     * that waits, a cancellation, a hold on renewal), the summary, the details and the plan's people,
-     * whose card is drawn only where the API gives them.
+     * The parts of the page a press in the head's More redraws (public/assets/parts.js): Cancel membership,
+     * Keep membership, Cancel change, Resume renewal and End membership. Each changes the one membership, so
+     * each redraws every part that shows it: the head with its standing and its acts, the lines under it (a
+     * change of plan that waits, a cancellation, a hold on renewal, a refusal said as the page's notice), the
+     * summary, the details and the plan's people, whose card is drawn only where the API gives them.
      */
     public const string FROM_HEAD = 'membershipHead membershipState membershipSummary membershipFacts membershipPeople';
 
-    /** The same parts, for a press in the lines under the header: Keep membership, Resume renewal, Cancel change and the end beside a hold. */
-    public const string FROM_STATE = 'membershipState membershipHead membershipSummary membershipFacts membershipPeople';
-
-    /** The parts Give free months redraws: the header it is pressed in, with its box, and the card of free months. */
-    public const string FROM_GIVE = 'membershipHead membershipFreeMonths';
+    /** The parts Give free months redraws: the head it is pressed in, with its box, the lines under it, where its refusal is said where its box is not drawn, and the card of free months. */
+    public const string FROM_GIVE = 'membershipHead membershipState membershipFreeMonths';
 
     /** The part Take back redraws: the card of free months it is pressed in. */
     public const string FROM_FREE_MONTHS = 'membershipFreeMonths';
@@ -79,6 +89,7 @@ final readonly class ShowMembership
      * @param  PlanPeopleSection  $planPeople  The people on the plan, for an admin who may add them.
      * @param  RefusalsForPeople  $refusals  A refusal of the free months' list as a person reads it.
      * @param  IdempotencyKeys  $keys  The key Give free months carries, so a second press gives nothing twice.
+     * @param  UrlGenerator  $urls  The person's page, which Back leads to.
      */
     public function __construct(
         private ApiClient $api,
@@ -88,6 +99,7 @@ final readonly class ShowMembership
         private PlanPeopleSection $planPeople,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
+        private UrlGenerator $urls,
     ) {}
 
     /**
@@ -96,29 +108,44 @@ final readonly class ShowMembership
      * @param  Request  $request  The request, for the keys of a form refused.
      * @param  string  $membershipId  The membership's id, from the path.
      */
-    public function __invoke(Request $request, string $membershipId): Response
+    public function __invoke(Request $request, string $membershipId): Response|RedirectResponse
     {
+        $opened = OpenedFrom::redirect($request);
+        if ($opened !== null) {
+            return $opened;
+        }
         $membership = $this->api->readMembership($membershipId);
         if ($membership instanceof Refusal) {
             return $this->pages->refusedPage($membership, 'readMembership', 'Membership');
         }
         $grants = $this->api->listFreeMonthGrants($membershipId);
+        $relationships = Relationships::named($this->access->id(), [Relationship::Own->value => [$membership->person->id]]);
+        $endable = $membership->standing !== Standing::Ended && $membership->inChargeElsewhere !== true;
+        $cancelable = MembershipChoices::mayCancel($membership);
+        $notGivable = $this->notGivable($membership);
 
         return new Response($this->views->make('admin.memberships.show', [
             'membership' => $membership,
-            'endable' => $membership->standing !== Standing::Ended && $membership->inChargeElsewhere !== true,
+            'steps' => OpenedFrom::backAlone($request, $this->urls->route('admin.people.show', ['personId' => $membership->person->id]), $membership->person->name),
+            'endable' => $endable,
             'heldFor' => self::heldFor($membership),
-            'cancelable' => MembershipChoices::mayCancel($membership),
+            'cancelable' => $cancelable,
             'keepable' => MembershipChoices::isCanceled($membership) && $membership->inChargeElsewhere !== true,
             'planChangeable' => MembershipChoices::mayChangePlan($membership),
             'planChangeCancelable' => $membership->pendingPlanChange?->state === PlanChangeState::Scheduled,
+            // Where a press's box is drawn, its refusal is drawn in it, opened again; elsewhere as the page's notice.
+            'boxDrawn' => [
+                CancelMembership::FORM => $cancelable && $this->access->mayCallAs('cancelMembership', $relationships),
+                EndMembership::FORM => $endable && $this->access->mayCall('endMembership'),
+                GiveFreeMonths::FORM => $notGivable === null && $this->access->mayCall('giveFreeMonths'),
+            ],
             'planPeople' => $this->planPeople->values($request, $membership, false),
             'grants' => $grants instanceof FreeMonthGrantList ? $grants : null,
             'grantsRefused' => $grants instanceof Refusal ? $this->refusals->forPerson($grants, 'listFreeMonthGrants') : null,
             'mayGive' => $this->access->mayCall('giveFreeMonths'),
-            'notGivable' => $this->notGivable($membership),
+            'notGivable' => $notGivable,
             'giveKey' => $this->keys->forForm($request, GiveFreeMonths::FORM),
-            'relationships' => Relationships::named($this->access->id(), [Relationship::Own->value => [$membership->person->id]]),
+            'relationships' => $relationships,
         ])->render());
     }
 

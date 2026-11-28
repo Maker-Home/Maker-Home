@@ -1,7 +1,7 @@
 // Assigning a membership and ending one early (docs/design.md MEM-11, D309, W-13), on a desktop: a sponsored
 // membership assigned from the person's page through the recent reauthentication the API asks, read back on
-// its own page and in the person's memberships; then ended, from the "are you sure" box in the page's
-// header, under that same reauthentication, still recent, with the reason the page shows afterwards. Ending is what
+// its own page and in the person's memberships; then ended, from the "are you sure" box in the More of the
+// page's head, under that same reauthentication, still recent, with the reason the page shows afterwards. Ending is what
 // undoes an assignment made by mistake. A membership to be paid by the member is assigned not started, with
 // an invoice for its first term, and is in good standing once cash is recorded on that invoice.
 
@@ -43,6 +43,7 @@ test('a membership is assigned through a reauthentication, then ended early unde
     await page.evaluate(() => {
         window.mhNotLoaded = true;
     });
+    await page.getByTestId('more').locator(':scope > summary').click();
     await page.getByTestId('endForm').locator('summary').click();
     const end = page.getByTestId('modalDialog');
     await expect(end).toBeVisible();
@@ -50,7 +51,7 @@ test('a membership is assigned through a reauthentication, then ended early unde
     // Ending asks a recent reauthentication, and the assignment's, given moments ago, still counts: no reauthentication is asked.
     await end.getByRole('button', { name: 'End membership' }).click();
 
-    await expect(page).toHaveURL(new RegExp(`${membershipPath}$`));
+    await expect(page).toHaveURL(new RegExp(`${membershipPath}(\\?from=.*)?$`));
     // The end acts in place: the page is not loaded again, and a notice says it.
     await expect(page.getByTestId('notice').filter({ hasText: 'The membership was ended.' })).toBeVisible();
     await expect(page.getByTestId('endReason')).toHaveText('Assigned by a slip.');
@@ -75,6 +76,7 @@ test('an end the API refuses is shown beside its form in the API\'s words', asyn
     await answerReauthentication(page, admin);
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The membership was assigned.');
 
+    await page.getByTestId('more').locator(':scope > summary').click();
     await page.getByTestId('endForm').locator('summary').click();
     const end = page.getByTestId('modalDialog');
     await end.getByLabel('Reason').fill('Moved the end later.');
@@ -82,7 +84,7 @@ test('an end the API refuses is shown beside its form in the API\'s words', asyn
     // The assignment's reauthentication is recent, so the end goes to the API at once, which refuses it.
     await end.getByRole('button', { name: 'End membership' }).click();
 
-    // The header is drawn again in place with the box open, the API's words in it and what was typed kept.
+    // The head is drawn again in place with the box opened again, the API's words in it and what was typed kept.
     await expect(page.getByTestId('refusal')).toContainText('An end moves earlier, never later');
     await expect(page.getByTestId('endForm').getByLabel('Reason')).toHaveValue('Moved the end later.');
     await expect(page.getByTestId('endsOn')).toHaveText(dayShown(30));

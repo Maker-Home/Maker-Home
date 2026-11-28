@@ -23,13 +23,16 @@ use Illuminate\Http\Request;
  * again after an answer whose outcome is not known, makes no second plan and is answered the plan the first
  * made (API-4, R64).
  *
- * A number, a term or a day that cannot be sent is refused before anything is sent. A refusal of any part
- * makes no plan and comes back to this form with what was typed, a refused period beside the row it came
- * from ({@see HoursInput::byRow()}).
+ * A person known not to be allowed to make a plan is refused before anything is sent
+ * ({@see FormOutcome::notPermitted()}), and the group Areas is left out only where the token was read and says the person may not
+ * list the areas. A number, a term or
+ * a day that cannot be sent is refused before anything is sent. A refusal of any part makes no plan and comes
+ * back to the new plan's page with what was typed, a refused period beside the row it came from
+ * ({@see HoursInput::byRow()}). Made, the browser goes to the plan's page.
  */
 final readonly class CreatePlan
 {
-    /** The form's name on its page, and of the plan's Edit on the plan's page. */
+    /** The form's name on the new plan's page, and on the plan's page. */
     public const string FORM = 'plan';
 
     /** What the page says once the plan is made. */
@@ -39,7 +42,7 @@ final readonly class CreatePlan
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The plan's page and the form's.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  CurrentPerson  $access  Whether the person may see areas, and so set them.
+     * @param  CurrentPerson  $access  Whether the person is known not to be allowed to make a plan.
      */
     public function __construct(
         private ApiClient $api,
@@ -56,6 +59,9 @@ final readonly class CreatePlan
     public function __invoke(Request $request): RedirectResponse
     {
         $backTo = $this->urls->route('admin.plans.create');
+        if ($this->access->knownNotPermitted('createPlan')) {
+            return $this->outcome->notPermitted($request, self::FORM, $backTo);
+        }
         $rows = $this->outcome->rowsChanged($request, self::FORM, $backTo);
         if ($rows !== null) {
             return $rows;
@@ -64,7 +70,8 @@ final readonly class CreatePlan
         if ($made instanceof Refusal) {
             return $this->outcome->refused($request, $made, 'createPlan', self::FORM, $backTo);
         }
-        $areas = $this->access->mayCall('listAreas') ? PlanLimitsInput::areasToSet($request) : null;
+        // A group drawn closed sends nothing to read; where the token cannot be read now, the ticks typed are sent and the server decides.
+        $areas = $this->access->knownNotPermitted('listAreas') ? null : PlanLimitsInput::areasToSet($request);
         $hours = PlanLimitsInput::hoursToSet($request);
         if ($hours instanceof Refusal) {
             return $this->outcome->refused($request, $hours, 'createPlan', self::FORM, $backTo);

@@ -72,6 +72,7 @@ final class OperationReauthentications
         'createPlan' => Reauthentication::None,
         'readPlan' => Reauthentication::None,
         'changePlan' => Reauthentication::None,
+        'readPlanNeighbors' => Reauthentication::None,
         'startMembershipPurchase' => Reauthentication::None,
         'readSignatureScan' => Reauthentication::None,
         'setSignatureScan' => Reauthentication::None,

@@ -27,7 +27,6 @@ use App\Http\Controllers\Admin\Memberships\ShowChangeMembershipPlan;
 use App\Http\Controllers\Admin\Memberships\ShowCreatePlan;
 use App\Http\Controllers\Admin\Memberships\ShowMembership;
 use App\Http\Controllers\Admin\Memberships\ShowPlan;
-use App\Http\Controllers\Admin\Memberships\ShowPlanForm;
 use App\Http\Controllers\Admin\Memberships\ShowReviewMembershipPlanChange;
 use App\Http\Controllers\Admin\Memberships\TakeBackFreeMonths;
 use App\Http\Controllers\Portal\Membership\AddMembershipPerson;
@@ -43,8 +42,7 @@ Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(
     Route::get('/plans/new', ShowCreatePlan::class)->name('plans.create');
     Route::post('/plans', CreatePlan::class)->name('plans.store');
     Route::get('/plans/{planId}', ShowPlan::class)->name('plans.show');
-    Route::get('/plans/{planId}/edit', ShowPlanForm::class)->name('plans.edit');
-    Route::post('/plans/{planId}', ChangePlan::class)->name('plans.change');
+    Route::patch('/plans/{planId}', ChangePlan::class)->name('plans.change');
     Route::get('/memberships/{membershipId}', ShowMembership::class)->name('memberships.show');
     Route::post('/memberships/{membershipId}/end', EndMembership::class)->name('memberships.end');
     Route::post('/memberships/{membershipId}/resumeRenewal', ResumeRenewal::class)->name('memberships.resumeRenewal');

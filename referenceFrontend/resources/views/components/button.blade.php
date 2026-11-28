@@ -22,7 +22,7 @@
     inside: where the person may not make the call the button makes, or the page's own condition does not
     hold, it is drawn disabled with the kit's one sentence in its place, never left out.
 
-        <x-button variant="primary" :href="route('admin.plans.edit', ['planId' => $plan->id])" modal target="planPart" operation="changePlan" testid="editPlan">Edit</x-button>
+        <x-button variant="primary" :href="route('admin.invoices.create', ['personId' => $person->id])" modal target="accountHead" operation="raiseInvoice" testid="raiseInvoice">Create an invoice</x-button>
 --}}
 @props(['variant' => \App\Enums\ButtonVariant::Secondary, 'small' => false, 'href' => null, 'name' => null, 'value' => null, 'icon' => null, 'of' => null, 'modal' => false, 'target' => null, 'showsOnly' => false, 'testid' => null, 'operation' => null, 'also' => null, 'relationships' => [], 'when' => true])
 @php

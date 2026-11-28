@@ -35,7 +35,7 @@ use Tests\TestCase;
  *   page's head names, includes followed.
  * - D. A record's page steps through its list. The controller asks `Stepping` for the steps of a list,
  *   named by its route, and the list is registered with a read of its `neighbors`. A page that no list
- *   holds is held to `Steps::backAlone()` instead (BACK_ALONE), and a page whose list is its record's
+ *   holds is held to `Steps::backAlone()`, or `OpenedFrom::backAlone()`, which gives it, instead (BACK_ALONE), and a page whose list is its record's
  *   own, as a document's versions, to a `new Steps()` its controller builds itself, naming its previous
  *   and its next (STEPS_BUILT_BY_ITSELF).
  * - E. A record's page has no tabs. It fails a view that writes both `<x-record-head>` or
@@ -87,8 +87,6 @@ final class RecordPagesTest extends TestCase
         'admin/hardware/edit.blade.php',
         'admin/keys/new.blade.php',
         'admin/mailingLists/form.blade.php',
-        'admin/memberships/planCreate.blade.php',
-        'admin/memberships/planEdit.blade.php',
         'admin/places/form.blade.php',
         'admin/profileFields/create.blade.php',
         'admin/profileFields/edit.blade.php',
@@ -114,8 +112,6 @@ final class RecordPagesTest extends TestCase
         'admin/imports/show.blade.php',
         'admin/keys/show.blade.php',
         'admin/mailingLists/show.blade.php',
-        'admin/memberships/plan.blade.php',
-        'admin/memberships/show.blade.php',
         'admin/money/disputes/show.blade.php',
         'admin/money/recovery/show.blade.php',
         'admin/noShows/appeal.blade.php',
@@ -144,7 +140,6 @@ final class RecordPagesTest extends TestCase
         'admin/hooks/subscription.blade.php',
         'admin/keys/show.blade.php',
         'admin/mailingLists/show.blade.php',
-        'admin/memberships/plan.blade.php',
         'admin/notifications/show.blade.php',
         'admin/places/show.blade.php',
         'admin/plugins/show.blade.php',
@@ -171,8 +166,6 @@ final class RecordPagesTest extends TestCase
         'admin/imports/show.blade.php',
         'admin/keys/show.blade.php',
         'admin/mailingLists/show.blade.php',
-        'admin/memberships/plan.blade.php',
-        'admin/memberships/show.blade.php',
         'admin/money/disputes/show.blade.php',
         'admin/money/recovery/show.blade.php',
         'admin/noShows/appeal.blade.php',
@@ -364,7 +357,7 @@ final class RecordPagesTest extends TestCase
             foreach ($drawnBy as $page) {
                 $source = $this->controllerSource($page) ?? '';
                 if (isset(self::BACK_ALONE[$path])) {
-                    if (! str_contains($source, 'Steps::backAlone(')) {
+                    if (! str_contains($source, 'Steps::backAlone(') && ! str_contains($source, 'OpenedFrom::backAlone(')) {
                         $faults[$path][] = "{$page->uri()}: its controller does not draw Back alone";
                     }
                 } elseif (isset(self::STEPS_BUILT_BY_ITSELF[$path])) {

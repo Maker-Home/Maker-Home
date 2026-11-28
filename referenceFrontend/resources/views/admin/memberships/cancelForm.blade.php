@@ -1,13 +1,13 @@
 {{--
     The "are you sure" box that cancels a membership for its payer (App\Http\Controllers\Admin\Memberships\CancelMembership,
-    MEM-9), which asks for a recent reauthentication when it is sent; after a refusal it is drawn open with the
-    API's words. Drawn in the membership's header, for one that renews. Confirm acts in place and redraws the
-    membership's page (ShowMembership::FROM_HEAD). It carries the membership's version tag as the page read
-    it (App\Support\Admin\RecordTags).
+    MEM-9), a line of the head's More on the membership's page, for one that renews. It asks for a recent
+    reauthentication when it is sent; after a refusal it is opened again with the API's words. Confirm acts in
+    place and redraws the membership's page (ShowMembership::FROM_HEAD). It carries the membership's version
+    tag as the page read it (App\Support\Admin\RecordTags).
 --}}
 @use('App\Http\Controllers\Admin\Memberships\CancelMembership')
-<x-confirm-action id="cancelMembership" testid="cancelForm" label="Cancel membership" title="Cancel this membership?" confirm="Cancel membership" keep-label="Keep membership"
-                  :action="route('admin.memberships.cancel', ['membershipId' => $membership->id])" :open="$faults->refusalFor(CancelMembership::FORM) !== null"
+<x-confirm-action item id="cancelMembership" testid="cancelForm" label="Cancel membership" title="Cancel this membership?" confirm="Cancel membership" keep-label="Keep membership"
+                  :action="route('admin.memberships.cancel', ['membershipId' => $membership->id])" :opens="$faults->refusalFor(CancelMembership::FORM) !== null"
                   :target="\App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_HEAD"
                   :etag="\App\Support\Admin\RecordTags::forForm(request(), CancelMembership::FORM, $membership->etag)">
     @include('admin.shared.formRefusal', ['form' => CancelMembership::FORM])

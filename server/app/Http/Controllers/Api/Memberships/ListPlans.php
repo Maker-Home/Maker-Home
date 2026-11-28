@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Memberships;
 
-use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\Permission;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Memberships\Plan;
 use App\Services\Memberships\PlanAnswers;
+use App\Services\Memberships\PlanListSight;
 use App\Services\Memberships\PlanService;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
@@ -27,12 +26,12 @@ final readonly class ListPlans
 {
     /**
      * @param  PlanService  $plans  The plans.
-     * @param  PermissionAnswer  $permissions  Whether the caller sees every plan.
+     * @param  PlanListSight  $sight  Whether the caller sees every plan.
      * @param  PlanAnswers  $answers  The plans' answers.
      */
     public function __construct(
         private PlanService $plans,
-        private PermissionAnswer $permissions,
+        private PlanListSight $sight,
         private PlanAnswers $answers,
     ) {}
 
@@ -44,8 +43,7 @@ final readonly class ListPlans
      */
     public function __invoke(PagedListRequest $request): Page|Refusal
     {
-        $everyPlan = $this->permissions->forOperation(Caller::of($request), Permission::MembersPlanView) === true;
-        $page = $this->plans->page($request->page(), ! $everyPlan);
+        $page = $this->plans->page($request->page(), ! $this->sight->everyPlan(Caller::of($request)));
         if ($page instanceof Refusal) {
             return $page;
         }

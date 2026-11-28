@@ -10,7 +10,7 @@
 --}}
 @use('App\Http\Controllers\Admin\Memberships\TakeBackFreeMonths')
 @use('App\Support\Admin\RecordTags')
-<x-card title="Free months" id="freeMonthsTitle" part="membershipFreeMonths" testid="freeMonths">
+<x-card title="Free months" id="freeMonthsTitle" part="membershipFreeMonths" testid="freeMonths" :level="3">
     <p @class(['mb-0' => $grants === null || $grants->items === []]) data-testid="freeMonthsLeft">{{ $membership->freeMonthsLeft === 1 ? '1 free month left' : $membership->freeMonthsLeft.' free months left' }}</p>
     @if ($grantsRefused !== null)
         <x-refusal :refusal="$grantsRefused" />

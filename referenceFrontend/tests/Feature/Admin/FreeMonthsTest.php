@@ -107,7 +107,7 @@ final class FreeMonthsTest extends AdminTestCase
         $this->call('POST', $page.'/freeMonths', ['months' => '1', 'reason' => 'A thank you.', 'idempotencyKey' => str_repeat('ef', 16)], [], [], InPlace::pressed(ShowMembership::FROM_GIVE, url($page)))->assertRedirect($page);
         $head = InPlace::part((string) $this->get($page, InPlace::read(ShowMembership::FROM_GIVE))->getContent(), 'membershipHead');
 
-        $this->assertMatchesRegularExpression('#data-testid="giveFreeMonthsForm"\s+open(="")?\s*>#', $head);
+        $this->assertMatchesRegularExpression('#data-testid="giveFreeMonthsForm"\s+open(="")?\s+data-mh-confirm-action-opens(="")?\s*>#', $head, 'The box in More is opened again.');
         $this->assertStringContainsString('data-code="'.$code.'"', $head);
         $this->assertStringContainsString($message, html_entity_decode($head, ENT_QUOTES));
     }

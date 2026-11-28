@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Http\Controllers\Admin\Memberships\PlanList;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -27,13 +29,17 @@ final class MembershipsAdminServiceProvider extends ServiceProvider
     public const int PLANS_POSITION = 31;
 
     /**
-     * Add the plans to the menu.
+     * Add the plans to the menu, and the list of plans to the registered lists ({@see PlanList}), so a
+     * plan's page steps through it.
      */
     #[\Override]
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
             $menu->add((new AdminMenuEntry('Plans', 'admin.plans.index', 10, 'listPlans'))->in(AdminMenuGroup::SetUp));
+        });
+        $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
+            $lists->add(PlanList::declaration());
         });
     }
 

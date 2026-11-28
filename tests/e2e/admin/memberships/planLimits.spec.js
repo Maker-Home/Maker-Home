@@ -1,7 +1,7 @@
 // A plan's areas and hours and an area's hours (docs/design.md MEM-3, ACC-16), driven as an admin does,
-// on a desktop: the admin adds an area and a plan anyone can join, then in the plan's one Edit ticks the
-// area in the group Areas, fills the empty row of the group Hours with Monday 09:00 to 17:00, and saves
-// the plan once; the cards are redrawn in place. On the area's page its one Edit sets Saturday 10:00 to 24:00 in the group Hours, and the card
+// on a desktop: the admin adds an area and makes a plan anyone can join on the new plan's page, then on the
+// plan's page, which is its form, ticks the area in the section Areas, fills the empty row of the section
+// Hours with Monday 09:00 to 17:00, and saves the plan once by the head's Save, in place. On the area's page its one Edit sets Saturday 10:00 to 24:00 in the group Hours, and the card
 // says "Saturday 10:00 am – midnight". The join page then says the plan's areas and hours under its price.
 // The dialog that confirms it is the admin is answered only where it appears.
 //
@@ -49,27 +49,24 @@ test('an admin limits a plan to an area on Mondays, gives the area its hours, an
 
     await openPage(page, '/admin/plans');
     await page.getByTestId('newPlan').click();
-    await expect(modal).toBeVisible();
-    const form = modal.getByTestId('planForm');
+    await expect(page).toHaveURL(/\/admin\/plans\/new$/);
+    const form = page.getByTestId('planForm');
     await form.getByLabel('Name', { exact: true }).fill(planName);
     await form.getByLabel('Price', { exact: true }).fill('20.00');
-    await form.getByLabel('Currency').fill('USD');
+    const currency = form.getByLabel('Currency');
+    if (await currency.count() > 0) {
+        await currency.fill('USD');
+    }
     await form.getByText('Every month').click();
     await form.getByLabel('People it covers').fill('1');
     await form.getByLabel('Grace period, in days').fill('14');
     await form.getByLabel('Anyone can join on it. Left off, only an admin can assign it').check();
-    await form.getByRole('button', { name: 'Create the plan' }).click();
-    await expect(modal).toBeHidden();
+    await page.getByTestId('recordHead').getByRole('button', { name: 'Create' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(planName);
 
-    const areas = page.getByTestId('planAreas');
-    const hours = page.getByTestId('planHours');
-    await expect(areas).toContainText('Every area');
-    await expect(hours).toContainText('Every hour');
     await page.evaluate(() => {
         window.mhNotLoaded = true;
     });
-
     const edit = page.getByTestId('planForm');
     await edit.getByTestId('planAreasGroup').getByLabel(areaName).check();
     const row = edit.getByTestId('planHoursGroup').getByTestId('hoursRow');
@@ -77,12 +74,13 @@ test('an admin limits a plan to an area on Mondays, gives the area its hours, an
     await row.getByLabel('Opens').fill('09:00');
     await row.getByLabel('Closes').fill('17:00');
     await checkAccessibility(page);
-    await edit.getByRole('button', { name: 'Save the plan' }).click();
-    await expect(areas.getByRole('link', { name: areaName })).toBeVisible();
-    await expect(hours.getByTestId('hoursPeriod')).toHaveText(['Monday 9:00 am – 5:00 pm']);
-    expect(await page.evaluate(() => window.mhNotLoaded === true), 'the save redraws the cards in place').toBe(true);
+    await page.getByTestId('recordHead').getByTestId('save').click();
+    await expect(page.getByTestId('notice').filter({ hasText: 'The plan was changed.' })).toBeVisible();
+    await expect(edit.getByTestId('planAreasGroup').getByLabel(areaName)).toBeChecked();
+    expect(await page.evaluate(() => window.mhNotLoaded === true), 'the save redraws the form in place').toBe(true);
 
-    await areas.getByRole('link', { name: areaName }).click();
+    await openPage(page, '/admin/areas');
+    await page.getByRole('link', { name: areaName }).first().click();
     const card = page.getByTestId('placeHours');
     await expect(card).toContainText('Every hour');
     await page.getByTestId('editPlace').click();

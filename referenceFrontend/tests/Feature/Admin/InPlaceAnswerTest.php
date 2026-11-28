@@ -57,7 +57,7 @@ final class InPlaceAnswerTest extends AdminTestCase
 
         $saved = $this->from(self::PERSON_PAGE)->post(self::ACTION, self::filled(), self::IN_PLACE);
 
-        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/memberships/'.self::MEMBERSHIP)->assertHeaderMissing('Location');
+        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/memberships/'.self::MEMBERSHIP.'?from=%2Fadmin%2Fpeople%2F'.self::OTHER)->assertHeaderMissing('Location');
         $this->assertSame('The membership was assigned.', session(AdminFeedback::DONE));
     }
 
@@ -90,6 +90,6 @@ final class InPlaceAnswerTest extends AdminTestCase
         $this->api->answer('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP));
 
         $this->from(self::PERSON_PAGE)->post(self::ACTION, self::filled())
-            ->assertStatus(303)->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)->assertHeaderMissing(AnswerModal::GO_HEADER);
+            ->assertStatus(303)->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP.'?from=%2Fadmin%2Fpeople%2F'.self::OTHER)->assertHeaderMissing(AnswerModal::GO_HEADER);
     }
 }

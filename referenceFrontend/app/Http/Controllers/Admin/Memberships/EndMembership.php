@@ -11,7 +11,6 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
-use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -25,6 +24,8 @@ use Illuminate\Http\Request;
  * import source is in charge of, and a last day after the end it has, are refused, in the API's words.
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
  * change made since is refused in the server's words.
+ * A person known not to be allowed the press is refused before anything is sent ({@see MembershipPresses}), and the
+ * press comes back to the membership's page as it was opened.
  */
 final readonly class EndMembership
 {
@@ -33,12 +34,12 @@ final readonly class EndMembership
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  UrlGenerator  $urls  The membership's page.
+     * @param  MembershipPresses  $presses  The page the press comes back to, and whether the person is known not to be allowed it.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,
-        private UrlGenerator $urls,
+        private MembershipPresses $presses,
         private FormOutcome $outcome,
     ) {}
 
@@ -50,7 +51,10 @@ final readonly class EndMembership
      */
     public function __invoke(Request $request, string $membershipId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.memberships.show', ['membershipId' => $membershipId]);
+        $backTo = $this->presses->backTo($request, $membershipId);
+        if ($this->presses->knownNotPermitted('endMembership', $membershipId)) {
+            return $this->outcome->notPermitted($request, self::FORM, $backTo);
+        }
         $lastDay = FormInput::filled($request, 'endsOn');
         $etag = RecordTags::sent($request);
         if ($etag === null) {

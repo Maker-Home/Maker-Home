@@ -4,14 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Memberships;
 
-use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Memberships\Plan;
 use App\Models\Memberships\Plan as PlanRecord;
-use App\Services\Joining\MembershipJoins;
 use App\Services\Memberships\PlanAnswers;
-use App\Services\Permissions\RecordPermissions;
-use App\Support\Api\Caller;
+use App\Services\Memberships\PlanListSight;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
 
@@ -27,11 +23,11 @@ use Illuminate\Http\Request;
 final readonly class ReadPlan
 {
     /**
-     * @param  PermissionAnswer  $permissions  Whether the caller sees every plan.
+     * @param  PlanListSight  $sight  Whether the caller is given the plan.
      * @param  PlanAnswers  $answers  The plan's answer.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private PlanListSight $sight,
         private PlanAnswers $answers,
     ) {}
 
@@ -45,10 +41,6 @@ final readonly class ReadPlan
      */
     public function __invoke(Request $request, PlanRecord $planId): Plan|Refusal
     {
-        if (! MembershipJoins::joinsOnline($planId) && $this->permissions->forOperation(Caller::of($request), Permission::MembersPlanView) !== true) {
-            return RecordPermissions::notPermitted($request, Permission::MembersPlanView);
-        }
-
-        return $this->answers->one($planId);
+        return $this->sight->refusalToRead($request, $planId) ?? $this->answers->one($planId);
     }
 }

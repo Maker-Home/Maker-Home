@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\RecordTags;
-use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -18,17 +17,19 @@ use Illuminate\Http\Request;
  * press goes with the grant's version tag as the page read it ({@see RecordTags}); a grant changed since,
  * or one a renewal has used a month of by then, is refused in the server's words, drawn in the grant's
  * row. One taken back already is answered as it stands, so the same press made twice is one.
+ * A person known not to be allowed the press is refused before anything is sent ({@see MembershipPresses}), and the
+ * press comes back to the membership's page as it was opened.
  */
 final readonly class TakeBackFreeMonths
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  UrlGenerator  $urls  The membership's page.
+     * @param  MembershipPresses  $presses  The page the press comes back to, and whether the person is known not to be allowed it.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,
-        private UrlGenerator $urls,
+        private MembershipPresses $presses,
         private FormOutcome $outcome,
     ) {}
 
@@ -51,7 +52,10 @@ final readonly class TakeBackFreeMonths
      */
     public function __invoke(Request $request, string $membershipId, string $freeMonthGrantId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.memberships.show', ['membershipId' => $membershipId]);
+        $backTo = $this->presses->backTo($request, $membershipId);
+        if ($this->presses->knownNotPermitted('revokeFreeMonthGrant', $membershipId)) {
+            return $this->outcome->notPermitted($request, self::form($freeMonthGrantId), $backTo);
+        }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'revokeFreeMonthGrant', self::form($freeMonthGrantId), $backTo);

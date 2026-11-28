@@ -114,7 +114,7 @@ final class ModalTest extends AdminTestCase
 
         $saved = $this->from(self::PERSON_PAGE)->post(self::ACTION, self::filled(), self::FROM_MODAL);
 
-        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/memberships/'.self::MEMBERSHIP)->assertHeaderMissing('Location');
+        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/memberships/'.self::MEMBERSHIP.'?from=%2Fadmin%2Fpeople%2F'.self::OTHER)->assertHeaderMissing('Location');
         $this->assertSame('The membership was assigned.', session(AdminFeedback::DONE));
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/memberships'));
     }
@@ -135,7 +135,7 @@ final class ModalTest extends AdminTestCase
         $this->assertNotNull($dialog, 'The one dialog is kept for the page under the modal.');
         $this->assertSame(self::ACTION, $dialog->sendTo);
         $this->from(self::PERSON_PAGE)->post(self::ACTION, [Reauthentications::STATE_FIELD => $dialog->state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])
-            ->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP);
+            ->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP.'?from=%2Fadmin%2Fpeople%2F'.self::OTHER);
         $sent = $this->api->callsTo('POST', '/api/v1/memberships');
         $this->assertCount(2, $sent);
         $this->assertSame($sent[0]['body'], $sent[1]['body'], 'The answer of the dialog sends the form the modal held.');

@@ -77,6 +77,7 @@ final class OperationPermissions
         'createPlan' => ['permission' => PermissionKey::MembersPlanCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'readPlan' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::MembersPlanView]],
         'changePlan' => ['permission' => PermissionKey::MembersPlanEdit, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'readPlanNeighbors' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::MembersPlanView]],
         'startMembershipPurchase' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::MembersPlanView, PermissionKey::MembersJoiningMineCreate]],
         'readSignatureScan' => ['permission' => PermissionKey::MembersAgreementSignatureView, 'public' => false, 'for' => [Relationship::Guardian, Relationship::Own], 'forEach' => [], 'alsoAsks' => []],
         'setSignatureScan' => ['permission' => PermissionKey::MembersAgreementSignatureEdit, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],

@@ -574,6 +574,20 @@ final class ApiPool
     }
 
     /**
+     * Read where a plan stands in the list of plans.
+     *
+     * `GET /api/v1/plans/{planId}/neighbors`, public.
+     *
+     * @param  string  $planId  The plan's id.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readPlanNeighbors(string $planId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readPlanNeighbors', strtr('/api/v1/plans/{planId}/neighbors', ['{planId}' => rawurlencode((string) $planId)]), [], [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * Read the scan of an agreement signed on paper, as the file, called by a page that shows a person's agreements when its Scan is opened.
      *
      * `GET /api/v1/agreementSignatures/{agreementSignatureId}/scan`, permission members.agreementSignature.view.

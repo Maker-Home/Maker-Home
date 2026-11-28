@@ -1513,6 +1513,25 @@ final readonly class ApiClient
     }
 
     /**
+     * Read where a plan stands in the list of plans.
+     *
+     * `GET /api/v1/plans/{planId}/neighbors`, public.
+     *
+     * @param  string  $planId  The plan's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPlanNeighbors(string $planId): ListNeighbors|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/plans/{planId}/neighbors', ['{planId}' => rawurlencode((string) $planId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Start to join online on a plan.
      *
      * `POST /api/v1/plans/{planId}/purchases`, public.

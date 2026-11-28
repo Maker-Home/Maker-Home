@@ -1,7 +1,7 @@
 // An admin cancels a member's membership for them and keeps it again (docs/design.md MEM-9), on a desktop:
-// from the "are you sure" box in the membership page's header, through the recent reauthentication the API
-// asks of an admin; the page then says when it ends and offers Keep membership, which the reauthentication,
-// still recent, lets through at once. Keep membership acts in place (public/assets/parts.js): a mark set on
+// from the "are you sure" box in the More of the membership page's head, through the recent reauthentication
+// the API asks of an admin; the page then says when it ends and More offers Keep membership, which the
+// reauthentication, still recent, lets through at once. Keep membership acts in place (public/assets/parts.js): a mark set on
 // the window before it survives, so the page was not loaded again, and a notice says what was done.
 
 import { runFixture } from '../../helpers/fixtures.js';
@@ -18,6 +18,8 @@ test('an admin cancels a paid membership through a reauthentication, then keeps 
     const admin = await signInAsAdmin(page, request, { ...AS_ADMIN, path });
     await openPage(page, path);
 
+    const more = page.getByTestId('more').locator(':scope > summary');
+    await more.click();
     await page.getByTestId('cancelForm').locator('summary').click();
     const box = page.getByTestId('modalDialog');
     await expect(box).toContainText('Nothing is refunded');
@@ -32,6 +34,7 @@ test('an admin cancels a paid membership through a reauthentication, then keeps 
     await page.evaluate(() => {
         window.mhNotLoaded = true;
     });
+    await more.click();
     await page.getByTestId('keepForm').getByRole('button', { name: 'Keep membership' }).click();
 
     await expect(page.getByTestId('notice').filter({ hasText: 'The membership is kept. It renews as before.' })).toBeVisible();

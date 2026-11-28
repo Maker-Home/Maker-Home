@@ -37,6 +37,7 @@ use App\Http\Controllers\Api\Memberships\ReadMembership;
 use App\Http\Controllers\Api\Memberships\ReadMembershipInvitation;
 use App\Http\Controllers\Api\Memberships\ReadMembershipNeighbors;
 use App\Http\Controllers\Api\Memberships\ReadPlan;
+use App\Http\Controllers\Api\Memberships\ReadPlanNeighbors;
 use App\Http\Controllers\Api\Memberships\RemoveMembershipPerson;
 use App\Http\Controllers\Api\Memberships\RemoveMembershipPlanChange;
 use App\Http\Controllers\Api\Memberships\RevokeFreeMonthGrant;
@@ -78,6 +79,15 @@ Route::post('/plans', [CreatePlan::class, '__invoke'])->middleware([
 // One read for every audience (R581): a caller without members.plan.view is refused a plan not joined online,
 // naming that permission.
 Route::get('/plans/{planId}', [ReadPlan::class, '__invoke'])->middleware([
+    CheckPermission::public(), AlsoAsks::using('members.plan.view'),
+    RateLimit::using(RateLimitClass::PublicReading),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::PermissionMissing),
+]);
+// A plan's place in the list of plans, read as the list is: the plan the path names refused as reading it refuses
+// it, and only the plans the list gives the caller beside it (ADM-1). The list takes no filter.
+Route::get('/plans/{planId}/neighbors', [ReadPlanNeighbors::class, '__invoke'])->middleware([
     CheckPermission::public(), AlsoAsks::using('members.plan.view'),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),

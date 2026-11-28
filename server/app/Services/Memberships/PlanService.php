@@ -11,7 +11,9 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\Memberships\PlanGracePeriod;
 use App\Models\People\Household;
+use App\Services\Joining\MembershipJoins;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
@@ -208,19 +210,51 @@ final readonly class PlanService
      * can buy and which need no approval (MEM-4).
      *
      * @param  PageRequest  $page  The page asked for.
-     * @param  bool  $joinedOnline  Whether only the plans joined online are listed.
+     * @param  bool  $joinedOnline  Whether only the plans joined online are listed ({@see PlanListSight::everyPlan()}).
      * @return Page<Plan>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
     public function page(PageRequest $page, bool $joinedOnline = false): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->listQuery($joinedOnline);
+
+        /** @var Page<Plan>|Refusal */
+        return $this->pager->page($query, $page);
+    }
+
+    /**
+     * A plan's neighbors in the list of plans as the caller is given it (docs/design.md ADM-1): the plans
+     * before and after it, its place and the total, from the one query a page of the list reads.
+     *
+     * @param  Plan  $plan  The plan.
+     * @param  bool  $joinedOnline  Whether only the plans joined online are listed ({@see PlanListSight::everyPlan()}).
+     * @return Neighbors<Plan>
+     */
+    public function neighbors(Plan $plan, bool $joinedOnline): Neighbors
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->listQuery($joinedOnline);
+
+        /** @var Neighbors<Plan> */
+        return $this->pager->neighbors($query, $plan);
+    }
+
+    /**
+     * The list of plans, as a page of it and a plan's neighbors both read it: the oldest first by row key,
+     * which holds no null and makes the order total; every plan, or only those joined online
+     * ({@see MembershipJoins::joinsOnline()} says the same of one plan).
+     *
+     * @param  bool  $joinedOnline  Whether only the plans joined online are listed.
+     * @return Builder<Plan>
+     */
+    private function listQuery(bool $joinedOnline): Builder
+    {
         $query = Plan::query()->orderBy('id');
         if ($joinedOnline) {
             $query->where('public_can_buy', true)->where('needs_approval', false);
         }
 
-        /** @var Page<Plan>|Refusal */
-        return $this->pager->page($query, $page);
+        return $query;
     }
 
     /**
