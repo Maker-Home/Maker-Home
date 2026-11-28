@@ -4144,6 +4144,25 @@ final readonly class ApiClient
     }
 
     /**
+     * Read where a discount code stands in the list of discount codes.
+     *
+     * `GET /api/v1/discountCodes/{discountCodeId}/neighbors`, permission money.discountCode.view.
+     *
+     * @param  string  $discountCodeId  The discount code's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readDiscountCodeNeighbors(string $discountCodeId): ListNeighbors|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/discountCodes/{discountCodeId}/neighbors', ['{discountCodeId}' => rawurlencode((string) $discountCodeId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Set one of a general event's own lines, the seat (`classSeat`) or the materials fee (`materialsFee`) of one of its pricing levels (EVT-43), apart in a tax class, or put it back in the class of its type.
      *
      * `PUT /api/v1/events/{eventId}/lineTypes/{lineType}/taxClass`, permission money.taxClass.edit.

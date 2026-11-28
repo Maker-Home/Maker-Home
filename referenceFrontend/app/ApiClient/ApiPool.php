@@ -1510,6 +1510,20 @@ final class ApiPool
     }
 
     /**
+     * Read where a discount code stands in the list of discount codes.
+     *
+     * `GET /api/v1/discountCodes/{discountCodeId}/neighbors`, permission money.discountCode.view.
+     *
+     * @param  string  $discountCodeId  The discount code's id.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readDiscountCodeNeighbors(string $discountCodeId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readDiscountCodeNeighbors', strtr('/api/v1/discountCodes/{discountCodeId}/neighbors', ['{discountCodeId}' => rawurlencode((string) $discountCodeId)]), [], [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * Read the tax table.
      *
      * `GET /api/v1/taxTable`, permission money.taxTable.view.

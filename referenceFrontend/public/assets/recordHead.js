@@ -34,8 +34,10 @@
 // hold what this form's held when it was drawn, the form takes that form's version tag, so the next Save is
 // not refused for the press; nothing else of the form is touched. Where any field differs, or the head is
 // drawn back from a refusal, the form keeps its tag, and the next Save is refused as changed since it was
-// read, with what was typed kept. A head the press redraws keeps the mark of a form drawn back from a
-// refusal, since that form stays. It keeps nothing, writes nothing to a browser
+// read, with what was typed kept. On every head that names a form, a press that redraws the head and not
+// the part that holds the form (a claim released, an instructor marked) leaves the head it draws with the
+// mark of a form drawn back from a refusal where the head had it, since that form stays as typed: Save stays
+// pressable and leaving still asks. It keeps nothing, writes nothing to a browser
 // store and talks to no address.
 'use strict';
 
@@ -309,17 +311,18 @@
     };
 
     /**
-     * After a press whose parts are about to move in, on a head marked data-mh-record-renews: where the press
-     * does not redraw the part that holds the form, keep the mark of a form drawn back from a refusal on the
-     * head it redraws, and, where the head bears no such mark, take the fetched form's version tag where
-     * every section of it holds what this form's held when it was drawn.
+     * After a press whose parts are about to move in, on any head that names a form: where the press does
+     * not redraw the part that holds the form, keep the mark of a form drawn back from a refusal on the head
+     * it redraws, since that form stays as it was typed. On a head marked data-mh-record-renews, where the
+     * head bears no such mark, take the fetched form's version tag where every section of it holds what this
+     * form's held when it was drawn.
      *
      * @param {Event} event mh:page-read, with the page fetched and the ids of the parts it redraws.
      */
     const renew = (event) => {
         const head = headOf();
         const detail = event instanceof CustomEvent && event.detail ? event.detail : null;
-        if (head === null || form === null || detail === null || !(detail.page instanceof Document) || !head.hasAttribute('data-mh-record-renews')) {
+        if (head === null || form === null || detail === null || !(detail.page instanceof Document)) {
             return;
         }
         const ids = Array.isArray(detail.ids) ? detail.ids.filter((id) => typeof id === 'string') : [];
@@ -335,6 +338,9 @@
             if (there !== null) {
                 there.setAttribute('data-mh-record-changed', '');
             }
+            return;
+        }
+        if (!head.hasAttribute('data-mh-record-renews')) {
             return;
         }
         const fetched = detail.page.getElementById(form.id);

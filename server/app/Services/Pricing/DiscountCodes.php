@@ -12,6 +12,7 @@ use App\Models\People\Person;
 use App\Models\Pricing\DiscountCode;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
@@ -205,10 +206,38 @@ final readonly class DiscountCodes
     public function page(PageRequest $page): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = DiscountCode::query()->orderByDesc('id');
+        $query = $this->listQuery();
 
         /** @var Page<DiscountCode>|Refusal */
         return $this->pager->page($query, $page);
+    }
+
+    /**
+     * Where a code stands in the list of codes (docs/design.md ADM-1): the codes before and after it, its
+     * place and the total, as {@see listQuery()} lists them for a page, so nothing is filtered after the
+     * rows are read and the read cannot show a code the list would not.
+     *
+     * @param  DiscountCode  $code  The code.
+     * @return Neighbors<DiscountCode>
+     */
+    public function neighbors(DiscountCode $code): Neighbors
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->listQuery();
+
+        /** @var Neighbors<DiscountCode> */
+        return $this->pager->neighbors($query, $code);
+    }
+
+    /**
+     * The list of codes, as a page of it and a code's neighbors both read it: every code, ended ones
+     * included, the newest first by row key, which holds no null and makes the order total.
+     *
+     * @return Builder<DiscountCode>
+     */
+    private function listQuery(): Builder
+    {
+        return DiscountCode::query()->orderByDesc('id');
     }
 
     /**

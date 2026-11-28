@@ -179,6 +179,7 @@ final class OperationReauthentications
         'readDiscountCode' => Reauthentication::None,
         'changeDiscountCode' => Reauthentication::None,
         'listDiscountCodeClaims' => Reauthentication::None,
+        'readDiscountCodeNeighbors' => Reauthentication::None,
         'setEventTaxClass' => Reauthentication::Recent,
         'setItemTaxClass' => Reauthentication::Recent,
         'setLineTypeTaxClass' => Reauthentication::Recent,

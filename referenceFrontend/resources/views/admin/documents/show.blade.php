@@ -20,7 +20,7 @@
     beside it where it is, Save, which sends the form, with Discard and "Unsaved changes", drawn disabled with
     $saveWhyOff where no field is open to the person or the document is deleted, and More, which holds Delete
     behind a box that asks first (yours.mayRetire), carrying the document's version tag, with its refusal over
-    the sections. The head links to Details, Files and Versions, and to Details and Versions on a link. It is
+    the sections, drawn as a notice, since it stands in no part a press redraws. The head links to Details, Files and Versions, and to Details and Versions on a link. It is
     marked to renew (`renews`): a press on a file leaves the form as typed and the head's script takes the
     document's new tag into it where that is sound (public/assets/recordHead.js).
 
@@ -160,7 +160,7 @@
         @if (! $open)
             <p class="text-secondary mh-record__line" data-testid="retiredLine">Nobody is shown it. It and its versions are kept.</p>
         @endif
-        @include('admin.shared.formRefusal', ['form' => RetireDocument::FORM])
+        @include('admin.shared.formRefusal', ['form' => RetireDocument::FORM, 'asNotice' => true])
         <div id="{{ ShowDocument::FORM_PART }}" data-mh-part>
             <form id="{{ DocumentForm::FORM_ID }}" class="mh-record__form" method="post" action="{{ route('admin.documents.change', ['documentId' => $document->id, ...$fromList]) }}"
                   data-mh-target="{{ \App\Http\Controllers\Admin\Documents\ShowDocument::DETAILS }}" data-testid="documentForm">

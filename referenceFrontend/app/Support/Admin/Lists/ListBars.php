@@ -244,6 +244,22 @@ final readonly class ListBars
     }
 
     /**
+     * What a row's link to a record adds to its query, for a list that draws no bar: the list's address, its
+     * page included, where it may be carried ({@see ListAddress}), as {@see bar()} gives it to a list that
+     * draws one, so the record's page steps through the list and Back leads to the page it was opened from.
+     *
+     * @param  ListDeclaration  $list  The list.
+     * @param  ListQuery  $query  Its query, as its reader kept it.
+     * @return array<string, string>
+     */
+    public function from(ListDeclaration $list, ListQuery $query): array
+    {
+        $from = $this->urls->route($list->routeName, [...self::fixed($list, $query), ...$query->values], false);
+
+        return strlen($from) <= ListAddress::LENGTH ? [ListAddress::FIELD => $from] : [];
+    }
+
+    /**
      * The query without each field the person is not shown, by the permissions the contract names for it:
      * a filter's, the search's, or an order's; and a filter offered only beside another so dropped
      * ({@see ListFilter::onlyWith()}). A field a parameter of the list's route names, the record

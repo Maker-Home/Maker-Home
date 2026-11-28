@@ -10,6 +10,7 @@ use App\Enums\Pricing\ClaimingOrderType;
 use App\Http\Middleware\RequireIfMatch;
 use App\Models\Items\Item;
 use App\Models\Pricing\DiscountCode;
+use App\Models\Pricing\DiscountRedemption;
 use App\Models\Pricing\TaxClass;
 use App\Services\Items\Items;
 use App\Services\Pricing\DiscountCodes;
@@ -113,6 +114,12 @@ final class PricingTagsTest extends ItemsTestCase
         $after = $this->callOperation('GET', $read, headers: $as)->assertStatus(200);
         $this->assertSame(1, $after->json('uses'), 'A claim is a use.');
         $this->assertSame($before->json('etag'), $after->json('etag'));
+        $claim = $this->stored(DiscountRedemption::class)->where('discount_code_id', $code->id)->sole();
+        DB::transaction(fn (): object => $this->app->make(DiscountRedemptions::class)->releaseClaim($claim));
+
+        $released = $this->callOperation('GET', $read, headers: $as)->assertStatus(200);
+        $this->assertSame(0, $released->json('uses'), 'A claim released is no use.');
+        $this->assertSame($before->json('etag'), $released->json('etag'), 'A claim released leaves the code\'s tag, so a form of the code drawn before it is not refused for it.');
     }
 
     /**

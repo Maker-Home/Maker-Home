@@ -289,37 +289,39 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->assertNotice($html, 'Renewal is back on. The next term is billed at the next billing run.');
     }
 
-    public function test_ending_a_code_and_editing_it_in_the_modal_redraw_its_head_and_summary(): void
+    public function test_ending_a_code_and_saving_its_page_redraw_its_head_and_its_form(): void
     {
         $this->signInHolding(self::TREASURER);
         $page = self::HERE.'/admin/discountCodes/'.A::id('code');
         $path = '/api/v1/discountCodes/'.A::id('code');
         $this->api->answer('PATCH', $path, 200, B::discountCode('code', ['endedAt' => A::MOMENT]));
-        $this->api->answer('PATCH', $path, 200, B::discountCode('code', ['usesAllowed' => null]));
         $this->api->answer('GET', $path, 200, ['etag' => '"r3a2adc459e2bc2c71ca610d9aaabfe55"', ...B::discountCode('code', ['endedAt' => A::MOMENT]), 'claims' => []]);
-        $this->api->answer('GET', $path, 200, ['etag' => '"r6c67224aa28af7ef3f4d8b6ca96df3b9"', ...B::discountCode('code', ['usesAllowed' => null]), 'claims' => []]);
         $this->api->fallback('GET', $path.'/claims', 200, A::list([]));
 
-        $html = $this->pressed('POST', $page.'/end', ['etag' => '"rTestTag"'], ShowDiscountCode::HEAD, $page);
+        $html = $this->pressed('POST', $page.'/end', ['etag' => '"rTestTag"'], ShowDiscountCode::DETAILS, $page);
 
-        $parts = InPlace::parts($html, ShowDiscountCode::HEAD);
+        $parts = InPlace::parts($html, ShowDiscountCode::DETAILS);
         $this->assertStringNotContainsString('data-testid="endCode"', $parts['codeHead']);
-        $this->assertStringContainsString('data-testid="endedAt"', $parts['codeSummary']);
+        $this->assertStringContainsString('data-testid="endedAt"', $parts['codeDetails']);
+        $this->assertStringContainsString('data-testid="codeForm"', $parts['codeDetails'], 'The form is drawn again from the code as it now stands.');
         $this->assertNotice($html, 'The code SAMPLE-CODE is ended. Nobody can use it from now on.');
 
-        $html = $this->savedInModal($page, ['etag' => '"rTestTag"', 'words' => 'Sample discount', 'usesAllowed' => '', 'usesPerPerson' => '1', 'startsOn' => '2000-01-01', 'endsOn' => ''], $page, ShowDiscountCode::HEAD);
+        // The save reads the code as the end left it, then the page reads it as the save left it.
+        $this->api->answer('PATCH', $path, 200, B::discountCode('code', ['usesAllowed' => null]));
+        $this->api->answer('GET', $path, 200, ['etag' => '"r6c67224aa28af7ef3f4d8b6ca96df3b9"', ...B::discountCode('code', ['usesAllowed' => null]), 'claims' => []]);
+        $html = $this->pressed('PATCH', $page, ['etag' => '"r34fe921003864d9c64197d3beda3c039"', 'words' => 'Sample discount', 'usesAllowed' => '', 'usesPerPerson' => '1', 'startsOn' => '2000-01-01', 'endsOn' => ''], ShowDiscountCode::DETAILS, $page);
 
-        $this->assertStringContainsString('3 of no limit', InPlace::part($html, 'codeSummary'));
+        $this->assertStringContainsString('Used 3 times of no limit.', InPlace::part($html, 'codeDetails'));
         $this->assertNotice($html, 'The code SAMPLE-CODE is saved.');
     }
 
-    public function test_a_code_created_in_the_modal_leads_on_to_its_page(): void
+    public function test_a_code_created_on_its_page_leads_on_to_the_codes_page(): void
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('POST', '/api/v1/discountCodes', 201, B::discountCode('new'));
 
-        $this->call('POST', self::HERE.'/admin/discountCodes', ['code' => 'sample-code', 'words' => 'Sample discount', 'off' => 'amount', 'amountOff' => '10.00', 'usesAllowed' => '', 'usesPerPerson' => '', 'startsOn' => '2000-01-01', 'endsOn' => ''], [], [], InPlace::fromModal(self::HERE.'/admin/discountCodes'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::HERE.'/admin/discountCodes/'.A::id('new'));
+        $this->post(self::HERE.'/admin/discountCodes', ['code' => 'sample-code', 'words' => 'Sample discount', 'off' => 'amount', 'amountOff' => '10.00', 'usesAllowed' => '', 'usesPerPerson' => '', 'startsOn' => '2000-01-01', 'endsOn' => ''])
+            ->assertRedirect(self::HERE.'/admin/discountCodes/'.A::id('new'));
     }
 
     public function test_releasing_a_claim_on_the_codes_page_redraws_its_claims_and_its_uses(): void
@@ -335,7 +337,8 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $parts = InPlace::parts($html, ShowDiscountCode::CLAIMS);
         $this->assertStringContainsString('Released', $parts[ListBar::RESULTS]);
         $this->assertStringNotContainsString('data-testid="releaseClaim"', $parts[ListBar::RESULTS]);
-        $this->assertStringContainsString('2 of 10', $parts['codeSummary']);
+        $this->assertStringContainsString('Used 2 times of 10.', $parts['codeUses']);
+        $this->assertArrayNotHasKey('codeDetails', $parts, 'A claim released leaves the form as it was typed.');
         $this->assertNotice($html, 'The use is released. It no longer counts against the code&#039;s limits.');
     }
 

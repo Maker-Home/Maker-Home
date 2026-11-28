@@ -82,20 +82,22 @@ final class MoneyRecordTagsTest extends AdminScreenTestCase
         }
     }
 
-    public function test_a_discount_code_saved_over_a_newer_version_is_drawn_in_its_modal_in_the_servers_words_with_the_code_as_it_stands(): void
+    public function test_a_discount_code_saved_over_a_newer_version_is_drawn_on_its_page_in_the_servers_words_with_what_was_typed(): void
     {
         $this->signInHolding(self::TREASURER);
         $path = '/api/v1/discountCodes/'.A::id('code');
         $code = ['etag' => '"r3a2adc459e2bc2c71ca610d9aaabfe55"', ...B::discountCode('code'), 'claims' => []];
         $this->api->answer('GET', $path, 200, $code);
+        $this->api->answer('GET', $path, 200, $code);
         $this->api->answer('PATCH', $path, 412, A::refusal('changedSinceRead', self::CHANGED));
         $this->api->answer('GET', $path, 200, ['etag' => '"r6c67224aa28af7ef3f4d8b6ca96df3b9"', ...B::discountCode('code', ['words' => 'Renamed since']), 'claims' => []]);
-        $edit = '/admin/discountCodes/'.A::id('code').'/edit';
+        $this->api->fallback('GET', $path.'/claims', 200, A::list([]));
+        $page = '/admin/discountCodes/'.A::id('code');
 
-        $form = (string) $this->get($edit)->assertOk()->getContent();
-        $this->from($edit)->post('/admin/discountCodes/'.A::id('code'), ['etag' => $code['etag'], 'words' => 'My words', 'usesAllowed' => '', 'usesPerPerson' => '1', 'startsOn' => '2000-01-01', 'endsOn' => ''])
-            ->assertRedirect(self::HERE.$edit);
-        $again = (string) $this->get($edit)->assertOk()->getContent();
+        $form = (string) $this->get($page)->assertOk()->getContent();
+        $this->patch($page, ['etag' => $code['etag'], 'words' => 'My words', 'usesAllowed' => '10', 'usesPerPerson' => '1', 'startsOn' => '2000-01-01', 'endsOn' => ''])
+            ->assertRedirect(self::HERE.$page);
+        $again = (string) $this->get($page)->assertOk()->getContent();
 
         $hidden = '<input type="hidden" name="etag" value="'.e($code['etag']).'">';
         $this->assertStringContainsString($hidden, $form);

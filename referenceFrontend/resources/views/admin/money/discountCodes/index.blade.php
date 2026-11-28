@@ -1,10 +1,10 @@
 {{--
     The Discount codes page (App\Http\Controllers\Admin\Money\DiscountCodes\ListDiscountCodes, PAY-17):
     $codes a page of the API's list, the newest first, $cursor its cursor, $today the organization's day,
-    and Create a discount code is drawn disabled where the person may not make one. Each row is a code leading to its page, what
-    it is, what it takes off and of which type of line, its uses against its limit, its days and its status
-    today. On a phone the table is a stack of blocks. Create a discount code opens its form in a modal over
-    the list (#codesList), and its save leads on to the new code's page.
+    and New discount code, a plain link to the new code's page, drawn disabled where the person may not make
+    one. Each row is a code leading to its page with the list's address ($from), so that page steps through
+    the list, what it is, what it takes off and of which type of line, its uses against its limit, its days
+    and its status today. On a phone the table is a stack of blocks.
 --}}
 @use('App\Support\Admin\BillingWords')
 @use('App\Support\Admin\MembershipWords')
@@ -13,7 +13,7 @@
     <x-page-header title="Discount codes">
         Codes a payer types to take an amount or a share off a price.
         <x-slot:actions>
-            <x-button variant="primary" :href="route('admin.discountCodes.create')" modal target="codesList" testid="createCode" operation="createDiscountCode">Create a discount code</x-button>
+            <x-button variant="primary" :href="route('admin.discountCodes.create')" testid="createCode" operation="createDiscountCode">New discount code</x-button>
         </x-slot:actions>
     </x-page-header>
     <x-card title="Discount codes" id="codesTitle" part="codesList" flush testid="discountCodes">
@@ -24,7 +24,7 @@
                 @foreach ($codes->items as $code)
                     @php($status = BillingWords::codeStatus($code, $today))
                     <tr data-testid="codeRow">
-                        <td><a href="{{ route('admin.discountCodes.show', ['discountCodeId' => $code->id]) }}" data-testid="codeLink"><code>{{ $code->code }}</code></a></td>
+                        <td><a href="{{ route('admin.discountCodes.show', ['discountCodeId' => $code->id, ...$from]) }}" data-testid="codeLink"><code>{{ $code->code }}</code></a></td>
                         <td>{{ $code->words }}</td>
                         <td>{{ BillingWords::takesOff($code) }}</td>
                         <td>{{ $code->lineType !== null ? MoneyWords::lineType($code->lineType) : 'Any but a donation' }}</td>

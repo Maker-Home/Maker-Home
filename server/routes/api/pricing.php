@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\Pricing\ListDiscountCodeClaims;
 use App\Http\Controllers\Api\Pricing\ListDiscountCodes;
 use App\Http\Controllers\Api\Pricing\QuotePrice;
 use App\Http\Controllers\Api\Pricing\ReadDiscountCode;
+use App\Http\Controllers\Api\Pricing\ReadDiscountCodeNeighbors;
 use App\Http\Controllers\Api\Pricing\ReadTaxTable;
 use App\Http\Controllers\Api\Pricing\ReleaseDiscountCodeClaim;
 use App\Http\Controllers\Api\Pricing\SetCourseTaxClass;
@@ -110,6 +111,13 @@ Route::post('/discountCodes', [CreateDiscountCode::class, '__invoke'])->middlewa
 ]);
 Route::get('/discountCodes/{discountCodeId}', [ReadDiscountCode::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// A code's place in the list of codes, read as the list is, under its permission: the list takes no filter (ADM-1).
+Route::get('/discountCodes/{discountCodeId}/neighbors', [ReadDiscountCodeNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'discountCode'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

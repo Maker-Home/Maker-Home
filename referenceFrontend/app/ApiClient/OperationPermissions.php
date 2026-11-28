@@ -184,6 +184,7 @@ final class OperationPermissions
         'readDiscountCode' => ['permission' => PermissionKey::MoneyDiscountCodeView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'changeDiscountCode' => ['permission' => PermissionKey::MoneyDiscountCodeEdit, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listDiscountCodeClaims' => ['permission' => PermissionKey::MoneyDiscountCodeClaimView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'readDiscountCodeNeighbors' => ['permission' => PermissionKey::MoneyDiscountCodeView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'setEventTaxClass' => ['permission' => PermissionKey::MoneyTaxClassEdit, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::EventsEventView]],
         'setItemTaxClass' => ['permission' => PermissionKey::MoneyTaxClassEdit, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::MembersItemEdit]],
         'setLineTypeTaxClass' => ['permission' => PermissionKey::MoneyTaxClassEdit, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],

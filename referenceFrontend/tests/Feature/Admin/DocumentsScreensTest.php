@@ -11,6 +11,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\Admin\AdminMenuGroup;
 use App\Support\SignIn\TokenGrant;
+use Dom\HTMLDocument;
 use Illuminate\Http\UploadedFile;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -597,7 +598,10 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
 
         $this->from('/admin/documents/'.A::id('page'))->delete('/admin/documents/'.A::id('page'), ['etag' => self::TAG])->assertRedirect('/admin/documents/'.A::id('page'));
-        $this->get('/admin/documents/'.A::id('page'))->assertSee('You may not manage documents.');
+        $html = (string) $this->get('/admin/documents/'.A::id('page'))->assertSee('You may not manage documents.')->getContent();
+        $refusals = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelectorAll('[data-testid="refusal"][data-code="permissionMissing"]');
+        $this->assertCount(1, $refusals);
+        $this->assertTrue($refusals[0]?->hasAttribute('data-mh-notice') ?? false, 'It stands in no part a press redraws, so it is drawn as a notice.');
     }
 
     public function test_the_file_form_lists_the_files_a_name_replaces(): void

@@ -29,7 +29,8 @@
     once a field changes, is not drawn. `discard` is the page's own address, which Discard reads again to
     put every field back as the record stands (`redraw` names the parts it redraws,
     public/assets/parts.js); `part` is the head's id, a part of the page. `changed` marks a head drawn over
-    a form sent back with a refusal, which starts with its changes not saved. `save` is Save's word: Save on
+    a form sent back with a refusal, which starts with its changes not saved; a press that redraws the head
+    and not the part that holds the form keeps that mark on the head it draws (public/assets/recordHead.js). `save` is Save's word: Save on
     a record's page, Create on a new record's page, and the act's own verb on an act's page.
 
     A new record's page, and an act's, is a head over a form with Back alone (`steps`, Steps::backAlone(),

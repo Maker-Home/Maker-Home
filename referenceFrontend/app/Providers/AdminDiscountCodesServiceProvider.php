@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Http\Controllers\Admin\Money\DiscountCodes\DiscountCodeClaimList;
+use App\Http\Controllers\Admin\Money\DiscountCodes\DiscountCodeList;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
@@ -17,9 +18,10 @@ use Illuminate\View\View as BladeView;
 
 /**
  * The admin's discount codes (docs/design.md PAY-17), in routes/web/adminDiscountCodes.php: the list,
- * one code with its claims, a claim released, and a code created, edited or ended. The menu offers
- * Discount codes in the Money group, after the upcoming renewals, to a person who may view them. A code's
- * claims register their list's declaration ({@see DiscountCodeClaimList}), so its bar is drawn from it.
+ * a code's page, which is its form, with its claims, a claim released, a new code's page, and a code saved
+ * or ended. The menu offers Discount codes in the Money group, after the upcoming renewals, to a person who
+ * may view them. The list of codes registers its declaration ({@see DiscountCodeList}), so a code's page
+ * steps through it, and a code's claims theirs ({@see DiscountCodeClaimList}), so its bar is drawn from it.
  * Each page is given what its last form left ({@see FormFaults}).
  */
 final class AdminDiscountCodesServiceProvider extends ServiceProvider
@@ -37,6 +39,7 @@ final class AdminDiscountCodesServiceProvider extends ServiceProvider
             $menu->add((new AdminMenuEntry('Discount codes', 'admin.discountCodes.index', 30, 'listDiscountCodes'))->in(AdminMenuGroup::SetUp));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
+            $lists->add(DiscountCodeList::declaration());
             $lists->add(DiscountCodeClaimList::declaration());
         });
     }

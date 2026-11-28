@@ -1,10 +1,10 @@
 // The admin's money pages act in place (docs/codingStandards.md, Pages: a press acts in place;
-// public/assets/parts.js), tried on a discount code, on a desktop and at 360 pixels. A code is created in
-// its modal, whose save leads on to the code's own page. There a mark is set on the window, and its
-// surviving each press proves the page was not loaded again: Edit's save closes the modal into the
-// redrawn summary, and End now, confirmed in the dialog, redraws the head without End now and the
-// summary with the day it ended, each with a notice. The presses that move money keep their "are you
-// sure" and, where the API asks it, the dialog that confirms it is you, which loads its page whole; the
+// public/assets/parts.js), tried on a discount code, on a desktop and at 360 pixels. A code is made on
+// the new code's page, whose Create leads on to the code's own page, which is its form. There a mark is
+// set on the window, and its surviving each press proves the page was not loaded again: the head's Save
+// redraws the form with what was saved, and End now, confirmed in the dialog, redraws the head without End
+// now and the form with the day it ended, each with a notice. The presses that move money keep their "are
+// you sure" and, where the API asks it, the dialog that confirms it is you, which loads its page whole; the
 // frontend's own tests hold each of them in place (tests/Feature/Admin/Money/MoneyInPlaceTest.php).
 
 import { NARROWEST, checkNoSidewaysScroll } from '../../helpers/pages.js';
@@ -25,7 +25,7 @@ async function notLoaded(page) {
 }
 
 for (const width of [null, NARROWEST]) {
-    test(`a discount code is edited and ended in place${width === null ? '' : ' at 360 pixels'}`, async ({ page, request }) => {
+    test(`a discount code is saved and ended in place${width === null ? '' : ' at 360 pixels'}`, async ({ page, request }) => {
         if (width !== null) {
             await page.setViewportSize({ width, height: 800 });
         }
@@ -33,25 +33,21 @@ for (const width of [null, NARROWEST]) {
         const code = ownWord('IP').toUpperCase();
 
         await page.getByTestId('createCode').click();
-        const modal = page.getByTestId('modalDialog');
-        await expect(modal).toBeVisible();
-        await modal.getByLabel('Code').fill(code);
-        await modal.getByLabel('Description').fill('A sample discount');
-        await modal.getByLabel('Amount, in USD').fill('5');
-        await modal.getByRole('button', { name: 'Create the code' }).click();
+        await expect(page).toHaveURL(/\/admin\/discountCodes\/new$/);
+        await page.getByLabel('Code').fill(code);
+        await page.getByLabel('Description').fill('A sample discount');
+        await page.getByLabel('Amount, in USD').fill('5');
+        await page.getByTestId('save').click();
         await expect(page.getByTestId('codeStatus')).toBeVisible();
         await expect(page).toHaveURL(/\/admin\/discountCodes\/[A-Za-z0-9]+$/);
         await page.evaluate(() => {
             window.mhNotLoaded = true;
         });
 
-        await page.getByTestId('editCode').click();
-        await expect(modal).toBeVisible();
-        await modal.getByLabel('Description').fill('A sample discount, edited');
-        await modal.getByRole('button', { name: 'Save' }).click();
-        await expect(modal).toBeHidden();
+        await page.getByTestId('codeForm').getByLabel('Description').fill('A sample discount, saved');
+        await page.getByTestId('save').click();
         await expect(page.getByTestId('notice').filter({ hasText: `The code ${code} is saved.` })).toBeVisible();
-        await expect(page.getByTestId('summary')).toContainText('A sample discount, edited');
+        await expect(page.getByTestId('codeForm').getByLabel('Description')).toHaveValue('A sample discount, saved');
         expect(await notLoaded(page), 'no load of the page').toBe(true);
 
         await page.getByTestId('more').locator(':scope > summary').click();

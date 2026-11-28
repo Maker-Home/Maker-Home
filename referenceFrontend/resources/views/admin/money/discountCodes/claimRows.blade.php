@@ -4,8 +4,9 @@
     disabled where the person may not release a claim; releasing asks a reauthentication. The order reads its type beside its reference, and links
     nowhere. A purchase's buyer not yet on record has no payer until the purchase is completed.
 
-    Release acts in place (public/assets/parts.js), behind its "are you sure", and redraws the list and the
-    code's summary (ShowDiscountCode::CLAIMS).
+    Release acts in place (public/assets/parts.js), behind its "are you sure", and redraws the list, the
+    head and the code's uses, never the code's form (ShowDiscountCode::CLAIMS): a claim is a record of its
+    own, and releasing it leaves the code's version tag as it was.
 --}}
 @use('App\Support\Admin\MoneyWords')
 @php($releaseWords = 'It no longer counts against the code\'s limits. The order is not changed: if it is charged later, it is charged at the price it was given. You may be asked to confirm it is you.')
