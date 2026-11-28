@@ -18,6 +18,7 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Payments\ListPayments;
 use App\Http\Controllers\Api\Payments\ListPersonPayments;
 use App\Http\Controllers\Api\Payments\ReadPayment;
+use App\Http\Controllers\Api\Payments\ReadPaymentNeighbors;
 use App\Http\Controllers\Api\Payments\RecordOutsidePayment;
 use App\Http\Controllers\Api\Payments\ReleasePaymentCredit;
 use App\Http\Controllers\Api\Payments\SetPaymentCompanyReference;
@@ -41,6 +42,15 @@ Route::get('/payments', [ListPayments::class, '__invoke'])->middleware([
 Route::get('/payments/{paymentId}', [ReadPayment::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// A payment's place in the list of payments, read as the list is: under its permission, only to a caller who
+// sees every payer's money and name; one whose payer the caller may not be given is refused, as an id that
+// names nothing is (ADM-1, R129).
+Route::get('/payments/{paymentId}/neighbors', [ReadPaymentNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'payment', namingPerson: [VisibilityClass::Money, VisibilityClass::Name]),
+    RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);

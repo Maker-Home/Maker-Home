@@ -7,7 +7,8 @@
     page sets: it has no pill and is said in a line, with Show every payment, which clears it. The header
     leads to the charges and the refunds stuck at the payment company. A refusal of a saved view's Save
     view, Share, Unshare or Delete is shown above the bar. Each row names the payment
-    by its reference, which leads to its page, its payer, the day it was received, how it was made, its
+    by its reference, which leads to its page with the list's address ($from), so that page steps through
+    the list, its payer, the day it was received, how it was made, its
     amount, what its refunds gave back and what of it is credit, and says where it waits for the
     treasurer's decision. On a phone the table is a stack of blocks.
     The line that says a filter was set from another page is a part (ListBar::ELSEWHERE), and its link
@@ -52,7 +53,7 @@
                         @foreach ($payments->items as $payment)
                             <tr data-testid="paymentRow">
                                 <td>
-                                    <a href="{{ route('admin.payments.show', ['paymentId' => $payment->id]) }}" data-testid="paymentLink">{{ $payment->reference }}</a>
+                                    <a href="{{ route('admin.payments.show', ['paymentId' => $payment->id, ...$from]) }}" data-testid="paymentLink">{{ $payment->reference }}</a>
                                     @if ($payment->awaitingDecision)
                                         <x-status tone="warning" class="ms-1" data-testid="awaitingDecision">Waiting for a decision</x-status>
                                     @endif

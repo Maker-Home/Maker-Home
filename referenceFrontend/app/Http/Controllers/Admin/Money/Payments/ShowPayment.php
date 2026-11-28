@@ -12,9 +12,13 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\OpenedFrom;
+use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Admin\MoneyWords;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -31,8 +35,15 @@ use Illuminate\Http\Response;
  * no refund, and says why (PAY-11). A payment the import brought is refunded here once its charge's id
  * at the payment company is given and matches ({@see SetCompanyReference}); until then the page asks for
  * the id, and where the server refuses one, offers to refund it at the company and record that here. It
- * makes one call: the payment, whose read names its dispute to a caller who may see disputes. Each press
- * of the page is answered in place, redrawing the parts {@see self::ACTS} and {@see self::HEAD} name.
+ * makes one call: the payment, whose read names its dispute to a caller who may see disputes, and with it,
+ * where the page was opened from the list of payments, the payment's neighbors there. Each press of the
+ * page is answered in place, redrawing the parts {@see self::ACTS} and {@see self::HEAD} name.
+ *
+ * The payment has no field of its own, so its page stands under the record head with no Save: its acts
+ * stand in More. Opened from the list of payments, whose address its link carries ({@see PaymentList}), it
+ * steps through the list (readPaymentNeighbors). Opened from another page of the site, as a person's
+ * account or an invoice, Back alone leads there, its address kept ({@see OpenedFrom}); opened any other way,
+ * Back alone leads to the list.
  */
 final readonly class ShowPayment
 {
@@ -48,12 +59,17 @@ final readonly class ShowPayment
     /** The parts a modal opened from the head redraws once it is saved: every part, the head first. */
     public const string HEAD = 'paymentHead paymentActs paymentFacts';
 
+    /** What Back says where the page leads back to the list. */
+    public const string BACK_TO = 'Payments';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  IdempotencyKeys  $keys  The key the release carries.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
+     * @param  Stepping  $stepping  The way to step through the list the page was opened from.
+     * @param  UrlGenerator  $urls  The list, for Back alone.
      */
     public function __construct(
         private ApiClient $api,
@@ -61,20 +77,28 @@ final readonly class ShowPayment
         private IdempotencyKeys $keys,
         private AdminAnswers $pages,
         private Factory $views,
+        private Stepping $stepping,
+        private UrlGenerator $urls,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request.
+     * @param  Request  $request  The request, with the address it was opened from in `from`.
      * @param  string  $paymentId  The payment's id, from the path.
      */
-    public function __invoke(Request $request, string $paymentId): Response
+    public function __invoke(Request $request, string $paymentId): Response|RedirectResponse
     {
+        $opened = OpenedFrom::redirect($request);
+        if ($opened !== null) {
+            return $opened;
+        }
         $payment = $this->api->readPayment($paymentId);
         if ($payment instanceof Refusal) {
             return $this->pages->refusedPage($payment, 'readPayment', 'Payment');
         }
+        // The neighbors are read once the payment is given, and only where the list of payments opened it.
+        $steps = $this->stepping->steps($request, PaymentList::ROUTE, $paymentId, 'admin.payments.show', 'paymentId');
         $disputes = self::disputesStoppingRefunds($payment);
         $left = self::leftToGiveBack($payment);
 
@@ -86,6 +110,7 @@ final readonly class ShowPayment
             'maySetCompanyReference' => $this->access->mayCall('setPaymentCompanyReference'),
             'releaseKey' => $this->keys->forForm($request, self::RELEASE_FORM),
             'asksCompanyReference' => $payment->broughtByImport && $payment->method === LedgerPaymentMethod::Plugin,
+            'steps' => $steps ?? OpenedFrom::backAlone($request, $this->urls->route(PaymentList::ROUTE), self::BACK_TO),
         ])->render());
     }
 

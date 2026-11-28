@@ -54,7 +54,7 @@ final class MoneyListDeclarationsTest extends TestCase
     {
         $list = PaymentList::declaration();
 
-        $this->assertSame(['listPayments', null, 'paymentList'], [$list->operation, $list->neighbors, $list->report]);
+        $this->assertSame(['listPayments', PaymentList::class, 'paymentList'], [$list->operation, $list->neighbors, $list->report]);
         $this->assertNull($list->search);
         $this->assertSame([], $list->orders);
         $this->assertSame([], $list->views);

@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -78,7 +79,10 @@ final readonly class ChargeInvoice
             return $this->outcome->done($request, $backTo, self::PAID_WITH_CREDIT);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.charges.show', ['chargeId' => $paid->charge->id]),
+        // The charge's page goes back to the invoice, as it was opened.
+        $charge = OpenedFrom::on($request, $this->urls->route('admin.charges.show', ['chargeId' => $paid->charge->id]), $this->urls->route('admin.invoices.show', ['invoiceId' => $invoiceId], false));
+
+        return $this->outcome->done($request, $charge,
             'The saved card is being charged. This page says when the payment company has answered.');
     }
 }

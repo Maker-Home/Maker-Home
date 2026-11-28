@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,8 @@ use Illuminate\Http\Request;
  * applied as credit its payer can spend (docs/design.md PAY-24, W-123 step 3, releasePaymentCredit), with
  * the treasurer's reason, from the "are you sure" box on the payment's page, which names the amount and
  * the person. The next invoice the payer owes spends it, and the payment leaves the queue. The API asks
- * a recent reauthentication, so the dialog may be drawn over the payment's page. Back on that page.
+ * a recent reauthentication, so the dialog may be drawn over the payment's page. Back on that page, as it was opened, the Referer's query kept ({@see RefererPage}), so its way back and
+ * its stepping stand.
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
  * change made since is refused in the server's words.
  */
@@ -45,7 +47,9 @@ final readonly class ReleaseCredit
      */
     public function __invoke(Request $request, string $paymentId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.payments.show', ['paymentId' => $paymentId]);
+        // Back to the page as it was opened, its way back and its stepping kept.
+        $page = $this->urls->route('admin.payments.show', ['paymentId' => $paymentId]);
+        $backTo = RefererPage::at($request, $page) ?? $page;
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'releasePaymentCredit', ShowPayment::RELEASE_FORM, $backTo);

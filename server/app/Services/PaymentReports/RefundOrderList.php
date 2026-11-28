@@ -8,6 +8,7 @@ use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Models\PaymentReports\RefundOrder;
 use App\Services\Payments\StuckAge;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Refusal;
@@ -43,6 +44,41 @@ final readonly class RefundOrderList
      */
     public function page(array $states, ?bool $stuck, PageRequest $page): Page|Refusal
     {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->listQuery($states, $stuck);
+
+        /** @var Page<RefundOrder>|Refusal */
+        return $this->pager->page($query, $page);
+    }
+
+    /**
+     * Where an order stands in the list of orders (docs/design.md ADM-1, PAY-16): the orders on either side,
+     * its place and the total, placed by its own row whether or not the filters keep it now.
+     *
+     * @param  list<PaymentReportsRefundState>  $states  Only orders that stand in one of these now; none for every state.
+     * @param  ?bool  $stuck  Only those stuck, or only those not; null for both.
+     * @param  RefundOrder  $order  The order.
+     * @return Neighbors<RefundOrder>
+     */
+    public function neighbors(array $states, ?bool $stuck, RefundOrder $order): Neighbors
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->listQuery($states, $stuck);
+
+        /** @var Neighbors<RefundOrder> */
+        return $this->pager->neighbors($query, $order);
+    }
+
+    /**
+     * The list of orders, as a page of it and an order's neighbors both read it: those the filters keep, the
+     * newest first by row key, which holds no null and makes the order total.
+     *
+     * @param  list<PaymentReportsRefundState>  $states  Only orders that stand in one of these now; none for every state.
+     * @param  ?bool  $stuck  Only those stuck, or only those not; null for both.
+     * @return Builder<RefundOrder>
+     */
+    private function listQuery(array $states, ?bool $stuck): Builder
+    {
         $query = RefundOrder::query();
         if ($states !== []) {
             $lapsedBefore = $this->orders->lapsedBefore();
@@ -61,10 +97,7 @@ final readonly class RefundOrderList
         if ($stuck !== null) {
             $query = $this->stuck->refunds($query, $stuck);
         }
-        /** @var Builder<Model> $ordered The pager takes any model's query. */
-        $ordered = $query->orderByDesc('id');
 
-        /** @var Page<RefundOrder>|Refusal */
-        return $this->pager->page($ordered, $page);
+        return $query->orderByDesc('id');
     }
 }

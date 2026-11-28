@@ -5,10 +5,17 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Payments;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\QueueKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\OpenedFrom;
+use App\Support\Admin\Lists\Stepping;
+use App\Support\Admin\Lists\Steps;
+use App\Support\Admin\QueueWords;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -20,8 +27,15 @@ use Illuminate\Http\Response;
  * asks a reauthentication; until then nothing moves. Once confirmed it says where the refund stands at
  * the payment company. One sent or pending with no answer, or one a later report of the company
  * contradicts, is settled by hand ({@see ShowSettleRefund}). It makes two calls: the order, and its
- * payment, which names each line's words and the payment's reference. Opened from the treasurer's queue
- * ({@see RefundOfItem::orderPage()}), it goes back to the queue, and its confirmation does too.
+ * payment, which names each line's words and the payment's reference; and with them, where the page was
+ * opened from the list of stuck refunds, the order's neighbors there.
+ *
+ * The order has no field of its own, so its page stands under the record head with no Save: its acts stand
+ * in More. Opened from the list of stuck refunds, whose address its link carries ({@see StuckRefundList}),
+ * it steps through the list (readRefundOrderNeighbors). Opened from the treasurer's queue
+ * ({@see RefundOfItem::orderPage()}), Back alone goes back to the queue, and its confirmation does too.
+ * Opened from another page of the site, as its payment's, Back alone leads there, its address kept
+ * ({@see OpenedFrom}); opened any other way, Back alone leads to its payment.
  */
 final readonly class ShowRefundOrder
 {
@@ -39,22 +53,30 @@ final readonly class ShowRefundOrder
      * @param  IdempotencyKeys  $keys  The key the confirmation carries.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
+     * @param  Stepping  $stepping  The way to step through the list the page was opened from.
+     * @param  UrlGenerator  $urls  The queue and the payment, for Back alone.
      */
     public function __construct(
         private ApiClient $api,
         private IdempotencyKeys $keys,
         private AdminAnswers $pages,
         private Factory $views,
+        private Stepping $stepping,
+        private UrlGenerator $urls,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request.
+     * @param  Request  $request  The request, with the address it was opened from in `from`, or the queue.
      * @param  string  $refundOrderId  The order's id, from the path.
      */
-    public function __invoke(Request $request, string $refundOrderId): Response
+    public function __invoke(Request $request, string $refundOrderId): Response|RedirectResponse
     {
+        $opened = OpenedFrom::redirect($request);
+        if ($opened !== null) {
+            return $opened;
+        }
         $order = $this->api->readRefundOrder($refundOrderId);
         if ($order instanceof Refusal) {
             return $this->pages->refusedPage($order, 'readRefundOrder', 'Refund');
@@ -63,6 +85,9 @@ final readonly class ShowRefundOrder
         if ($payment instanceof Refusal) {
             return $this->pages->refusedPage($payment, 'readPayment', 'Refund');
         }
+        // The neighbors are read once the order is given, and only where the list of stuck refunds opened it.
+        $steps = $this->stepping->steps($request, StuckRefundList::ROUTE, $refundOrderId, 'admin.refundOrders.show', 'refundOrderId');
+        $fromQueue = $request->query(RefundOfItem::FROM) === RefundOfItem::QUEUE;
         $words = [];
         foreach ($payment->paidLines as $paid) {
             $words[$paid->lineId] = $paid->words.' ('.$paid->invoiceReference.')';
@@ -72,7 +97,10 @@ final readonly class ShowRefundOrder
             'order' => $order,
             'payment' => $payment,
             'lineWords' => $words,
-            'fromQueue' => $request->query(RefundOfItem::FROM) === RefundOfItem::QUEUE,
+            'steps' => $steps ?? ($fromQueue
+                ? Steps::backAlone(RefundOfItem::queue($this->urls), QueueWords::title(QueueKey::PaymentsWithNoMember, 2))
+                : OpenedFrom::backAlone($request, $this->urls->route('admin.payments.show', ['paymentId' => $order->paymentId]), 'Payment '.$payment->reference)),
+            'kept' => OpenedFrom::kept($request),
             'needsSettling' => $order->stuck || $order->reportedOutcome !== null,
             'confirmKey' => $this->keys->forForm($request, self::CONFIRM_FORM),
         ])->render());

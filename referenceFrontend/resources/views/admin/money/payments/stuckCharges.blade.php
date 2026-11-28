@@ -1,7 +1,8 @@
 {{--
     The Stuck charges page (App\Http\Controllers\Admin\Money\Payments\ListStuckCharges, PAY-16): $charges
     is a page of the API's list of the charges stuck at their payment company, the newest first, and
-    $cursor the page's cursor. Each row names when it was ordered, which leads to the charge's page where
+    $cursor the page's cursor, $from the list's address, which each row carries, so the page it leads to steps
+    through the list. Each row names when it was ordered, which leads to the charge's page where
     it is settled by hand, whose card it is (or that no one is on record yet), its amount and where it
     stands. On a phone the table is a stack of blocks.
 --}}
@@ -17,7 +18,7 @@
             <x-table label="Stuck charges" :headings="['Ordered', 'Payer', 'Amount', 'Status']">
                 @foreach ($charges->items as $charge)
                     <tr data-testid="stuckChargeRow">
-                        <td><a href="{{ route('admin.charges.show', ['chargeId' => $charge->id]) }}" data-testid="chargeLink"><x-moment :at="$charge->orderedAt" /></a></td>
+                        <td><a href="{{ route('admin.charges.show', ['chargeId' => $charge->id, ...$from]) }}" data-testid="chargeLink"><x-moment :at="$charge->orderedAt" /></a></td>
                         <td>{{ $charge->payer !== null ? $charge->payer->name : 'No one on record yet' }}</td>
                         <td data-testid="chargeAmount">{{ MoneyWords::money($charge->amount) }}</td>
                         <td><x-status tone="warning">{{ MoneyWords::chargeState($charge->state) }}</x-status></td>

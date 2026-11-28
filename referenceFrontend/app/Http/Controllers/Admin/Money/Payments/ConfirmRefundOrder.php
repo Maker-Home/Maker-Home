@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,7 +48,9 @@ final readonly class ConfirmRefundOrder
     public function __invoke(Request $request, string $refundOrderId): RedirectResponse
     {
         $fromQueue = RefundOfItem::backToQueue($request, $this->urls, $refundOrderId);
-        $backTo = $this->urls->route('admin.refundOrders.show', $fromQueue ? ['refundOrderId' => $refundOrderId, RefundOfItem::FROM => RefundOfItem::QUEUE] : ['refundOrderId' => $refundOrderId]);
+        // Back to the page as it was opened, its way back and its stepping kept.
+        $page = $this->urls->route('admin.refundOrders.show', ['refundOrderId' => $refundOrderId]);
+        $backTo = RefererPage::at($request, $page) ?? $page;
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'confirmRefundOrder', ShowRefundOrder::CONFIRM_FORM, $backTo);

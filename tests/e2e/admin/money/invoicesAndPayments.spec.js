@@ -55,6 +55,11 @@ for (const width of [null, NARROWEST]) {
         await expect(page.getByTestId('credit')).toHaveText('$5.00');
         await expect(page.getByTestId('method')).toHaveText('Cash');
         await expect(page.getByTestId('refund')).toHaveCount(0);
+        // Opened from the invoice, the payment's head leads back to it alone, with no place in a list.
+        await expect(page.getByTestId('back')).toHaveAttribute('href', /^\/admin\/invoices\/[A-Za-z0-9]{22,64}/);
+        await expect(page.getByTestId('back')).toHaveAttribute('title', 'Back to the page you came from');
+        await expect(page.getByTestId('place')).toHaveCount(0);
+        await expect(page.getByTestId('save')).toHaveCount(0);
         const paymentPath = new URL(page.url()).pathname;
         await checkAccessibility(page);
         await checkNoSidewaysScroll(page);
@@ -84,6 +89,7 @@ for (const width of [null, NARROWEST]) {
         await expect(page.getByTestId('payoutState')).toHaveText('Paid out');
 
         await openPage(page, paymentPath);
+        await page.getByTestId('more').locator(':scope > summary').click();
         await page.getByTestId('recordOutsideRefund').click();
         await expect(modal).toBeVisible();
         await modal.getByLabel('Amount refunded, in USD').fill('10.00');

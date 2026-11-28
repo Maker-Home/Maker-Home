@@ -212,7 +212,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $payment = 'http://localhost/admin/payments/'.A::id('failed');
         $this->api->answer('POST', '/api/v1/payments/'.A::id('failed').'/refundOrders', 201, M::refundOrder('order'));
         $this->call('POST', '/admin/payments/'.A::id('failed').'/refundOrders', ['etag' => '"rTestTag"', 'amount' => '15.00', 'reason' => 'Asked.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('o', 32)], [], [], InPlace::fromModal($payment))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/refundOrders/'.A::id('order'));
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/refundOrders/'.A::id('order').'?from='.rawurlencode('/admin/payments/'.A::id('failed')));
         $this->api->answer('POST', '/api/v1/refundOrders/'.A::id('order').'/confirm', 202, M::refundOrder('order', ['state' => 'ordered']));
 
         $this->call('POST', '/admin/refundOrders/'.A::id('order').'/confirmation', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('e', 32)], [], [], InPlace::pressed(ShowRefundOrder::ACTS, 'http://localhost/admin/refundOrders/'.A::id('order')))

@@ -13,11 +13,13 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Refunds\ConfirmRefundOrder;
 use App\Http\Controllers\Api\Refunds\ListRefundOrders;
 use App\Http\Controllers\Api\Refunds\OrderRefund;
 use App\Http\Controllers\Api\Refunds\ReadRefundOrder;
+use App\Http\Controllers\Api\Refunds\ReadRefundOrderNeighbors;
 use App\Http\Controllers\Api\Refunds\RecordOutsideRefund;
 use App\Http\Controllers\Api\Refunds\SettleRefundByHand;
 use App\Http\Middleware\AnswerStatus;
@@ -52,6 +54,15 @@ Route::get('/refundOrders', [ListRefundOrders::class, '__invoke'])->middleware([
 Route::get('/refundOrders/{refundOrderId}', [ReadRefundOrder::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// An order's place in the list of orders to give money back, read as the list is: under its permission, only
+// to a caller who sees every payer's money and name; one whose payer the caller may not be given is refused,
+// as an id that names nothing is (ADM-1, R129).
+Route::get('/refundOrders/{refundOrderId}/neighbors', [ReadRefundOrderNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'refundOrder', namingPerson: [VisibilityClass::Money, VisibilityClass::Name]),
+    RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);

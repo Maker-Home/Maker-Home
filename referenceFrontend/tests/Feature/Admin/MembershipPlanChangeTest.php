@@ -8,6 +8,8 @@ use App\ApiClient\PermissionKey;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\MembershipWords;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\Admin\MoneyAnswers as M;
 
 /**
  * An admin changes a member's plan for them (docs/design.md MEM-7, PAY-39, PAY-41), with the client faked: the
@@ -244,8 +246,13 @@ final class MembershipPlanChangeTest extends AdminTestCase
         $this->api->answer('POST', $path.'/planChanges', 202, ['refundOrderId' => 'RefundRefundRefund0001'] + self::regular('applied'));
         $send = ['idempotencyKey' => str_repeat('ab', 16), 'planId' => self::FAMILY, 'effectiveOn' => self::on('+0 days'), 'atTermEnd' => self::on('+21 days'), 'shownTotal' => '0 USD', 'takesEffect' => 'now', 'refundAmount' => '600', 'refundCurrency' => 'USD'];
 
-        $this->post(self::CHANGES, [...$send, 'etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/refundOrders/RefundRefundRefund0001')
+        $pressed = $this->post(self::CHANGES, [...$send, 'etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/refundOrders/RefundRefundRefund0001?from='.rawurlencode('/admin/memberships/'.self::MEMBERSHIP))
             ->assertSessionHas('admin.done', 'The plan changed to Regular today. The payment company is refunding the difference, and this page says when it has.');
+        $this->api->answer('GET', '/api/v1/refundOrders/RefundRefundRefund0001', 200, M::refundOrder('order'));
+        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
+        $this->withHeader('referer', 'http://localhost/admin/memberships/'.self::MEMBERSHIP.'/plan/'.self::FAMILY)->get((string) $pressed->headers->get('Location'))->assertOk()
+            ->assertSee('The plan changed to Regular today. The payment company is refunding the difference, and this page says when it has.')
+            ->assertSee('href="/admin/memberships/'.self::MEMBERSHIP.'" title="Back to the page you came from"', false);
 
         $this->assertSame(['planId' => self::FAMILY, 'effectiveOn' => self::on('+0 days'), 'expectedTotal' => ['amount' => 0, 'currency' => 'USD'], 'takesEffect' => 'now', 'refundAmount' => ['amount' => 600, 'currency' => 'USD']], $this->api->callsTo('POST', $path.'/planChanges')[0]['body']);
     }

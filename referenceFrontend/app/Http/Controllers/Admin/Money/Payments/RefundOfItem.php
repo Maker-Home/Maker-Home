@@ -13,6 +13,7 @@ use App\ApiClient\QueueKey;
 use App\ApiClient\QueueRecordType;
 use App\ApiClient\Refusal;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\MoneyWords;
 use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -226,17 +227,23 @@ final class RefundOfItem
 
     /**
      * The order's page an order goes on to: marked as from the queue where the form was sent from the
-     * queue, as the request's Referer says ({@see RefererPage}), so the page goes back there.
+     * queue, as the request's Referer says ({@see RefererPage}), so the page goes back there; otherwise with
+     * the payment's page, as it was opened, as its way back ({@see OpenedFrom::on()}), so no press leaves the
+     * refund's form as the way back.
      *
      * @param  Request  $request  The form that ordered it.
      * @param  UrlGenerator  $urls  The order's page and the queue's.
      * @param  string  $refundOrderId  The order's id.
+     * @param  string  $paymentId  The payment it gives back of.
      */
-    public static function orderPage(Request $request, UrlGenerator $urls, string $refundOrderId): string
+    public static function orderPage(Request $request, UrlGenerator $urls, string $refundOrderId, string $paymentId): string
     {
         $page = ['refundOrderId' => $refundOrderId];
+        if (RefererPage::at($request, self::queue($urls)) !== null) {
+            return $urls->route('admin.refundOrders.show', [...$page, self::FROM => self::QUEUE]);
+        }
 
-        return $urls->route('admin.refundOrders.show', RefererPage::at($request, self::queue($urls)) === null ? $page : [...$page, self::FROM => self::QUEUE]);
+        return OpenedFrom::on($request, $urls->route('admin.refundOrders.show', $page), $urls->route('admin.payments.show', ['paymentId' => $paymentId], false));
     }
 
     /**

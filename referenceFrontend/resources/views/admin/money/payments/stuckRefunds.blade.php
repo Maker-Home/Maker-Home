@@ -1,7 +1,8 @@
 {{--
     The Stuck refunds page (App\Http\Controllers\Admin\Money\Payments\ListStuckRefunds, PAY-10, PAY-16):
     $orders is a page of the API's list of the refunds stuck at their payment company, the newest first,
-    and $cursor the page's cursor. Each row names when it was ordered, which leads to the refund's page
+    and $cursor the page's cursor, $from the list's address, which each row carries, so the page it leads to steps
+    through the list. Each row names when it was ordered, which leads to the refund's page with the list's address
     where it is settled by hand, whom the money goes back to, its amount and where it stands. On a phone
     the table is a stack of blocks.
 --}}
@@ -17,7 +18,7 @@
             <x-table label="Stuck refunds" :headings="['Ordered', 'Payer', 'Amount', 'Status']">
                 @foreach ($orders->items as $order)
                     <tr data-testid="stuckRefundRow">
-                        <td><a href="{{ route('admin.refundOrders.show', ['refundOrderId' => $order->id]) }}" data-testid="refundOrderLink"><x-moment :at="$order->orderedAt" /></a></td>
+                        <td><a href="{{ route('admin.refundOrders.show', ['refundOrderId' => $order->id, ...$from]) }}" data-testid="refundOrderLink"><x-moment :at="$order->orderedAt" /></a></td>
                         <td>{{ $order->payer->name }}</td>
                         <td data-testid="refundOrderAmount">{{ MoneyWords::money($order->amount) }}</td>
                         <td><x-status tone="warning">{{ MoneyWords::refundState($order->state) }}</x-status></td>

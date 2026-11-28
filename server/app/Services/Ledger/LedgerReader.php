@@ -1150,10 +1150,39 @@ final readonly class LedgerReader
     public function payments(?Person $payer, PageRequest $page): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = $payer === null ? Payment::query() : $this->paymentsOfPayer($payer);
+        $query = $this->paymentList($payer);
 
         /** @var Page<Payment>|Refusal */
-        return $this->pager->page($query->orderByDesc('id'), $page);
+        return $this->pager->page($query, $page);
+    }
+
+    /**
+     * Where a payment stands in the list of payments (docs/design.md ADM-1, PAY-5): the payments on either
+     * side, its place and the total, placed by its own row whether or not the list holds it.
+     *
+     * @param  ?Person  $payer  The payer the list is kept to; null for every payment.
+     * @param  Payment  $payment  The payment.
+     * @return Neighbors<Payment>
+     */
+    public function paymentNeighbors(?Person $payer, Payment $payment): Neighbors
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->paymentList($payer);
+
+        /** @var Neighbors<Payment> */
+        return $this->pager->neighbors($query, $payment);
+    }
+
+    /**
+     * The list of payments, as a page of it and a payment's neighbors both read it: every payment, or one
+     * payer's, the newest first by row key, which holds no null and makes the order total.
+     *
+     * @param  ?Person  $payer  The payer; null for every payment.
+     * @return Builder<Payment>
+     */
+    private function paymentList(?Person $payer): Builder
+    {
+        return ($payer === null ? Payment::query() : $this->paymentsOfPayer($payer))->orderByDesc('id');
     }
 
     /**

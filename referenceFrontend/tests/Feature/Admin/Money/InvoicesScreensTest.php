@@ -460,7 +460,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $again = $this->sendThroughReauthentication('POST', $path, 202, ['charge' => M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]), 'creditApplied' => M::money(0)], $from, 'POST', $from.'/charge',
             ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('b', 32), ChargeInvoice::SHOWN => '1800 USD'], 'payInvoiceWithSavedMethod', ['invoiceId' => A::id('invoice')]);
 
-        $again->assertRedirect('http://localhost/admin/charges/'.A::id('charge'));
+        $again->assertRedirect('http://localhost/admin/charges/'.A::id('charge').'?from='.rawurlencode('/admin/invoices/'.A::id('invoice')));
         $this->assertSame(str_repeat('b', 32), $this->api->callsTo('POST', $path)[1]['headers']['Idempotency-Key']);
         $this->assertSame('The saved card is being charged. This page says when the payment company has answered.', session('admin.done'));
     }

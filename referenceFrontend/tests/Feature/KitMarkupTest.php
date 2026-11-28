@@ -243,7 +243,6 @@ final class KitMarkupTest extends TestCase
             'admin/money/accounts/payoutOrder.blade.php',
             'admin/money/disputes/show.blade.php',
             'admin/money/invoices/show.blade.php',
-            'admin/money/payments/refundOrder.blade.php',
             'admin/money/payments/show.blade.php',
             'admin/people/find.blade.php',
             'admin/refused.blade.php',

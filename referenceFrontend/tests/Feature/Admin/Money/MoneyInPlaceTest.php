@@ -98,13 +98,13 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
 
         $html = $this->pressed('POST', $page.'/companyReference', ['etag' => '"rTestTag"', 'companyReference' => 'ch_sampleCharge01'], ShowPayment::ACTS, $page);
 
-        $this->assertStringContainsString('data-testid="companyReferenceMatched"', InPlace::part($html, 'paymentActs'));
+        $this->assertStringContainsString('data-testid="companyReferenceMatched"', InPlace::part($html, 'paymentFacts'));
         $this->assertStringContainsString('data-testid="refund">Refund</a>', InPlace::part($html, 'paymentHead'));
         $this->assertNotice($html, 'The charge matches this payment, so it can be refunded from here.');
 
         $refused = $this->call('POST', $page.'/companyReference', ['etag' => '"rTestTag"', 'companyReference' => 'ch_other'], [], [], InPlace::pressed(ShowPayment::ACTS, $page));
         $refused->assertRedirect($page);
-        $acts = InPlace::part((string) $this->get($page, InPlace::read(ShowPayment::ACTS))->getContent(), 'paymentActs');
+        $acts = InPlace::part((string) $this->get($page, InPlace::read(ShowPayment::ACTS))->getContent(), 'paymentFacts');
         $this->assertStringContainsString('That charge is for $45.00, and this payment is $50.00.', $acts);
     }
 
@@ -117,7 +117,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['refunds' => [M::refund('refund', 5000)], 'refunded' => M::money(5000)]));
 
         $this->call('POST', $page.'/refundOrders', ['amount' => '50', 'reason' => 'Moved away.', 'currency' => 'USD', 'lines' => [A::id('line') => '50.00'], 'idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::HERE.'/admin/refundOrders/'.A::id('order'));
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::HERE.'/admin/refundOrders/'.A::id('order').'?from='.rawurlencode('/admin/payments/'.A::id('payment')));
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/refundOrders/'.A::id('order').'/confirm'), 'Ordering confirms nothing.');
 
         $html = $this->savedInModal($page.'/outsideRefunds', ['amount' => '50.00', 'givenBackOn' => '2030-01-14', 'reason' => 'Given back in cash.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('d', 32)], $page, ShowPayment::HEAD);
@@ -181,7 +181,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
 
         $this->call('POST', $page.'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('h', 32), 'shown' => '1800 USD'], [], [], InPlace::pressed(ShowInvoice::CHARGE, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::HERE.'/admin/charges/'.A::id('charge'));
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::HERE.'/admin/charges/'.A::id('charge').'?from='.rawurlencode('/admin/invoices/'.A::id('invoice')));
         $this->assertCount(1, $this->api->callsTo('POST', $path), 'The press is sent once.');
 
         $this->call('POST', $page.'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('i', 32), 'shown' => '1800 USD'], [], [], InPlace::pressed(ShowInvoice::CHARGE, $page))->assertRedirect($page);
@@ -506,8 +506,8 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->scriptPayer([B::billedThing()]);
 
         $payment = (string) $this->get('/admin/payments/'.A::id('payment'), InPlace::read(ShowPayment::ACTS))->getContent();
-        self::assertDisabledIn(InPlace::part($payment, 'paymentActs'), 'releaseForm');
-        self::assertDisabledIn(InPlace::part($payment, 'paymentActs'), 'refundCredit');
+        self::assertDisabledIn(InPlace::part($payment, 'paymentHead'), 'releaseForm');
+        self::assertDisabledIn(InPlace::part($payment, 'paymentHead'), 'refund');
         $invoice = (string) $this->get('/admin/invoices/'.A::id('invoice'), InPlace::read(ShowInvoice::CHARGE))->getContent();
         self::assertDisabledIn(InPlace::part($invoice, 'invoiceCharge'), 'chargeForm');
         self::assertDisabledIn(InPlace::part($invoice, 'invoiceHead'), 'recordPayment');

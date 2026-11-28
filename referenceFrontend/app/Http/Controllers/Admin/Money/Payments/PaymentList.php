@@ -5,20 +5,26 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Payments;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\LedgerPaymentList;
+use App\ApiClient\ListNeighbors;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
+use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of payments as it declares itself (docs/design.md ADM-1, PAY-5, listPayments): its one filter,
- * the payer, which a person's account page sets, shown to a person who may call `readAccount`, which asks the permission the contract shows it with. It
- * has no search, no orders and no built-in views, since the operation takes no more; and no stepping,
- * since the API has no read of a payment's neighbors. Its report is `paymentList`, which takes the payer
- * by the same name. It asks the API for a page of the list with the query as the list's reader kept it.
+ * The list of payments as it declares itself (docs/design.md ADM-1, PAY-5, listPayments,
+ * readPaymentNeighbors): its one filter, the payer, which a person's account page sets, shown to a person
+ * who may call `readAccount`, which asks the permission the contract shows it with. It has no search, no
+ * orders and no built-in views, since the operation takes no more. Its report is `paymentList`, which takes
+ * the payer by the same name. It asks the API for a page of the list with the query as the list's reader
+ * kept it. A payment's page opened from it steps through it, its neighbors read from the server with the
+ * same payer.
  */
-final readonly class PaymentList
+final readonly class PaymentList implements NeighborsRead
 {
     /** The named route of the list. */
     public const string ROUTE = 'admin.payments.index';
@@ -31,9 +37,11 @@ final readonly class PaymentList
 
     /**
      * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together, for the read of a payment's neighbors.
      */
     public function __construct(
         private ApiClient $api,
+        private ApiPool $pool,
     ) {}
 
     /**
@@ -44,6 +52,7 @@ final readonly class PaymentList
         return new ListDeclaration(
             routeName: self::ROUTE,
             operation: 'listPayments',
+            neighbors: self::class,
             report: self::REPORT,
             filters: [
                 ListFilter::record(self::PAYER, 'Payer', null, 'readAccount')->setElsewhere(),
@@ -63,5 +72,18 @@ final readonly class PaymentList
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
         );
+    }
+
+    /**
+     * Ask for a payment's neighbors in the list, with the payer the list's address holds.
+     *
+     * @param  string  $recordId  The payment's id.
+     * @param  ListQuery  $query  The list's query, as its reader kept it.
+     * @return PendingCall<ListNeighbors>
+     */
+    #[\Override]
+    public function askNeighbors(string $recordId, ListQuery $query): PendingCall
+    {
+        return $this->pool->readPaymentNeighbors($recordId, $query->get(self::PAYER));
     }
 }

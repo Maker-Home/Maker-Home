@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,7 +23,8 @@ use Illuminate\Http\Request;
  * settleChargeByHand), from its form. Taken sends the company's id for the charge and the day; not taken
  * sends neither, whatever was typed. A choice not made, or a day that is not one, is marked and nothing
  * is sent. The API asks a recent reauthentication, so the dialog may be drawn over the form's page.
- * Back on the charge's page.
+ * Back on the charge's page, as it was opened, the Referer's query kept ({@see RefererPage}), so its
+ * way back and its stepping stand.
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
  * change made since is refused in the server's words.
  */
@@ -72,7 +74,9 @@ final readonly class SettleCharge
             return $this->outcome->refused($request, $settled, 'settleChargeByHand', ShowSettleCharge::FORM, $backTo, ['chargeId' => $chargeId]);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.charges.show', ['chargeId' => $chargeId]),
+        $page = $this->urls->route('admin.charges.show', ['chargeId' => $chargeId]);
+
+        return $this->outcome->done($request, RefererPage::at($request, $page) ?? $page,
             $taken ? 'The charge is recorded as paid, and its payment is on the ledger.' : 'The charge is recorded as not charged. What it was paying can be paid again.');
     }
 }

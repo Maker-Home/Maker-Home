@@ -6,12 +6,15 @@ namespace Tests\Feature\Admin\Money;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Money\Payments\PaymentList;
+use App\Http\Controllers\Admin\Money\Payments\StuckChargeList;
+use App\Http\Controllers\Admin\Money\Payments\StuckRefundList;
 use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Kit\NoPermission;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
+use Tests\Support\InPlace;
 use Tests\Support\PageCells;
 
 /**
@@ -46,19 +49,25 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->assertSame(['$50.00', '$50.00'], PageCells::of($page, 'paymentAmount'));
         PageCells::assertNoneHolds($page, '5000');
         PageCells::assertNoneHolds($page, 'USD');
-        $page->assertSee('href="http://localhost/admin/payments/'.A::id('first').'"', false);
+        $page->assertSee('href="http://localhost/admin/payments/'.A::id('first').'?from=%2Fadmin%2Fpayments"', false);
         $page->assertSee('href="http://localhost/admin/payments?cursor=nextPayments"', false);
         $page->assertSee('href="http://localhost/admin/charges/stuck" data-testid="stuckChargesLink">Stuck charges</a>', false);
         $page->assertSee('href="http://localhost/admin/refundOrders/stuck" data-testid="stuckRefundsLink">Stuck refunds</a>', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/disputes'), 'The list asks only for the payments.');
     }
 
-    public function test_the_payments_screen_registers_its_lists_declaration_with_the_payer_alone_and_no_stepping(): void
+    public function test_the_payments_screen_registers_its_three_lists_declarations_each_stepping(): void
     {
         $list = PaymentList::declaration();
 
         $this->assertEquals($list, app(ListRegistry::class)->named(PaymentList::ROUTE));
-        $this->assertNull($list->neighbors);
+        $this->assertEquals(StuckChargeList::declaration(), app(ListRegistry::class)->named(StuckChargeList::ROUTE));
+        $this->assertEquals(StuckRefundList::declaration(), app(ListRegistry::class)->named(StuckRefundList::ROUTE));
+        $this->assertSame(PaymentList::class, $list->neighbors);
+        $this->assertSame(StuckChargeList::class, StuckChargeList::declaration()->neighbors);
+        $this->assertSame(StuckRefundList::class, StuckRefundList::declaration()->neighbors);
+        $this->assertSame([], StuckChargeList::declaration()->filters, 'The stuck lists set stuck by their route, so their address holds their page alone.');
+        $this->assertSame([], StuckRefundList::declaration()->filters);
         $this->assertSame([], $list->views);
         $this->assertSame([], $list->orders);
         $this->assertSame(['personId'], $list->filterFields());
@@ -201,7 +210,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/payments/'.A::id('payment'));
 
         $page->assertSee('Waiting for your decision')->assertSee('$20.00 of this payment could not be applied to anything.');
-        $page->assertSee('data-testid="refundCredit">Refund it</a>', false);
+        $page->assertSee('data-testid="refund">Refund</a>', false);
         $page->assertSee('Keep $20.00 as credit for Sample Payer?')->assertSee('data-testid="releaseForm"', false);
         $page->assertSee('It paid no line of any invoice.');
     }
@@ -267,13 +276,13 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->post('/admin/payments/'.A::id('payment').'/refundOrders', [
             'amount' => '50', 'reason' => 'Moved away.', 'currency' => 'USD', 'movesPaidThroughBack' => 'yes',
             'lines' => [A::id('line') => '50.00', A::id('other') => ''], 'idempotencyKey' => str_repeat('b', 32),
-        ])->assertRedirect('http://localhost/admin/refundOrders/'.A::id('order'));
+        ])->assertRedirect('http://localhost/admin/refundOrders/'.A::id('order').'?from='.rawurlencode('/admin/payments/'.A::id('payment')));
 
         $sent = $this->api->callsTo('POST', '/api/v1/payments/'.A::id('payment').'/refundOrders')[0];
         $this->assertSame(['amount' => ['amount' => 5000, 'currency' => 'USD'], 'reason' => 'Moved away.', 'lines' => [['lineId' => A::id('line'), 'amount' => 5000]], 'movesPaidThroughBack' => true], $sent['body']);
         $this->assertSame(str_repeat('b', 32), $sent['headers']['Idempotency-Key']);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/refundOrders/'.A::id('order').'/confirm'), 'Ordering confirms nothing.');
-        $this->assertSame('The refund is ordered. Nothing is refunded until you confirm it below.', session('admin.done'));
+        $this->assertSame('The refund is ordered. Nothing is refunded until you confirm it in More.', session('admin.done'));
     }
 
     public function test_a_refund_with_no_lines_typed_and_no_yes_leaves_both_out(): void
@@ -311,7 +320,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('Refund of $50.00 to Sample Payer')->assertSee('Waiting for your confirmation');
-        $page->assertSee('Confirm it to refund $50.00 to Sample Payer');
+        $page->assertSee('Confirm it in More to refund $50.00 to Sample Payer');
         $page->assertSee('Refund $50.00 to Sample Payer?')->assertSee('Refund $50.00');
         $page->assertSeeInOrder(['Lines refunded', 'Sample dues (I-INVOIC)', '$50.00']);
         $page->assertSee('Moves back once the money has gone back');
@@ -355,8 +364,10 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
         $this->from('/admin/refundOrders/'.A::id('order'))->post('/admin/refundOrders/'.A::id('order').'/confirmation', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('f', 32)]);
 
-        $page = $this->get('/admin/refundOrders/'.A::id('order'))->assertSee('This payment is disputed with the payer\'s bank, so it is not refunded here.');
-        $this->assertMatchesRegularExpression('/id="confirmRefund"[^>]*\\sopen\\s*>/', (string) $page->getContent(), 'The box is drawn open, with the refusal in it.');
+        $page = (string) $this->get('/admin/refundOrders/'.A::id('order'))->getContent();
+        $head = InPlace::part($page, 'refundHead');
+        $this->assertStringContainsString('This payment is disputed with the payer\'s bank, so it is not refunded here.', $head, 'The refusal stands in Confirm\'s box, in the head the press redraws.');
+        $this->assertStringContainsString('data-mh-confirm-action-opens', $head, 'The box opens again, so the refusal is in front of the person.');
     }
 
     public function test_a_refund_under_way_offers_no_confirmation_and_a_stuck_or_contradicted_one_is_settled_by_hand(): void
@@ -532,7 +543,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Sample Payer', '$18.00', 'Waiting for the payment company', 'No one on record yet', '$25.00', 'Sent, with no answer yet']);
         $this->assertSame(['$18.00', '$25.00'], PageCells::of($page, 'chargeAmount'));
         PageCells::assertNoneHolds($page, '1800');
-        $page->assertSee('href="http://localhost/admin/charges/'.A::id('first').'" data-testid="chargeLink"', false);
+        $page->assertSee('href="http://localhost/admin/charges/'.A::id('first').'?from=%2Fadmin%2Fcharges%2Fstuck" data-testid="chargeLink"', false);
         $page->assertSee('href="http://localhost/admin/charges/stuck?cursor=nextCharges"', false);
         $this->assertSame(['stuck' => 'true', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/charges')[0]['query']);
 
@@ -553,7 +564,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertSee('Stuck refunds')->assertSeeInOrder(['Ordered', 'Payer', 'Amount', 'Status', 'Sample Payer', '$50.00', 'Waiting for the payment company']);
         $this->assertSame(['$50.00'], PageCells::of($page, 'refundOrderAmount'));
-        $page->assertSee('href="http://localhost/admin/refundOrders/'.A::id('order').'" data-testid="refundOrderLink"', false);
+        $page->assertSee('href="http://localhost/admin/refundOrders/'.A::id('order').'?from=%2Fadmin%2FrefundOrders%2Fstuck" data-testid="refundOrderLink"', false);
         $page->assertSee('href="http://localhost/admin/refundOrders/stuck?cursor=nextOrders"', false);
         $this->assertSame(['stuck' => 'true', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/refundOrders')[0]['query']);
 
@@ -598,7 +609,8 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/payments/'.A::id('payment'));
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Waiting for your decision', 'It paid for a place at an event: Intro to welding.', 'It was not given: The last seat was taken while the card was charged.', 'Refund it', 'Keep it as credit']);
+        $page->assertSeeInOrder(['Waiting for your decision', 'It paid for a place at an event: Intro to welding.', 'It was not given: The last seat was taken while the card was charged.']);
+        $page->assertSeeInOrder(['data-testid="refund">Refund</a>', 'Keep it as credit'], false);
         $page->assertSeeInOrder(['Paid for', 'A place at an event: Intro to welding', 'Paid, and not given']);
         $page->assertDontSee('unfulfilled')->assertDontSee('eventRegistration');
     }
@@ -652,7 +664,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/payments/'.A::id('payment'));
 
         $page->assertOk()->assertSee('Charge ID ch_sampleCharge01. It matches this payment.')->assertSee('data-testid="refund">Refund</a>', false)
-            ->assertSee('data-testid="companyReferenceChange">Edit</summary>', false)->assertDontSee('This payment was charged before this system.');
+            ->assertSee('data-testid="companyReferenceChange">Check another charge</summary>', false)->assertDontSee('This payment was charged before this system.');
     }
 
     public function test_checking_a_charge_sends_its_id_through_a_reauthentication(): void

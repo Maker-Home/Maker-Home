@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Refunds;
 
-use App\Contracts\RateLimits\RefusedPermissions;
 use App\Http\Requests\Refunds\ListRefundOrdersRequest;
 use App\Http\Resources\PaymentReports\PaymentReportsRefundOrder;
 use App\Models\PaymentReports\RefundOrder;
-use App\Services\Ledger\PayerSight;
+use App\Services\Ledger\PayerListSight;
 use App\Services\PaymentReports\RefundOrderList;
 use App\Services\PaymentReports\RefundOrders;
-use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -22,23 +20,20 @@ use App\Support\Refusal;
  * gives it. The admin's page of stuck refunds calls it when it opens, to settle each by hand. An order is
  * its payer's money and names them whole, so the list is refused to a caller who may not see the money and
  * the name of everyone, naming the permission that would show the first it lacks (R129), and the refusal
- * is counted as a security event once the operation's transaction has ended (SEC-10, SEC-28).
+ * is counted as a security event once the operation's transaction has ended (SEC-10, SEC-28): the one answer
+ * {@see PayerListSight} gives it and a record's place in it alike.
  */
 final readonly class ListRefundOrders
 {
     /**
      * @param  RefundOrderList  $list  The orders.
      * @param  RefundOrders  $orders  An order as read.
-     * @param  PayerSight  $sight  Whether the caller may see every payer's money and name.
-     * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
-     * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
+     * @param  PayerListSight  $sight  Whether the caller may be given every payer's orders.
      */
     public function __construct(
         private RefundOrderList $list,
         private RefundOrders $orders,
-        private PayerSight $sight,
-        private RefusedPermissions $refusals,
-        private AfterTransactions $after,
+        private PayerListSight $sight,
     ) {}
 
     /**
@@ -53,14 +48,9 @@ final readonly class ListRefundOrders
      */
     public function __invoke(ListRefundOrdersRequest $request): Page|Refusal
     {
-        $caller = Caller::of($request);
-        $everyone = $this->sight->forEveryone($caller);
-        if ($everyone !== true) {
-            $this->after->run(function () use ($caller): void {
-                $this->refusals->refusedPermission($caller->logName());
-            });
-
-            return $everyone;
+        $refused = $this->sight->refusal(Caller::of($request));
+        if ($refused !== null) {
+            return $refused;
         }
         $page = $this->list->page($request->states(), $request->stuck(), $request->page());
         if ($page instanceof Refusal) {

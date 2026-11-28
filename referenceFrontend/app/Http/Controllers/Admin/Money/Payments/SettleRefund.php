@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,7 +23,8 @@ use Illuminate\Http\Request;
  * PAY-10, settleRefundByHand), from its form. Given back sends the company's id for the refund and the
  * day; not given back sends neither, whatever was typed. A choice not made, or a day that is not one,
  * is marked and nothing is sent. The API asks a recent reauthentication, so the dialog may be drawn
- * over the form's page. Back on the order's page.
+ * over the form's page. Back on the order's page, as it was opened, the Referer's query
+ * kept ({@see RefererPage}), so its way back and its stepping stand.
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
  * change made since is refused in the server's words.
  */
@@ -72,7 +74,9 @@ final readonly class SettleRefund
             return $this->outcome->refused($request, $settled, 'settleRefundByHand', ShowSettleRefund::FORM, $backTo, ['refundOrderId' => $refundOrderId]);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.refundOrders.show', ['refundOrderId' => $refundOrderId]),
+        $page = $this->urls->route('admin.refundOrders.show', ['refundOrderId' => $refundOrderId]);
+
+        return $this->outcome->done($request, RefererPage::at($request, $page) ?? $page,
             $givenBack ? 'The refund is recorded as completed.' : 'The refund is recorded as not completed. That part of the payment can be refunded again.');
     }
 }

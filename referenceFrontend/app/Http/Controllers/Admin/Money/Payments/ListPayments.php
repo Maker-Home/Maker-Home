@@ -23,8 +23,8 @@ use Illuminate\Http\Response;
  * ({@see ListBars}): Views, with the saved views of the report `paymentList`, and Clear all. The page's header leads to the stuck charges and refunds ({@see ListStuckCharges},
  * {@see ListStuckRefunds}). The one filter is the payer, which a person's account page sets and the page
  * says in a line, with a link that clears it. An address the reader had to mend is answered with a
- * redirect to the address as mended before anything is read for the bar. A payment leads to its own page,
- * which does not step. A refusal of the list is the refused page.
+ * redirect to the address as mended before anything is read for the bar. A payment leads to its own page
+ * with the list's address, so that page steps through the list. A refusal of the list is the refused page.
  */
 final readonly class ListPayments
 {
@@ -72,6 +72,7 @@ final readonly class ListPayments
             'bar' => $bar,
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $query->withoutPage(),
+            'from' => $this->bars->from($list, $query),
         ])->render());
     }
 }

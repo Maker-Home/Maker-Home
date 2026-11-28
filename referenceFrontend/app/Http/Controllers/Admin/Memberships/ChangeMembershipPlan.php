@@ -17,6 +17,7 @@ use App\Services\Admin\FormOutcome;
 use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use App\Support\Payments\AmountShown;
 use App\Support\Portal\PlanChangeWords;
@@ -83,7 +84,10 @@ final readonly class ChangeMembershipPlan
             return $this->outcome->refused($request, $changed, 'changeMembershipPlan', ShowReviewMembershipPlanChange::FORM, $backTo, ['membershipId' => $membershipId]);
         }
         if ($changed->refundOrderId !== null) {
-            return $this->outcome->done($request, $this->urls->route('admin.refundOrders.show', ['refundOrderId' => $changed->refundOrderId]), PlanChangeWords::refunding($changed));
+            // The refund's page goes back to the membership.
+            $order = OpenedFrom::on($request, $this->urls->route('admin.refundOrders.show', ['refundOrderId' => $changed->refundOrderId]), $this->urls->route('admin.memberships.show', ['membershipId' => $membershipId], false));
+
+            return $this->outcome->done($request, $order, PlanChangeWords::refunding($changed));
         }
         $done = $changed->state === PlanChangeState::Pending
             ? 'The payer\'s card is being charged. The plan changes to '.$changed->toPlan->name.' as soon as the payment goes through.'

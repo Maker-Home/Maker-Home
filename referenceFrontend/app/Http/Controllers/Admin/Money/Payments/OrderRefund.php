@@ -98,7 +98,7 @@ final readonly class OrderRefund
             return $this->outcome->refused($request, $ordered, 'orderRefund', ShowRefundForm::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, RefundOfItem::orderPage($request, $this->urls, $ordered->id),
-            'The refund is ordered. Nothing is refunded until you confirm it below.');
+        return $this->outcome->done($request, RefundOfItem::orderPage($request, $this->urls, $ordered->id, $paymentId),
+            'The refund is ordered. Nothing is refunded until you confirm it in More.');
     }
 }

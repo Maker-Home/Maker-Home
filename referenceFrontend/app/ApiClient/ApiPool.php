@@ -1367,6 +1367,26 @@ final class ApiPool
     }
 
     /**
+     * Read where a payment stands in the list of payments.
+     *
+     * `GET /api/v1/payments/{paymentId}/neighbors`, permission money.payment.view.
+     *
+     * @param  string  $paymentId  The payment's id.
+     * @param  string|null  $personId  Only payments this person made.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readPaymentNeighbors(string $paymentId, ?string $personId = null): PendingCall
+    {
+        $query = [];
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+
+        return $this->waiting[] = new PendingCall('readPaymentNeighbors', strtr('/api/v1/payments/{paymentId}/neighbors', ['{paymentId}' => rawurlencode((string) $paymentId)]), $query, [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * List the payments a person made, the newest first, each with its receipt.
      *
      * `GET /api/v1/people/{personId}/payments`, permission money.payment.view.
@@ -1583,6 +1603,30 @@ final class ApiPool
     {
         return $this->waiting[] = new PendingCall('readCharge', strtr('/api/v1/charges/{chargeId}', ['{chargeId}' => rawurlencode((string) $chargeId)]), [], [],
             static fn (Response $response): PaymentsCharge => PaymentsCharge::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read where a charge stands in the list of charges.
+     *
+     * `GET /api/v1/charges/{chargeId}/neighbors`, permission money.charge.view.
+     *
+     * @param  string  $chargeId  The charge's id.
+     * @param  string|null  $state  Only charges that stand in one of these states now, by their values with a comma between, as `sending,pending`. Left out for every state.
+     * @param  bool|null  $stuck  Only charges stuck at their payment company, sent or pending past the setting's age since they were first sent, with `true`; only those not stuck with `false`. Left out for both.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readChargeNeighbors(string $chargeId, ?string $state = null, ?bool $stuck = null): PendingCall
+    {
+        $query = [];
+        if ($state !== null) {
+            $query['state'] = $state;
+        }
+        if ($stuck !== null) {
+            $query['stuck'] = $stuck ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('readChargeNeighbors', strtr('/api/v1/charges/{chargeId}/neighbors', ['{chargeId}' => rawurlencode((string) $chargeId)]), $query, [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -1970,6 +2014,30 @@ final class ApiPool
     {
         return $this->waiting[] = new PendingCall('readRefundOrder', strtr('/api/v1/refundOrders/{refundOrderId}', ['{refundOrderId}' => rawurlencode((string) $refundOrderId)]), [], [],
             static fn (Response $response): PaymentReportsRefundOrder => PaymentReportsRefundOrder::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read where an order to give money back stands in the list of orders.
+     *
+     * `GET /api/v1/refundOrders/{refundOrderId}/neighbors`, permission money.refundOrder.view.
+     *
+     * @param  string  $refundOrderId  The refund order's id.
+     * @param  string|null  $state  Only orders that stand in one of these states now, by their values with a comma between, as `awaitingConfirmation,lapsed`. Left out for every state.
+     * @param  bool|null  $stuck  Only refunds stuck at their payment company, sent or pending past the setting's age since they were first sent, with `true`; only those not stuck with `false`. Left out for both.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readRefundOrderNeighbors(string $refundOrderId, ?string $state = null, ?bool $stuck = null): PendingCall
+    {
+        $query = [];
+        if ($state !== null) {
+            $query['state'] = $state;
+        }
+        if ($stuck !== null) {
+            $query['stuck'] = $stuck ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('readRefundOrderNeighbors', strtr('/api/v1/refundOrders/{refundOrderId}/neighbors', ['{refundOrderId}' => rawurlencode((string) $refundOrderId)]), $query, [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**

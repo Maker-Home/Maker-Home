@@ -7,6 +7,7 @@ namespace App\Services\Payments;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Payments\Charge;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Refusal;
@@ -35,6 +36,41 @@ final readonly class ChargeList
      */
     public function page(array $states, ?bool $stuck, PageRequest $page): Page|Refusal
     {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->listQuery($states, $stuck);
+
+        /** @var Page<Charge>|Refusal */
+        return $this->pager->page($query, $page);
+    }
+
+    /**
+     * Where a charge stands in the list of charges (docs/design.md ADM-1, PAY-16): the charges on either
+     * side, its place and the total, placed by its own row whether or not the filters keep it now.
+     *
+     * @param  list<PaymentsChargeState>  $states  Only charges that stand in one of these; none for every state.
+     * @param  ?bool  $stuck  Only those stuck, or only those not; null for both.
+     * @param  Charge  $charge  The charge.
+     * @return Neighbors<Charge>
+     */
+    public function neighbors(array $states, ?bool $stuck, Charge $charge): Neighbors
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->listQuery($states, $stuck);
+
+        /** @var Neighbors<Charge> */
+        return $this->pager->neighbors($query, $charge);
+    }
+
+    /**
+     * The list of charges, as a page of it and a charge's neighbors both read it: those the filters keep,
+     * the newest first by row key, which holds no null and makes the order total.
+     *
+     * @param  list<PaymentsChargeState>  $states  Only charges that stand in one of these; none for every state.
+     * @param  ?bool  $stuck  Only those stuck, or only those not; null for both.
+     * @return Builder<Charge>
+     */
+    private function listQuery(array $states, ?bool $stuck): Builder
+    {
         $query = Charge::query();
         if ($states !== []) {
             $query->whereIn('state', array_map(static fn (PaymentsChargeState $state): string => $state->value, $states));
@@ -42,10 +78,7 @@ final readonly class ChargeList
         if ($stuck !== null) {
             $query = $this->stuck->charges($query, $stuck);
         }
-        /** @var Builder<Model> $ordered The pager takes any model's query. */
-        $ordered = $query->orderByDesc('id');
 
-        /** @var Page<Charge>|Refusal */
-        return $this->pager->page($ordered, $page);
+        return $query->orderByDesc('id');
     }
 }

@@ -3816,6 +3816,30 @@ final readonly class ApiClient
     }
 
     /**
+     * Read where a payment stands in the list of payments.
+     *
+     * `GET /api/v1/payments/{paymentId}/neighbors`, permission money.payment.view.
+     *
+     * @param  string  $paymentId  The payment's id.
+     * @param  string|null  $personId  Only payments this person made.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPaymentNeighbors(string $paymentId, ?string $personId = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/payments/{paymentId}/neighbors', ['{paymentId}' => rawurlencode((string) $paymentId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Release a payment kept as credit awaiting a decision, so its payer may spend it.
      *
      * `POST /api/v1/payments/{paymentId}/releaseCredit`, permission money.payment.releaseCredit.
@@ -4367,6 +4391,34 @@ final readonly class ApiClient
         }
 
         return PaymentsCharge::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read where a charge stands in the list of charges.
+     *
+     * `GET /api/v1/charges/{chargeId}/neighbors`, permission money.charge.view.
+     *
+     * @param  string  $chargeId  The charge's id.
+     * @param  string|null  $state  Only charges that stand in one of these states now, by their values with a comma between, as `sending,pending`. Left out for every state.
+     * @param  bool|null  $stuck  Only charges stuck at their payment company, sent or pending past the setting's age since they were first sent, with `true`; only those not stuck with `false`. Left out for both.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readChargeNeighbors(string $chargeId, ?string $state = null, ?bool $stuck = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($state !== null) {
+            $query['state'] = $state;
+        }
+        if ($stuck !== null) {
+            $query['stuck'] = $stuck ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/charges/{chargeId}/neighbors', ['{chargeId}' => rawurlencode((string) $chargeId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -5538,6 +5590,34 @@ final readonly class ApiClient
         }
 
         return PaymentReportsRefundOrder::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read where an order to give money back stands in the list of orders.
+     *
+     * `GET /api/v1/refundOrders/{refundOrderId}/neighbors`, permission money.refundOrder.view.
+     *
+     * @param  string  $refundOrderId  The refund order's id.
+     * @param  string|null  $state  Only orders that stand in one of these states now, by their values with a comma between, as `awaitingConfirmation,lapsed`. Left out for every state.
+     * @param  bool|null  $stuck  Only refunds stuck at their payment company, sent or pending past the setting's age since they were first sent, with `true`; only those not stuck with `false`. Left out for both.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readRefundOrderNeighbors(string $refundOrderId, ?string $state = null, ?bool $stuck = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($state !== null) {
+            $query['state'] = $state;
+        }
+        if ($stuck !== null) {
+            $query['stuck'] = $stuck ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/refundOrders/{refundOrderId}/neighbors', ['{refundOrderId}' => rawurlencode((string) $refundOrderId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
     }
 
     /**

@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\Charges\ListCharges;
 use App\Http\Controllers\Api\Charges\ListPersonPaymentMethods;
 use App\Http\Controllers\Api\Charges\PayInvoiceWithSavedMethod;
 use App\Http\Controllers\Api\Charges\ReadCharge;
+use App\Http\Controllers\Api\Charges\ReadChargeNeighbors;
 use App\Http\Controllers\Api\Charges\RemovePaymentMethod;
 use App\Http\Controllers\Api\Charges\SettleChargeByHand;
 use App\Http\Middleware\AnswerStatus;
@@ -73,6 +74,15 @@ Route::get('/charges', [ListCharges::class, '__invoke'])->middleware([
 Route::get('/charges/{chargeId}', [ReadCharge::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// A charge's place in the list of charges, read as the list is: under its permission, only to a caller who
+// sees every payer's money and name; one whose payer the caller may not be given is refused, as an id that
+// names nothing is (ADM-1, R129).
+Route::get('/charges/{chargeId}/neighbors', [ReadChargeNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'charge', namingPerson: [VisibilityClass::Money, VisibilityClass::Name]),
+    RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);

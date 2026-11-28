@@ -29,7 +29,8 @@ use Illuminate\Http\Request;
  * sends the amount as the item's lines alone ({@see RefundOfItem}), so it never comes off a live
  * registration's line of the same payment. Saved there, the browser goes back to the queue, as the
  * request's Referer from this frontend says ({@see RefererPage}), so the modal closes and the queue's items
- * are drawn again in place (public/assets/parts.js); from anywhere else it goes back to the payment.
+ * are drawn again in place (public/assets/parts.js); from anywhere else it goes back to the payment, as its
+ * page was opened, the Referer's query kept, so its way back and its stepping stand.
  */
 final readonly class RecordOutsideRefund
 {
@@ -79,6 +80,9 @@ final readonly class RecordOutsideRefund
             return $this->outcome->refused($request, $recorded, 'recordOutsideRefund', ShowOutsideRefundForm::FORM, $backTo, ['paymentId' => $paymentId]);
         }
 
-        return $this->outcome->done($request, RefererPage::at($request, RefundOfItem::queue($this->urls)) ?? $this->urls->route('admin.payments.show', ['paymentId' => $paymentId]), 'The refund made outside the system is recorded.');
+        // Back to the queue, or to the payment's page as it was opened, its way back and its stepping kept.
+        $page = $this->urls->route('admin.payments.show', ['paymentId' => $paymentId]);
+
+        return $this->outcome->done($request, RefererPage::at($request, RefundOfItem::queue($this->urls), $page) ?? $page, 'The refund made outside the system is recorded.');
     }
 }
