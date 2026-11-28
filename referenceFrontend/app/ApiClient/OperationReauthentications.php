@@ -173,6 +173,7 @@ final class OperationReauthentications
         'confirmCreditPayout' => Reauthentication::Recent,
         'listPersonCreditPayoutOrders' => Reauthentication::None,
         'orderCreditPayout' => Reauthentication::None,
+        'readCreditPayoutOrderNeighbors' => Reauthentication::None,
         'setCourseTaxClass' => Reauthentication::Recent,
         'releaseDiscountCodeClaim' => Reauthentication::Recent,
         'listDiscountCodes' => Reauthentication::None,

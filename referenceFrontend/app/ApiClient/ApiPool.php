@@ -1457,6 +1457,21 @@ final class ApiPool
     }
 
     /**
+     * Read where an order to pay credit out stands in the list of its payer's orders.
+     *
+     * `GET /api/v1/people/{personId}/creditPayoutOrders/{creditPayoutOrderId}/neighbors`, permission money.creditPayoutOrder.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string  $creditPayoutOrderId  The credit payout order's id.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readCreditPayoutOrderNeighbors(string $personId, string $creditPayoutOrderId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readCreditPayoutOrderNeighbors', strtr('/api/v1/people/{personId}/creditPayoutOrders/{creditPayoutOrderId}/neighbors', ['{personId}' => rawurlencode((string) $personId), '{creditPayoutOrderId}' => rawurlencode((string) $creditPayoutOrderId)]), [], [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * List the discount codes.
      *
      * `GET /api/v1/discountCodes`, permission money.discountCode.view.

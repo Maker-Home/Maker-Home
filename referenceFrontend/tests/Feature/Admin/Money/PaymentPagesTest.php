@@ -211,7 +211,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
 
     public function test_charging_the_saved_card_leads_to_the_charge_with_the_invoice_as_its_way_back_and_its_sentence(): void
     {
-        $this->signInHolding(self::TREASURER);
+        $this->signInHolding([...self::TREASURER, 'money.invoice.pay']);
         $invoice = '/admin/invoices/'.A::id('invoice').'?cursor=here';
         $this->api->answer('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 202, ['charge' => M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]), 'creditApplied' => M::money(0)]);
         $this->api->answer('GET', '/api/v1/charges/'.A::id('charge'), 200, M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]));

@@ -1277,10 +1277,39 @@ final readonly class LedgerReader
     public function payoutOrders(Person $payer, PageRequest $page): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = CreditPayoutOrder::query()->where('payer_person_id', $payer->id)->orderByDesc('id');
+        $query = $this->payoutOrderList($payer);
 
         /** @var Page<CreditPayoutOrder>|Refusal */
         return $this->pager->page($query, $page);
+    }
+
+    /**
+     * Where an order to pay credit out stands in the list of its payer's orders (docs/design.md ADM-1,
+     * PAY-41): the orders on either side, its place and the total, placed by its own row.
+     *
+     * @param  Person  $payer  Whose orders the list holds.
+     * @param  CreditPayoutOrder  $order  The order, one of the payer's.
+     * @return Neighbors<CreditPayoutOrder>
+     */
+    public function payoutOrderNeighbors(Person $payer, CreditPayoutOrder $order): Neighbors
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->payoutOrderList($payer);
+
+        /** @var Neighbors<CreditPayoutOrder> */
+        return $this->pager->neighbors($query, $order);
+    }
+
+    /**
+     * The list of a payer's orders to pay credit out, as a page of it and an order's neighbors both read it,
+     * confirmed or not, the newest first by row key, which holds no null and makes the order total.
+     *
+     * @param  Person  $payer  Whose orders.
+     * @return Builder<CreditPayoutOrder>
+     */
+    private function payoutOrderList(Person $payer): Builder
+    {
+        return CreditPayoutOrder::query()->where('payer_person_id', $payer->id)->orderByDesc('id');
     }
 
     /**

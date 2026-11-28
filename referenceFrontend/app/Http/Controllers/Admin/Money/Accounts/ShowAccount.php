@@ -12,7 +12,10 @@ use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\Steps;
 use App\Support\Admin\Relationships;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -29,6 +32,12 @@ use Illuminate\Http\Response;
  * ({@see ShowRecoveryCase}). It leads to the Billing section of their page ({@see PayerBillingReader}), invoices and
  * payments, and offers raising an invoice and paying credit out, each drawn disabled for a person who
  * lacks its permission.
+ *
+ * The account has no field of its own, so its page stands under the record head with no Save: Pay out
+ * credit, its one main act, stands where Save would while they have some, and Create an invoice in More. A
+ * person has one account and no list holds accounts, so Back alone leads to the person's page, by their
+ * name. Each row of the orders carries the account's address, its page of orders kept, as the list's
+ * ({@see PayoutOrderList}), so an order's page steps through the person's orders.
  */
 final readonly class ShowAccount
 {
@@ -41,6 +50,7 @@ final readonly class ShowAccount
      * @param  RefusalsForPeople  $refusals  A refused list of orders, as the page shows it.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
+     * @param  UrlGenerator  $urls  The person's page, for Back, and the account's own address, for the rows.
      */
     public function __construct(
         private ApiClient $api,
@@ -48,6 +58,7 @@ final readonly class ShowAccount
         private RefusalsForPeople $refusals,
         private AdminAnswers $pages,
         private Factory $views,
+        private UrlGenerator $urls,
     ) {}
 
     /**
@@ -89,6 +100,8 @@ final readonly class ShowAccount
             'casesCursor' => $casesCursor,
             'inCredit' => $account->inCredit->amount > 0,
             'relationships' => $relationships,
+            'steps' => Steps::backAlone($this->urls->route('admin.people.show', ['personId' => $person->id]), $person->displayName),
+            'payoutFrom' => [ListAddress::FIELD => $this->urls->route(PayoutOrderList::ROUTE, array_filter(['personId' => $person->id, 'cursor' => $cursor], static fn (?string $value): bool => $value !== null), false)],
         ])->render());
     }
 }

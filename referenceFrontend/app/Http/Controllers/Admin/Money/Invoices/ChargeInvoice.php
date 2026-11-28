@@ -7,13 +7,17 @@ namespace App\Http\Controllers\Admin\Money\Invoices;
 use App\ApiClient\ApiClient;
 use App\ApiClient\PayInvoiceWithSavedMethodRequest;
 use App\ApiClient\Refusal;
+use App\ApiClient\Relationship;
 use App\Enums\PageReason;
 use App\Http\Controllers\Admin\Money\MoneyForms;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\RefererPage;
+use App\Support\Admin\Relationships;
 use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -31,7 +35,11 @@ use Illuminate\Http\Request;
  * so the dialog may be drawn over the invoice's page; a role that may not charge for this matter is
  * refused in the API's words, beside the box.
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
- * change made since is refused in the server's words.
+ * change made since is refused in the server's words. A person known not to be allowed to charge the invoice, whose box is
+ * drawn disabled, is refused here before anything is sent, where the press is posted anyway; the invoice is
+ * read for its payer only where the person holds no permission to charge every invoice. Back on the
+ * invoice's page, as it was opened, the Referer's query kept ({@see RefererPage}), so its way back and
+ * stepping stay.
  */
 #[AnswersWith(PageReason::Payment)]
 final readonly class ChargeInvoice
@@ -46,11 +54,13 @@ final readonly class ChargeInvoice
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The invoice's and the charge's pages.
      * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  CurrentPerson  $access  What the person may do.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
+        private CurrentPerson $access,
     ) {}
 
     /**
@@ -61,7 +71,11 @@ final readonly class ChargeInvoice
      */
     public function __invoke(Request $request, string $invoiceId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.invoices.show', ['invoiceId' => $invoiceId]);
+        $page = $this->urls->route('admin.invoices.show', ['invoiceId' => $invoiceId]);
+        $backTo = RefererPage::at($request, $page) ?? $page;
+        if ($this->knownNotToCharge($invoiceId)) {
+            return $this->outcome->notPermitted($request, ShowInvoice::CHARGE_FORM, $backTo);
+        }
         // The amount the box named, sent as it is: a form that carries none is drawn again, and nothing is called.
         $shown = AmountShown::sent(FormInput::filled($request, self::SHOWN));
         if ($shown === null) {
@@ -84,5 +98,23 @@ final readonly class ChargeInvoice
 
         return $this->outcome->done($request, $charge,
             'The saved card is being charged. This page says when the payment company has answered.');
+    }
+
+    /**
+     * Whether the person is known not to be allowed to charge the invoice, as its page draws the box: by no
+     * permission for every invoice, and not as its payer, where the operation is built in for them; the
+     * invoice is read only for the second. Where the token in use could not be read nothing is known, and
+     * the press is sent for the server to answer.
+     *
+     * @param  string  $invoiceId  The invoice's id.
+     */
+    private function knownNotToCharge(string $invoiceId): bool
+    {
+        if (! $this->access->knownNotPermitted('payInvoiceWithSavedMethod')) {
+            return false;
+        }
+        $invoice = $this->api->readInvoice($invoiceId);
+
+        return ! $invoice instanceof Refusal && $this->access->knownNotPermitted('payInvoiceWithSavedMethod', Relationships::named($this->access->id(), [Relationship::Own->value => [$invoice->payer->id]]));
     }
 }

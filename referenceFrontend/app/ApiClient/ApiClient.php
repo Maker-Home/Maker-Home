@@ -3997,6 +3997,26 @@ final readonly class ApiClient
     }
 
     /**
+     * Read where an order to pay credit out stands in the list of its payer's orders.
+     *
+     * `GET /api/v1/people/{personId}/creditPayoutOrders/{creditPayoutOrderId}/neighbors`, permission money.creditPayoutOrder.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string  $creditPayoutOrderId  The credit payout order's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readCreditPayoutOrderNeighbors(string $personId, string $creditPayoutOrderId): ListNeighbors|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/creditPayoutOrders/{creditPayoutOrderId}/neighbors', ['{personId}' => rawurlencode((string) $personId), '{creditPayoutOrderId}' => rawurlencode((string) $creditPayoutOrderId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Set one of the lines of every class of a course, the seat (`classSeat`) or the materials fee (`materialsFee`) of one of its pricing levels (EVT-43), apart in a tax class, or put it back in the class of its type.
      *
      * `PUT /api/v1/courses/{courseId}/lineTypes/{lineType}/taxClass`, permission money.taxClass.edit.

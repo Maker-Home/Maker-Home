@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Admin;
 
 use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
+use App\Support\Kit\NoPermission;
 use App\Support\Kit\Repeater;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -181,6 +183,23 @@ final readonly class FormOutcome
         }
 
         return new RedirectResponse($backTo, 303);
+    }
+
+    /**
+     * A press the person may not make, posted anyway, as a control drawn disabled would not send it: nothing
+     * is sent to the API, and the press goes back to its page with the refusal beside its form, in the words
+     * the disabled control says, and nothing typed is put back. The API still refuses what the person may
+     * not do; this answers the press before any call is made, as the page that drew it disabled would. It is
+     * given only a press the person is known not to be allowed (App\Services\Admin\CurrentPerson::knownNotPermitted()),
+     * asked by the operation's own permission, and the page draws the refusal where the press's box is not.
+     *
+     * @param  Request  $request  The press.
+     * @param  string  $form  The form's name on its page.
+     * @param  string  $backTo  The page's address.
+     */
+    public function notPermitted(Request $request, string $form, string $backTo): RedirectResponse
+    {
+        return $this->refusedShown($request, new ShownRefusal(RefusalCode::PermissionMissing->value, NoPermission::WORDS), $form, $backTo, []);
     }
 
     /**

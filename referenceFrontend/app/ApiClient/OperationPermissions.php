@@ -178,6 +178,7 @@ final class OperationPermissions
         'confirmCreditPayout' => ['permission' => PermissionKey::MoneyCreditPayoutOrderConfirm, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listPersonCreditPayoutOrders' => ['permission' => PermissionKey::MoneyCreditPayoutOrderView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'orderCreditPayout' => ['permission' => PermissionKey::MoneyCreditPayoutOrderCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'readCreditPayoutOrderNeighbors' => ['permission' => PermissionKey::MoneyCreditPayoutOrderView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'setCourseTaxClass' => ['permission' => PermissionKey::MoneyTaxClassEdit, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::EventsCourseView]],
         'releaseDiscountCodeClaim' => ['permission' => PermissionKey::MoneyDiscountCodeClaimDelete, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listDiscountCodes' => ['permission' => PermissionKey::MoneyDiscountCodeView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],

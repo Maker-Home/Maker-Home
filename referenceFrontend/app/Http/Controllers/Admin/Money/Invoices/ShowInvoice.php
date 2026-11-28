@@ -10,11 +10,12 @@ use App\ApiClient\Relationship;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
-use App\Support\Admin\Lists\Steps;
 use App\Support\Admin\Relationships;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -24,10 +25,14 @@ use Illuminate\Http\Response;
  * off it, what was paid of it and given back, and what is still owed; the payments that paid it, each
  * leading to its page; and what it comes to. A holder of each permission is offered: Record a payment
  * made outside ({@see ShowRecordPayment}), Adjust on each line ({@see ShowAdjustInvoice}), and Charge the
- * saved card, an "are you sure" box that names the amount and the person ({@see ChargeInvoice}). Above
- * its head stands the way back to the list: opened from the list, with the list's address in `from`, it
- * steps to the invoice before and after in that list, with its place and the total (readInvoiceNeighbors,
- * R526, {@see Stepping}); opened any other way, Back alone, to the list with nothing set. It makes one
+ * saved card, an "are you sure" box that names the amount and the person ({@see ChargeInvoice}).
+ *
+ * The invoice has no field of its own, so its page stands under the record head with no Save: Record a
+ * payment, its one main act, stands where Save would, and Charge the saved card in More. Opened from the
+ * list of invoices, with the list's address in `from`, it steps to the invoice before and after in that list,
+ * with its place and the total (readInvoiceNeighbors, R526, {@see Stepping}). Opened from another page of the
+ * site, as a person's account, a payment or a recovery case, Back alone leads there, its address kept
+ * ({@see OpenedFrom}); opened any other way, Back alone leads to the list with nothing set. It makes one
  * call, and two when opened from the list.
  */
 final readonly class ShowInvoice
@@ -36,13 +41,16 @@ final readonly class ShowInvoice
     public const string CHARGE_FORM = 'charge';
 
     /** The parts a modal opened from the head redraws once it is saved (public/assets/parts.js): every part, the head first. */
-    public const string HEAD = 'invoiceHead invoiceCharge invoiceFacts';
+    public const string HEAD = 'invoiceHead invoiceActs invoiceFacts';
 
-    /** The parts the charge of the saved card redraws where it is refused: every part, the charge's first. */
-    public const string CHARGE = 'invoiceCharge invoiceHead invoiceFacts';
+    /** The parts the charge of the saved card redraws: every part, the notices under the head first, where its refusal stands when its box is no longer drawn. */
+    public const string CHARGE = 'invoiceActs invoiceHead invoiceFacts';
 
     /** The parts a line's Adjust redraws once it is saved: every part, the lines' first. */
-    public const string FACTS = 'invoiceFacts invoiceHead invoiceCharge';
+    public const string FACTS = 'invoiceFacts invoiceHead invoiceActs';
+
+    /** What Back says where the page leads back to the list. */
+    public const string BACK_TO = 'Invoices';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -66,23 +74,32 @@ final readonly class ShowInvoice
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the list's address in `from`.
+     * @param  Request  $request  The request, with the address it was opened from in `from`.
      * @param  string  $invoiceId  The invoice's id, from the path.
      */
-    public function __invoke(Request $request, string $invoiceId): Response
+    public function __invoke(Request $request, string $invoiceId): Response|RedirectResponse
     {
+        $opened = OpenedFrom::redirect($request);
+        if ($opened !== null) {
+            return $opened;
+        }
         $invoice = $this->api->readInvoice($invoiceId);
         if ($invoice instanceof Refusal) {
             return $this->pages->refusedPage($invoice, 'readInvoice', 'Invoice');
         }
-        $steps = $this->stepping->steps($request, InvoiceList::ROUTE, $invoiceId, 'admin.invoices.show', 'invoiceId') ?? Steps::backAlone($this->urls->route(InvoiceList::ROUTE), 'the list');
+        $steps = $this->stepping->steps($request, InvoiceList::ROUTE, $invoiceId, 'admin.invoices.show', 'invoiceId') ?? OpenedFrom::backAlone($request, $this->urls->route(InvoiceList::ROUTE), self::BACK_TO);
+
+        $owes = $invoice->owed->amount > 0 && ! $invoice->broughtByImport;
+        $relationships = Relationships::named($this->access->id(), [Relationship::Own->value => [$invoice->payer->id]]);
 
         return new Response($this->views->make('admin.money.invoices.show', [
             'invoice' => $invoice,
             'steps' => $steps,
-            'owes' => $invoice->owed->amount > 0 && ! $invoice->broughtByImport,
+            'owes' => $owes,
             'chargeKey' => $this->keys->forForm($request, self::CHARGE_FORM),
-            'relationships' => Relationships::named($this->access->id(), [Relationship::Own->value => [$invoice->payer->id]]),
+            'relationships' => $relationships,
+            // The charge's box is not drawn for an invoice no longer owed, nor for a person who may not charge it (its line is then disabled), so its refusal stands as a notice.
+            'chargeRefusedAsNotice' => ! ($owes && $this->access->mayCallAs('payInvoiceWithSavedMethod', $relationships)),
         ])->render());
     }
 }

@@ -355,8 +355,25 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         return [
             'none' => [''],
             'another site' => ['?from='.urlencode('https://elsewhere.example/admin/invoices?state=open')],
-            'another list' => ['?from='.urlencode('/admin/people?standing=lapsed')],
+            'a path of another site' => ['?from='.urlencode('//elsewhere.example/admin/invoices')],
+            'a page outside the admin screens' => ['?from='.urlencode('/portal/profile')],
         ];
+    }
+
+    public function test_opened_from_another_page_of_the_admin_screens_back_alone_leads_there_its_address_kept(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
+        $account = '/admin/people/'.A::id('payer').'/account';
+
+        $this->withHeader('Referer', 'http://localhost'.$account.'?cursor=abc')->get('/admin/invoices/'.A::id('invoice'))
+            ->assertRedirect('http://localhost/admin/invoices/'.A::id('invoice').'?from='.urlencode($account.'?cursor=abc'));
+        $html = (string) $this->get('/admin/invoices/'.A::id('invoice').'?from='.urlencode($account.'?cursor=abc'))->assertOk()->getContent();
+
+        $steps = self::between($html, 'data-testid="stepping"', '</nav>');
+        $this->assertStringContainsString('href="'.$account.'?cursor=abc" title="Back to the page you came from" data-testid="back"', $steps);
+        $this->assertStringNotContainsString('data-testid="previous"', $steps);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors'), 'Another page is no list, and nothing of it is read.');
     }
 
     #[DataProvider('addressesNotTheList')]
@@ -368,8 +385,8 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/invoices/'.A::id('invoice').$query)->assertOk()->getContent();
 
         $steps = self::between($html, 'data-testid="stepping"', '</nav>');
-        $this->assertStringContainsString('aria-label="Back to the list"', $html);
-        $this->assertStringContainsString('<a class="btn btn-outline-primary" href="http://localhost/admin/invoices" title="Back to the list" data-testid="back">', $steps);
+        $this->assertStringContainsString('aria-label="Back to Invoices"', $html);
+        $this->assertStringContainsString('<a class="btn btn-outline-primary" href="http://localhost/admin/invoices" title="Back to Invoices" data-testid="back">', $steps);
         $this->assertStringNotContainsString('data-testid="previous"', $steps);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors'), 'An address that is not this list\'s is not read.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.A::id('invoice').'/neighbors'));
@@ -416,7 +433,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('id="raiseInvoice-lines-4-words"', $redrawn);
 
         $this->api->answer('POST', '/api/v1/invoices', 201, M::invoice('raised'));
-        $this->post('/admin/people/'.A::id('payer').'/invoices', $form)->assertRedirect('http://localhost/admin/invoices/'.A::id('raised'));
+        $this->post('/admin/people/'.A::id('payer').'/invoices', $form)->assertRedirect('http://localhost/admin/invoices/'.A::id('raised').'?from='.urlencode('/admin/people/'.A::id('payer').'/account'));
 
         $this->assertSame([['type' => 'fee', 'words' => 'Blade', 'amount' => ['amount' => 300, 'currency' => 'USD']], ['type' => 'materialsFee', 'words' => 'Acrylic sheet', 'amount' => ['amount' => 1250, 'currency' => 'USD']]],
             $this->api->callsTo('POST', '/api/v1/invoices')[0]['body']['lines'] ?? null);
@@ -428,7 +445,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/invoices', 201, M::invoice('raised'));
 
         $this->post('/admin/people/'.A::id('payer').'/invoices', ['lines' => [['type' => 'fee', 'words' => 'A replaced saw blade', 'amount' => '10']], 'reason' => 'A blade broken in use.', 'dueOn' => '', 'currency' => 'USD'])
-            ->assertRedirect('http://localhost/admin/invoices/'.A::id('raised'));
+            ->assertRedirect('http://localhost/admin/invoices/'.A::id('raised').'?from='.urlencode('/admin/people/'.A::id('payer').'/account'));
 
         $this->assertSame(['personId' => A::id('payer'), 'lines' => [['type' => 'fee', 'words' => 'A replaced saw blade', 'amount' => ['amount' => 1000, 'currency' => 'USD']]], 'reason' => 'A blade broken in use.'],
             $this->api->callsTo('POST', '/api/v1/invoices')[0]['body']);
@@ -502,7 +519,9 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/invoices/'.A::id('invoice'));
 
         $page->assertSee('Your role charges saved cards for membership only.');
-        $this->assertMatchesRegularExpression('/id="chargeInvoice"[^>]*\sopen\s*>/', (string) $page->getContent());
+        $box = self::between((string) $page->getContent(), 'id="chargeInvoice"', '</details>');
+        $this->assertStringContainsString('data-mh-confirm-action-opens', $box, 'The box opens again, its refusal inside it.');
+        $this->assertStringContainsString('Your role charges saved cards for membership only.', $box);
     }
 
     public function test_adjusting_a_line_sends_the_type_the_amount_in_minor_units_and_the_reason(): void

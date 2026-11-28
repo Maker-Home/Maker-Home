@@ -10,8 +10,10 @@ use App\ApiClient\CreateInvoiceAdjustmentRequestAmount;
 use App\ApiClient\LedgerAdjustmentType;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\MoneyForms;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +24,9 @@ use Illuminate\Http\Request;
  * or an amount that cannot be read, is marked and nothing is sent. The API asks a recent
  * reauthentication, so the dialog may be drawn over the form's page; a refusal, as for more than is owed
  * or a refund of the line still under way, goes back to the form in the API's words.
+ * A person who may not adjust an invoice, whose Adjust is drawn disabled, is refused here before anything
+ * is sent, where the form is posted anyway. Saved, it goes back to the invoice's page as it was opened, the
+ * Referer's query kept ({@see RefererPage}), so its way back and stepping stay.
  */
 final readonly class AdjustInvoice
 {
@@ -30,12 +35,14 @@ final readonly class AdjustInvoice
      * @param  UrlGenerator  $urls  The form and the invoice's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  MoneyForms  $forms  A field that cannot be sent.
+     * @param  CurrentPerson  $access  What the person may do.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
         private MoneyForms $forms,
+        private CurrentPerson $access,
     ) {}
 
     /**
@@ -48,6 +55,9 @@ final readonly class AdjustInvoice
     public function __invoke(Request $request, string $invoiceId, string $lineId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.invoices.adjust', ['invoiceId' => $invoiceId, 'lineId' => $lineId]);
+        if ($this->access->knownNotPermitted('createInvoiceAdjustment')) {
+            return $this->outcome->notPermitted($request, ShowAdjustInvoice::FORM, $backTo);
+        }
         $currency = MoneyForms::currency($request);
         $type = LedgerAdjustmentType::tryFrom(FormInput::text($request, 'type'));
         $amount = MoneyForms::amount($request, 'amount', $currency);
@@ -63,7 +73,9 @@ final readonly class AdjustInvoice
             return $this->outcome->refused($request, $adjusted, 'createInvoiceAdjustment', ShowAdjustInvoice::FORM, $backTo, ['invoiceId' => $invoiceId]);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.invoices.show', ['invoiceId' => $invoiceId]),
+        $page = $this->urls->route('admin.invoices.show', ['invoiceId' => $invoiceId]);
+
+        return $this->outcome->done($request, RefererPage::at($request, $page) ?? $page,
             $type === LedgerAdjustmentType::Waive ? 'The amount is waived.' : 'The amount is voided.');
     }
 }

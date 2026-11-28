@@ -208,6 +208,21 @@ final class CurrentPerson
     }
 
     /**
+     * Whether the person is known not to be allowed a call on a record they stand in these relationships to:
+     * the token in use was read, and neither its permissions nor a relationship give the call
+     * ({@see mayCallAs()}). Where the token could not be read, or the sign-in has ended, nothing is known, and
+     * the answer is false: the press is sent, and the server answers it in its own words. A press asks this
+     * before it sends anything (App\Services\Admin\FormOutcome::notPermitted()); the server still decides.
+     *
+     * @param  string  $operationId  The operation's id, as the client names its method.
+     * @param  list<Relationship>  $relationships  What the person is to the record, where the press knows it.
+     */
+    public function knownNotPermitted(string $operationId, array $relationships = []): bool
+    {
+        return $this->token() instanceof CurrentToken && ! $this->mayCallAs($operationId, $relationships);
+    }
+
+    /**
      * Whether the person may make a call of the API, on any record: whether the operation is public, or they
      * hold the permission it asks, or it is built in for anyone signed in, or, built in alone for members in
      * good standing, they are one, as the generated client carries it ({@see OperationPermission}). What a

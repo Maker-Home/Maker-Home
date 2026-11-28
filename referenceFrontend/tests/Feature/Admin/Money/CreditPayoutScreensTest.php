@@ -78,7 +78,7 @@ final class CreditPayoutScreensTest extends AdminScreenTestCase
 
         $this->api->answer('POST', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders', 201, M::payoutOrder('order'));
         $this->post('/admin/people/'.A::id('payer').'/creditPayouts', ['amount' => '20', 'method' => 'check', 'note' => 'Mail it.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('a', 32)])
-            ->assertRedirect('http://localhost/admin/creditPayouts/'.A::id('order'));
+            ->assertRedirect('http://localhost/admin/creditPayouts/'.A::id('order').'?from='.urlencode('/admin/people/'.A::id('payer').'/account'));
 
         $sent = $this->api->callsTo('POST', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders')[0];
         $this->assertSame(['amount' => ['amount' => 2000, 'currency' => 'USD'], 'method' => 'check', 'note' => 'Mail it.'], $sent['body']);
@@ -88,7 +88,7 @@ final class CreditPayoutScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/creditPayoutOrders/'.A::id('order'), 200, M::payoutOrder('order'));
         $page = $this->get('/admin/creditPayouts/'.A::id('order'));
         self::assertAdminPage($page);
-        $page->assertSee('Payout of $20.00 to Sample Payer')->assertSee('Hand $20.00 to Sample Payer by check, then confirm it.');
+        $page->assertSee('Payout of $20.00 to Sample Payer')->assertSee('Hand $20.00 to Sample Payer by check, then confirm it in More.');
         $page->assertSee('Pay $20.00 of credit out to Sample Payer?')->assertSee('Pay out $20.00</button>', false);
     }
 

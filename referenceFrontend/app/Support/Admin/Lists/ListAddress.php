@@ -34,7 +34,8 @@ final readonly class ListAddress
     /**
      * The parts of an address that may be read as a page of this site: a path with no scheme, no host
      * and no fragment, of at most {@see self::LENGTH} characters, with no backslash, space or control
-     * character in it.
+     * character in it, and no segment that is a dot or two, written plainly or encoded, so the path is the
+     * one a browser goes to and never climbs out of the part of the site it names.
      *
      * @param  ?string  $address  The text a page or a form was given, which nothing trusts.
      * @return ?array{path?: string, query?: string} Its path and its query, or null for anything else.
@@ -47,6 +48,9 @@ final readonly class ListAddress
         }
         $parts = parse_url($address);
         if (! is_array($parts) || isset($parts['scheme']) || isset($parts['host']) || isset($parts['fragment'])) {
+            return null;
+        }
+        if (preg_match('#(^|/)\.{1,2}(/|$)#', rawurldecode($parts['path'] ?? '')) === 1) {
             return null;
         }
 

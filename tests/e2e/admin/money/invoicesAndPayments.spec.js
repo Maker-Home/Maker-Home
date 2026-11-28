@@ -73,15 +73,20 @@ for (const width of [null, NARROWEST]) {
         await expect(modal.getByLabel('Amount, in USD')).toHaveValue('5.00');
         await modal.getByLabel('Cash').check();
         await modal.getByRole('button', { name: 'Order the payout' }).click();
-        await expect(page).toHaveURL(/\/admin\/creditPayouts\/[A-Za-z0-9]{22,64}$/);
+        // The order's page steps through the person's orders, its way back the account it was made on.
+        await expect(page).toHaveURL(/\/admin\/creditPayouts\/[A-Za-z0-9]{22,64}\?from=%2Fadmin%2Fpeople%2F/);
+        await expect(page.getByTestId('save')).toHaveCount(0);
         await expect(page.getByTestId('payoutState')).toHaveText('Waiting for your confirmation');
         await expect(page.getByTestId('confirmation')).toContainText('Hand $5.00 to');
         await checkAccessibility(page);
         // Nothing is spent until the confirmation: the account still holds the credit.
         const payoutPath = new URL(page.url()).pathname;
-        await page.getByRole('link', { name: 'Their account' }).click();
+        await page.getByTestId('back').click();
+        await expect(page).toHaveURL(/\/admin\/people\/[A-Za-z0-9]{22,64}\/account$/);
         await expect(page.getByTestId('inCredit')).toHaveText('$5.00');
         await openPage(page, payoutPath);
+        await expect(page.getByTestId('back')).toHaveAttribute('title', 'Back to their account');
+        await page.getByTestId('more').locator(':scope > summary').click();
         await page.getByTestId('confirmPayout').locator('summary').click();
         await expect(modal.getByRole('heading', { name: /^Pay \$5\.00 of credit out to / })).toBeVisible();
         await modal.getByRole('button', { name: 'Pay out $5.00' }).click();
@@ -122,13 +127,15 @@ test('a line is waived, an invoice raised by hand, the list steps through what i
     await page.getByTestId('payer').click();
     await expect(page).toHaveURL(/\/admin\/people\/[A-Za-z0-9]{22,64}$/);
     await openPage(page, `${new URL(page.url()).pathname}/account`);
+    await page.getByTestId('more').locator(':scope > summary').click();
     await page.getByTestId('raiseInvoice').click();
     await expect(modal).toBeVisible();
     await modal.getByLabel('Description').first().fill('A replaced saw blade');
     await modal.getByLabel('Amount before tax, in USD').first().fill('12.00');
     await modal.getByLabel('Reason').fill('A blade broken in use.');
     await modal.getByRole('button', { name: 'Create the invoice' }).click();
-    await expect(page).toHaveURL(/\/admin\/invoices\/[A-Za-z0-9]{22,64}$/);
+    await expect(page).toHaveURL(/\/admin\/invoices\/[A-Za-z0-9]{22,64}\?from=%2Fadmin%2Fpeople%2F/);
+    await expect(page.getByTestId('back')).toHaveAttribute('title', 'Back to the page you came from');
     await expect(page.getByTestId('notices').getByTestId('notice')).toContainText('is created, and');
     await expect(page.getByTestId('reason')).toHaveText('A blade broken in use.');
     await checkAccessibility(page);

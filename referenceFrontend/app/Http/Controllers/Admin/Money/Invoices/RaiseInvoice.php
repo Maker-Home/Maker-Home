@@ -12,8 +12,10 @@ use App\ApiClient\RaiseInvoiceRequestLinesAmount;
 use App\ApiClient\RaiseInvoiceRequestLinesType;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\MoneyForms;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\MoneyAmount;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -28,6 +30,9 @@ use Illuminate\Http\Request;
  * drawn over the form's page; a role that may not raise this invoice is refused in the API's words. A
  * press of "+ Add line" or a line's Remove sent with script off saves nothing and draws the form again with
  * one line more or one line less ({@see FormOutcome::rowsChanged()}).
+ * A person who may not create an invoice, whose Create an invoice is drawn disabled, is refused here before
+ * anything is sent, where the form is posted anyway. Created, it goes on to the invoice's page, whose way
+ * back is the person's account it was made on, as that page was opened ({@see OpenedFrom::on()}).
  */
 final readonly class RaiseInvoice
 {
@@ -36,12 +41,14 @@ final readonly class RaiseInvoice
      * @param  UrlGenerator  $urls  The form and the invoice's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  MoneyForms  $forms  A field that cannot be sent.
+     * @param  CurrentPerson  $access  What the person may do.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
         private MoneyForms $forms,
+        private CurrentPerson $access,
     ) {}
 
     /**
@@ -54,6 +61,9 @@ final readonly class RaiseInvoice
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.invoices.create', ['personId' => $personId]);
+        if ($this->access->knownNotPermitted('raiseInvoice')) {
+            return $this->outcome->notPermitted($request, ShowRaiseInvoice::FORM, $backTo);
+        }
         $rows = $this->outcome->rowsChanged($request, ShowRaiseInvoice::FORM, $backTo);
         if ($rows !== null) {
             return $rows;
@@ -105,7 +115,10 @@ final readonly class RaiseInvoice
             return $this->outcome->refused($request, $raised, 'raiseInvoice', ShowRaiseInvoice::FORM, $backTo, []);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.invoices.show', ['invoiceId' => $raised->id]),
+        // The invoice's page goes back to the person's account, as it was opened.
+        $invoice = OpenedFrom::on($request, $this->urls->route('admin.invoices.show', ['invoiceId' => $raised->id]), $this->urls->route('admin.accounts.show', ['personId' => $personId], false));
+
+        return $this->outcome->done($request, $invoice,
             'Invoice '.$raised->reference.' is created, and '.$raised->payer->name.' is told of it.');
     }
 }

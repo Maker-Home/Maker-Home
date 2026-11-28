@@ -11,8 +11,10 @@ use App\ApiClient\RecordOutsidePaymentRequest;
 use App\ApiClient\RecordOutsidePaymentRequestAmount;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\MoneyForms;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,6 +25,9 @@ use Illuminate\Http\Request;
  * is sent only where one was typed. A method not chosen, an amount or a day that cannot be read is marked
  * and nothing is sent. The API asks a recent reauthentication, so the dialog may be drawn over the form's
  * page.
+ * A person who may not record a payment, whose Record a payment is drawn disabled, is refused here before
+ * anything is sent, where the form is posted anyway. Saved, it goes back to the invoice's page as it was
+ * opened, the Referer's query kept ({@see RefererPage}), so its way back and stepping stay.
  */
 final readonly class RecordOutsidePayment
 {
@@ -31,12 +36,14 @@ final readonly class RecordOutsidePayment
      * @param  UrlGenerator  $urls  The form and the invoice's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  MoneyForms  $forms  A field that cannot be sent.
+     * @param  CurrentPerson  $access  What the person may do.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
         private MoneyForms $forms,
+        private CurrentPerson $access,
     ) {}
 
     /**
@@ -48,6 +55,9 @@ final readonly class RecordOutsidePayment
     public function __invoke(Request $request, string $invoiceId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.invoices.payment', ['invoiceId' => $invoiceId]);
+        if ($this->access->knownNotPermitted('recordOutsidePayment')) {
+            return $this->outcome->notPermitted($request, ShowRecordPayment::FORM, $backTo);
+        }
         $currency = MoneyForms::currency($request);
         $method = LedgerOutsideMethod::tryFrom(FormInput::text($request, 'method'));
         $amount = MoneyForms::amount($request, 'amount', $currency);
@@ -70,7 +80,9 @@ final readonly class RecordOutsidePayment
             return $this->outcome->refused($request, $recorded, 'recordOutsidePayment', ShowRecordPayment::FORM, $backTo, ['invoiceId' => $invoiceId]);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.invoices.show', ['invoiceId' => $invoiceId]),
+        $page = $this->urls->route('admin.invoices.show', ['invoiceId' => $invoiceId]);
+
+        return $this->outcome->done($request, RefererPage::at($request, $page) ?? $page,
             'Payment '.$recorded->reference.' is recorded. '.$recorded->payer->name.' is told of it.');
     }
 }
