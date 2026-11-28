@@ -6,8 +6,9 @@ namespace Tests\Support;
 
 /**
  * How many fields a form's views write, by the rule `RecordPagesTest` holds (its class header says it
- * whole), and which views are forms that Edit opens. It reads views given as their source by their path
- * under the views' folder, with Blade's comments removed (ViewMarkup::views), and reads no file itself.
+ * whole), and which views are forms that open in a modal. It reads views given as their source by their
+ * path under the views' folder, with Blade's comments removed (ViewMarkup::views), and reads no file
+ * itself.
  */
 final class FormFieldCount
 {
@@ -32,16 +33,35 @@ final class FormFieldCount
      */
     private const array NOT_FIELDS = ['hidden', 'submit', 'button', 'reset', 'image'];
 
-    /** An include, or a tag opening or closing. */
-    private const string TOKEN = '/@include(?:When|If)?\s*\(|<(\/?)([a-zA-Z][\w.:\-]*)/';
+    /**
+     * The directives that open a condition, of whose branches the largest counts.
+     *
+     * @var list<string>
+     */
+    private const array OPENS = ['if', 'unless', 'isset', 'switch', 'forelse'];
+
+    /**
+     * The directives that start another branch of the condition open.
+     *
+     * @var list<string>
+     */
+    private const array TURNS = ['elseif', 'else', 'case', 'default', 'empty'];
+
+    /**
+     * The directives that close a condition.
+     *
+     * @var list<string>
+     */
+    private const array CLOSES = ['endif', 'endunless', 'endisset', 'endswitch', 'endforelse'];
+
+    /** An include; a directive of a condition, its name caught; or a tag opening or closing. */
+    private const string TOKEN = '/@include(?:When|If)?\s*\(|@(endif|endunless|endisset|endswitch|endforelse|elseif|if|unless|isset|switch|forelse|else|case|default|empty)\b|<(\/?)([a-zA-Z][\w.:\-]*)/';
+
+    /** The conditions the count does not read, which a form's views may not write until it is taught them. */
+    private const string UNREAD = '/@(?:can|cannot|canany|auth|guest)\b|@empty\s*\(/';
 
     /** How far after an include its view's name is looked for. */
     private const int NAME_REACH = 400;
-
-    /**
-     * The fields written so far.
-     */
-    private int $fields = 0;
 
     /**
      * The groups written so far.
@@ -49,14 +69,20 @@ final class FormFieldCount
     private int $groups = 0;
 
     /**
-     * The repeaters written so far: the rows a person adds.
+     * The branch being read at each level of the conditions open, its fields and its repeaters. The
+     * first is the form itself.
+     *
+     * @var list<array{int, int}>
      */
-    private int $repeaters = 0;
+    private array $reading = [[0, 0]];
 
     /**
-     * The fields after the first inside one element of the class row.
+     * The largest branch read so far of each condition open, its fields and its repeaters, one level
+     * below {@see $reading}.
+     *
+     * @var list<array{int, int}>
      */
-    private int $shared = 0;
+    private array $largest = [];
 
     /**
      * The views read so far, each read once, at its first place.
@@ -71,29 +97,33 @@ final class FormFieldCount
     private function __construct(private readonly array $views) {}
 
     /**
-     * What one form writes, read from its view and every view it includes.
+     * What one form writes, read from its view and every view it includes: its fields, its groups, the
+     * repeaters a person adds rows to, and the views it read that write a condition the count does not
+     * read.
      *
      * @param  array<string, string>  $views  Every view, by its path, its comments removed.
      * @param  string  $path  The form's view.
-     * @return array{fields: int, groups: int, rows: int, added: int}
+     * @return array{fields: int, groups: int, added: int, unread: list<string>}
      */
     public static function of(array $views, string $path): array
     {
         $count = new self($views);
         $count->read($path, []);
+        $unread = array_values(array_filter($count->seen, static fn (string $view): bool => preg_match(self::UNREAD, self::source($views[$view])) === 1));
 
-        return ['fields' => $count->fields, 'groups' => $count->groups, 'rows' => $count->fields - $count->shared, 'added' => $count->repeaters];
+        $form = $count->reading[0] ?? [0, 0];
+
+        return ['fields' => $form[0], 'groups' => $count->groups, 'added' => $form[1], 'unread' => $unread];
     }
 
     /**
-     * Every form an Edit opens: a view, not a component's nor the kit's, that writes `<x-modal-page>`
-     * whose `save` says Save, may say Save or cannot be read, or that writes a form with a button that
-     * says Save.
+     * Every form that opens in a modal: a view, not a component's nor the kit's, that writes
+     * `<x-modal-page>` or marks an element `data-mh-modal-body` by hand.
      *
      * @param  array<string, string>  $views  Every view, by its path, its comments removed.
      * @return list<string> Their paths, in order.
      */
-    public static function editForms(array $views): array
+    public static function modalForms(array $views): array
     {
         $found = [];
         foreach ($views as $path => $blade) {
@@ -101,14 +131,7 @@ final class FormFieldCount
                 continue;
             }
             $text = self::source($blade);
-            if (preg_match('/<x-modal-page\b/', $text, $modal, PREG_OFFSET_CAPTURE) === 1) {
-                $from = $modal[0][1] + strlen($modal[0][0]);
-                $attributes = substr($text, $from, self::tagEnd($text, $from) - $from);
-                $read = preg_match('/(?<![\w\-])(:?)save="([^"]*)"/', $attributes, $save) === 1;
-                if (! $read || str_contains($save[2], 'Save') || ($save[1] === ':' && ! str_contains($save[2], '\''))) {
-                    $found[] = $path;
-                }
-            } elseif (preg_match('/<form\b/', $text) === 1 && preg_match('/<x-button\b[^>]*>\s*Save\s*<\/x-button>/', $text) === 1) {
+            if (preg_match('/<x-modal-page\b/', $text) === 1 || str_contains($text, 'data-mh-modal-body')) {
                 $found[] = $path;
             }
         }
@@ -162,10 +185,11 @@ final class FormFieldCount
     }
 
     /**
-     * Count one view at its place, and each view it includes at its own.
+     * Count one view at its place, and each view it includes at its own. A condition this view opens
+     * and does not close is closed at its end.
      *
      * @param  string  $path  The view's path.
-     * @param  list<\stdClass>  $outer  The elements open around the include that reads it.
+     * @param  list<\stdClass>  $outer  The fieldsets open around the include that reads it.
      */
     private function read(string $path, array $outer): void
     {
@@ -174,7 +198,8 @@ final class FormFieldCount
         }
         $this->seen[] = $path;
         $text = self::source($this->views[$path]);
-        /** @var list<\stdClass> $own The elements this view opened that are still open. */
+        $depth = count($this->largest);
+        /** @var list<\stdClass> $own The fieldsets this view opened that are still open. */
         $own = [];
         preg_match_all(self::TOKEN, $text, $tokens, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
         foreach ($tokens as $token) {
@@ -186,16 +211,17 @@ final class FormFieldCount
 
                 continue;
             }
-            $name = $token[2][0] ?? '';
+            $directive = ($token[1][1] ?? -1) >= 0 ? $token[1][0] : '';
+            if ($directive !== '') {
+                $this->directive($directive, $depth);
+
+                continue;
+            }
+            $name = $token[3][0] ?? '';
             $attributes = substr($text, $end, self::tagEnd($text, $end) - $end);
-            if (($token[1][0] ?? '') === '/') {
-                if ($name === 'fieldset' || $name === 'div') {
-                    for ($i = count($own) - 1; $i >= 0; $i--) {
-                        if (($own[$i]->is === 'fieldset') === ($name === 'fieldset')) {
-                            $own = array_slice($own, 0, $i);
-                            break;
-                        }
-                    }
+            if (($token[2][0] ?? '') === '/') {
+                if ($name === 'fieldset') {
+                    array_pop($own);
                 }
 
                 continue;
@@ -203,8 +229,7 @@ final class FormFieldCount
             if (str_starts_with($name, 'x-')) {
                 $kit = substr($name, 2);
                 if (in_array($kit, self::FIELDS, true)) {
-                    $this->one([...$outer, ...$own]);
-                    $this->repeaters += $kit === 'repeater' ? 1 : 0;
+                    $this->one($kit === 'repeater');
                 } elseif ($kit === 'card' || $kit === 'record-section') {
                     $this->groups++;
                 }
@@ -214,53 +239,83 @@ final class FormFieldCount
                     $this->byHand([...$outer, ...$own]);
                 }
             } elseif ($name === 'fieldset') {
-                $own[] = (object) ['is' => 'fieldset', 'counted' => false, 'held' => 0];
-            } elseif ($name === 'div') {
-                $classed = preg_match('/\bclass="([^"]*)"/', $attributes, $class) === 1;
-                $row = $classed && in_array('row', preg_split('/\s+/', trim($class[1])) ?: [], true);
-                $own[] = (object) ['is' => $row ? 'row' : 'div', 'counted' => false, 'held' => 0];
+                $own[] = (object) ['counted' => false];
             } elseif (in_array($name, self::GROUPS, true)) {
                 $this->groups++;
             }
         }
+        while (count($this->largest) > $depth) {
+            $this->closeCondition();
+        }
     }
 
     /**
-     * Count one field, and one more after the first in the row that holds it.
+     * Read a directive of a condition: open one, start its next branch, or close it, where this view
+     * opened it.
      *
-     * @param  list<\stdClass>  $open  The elements open around it.
+     * @param  string  $directive  The directive's name, without its `@`.
+     * @param  int  $depth  How many conditions were open when this view started.
      */
-    private function one(array $open): void
+    private function directive(string $directive, int $depth): void
     {
-        $this->fields++;
-        foreach (array_reverse($open) as $element) {
-            if ($element->is === 'row') {
-                $element->held++;
-                $this->shared += $element->held > 1 ? 1 : 0;
-
-                return;
-            }
+        if (in_array($directive, self::OPENS, true)) {
+            $this->largest[] = [0, 0];
+            $this->reading[] = [0, 0];
+        } elseif (in_array($directive, self::TURNS, true) && count($this->largest) > $depth) {
+            $this->endBranch();
+            $this->reading[] = [0, 0];
+        } elseif (in_array($directive, self::CLOSES, true) && count($this->largest) > $depth) {
+            $this->closeCondition();
         }
+    }
+
+    /**
+     * End the branch being read of the innermost condition: it is the largest so far where it has more
+     * fields than every branch before it.
+     */
+    private function endBranch(): void
+    {
+        $branch = array_pop($this->reading) ?? [0, 0];
+        $largest = array_pop($this->largest) ?? [0, 0];
+        $this->largest[] = $branch[0] > $largest[0] ? $branch : $largest;
+    }
+
+    /**
+     * Close the innermost condition: its largest branch counts toward the branch around it.
+     */
+    private function closeCondition(): void
+    {
+        $this->endBranch();
+        $largest = array_pop($this->largest) ?? [0, 0];
+        $around = array_pop($this->reading) ?? [0, 0];
+        $this->reading[] = [$around[0] + $largest[0], $around[1] + $largest[1]];
+    }
+
+    /**
+     * Count one field toward the branch being read.
+     *
+     * @param  bool  $repeater  Whether it is a repeater, whose rows a person adds.
+     */
+    private function one(bool $repeater = false): void
+    {
+        $branch = array_pop($this->reading) ?? [0, 0];
+        $this->reading[] = [$branch[0] + 1, $branch[1] + ($repeater ? 1 : 0)];
     }
 
     /**
      * Count an input, a select or a text area written by hand: one for the innermost fieldset around it,
      * once, or one by itself outside every fieldset.
      *
-     * @param  list<\stdClass>  $open  The elements open around it.
+     * @param  list<\stdClass>  $open  The fieldsets open around it.
      */
     private function byHand(array $open): void
     {
-        foreach (array_reverse($open) as $element) {
-            if ($element->is === 'fieldset') {
-                if (! $element->counted) {
-                    $element->counted = true;
-                    $this->one($open);
-                }
-
-                return;
-            }
+        $fieldset = $open === [] ? null : $open[array_key_last($open)];
+        if ($fieldset === null) {
+            $this->one();
+        } elseif (! $fieldset->counted) {
+            $fieldset->counted = true;
+            $this->one();
         }
-        $this->one($open);
     }
 }

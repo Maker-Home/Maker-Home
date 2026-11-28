@@ -24,7 +24,7 @@ final class KitRecordHeadTest extends TestCase
             <x-record-head title="Spring" :sections="['summary' => 'Summary', 'claims' => 'Claims']" :flags="['claims' => 'Overdue', 'summary' => '']" tone="danger">
                 <x-slot:line><x-status tone="danger">Ended</x-status></x-slot:line>
                 <x-slot:actions><x-dropdown.item href="/codes/new" testid="duplicate">Duplicate</x-dropdown.item></x-slot:actions>
-                <x-slot:act><x-button small variant="primary" href="/codes/spring/edit" modal testid="edit">Edit</x-button></x-slot:act>
+                <x-slot:act><x-button small variant="primary" href="/invoices/spring/payments/new" modal testid="recordPayment">Record a payment</x-button></x-slot:act>
             </x-record-head>
             BLADE);
 
@@ -32,7 +32,7 @@ final class KitRecordHeadTest extends TestCase
         $this->assertStringNotContainsString('data-mh-record-form', $html);
         $this->assertStringNotContainsString('data-testid="save"', $html, 'A page that is no form has no Save.');
         $this->assertStringNotContainsString('data-mh-record-unsaved', $html);
-        $this->assertMatchesRegularExpression('#data-testid="duplicate">Duplicate</a>.*</details>\s*<a class="btn btn-primary btn-sm" href="/codes/spring/edit" data-mh-modal data-testid="edit">Edit</a>\s*</div>#s', $html, 'Its main act stands last in the row, where Save stands, after More.');
+        $this->assertMatchesRegularExpression('#data-testid="duplicate">Duplicate</a>.*</details>\s*<a class="btn btn-primary btn-sm" href="/invoices/spring/payments/new" data-mh-modal data-testid="recordPayment">Record a payment</a>\s*</div>#s', $html, 'Its main act stands last in the row, where Save stands, after More.');
         $this->assertStringContainsString('>Claims <span class="badge bg-danger-lt ms-1" data-testid="sectionFlag">Overdue</span><span class="mh-record-head__dot"', $html, 'A section\'s word is drawn beside its link as a tab\'s is.');
         $this->assertStringContainsString('>Summary<span class="mh-record-head__dot"', $html, 'A section with no word, or an empty one, draws none.');
         $this->assertStringContainsString('class="btn btn-link mh-record-head__mark mh-record-head__mark--danger"', $html, 'The mark of the status is drawn in the status\'s tone.');
@@ -79,7 +79,7 @@ final class KitRecordHeadTest extends TestCase
         $this->assertStringContainsString('<script src="/assets/recordHead.js?v=', $html);
         $this->assertStringContainsString('data-mh-record-head   data-testid="recordHead"', $html);
         $this->assertStringContainsString('data-testid="back"', $html, 'Its way back is the stepping\'s Back.');
-        $this->assertStringContainsString('href="/components/modal" data-mh-modal data-mh-page data-testid="sampleRecordEdit">Edit</a>', $html);
+        $this->assertStringContainsString('href="/components/modal" data-mh-modal data-mh-page data-testid="sampleRecordAct">Record a payment</a>', $html);
         $this->assertStringContainsString('data-testid="sampleRecordMerge">Merge', $html);
         $this->assertStringContainsString('<span class="badge bg-danger-lt ms-1" data-testid="sectionFlag">Overdue</span>', $html);
         $this->assertStringContainsString('mh-record-head__mark--success"', $html);

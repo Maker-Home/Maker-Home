@@ -416,7 +416,7 @@
 
 <section class="mh-kit-part" aria-labelledby="recordLinkTitle" data-testid="recordPartsLink">
     <h2 class="mh-kit-part__title" id="recordLinkTitle">A record's page in sections</h2>
-    <p class="mh-kit-part__line">The head of a record's page that is no form, with its status, a word beside a section's link, Edit in Save's place and More, over two sections of cards, drawn on a page of its own in the admin's layout, since a record's page has no tabs.</p>
+    <p class="mh-kit-part__line">The head of a record's page that is no form, with its status, a word beside a section's link, the page's one main act in Save's place and More, over two sections of cards, drawn on a page of its own in the admin's layout, since a record's page has no tabs.</p>
     <x-button :href="route('kit.record')">Record parts</x-button>
 </section>
 

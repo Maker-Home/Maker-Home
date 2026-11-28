@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use PHPUnit\Framework\Attributes\Group;
@@ -12,76 +13,275 @@ use Tests\Support\ViewMarkup;
 use Tests\TestCase;
 
 /**
- * A record is edited by the size of its form, and a record's page is one page in sections
- * (docs/codingStandards.md, Pages). Every view is walked, its comments removed, and three rules are held:
- * - A form that keeps Edit does not grow large. Every view that writes `<x-modal-page>` whose `save` says
- *   Save, may say Save or cannot be read, and every view that writes a form with a button that says Save,
- *   is counted, and one of 26 fields or more fails.
- * - A page that is its form does not grow an Edit again. Every view that writes `<x-record-head>` with
- *   `form` is read with the route that draws it, and it fails where a route whose path starts with the
- *   page's own path ends in `/edit`; where an `<x-modal-page>` names as its `action` the route the page's
- *   own form is sent to; where a `<form>`, or a component of the kit whose view writes one, stands inside
- *   the page's form, includes followed; where the view writes no `<x-record-section>`, or its head is given no
- *   `sections`; and where the page's route, or the view a route draws, cannot be found from the
- *   controller's source. A route it cannot read fails, and never passes unread.
- * - A record's page has no tabs. It fails a view that writes both `<x-record-head>` or
+ * A form opens in a modal only where it has five fields or fewer, and every record that has a page of
+ * its own is edited on that page, under the record head, stepping through its list (docs/codingStandards.md,
+ * Pages). Every view and every route is walked, comments removed, and five rules are held:
+ * - A. A modal holds five fields or fewer. Every view, not a component's nor the kit's, that writes
+ *   `<x-modal-page>` or marks an element `data-mh-modal-body` by hand is counted, and one of more than
+ *   five fields fails. The failure prints every form's count.
+ * - B. A record's page stands under the record head. A record's page is a `GET` route under `admin/` whose
+ *   path ends in a parameter, with each view its controller's source passes to `view()` or `make()` that
+ *   opens `<x-layouts.admin>` and writes neither `<x-modal-page>` nor `data-mh-modal-body`; and a person's
+ *   account, by name, whose address ends in a word. A route that is no record's page is left out by its
+ *   path, with its reason (NOT_RECORD_PAGES). A route whose controller names no view that is found fails,
+ *   and never passes unread. The page fails where it writes `<x-page-header>` and no `<x-record-head>`, or
+ *   no `<x-record-section>`, includes followed.
+ * - C. A record's fields are open on its page. It fails where a `GET` route at or under the page's path
+ *   ends in `/edit`; where an `<x-modal-page>` whose `save` says Save, may say Save or cannot be read is
+ *   sent, by any method, to a route at the page's own path or one word under it; where the page writes a
+ *   control whose first word is Edit, a `<summary>` among them, outside a row of a table; where a `PATCH`
+ *   route stands at the page's path and the page's head is given no `form`; and where a `<form>`, or a
+ *   component of the kit whose view writes one (`<x-confirm-action>` among them), stands inside the form the
+ *   page's head names, includes followed.
+ * - D. A record's page steps through its list. The controller asks `Stepping` for the steps of a list,
+ *   named by its route, and the list is registered with a read of its `neighbors`. A page that no list
+ *   holds is held to `Steps::backAlone()` instead (BACK_ALONE), and a page whose list is its record's
+ *   own, as a document's versions, to a `new Steps()` its controller builds itself, naming its previous
+ *   and its next (STEPS_BUILT_BY_ITSELF).
+ * - E. A record's page has no tabs. It fails a view that writes both `<x-record-head>` or
  *   `<x-record-section>` and a strip of tabs, `<x-tabs>` or an element of the class mh-tabs, includes
  *   followed; an `<x-tabs>` given `parameters`, tabs of one record; and a strip of tabs that holds a link
  *   to a `#` of a page.
  *
- * How a form's fields are counted:
+ * How a form's fields are counted (Tests\Support\FormFieldCount):
  * 1. The views read are the form's view and every view it includes, each read once, at its first place,
  *    with comments and `@php` blocks removed. An include is followed where it is written `@include`,
  *    `@includeWhen` or `@includeIf`, by the first quoted name after it, and by no other way. No
  *    component's view is read.
- * 2. A field component counts one wherever it stands, whatever it draws, in a loop or a branch:
- *    `<x-field>`, `<x-choices>`, `<x-photo-field>`, `<x-repeater>`, `<x-who-can-come>`,
- *    `<x-permissions>`. The test holds the list, and a component that draws fields is added to it when it
- *    is written.
+ * 2. A field component counts one wherever it stands, whatever it draws, a loop included: `<x-field>`,
+ *    `<x-choices>`, `<x-photo-field>`, `<x-repeater>`, `<x-who-can-come>`, `<x-permissions>`. A component
+ *    that draws fields is added to the list when it is written.
  * 3. An input, a select or a text area written by hand counts toward the innermost `<fieldset>` that
- *    encloses it, and that fieldset counts one however many it holds. Outside every fieldset each counts
- *    one.
- * 4. A fieldset inside a fieldset counts by itself: each counts one where an input written by hand stands
- *    directly in it.
- * 5. An input of an included view stands in the fieldset of the view that includes it, where it stands in
- *    none of its own.
- * 6. A hidden input is not counted, nor an input that is a button. A fieldset that holds hidden inputs
- *    alone counts nothing.
- * 7. No condition is read. A field written in two branches of one view counts twice.
+ *    encloses it, across views, and that fieldset counts one however many it holds. Outside every
+ *    fieldset each counts one.
+ * 4. A hidden input is not counted, nor an input that is a button.
+ * 5. Of the branches of one condition only the largest counts, since a person is shown one of them: `@if`
+ *    with its `@elseif` and `@else`, `@unless`, `@isset`, `@switch` with its cases, and `@forelse` with its
+ *    `@empty`. A condition with one branch counts that branch. `@can`, `@auth` and `@empty(` are not read:
+ *    a form whose views write one fails, until the count is taught it.
  * Groups are the `<legend>`, `<h2>` to `<h4>`, `<x-card>` and `<x-record-section>` tags those views write.
- * Rows are the fields, less each field after the first inside one element of the class `row`: how tall
- * the form stands, in fields, at the modal's width. The count is Tests\Support\FormFieldCount's, and a
- * failure of the first rule prints every form's count, so a coder reads one by lowering the line for a
- * run.
+ * A form whose fields the data makes counts what its view writes.
  *
- * It does not read a form that makes a new record, a form whose fields the data makes, or what a
- * component draws beyond its one.
- *
- * What breaks a rule today is named in its list, in order. A view named there that now keeps the rule
- * fails the test, so each list only shrinks. It holds a rule over every view and route, so it is in the
- * group rules, which `mh test rules` runs before every change is landed.
+ * What breaks a rule today is named in its list of what is not moved, in order. A name there that now
+ * keeps the rule fails the test, so each list only shrinks: a page's package takes its own page out. It
+ * holds a rule over every view and route, so it is in the group rules, which `mh test rules` runs before
+ * every change is landed.
  */
 #[Group('rules')]
 final class RecordPagesTest extends TestCase
 {
-    /** A form is large when its views write this many fields or more. */
-    private const int LARGE = 26;
+    /** The most fields a form that opens in a modal writes. */
+    private const int MOST_IN_A_MODAL = 5;
 
     /**
-     * The forms that keep Edit and are large, until their record's page becomes its form, in order.
+     * Rule A: the forms of more than five fields that still open in a modal, in order.
      *
      * @var list<string>
      */
-    private const array LARGE_NOT_MOVED = [
+    private const array FORMS_NOT_MOVED = [
+        'admin/announcements/form.blade.php',
+        'admin/broadcasts/form.blade.php',
+        'admin/certifications/form.blade.php',
+        'admin/closures/lift.blade.php',
+        'admin/courses/create.blade.php',
+        'admin/directorySyncs/form.blade.php',
+        'admin/documents/form.blade.php',
         'admin/events/edit.blade.php',
+        'admin/events/new.blade.php',
+        'admin/hardware/edit.blade.php',
+        'admin/keys/new.blade.php',
+        'admin/mailingLists/form.blade.php',
+        'admin/memberships/planCreate.blade.php',
+        'admin/memberships/planEdit.blade.php',
+        'admin/money/discountCodes/create.blade.php',
+        'admin/people/create.blade.php',
+        'admin/people/paperSignature.blade.php',
+        'admin/places/form.blade.php',
+        'admin/profileFields/create.blade.php',
+        'admin/profileFields/edit.blade.php',
+        'admin/reports/newSchedule.blade.php',
+        'admin/store/form.blade.php',
+        'portal/profile/edit.blade.php',
     ];
 
     /**
-     * The views that draw tabs on a record's page, until their record's page is one page, in order.
+     * Rule B: the records' pages that do not stand under the record head yet, by view, in order.
+     *
+     * @var list<string>
+     */
+    private const array HEAD_NOT_MOVED = [
+        'admin/announcements/show.blade.php',
+        'admin/broadcasts/show.blade.php',
+        'admin/certifications/show.blade.php',
+        'admin/clients/show.blade.php',
+        'admin/closures/show.blade.php',
+        'admin/documents/version.blade.php',
+        'admin/events/changeRequest.blade.php',
+        'admin/events/show.blade.php',
+        'admin/feedback/show.blade.php',
+        'admin/hooks/delivery.blade.php',
+        'admin/hooks/incomingOne.blade.php',
+        'admin/hooks/subscription.blade.php',
+        'admin/imports/show.blade.php',
+        'admin/keys/show.blade.php',
+        'admin/mailingLists/show.blade.php',
+        'admin/memberships/plan.blade.php',
+        'admin/memberships/show.blade.php',
+        'admin/money/accounts/payoutOrder.blade.php',
+        'admin/money/accounts/show.blade.php',
+        'admin/money/disputes/show.blade.php',
+        'admin/money/invoices/show.blade.php',
+        'admin/money/payments/charge.blade.php',
+        'admin/money/payments/refundOrder.blade.php',
+        'admin/money/payments/show.blade.php',
+        'admin/money/recovery/show.blade.php',
+        'admin/noShows/appeal.blade.php',
+        'admin/noShows/show.blade.php',
+        'admin/notifications/show.blade.php',
+        'admin/places/show.blade.php',
+        'admin/plugins/show.blade.php',
+        'admin/queues/securityEvent.blade.php',
+        'admin/roles/show.blade.php',
+        'admin/settings/show.blade.php',
+        'admin/store/recurringItem.blade.php',
+        'admin/store/show.blade.php',
+        'admin/store/unit.blade.php',
+    ];
+
+    /**
+     * Rule C: the records' pages whose fields are not open on the page yet, by view, in order.
+     *
+     * @var list<string>
+     */
+    private const array FIELDS_NOT_MOVED = [
+        'admin/announcements/show.blade.php',
+        'admin/broadcasts/show.blade.php',
+        'admin/certifications/show.blade.php',
+        'admin/clients/show.blade.php',
+        'admin/documents/show.blade.php',
+        'admin/events/show.blade.php',
+        'admin/hooks/subscription.blade.php',
+        'admin/keys/show.blade.php',
+        'admin/mailingLists/show.blade.php',
+        'admin/memberships/plan.blade.php',
+        'admin/money/discountCodes/show.blade.php',
+        'admin/money/payments/show.blade.php',
+        'admin/notifications/show.blade.php',
+        'admin/places/show.blade.php',
+        'admin/plugins/show.blade.php',
+        'admin/roles/show.blade.php',
+        'admin/store/show.blade.php',
+        'admin/store/unit.blade.php',
+    ];
+
+    /**
+     * Rule D: the records' pages that do not step through their list yet, by view, in order.
+     *
+     * @var list<string>
+     */
+    private const array STEPS_NOT_MOVED = [
+        'admin/announcements/show.blade.php',
+        'admin/broadcasts/show.blade.php',
+        'admin/certifications/show.blade.php',
+        'admin/clients/show.blade.php',
+        'admin/closures/show.blade.php',
+        'admin/documents/show.blade.php',
+        'admin/documents/version.blade.php',
+        'admin/events/changeRequest.blade.php',
+        'admin/feedback/show.blade.php',
+        'admin/hooks/delivery.blade.php',
+        'admin/hooks/incomingOne.blade.php',
+        'admin/hooks/subscription.blade.php',
+        'admin/imports/show.blade.php',
+        'admin/keys/show.blade.php',
+        'admin/mailingLists/show.blade.php',
+        'admin/memberships/plan.blade.php',
+        'admin/memberships/show.blade.php',
+        'admin/money/accounts/payoutOrder.blade.php',
+        'admin/money/accounts/show.blade.php',
+        'admin/money/discountCodes/show.blade.php',
+        'admin/money/disputes/show.blade.php',
+        'admin/money/payments/charge.blade.php',
+        'admin/money/payments/refundOrder.blade.php',
+        'admin/money/payments/show.blade.php',
+        'admin/money/recovery/show.blade.php',
+        'admin/noShows/appeal.blade.php',
+        'admin/noShows/show.blade.php',
+        'admin/notifications/show.blade.php',
+        'admin/places/show.blade.php',
+        'admin/plugins/show.blade.php',
+        'admin/queues/securityEvent.blade.php',
+        'admin/roles/show.blade.php',
+        'admin/settings/show.blade.php',
+        'admin/store/recurringItem.blade.php',
+        'admin/store/show.blade.php',
+        'admin/store/unit.blade.php',
+    ];
+
+    /**
+     * Rule E: the views that draw tabs on a record's page, in order.
      *
      * @var list<string>
      */
     private const array TABS_NOT_MOVED = [];
+
+    /**
+     * The routes that end in a parameter and are no record's page, by path, each with why.
+     *
+     * @var array<string, string>
+     */
+    private const array NOT_RECORD_PAGES = [
+        'admin/agreements/{movedRest?}' => 'An address that moved: it draws no view.',
+        'admin/courses/{courseId}/pictures/{coursePictureId}' => 'It serves a picture: it draws no view.',
+        'admin/documents/{documentId}/files/{fileId}' => 'It serves a document\'s file: it draws no view.',
+        'admin/events/{eventId}/attendance/meetings/{meetingId}' => 'The roster of a class: a tool of marks on other records.',
+        'admin/events/{eventId}/attendance/meetings/{meetingId}/registrations/{eventRegistrationId}' => 'A line of the roster, drawn by the roster\'s sheet.',
+        'admin/events/{eventId}/pictures/{eventPictureId}' => 'It serves a picture: it draws no view.',
+        'admin/feedback/reports/{feedbackReportId}/{part}' => 'It serves a report\'s file: it draws no view.',
+        'admin/memberships/{membershipId}/plan/{planId}' => 'The review of a plan change: a step of a flow.',
+        'admin/pages/{movedRest?}' => 'An address that moved: it draws no view.',
+        'admin/people/{personId}/merges/{mergedPersonId}' => 'A merge: a step of a flow.',
+        'admin/plugins/{pluginId}/runs/{importRunId}/links/{personId}' => 'The confirming of an import\'s link: a step of a flow.',
+        'admin/queues/{queueKey}' => 'A queue: a list.',
+        'admin/reports/{reportKey}' => 'A report: a list.',
+        'admin/reports/{reportKey}/runs/{reportRunId}' => 'A report\'s run: a list.',
+        'admin/reports/{reportKey}/savedViews/{savedViewId}' => 'A report\'s saved view: a list.',
+        'admin/reports/{reportKey}/savedViews/{savedViewId}/runs/{reportRunId}' => 'A saved view\'s run: a list.',
+        'admin/roles/people/{personId}' => 'A person\'s roles: a list of the roles given, each with its own acts.',
+        'admin/roles/permissions/{permissionKey}' => 'The people who hold a permission: a list.',
+        'admin/search/{searchGroupKey}' => 'A search\'s results: a list.',
+    ];
+
+    /**
+     * The records' pages whose address ends in a word, by path, each with why it is one.
+     *
+     * @var array<string, string>
+     */
+    private const array PAGES_BY_NAME = [
+        'admin/people/{personId}/account' => 'A person\'s account: one record, with acts of its own.',
+    ];
+
+    /**
+     * Rule D: the records' pages that no list holds, by view, each with why; each draws Back alone.
+     *
+     * @var array<string, string>
+     */
+    private const array BACK_ALONE = [
+        'admin/memberships/show.blade.php' => 'The admin screens have no list of memberships.',
+        'admin/money/accounts/show.blade.php' => 'A person has one account, and no list holds accounts.',
+        'admin/noShows/appeal.blade.php' => 'The API has no list of no-show appeals.',
+        'admin/queues/securityEvent.blade.php' => 'The API has no list of security events.',
+    ];
+
+    /**
+     * Rule D: the records' pages that step through a list their controller builds itself, by view, each
+     * with why.
+     *
+     * @var array<string, string>
+     */
+    private const array STEPS_BUILT_BY_ITSELF = [
+        'admin/documents/version.blade.php' => 'A document\'s versions are numbered from one: the version before and after are known by their numbers.',
+    ];
 
     /** A view's includes, each by the view's dotted name. */
     private const string INCLUDES = '/@include(?:If|When|Unless)?\(\s*(?:[^\'"()]*,\s*)?[\'"]([\w.-]+)[\'"]/';
@@ -89,65 +289,154 @@ final class RecordPagesTest extends TestCase
     /** The name of the route a `route()` call in an attribute names. */
     private const string ROUTE_NAMED = '/\broute\(\s*\'([\w.-]+)\'/';
 
-    public function test_a_form_that_keeps_edit_does_not_grow_large(): void
+    /** A view a controller's source draws, by its dotted name. */
+    private const string DRAWS = '/(?:->make|\bview)\(\s*\'([\w.-]+)\'/';
+
+    /** The list a controller asks `Stepping` for, by its route's name or a class's constant. */
+    private const string ASKS_STEPPING = '/->(?:steps|ask)\(\s*\$\w+,\s*(?:\'([\w.-]+)\'|\\\\?([A-Z][\w\\\\]*)::([A-Z][A-Z0-9_]*))/';
+
+    public function test_a_form_in_a_modal_writes_five_fields_or_fewer(): void
     {
         $views = ViewMarkup::views(resource_path('views'));
         $large = [];
+        $unread = [];
         $lines = [];
-        foreach (FormFieldCount::editForms($views) as $path) {
+        foreach (FormFieldCount::modalForms($views) as $path) {
             $count = FormFieldCount::of($views, $path);
             $lines[$path] = $count;
-            if ($count['fields'] >= self::LARGE) {
+            if ($count['fields'] > self::MOST_IN_A_MODAL) {
                 $large[] = $path;
+            }
+            foreach ($count['unread'] as $view) {
+                $unread[] = "{$path}: {$view} writes a condition the count does not read.";
             }
         }
         uksort($lines, static fn (string $one, string $other): int => [$lines[$other]['fields'], $one] <=> [$lines[$one]['fields'], $other]);
-        $counts = implode("\n", array_map(static fn (string $path, array $count): string => sprintf('%3d fields  %3d groups  %3d rows  %d rows added  %s', $count['fields'], $count['groups'], $count['rows'], $count['added'], str_replace('/', '.', substr($path, 0, -strlen('.blade.php')))), array_keys($lines), $lines));
+        $counts = implode("\n", array_map(static fn (string $path, array $count): string => sprintf('%3d fields  %3d groups  %d rows added  %s', $count['fields'], $count['groups'], $count['added'], str_replace('/', '.', substr($path, 0, -strlen('.blade.php')))), array_keys($lines), $lines));
 
-        $this->assertNotSame([], $lines, 'The walk finds the forms an Edit opens.');
-        $this->assertSame([], array_values(array_diff($large, self::LARGE_NOT_MOVED)), 'Each of these forms writes '.self::LARGE." fields or more: make its record's page its form, as a course's is. Every form's count:\n".$counts);
-        $this->assertSame([], array_values(array_diff(self::LARGE_NOT_MOVED, $large)), "Each of these is no large form that keeps Edit now: take it out of LARGE_NOT_MOVED. Every form's count:\n".$counts);
-        $this->assertInOrder(self::LARGE_NOT_MOVED, 'LARGE_NOT_MOVED');
+        $this->assertNotSame([], $lines, 'The walk finds the forms that open in a modal.');
+        $this->assertSame([], $unread, 'Teach the count the condition, or write the form without it.');
+        $new = array_values(array_diff($large, self::FORMS_NOT_MOVED));
+        $words = implode("\n", array_map(static fn (string $path): string => "{$path}: this form writes {$lines[$path]['fields']} fields. A form of more than five is a page that is its form.", $new));
+        $this->assertSame([], $new, $words."\nEvery form's count:\n".$counts);
+        $this->assertSame([], array_values(array_diff(self::FORMS_NOT_MOVED, $large)), "Each of these is no form of more than five fields in a modal now: take it out of FORMS_NOT_MOVED. Every form's count:\n".$counts);
+        $this->assertInOrder(self::FORMS_NOT_MOVED, 'FORMS_NOT_MOVED');
     }
 
-    public function test_a_page_that_is_its_form_does_not_grow_an_edit_again(): void
+    public function test_a_records_page_stands_under_the_record_head(): void
     {
         $views = ViewMarkup::views(resource_path('views'));
-        $routes = $this->app->make(Router::class)->getRoutes()->getRoutes();
-        $pages = 0;
+        [$pages, $unread] = $this->recordPages($views);
         $faults = [];
-        foreach ($views as $path => $blade) {
-            if (str_starts_with($path, 'components/')) {
-                continue;
+        foreach (array_keys($pages) as $path) {
+            $whole = implode("\n", $this->withIncludes($path, $views));
+            if (str_contains($whole, '<x-page-header') && ! str_contains($whole, '<x-record-head')) {
+                $faults[$path][] = 'it writes <x-page-header> and no <x-record-head>';
             }
-            foreach (ViewMarkup::tags($blade) as $tag) {
-                if ($tag['name'] === 'x-record-head' && ! $tag['closing'] && ViewMarkup::attribute($tag['attributes'], 'form') !== null) {
-                    $pages++;
-                    $faults = [...$faults, ...$this->formPageFaults($path, $tag['attributes'], $views, $routes)];
+            if (! str_contains($whole, '<x-record-section')) {
+                $faults[$path][] = 'it writes no <x-record-section>';
+            }
+        }
+
+        $this->assertSame([], $unread, 'A route that ends in a parameter is read, or named in NOT_RECORD_PAGES with its reason.');
+        $this->assertListKept($faults, self::HEAD_NOT_MOVED, 'HEAD_NOT_MOVED', 'Each of these records\' pages does not stand under the record head, in sections');
+    }
+
+    public function test_a_records_fields_are_open_on_its_page(): void
+    {
+        $views = ViewMarkup::views(resource_path('views'));
+        $router = $this->app->make(Router::class)->getRoutes();
+        $routes = $router->getRoutes();
+        [$pages] = $this->recordPages($views);
+        $modals = $this->modalsThatSave($views);
+        $faults = [];
+        foreach ($pages as $path => $drawnBy) {
+            $head = $this->recordHead($path, $views);
+            $form = $head === null ? null : ViewMarkup::attribute($head, 'form');
+            $formId = $form === null ? null : $this->value($form['value'], $form['bound'], ViewMarkup::imports($views[$path]));
+            foreach ($drawnBy as $page) {
+                foreach ($routes as $route) {
+                    $under = $route->uri() === $page->uri() || str_starts_with($route->uri(), $page->uri().'/');
+                    if ($under && in_array('GET', $route->methods(), true) && str_ends_with($route->uri(), '/edit')) {
+                        $faults[$path][] = "{$route->uri()} is an Edit of the record";
+                    }
+                    if ($route->uri() === $page->uri() && in_array('PATCH', $route->methods(), true) && $form === null) {
+                        $faults[$path][] = "{$route->uri()} takes a PATCH and the page's head is given no form";
+                    }
+                }
+                foreach ($modals as $modal => $routeName) {
+                    $sentTo = $router->getByName($routeName)?->uri();
+                    if ($sentTo !== null && ($sentTo === $page->uri() || preg_match('#^'.preg_quote($page->uri(), '#').'/[A-Za-z]\w*$#', $sentTo) === 1)) {
+                        $faults[$path][] = "{$modal} is a form in the modal that saves {$sentTo}, fields of the record not on its page";
+                    }
+                }
+            }
+            foreach ($this->editControls($path, $views) as $where) {
+                $faults[$path][] = "a control in {$where} says Edit";
+            }
+            if ($formId !== null) {
+                foreach ($this->formsInsideTheForm($path, $formId, $this->withIncludes($path, $views), $views) as $fault) {
+                    $faults[$path][] = $fault;
                 }
             }
         }
 
-        $this->assertGreaterThan(0, $pages, 'The walk finds the pages that are their form.');
-        $this->assertSame([], $faults, 'A record\'s page that is its form has no Edit of its own beside it.');
+        $this->assertListKept(array_map(static fn (array $found): array => array_values(array_unique($found)), $faults), self::FIELDS_NOT_MOVED, 'FIELDS_NOT_MOVED', 'Each of these records\' pages keeps an Edit of the record or of a part of it, or its form holds a form');
+    }
+
+    public function test_a_records_page_steps_through_its_list(): void
+    {
+        $views = ViewMarkup::views(resource_path('views'));
+        [$pages] = $this->recordPages($views);
+        $lists = $this->app->make(ListRegistry::class);
+        $faults = [];
+        foreach ($pages as $path => $drawnBy) {
+            foreach ($drawnBy as $page) {
+                $source = $this->controllerSource($page) ?? '';
+                if (isset(self::BACK_ALONE[$path])) {
+                    if (! str_contains($source, 'Steps::backAlone(')) {
+                        $faults[$path][] = "{$page->uri()}: its controller does not draw Back alone";
+                    }
+                } elseif (isset(self::STEPS_BUILT_BY_ITSELF[$path])) {
+                    if (preg_match('/new Steps\([^;]*\bprevious:[^;]*\bnext:/s', $source) !== 1) {
+                        $faults[$path][] = "{$page->uri()}: its controller builds no Steps with a previous and a next";
+                    }
+                } elseif (preg_match(self::ASKS_STEPPING, $source, $asked) !== 1) {
+                    $faults[$path][] = "{$page->uri()}: its controller does not ask Stepping for the steps of its list";
+                } else {
+                    $listRoute = $asked[1] !== '' ? $asked[1] : $this->value($asked[2].'::'.$asked[3], true, ViewMarkup::imports($source) + [$asked[2] => $this->namespaceOf($source).'\\'.$asked[2]]);
+                    try {
+                        $neighbors = $listRoute === null ? null : $lists->named($listRoute)->neighbors;
+                    } catch (\LogicException) {
+                        $neighbors = null;
+                    }
+                    if ($neighbors === null) {
+                        $faults[$path][] = "{$page->uri()}: the list it names, ".($listRoute ?? 'which cannot be read').', is registered with no neighbors';
+                    }
+                }
+            }
+        }
+
+        $this->assertSame([], array_values(array_diff(array_keys(self::BACK_ALONE), array_keys($pages))), 'Each page of BACK_ALONE is a record\'s page.');
+        $this->assertSame([], array_values(array_diff(array_keys(self::STEPS_BUILT_BY_ITSELF), array_keys($pages))), 'Each page of STEPS_BUILT_BY_ITSELF is a record\'s page.');
+        $this->assertListKept($faults, self::STEPS_NOT_MOVED, 'STEPS_NOT_MOVED', 'Each of these records\' pages does not step through its list');
     }
 
     public function test_a_records_page_has_no_tabs(): void
     {
         $views = ViewMarkup::views(resource_path('views'));
-        $found = [];
-        foreach ($views as $path => $blade) {
-            if ($this->tabsFaults($path, $views) !== []) {
-                $found[] = $path;
+        $faults = [];
+        foreach (array_keys($views) as $path) {
+            $found = $this->tabsFaults($path, $views);
+            if ($found !== []) {
+                $faults[$path] = $found;
             }
         }
 
-        $this->assertSame([], array_values(array_diff($found, self::TABS_NOT_MOVED)), 'Each of these draws tabs on a record\'s page: make what would be its tabs the page\'s sections. '.implode(' ', array_map(fn (string $path): string => $path.': '.implode('; ', $this->tabsFaults($path, $views)), array_diff($found, self::TABS_NOT_MOVED))));
-        $this->assertSame([], array_values(array_diff(self::TABS_NOT_MOVED, $found)), 'Each of these draws no tabs on a record\'s page now: take it out of TABS_NOT_MOVED.');
-        $this->assertInOrder(self::TABS_NOT_MOVED, 'TABS_NOT_MOVED');
+        $this->assertListKept($faults, self::TABS_NOT_MOVED, 'TABS_NOT_MOVED', 'Each of these draws tabs on a record\'s page: make what would be its tabs the page\'s sections');
     }
 
-    public function test_the_count_follows_its_rule_and_finds_the_forms_an_edit_opens(): void
+    public function test_the_count_follows_its_rule_and_finds_the_forms_that_open_in_a_modal(): void
     {
         $views = [
             'form.blade.php' => <<<'BLADE'
@@ -156,75 +445,196 @@ final class RecordPagesTest extends TestCase
                 @endphp
                 <x-modal-page title="Change it" save="Save" :action="$send">
                     <legend>Name</legend>
-                    <div class="row"><div class="col"><x-field field="first" /></div><div class="col"><x-field field="last" /></div></div>
+                    <x-field field="first" /><x-field field="last" />
                     <fieldset><input type="text" name="a"><input type="text" name="b"><select name="c"></select></fieldset>
                     <fieldset><fieldset><input type="text" name="d"></fieldset></fieldset>
                     <fieldset><input type="hidden" name="e"></fieldset>
                     <input type="submit" value="Go">
+                    @if ($one)
+                        <x-field field="oneOnly" />
+                    @elseif ($two)
+                        <x-field field="twoA" /><x-field field="twoB" />
+                    @else
+                        <x-field field="other" />
+                    @endif
+                    @forelse ($rows as $row)
+                        <x-field field="row" />
+                    @empty
+                        <p>None.</p>
+                    @endforelse
                     @include('part')
                     @include('part')
                     <x-card title="More" id="more"><x-repeater name="rows" /></x-card>
                 </x-modal-page>
                 BLADE,
-            'part.blade.php' => '<select name="f"></select>',
-            'sendsElsewhere.blade.php' => '<x-modal-page title="Ask" save="Send"><x-field field="g" /></x-modal-page>',
-            'unread.blade.php' => '<x-modal-page title="Ask" :save="$save"><x-field field="h" /></x-modal-page>',
-            'page.blade.php' => '<form method="post"><x-field field="i" /><x-button variant="primary">Save</x-button></form>',
+            'part.blade.php' => '@unless ($hidden)<select name="f"></select>@endunless',
+            'byHand.blade.php' => '<div data-mh-modal-body><x-field field="g" /></div>',
+            'unread.blade.php' => '<x-modal-page title="Ask" save="Send">@auth<x-field field="h" />@endauth</x-modal-page>',
+            'page.blade.php' => '<form method="post"><x-field field="i" /></form>',
             'components/thing.blade.php' => '<x-modal-page title="Kit" save="Save"></x-modal-page>',
+            'kit/sample.blade.php' => '<x-modal-page title="Kit" save="Save"></x-modal-page>',
         ];
 
-        $this->assertSame(['fields' => 6, 'groups' => 2, 'rows' => 5, 'added' => 1], FormFieldCount::of($views, 'form.blade.php'), 'Two fields in one row, a fieldset of three, the inner fieldset, a select of a part read once and a repeater; a hidden input, a button and a field in a @php block count nothing.');
-        $this->assertSame(['form.blade.php', 'page.blade.php', 'unread.blade.php'], FormFieldCount::editForms($views), 'A form whose save says Save, cannot be read, or is a form with Save is an Edit form; one that says another word, and a component, are not.');
+        $this->assertSame(['fields' => 9, 'groups' => 2, 'added' => 1, 'unread' => []], FormFieldCount::of($views, 'form.blade.php'), 'Two fields, a fieldset of three, the inner fieldset, the larger branch of two, a row of a loop, a select of a part read once and a repeater; a hidden input, a button, a field in a @php block and the smaller branches count nothing.');
+        $this->assertSame(['unread.blade.php'], FormFieldCount::of($views, 'unread.blade.php')['unread'], 'A condition the count does not read is named.');
+        $this->assertSame(['byHand.blade.php', 'form.blade.php', 'unread.blade.php'], FormFieldCount::modalForms($views), 'A form in the modal, drawn by the kit or by hand, is found; a page\'s form and a component are not.');
     }
 
     /**
-     * What is wrong with a record's page that is its form: an Edit beside it, or what cannot be read.
+     * Hold a rule's list of what is not moved: every page or view found at fault is named there, every
+     * one named there is still at fault, and the list is in order.
      *
-     * @param  string  $path  The page's view.
-     * @param  string  $head  The attributes of its `<x-record-head>`.
-     * @param  array<string, string>  $views  Every view, by path, its comments removed.
-     * @param  array<int, Route>  $routes  Every route.
-     * @return list<string>
+     * @param  array<string, list<string>>  $faults  What is wrong, by page or view.
+     * @param  list<string>  $notMoved  The list.
+     * @param  string  $name  Its name.
+     * @param  string  $rule  What the faults break, for the failure's words.
      */
-    private function formPageFaults(string $path, string $head, array $views, array $routes): array
+    private function assertListKept(array $faults, array $notMoved, string $name, string $rule): void
     {
-        $faults = [];
-        $whole = $this->withIncludes($path, $views);
-        $form = ViewMarkup::attribute($head, 'form') ?? ['value' => '', 'bound' => true];
-        $formId = $this->value($form['value'], $form['bound'], ViewMarkup::imports($views[$path]));
-        if (! str_contains(implode("\n", $whole), '<x-record-section')) {
-            $faults[] = "{$path}: it writes no <x-record-section>.";
-        }
-        if (ViewMarkup::attribute($head, 'sections') === null) {
-            $faults[] = "{$path}: its head is given no sections.";
-        }
-        $sentTo = $formId === null ? null : $this->formRoute($formId, $whole);
-        if ($sentTo === null) {
-            $faults[] = "{$path}: the form its head names, or the route that form is sent to, cannot be read.";
-        }
-        $faults = [...$faults, ...($formId === null ? [] : $this->formsInsideTheForm($path, $formId, $whole, $views))];
-        $drawnBy = $this->routesDrawing($path, $routes);
-        if ($drawnBy === []) {
-            $faults[] = "{$path}: no route's controller draws it, as the controller's source says.";
-        }
-        foreach ($drawnBy as $page) {
-            foreach ($routes as $route) {
-                if (str_starts_with($route->uri(), $page->uri()) && str_ends_with($route->uri(), '/edit')) {
-                    $faults[] = "{$path}: {$route->uri()} is an Edit of the record whose page is its form.";
+        ksort($faults);
+        $found = array_keys($faults);
+        $new = array_diff($found, $notMoved);
+        $words = implode("\n", array_map(static fn (string $path): string => $path.': '.implode('; ', $faults[$path]).'.', $new));
+
+        $this->assertSame([], array_values($new), $rule.":\n".$words);
+        $this->assertSame([], array_values(array_diff($notMoved, $found)), "Each of these keeps the rule now: take it out of {$name}.");
+        $this->assertInOrder($notMoved, $name);
+    }
+
+    /**
+     * Every record's page, by its view, with the routes that draw it; and the routes that end in a
+     * parameter whose view cannot be read.
+     *
+     * @param  array<string, string>  $views  Every view, by path, its comments removed.
+     * @return array{array<string, list<Route>>, list<string>}
+     */
+    private function recordPages(array $views): array
+    {
+        $routes = $this->app->make(Router::class)->getRoutes()->getRoutes();
+        $pages = [];
+        $unread = [];
+        $known = [];
+        foreach ($routes as $route) {
+            $uri = $route->uri();
+            $known[] = $uri;
+            $endsInParameter = preg_match('#/\{\w+\??\}$#', $uri) === 1;
+            if (! str_starts_with($uri, 'admin/') || ! in_array('GET', $route->methods(), true)
+                || isset(self::NOT_RECORD_PAGES[$uri]) || (! $endsInParameter && ! isset(self::PAGES_BY_NAME[$uri]))) {
+                continue;
+            }
+            preg_match_all(self::DRAWS, $this->actionSource($route) ?? '', $named);
+            $drawn = array_values(array_filter(array_map(static fn (string $name): string => str_replace('.', '/', $name).'.blade.php', $named[1]), static fn (string $path): bool => isset($views[$path])));
+            if ($drawn === []) {
+                $unread[] = "{$uri}: no view its controller draws can be read.";
+            }
+            foreach (array_unique($drawn) as $path) {
+                if (preg_match('/<x-layouts\.admin\b/', $views[$path]) === 1 && ! str_contains($views[$path], '<x-modal-page') && ! str_contains($views[$path], 'data-mh-modal-body')) {
+                    $pages[$path][] = $route;
                 }
             }
         }
-        foreach ($views as $other => $blade) {
+        foreach ([...array_keys(self::NOT_RECORD_PAGES), ...array_keys(self::PAGES_BY_NAME)] as $uri) {
+            if (! in_array($uri, $known, true)) {
+                $unread[] = "{$uri}: no such route; take it out of its list.";
+            }
+        }
+        ksort($pages);
+
+        $this->assertNotSame([], $pages, 'The walk finds the records\' pages.');
+
+        return [$pages, $unread];
+    }
+
+    /**
+     * The views of a form in the modal whose `save` says Save, may say Save or cannot be read, each with
+     * the name of the route its `action` names. A form whose action cannot be read is not among them.
+     *
+     * @param  array<string, string>  $views  Every view, by path, its comments removed.
+     * @return array<string, string>
+     */
+    private function modalsThatSave(array $views): array
+    {
+        $found = [];
+        foreach ($views as $path => $blade) {
+            if (str_starts_with($path, 'components/') || str_starts_with($path, 'kit/')) {
+                continue;
+            }
             foreach (ViewMarkup::tags($blade) as $tag) {
+                if ($tag['name'] !== 'x-modal-page' || $tag['closing']) {
+                    continue;
+                }
+                $save = ViewMarkup::attribute($tag['attributes'], 'save');
                 $action = ViewMarkup::attribute($tag['attributes'], 'action');
-                if ($sentTo !== null && $tag['name'] === 'x-modal-page' && ! $tag['closing'] && $action !== null
-                    && preg_match(self::ROUTE_NAMED, $action['value'], $named) === 1 && $named[1] === $sentTo) {
-                    $faults[] = "{$path}: {$other} is a form in the modal sent where the page's own form is, {$sentTo}.";
+                $saves = $save === null || str_contains($save['value'], 'Save') || ($save['bound'] && ! str_contains($save['value'], '\''));
+                if ($saves && $action !== null && preg_match(self::ROUTE_NAMED, $action['value'], $named) === 1) {
+                    $found[$path] = $named[1];
                 }
             }
         }
 
-        return $faults;
+        return $found;
+    }
+
+    /**
+     * Where a page writes a control whose first word is Edit outside a row of a table: a button, a link,
+     * a `<summary>`, an item of a menu, or the label of `<x-permitted-action>` or `<x-confirm-action>`, in
+     * its view or any view it includes.
+     *
+     * @param  string  $path  The page's view.
+     * @param  array<string, string>  $views  Every view, by path, its comments removed.
+     * @return list<string> The views it stands in.
+     */
+    private function editControls(string $path, array $views): array
+    {
+        $found = [];
+        foreach ($this->withIncludes($path, $views) as $view => $blade) {
+            $imports = ViewMarkup::imports($blade);
+            $tags = ViewMarkup::tags($blade);
+            $rows = 0;
+            foreach ($tags as $index => $tag) {
+                if ($tag['name'] === 'tr' && ! $tag['selfClosing']) {
+                    $rows = max(0, $rows + ($tag['closing'] ? -1 : 1));
+                }
+                if ($tag['closing'] || $rows > 0) {
+                    continue;
+                }
+                $words = [];
+                if (in_array($tag['name'], ['x-permitted-action', 'x-confirm-action'], true)) {
+                    $label = ViewMarkup::attribute($tag['attributes'], 'label');
+                    $words = $label === null ? [] : ($label['bound'] ? ViewMarkup::strings($label['value'], $imports) : [$label['value']]);
+                } elseif (! $tag['selfClosing'] && (in_array($tag['name'], ['a', 'button', 'summary', 'x-button', 'x-dropdown.item'], true)
+                    || array_intersect(['btn', 'dropdown-item'], ViewMarkup::classes($tag['attributes'])) !== [])) {
+                    $words = [ViewMarkup::content($blade, $tags, $index, $imports) ?? ''];
+                }
+                foreach ($words as $said) {
+                    if (preg_match('/^(?:\+|&[a-z]+;|&#\d+;|\s)*Edit\b/', $said) === 1) {
+                        $found[] = $view;
+                    }
+                }
+            }
+        }
+
+        return array_values(array_unique($found));
+    }
+
+    /**
+     * The attributes of the `<x-record-head>` a page's view writes, includes followed; null where it
+     * writes none.
+     *
+     * @param  string  $path  The page's view.
+     * @param  array<string, string>  $views  Every view, by path, its comments removed.
+     */
+    private function recordHead(string $path, array $views): ?string
+    {
+        foreach ($this->withIncludes($path, $views) as $blade) {
+            foreach (ViewMarkup::tags($blade) as $tag) {
+                if ($tag['name'] === 'x-record-head' && ! $tag['closing']) {
+                    return $tag['attributes'];
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -261,7 +671,7 @@ final class RecordPagesTest extends TestCase
             foreach ($texts as $where => $text) {
                 foreach (ViewMarkup::tags($text) as $tag) {
                     if (! $tag['closing'] && ($tag['name'] === 'form' || in_array($tag['name'], $writers, true))) {
-                        $faults[] = "{$path}: <{$tag['name']}> in {$where} stands inside the page's form {$formId}, which can hold no form.";
+                        $faults[] = "<{$tag['name']}> in {$where} stands inside the page's form {$formId}, which can hold no form";
                     }
                 }
             }
@@ -269,7 +679,7 @@ final class RecordPagesTest extends TestCase
             return $faults;
         }
 
-        return [];
+        return ["the form its head names, {$formId}, cannot be found"];
     }
 
     /**
@@ -312,53 +722,55 @@ final class RecordPagesTest extends TestCase
     }
 
     /**
-     * The name of the route the form of this id is sent to, or null where it cannot be read.
+     * The source of the class a route's controller is, or null where it has none.
      *
-     * @param  string  $formId  The form's id.
-     * @param  array<string, string>  $whole  The page's view and every view it includes, by path.
+     * @param  Route  $route  The route.
      */
-    private function formRoute(string $formId, array $whole): ?string
+    private function controllerSource(Route $route): ?string
     {
-        foreach ($whole as $blade) {
-            foreach (ViewMarkup::tags($blade) as $tag) {
-                $id = ViewMarkup::attribute($tag['attributes'], 'id');
-                $action = ViewMarkup::attribute($tag['attributes'], 'action');
-                if ($tag['name'] !== 'form' || $tag['closing'] || $id === null || $action === null) {
-                    continue;
-                }
-                $echo = preg_match('/^\{\{\s*(.*?)\s*\}\}$/', $id['value'], $inner) === 1;
-                if ($this->value($echo ? $inner[1] : $id['value'], $echo, ViewMarkup::imports($blade)) === $formId) {
-                    return preg_match(self::ROUTE_NAMED, $action['value'], $named) === 1 ? $named[1] : null;
-                }
-            }
+        $controller = $route->getControllerClass();
+        if ($controller === null || ! class_exists($controller)) {
+            return null;
         }
+        $file = new \ReflectionClass($controller)->getFileName();
 
-        return null;
+        return $file === false ? null : (string) file_get_contents($file);
     }
 
     /**
-     * The routes whose controller's source draws this view, by its dotted name: those that answer GET.
+     * The source of what a route calls: its controller's class, less the other public methods that answer
+     * other routes. Null where it has none.
      *
-     * @param  string  $path  The view.
-     * @param  array<int, Route>  $routes  Every route.
-     * @return list<Route>
+     * @param  Route  $route  The route.
      */
-    private function routesDrawing(string $path, array $routes): array
+    private function actionSource(Route $route): ?string
     {
-        $name = str_replace('/', '.', substr($path, 0, -strlen('.blade.php')));
-        $drawing = [];
-        foreach ($routes as $route) {
-            $controller = $route->getControllerClass();
-            if ($controller === null || ! class_exists($controller) || ! in_array('GET', $route->methods(), true)) {
-                continue;
-            }
-            $source = (string) file_get_contents((string) new \ReflectionClass($controller)->getFileName());
-            if (preg_match('/(?:->make|\bview)\(\s*\''.preg_quote($name, '/').'\'/', $source) === 1) {
-                $drawing[] = $route;
+        $source = $this->controllerSource($route);
+        $controller = $route->getControllerClass();
+        if ($source === null || $controller === null || ! class_exists($controller)) {
+            return $source;
+        }
+        $action = method_exists($controller, $route->getActionMethod()) ? $route->getActionMethod() : '__invoke';
+        $lines = explode("\n", $source);
+        foreach (new \ReflectionClass($controller)->getMethods(\ReflectionMethod::IS_PUBLIC) as $other) {
+            if ($other->getDeclaringClass()->getName() === $controller && ! in_array($other->getName(), [$action, '__construct'], true)) {
+                for ($line = (int) $other->getStartLine() - 1; $line < (int) $other->getEndLine(); $line++) {
+                    $lines[$line] = '';
+                }
             }
         }
 
-        return $drawing;
+        return implode("\n", $lines);
+    }
+
+    /**
+     * The namespace a class's source declares.
+     *
+     * @param  string  $source  The class's source.
+     */
+    private function namespaceOf(string $source): string
+    {
+        return preg_match('/^namespace\s+([\w\\\\]+);/m', $source, $found) === 1 ? $found[1] : '';
     }
 
     /**
@@ -460,7 +872,7 @@ final class RecordPagesTest extends TestCase
     }
 
     /**
-     * Hold a list of what is not moved in order, each view once.
+     * Hold a list of what is not moved in order, each name once.
      *
      * @param  list<string>  $list  The list.
      * @param  string  $name  Its name.
@@ -469,6 +881,6 @@ final class RecordPagesTest extends TestCase
     {
         $sorted = $list;
         sort($sorted);
-        $this->assertSame($sorted, array_values(array_unique($list)), "The list {$name} is in order, each view once.");
+        $this->assertSame($sorted, array_values(array_unique($list)), "The list {$name} is in order, each name once.");
     }
 }

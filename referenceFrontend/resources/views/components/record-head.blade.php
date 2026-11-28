@@ -22,9 +22,9 @@
     holds an act at that width: on a narrow screen Discard changes alone is one.
 
     `form` is the id of the page's form, which Save sends (the button's form attribute: Save stands outside
-    the form, so it stays in view); null draws neither Save nor Discard. A page that is no form gives
-    `act` instead, a slot for its one main act (Edit, which opens the record's form in the modal), drawn
-    where Save stands. `saveWhyOff` is the kit's few words where the person may change nothing of the
+    the form, so it stays in view); null draws neither Save nor Discard. A record with no field of its own
+    has no form, and its page gives `act` instead, a slot for its one main act (as Record a payment on an
+    invoice), drawn where Save stands. `saveWhyOff` is the kit's few words where the person may change nothing of the
     record: Save is then drawn disabled with them (<x-permitted-action>), and Discard, which applies only
     once a field changes, is not drawn. `discard` is the page's own address, which Discard reads again to
     put every field back as the record stands (`redraw` names the parts it redraws,
