@@ -65,7 +65,7 @@ final class SearchSteppingTest extends AdminTestCase
         $this->assertSame(['search' => 'ada', 'at' => '3'], $this->api->callsTo('GET', self::NEIGHBORS)[0]['query']);
         $steps = self::stepping($html);
         $this->assertStringContainsString('aria-label="Step through the list"', $steps);
-        $this->assertStringContainsString('href="'.e(self::FROM).'" data-testid="back"', $steps, 'Back to the search\'s page as it stands.');
+        $this->assertStringContainsString('href="'.e(self::FROM).'" title="Back to the list" data-testid="back"', $steps, 'Back to the search\'s page as it stands.');
         $this->assertStringContainsString('href="http://localhost/admin/people/'.self::THIRD.'?from='.rawurlencode(self::FROM).'&amp;at=2" rel="prev"', $steps);
         $this->assertStringContainsString('Previous result: Before Sample', $steps);
         $this->assertStringContainsString('href="http://localhost/admin/people/'.self::ME.'?from='.rawurlencode(self::FROM).'&amp;at=4" rel="next"', $steps);
@@ -138,7 +138,7 @@ final class SearchSteppingTest extends AdminTestCase
     {
         $steps = self::stepping($html);
         self::assertStringContainsString('aria-label="Back to the list"', $steps);
-        self::assertStringContainsString('<a class="btn btn-outline-primary" href="http://localhost/admin/people" data-testid="back">', $steps);
+        self::assertStringContainsString('<a class="btn btn-outline-primary" href="http://localhost/admin/people" title="Back to the list" data-testid="back">', $steps);
         self::assertStringNotContainsString('data-testid="previous"', $steps);
         self::assertStringNotContainsString('data-testid="next"', $steps);
     }

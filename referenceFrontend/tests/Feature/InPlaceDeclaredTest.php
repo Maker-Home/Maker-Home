@@ -372,7 +372,7 @@ final class InPlaceDeclaredTest extends TestCase
             }
         }
 
-        $this->assertArrayHasKey('admin.courses.create', $modalRoutes, 'The pages that are a modal\'s form are read.');
+        $this->assertArrayHasKey('admin.people.create', $modalRoutes, 'The pages that are a modal\'s form are read.');
         $this->assertSame([], $found, 'Each of these leads by a plain link to a page that is a modal\'s form, so the whole page loads: mark it data-mh-modal with the parts a save redraws.');
     }
 

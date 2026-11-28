@@ -29,7 +29,15 @@
     once a field changes, is not drawn. `discard` is the page's own address, which Discard reads again to
     put every field back as the record stands (`redraw` names the parts it redraws,
     public/assets/parts.js); `part` is the head's id, a part of the page. `changed` marks a head drawn over
-    a form sent back with a refusal, which starts with its changes not saved.
+    a form sent back with a refusal, which starts with its changes not saved. `save` is Save's word: Save on
+    a record's page, Create on a new record's page, and the act's own verb on an act's page.
+
+    A new record's page, and an act's, is a head over a form with Back alone (`steps`, Steps::backAlone(),
+    to where it was opened from), its `save`, and neither More nor Discard: it is given no `actions` and no
+    `discard`, and Back is its way out. Its button can be pressed from the start, since such a page is often
+    right as drawn, and the page still asks before it is left with changes not saved. Its form's answer is
+    another address, so the form is sent as a page (data-mh-page). A page of one section is given no
+    `sections`, and draws no links.
 
     The head is marked data-mh-record-head for its script, and names its form in data-mh-record-form where
     it has one. With script off Save is drawn to press, Discard is not shown, More opens in place, and each
@@ -38,9 +46,10 @@
     under it; where the head names a form, Save is disabled until a field changes, Discard shows and
     Discard changes can be pressed only then, "Unsaved changes" is written into its live region, a link
     whose section holds a change carries a dot with words for a screen reader, the page asks before it is
-    left with changes not saved, and a field at fault is scrolled to.
+    left with changes not saved, and a field at fault is scrolled to. Save is disabled until a field changes
+    only where the head draws Discard.
 --}}
-@props(['title', 'steps' => null, 'form' => null, 'saveWhyOff' => null, 'sections' => [], 'flags' => [], 'discard' => null, 'redraw' => null, 'part' => 'recordHead', 'changed' => false, 'line' => null, 'tone' => \App\Enums\Tone::Neutral, 'actions' => null, 'act' => null])
+@props(['title', 'steps' => null, 'form' => null, 'save' => 'Save', 'saveWhyOff' => null, 'sections' => [], 'flags' => [], 'discard' => null, 'redraw' => null, 'part' => 'recordHead', 'changed' => false, 'line' => null, 'tone' => \App\Enums\Tone::Neutral, 'actions' => null, 'act' => null])
 @php
     $markTone = $tone instanceof \App\Enums\Tone ? $tone : \App\Enums\Tone::from($tone);
     $hasAct = $act !== null && trim((string) $act) !== '';
@@ -87,9 +96,9 @@
                 {{ $act }}
             @endif
             @if ($form !== null && $saveWhyOff === null)
-                <x-button small variant="primary" :form="$form" :id="$part.'Save'" data-mh-record-save testid="save">Save</x-button>
+                <x-button small variant="primary" :form="$form" :id="$part.'Save'" data-mh-record-save testid="save">{{ $save }}</x-button>
             @elseif ($form !== null)
-                <x-permitted-action :when="false" label="Save" testid="save" small :words="$saveWhyOff" />
+                <x-permitted-action :when="false" :label="$save" testid="save" small :words="$saveWhyOff" />
             @endif
         </div>
     </div>

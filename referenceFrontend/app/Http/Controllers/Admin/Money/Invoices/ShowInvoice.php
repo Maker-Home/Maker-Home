@@ -75,7 +75,7 @@ final readonly class ShowInvoice
         if ($invoice instanceof Refusal) {
             return $this->pages->refusedPage($invoice, 'readInvoice', 'Invoice');
         }
-        $steps = $this->stepping->steps($request, InvoiceList::ROUTE, $invoiceId, 'admin.invoices.show', 'invoiceId') ?? Steps::backAlone($this->urls->route(InvoiceList::ROUTE));
+        $steps = $this->stepping->steps($request, InvoiceList::ROUTE, $invoiceId, 'admin.invoices.show', 'invoiceId') ?? Steps::backAlone($this->urls->route(InvoiceList::ROUTE), 'the list');
 
         return new Response($this->views->make('admin.money.invoices.show', [
             'invoice' => $invoice,

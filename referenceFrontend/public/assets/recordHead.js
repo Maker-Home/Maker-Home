@@ -13,7 +13,8 @@
 // Where the head names a form, as the page is drawn and each time public/assets/parts.js redraws a part
 // (mh:parts), this reads what each section's fields hold. A section whose fields hold anything else since
 // is changed: its link shows its dot, whose words a screen reader hears, and while any section is changed
-// Save can be pressed, "Unsaved changes" is written into its live region, Discard shows and Discard
+// Save can be pressed (where the head draws Discard: a new record's page and an act's page draw none, and
+// their button can be pressed from the start), "Unsaved changes" is written into its live region, Discard shows and Discard
 // changes, its entry in the head's More on a narrow screen, can be pressed; until then that entry is drawn
 // disabled and a press of it does nothing. A head drawn over a form sent back refused
 // (data-mh-record-changed) starts changed, the first field at fault, or else the form's refusal, is
@@ -146,7 +147,7 @@
         const any = changed.size > 0 || head.hasAttribute('data-mh-record-changed');
         const save = head.querySelector('[data-mh-record-save]');
         if (save instanceof HTMLButtonElement) {
-            save.disabled = !any;
+            save.disabled = !any && head.querySelector('[data-mh-record-discard]') !== null;
         }
         for (const shown of head.querySelectorAll('[data-mh-record-discard]')) {
             if (shown instanceof HTMLElement) {

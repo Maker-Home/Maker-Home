@@ -88,8 +88,9 @@ final class CoursePictureScreensTest extends AdminScreenTestCase
             $this->assertStringContainsString('name="picture"', $html);
             $this->assertStringContainsString('data-mh-picture-bytes="'.PictureField::CoursePicture->mostBytes().'" data-mh-picture-side="'.PictureField::CoursePicture->longestSide().'"', $html);
         }
-        $this->assertLessThan(strpos($new, 'name="picture"'), strpos($new, 'name="seats"'), 'The new course\'s fields come first and the picture after.');
-        $this->assertLessThan(strpos($edit, 'name="picture"'), strpos($edit, 'name="description"'), 'On the course\'s page the picture stands in About it, after its description.');
+        foreach ([$new, $edit] as $html) {
+            $this->assertLessThan(strpos($html, 'name="picture"'), strpos($html, 'name="description"'), 'The picture stands in About it, after its description, on a new course\'s page as on a course\'s.');
+        }
         $this->assertStringNotContainsString('name="removePicture"', $new);
         $this->assertStringContainsString('src="'.self::PAGE.'/pictures/'.A::id('picture').'" width="640" height="360" alt="Safety class one"', $edit);
         $this->assertStringContainsString('name="removePicture" value="1"', $edit);

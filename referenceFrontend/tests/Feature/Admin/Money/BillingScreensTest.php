@@ -153,7 +153,7 @@ final class BillingScreensTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/people/'.A::id('payer'))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<nav class="mh-steps[^"]*" aria-label="Back to the list" data-testid="stepping">\s*<span class="btn-group btn-group-sm" role="group">\s*<a class="btn btn-outline-primary" href="http://localhost/admin/people" data-testid="back">#', $html);
+        $this->assertMatchesRegularExpression('#<nav class="mh-steps[^"]*" aria-label="Back to the list" data-testid="stepping">\s*<span class="btn-group btn-group-sm" role="group">\s*<a class="btn btn-outline-primary" href="http://localhost/admin/people" title="Back to the list" data-testid="back">#', $html);
         $this->assertStringNotContainsString('mh-page-header__back', $html);
     }
 

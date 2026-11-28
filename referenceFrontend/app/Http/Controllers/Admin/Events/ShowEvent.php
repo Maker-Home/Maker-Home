@@ -163,7 +163,7 @@ final readonly class ShowEvent
             return $this->answers->refusedPage($event, 'readEvent', 'Event');
         }
 
-        $steps = $this->stepping->steps($request, EventList::ROUTE, $eventId, 'admin.events.show', 'eventId') ?? Steps::backAlone($this->urls->route(EventList::ROUTE));
+        $steps = $this->stepping->steps($request, EventList::ROUTE, $eventId, 'admin.events.show', 'eventId') ?? Steps::backAlone($this->urls->route(EventList::ROUTE), 'the list');
         $relationships = Relationships::toEvent($event, $this->person->id());
         $registrants = $this->registrants->of($eventId, FormInput::query($request, EventRegistrants::CURSOR), $relationships);
         $accessLog = $event->registration === EventRegistration::Here ? $this->accessLog->of($eventId, $request) : null;

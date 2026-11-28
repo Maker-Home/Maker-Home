@@ -2,6 +2,14 @@
     One course (App\Http\Controllers\Admin\Courses\ShowCourse, EVT-1, EVT-5, AGE-4, R570), as readCourse
     answers it, retired or not, drawn as its form: every field it has today filled in, saved by Save.
 
+    With $course null it is a new course's page (App\Http\Controllers\Admin\Courses\ShowCreateCourse): the
+    same head and sections, empty, with the fields the new course's form sends. Its head is "New course"
+    with Back alone to the list and Create where Save stands, and no More and no Discard; its form is sent
+    as a page (POST to admin.courses.store, data-mh-page) with its idempotency key ($idempotencyKey) and no
+    version tag, and its button can be pressed from the start. It draws the first four sections, the
+    fourth as Roster alone, and none of what only a course that exists has: when it was created, what
+    refreshes it, its documents and store items, its instructor pay, and its classes and instructors.
+
     Its head (<x-record-head>, the part #courseHead) stays in view as the page scrolls: the way back to the
     list and stepping through it ($steps), the course's name with "Deleted" or "Needs more instructors"
     beside it where it is so (on a narrow screen a mark in the status's colour), then "Unsaved changes", Discard, More and Save, and under them the links to
@@ -74,7 +82,13 @@
 @use('App\Support\Kit\NoPermission')
 @php
     $formRefusal = $faults->refusalFor('course');
-    $sections = [
+    $new = $course === null;
+    $sections = $new ? [
+        'courseDetails' => 'Details',
+        'coursePrices' => 'Prices and seats',
+        'courseGives' => 'What it gives',
+        'courseRoster' => 'Roster',
+    ] : [
         'courseDetails' => 'Details',
         'coursePrices' => 'Prices and seats',
         'courseGives' => 'What it gives',
@@ -83,16 +97,19 @@
         'courseClasses' => 'Classes and instructors',
     ];
     $ownWhyOff = $mayManage ? null : NoPermission::WORDS;
-    $pictureAddress = $course->picture === null ? null : route('admin.courses.picture', ['courseId' => $course->id, 'coursePictureId' => $course->picture->id]);
+    $pictureAddress = $course?->picture === null ? null : route('admin.courses.picture', ['courseId' => $course->id, 'coursePictureId' => $course->picture->id]);
     $fromList = array_filter(array_intersect_key(request()->query(), [ListAddress::FIELD => true, Stepping::AT => true]), 'is_string');
 @endphp
-<x-layouts.admin :title="$course->name">
+<x-layouts.admin :title="$course?->name ?? 'New course'">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
         <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
         <script src="/assets/orderRows.js?v={{ (int) filemtime(public_path('assets/orderRows.js')) }}" defer></script>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
     </x-slot:scripts>
+    @if ($new)
+        <x-record-head title="New course" :steps="$steps" :form="ShowCourse::FORM_ID" save="Create" :save-why-off="$saveWhyOff" :sections="$sections" part="courseHead" :changed="$faults->form === 'course'" />
+    @else
     <x-record-head :title="$course->name" :steps="$steps" :form="ShowCourse::FORM_ID" :save-why-off="$saveWhyOff" :sections="$sections"
                    :discard="route('admin.courses.show', ['courseId' => $course->id, ...$fromList])" :redraw="ShowCourse::WHOLE" part="courseHead" :changed="$faults->form === 'course'"
                    :tone="$course->retiredAt === null && $course->needsMoreInstructors ? Tone::Warning : Tone::Neutral">
@@ -115,6 +132,7 @@
             @endif
         </x-slot:actions>
     </x-record-head>
+    @endif
     @if ($pictureNotSaved !== null)
         <x-alert tone="danger" data-mh-notice data-testid="pictureNotSaved">{{ $pictureNotSaved }}</x-alert>
     @endif
@@ -124,17 +142,23 @@
     <div id="courseBody" data-mh-part class="mh-record">
         @include('admin.shared.formRefusal', ['form' => 'retire'])
         <p class="text-secondary mh-record__line" data-testid="courseLine">
-            @if ($course->retiredAt !== null)
+            @if ($new)
+                What it is, who can attend, and what every class of it starts from.
+            @elseif ($course->retiredAt !== null)
                 It is offered to no new class. The classes created from it keep its name.
             @else
                 What it is, who can attend, its prices, its duration and its seats apply to every class of it, those on the calendar included. A person already registered keeps their seat and what they paid.
             @endif
         </p>
-        <form id="{{ ShowCourse::FORM_ID }}" class="mh-record__form" method="post" action="{{ route('admin.courses.change', ['courseId' => $course->id, ...$fromList]) }}" enctype="multipart/form-data"
-              data-mh-file-not-arrived="{{ app(\App\Support\Kit\FileUploads::class)->notArrived() }}" data-mh-target="{{ \App\Http\Controllers\Admin\Courses\ShowCourse::WHOLE }}" data-testid="courseForm">
+        <form id="{{ ShowCourse::FORM_ID }}" class="mh-record__form" method="post" action="{{ $new ? route('admin.courses.store') : route('admin.courses.change', ['courseId' => $course->id, ...$fromList]) }}" enctype="multipart/form-data"
+              data-mh-file-not-arrived="{{ app(\App\Support\Kit\FileUploads::class)->notArrived() }}" @if ($new) data-mh-page @else data-mh-target="{{ \App\Http\Controllers\Admin\Courses\ShowCourse::WHOLE }}" @endif data-testid="courseForm">
             @csrf
-            <x-record-tag :etag="$etag" />
-            @method('PATCH')
+            @if ($new)
+                <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+            @else
+                <x-record-tag :etag="$etag" />
+                @method('PATCH')
+            @endif
             @if ($formRefusal !== null && ! EventPictureInput::isOfThePicture($formRefusal))
                 <div class="mh-record__refusal" data-testid="courseRefused"><x-refusal :refusal="$formRefusal" /></div>
             @endif
@@ -149,6 +173,7 @@
                     <x-card title="About it" id="aboutTitle" testid="description" :level="3">
                         @include('admin.courses.fields', ['only' => 'about'])
                         @include('admin.courses.pictureFields', ['form' => 'course', 'pictureAddress' => $pictureAddress])
+                        @unless ($new)
                         <dl class="row mb-0 mt-3 text-secondary" data-testid="courseDates">
                             <dt class="col-5">Created</dt><dd class="col-7"><x-moment :at="$course->createdAt" /></dd>
                             <dt class="col-5">Last updated</dt><dd @class(['col-7', 'mb-0' => $course->retiredAt === null])><x-moment :at="$course->updatedAt" /></dd>
@@ -156,6 +181,7 @@
                                 <dt class="col-5">Deleted</dt><dd class="col-7 mb-0"><x-moment :at="$course->retiredAt" /></dd>
                             @endif
                         </dl>
+                        @endunless
                     </x-card>
                     <x-slot:side>
                         <x-card title="Who can attend" id="attendTitle" testid="attend" :level="3">
@@ -169,6 +195,7 @@
                 <x-record-section id="courseGives" title="What it gives" testid="certifications">
                     <x-card title="Grants" id="grantsTitle" testid="grantsCard" :level="3">
                         @include('admin.courses.fields', ['only' => 'grants'])
+                        @unless ($new)
                         <p class="mb-0" data-testid="refreshes">
                             <span class="fw-medium">Refreshes:</span>
                             @if ($course->refreshedCertifications === [])
@@ -179,24 +206,28 @@
                                 @endforeach
                             @endif
                         </p>
+                        @endunless
                         <div class="form-hint">Each certification sets the course that refreshes it, on its own page.</div>
                     </x-card>
                     <x-card title="Access" id="accessTitle" testid="accessCard" :level="3">
                         @include('admin.courses.fields', ['only' => 'access'])
                     </x-card>
                 </x-record-section>
-                <x-record-section id="courseRoster" title="Roster and documents" testid="sectionRoster">
+                <x-record-section id="courseRoster" :title="$sections['courseRoster']" testid="sectionRoster">
                     <x-card title="Roster" id="rosterTitle" testid="rules" :level="3">
                         @include('admin.courses.fields', ['only' => 'roster'])
                     </x-card>
+                    @unless ($new)
                     <x-slot:side>
                         <x-card title="Documents and store items" id="courseDocumentsTitle" testid="courseDocuments" :level="3">
                             @include('admin.documents.carriedFields', ['rows' => $documentRows, 'carried' => $documentsCarried, 'form' => 'course', 'signedInOrder' => true])
                             @include('admin.store.listedFields', ['rows' => $itemRows, 'listed' => $itemsListed, 'form' => 'course', 'whyOff' => $itemsWhyOff])
                         </x-card>
                     </x-slot:side>
+                    @endunless
                 </x-record-section>
             </fieldset>
+            @unless ($new)
             <x-record-section id="coursePay" title="Instructor pay" card testid="instructorPay">
                 @if ($pay !== null)
                     @include('admin.instructorPay.fields', ['form' => 'course', 'pay' => $pay])
@@ -204,7 +235,9 @@
                     <p class="text-secondary mb-0" data-testid="payHidden">{{ NoPermission::WORDS }}</p>
                 @endif
             </x-record-section>
+            @endunless
         </form>
+        @unless ($new)
         @php($syncs = $channel['list'] instanceof \App\ApiClient\DirectorySyncList ? $channel['list']->items : [])
         <x-record-section id="courseClasses" title="Classes and instructors" testid="sectionClasses">
             @if ($classes !== null)
@@ -331,5 +364,6 @@
                 </x-card>
             </x-slot:side>
         </x-record-section>
+        @endunless
     </div>
 </x-layouts.admin>

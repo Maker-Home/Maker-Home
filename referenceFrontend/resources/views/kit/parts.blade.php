@@ -312,7 +312,7 @@
         <x-stepping :steps="new \App\Support\Admin\Lists\Steps($here, $here, 'Sample Person', null, null, '143 of 143', true)" />
     </div>
     <div data-testid="sampleStepsBackAlone">
-        <x-stepping :steps="\App\Support\Admin\Lists\Steps::backAlone($here)" />
+        <x-stepping :steps="\App\Support\Admin\Lists\Steps::backAlone($here, 'the components')" />
     </div>
 </section>
 

@@ -24,12 +24,15 @@ use Illuminate\Http\Request;
  * the form's page with that dialog, whose one answer sends the form again. It sends the report, the saved
  * view chosen or none, how often, and the role or the chat channel the form's choice names, never both, with
  * the form's idempotency key, so a second press makes no second schedule. The browser goes to the list of
- * schedules.
+ * schedules. A refusal goes back to the new schedule's page, with what was typed kept.
  */
 final readonly class CreateReportSchedule
 {
     /** The form's name on its page. */
     public const string FORM = 'schedule';
+
+    /** The id of the form on its page, which Create in the head sends. */
+    public const string PAGE_FORM = 'scheduleForm';
 
     /** The choice of sending to a role. */
     public const string TO_ROLE = 'role';

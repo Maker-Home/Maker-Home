@@ -12,13 +12,14 @@ use Tests\TestCase;
  * A button's word is the table's, or the act's own verb (docs/codingStandards.md, Pages). Every view is
  * walked, its comments removed, and the words of each button are read: the words of a `<button>`, of an
  * element of the class btn and of `<x-button>`, the value of an input that sends a form, the label of
- * `<x-permitted-action>` and of `<x-confirm-action>` with its confirm, and the `save` of `<x-modal-page>`.
+ * `<x-permitted-action>` and of `<x-confirm-action>` with its confirm, and the `save` of `<x-modal-page>`
+ * and of `<x-record-head>`, a page's Save, Create on a new record's page.
  * A word given by a quoted string or a class's constant is read; one worked out when the page is drawn
  * is not. The test refuses:
  * - a word the table replaces, standing first: Update, Submit, Change, Retire, and Save followed by more
  *   words;
- * - a reserved word out of its meaning, where the test can tell: Save on a form whose title starts with
- *   New, Create on a form whose title starts with Edit, and Cancel alone on a button that sends a form or
+ * - a reserved word out of its meaning, where the test can tell: Save on a form or a record's head whose
+ *   title starts with New, Create on a form whose title starts with Edit, and Cancel alone on a button that sends a form or
  *   opens a confirm, where Cancel alone is only a link out of a form.
  *
  * What breaks the rule today is named in {@see NOT_MOVED}, each as its view, its words and the word the
@@ -51,7 +52,7 @@ final class ButtonWordsTest extends TestCase
      *
      * @var array<string, list<string>>
      */
-    private const array PROPS = ['x-permitted-action' => ['label'], 'x-confirm-action' => ['label', 'confirm'], 'x-modal-page' => ['save']];
+    private const array PROPS = ['x-permitted-action' => ['label'], 'x-confirm-action' => ['label', 'confirm'], 'x-modal-page' => ['save'], 'x-record-head' => ['save']];
 
     public function test_every_button_says_the_tables_word_or_the_acts_own_verb(): void
     {
@@ -96,6 +97,15 @@ final class ButtonWordsTest extends TestCase
             'words.blade.php: Submit (use Save, or Create)',
             'words.blade.php: Update (use Save)',
         ], $found);
+
+        $heads = $this->walk(['head.blade.php' => <<<'BLADE'
+            <x-record-head title="New course" form="courseForm" save="Save" />
+            <x-record-head title="New course" form="courseForm" save="Create" />
+            <x-record-head title="Spring" form="codeForm" save="Update" />
+            <x-record-head :title="$course->name" form="courseForm" />
+            BLADE]);
+
+        $this->assertSame(['head.blade.php: Save (use Create)', 'head.blade.php: Update (use Save)'], $heads, 'A record\'s head is read as a form is: Save on a new record\'s page, and a word the table replaces.');
     }
 
     /**
@@ -115,7 +125,7 @@ final class ButtonWordsTest extends TestCase
                 if ($tag['closing']) {
                     continue;
                 }
-                $title = $tag['name'] === 'x-modal-page' ? $this->firstWord($this->said($tag['attributes'], 'title', $imports)[0] ?? '') : null;
+                $title = in_array($tag['name'], ['x-modal-page', 'x-record-head'], true) ? $this->firstWord($this->said($tag['attributes'], 'title', $imports)[0] ?? '') : null;
                 foreach ($this->words($blade, $tags, $index, $imports) as [$words, $sends]) {
                     $words = trim((string) preg_replace(['/\s+/', '/^(?:\+|&[a-z]+;|&#\d+;|\s)+/i'], [' ', ''], $words));
                     $instead = $this->instead($words, $sends, $title);

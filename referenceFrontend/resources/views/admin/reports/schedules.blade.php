@@ -4,8 +4,9 @@
     the person's own views ($views), how often, the role ($roles) or the chat channel at its transport
     ($transports) it goes to, who made it ($me is the person signed in; another maker links to their page
     where $makerLinks gives one; a maker no longer on file is said so), and its status: Active, or not sending because its maker can no longer send it. What a list could
-    not be read for is named as the page cannot name it. New schedule opens its form in a modal; Delete
-    asks first. Each redraws the list in place, with Delete's refusal inside it.
+    not be read for is named as the page cannot name it. New schedule leads to a new schedule's page, and
+    is drawn disabled for a person who may not call createReportSchedule. Delete asks first, and redraws
+    the list in place, with its refusal inside it.
 --}}
 @use('App\Http\Controllers\Admin\Reports\ReportWords')
 @use('App\Support\Api\ShownRefusal')
@@ -30,7 +31,7 @@
     <x-page-header :title="\App\Http\Controllers\Admin\Reports\ListReportSchedules::TITLE" :back="route('admin.reports.index')" back-label="Reports">
         Reports sent daily, weekly or monthly to the people who hold a role, or posted to a chat channel. A schedule sends only while the admin who made it can still send it.
         <x-slot:actions>
-            <x-button variant="primary" :href="route('admin.reports.schedules.create')" modal target="schedulesList" testid="newSchedule">New schedule</x-button>
+            <x-button variant="primary" :href="route('admin.reports.schedules.create')" testid="newSchedule" operation="createReportSchedule">New schedule</x-button>
         </x-slot:actions>
     </x-page-header>
     <section id="schedulesList" data-mh-part class="card" aria-labelledby="schedulesTitle">
@@ -42,7 +43,7 @@
             <div class="card-body">
                 <x-empty testid="noSchedules">
                     No report is sent on a schedule yet.
-                    <x-slot:action><x-button :href="route('admin.reports.schedules.create')" modal target="schedulesList">New schedule</x-button></x-slot:action>
+                    <x-slot:action><x-button :href="route('admin.reports.schedules.create')" testid="newScheduleEmpty" operation="createReportSchedule">New schedule</x-button></x-slot:action>
                 </x-empty>
             </div>
         @else

@@ -77,7 +77,7 @@
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-record-head :title="$document->title" :steps="Steps::backAlone($back['href'])" :sections="['documentOverview' => 'Overview', 'documentVersions' => 'Versions']" part="documentHead">
+    <x-record-head :title="$document->title" :steps="Steps::backAlone($back['href'], 'the list')" :sections="['documentOverview' => 'Overview', 'documentVersions' => 'Versions']" part="documentHead">
         <x-slot:line>
             @if (! $open)
                 <x-status tone="neutral" data-testid="retired">Deleted</x-status>

@@ -40,7 +40,7 @@
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-record-head :title="'Discount code '.$code->code" :steps="Steps::backAlone(route('admin.discountCodes.index'))" :sections="['codeSummary' => 'Summary', 'codeClaims' => 'Claims']" part="codeHead" :tone="$tone">
+    <x-record-head :title="'Discount code '.$code->code" :steps="Steps::backAlone(route('admin.discountCodes.index'), 'the list')" :sections="['codeSummary' => 'Summary', 'codeClaims' => 'Claims']" part="codeHead" :tone="$tone">
         <x-slot:line>
             <x-status :tone="$tone" data-testid="codeStatus">{{ $status }}</x-status>
         </x-slot:line>

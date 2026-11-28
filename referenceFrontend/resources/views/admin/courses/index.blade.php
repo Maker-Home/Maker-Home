@@ -11,8 +11,8 @@
     place; then Clear all. Views holds the saved views of the list's report; a refusal of a saved
     view's form, such as one that holds a filter the person may not use, is shown above the bar. $filtered says
     whether anything is set, and $kept and $cursor are the address's filters and page, for the pager.
-    New course opens its form in a modal, whose save leads to the new course's page, so it is a page
-    of its own, and is drawn disabled for a person who may not call createCourse.
+    New course leads to a new course's page, the course's page empty, and is drawn disabled for a person
+    who may not call createCourse.
 --}}
 @use('App\Http\Controllers\Admin\Courses\CourseWords')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
@@ -29,7 +29,7 @@
     <x-page-header title="Courses">
         A course is what its classes are created from: a description, default prices, duration and seats, and who may attend by age. A class keeps what it took from its course.
         <x-slot:actions>
-            <x-button variant="primary" :href="route('admin.courses.create')" modal testid="newCourse" data-mh-page operation="createCourse">New course</x-button>
+            <x-button variant="primary" :href="route('admin.courses.create')" testid="newCourse" operation="createCourse">New course</x-button>
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
@@ -49,7 +49,7 @@
                     <x-empty icon="calendar-event" testid="noCourses">
                         No course yet. Create one, and its classes can then be created from it.
                         <x-slot:action>
-                            <x-button :href="route('admin.courses.create')" modal testid="newCourseEmpty" data-mh-page operation="createCourse">New course</x-button>
+                            <x-button :href="route('admin.courses.create')" testid="newCourseEmpty" operation="createCourse">New course</x-button>
                         </x-slot:action>
                     </x-empty>
                 </div>

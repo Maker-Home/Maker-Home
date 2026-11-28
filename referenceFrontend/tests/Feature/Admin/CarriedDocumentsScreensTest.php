@@ -390,7 +390,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
 
         $head = InPlace::part((string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent(), 'documentHead');
 
-        $this->assertStringContainsString('href="'.url($this->certificationPage()).'" data-testid="back"', $head);
+        $this->assertStringContainsString('href="'.url($this->certificationPage()).'" title="Back to the list" data-testid="back"', $head);
         $this->assertStringNotContainsString('href="'.url('/admin/documents').'"', $head);
     }
 
@@ -401,7 +401,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
 
         $head = InPlace::part((string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent(), 'documentHead');
 
-        $this->assertStringContainsString('href="'.url('/admin/documents').'" data-testid="back"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/documents').'" title="Back to the list" data-testid="back"', $head);
     }
 
     public function test_where_it_is_shown_says_what_carries_it_each_a_link_and_nothing_where_nothing_does(): void

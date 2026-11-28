@@ -43,12 +43,12 @@ test('a report is run, saved as a view and scheduled', async ({ page, request })
 
     await openPage(page, '/admin/reportSchedules');
     await page.getByTestId('newSchedule').click();
-    await expect(modal).toBeVisible();
-    await modal.getByLabel('Report', { exact: true }).selectOption('peopleList');
-    await modal.getByLabel('Saved view').selectOption({ label: `People: ${viewName}` });
-    await modal.getByText('Weekly', { exact: true }).click();
-    await modal.getByLabel('Role', { exact: true }).selectOption({ index: 1 });
-    await modal.getByRole('button', { name: 'Create the schedule' }).click();
+    await expect(page).toHaveURL(/\/admin\/reportSchedules\/new$/);
+    await page.getByLabel('Report', { exact: true }).selectOption('peopleList');
+    await page.getByLabel('Saved view').selectOption({ label: `People: ${viewName}` });
+    await page.getByText('Weekly', { exact: true }).click();
+    await page.getByLabel('Role', { exact: true }).selectOption({ index: 1 });
+    await page.getByTestId('save').click();
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
     await answerReauthentication(page, admin);
     await expect(page.getByTestId('notice')).toHaveText('The schedule was created.');

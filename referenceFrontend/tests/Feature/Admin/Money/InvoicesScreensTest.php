@@ -328,7 +328,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
 
         $this->assertSame(['personId' => A::id('payer'), 'state' => 'open', 'raisedFrom' => '2030-01-01T05:00:00Z', 'overdue' => 'false'], $this->api->callsTo('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors')[0]['query'], 'The neighbors are asked with the list\'s filters, the payer among them, and no page.');
         $steps = self::between($html, 'data-testid="stepping"', '</nav>');
-        $this->assertStringContainsString('href="'.e($from).'" data-testid="back"', $steps, 'Back to the list as it stands.');
+        $this->assertStringContainsString('href="'.e($from).'" title="Back to the list" data-testid="back"', $steps, 'Back to the list as it stands.');
         $this->assertStringContainsString('href="http://localhost/admin/invoices/'.A::id('before').'?from='.rawurlencode($from).'" rel="prev"', $steps);
         $this->assertStringContainsString('Previous result: I-BEFORE', $steps);
         $this->assertStringContainsString('<span class="btn btn-outline-secondary disabled" aria-disabled="true" title="Next result" data-testid="next">', $steps, 'At the end Next is drawn disabled.');
@@ -369,7 +369,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
 
         $steps = self::between($html, 'data-testid="stepping"', '</nav>');
         $this->assertStringContainsString('aria-label="Back to the list"', $html);
-        $this->assertStringContainsString('<a class="btn btn-outline-primary" href="http://localhost/admin/invoices" data-testid="back">', $steps);
+        $this->assertStringContainsString('<a class="btn btn-outline-primary" href="http://localhost/admin/invoices" title="Back to the list" data-testid="back">', $steps);
         $this->assertStringNotContainsString('data-testid="previous"', $steps);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors'), 'An address that is not this list\'s is not read.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.A::id('invoice').'/neighbors'));

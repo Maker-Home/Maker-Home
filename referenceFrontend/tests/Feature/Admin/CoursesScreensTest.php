@@ -493,7 +493,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $page->assertSee('<td data-label="A member\'s price">Free</td>', false)->assertSee('<td data-label="A nonmember\'s price">Not set</td>', false);
         $page->assertSee('$20.00')->assertSee('$35.00')->assertSee('$15.00')->assertSee('2 hours')->assertSee('1 hour 30 minutes');
         $page->assertSee('href="http://localhost/admin/courses/'.A::id('members').'?'.e(http_build_query([ListAddress::FIELD => '/admin/courses'])).'" data-testid="courseLink"', false);
-        $page->assertSee('href="http://localhost/admin/courses/new" data-mh-modal data-mh-page data-testid="newCourse">New course</a>', false);
+        $page->assertSee('href="http://localhost/admin/courses/new" data-testid="newCourse">New course</a>', false);
         $page->assertSee('href="http://localhost/admin/courses?cursor=coursesNext"', false);
         $page->assertDontSee('minor units')->assertDontSee('notAtAll');
     }
@@ -581,22 +581,48 @@ final class CoursesScreensTest extends AdminScreenTestCase
         self::assertMenuDisables($other, 'Courses');
     }
 
-    public function test_the_new_course_form_is_a_modal_page_with_prices_in_the_organizations_currency(): void
+    public function test_a_new_courses_page_is_the_course_page_empty_with_back_alone_and_create_and_its_form_sent_as_a_page(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
 
-        $page = $this->get('/admin/courses/new', self::FROM_MODAL);
+        $page = $this->get('/admin/courses/new');
 
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
-        $this->assertSame(1, substr_count($html, 'data-mh-modal-body'));
-        $this->assertStringContainsString('data-mh-modal-title="New course"', $html);
+        $this->assertStringNotContainsString('data-mh-modal-body', $html, 'It is no modal.');
+        $head = self::between($html, 'data-testid="recordHead"', 'id="courseBody"');
+        $this->assertStringContainsString('<h1 class="page-title">New course</h1>', $head);
+        $this->assertStringContainsString('aria-label="Back to Courses" data-testid="stepping"', $head, 'Back says where it leads.');
+        $this->assertStringContainsString('href="http://localhost/admin/courses" title="Back to Courses" data-testid="back"', $head);
+        $this->assertStringNotContainsString('data-testid="previous"', $head);
+        $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-primary btn-sm" form="courseForm" id="courseHeadSave" data-mh-record-save(="")? data-testid="save">Create</button>#', $head, 'Create stands where Save stands, to press.');
+        $this->assertStringNotContainsString('data-testid="more"', $head, 'No More.');
+        $this->assertStringNotContainsString('data-testid="discard"', $head, 'No Discard: Back is the way out.');
+        $this->assertSame(['courseDetails', 'coursePrices', 'courseGives', 'courseRoster'], self::sectionLinks($head), 'The course\'s first four sections, the fourth Roster alone.');
+        $this->assertStringContainsString('action="http://localhost/admin/courses" enctype="multipart/form-data"', $html);
+        $this->assertMatchesRegularExpression('#data-mh-file-not-arrived="[^"]+"\s+data-mh-page\s+data-testid="courseForm"#', $html, 'Its answer is another address, so it is sent as a page.');
+        $this->assertStringNotContainsString('name="_method"', $html);
+        $this->assertStringNotContainsString('name="etag"', $html);
+        $this->assertMatchesRegularExpression('/name="idempotencyKey" value="[^"]{16,}"/', $html);
         $this->assertStringContainsString('<input type="hidden" name="currency" value="USD">', $html);
         $this->assertStringContainsString('<legend class="form-label">Pricing levels, in USD</legend>', $html);
-        $this->assertStringContainsString('>Create the course</button>', $html);
-        $this->assertStringContainsString('href="http://localhost/admin/courses" data-mh-modal-close>Cancel</a>', $html);
-        $this->assertMatchesRegularExpression('/name="idempotencyKey" value="[^"]{16,}"/', $html);
-        $page->assertDontSee('certification')->assertDontSee('channel');
+        foreach (['courseDates', 'refreshes', 'courseDocuments', 'instructorPay', 'sectionClasses'] as $only) {
+            $this->assertStringNotContainsString('data-testid="'.$only.'"', $html, 'Only a course that exists has '.$only.'.');
+        }
+        $this->assertStringNotContainsString('<form', self::between($html, 'data-testid="courseForm"', '</form>'), 'No form inside its form.');
+    }
+
+    public function test_a_new_courses_page_draws_its_fields_and_create_disabled_for_a_person_who_may_not_make_one(): void
+    {
+        $this->signInHolding([self::VIEW]);
+
+        $page = $this->get('/admin/courses/new');
+
+        self::assertAdminPage($page);
+        self::assertControlDisabled($page, 'save');
+        $this->assertStringStartsWith('Create', trim((string) HTMLDocument::createFromString((string) $page->getContent(), LIBXML_NOERROR)->querySelector('[data-testid="save"]')?->textContent));
+        $this->assertMatchesRegularExpression('#<fieldset disabled data-testid="courseOwnFields"#', (string) $page->getContent(), 'Its fields are drawn disabled, never left out.');
+        $page->assertSee('name="name"', false)->assertSee('data-testid="courseNoPermission"', false);
     }
 
     public function test_a_new_course_sends_its_prices_in_minor_units_and_leaves_out_every_default_left_empty(): void
@@ -657,11 +683,12 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
         $this->api->answer('POST', '/api/v1/courses', 422, A::refusal('currencyRefused', 'This is not in the currency the organization charges in.', ['pricingLevels.0.nonmemberPrice' => 'A price in EUR.']));
 
-        $sent = $this->from('/admin/courses/new')->post('/admin/courses', ['name' => 'Safety class one', 'currency' => 'USD', 'pricingLevels' => [['nonmemberPrice' => '35']], 'idempotencyKey' => str_repeat('k', 20)], self::FROM_MODAL);
+        $sent = $this->from('/admin/courses/new')->post('/admin/courses', ['name' => 'Safety class one', 'currency' => 'USD', 'pricingLevels' => [['nonmemberPrice' => '35']], 'idempotencyKey' => str_repeat('k', 20)]);
 
         $sent->assertRedirect('http://localhost/admin/courses/new')->assertSessionHas(AdminFeedback::REFUSAL);
-        $again = $this->get('/admin/courses/new', self::FROM_MODAL);
-        $again->assertSee('data-mh-modal-refusal', false)->assertSee('This is not in the currency the organization charges in.');
+        $again = $this->get('/admin/courses/new');
+        $again->assertSee('data-testid="courseRefused"', false)->assertSee('This is not in the currency the organization charges in.');
+        $again->assertSee('data-mh-record-changed', false)->assertSee('value="Safety class one"', false);
         $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="course-pricingLevels-0-nonmemberPrice"/', (string) $again->getContent());
         $again->assertSee('<div class="invalid-feedback" id="course-pricingLevels-0-nonmemberPrice-error">A price in EUR.</div>', false);
         $again->assertSee('value="35"', false);
@@ -728,14 +755,14 @@ final class CoursesScreensTest extends AdminScreenTestCase
 
         $this->assertSame([['search' => 'safety', 'needsTeacher' => 'true', 'sort' => '-name']], array_column($this->api->callsTo('GET', $path), 'query'), 'The neighbors are asked with the list\'s search, filters and order, and no page; a page opened directly asks nothing.');
         $steps = self::between(InPlace::part($html, 'courseHead'), 'data-testid="stepping"', '</nav>');
-        $this->assertStringContainsString('href="'.e($from).'" data-testid="back"', $steps, 'Back to the list as it stands.');
+        $this->assertStringContainsString('href="'.e($from).'" title="Back to the list" data-testid="back"', $steps, 'Back to the list as it stands.');
         $this->assertStringContainsString('href="http://localhost/admin/courses/'.A::id('before').'?'.ListAddress::FIELD.'='.rawurlencode($from).'" rel="prev"', $steps);
         $this->assertStringContainsString('Previous result: Lathe basics', $steps);
         $this->assertStringContainsString('<span class="btn btn-outline-secondary disabled" aria-disabled="true" title="Next result" data-testid="next">', $steps, 'At the end Next is drawn disabled.');
         $this->assertStringContainsString('data-testid="place">12 of 143</span>', $steps);
         $this->assertStringContainsString('action="http://localhost/admin/courses/'.A::id('members').'?'.ListAddress::FIELD.'='.rawurlencode($from).'" enctype="multipart/form-data"', $html, 'A save keeps the place in the list.');
         $alone = self::between(InPlace::part($direct, 'courseHead'), 'data-testid="stepping"', '</nav>');
-        $this->assertStringContainsString('href="http://localhost/admin/courses" data-testid="back"', $alone);
+        $this->assertStringContainsString('href="http://localhost/admin/courses" title="Back to the list" data-testid="back"', $alone);
         $this->assertStringNotContainsString('data-testid="previous"', $alone);
         $this->assertStringNotContainsString('data-testid="place"', $alone);
     }
@@ -1166,11 +1193,11 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/profileFields', 200, A::list([self::profileField('skills', 'Skills')]));
         $this->api->answer('POST', '/api/v1/courses', 201, self::course('made'));
 
-        $html = (string) $this->get('/admin/courses/new', self::FROM_MODAL)->assertOk()->getContent();
+        $html = (string) $this->get('/admin/courses/new')->assertOk()->getContent();
         $scope = self::between($html, 'data-testid="courseRosterScope"', 'data-testid="courseEditableFields"');
         $this->assertMatchesRegularExpression('#name="rosterScope" value="registered" checked\s*>\s*<span>People registered for their classes</span>#', $scope);
         $this->assertMatchesRegularExpression('#name="rosterScope" value="notCompleted"\s*>\s*<span>Members who have not completed the course</span>#', $scope);
-        $fields = self::between($html, 'data-testid="courseEditableFields"', 'name="agreementsAsked"');
+        $fields = self::between($html, 'data-testid="courseEditableFields"', '</section>');
         $this->assertStringContainsString('data-testid="noEditableFields"', $fields);
         foreach (['Private photo', 'Date of birth', 'Emergency contact', 'Skills'] as $name) {
             $this->assertStringContainsString('<span class="form-check-label">'.$name.'</span>', $fields);
@@ -1282,6 +1309,19 @@ final class CoursesScreensTest extends AdminScreenTestCase
     private static function profileField(string $key, string $name): array
     {
         return ['key' => $key, 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => $name, 'type' => 'text', 'choices' => null, 'visibility' => 'profile', 'inWebsiteDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+    }
+
+    /**
+     * The sections a record's head links to, by their ids, in order.
+     *
+     * @param  string  $head  The head.
+     * @return list<string>
+     */
+    private static function sectionLinks(string $head): array
+    {
+        preg_match_all('/data-mh-record-link="([^"]+)"/', $head, $links);
+
+        return $links[1];
     }
 
     /**

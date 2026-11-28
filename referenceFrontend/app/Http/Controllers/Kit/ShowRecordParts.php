@@ -37,7 +37,7 @@ final readonly class ShowRecordParts
         $components = $this->urls->route('kit.components', ['face' => 'admin'], false);
 
         return $this->views->make('kit.record', [
-            'steps' => Steps::backAlone($components),
+            'steps' => Steps::backAlone($components, 'the components'),
             'components' => $components,
             'act' => $this->urls->route('kit.modal', [], false),
         ]);

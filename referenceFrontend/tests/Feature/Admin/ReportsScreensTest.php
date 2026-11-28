@@ -568,7 +568,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['People', 'Lapsed by standing', 'Weekly', 'Chat: board-reports', 'Another admin', 'Not sending: its maker can no longer send it'], false);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('another').'"', false);
         $page->assertSee('href="http://localhost/admin/reportSchedules?cursor=schedulesNext"', false);
-        $page->assertSee('href="http://localhost/admin/reportSchedules/new" data-mh-modal data-mh-target="schedulesList" data-testid="newSchedule"', false);
+        $page->assertSee('href="http://localhost/admin/reportSchedules/new" data-testid="newSchedule">New schedule</a>', false);
     }
 
     public function test_the_new_schedule_form_offers_the_reports_views_and_roles_and_makes_a_schedule_after_the_reauthentication(): void
@@ -580,7 +580,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([A::role('treasurer', 'Treasurer')]));
 
-        $form = $this->get('/admin/reportSchedules/new', self::FROM_MODAL);
+        $form = $this->get('/admin/reportSchedules/new');
 
         self::assertAdminPage($form);
         $this->assertSame(['incomeByType', 'peopleList'], array_column(array_column($this->api->callsTo('GET', '/api/v1/savedViews'), 'query'), 'reportKey'), 'The views of each report the person may run are read by its key.');
@@ -611,7 +611,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->signInHolding([...self::RUN, ...self::SCHEDULES]);
         $script();
 
-        $form = $this->get('/admin/reportSchedules/new', self::FROM_MODAL);
+        $form = $this->get('/admin/reportSchedules/new');
 
         self::assertAdminPage($form);
         $this->assertMatchesRegularExpression('#<select class="form-select" id="schedule-roleId" name="roleId"\s+data-testid="scheduleRoleId" disabled aria-describedby="schedule-roleId-hint">#', (string) $form->getContent(), 'The role is drawn disabled.');
@@ -622,6 +622,64 @@ final class ReportsScreensTest extends AdminScreenTestCase
             $script();
             $this->api->answer('GET', '/api/v1/reportSchedules', 200, A::list([self::schedule('toRole', ['madeBy' => A::id('another')])]));
         });
+    }
+
+    public function test_a_new_schedules_page_is_its_form_under_the_head_with_back_alone_and_create(): void
+    {
+        $this->signInHolding([...self::RUN, ...self::SCHEDULES]);
+        $this->api->fallback('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport()]]);
+        $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([]));
+
+        $page = $this->get('/admin/reportSchedules/new');
+
+        self::assertAdminPage($page);
+        $html = (string) $page->getContent();
+        $this->assertStringNotContainsString('data-mh-modal-body', $html, 'It is no modal.');
+        $head = substr($html, (int) strpos($html, 'data-testid="recordHead"'), (int) strpos($html, 'id="scheduleBody"') - (int) strpos($html, 'data-testid="recordHead"'));
+        $this->assertStringContainsString('<h1 class="page-title">New schedule</h1>', $head);
+        $this->assertStringContainsString('aria-label="Back to Report schedules" data-testid="stepping"', $head, 'Back says where it leads.');
+        $this->assertStringContainsString('href="http://localhost/admin/reportSchedules" title="Back to Report schedules" data-testid="back"', $head);
+        $this->assertMatchesRegularExpression('#form="scheduleForm" id="scheduleHeadSave" data-mh-record-save(="")? data-testid="save">Create</button>#', $head, 'Create stands where Save stands, to press.');
+        $this->assertStringNotContainsString('data-testid="more"', $head);
+        $this->assertStringNotContainsString('data-testid="discard"', $head);
+        $this->assertStringNotContainsString('data-testid="sectionLinks"', $head, 'A page of one section draws no links.');
+        $this->assertStringContainsString('<form id="scheduleForm" class="mh-record__form" method="post" action="http://localhost/admin/reportSchedules" data-mh-page data-testid="scheduleForm">', $html);
+        $this->assertSame(1, substr_count($html, 'data-mh-record-section'), 'Its fields stand in one section of the form.');
+        $this->assertMatchesRegularExpression('/name="idempotencyKey" value="[^"]{16,}"/', $html);
+    }
+
+    public function test_a_refused_schedule_comes_back_to_its_page_with_the_refusal_at_its_field_and_what_was_typed_kept(): void
+    {
+        $this->signInHolding([...self::RUN, ...self::SCHEDULES]);
+        $this->api->fallback('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport(), self::peopleReport()]]);
+        $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([]));
+        $this->api->answer('POST', '/api/v1/reportSchedules', 422, A::refusal('unknownReference', 'Check the report.', ['reportKey' => 'This report cannot be sent on a schedule.']));
+
+        $this->from('/admin/reportSchedules/new')->post('/admin/reportSchedules', ['reportKey' => 'peopleList', 'savedViewId' => '', 'frequency' => 'weekly', 'sendTo' => 'role', 'roleId' => '', 'idempotencyKey' => str_repeat('p', 20)])
+            ->assertRedirect('http://localhost/admin/reportSchedules/new');
+        $page = $this->get('/admin/reportSchedules/new');
+
+        $page->assertSee('data-testid="scheduleRefused"', false)->assertSee('data-mh-record-changed', false);
+        $html = (string) $page->getContent();
+        $this->assertMatchesRegularExpression('#class="form-select is-invalid" id="schedule-reportKey"#', $html, 'The refusal stands at its field.');
+        $this->assertStringContainsString('This report cannot be sent on a schedule.', $html);
+        $this->assertMatchesRegularExpression('#<option value="peopleList"\s*selected\s*>People</option>#', $html, 'What was chosen is kept.');
+        $this->assertMatchesRegularExpression('#value="weekly"\s+checked#', $html);
+    }
+
+    public function test_a_new_schedules_page_draws_its_fields_and_create_disabled_for_a_person_who_may_not_make_one(): void
+    {
+        $this->signInHolding([...self::RUN, 'reports.reportSchedule.view']);
+        $this->api->fallback('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport()]]);
+        $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/reportSchedules', 200, A::list([]));
+
+        $page = $this->get('/admin/reportSchedules/new');
+
+        self::assertControlDisabled($page, 'save');
+        $this->assertStringContainsString('<fieldset disabled class="mh-record__fields">', (string) $page->getContent(), 'Its fields are drawn disabled, never left out.');
+        $page->assertSee('name="reportKey"', false)->assertSee('data-testid="scheduleNoPermission"', false);
+        self::assertControlDisabled($this->get('/admin/reportSchedules'), 'newSchedule');
     }
 
     public function test_a_schedule_to_a_chat_channel_sends_the_place_and_no_role(): void

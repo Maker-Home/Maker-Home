@@ -66,7 +66,7 @@
     $standing = $person->standing instanceof \BackedEnum ? (\App\ApiClient\Standing::tryFrom((string) $person->standing->value) ?? (string) $person->standing->value) : $person->standing;
     $tone = $person->suspended === true ? \App\Enums\Tone::Danger : ($standing !== null ? \App\Support\Admin\MembershipWords::standingTone($standing) : \App\Enums\Tone::Neutral);
     $pagedParts = ShowPerson::PAGED;
-    $steps ??= \App\Support\Admin\Lists\Steps::backAlone(route('admin.people.index'));
+    $steps ??= \App\Support\Admin\Lists\Steps::backAlone(route('admin.people.index'), 'the list');
     // The list the page was opened from, which every act that redraws the head carries back, so its stepping stays.
     $fromList = \App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request());
     // Resend confirmation email applies where an address on record is not confirmed; it says why where not.

@@ -413,7 +413,7 @@ final class PeopleListBarTest extends AdminTestCase
 
         $this->assertSame(['standing' => 'lapsed', 'sort' => '-displayName'], $this->api->callsTo('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors')[0]['query'], 'The neighbors are asked with the list\'s filters and order and no page.');
         $steps = self::part((string) $page->getContent(), 'stepping');
-        $this->assertMatchesRegularExpression('#^<nav class="mh-steps mh-record-head__steps" aria-label="Step through the list" data-testid="stepping">\s*<span class="btn-group btn-group-sm" role="group">\s*<a class="btn btn-outline-primary" href="'.preg_quote(e($from), '#').'" data-testid="back"><svg[^>]*icon-tabler-arrow-left.*?</svg>\s*<span class="mh-steps__word">Back</span></a>#s', $steps, 'Back leads the group, to the address as it stands, its page included.');
+        $this->assertMatchesRegularExpression('#^<nav class="mh-steps mh-record-head__steps" aria-label="Step through the list" data-testid="stepping">\s*<span class="btn-group btn-group-sm" role="group">\s*<a class="btn btn-outline-primary" href="'.preg_quote(e($from), '#').'" title="Back to the list" data-testid="back"><svg[^>]*icon-tabler-arrow-left.*?</svg>\s*<span class="mh-steps__word">Back</span></a>#s', $steps, 'Back leads the group, to the address as it stands, its page included.');
         $this->assertMatchesRegularExpression('#<a class="btn btn-outline-primary" href="'.preg_quote('http://localhost/admin/people/'.self::THIRD.'?from='.rawurlencode($from), '#').'" rel="prev" title="Previous result" data-testid="previous"><svg[^>]*icon-tabler-chevron-left.*?</svg>\s*<span class="visually-hidden"> Previous result: Before Sample</span></a>#s', $steps);
         $this->assertMatchesRegularExpression('#<span class="btn btn-outline-secondary disabled" aria-disabled="true" title="Next result" data-testid="next"><svg[^>]*icon-tabler-chevron-right.*?</svg>\s*<span class="visually-hidden">Next result</span></span>\s*</span>\s*<span class="mh-steps__place" data-testid="place">12 of 143</span>#s', $steps, 'At the end Next is drawn disabled, and the place stands beside the group.');
         $this->assertSame(1, substr_count((string) $page->getContent(), 'href="'.e($from).'"'), 'Back is the page\'s one way back to the list.');
@@ -499,7 +499,7 @@ final class PeopleListBarTest extends AdminTestCase
     {
         $steps = self::part($html, 'stepping');
         self::assertStringContainsString('aria-label="Back to the list"', $steps);
-        self::assertStringContainsString('<a class="btn btn-outline-primary" href="'.self::LIST.'" data-testid="back">', $steps);
+        self::assertStringContainsString('<a class="btn btn-outline-primary" href="'.self::LIST.'" title="Back to the list" data-testid="back">', $steps);
         self::assertSame(1, substr_count($steps, '<a '), 'Back is the one link.');
         foreach (['previous', 'next', 'place'] as $part) {
             self::assertStringNotContainsString('data-testid="'.$part.'"', $steps);

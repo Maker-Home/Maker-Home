@@ -83,7 +83,6 @@ final class RecordPagesTest extends TestCase
         'admin/broadcasts/form.blade.php',
         'admin/certifications/form.blade.php',
         'admin/closures/lift.blade.php',
-        'admin/courses/create.blade.php',
         'admin/directorySyncs/form.blade.php',
         'admin/documents/form.blade.php',
         'admin/events/edit.blade.php',
@@ -99,7 +98,6 @@ final class RecordPagesTest extends TestCase
         'admin/places/form.blade.php',
         'admin/profileFields/create.blade.php',
         'admin/profileFields/edit.blade.php',
-        'admin/reports/newSchedule.blade.php',
         'admin/store/form.blade.php',
         'portal/profile/edit.blade.php',
     ];

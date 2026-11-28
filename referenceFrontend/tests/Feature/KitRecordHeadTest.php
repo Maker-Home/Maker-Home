@@ -6,6 +6,8 @@ namespace Tests\Feature;
 
 use App\ApiClient\ApiTransport;
 use App\Enums\Tone;
+use App\Support\Admin\Lists\Steps;
+use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\ScriptedApi;
 use Tests\TestCase;
@@ -57,6 +59,28 @@ final class KitRecordHeadTest extends TestCase
 
         $this->assertMatchesRegularExpression('#data-mh-part data-mh-record-head\s+data-mh-record-form="codeForm"#', $html);
         $this->assertStringContainsString('data-testid="save">Save</button>', $html);
+    }
+
+    public function test_a_new_records_head_says_its_own_word_has_no_more_and_no_discard_and_its_button_can_be_pressed_from_the_start(): void
+    {
+        $html = (string) $this->blade('<x-record-head title="New course" form="courseForm" save="Create" :steps="$steps" />', ['steps' => Steps::backAlone('/admin/courses', 'Courses')]);
+
+        $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-primary btn-sm" form="courseForm" id="recordHeadSave" data-mh-record-save(="")? data-testid="save">Create</button>#', $html, 'Its word stands where Save stands, drawn to press.');
+        $this->assertStringNotContainsString('data-testid="more"', $html);
+        $this->assertStringNotContainsString('data-mh-record-discard', $html, 'Back is its way out.');
+        $this->assertStringContainsString('disabled title="'.NoPermission::WORDS.'" data-testid="save">Create<', (string) $this->blade('<x-record-head title="New course" form="courseForm" save="Create" :save-why-off="$off" />', ['off' => NoPermission::WORDS]), 'Without the permission its word is drawn disabled.');
+        $script = (string) file_get_contents(public_path('assets/recordHead.js'));
+        $this->assertStringContainsString("save.disabled = !any && head.querySelector('[data-mh-record-discard]') !== null;", $script, 'The script holds Save back until a field changes only where the head draws Discard.');
+    }
+
+    public function test_back_alone_says_where_it_leads_to_a_screen_reader_and_as_its_hover_text_and_draws_the_word_back(): void
+    {
+        $html = (string) $this->blade('<x-stepping :steps="$steps" />', ['steps' => Steps::backAlone('/admin/reportSchedules', 'Report schedules')]);
+
+        $this->assertStringContainsString('<nav class="mh-steps" aria-label="Back to Report schedules" data-testid="stepping">', $html);
+        $this->assertStringContainsString('<a class="btn btn-outline-primary" href="/admin/reportSchedules" title="Back to Report schedules" data-testid="back">', $html);
+        $this->assertStringContainsString('<span class="mh-steps__word">Back</span></a>', $html);
+        $this->assertStringNotContainsString('data-testid="previous"', $html);
     }
 
     public function test_a_card_draws_a_line_under_its_title_only_where_one_is_given(): void

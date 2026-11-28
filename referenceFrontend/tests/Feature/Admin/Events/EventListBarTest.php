@@ -205,7 +205,7 @@ final class EventListBarTest extends EventsScreenTestCase
 
         $this->assertSame(['from' => '2030-01-03', 'until' => '2030-01-09', 'state' => 'draft', 'needsTeacher' => 'true', 'search' => 'night'], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/neighbors')[0]['query'], 'The neighbors are asked with the list\'s search and filters and no page.');
         $steps = self::between($html, 'data-testid="stepping"', '</nav>');
-        $this->assertStringContainsString('href="'.e($from).'" data-testid="back"', $steps, 'Back to the list as it stands.');
+        $this->assertStringContainsString('href="'.e($from).'" title="Back to the list" data-testid="back"', $steps, 'Back to the list as it stands.');
         $this->assertStringContainsString('href="http://localhost/admin/events/'.A::id('before').'?from='.rawurlencode($from).'" rel="prev"', $steps);
         $this->assertStringContainsString('Previous result: Open night', $steps);
         $this->assertStringContainsString('<span class="btn btn-outline-secondary disabled" aria-disabled="true" title="Next result" data-testid="next">', $steps, 'At the end Next is drawn disabled.');
@@ -226,7 +226,7 @@ final class EventListBarTest extends EventsScreenTestCase
 
         $this->assertSame(['search' => 'night', 'at' => '1'], $this->api->callsTo('GET', $path)[0]['query']);
         $steps = self::between($html, 'data-testid="stepping"', '</nav>');
-        $this->assertStringContainsString('href="'.e($from).'" data-testid="back"', $steps);
+        $this->assertStringContainsString('href="'.e($from).'" title="Back to the list" data-testid="back"', $steps);
         $this->assertStringContainsString('href="http://localhost/admin/events/'.A::id('after').'?from='.rawurlencode($from).'&amp;at=2" rel="next"', $steps);
         $this->assertStringContainsString('<span class="btn btn-outline-secondary disabled" aria-disabled="true" title="Previous result" data-testid="previous">', $steps);
         $this->assertStringNotContainsString('data-testid="place"', $steps);
@@ -264,7 +264,7 @@ final class EventListBarTest extends EventsScreenTestCase
 
         $steps = self::between($html, 'data-testid="stepping"', '</nav>');
         $this->assertStringContainsString('aria-label="Back to the list"', $html);
-        $this->assertStringContainsString('<a class="btn btn-outline-primary" href="'.self::LIST.'" data-testid="back">', $steps);
+        $this->assertStringContainsString('<a class="btn btn-outline-primary" href="'.self::LIST.'" title="Back to the list" data-testid="back">', $steps);
         $this->assertStringNotContainsString('data-testid="previous"', $steps);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/neighbors'), 'An address that is not this list\'s is not read.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.self::EVENT.'/neighbors'));
