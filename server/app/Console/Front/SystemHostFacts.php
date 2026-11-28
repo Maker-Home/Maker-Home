@@ -106,6 +106,17 @@ final readonly class SystemHostFacts implements HostFacts
     }
 
     /**
+     * How many processors are online, as the operating system says; one without the posix extension.
+     */
+    #[\Override]
+    public function processorCount(): int
+    {
+        $count = function_exists('posix_sysconf') ? posix_sysconf(POSIX_SC_NPROCESSORS_ONLN) : false;
+
+        return is_int($count) && $count > 0 ? $count : 1;
+    }
+
+    /**
      * One variable of the process's environment.
      *
      * @param  string  $variableName  The variable's name.

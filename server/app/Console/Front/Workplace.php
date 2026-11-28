@@ -244,6 +244,25 @@ final readonly class Workplace
     }
 
     /**
+     * Run several PHP-side programs beside each other for their output, each here or in its folder's
+     * container as {@see self::run()} would run it, and hand on each one's result as it ends.
+     *
+     * @param  list<array{command: list<string>, folder: string, environment: array<string, string>}>  $programs  Each program and its arguments (`php` first for PHP), the folder it runs in from the checkout's root, and variables to set for it.
+     * @param  int  $atOnce  The most that run at one time.
+     * @param  \Closure(int, ProcessOutput, float): void  $finished  Given each program's place in the list, what it gave, and the seconds it ran.
+     */
+    public function captureEach(array $programs, int $atOnce, \Closure $finished): void
+    {
+        $prepared = [];
+        foreach ($programs as $program) {
+            $prepared[] = $this->usesContainerFor($program['folder'])
+                ? ['command' => $this->containerCommand($program['command'], $program['folder'], $program['environment'], false), 'workingDirectory' => $this->root, 'environment' => []]
+                : ['command' => $this->localCommand($program['command']), 'workingDirectory' => $this->root.'/'.$program['folder'], 'environment' => $program['environment']];
+        }
+        $this->processes->captureEach($prepared, $atOnce, $finished);
+    }
+
+    /**
      * Run an artisan command on the person's terminal.
      *
      * @param  list<string>  $arguments  The command's name and its arguments.

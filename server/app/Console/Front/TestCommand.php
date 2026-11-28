@@ -19,8 +19,9 @@ namespace App\Console\Front;
  * (OPS-31). `go` runs `go vet` and then `go test` over each Go program's folder, on this machine and
  * never in a container, stopping at the first failure. `e2e` hands over to the browser stage, and `all`
  * runs PHPUnit, then the Go tests, then the browser tests, stopping at the first failure. `rules` runs the
- * rule tests, the group `rules` of both projects, each test class as a run of its own, says each one's
- * time, and ends with one line: that all hold, or which failed.
+ * rule tests, the group `rules` of both projects, each test class as a run of its own, the runs beside
+ * each other, says each one's lines whole and its time as it ends, and ends with one line: that all hold,
+ * or which failed.
  */
 final readonly class TestCommand
 {
@@ -211,15 +212,20 @@ final readonly class TestCommand
     }
 
     /**
-     * The rule tests of each project, each test class run alone and timed, every one run whatever an
-     * earlier one did, then one line that says whether all hold.
+     * The rule tests of each project, each test class a run of its own, the runs beside each other, as many
+     * at once as the machine has processors. Each run is a PHPUnit run with its own world, its database
+     * among them (`tests/bootstrap.php`), so no two share anything. The server's tests that use a database
+     * start first, since they are the long ones. As each run ends its lines are written whole, then its
+     * result and time, so one run's lines never mix with another's; every one is run whatever an earlier
+     * one did, and one line at the end says whether all hold.
      *
      * @return int Success when every rule test holds, Error otherwise.
      */
     private function rules(): int
     {
         $failed = [];
-        $ran = 0;
+        $programs = [];
+        $names = [];
         foreach (self::PROJECTS as $project) {
             if (! is_file($this->workplace->root.'/'.$project.'/phpunit.xml')) {
                 continue;
@@ -233,30 +239,58 @@ final readonly class TestCommand
             }
             $environment = $project === 'server' ? $this->workplace->operator() : [];
             foreach ($files as $file) {
-                $this->terminal->line("Rule test {$project}/{$file}");
-                $began = hrtime(true);
-                $exit = $this->workplace->run(['php', 'vendor/bin/phpunit', '--no-progress', ...self::RULES, $file], $project, $environment);
-                $seconds = (hrtime(true) - $began) / 1e9;
-                $ran++;
-                $this->terminal->line(sprintf('%s/%s: %s in %.1fs', $project, $file, $exit === 0 ? 'holds' : 'failed', $seconds));
-                if ($exit !== 0) {
-                    $failed[] = "{$project}/{$file}";
-                }
+                $first = $project === self::PROJECTS[0] && str_starts_with($file, 'tests/Feature/');
+                $programs[$first ? 0 : 1][] = ['command' => ['php', 'vendor/bin/phpunit', '--no-progress', ...self::RULES, $file], 'folder' => $project, 'environment' => $environment];
+                $names[$first ? 0 : 1][] = "{$project}/{$file}";
             }
+        }
+        $programs = [...$programs[0] ?? [], ...$programs[1] ?? []];
+        $names = [...$names[0] ?? [], ...$names[1] ?? []];
+        if ($programs === [] && $failed === []) {
+            $this->terminal->line('mh test rules: no project has a rule test.');
+
+            return ExitCode::Error->value;
+        }
+        if ($programs !== []) {
+            $this->runRuleTests($programs, $names, $failed);
         }
         if ($failed !== []) {
             $this->terminal->line('mh test rules: failed: '.implode(', ', $failed).'.');
 
             return ExitCode::Error->value;
         }
-        if ($ran === 0) {
-            $this->terminal->line('mh test rules: no project has a rule test.');
-
-            return ExitCode::Error->value;
-        }
         $this->terminal->line('mh test rules: all hold.');
 
         return ExitCode::Success->value;
+    }
+
+    /**
+     * Run the rule test classes beside each other, as many at once as the machine has processors, and
+     * write each one's lines whole, then its result and time, as it ends.
+     *
+     * @param  list<array{command: list<string>, folder: string, environment: array<string, string>}>  $programs  Each class's PHPUnit run.
+     * @param  list<string>  $names  Each class's file, from the checkout's root, in the same order.
+     * @param  list<string>  $failed  What failed so far, to which each class that fails is added.
+     *
+     * @param-out list<string> $failed
+     */
+    private function runRuleTests(array $programs, array $names, array &$failed): void
+    {
+        $atOnce = min(count($programs), $this->host->processorCount());
+        $this->terminal->line(sprintf('Running %d rule test classes, %d at once.', count($programs), $atOnce));
+        $began = hrtime(true);
+        $this->workplace->captureEach($programs, $atOnce, function (int $place, ProcessOutput $result, float $seconds) use ($names, &$failed): void {
+            $this->terminal->line("Rule test {$names[$place]}");
+            $output = rtrim($result->output);
+            if ($output !== '') {
+                $this->terminal->line($output);
+            }
+            $this->terminal->line(sprintf('%s: %s in %.1fs', $names[$place], $result->exitCode === 0 ? 'holds' : 'failed', $seconds));
+            if ($result->exitCode !== 0) {
+                $failed[] = $names[$place];
+            }
+        });
+        $this->terminal->line(sprintf('%d rule test classes ran in %.1fs.', count($programs), (hrtime(true) - $began) / 1e9));
     }
 
     /**

@@ -19,6 +19,7 @@ final readonly class FixedHostFacts implements HostFacts
      * @param  array<string, string>  $environment  The pretend environment.
      * @param  ?string  $hostName  The pretend machine's name, or null when it cannot say.
      * @param  ?string  $accountName  The pretend account's name, or null when it cannot say.
+     * @param  int  $processors  How many processors the pretend machine has.
      */
     public function __construct(
         private array $extensions = [],
@@ -27,6 +28,7 @@ final readonly class FixedHostFacts implements HostFacts
         private array $environment = [],
         private ?string $hostName = null,
         private ?string $accountName = null,
+        private int $processors = 1,
     ) {}
 
     /**
@@ -92,6 +94,15 @@ final readonly class FixedHostFacts implements HostFacts
     public function isInteractive(): bool
     {
         return $this->interactive;
+    }
+
+    /**
+     * The pretend machine's processors.
+     */
+    #[\Override]
+    public function processorCount(): int
+    {
+        return $this->processors;
     }
 
     /**

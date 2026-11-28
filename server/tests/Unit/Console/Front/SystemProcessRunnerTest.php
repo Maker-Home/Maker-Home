@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Console\Front;
 
+use App\Console\Front\ProcessOutput;
 use App\Console\Front\SystemHostFacts;
 use App\Console\Front\SystemProcessRunner;
 use PHPUnit\Framework\TestCase;
@@ -53,6 +54,33 @@ final class SystemProcessRunnerTest extends TestCase
 
         $this->assertSame(2, $captured->exitCode);
         $this->assertSame('listed', $captured->output);
+    }
+
+    public function test_programs_run_beside_each_other_keep_their_own_output_and_exit_codes(): void
+    {
+        $signal = sys_get_temp_dir().'/second.started';
+        // The first ends only once the second has started, so it holds only where both run at once.
+        $waits = 'echo "first out\n"; fwrite(STDERR, "first error\n"); $until = hrtime(true) + 20e9; while (! is_file($argv[1])) { if (hrtime(true) > $until) { exit(9); } } echo "first saw it\n"; exit(4);';
+        $starts = 'touch($argv[1]); echo getenv("MH_PROBE"), "\n"; fwrite(STDERR, "second error\n");';
+        $ended = [];
+
+        (new SystemProcessRunner(getenv()))->captureEach([
+            ['command' => [PHP_BINARY, '-r', $waits, $signal], 'workingDirectory' => sys_get_temp_dir(), 'environment' => []],
+            ['command' => [PHP_BINARY, '-r', $starts, $signal], 'workingDirectory' => sys_get_temp_dir(), 'environment' => ['MH_PROBE' => 'given']],
+            ['command' => ['/nonexistent/program'], 'workingDirectory' => sys_get_temp_dir(), 'environment' => []],
+        ], 2, static function (int $place, ProcessOutput $result) use (&$ended): void {
+            // Its standard error is read beside its output, so only the lines it wrote are compared, not their order.
+            $lines = array_filter(explode("\n", $result->output));
+            sort($lines);
+            $ended[$place] = [$result->exitCode, $lines];
+        });
+
+        ksort($ended);
+        $this->assertSame([
+            0 => [4, ['first error', 'first out', 'first saw it']],
+            1 => [0, ['given', 'second error']],
+            2 => [127, []],
+        ], $ended);
     }
 
     public function test_a_program_that_cannot_start_is_one_hundred_twenty_seven(): void

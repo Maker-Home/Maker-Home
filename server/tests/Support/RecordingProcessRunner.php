@@ -10,11 +10,15 @@ use App\Console\Front\ProcessRunner;
 /**
  * A process runner that starts nothing: it records each program it was asked to run and answers with the
  * exit codes a test lined up, zero when none is left, and with the output a test lined up for a capture.
+ * Programs run beside each other are recorded and answered one after another, in the order given.
  */
 final class RecordingProcessRunner implements ProcessRunner
 {
     /** @var list<array{command: list<string>, workingDirectory: string, environment: array<string, string>}> */
     private array $runs = [];
+
+    /** @var list<int> How many at once each run beside each other was given. */
+    private array $atOnce = [];
 
     /**
      * @param  list<int>  $exitCodes  The exit codes to answer runs with, in order.
@@ -52,6 +56,34 @@ final class RecordingProcessRunner implements ProcessRunner
         $this->runs[] = ['command' => $command, 'workingDirectory' => $workingDirectory, 'environment' => []];
 
         return array_shift($this->captures) ?? new ProcessOutput(0, '');
+    }
+
+    /**
+     * Record each program in the order given, and hand each on as it ends, in that order, with the next
+     * exit code and no output.
+     *
+     * @param  list<array{command: list<string>, workingDirectory: string, environment: array<string, string>}>  $programs  The programs.
+     * @param  int  $atOnce  The most that would run at one time, which is kept.
+     * @param  \Closure(int, ProcessOutput, float): void  $finished  Given each program's place, what it gave, and the seconds it ran.
+     */
+    #[\Override]
+    public function captureEach(array $programs, int $atOnce, \Closure $finished): void
+    {
+        $this->atOnce[] = $atOnce;
+        foreach ($programs as $place => $program) {
+            $this->runs[] = $program;
+            $finished($place, new ProcessOutput(array_shift($this->exitCodes) ?? 0, ''), 0.0);
+        }
+    }
+
+    /**
+     * How many programs at once each run beside each other was given, in order.
+     *
+     * @return list<int>
+     */
+    public function atOnce(): array
+    {
+        return $this->atOnce;
     }
 
     /**

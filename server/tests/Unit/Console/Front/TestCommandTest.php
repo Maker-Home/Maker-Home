@@ -163,7 +163,7 @@ final class TestCommandTest extends TestCase
         $this->assertArrayHasKey('test stage', Menu::FRONT_COMMANDS);
     }
 
-    public function test_rules_runs_each_rule_test_of_both_projects_alone_and_says_all_hold(): void
+    public function test_rules_runs_each_rule_test_of_both_projects_as_a_run_of_its_own_beside_each_other_and_says_all_hold(): void
     {
         mkdir($this->checkout.'/referenceFrontend');
         touch($this->checkout.'/referenceFrontend/phpunit.xml');
@@ -173,25 +173,28 @@ final class TestCommandTest extends TestCase
         ]);
         $terminal = new MemoryTerminal;
 
-        $exit = $this->command($processes, new FixedHostFacts(['pdo_pgsql', ...Workplace::FRONTEND_EXTENSIONS], environment: ['MH_ENVIRONMENT' => 'local']), $terminal)->run(['rules']);
+        $exit = $this->command($processes, new FixedHostFacts(['pdo_pgsql', ...Workplace::FRONTEND_EXTENSIONS], environment: ['MH_ENVIRONMENT' => 'local'], processors: 2), $terminal)->run(['rules']);
 
         $this->assertSame(0, $exit);
         $choose = '--group rules --exclude-group sandbox --exclude-group stage';
+        // The server's tests with a database start first, since they are the long ones.
         $this->assertSame([
             "php vendor/bin/phpunit --list-test-files {$choose}",
-            "php vendor/bin/phpunit --no-progress {$choose} tests/Unit/Api/RouteWalkTest.php",
-            "php vendor/bin/phpunit --no-progress {$choose} tests/Feature/Api/EveryListTest.php",
             "php vendor/bin/phpunit --list-test-files {$choose}",
+            "php vendor/bin/phpunit --no-progress {$choose} tests/Feature/Api/EveryListTest.php",
+            "php vendor/bin/phpunit --no-progress {$choose} tests/Unit/Api/RouteWalkTest.php",
             "php vendor/bin/phpunit --no-progress {$choose} tests/Feature/WordsTest.php",
         ], $processes->commandLines());
+        $this->assertSame([2], $processes->atOnce());
         $this->assertSame($this->checkout.'/referenceFrontend', $processes->runs()[4]['workingDirectory']);
-        $this->assertMatchesRegularExpression('#^server/tests/Feature/Api/EveryListTest\.php: holds in \d+\.\ds$#m', $terminal->output());
+        $this->assertStringContainsString("Running 3 rule test classes, 2 at once.\n", $terminal->output());
+        $this->assertMatchesRegularExpression('#^Rule test server/tests/Feature/Api/EveryListTest\.php\nserver/tests/Feature/Api/EveryListTest\.php: holds in \d+\.\ds$#m', $terminal->output());
         $this->assertStringEndsWith("mh test rules: all hold.\n", $terminal->output());
     }
 
     public function test_rules_runs_every_rule_test_after_one_fails_and_names_those_that_failed(): void
     {
-        $processes = new RecordingProcessRunner([1, 0, 2], [
+        $processes = new RecordingProcessRunner([1, 2, 0], [
             $this->fileListing('/srv/makerhome/server/tests/Feature/Permissions/RefusalRuleTest.php', '/srv/makerhome/server/tests/Unit/Api/RouteWalkTest.php', '/srv/makerhome/server/tests/Feature/Api/EveryListTest.php'),
         ]);
         $terminal = new MemoryTerminal;

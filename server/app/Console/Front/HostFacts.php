@@ -57,6 +57,11 @@ interface HostFacts
     public function isInteractive(): bool;
 
     /**
+     * How many processors this machine has online, at least one: one where it cannot say.
+     */
+    public function processorCount(): int;
+
+    /**
      * One environment variable of the front's process.
      *
      * @param  string  $variableName  Such as `MH_ENVIRONMENT`.

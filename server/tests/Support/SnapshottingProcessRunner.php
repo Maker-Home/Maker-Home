@@ -51,6 +51,19 @@ final class SnapshottingProcessRunner implements ProcessRunner
     }
 
     /**
+     * Run beside each other through the inner runner.
+     *
+     * @param  list<array{command: list<string>, workingDirectory: string, environment: array<string, string>}>  $programs  The programs.
+     * @param  int  $atOnce  The most that run at one time.
+     * @param  \Closure(int, ProcessOutput, float): void  $finished  Given each program's place, what it gave, and the seconds it ran.
+     */
+    #[\Override]
+    public function captureEach(array $programs, int $atOnce, \Closure $finished): void
+    {
+        $this->inner->captureEach($programs, $atOnce, $finished);
+    }
+
+    /**
      * The file's last line when a command line ran.
      *
      * @param  string  $commandLine  The command, as one line.

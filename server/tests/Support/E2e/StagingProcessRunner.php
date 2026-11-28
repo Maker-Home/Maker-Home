@@ -141,6 +141,22 @@ final class StagingProcessRunner implements ProcessRunner, ProcessStarter
     }
 
     /**
+     * Record each program, as a capture is recorded, and hand each on with nothing written: the browser
+     * stage runs nothing beside anything else.
+     *
+     * @param  list<array{command: list<string>, workingDirectory: string, environment: array<string, string>}>  $programs  The programs.
+     * @param  int  $atOnce  The most that would run at one time.
+     * @param  \Closure(int, ProcessOutput, float): void  $finished  Given each program's place, what it gave, and the seconds it ran.
+     */
+    #[\Override]
+    public function captureEach(array $programs, int $atOnce, \Closure $finished): void
+    {
+        foreach ($programs as $place => $program) {
+            $finished($place, $this->capture($program['command'], $program['workingDirectory']), 0.0);
+        }
+    }
+
+    /**
      * Play the holder in a run's folder: a fake holder process, or one that has already ended.
      *
      * @param  string  $folder  The run's folder on this machine.
