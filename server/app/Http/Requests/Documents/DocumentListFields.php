@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Documents;
+
+use App\Support\Contract\QueryBoolean;
+
+/**
+ * The fields that say which documents a list of them keeps (docs/design.md CNT-1, CNT-2, CNT-7, ADM-1): only
+ * those listed in the menu, or only those not; only those that must be signed, or only those that need not; only
+ * those a course or a certification carries, in its order; each optional, as a list of documents and a
+ * document's place in it both read them.
+ */
+trait DocumentListFields
+{
+    /** What a public id is. */
+    private const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+
+    /**
+     * The rules of the filters.
+     *
+     * @return array<string, list<mixed>>
+     */
+    protected function listRules(): array
+    {
+        return [
+            'inMenu' => ['sometimes', new QueryBoolean],
+            'signing' => ['sometimes', new QueryBoolean],
+            'courseId' => ['sometimes', 'string', self::ID_PATTERN],
+            'certificationId' => ['sometimes', 'string', self::ID_PATTERN],
+        ];
+    }
+
+    /**
+     * Only the documents listed in the menu, or only those not; null for both.
+     */
+    public function inMenu(): ?bool
+    {
+        return $this->yesOrNo('inMenu');
+    }
+
+    /**
+     * Only the documents that must be signed, or only those that need not; null for both.
+     */
+    public function signing(): ?bool
+    {
+        return $this->yesOrNo('signing');
+    }
+
+    /**
+     * Only the documents a course carries, by the course's id; null for any.
+     */
+    public function courseId(): ?string
+    {
+        $id = $this->validated('courseId');
+
+        return is_string($id) ? $id : null;
+    }
+
+    /**
+     * Only the documents a certification carries, by the certification's id; null for any.
+     */
+    public function certificationId(): ?string
+    {
+        $id = $this->validated('certificationId');
+
+        return is_string($id) ? $id : null;
+    }
+
+    /**
+     * A filter that keeps the records that say yes, or those that say no, as validated; null where it was not sent.
+     *
+     * @param  'inMenu'|'signing'  $field  The filter.
+     */
+    private function yesOrNo(string $field): ?bool
+    {
+        $value = $this->validated($field);
+
+        return match (true) {
+            $value === true || $value === 'true' => true,
+            $value === false || $value === 'false' => false,
+            default => null,
+        };
+    }
+}

@@ -30,7 +30,7 @@ final class KitRecordHeadTest extends TestCase
             </x-record-head>
             BLADE);
 
-        $this->assertStringStartsWith('<div class="mh-record-head" id="recordHead" data-mh-part data-mh-record-head   data-testid="recordHead">', $html, 'The head is found by its script though it names no form.');
+        $this->assertStringStartsWith('<div class="mh-record-head" id="recordHead" data-mh-part data-mh-record-head    data-testid="recordHead">', $html, 'The head is found by its script though it names no form.');
         $this->assertStringNotContainsString('data-mh-record-form', $html);
         $this->assertStringNotContainsString('data-testid="save"', $html, 'A page that is no form has no Save.');
         $this->assertStringNotContainsString('data-mh-record-unsaved', $html);
@@ -101,7 +101,7 @@ final class KitRecordHeadTest extends TestCase
         $html = (string) $this->get('/components/record')->assertOk()->getContent();
 
         $this->assertStringContainsString('<script src="/assets/recordHead.js?v=', $html);
-        $this->assertStringContainsString('data-mh-record-head   data-testid="recordHead"', $html);
+        $this->assertStringContainsString('data-mh-record-head    data-testid="recordHead"', $html);
         $this->assertStringContainsString('data-testid="back"', $html, 'Its way back is the stepping\'s Back.');
         $this->assertStringContainsString('href="/components/modal" data-mh-modal data-mh-page data-testid="sampleRecordAct">Record a payment</a>', $html);
         $this->assertStringContainsString('data-testid="sampleRecordMerge">Merge', $html);

@@ -4850,6 +4850,38 @@ final class ApiPool
     }
 
     /**
+     * Read where a document stands in the list of documents.
+     *
+     * `GET /api/v1/documents/{documentId}/neighbors`, public.
+     *
+     * @param  string  $documentId  The document's id.
+     * @param  bool|null  $inMenu  `true` for only the documents listed on the portal's Documents list, `false` for only those that are not, a retired document among them. Left out for both.
+     * @param  bool|null  $signing  `true` for only the documents that must be signed, the agreements, `false` for only those that need not be. Left out for both.
+     * @param  string|null  $courseId  The id of a course: only the documents it carries, in the order the course shows them. An id that names no course lists none.
+     * @param  string|null  $certificationId  The id of a certification: only the documents it carries, in the order the certification shows them. An id that names no certification lists none.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readDocumentNeighbors(string $documentId, ?bool $inMenu = null, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null): PendingCall
+    {
+        $query = [];
+        if ($inMenu !== null) {
+            $query['inMenu'] = $inMenu ? 'true' : 'false';
+        }
+        if ($signing !== null) {
+            $query['signing'] = $signing ? 'true' : 'false';
+        }
+        if ($courseId !== null) {
+            $query['courseId'] = $courseId;
+        }
+        if ($certificationId !== null) {
+            $query['certificationId'] = $certificationId;
+        }
+
+        return $this->waiting[] = new PendingCall('readDocumentNeighbors', strtr('/api/v1/documents/{documentId}/neighbors', ['{documentId}' => rawurlencode((string) $documentId)]), $query, [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * List a document's versions.
      *
      * `GET /api/v1/documents/{documentId}/versions`, public.

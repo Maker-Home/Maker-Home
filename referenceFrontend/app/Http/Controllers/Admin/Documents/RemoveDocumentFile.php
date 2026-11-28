@@ -42,7 +42,7 @@ final readonly class RemoveDocumentFile
      */
     public function __invoke(Request $request, string $documentId, string $fileId): RedirectResponse
     {
-        $page = $this->urls->route('admin.documents.show', ['documentId' => $documentId]);
+        $page = $this->urls->route('admin.documents.show', ['documentId' => $documentId, ...ShowDocument::fromList($request)]);
         $removed = $this->api->removeDocumentFile($documentId, $fileId);
         if ($removed instanceof Refusal) {
             return $this->outcome->refused($request, $removed, 'removeDocumentFile', self::FORM, $page);

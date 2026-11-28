@@ -117,9 +117,9 @@ test('a picture within the kit\'s side but over the field\'s bytes is sent small
 test('a document\'s file field is never touched, whatever picture is chosen in it', async ({ page, request }) => {
     await signInAsAdmin(page, request, AS_ADMIN);
     const modal = page.getByTestId('modalDialog');
-    await page.getByRole('link', { name: 'Create document' }).click();
+    await page.getByRole('link', { name: 'New document' }).click();
     await page.getByLabel('Title').fill(`Shop sign ${ownWord('doc')}`);
-    await page.getByRole('button', { name: 'Create document' }).click();
+    await page.getByRole('button', { name: 'Create', exact: true }).click();
     await page.getByTestId('addFile').click();
     const field = modal.getByLabel('File');
     await expect(field).toBeVisible();

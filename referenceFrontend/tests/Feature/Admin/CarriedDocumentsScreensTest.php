@@ -42,6 +42,10 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // A document's page reads the three lists Who can read it is chosen from, where it is drawn to choose from: empty here unless a test says.
+        $this->api->fallback('GET', '/api/v1/plans', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([]));
         // A document's page lists its versions under its overview, read with it: none here unless a test says.
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page').'/versions', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('saw').'/versions', 200, A::list([]));
@@ -230,6 +234,24 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('No documents. Documents people get with this certification, such as a tool\'s procedure, are listed here.', $card);
     }
 
+    public function test_a_certifications_new_document_is_a_page_that_leads_back_to_it_and_asks_no_type_and_no_menu(): void
+    {
+        $this->signInHolding(self::STEWARD);
+        foreach (['/api/v1/plans', '/api/v1/roles', '/api/v1/certifications'] as $list) {
+            $this->api->fallback('GET', $list, 200, A::list([]));
+        }
+        $this->api->answer('GET', '/api/v1/certifications/'.A::id('saw'), 200, self::certification());
+
+        $html = (string) $this->get('/admin/certifications/'.A::id('saw').'/documents/new')->assertOk()->getContent();
+
+        $this->assertStringContainsString('href="'.url('/admin/certifications/'.A::id('saw')).'" title="Back to Table saw" data-testid="back"', $html);
+        $this->assertStringContainsString('For Table saw. It is kept as version 1, not in the menu', $html);
+        $this->assertStringContainsString('action="'.url('/admin/certifications/'.A::id('saw').'/documents').'"', $html);
+        $this->assertStringNotContainsString('name="bodyType"', $html);
+        $this->assertStringNotContainsString('name="inMenu"', $html);
+        $this->assertStringContainsString('name="audience" value="certificationHolders" required checked', $html);
+    }
+
     public function test_a_certifications_edit_draws_its_documents_and_sends_them_in_the_one_change_only_where_they_changed(): void
     {
         $this->signInHolding(self::STEWARD);
@@ -305,8 +327,8 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::document(['version' => 4]));
 
         $page = $this->get('/admin/documents/'.A::id('page'));
-        $edit = $this->get('/admin/documents/'.A::id('page').'/edit');
-        $this->from(url('/admin/documents/'.A::id('page').'/edit'))->patch('/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => "New text.\n", 'etag' => self::TAG, IdempotencyKeys::FIELD => self::KEY,
+        $edit = $this->get('/admin/documents/'.A::id('page'));
+        $this->from(url('/admin/documents/'.A::id('page')))->patch('/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => "New text.\n", 'etag' => self::TAG, IdempotencyKeys::FIELD => self::KEY,
             'audience' => 'goodStanding', 'inMenu' => '0'])->assertRedirect('/admin/documents/'.A::id('page'));
 
         self::assertAdminPage($page);
@@ -314,10 +336,12 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $edit->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
         $this->assertSame(self::TAG, $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions')[0]['headers']['If-Match']);
         $html = (string) $page->getContent();
-        $this->assertStringContainsString('data-testid="editPage">Edit</a>', $html);
+        $this->assertStringContainsString('<fieldset class="mb-0"  data-testid="textGroup">', $html, 'The title and the text are open to the steward.');
+        $this->assertStringContainsString('<fieldset class="mb-0"  data-testid="audienceGroup">', $html, 'Who can read it is open to the steward.');
         $this->assertStringContainsString('Delete this document?', InPlace::part($html, 'documentHead'), 'A steward of its certification may delete it, as the server says.');
-        $this->assertMatchesRegularExpression('#<fieldset class="mb-3" disabled data-testid="menuGroup">\s*<legend class="form-label">Where it is shown</legend>\s*<div class="form-hint mb-2" data-testid="menuNoPermission">'.preg_quote(NoPermission::WORDS, '#').'</div>#',
-            (string) $edit->getContent(), 'Edit draws the menu\'s tick disabled for a person whose roles do not manage documents.');
+        $this->assertMatchesRegularExpression('#<fieldset class="mb-0" disabled data-testid="menuGroup">\s*<legend class="form-label visually-hidden">Where it is shown</legend>\s*<div class="form-hint mb-2" data-testid="menuNoPermission">'.preg_quote(NoPermission::WORDS, '#').'</div>#',
+            $html, 'The menu\'s tick is drawn disabled for a person whose roles do not manage documents.');
+        $this->assertStringContainsString('<fieldset class="mb-0" disabled data-testid="signingGroup">', $html, 'Signing is the agreement manager\'s alone.');
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page')), 'The menu\'s tick posted anyway is not read.');
     }
 
@@ -326,7 +350,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::STEWARD);
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false]]));
 
-        foreach (['', '/edit', '/files/new'] as $path) {
+        foreach (['', '/files/new'] as $path) {
             $refused = $this->get('/admin/documents/'.A::id('page').$path);
 
             self::assertAdminPage($refused, 403);
@@ -375,12 +399,11 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => null, 'files' => [], 'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null]]));
 
         $html = (string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent();
-        $edit = (string) $this->get('/admin/documents/'.A::id('page').'/edit')->assertOk()->getContent();
 
         $this->assertStringContainsString('Delete this document?', InPlace::part($html, 'documentHead'));
         $this->assertStringNotContainsString(NoPermission::WORDS, InPlace::part($html, 'documentHead'));
-        $this->assertStringContainsString('<fieldset class="mb-3"  data-testid="menuGroup">', $edit, 'Edit draws the menu\'s tick to press.');
-        $this->assertStringNotContainsString('data-testid="menuNoPermission"', $edit);
+        $this->assertStringContainsString('<fieldset class="mb-0"  data-testid="menuGroup">', $html, 'The agreement\'s page draws the menu\'s tick to press.');
+        $this->assertStringNotContainsString('data-testid="menuNoPermission"', $html);
     }
 
     public function test_a_stewards_document_page_leads_back_to_the_certification_that_carries_it(): void
@@ -390,7 +413,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
 
         $head = InPlace::part((string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent(), 'documentHead');
 
-        $this->assertStringContainsString('href="'.url($this->certificationPage()).'" title="Back to the list" data-testid="back"', $head);
+        $this->assertStringContainsString('href="'.url($this->certificationPage()).'" title="Back to Table saw" data-testid="back"', $head);
         $this->assertStringNotContainsString('href="'.url('/admin/documents').'"', $head);
     }
 
@@ -401,7 +424,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
 
         $head = InPlace::part((string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent(), 'documentHead');
 
-        $this->assertStringContainsString('href="'.url('/admin/documents').'" title="Back to the list" data-testid="back"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/documents').'" title="Back to Documents" data-testid="back"', $head);
     }
 
     public function test_where_it_is_shown_says_what_carries_it_each_a_link_and_nothing_where_nothing_does(): void
@@ -413,11 +436,11 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         ]));
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
 
-        $carried = InPlace::part((string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent(), 'documentMenu');
-        $alone = InPlace::part((string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent(), 'documentMenu');
+        $carried = InPlace::part((string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent(), 'documentDetails');
+        $alone = InPlace::part((string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent(), 'documentDetails');
 
         $this->assertMatchesRegularExpression('#Carried by:\s*<a href="'.preg_quote(url('/admin/courses/'.A::id('course')), '#').'">Safety class one</a>,\s*<a href="'.preg_quote(url('/admin/certifications/'.A::id('saw')), '#').'">Table saw</a>#', $carried);
-        $this->assertStringContainsString('In the menu, on Documents.', $carried);
+        $this->assertMatchesRegularExpression('#id="documentInMenu" name="inMenu" value="1" checked#', $carried);
         $this->assertStringNotContainsString('Carried by', $alone);
     }
 
@@ -433,9 +456,9 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => ['set' => 'courseRegistrants', 'recordId' => null]]));
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => ['set' => 'courseRegistrants', 'recordId' => null]]));
 
-        $alone = (string) $this->get('/admin/documents/'.A::id('page').'/edit')->assertOk()->getContent();
-        $carried = (string) $this->get('/admin/documents/'.A::id('page').'/edit')->assertOk()->getContent();
-        $this->from(url('/admin/documents/'.A::id('page').'/edit'))->patch('/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => "Read it.\n",
+        $alone = (string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent();
+        $carried = (string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent();
+        $this->from(url('/admin/documents/'.A::id('page')))->patch('/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => "Read it.\n",
             'audience' => 'courseRegistrants', 'inMenu' => '1', 'etag' => self::TAG, IdempotencyKeys::FIELD => self::KEY])->assertRedirect('/admin/documents/'.A::id('page'));
         $shown = (string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent();
 
@@ -446,7 +469,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->assertSame([['audience' => ['set' => 'courseRegistrants']]], array_column($sent, 'body'));
         $this->assertSame(self::TAG, $sent[0]['headers']['If-Match']);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'), 'A text left as it was is not sent.');
-        $this->assertStringContainsString('People registered for a class of its course', InPlace::part($shown, 'documentAudience'));
+        $this->assertStringContainsString('People registered for a class of its course', InPlace::part($shown, 'documentDetails'));
     }
 
     /**

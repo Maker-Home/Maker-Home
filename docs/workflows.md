@@ -512,7 +512,7 @@ These steps are built: a job reads the register's sales daily and keeps each bes
 
 ### W-18 Publishing a new waiver version
 **Who:** a board member. **Starts when:** the waiver text changes.
-1. On the waiver's page among the documents, its Text card's Publish version, they choose Text or PDF and enter the new text, or choose a PDF file of up to 5 MB, as its next version (AGR-1). Whether signatures expire with time is on the document's Signing card, apart from the text, and it starts from what the agreement says now, so "no" is already chosen for an agreement that never expires.
+1. On the waiver's page among the documents, its Text card's Publish version, they choose Text or PDF and enter the new text, or choose a PDF file of up to 5 MB, as its next version (AGR-1). Whether signatures expire with time is in the document's Signing card, saved by the page's Save, and it starts from what the agreement says now, so "no" is already chosen for an agreement that never expires.
 2. They confirm. From then on, anyone signing signs the new version.
 3. Everyone who signed an earlier version stays current. Nobody is asked to sign again because the wording changed, and no reader refuses anyone over it.
 4. The record still shows which version each person signed.
@@ -523,7 +523,7 @@ Where the board member ticks "Require everyone to sign again" and gives the day,
 
 Where signatures expire with time, a person whose signature is about to run out is told ahead, by email or chat message, with a link to sign it again, within the days ahead an admin sets, once an admin turns the notices on. A person under 18 and each guardian on record are told for their own part (AGR-10). This is built.
 
-This is built on the documents' screens: the list shows and filters Signing, a document's Signing card requires signing, changes its terms or stops it, and an agreement's Text card publishes its next version and shows any version whole (`design.md` AGR-1, CNT-7). A save sent again after a lost answer makes no second version: the first answer comes back.
+This is built on the documents' screens: the list shows and filters Signing, a document's Signing card holds whether it must be signed and its terms, and an agreement's Text card publishes its next version and shows any version whole (`design.md` AGR-1, CNT-7). A save sent again after a lost answer makes no second version: the first answer comes back.
 
 **Needs:** AGR-1, AGR-2, AGR-3, AGR-8, AGR-10.
 
@@ -1442,7 +1442,7 @@ The website directory's pages are out of the reference frontend for now, and com
 2. It appears in the portal, under Documents, for the people who may see it. A signed-out person who follows a link is asked to sign in. A person outside the audience is told why they cannot see it, in words that name the plan, the role or the certification the document is for.
 3. Each later change of its text is kept as a version, with who made it. Putting, replacing or removing a file makes a version too, and each version lists the files the document then held.
 
-The editing page is built, with Preview, which draws the text as it will read. With script off it is the Markdown source in a plain text area. Every new version is kept as Markdown, and a member reads it drawn so (CNT-1, CNT-7). Documents and their files are built, with Markdown, the naming of the audience and what a version says of a document's files (CNT-1, CNT-2, CNT-4). A member reads them in the portal, and an admin writes them on the admin screens, where the one Edit holds the text, who may read it and whether it is in the menu. Who may read a document is kept on the document and not on a version, and a change of it, or of the menu alone, writes no version (CNT-7).
+The document's page holds the editor, with Preview, which draws the text as it will read. With script off it is the Markdown source in a plain text area. Every new version is kept as Markdown, and a member reads it drawn so (CNT-1, CNT-7). Documents and their files are built, with Markdown, the naming of the audience and what a version says of a document's files (CNT-1, CNT-2, CNT-4). A member reads them in the portal, and an admin writes them on the admin screens, where the one Edit holds the text, who may read it and whether it is in the menu. Who may read a document is kept on the document and not on a version, and a change of it, or of the menu alone, writes no version (CNT-7).
 
 **Goes wrong:** a file was attached that should not have been (once it is replaced or removed its bytes are not kept, and the version says so: a file is served only for the document as it stands); a member's script asks for a document with a personal token (it reads what its person reads, and a document for everyone needs no token).
 **Needs:** CNT-1 to CNT-4, CNT-7, API-18, POR-15. **Open:** question 45.

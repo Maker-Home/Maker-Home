@@ -59,16 +59,18 @@ final class VersionPdfAdminPagesTest extends AdminScreenTestCase
         VersionPdfs::assertDrawn($html, A::id('pelican'), 2, 'Pelican release', VersionPdfs::OPEN_PDF);
     }
 
-    public function test_a_version_given_as_text_is_drawn_as_before_with_no_second_read(): void
+    public function test_a_version_given_as_text_is_drawn_as_before_its_document_read_in_the_same_round(): void
     {
         $this->signInHolding(self::MANAGER);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('pelican').'/versions/2', 200, self::version(2, ['body' => "Hold the pelican by its wings.\n"]));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('pelican'), 200, self::document(['signing' => null]));
 
         $html = (string) $this->get('/admin/documents/'.A::id('pelican').'/versions/2')->assertOk()->getContent();
 
         $this->assertStringContainsString('<p class="mb-0">Hold the pelican by its wings.</p>', $html);
         $this->assertStringNotContainsString('data-testid="versionPdf"', $html);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/documents/'.A::id('pelican')), 'Only a PDF asks whether the document is an agreement.');
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/documents/'.A::id('pelican')), 'The document is read once, for the number of its latest version.');
+        $this->assertStringContainsString('2 of 3', $html);
     }
 
     /**

@@ -16,12 +16,21 @@ use Illuminate\Http\Request;
  * whole number, cannot be sent at all, so it is answered here as the API answers a malformed field, on
  * that field; the API judges the number itself.
  *
+ * A document's page asks it in its Signing card, beside whether the document must be signed and whether it
+ * holds a membership until it is ({@see self::SIGNED}, {@see self::HOLDS}).
+ *
  * The question the form that publishes a version asks as well (AGR-3): whether everyone must sign again,
  * one tick, and where it is ticked, the day by which they must. Its answer is the API's `signAgainBy`. A
  * tick with no day cannot be sent, so it is answered here on the day's field; the API judges the day.
  */
 final readonly class AgreementInput
 {
+    /** The tick that says a document must be signed, `1` where it is ticked, after a hidden `0`. */
+    public const string SIGNED = 'signing';
+
+    /** The tick that holds a membership until the document is signed, `1` where it is ticked, after a hidden `0`. */
+    public const string HOLDS = 'holdsMemberships';
+
     /** The field of the question, `no` or `yes`. */
     public const string EXPIRES = 'signaturesExpire';
 

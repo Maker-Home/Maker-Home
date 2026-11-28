@@ -39,6 +39,12 @@
     another address, so the form is sent as a page (data-mh-page). A page of one section is given no
     `sections`, and draws no links.
 
+    `renews` marks a page whose presses on an attached record name their own parts and not the part that
+    holds the form (a document's files): after such a press the head's script takes the record's new version
+    tag into the open form where the page, read again, draws every field of the form as it was drawn, so what
+    is typed stays and the next Save is not refused for the press (data-mh-record-renews). A page that does
+    not give it keeps the tag the form was drawn with until the form is drawn again.
+
     The head is marked data-mh-record-head for its script, and names its form in data-mh-record-form where
     it has one. With script off Save is drawn to press, Discard is not shown, More opens in place, and each
     link jumps to its section. public/assets/recordHead.js does the rest: on every such page the link of
@@ -49,14 +55,14 @@
     left with changes not saved, and a field at fault is scrolled to. Save is disabled until a field changes
     only where the head draws Discard.
 --}}
-@props(['title', 'steps' => null, 'form' => null, 'save' => 'Save', 'saveWhyOff' => null, 'sections' => [], 'flags' => [], 'discard' => null, 'redraw' => null, 'part' => 'recordHead', 'changed' => false, 'line' => null, 'tone' => \App\Enums\Tone::Neutral, 'actions' => null, 'act' => null])
+@props(['title', 'steps' => null, 'form' => null, 'save' => 'Save', 'saveWhyOff' => null, 'sections' => [], 'flags' => [], 'discard' => null, 'redraw' => null, 'part' => 'recordHead', 'changed' => false, 'line' => null, 'tone' => \App\Enums\Tone::Neutral, 'actions' => null, 'act' => null, 'renews' => false])
 @php
     $markTone = $tone instanceof \App\Enums\Tone ? $tone : \App\Enums\Tone::from($tone);
     $hasAct = $act !== null && trim((string) $act) !== '';
     $acts = $actions !== null && trim((string) $actions) !== '';
     $discards = $form !== null && $saveWhyOff === null && $discard !== null;
 @endphp
-<div {{ $attributes->class(['mh-record-head']) }} id="{{ $part }}" data-mh-part data-mh-record-head @if ($form !== null) data-mh-record-form="{{ $form }}" @endif @if ($changed) data-mh-record-changed @endif data-testid="recordHead">
+<div {{ $attributes->class(['mh-record-head']) }} id="{{ $part }}" data-mh-part data-mh-record-head @if ($form !== null) data-mh-record-form="{{ $form }}" @endif @if ($changed) data-mh-record-changed @endif @if ($renews && $form !== null) data-mh-record-renews @endif data-testid="recordHead">
     <div class="mh-record-head__row">
         @if ($steps !== null)
             <x-stepping :steps="$steps" class="mh-record-head__steps" />

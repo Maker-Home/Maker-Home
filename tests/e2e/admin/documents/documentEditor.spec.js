@@ -1,6 +1,6 @@
 // The check of the document editor (the committed rich text and Markdown editor, vendor/stacks-editor/,
-// drawn by public/assets/documentEditor.js) on the page that writes a document's text: New document, and
-// the Edit of a text document that holds a picture and a file of its own. Under the suite's watch, which
+// drawn by public/assets/documentEditor.js) on the pages that write a document's text: New document, and
+// the page of a text document that holds a picture and a file of its own. Under the suite's watch, which
 // fails on a breach of the content security policy, a page or console error and a request to another
 // host, and with every request after the editor opened held to the page itself, the frontend's own files
 // and the document's own files:
@@ -11,7 +11,7 @@
 //  2. the switch between rich text and Markdown by the keyboard alone, with its focus shown, giving back
 //     the same text, and Tab and Shift+Tab leaving the editing surface from a paragraph;
 //  3. at 360 pixels wide, no sideways scroll of the page, every control shown within reach, and typing;
-//  4. with script off, the text area, which Create document sends;
+//  4. with script off, the text area, which Create sends;
 //  5. the accessibility check, in the light and the dark theme, in rich text and in Markdown;
 //  6. the editor working with the frontend's stylesheets alone, its vendor's design system not loaded;
 //  7. each case of the shared Markdown cases that names its round trip coming back as that text, the
@@ -93,7 +93,7 @@ function control(page, name) {
  */
 function strayRequests(page) {
     const opened = new URL(page.url()).pathname;
-    const own = opened.replace(/\/edit$/, '/files/');
+    const own = `${opened.replace(/\/$/, '')}/files/`;
     const strays = [];
     page.on('request', (request) => {
         const address = new URL(request.url());
@@ -180,7 +180,7 @@ async function addFile(page, file) {
 
 /**
  * Sign an admin in and open the page that writes a document, with the editor drawn and the sample text
- * in it: New document, or, with files, the Edit of a new text document that holds a picture and a file.
+ * in it: New document, or, with files, the page of a new text document that holds a picture and a file.
  *
  * @param {import('@playwright/test').Page} page The page.
  * @param {import('@playwright/test').APIRequestContext} request Playwright's request context.
@@ -199,13 +199,13 @@ async function openEditor(page, request, { files = false } = {}) {
     await page.getByLabel('Title').fill(`Laser cutter ${ownWord('doc')}`);
     // A document is made with a text: an empty one is refused.
     await putMarkdown(page, SAMPLE);
-    await page.getByRole('button', { name: 'Create document' }).click();
+    await page.getByRole('button', { name: 'Create', exact: true }).click();
     await expect(page.locator('[data-mh-notice]').filter({ hasText: 'The document was created.' })).toBeVisible();
     await addFile(page, await makePicture(page, { name: PICTURE, type: 'image/png', width: 40, height: 30 }));
     await addFile(page, { name: FILE, mimeType: 'text/plain', buffer: Buffer.from('Keep the lid closed.\n') });
-    await page.getByTestId('editPage').click();
+    // The document's page is its form: the editor stands on it, and reads its files from the Files card.
     await expect(surfaceOf(page)).toBeVisible();
-    const listed = JSON.parse(await page.getByTestId('documentBody').getAttribute('data-mh-document-files'));
+    const listed = JSON.parse(await page.locator('#documentFiles').getAttribute('data-mh-document-files'));
     await putMarkdown(page, SAMPLE);
     await switchTo(page, 'Rich text mode');
     return {
@@ -456,31 +456,27 @@ test('Save sends the editor\'s Markdown, its break of two spaces kept and not th
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     const sent = (await sending).postDataBuffer()?.toString('utf8') ?? '';
     expect(sent, 'The editor\'s switch is not sent').not.toContain('mode-toggle');
-    await expect(page.getByTestId('pageBody')).toContainText('second line with <b>markup</b>.');
-    await expect(page.getByTestId('pageBody').locator('br')).not.toHaveCount(0);
+    await expect(page.locator('[data-mh-notice]').filter({ hasText: 'The document was saved as version' })).toBeVisible();
 
-    await page.getByTestId('editPage').click();
+    // The page draws its form again, and the editor stands on it again, holding what was saved.
+    await expect(surfaceOf(page)).toBeVisible();
     await switchTo(page, 'Markdown mode');
     await expect.poll(() => surfaceOf(page).textContent()).toBe('First line  \nsecond line with \\<b\\>markup\\</b\\>.');
 });
 
-test('a text nobody changed is sent as it was loaded, so Save changes nothing and the menu\'s tick alone writes no version', async ({ page, request }) => {
+test('a text nobody changed is no change, so Save stays off, and the menu\'s tick alone writes no version', async ({ page, request }) => {
     await openEditor(page, request, { files: true });
     // Written in the Markdown view and saved from it, as typed: the rich text would write it otherwise.
     await putMarkdown(page, '# Hours\nBold <b>x</b>, a `tick`, ~~struck~~ & [tag:x].\n\n    indented');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.locator('[data-mh-notice]').filter({ hasText: 'The document was saved as version 2.' })).toBeVisible();
 
-    await page.getByTestId('editPage').click();
     await expect(surfaceOf(page)).toBeVisible();
     await switchTo(page, 'Markdown mode');
     await switchTo(page, 'Rich text mode');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.locator('[data-mh-notice]').filter({ hasText: 'Nothing was changed.' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Save', exact: true }), 'A text switched to Markdown and back is no change').toBeDisabled();
     await expect(page.getByTestId('version')).toContainText('Version 2,');
 
-    await page.getByTestId('editPage').click();
-    await expect(surfaceOf(page)).toBeVisible();
     await page.getByLabel('Show it in the menu').uncheck();
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.locator('[data-mh-notice]').filter({ hasText: 'The document was saved.' })).toBeVisible();
@@ -529,16 +525,124 @@ test('a picture is drawn only from a path the browser reads on the page\'s own h
 test.describe('with script off', () => {
     test.use({ javaScriptEnabled: false });
 
-    test('the text area shows and Create document sends it', async ({ page, request }) => {
+    test('the text area shows and Create sends it', async ({ page, request }) => {
         await signInAsAdmin(page, request, { path: NEW_PAGE });
         const text = page.getByTestId('documentBody');
         await expect(text).toBeVisible();
         await page.getByLabel('Title').fill(`Plain text ${ownWord('doc')}`);
         await text.fill('Plain **text** from the text area.');
 
-        await page.getByRole('button', { name: 'Create document' }).click();
+        await page.getByRole('button', { name: 'Create', exact: true }).click();
 
         await expect(page.getByTestId('pageBody')).toContainText('Plain text from the text area.');
         await expect(page.getByTestId('pageBody').locator('strong')).toHaveText('text');
     });
+});
+
+/**
+ * Fail the test at any question the page asks: a file's press over text typed asks nothing.
+ *
+ * @param {import('@playwright/test').Page} page The page.
+ */
+function askNothing(page) {
+    page.on('dialog', (dialog) => {
+        throw new Error(`The page asked: ${dialog.message()}`);
+    });
+}
+
+/**
+ * Change the document's title in a second tab of the same session, as another admin would, and save it.
+ *
+ * @param {import('@playwright/test').Page} page The page the document is open on.
+ */
+async function renameElsewhere(page) {
+    const other = await page.context().newPage();
+    await other.goto(page.url());
+    await other.getByLabel('Title').fill(`Renamed ${ownWord('doc')}`);
+    await other.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(other.locator('[data-mh-notice]').filter({ hasText: 'The document was saved' })).toBeVisible();
+    await other.close();
+}
+
+test('on a document\'s page Save lights at the first keystroke, a text typed back puts it out, and the editor stands again after Discard', async ({ page, request }) => {
+    await openEditor(page, request, { files: true });
+    const save = page.getByRole('button', { name: 'Save', exact: true });
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(save).toBeDisabled();
+
+    await surfaceOf(page).click();
+    await page.keyboard.press('ControlOrMeta+End');
+    await page.keyboard.type('x');
+    await expect(save).toBeEnabled();
+    await expect(page.getByTestId('unsavedChanges')).toHaveText('Unsaved changes');
+    await page.keyboard.press('Backspace');
+    await expect(save).toBeDisabled();
+
+    await page.keyboard.type('y');
+    await page.getByTestId('discard').click();
+    await expect(surfaceOf(page)).toBeVisible();
+    await expect(save).toBeDisabled();
+});
+
+test('text typed, a file added: the text stands, nothing is asked, Insert file offers the file, and Save saves the text', async ({ page, request }) => {
+    await openEditor(page, request, { files: true });
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    askNothing(page);
+    await putMarkdown(page, 'Typed before the file.');
+    await addFile(page, { name: 'added-later.txt', mimeType: 'text/plain', buffer: Buffer.from('Later.\n') });
+
+    await switchTo(page, 'Markdown mode');
+    await expect.poll(() => surfaceOf(page).textContent()).toBe('Typed before the file.');
+    await switchTo(page, 'Rich text mode');
+    await control(page, 'Insert file').click();
+    await expect(editorOf(page).getByRole('menuitem', { name: 'added-later.txt' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.locator('[data-mh-notice]').filter({ hasText: 'The document was saved as version' })).toBeVisible();
+});
+
+test('text typed, a file removed: the text stands, nothing is asked, and Save saves the text', async ({ page, request }) => {
+    await openEditor(page, request, { files: true });
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    askNothing(page);
+    await putMarkdown(page, 'Typed before the removal.');
+    await page.getByTestId('pageFile').filter({ hasText: FILE }).getByTestId('removeFile').click();
+    await page.getByRole('button', { name: 'Remove it' }).click();
+    await expect(page.getByTestId('pageFiles')).not.toContainText(FILE);
+
+    await switchTo(page, 'Markdown mode');
+    await expect.poll(() => surfaceOf(page).textContent()).toBe('Typed before the removal.');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.locator('[data-mh-notice]').filter({ hasText: 'The document was saved as version' })).toBeVisible();
+});
+
+test('text typed, the title changed in another session, a file added: Save is refused as changed since it was read, with the text kept', async ({ page, request }) => {
+    await openEditor(page, request, { files: true });
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await putMarkdown(page, 'Typed while another renamed it.');
+    await renameElsewhere(page);
+    askNothing(page);
+    await addFile(page, { name: 'added-after-rename.txt', mimeType: 'text/plain', buffer: Buffer.from('Later.\n') });
+
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByTestId('documentRefused')).toContainText('changed this since you opened it');
+    await expect(page.getByTestId('openCurrentVersion')).toBeVisible();
+    await switchTo(page, 'Markdown mode');
+    await expect.poll(() => surfaceOf(page).textContent()).toBe('Typed while another renamed it.');
+});
+
+test('a Save refused as changed since it was read, then a file removed: the next Save is refused again', async ({ page, request }) => {
+    await openEditor(page, request, { files: true });
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await putMarkdown(page, 'Typed and refused.');
+    await renameElsewhere(page);
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByTestId('documentRefused')).toContainText('changed this since you opened it');
+
+    await page.getByTestId('pageFile').filter({ hasText: FILE }).getByTestId('removeFile').click();
+    await page.getByRole('button', { name: 'Remove it' }).click();
+    await expect(page.getByTestId('pageFiles')).not.toContainText(FILE);
+    await expect(page.getByRole('button', { name: 'Save', exact: true }), 'The head stays marked as holding changes').toBeEnabled();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByTestId('documentRefused')).toContainText('changed this since you opened it');
 });

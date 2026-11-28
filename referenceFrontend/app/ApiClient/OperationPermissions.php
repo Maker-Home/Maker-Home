@@ -506,6 +506,7 @@ final class OperationPermissions
         'addDocumentFile' => ['permission' => PermissionKey::MessagesDocumentEdit, 'public' => false, 'for' => [Relationship::AgreementManager, Relationship::CertificationSteward], 'forEach' => [], 'alsoAsks' => []],
         'readDocumentFile' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::MessagesDocumentView, PermissionKey::MessagesDocumentMineView]],
         'removeDocumentFile' => ['permission' => PermissionKey::MessagesDocumentEdit, 'public' => false, 'for' => [Relationship::AgreementManager, Relationship::CertificationSteward], 'forEach' => [], 'alsoAsks' => []],
+        'readDocumentNeighbors' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::MessagesDocumentView, PermissionKey::MessagesDocumentMineView]],
         'setDocumentSigning' => ['permission' => PermissionKey::MessagesDocumentSigningEdit, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'clearDocumentSigning' => ['permission' => PermissionKey::MessagesDocumentSigningDelete, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listDocumentVersions' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::MessagesDocumentView, PermissionKey::MessagesDocumentMineView]],

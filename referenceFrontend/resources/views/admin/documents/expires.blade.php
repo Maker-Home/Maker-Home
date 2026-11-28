@@ -3,12 +3,13 @@
     W-18): whether signatures expire with time, and where they do, the days a signature counts, which
     formFits.js shows only while "yes" is chosen; with script off it always shows. $form is the form's
     name, as its refusal names it, and $days the days the agreement says now, null for signatures that
-    never expire, so "no" is chosen to start with for a new agreement and for one that never expires.
+    never expire, so "no" is chosen to start with for a new agreement and for one that never expires. After a
+    refusal the choice sent is put back, or the document's own where the group was not sent.
 --}}
 @use('App\Http\Controllers\Admin\Documents\AgreementInput')
 @php
     $typed = $faults->form === $form;
-    $expires = (string) ($typed ? old(AgreementInput::EXPIRES, 'no') : ($days === null ? 'no' : 'yes'));
+    $expires = (string) ($typed ? old(AgreementInput::EXPIRES, $days === null ? 'no' : 'yes') : ($days === null ? 'no' : 'yes'));
 @endphp
 <x-choices class="mb-3" :name="AgreementInput::EXPIRES" :id="$form.'-expires'" label="Do signatures expire?" stacked :hide-label="false"
            :choices="['no' => 'No, a signature never expires', 'yes' => 'Yes, after a number of days']" :value="$expires === 'yes' ? 'yes' : 'no'"

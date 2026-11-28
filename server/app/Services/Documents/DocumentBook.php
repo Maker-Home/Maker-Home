@@ -25,6 +25,7 @@ use App\Services\RateLimits\AfterTransactions;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page as ListPage;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
@@ -760,12 +761,8 @@ final readonly class DocumentBook
     }
 
     /**
-     * One page of the documents the caller may read ({@see refusalToRead()}), by the title of the version each
-     * stands at, then by when it was made; the cursor carries both. A retired document is listed only to a
-     * caller who reads every document. Who reads a document for a set is decided before the page is cut: every
-     * document of the list that is for a set is asked of {@see ReadableDocuments::among()}, {@see ASK_BATCH} at
-     * a time, which asks the permission function once for each key of {@see ReadableDocuments::askKeys()}, and
-     * the documents it keeps are a condition of the list's query, so every page but the last is full.
+     * One page of the documents the caller may read, as {@see readableQuery()} keeps them, by the title of the
+     * version each stands at, then by when it was made; the cursor carries both.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  PageRequest  $request  The page of the list asked for.
@@ -779,17 +776,39 @@ final readonly class DocumentBook
      */
     public function readable(Caller $caller, PageRequest $request, ?bool $inMenu, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null): ListPage|Refusal
     {
-        if ($this->readsEvery($caller)) {
-            return $this->every($request, $inMenu, $signing, $courseId, $certificationId);
-        }
+        /** @var ListPage<Document>|Refusal */
+        return $this->pager->page($this->readableQuery($caller, $inMenu, $signing, $courseId, $certificationId), $request);
+    }
+
+    /**
+     * The query of the documents the caller may read ({@see refusalToRead()}, without a steward's own reading),
+     * filtered and in the list's order: the one list that a page of the documents and a document's place in it
+     * both read. A caller who reads every document is given every one, retired ones among them. Anyone else is
+     * given no retired document, and a token that carries no roles the documents for everyone alone. Who else
+     * reads a document for a set is decided before any page is cut: every document of the list that is for a
+     * set is asked of {@see ReadableDocuments::among()}, {@see ASK_BATCH} at a time, which asks the permission
+     * function once for each key of {@see ReadableDocuments::askKeys()}, and the documents it keeps are a
+     * condition of the query, so every page but the last is full.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  ?bool  $inMenu  True for only the documents listed in the menu, false for only those that are
+     *                         not, a retired one among them; null for both.
+     * @param  ?bool  $signing  True for only the documents that must be signed, false for only those that need
+     *                          not; null for both.
+     * @param  ?string  $courseId  Only the documents the course of this id carries, in its order; null for any.
+     * @param  ?string  $certificationId  Only the documents the certification of this id carries, in its order; null for any.
+     * @return Builder<Model>
+     */
+    public function readableQuery(Caller $caller, ?bool $inMenu, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null): Builder
+    {
         $query = $this->listed($inMenu, $signing, $courseId, $certificationId);
+        if ($this->readsEvery($caller)) {
+            return $query;
+        }
         $query->whereNull('documents.retired_at');
         $audienceColumn = $this->versions->keptOnDocument() ? 'documents.audience_set' : 'document_versions.audience_set';
         if (! TokenChoice::admits($caller, Permission::MessagesDocumentMineView, false)) {
-            $query->whereNull($audienceColumn);
-
-            /** @var ListPage<Document>|Refusal */
-            return $this->pager->page($query, $request);
+            return $query->whereNull($audienceColumn);
         }
 
         /** @var list<Document> $forSets */
@@ -800,11 +819,44 @@ final readonly class DocumentBook
                 $kept[] = $document->id;
             }
         }
-        $query->where(static fn (Builder $read): Builder => $read->whereNull($audienceColumn)
-            ->orWhereRaw('documents.id = any(?::bigint[])', ['{'.implode(',', $kept).'}']));
 
-        /** @var ListPage<Document>|Refusal */
-        return $this->pager->page($query, $request);
+        return $query->where(static fn (Builder $read): Builder => $read->whereNull($audienceColumn)
+            ->orWhereRaw('documents.id = any(?::bigint[])', ['{'.implode(',', $kept).'}']));
+    }
+
+    /**
+     * Where a document stands in the list of documents the caller may read (docs/design.md ADM-1): the documents
+     * before and after it under the list's own filters and order, its place and the total, as
+     * {@see readableQuery()} keeps them, so nothing is filtered after the rows are read. The caller's list is
+     * read as a derived table, so the title and the place a carrier gives, which the list's select names, are
+     * plain columns the pager can compare. A document the list no longer keeps, or never gave the caller, keeps
+     * its place by its own values of the order and is not in the list. In a list kept to what a course or a
+     * certification carries, a document it does not carry has no place, and nothing is beside it.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Document  $document  The document, which the caller may read.
+     * @param  ?bool  $inMenu  True for only the documents listed in the menu, false for only those that are not; null for both.
+     * @param  ?bool  $signing  True for only the documents that must be signed, false for only those that need not; null for both.
+     * @param  ?string  $courseId  Only the documents the course of this id carries, in its order; null for any.
+     * @param  ?string  $certificationId  Only the documents the certification of this id carries, in its order; null for any.
+     * @return Neighbors<Document>
+     */
+    public function neighbors(Caller $caller, Document $document, ?bool $inMenu, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null): Neighbors
+    {
+        $row = $this->listed(null, null, $courseId, $certificationId)->where('documents.id', $document->id)->first();
+        if ($row === null) {
+            /** @var Neighbors<Document> */
+            return Neighbors::none();
+        }
+        $carried = $courseId !== null || $certificationId !== null;
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = Document::query()->fromSub($this->readableQuery($caller, $inMenu, $signing, $courseId, $certificationId)->reorder(), 'documents');
+        foreach (self::listOrder($carried) as $column) {
+            $query->orderBy($column);
+        }
+
+        /** @var Neighbors<Document> */
+        return $this->pager->neighbors($query, $row);
     }
 
     /**
@@ -969,12 +1021,31 @@ final readonly class DocumentBook
                 ->where("carrying_{$records}.public_id", $id);
             if (! $ordered) {
                 // A list kept to what a record carries is in the record's order, and its cursor follows that place.
-                $query->addSelect("{$type}_documents.position as carried_position")->orderBy('carried_position');
+                $query->addSelect("{$type}_documents.position as carried_position");
                 $ordered = true;
             }
         }
 
-        return $ordered ? $query->orderBy('documents.id') : $query->orderBy('current_title')->orderBy('documents.id');
+        foreach (self::listOrder($ordered) as $column) {
+            $query->orderBy($column);
+        }
+
+        return $query;
+    }
+
+    /**
+     * The columns the list of documents is ordered by, the one order its pages and a document's place in it both
+     * keep: the place a course or a certification gives each, where the list is kept to what one carries, or
+     * else the title of the version each stands at; then the row key, so the order is total. The first is a
+     * name the list's select gives, and the last is qualified by the documents' own name, which the derived
+     * table of a document's place takes as well.
+     *
+     * @param  bool  $carried  Whether the list is kept to what a course or a certification carries.
+     * @return list<string>
+     */
+    private static function listOrder(bool $carried): array
+    {
+        return [$carried ? 'carried_position' : 'current_title', 'documents.id'];
     }
 
     /**

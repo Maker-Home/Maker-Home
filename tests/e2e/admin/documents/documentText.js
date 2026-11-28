@@ -1,4 +1,4 @@
-// Writing a document's text on the page that writes it (New document and the Edit of a text), for the
+// Writing a document's text on the page that writes it (New document and a document's page), for the
 // specs that make or change a document: the text is put into the editor's Markdown view as a paste over
 // everything in it, and the editor writes it back into the form as the form is sent. The editor's own
 // check is documentEditor.spec.js.

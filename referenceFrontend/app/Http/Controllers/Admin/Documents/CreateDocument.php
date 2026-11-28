@@ -20,8 +20,9 @@ use Illuminate\Http\Response;
  * createDocument), as its first version, with who can read it and whether it is shown in the menu, and go
  * to its page, where its files are added. The form carries the idempotency key its page drew, so a second
  * press creates no second document (API-4). Sent with Preview, nothing is created: the
- * form is drawn again with what was typed, the text shown as members will see it, and the same key. A
- * refusal goes back to the form in the API's words, with what was typed put back.
+ * new document's page is drawn again with what was typed, the text shown as members will see it over the
+ * editor, and the same key. A refusal goes back to the new document's page in the API's words, with what
+ * was typed put back and the head marked as holding changes.
  */
 final readonly class CreateDocument
 {
@@ -48,7 +49,7 @@ final readonly class CreateDocument
         $input = DocumentInput::fromRequest($request);
         $key = FormInput::text($request, IdempotencyKeys::FIELD);
         if (DocumentInput::previewing($request)) {
-            return $this->form->draw(null, $input, true, $key, null);
+            return $this->form->drawNew($input, true, $key);
         }
         $backTo = $this->urls->route('admin.documents.create');
         $document = $input->toCreate();

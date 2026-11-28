@@ -25,7 +25,17 @@
 // While a section is changed, leaving the page asks first: the browser's own question as the page is
 // left, and the same question before a press that parts.js would answer by redrawing the part that holds
 // the form, Discard and the form's own Save excepted. With script off Save sends the form, Discard and its
-// entry are not shown, and each link jumps to its section. It keeps nothing, writes nothing to a browser
+// entry are not shown, and each link jumps to its section.
+//
+// A head marked data-mh-record-renews (a document's page) keeps the form as typed across a press on an
+// attached record, which names its own parts and not the part that holds the form. Before such a press's
+// parts move in, parts.js gives the page it fetched (mh:page-read). Where the head is not drawn back from a
+// refusal (data-mh-record-changed) and that page holds a form of the same id whose every section's fields
+// hold what this form's held when it was drawn, the form takes that form's version tag, so the next Save is
+// not refused for the press; nothing else of the form is touched. Where any field differs, or the head is
+// drawn back from a refusal, the form keeps its tag, and the next Save is refused as changed since it was
+// read, with what was typed kept. A head the press redraws keeps the mark of a form drawn back from a
+// refusal, since that form stays. It keeps nothing, writes nothing to a browser
 // store and talks to no address.
 'use strict';
 
@@ -35,6 +45,9 @@
 
     /** How far under the head a section's top may be and still be the one in view, in pixels. */
     const MARGIN = 24;
+
+    /** The name of the field of a form that holds the record's version tag (<x-record-tag>). */
+    const TAG = 'etag';
 
     /** The words of the head's live region while the page holds changes not saved. */
     const UNSAVED_WORDS = 'Unsaved changes';
@@ -295,6 +308,50 @@
         }
     };
 
+    /**
+     * After a press whose parts are about to move in, on a head marked data-mh-record-renews: where the press
+     * does not redraw the part that holds the form, keep the mark of a form drawn back from a refusal on the
+     * head it redraws, and, where the head bears no such mark, take the fetched form's version tag where
+     * every section of it holds what this form's held when it was drawn.
+     *
+     * @param {Event} event mh:page-read, with the page fetched and the ids of the parts it redraws.
+     */
+    const renew = (event) => {
+        const head = headOf();
+        const detail = event instanceof CustomEvent && event.detail ? event.detail : null;
+        if (head === null || form === null || detail === null || !(detail.page instanceof Document) || !head.hasAttribute('data-mh-record-renews')) {
+            return;
+        }
+        const ids = Array.isArray(detail.ids) ? detail.ids.filter((id) => typeof id === 'string') : [];
+        const holder = ids.some((id) => {
+            const part = document.getElementById(id);
+            return part !== null && form !== null && part.contains(form);
+        });
+        if (holder) {
+            return;
+        }
+        if (head.hasAttribute('data-mh-record-changed')) {
+            const there = ids.includes(head.id) ? detail.page.getElementById(head.id) : null;
+            if (there !== null) {
+                there.setAttribute('data-mh-record-changed', '');
+            }
+            return;
+        }
+        const fetched = detail.page.getElementById(form.id);
+        if (fetched === null || fetched.tagName !== 'FORM') {
+            return;
+        }
+        const read = sectionsOf(fetched).map((section) => [section.id, valuesOf(section, fetched)]);
+        if (read.length !== drawn.size || read.some(([id, values]) => drawn.get(id) !== values)) {
+            return;
+        }
+        const tagThere = fetched.querySelector(`input[name="${TAG}"]`);
+        const tagHere = form.querySelector(`input[name="${TAG}"]`);
+        if (tagThere instanceof HTMLInputElement && tagHere instanceof HTMLInputElement) {
+            tagHere.value = tagThere.value;
+        }
+    };
+
     /** Show the mark that stands for the status on a narrow screen: without script the status is drawn whole. */
     const showMarks = () => {
         document.querySelectorAll('[data-mh-record-mark]').forEach((mark) => {
@@ -329,6 +386,7 @@
         refresh();
         markInView();
     });
+    document.addEventListener('mh:page-read', renew);
     document.addEventListener('mh:release', (event) => {
         if (event.target === form) {
             sending = false;

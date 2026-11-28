@@ -4,9 +4,22 @@
 // the text area's form is sent, the editor's Markdown is written back into it where it was changed, so the
 // form sends it as it would the text area. With script off, or where the editor's file is missing, the text area shows and
 // is sent as it is. The editing surface is named by the text area's label. The editor's own switch is a
-// pair of radio buttons inside the form, which is not sent with it. Only the page that writes a document's
-// text, New document and the Edit of a text (resources/views/admin/documents/form.blade.php), loads it,
-// with public/assets/documentEditor.css.
+// pair of radio buttons inside the form, which is not sent with it. The pages that write a document's text
+// load it, with public/assets/documentEditor.css: a document's page, which is its form, New document and a
+// certification's New document (resources/views/admin/documents/show.blade.php, with and without a
+// document), and Publish version of an agreement (publish.blade.php); no other page does.
+//
+// The text area follows the editor as it changes, not only as the form is sent: at every change of what the
+// editor holds the text area is written by the rule below and raises input, so the record head's script
+// (recordHead.js), which reads the form's fields, sees the change at the first keystroke, and a text typed
+// and typed back is no change. A text area a part redrawn in place brings (mh:parts), as Discard or Preview
+// draws one, is drawn as the editor again; one is never drawn twice.
+//
+// The list of the document's files is read from the part the text area names in
+// data-mh-document-files-from, where it names one (the Files card, drawn again as a file is added or
+// removed while the form stays as typed), and from the text area's own data-mh-document-files otherwise.
+// Where a redrawn part brings a list other than the one the editor was drawn with, the editor is drawn
+// again from the text as it stands, so Insert file offers a file just added at once.
 //
 // The editor is set to the Markdown a document holds (docs/design.md SEC-19). Its upload of a pasted,
 // dropped or chosen picture, which would send the picture to an address on the frontend, is off, and so
@@ -20,8 +33,9 @@
 // Ctrl, or Cmd, held anywhere in the editing surface, which on a link the editor would open in a new window
 // that could reach back to this page, does nothing: the link's own box opens it.
 //
-// As the form is sent, the text area is written only where the editor holds something other than what it
-// held once drawn, its own writing of the text loaded. A text nobody changed, or changed and changed back,
+// The text area is written, as the editor changes and as the form is sent, with the text as loaded where
+// the editor holds what it held once drawn, and with what it holds otherwise: only where it holds something
+// other than what it held once drawn, its own writing of the text loaded. A text nobody changed, or changed and changed back,
 // is sent exactly as it was loaded, so saving only who can read it or the menu publishes no version.
 //
 // The editor draws a picture by the address its Markdown names, so a picture is drawn here instead: one
@@ -77,14 +91,35 @@
     const SWITCH_NAME = 'mode-toggle-';
 
     /**
-     * The document's files a text area lists, by id.
+     * Where a text area's list of the document's files is read: the part it names in
+     * data-mh-document-files-from, where it names one that is on the page, since that part is drawn again as a
+     * file is added or removed; the text area itself otherwise.
+     *
+     * @param {HTMLTextAreaElement} textarea
+     * @returns {Element}
+     */
+    const listHolder = (textarea) => {
+        const from = textarea.getAttribute('data-mh-document-files-from');
+        return (from ? document.getElementById(from) : null) ?? textarea;
+    };
+
+    /**
+     * The list of the document's files as it is written now, for telling whether it changed.
+     *
+     * @param {HTMLTextAreaElement} textarea
+     * @returns {string}
+     */
+    const listedNow = (textarea) => listHolder(textarea).getAttribute('data-mh-document-files') || '[]';
+
+    /**
+     * The document's files a text area's list holds, by id.
      *
      * @param {HTMLTextAreaElement} textarea
      * @returns {Map<string, { id: string, name: string, picture: boolean, address: ?string }>}
      */
     const filesOf = (textarea) => {
         const files = new Map();
-        const listed = JSON.parse(textarea.getAttribute('data-mh-document-files') || '[]');
+        const listed = JSON.parse(listedNow(textarea));
         for (const file of Array.isArray(listed) ? listed : []) {
             if (file && typeof file.id === 'string' && FILE_LINK.test(`file:${file.id}`) && typeof file.name === 'string') {
                 files.set(file.id, {
@@ -317,6 +352,8 @@
         if (!library || !form) {
             return;
         }
+        const before = editors.get(textarea);
+        const listed = listedNow(textarea);
         const files = filesOf(textarea);
         const label = textarea.labels?.[0] ?? null;
         const holder = document.createElement('div');
@@ -344,30 +381,58 @@
             throw failure;
         }
         textarea.hidden = true;
-        if (label !== null) {
-            label.addEventListener('click', (event) => {
-                event.preventDefault();
-                editor.focus();
-            });
-        }
         // What the editor holds once drawn is its own writing of the text, which may differ from the text as
         // loaded (a blank line between blocks, escapes) though nobody touched it. The text area is written
-        // only where the editor now holds something else, so an untouched text is sent exactly as loaded.
-        const loaded = editor.content;
-        const original = textarea.value;
-        form.addEventListener('submit', (event) => {
-            if (event.target === form) {
-                const content = editor.content;
-                textarea.value = content === loaded ? original : content;
+        // only where the editor now holds something else, so an untouched text is sent exactly as loaded. An
+        // editor drawn again for a new list of files keeps the first drawing's baseline.
+        const state = { holder, editor, listed, loaded: before?.loaded ?? editor.content, original: before?.original ?? textarea.value };
+        editors.set(textarea, state);
+        const written = () => {
+            const current = editors.get(textarea) ?? state;
+            const content = current.editor.content;
+
+            return content === current.loaded ? current.original : content;
+        };
+        // Each change of the editor, typed, pasted or made by its toolbar, changes what it draws: once a
+        // frame the text area is written where it now differs, and raises input as a typed field would.
+        let pending = false;
+        const follow = () => {
+            pending = false;
+            if (editors.get(textarea) !== state) {
+                return;
             }
-        });
-        form.addEventListener('formdata', (event) => {
-            for (const name of Array.from(new Set(event.formData.keys()))) {
-                if (name.startsWith(SWITCH_NAME)) {
-                    event.formData.delete(name);
+            const value = written();
+            if (value !== textarea.value) {
+                textarea.value = value;
+                textarea.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        };
+        new MutationObserver(() => {
+            if (!pending) {
+                pending = true;
+                window.requestAnimationFrame(follow);
+            }
+        }).observe(holder, { subtree: true, childList: true, characterData: true });
+        if (before === undefined) {
+            if (label !== null) {
+                label.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    editors.get(textarea)?.editor.focus();
+                });
+            }
+            form.addEventListener('submit', (event) => {
+                if (event.target === form) {
+                    textarea.value = written();
                 }
-            }
-        });
+            });
+            form.addEventListener('formdata', (event) => {
+                for (const name of Array.from(new Set(event.formData.keys()))) {
+                    if (name.startsWith(SWITCH_NAME)) {
+                        event.formData.delete(name);
+                    }
+                }
+            });
+        }
         // Every press with Ctrl or Cmd held inside the editing surface is stopped, wherever it lands: the
         // editor opens a link by the place in the text a press reaches, which may be inside a link though
         // the press landed in the line spacing beside it.
@@ -383,5 +448,28 @@
         }
     };
 
-    document.querySelectorAll('textarea[data-mh-document-editor]').forEach(draw);
+    /** Each text area drawn as the editor, with its editor, the list of files it was drawn with and the text it was loaded with. */
+    const editors = new WeakMap();
+
+    /**
+     * Draw the editor in place of each text area marked for it that is not drawn yet, and draw again, from
+     * the text as it now stands, each editor whose list of the document's files changed, so Insert file
+     * offers a file added at once and no longer one removed, with nothing typed touched.
+     */
+    const drawAll = () => {
+        document.querySelectorAll('textarea[data-mh-document-editor]').forEach((textarea) => {
+            const drawnAs = editors.get(textarea);
+            if (drawnAs === undefined) {
+                draw(textarea);
+            } else if (drawnAs.listed !== listedNow(textarea)) {
+                textarea.value = drawnAs.editor.content === drawnAs.loaded ? drawnAs.original : drawnAs.editor.content;
+                drawnAs.editor.destroy?.();
+                drawnAs.holder.remove();
+                draw(textarea);
+            }
+        });
+    };
+
+    drawAll();
+    document.addEventListener('mh:parts', drawAll);
 })();

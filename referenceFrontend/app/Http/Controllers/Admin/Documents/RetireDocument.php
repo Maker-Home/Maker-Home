@@ -43,7 +43,7 @@ final readonly class RetireDocument
      */
     public function __invoke(Request $request, string $documentId): RedirectResponse
     {
-        $shown = $this->urls->route('admin.documents.show', ['documentId' => $documentId]);
+        $shown = $this->urls->route('admin.documents.show', ['documentId' => $documentId, ...ShowDocument::fromList($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'retireDocument', self::FORM, $shown);

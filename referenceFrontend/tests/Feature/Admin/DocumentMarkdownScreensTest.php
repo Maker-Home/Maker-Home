@@ -20,6 +20,10 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // A document's page reads the three lists Who can read it is chosen from, where it is drawn to choose from: empty here unless a test says.
+        $this->api->fallback('GET', '/api/v1/plans', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([]));
         // A document's page lists its versions under its overview, read with it: none here unless a test says.
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page').'/versions', 200, A::list([]));
     }
@@ -30,10 +34,10 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
     /** The version tag of the document as the API answers it. */
     private const string TAG = '"rfc7b2ede966456b3d0dbb0385a735411"';
 
-    public function test_the_document_page_draws_a_text_in_markdown_through_the_one_component(): void
+    public function test_an_agreements_page_draws_its_text_in_markdown_through_the_one_component(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => null, 'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null]]));
 
         $page = $this->get('/admin/documents/'.A::id('page'));
 
@@ -48,6 +52,7 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
             'title' => 'Sample shop rules', 'body' => self::body(), 'bodyFormat' => 'markdown', 'linkAddress' => null, 'pdf' => null, 'madeByPersonId' => A::id('writer'), 'signAgainBy' => null, 'createdAt' => A::MOMENT,
             'files' => [['id' => A::id('mapFile'), 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 900, 'bytesKept' => true]]]);
 
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 503, ['error' => ['code' => 'unavailable', 'message' => 'Later.', 'devMessage' => 'Down.', 'fields' => (object) []]]);
         $page = $this->get('/admin/documents/'.A::id('page').'/versions/2');
 
         self::assertAdminPage($page);
@@ -60,7 +65,8 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
         $this->answerChoices();
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
 
-        $page = $this->patch('/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => self::body(), 'etag' => self::TAG, 'preview' => '1']);
+        $this->patch('/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => self::body(), 'etag' => self::TAG, 'preview' => '1'])->assertRedirect('/admin/documents/'.A::id('page'));
+        $page = $this->get('/admin/documents/'.A::id('page'));
 
         $page->assertOk();
         $html = (string) $page->getContent();
@@ -75,13 +81,14 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
         $this->answerChoices();
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['bodyFormat' => 'marks']));
 
-        $page = $this->patch('/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => "**Bold** and *this*\nin one paragraph\n", 'etag' => self::TAG, 'preview' => '1']);
+        $this->patch('/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => "**Bold** and *this*\nin one paragraph\n", 'etag' => self::TAG, 'preview' => '1'])->assertRedirect('/admin/documents/'.A::id('page'));
+        $page = $this->get('/admin/documents/'.A::id('page'));
 
         $html = (string) $page->assertOk()->getContent();
         $this->assertMatchesRegularExpression('~<p><strong>Bold</strong> and <em>this</em>\s+in one paragraph</p>~', $html, 'Markdown reads ** as strong, and a line end inside a paragraph joins it.');
     }
 
-    /** Answer the three lists Who can read it is chosen from, which Edit draws. */
+    /** Answer the three lists Who can read it is chosen from, which the document's page draws. */
     private function answerChoices(): void
     {
         $this->api->answer('GET', '/api/v1/plans', 200, A::list([]));

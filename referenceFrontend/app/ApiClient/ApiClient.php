@@ -12604,6 +12604,42 @@ final readonly class ApiClient
     }
 
     /**
+     * Read where a document stands in the list of documents.
+     *
+     * `GET /api/v1/documents/{documentId}/neighbors`, public.
+     *
+     * @param  string  $documentId  The document's id.
+     * @param  bool|null  $inMenu  `true` for only the documents listed on the portal's Documents list, `false` for only those that are not, a retired document among them. Left out for both.
+     * @param  bool|null  $signing  `true` for only the documents that must be signed, the agreements, `false` for only those that need not be. Left out for both.
+     * @param  string|null  $courseId  The id of a course: only the documents it carries, in the order the course shows them. An id that names no course lists none.
+     * @param  string|null  $certificationId  The id of a certification: only the documents it carries, in the order the certification shows them. An id that names no certification lists none.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readDocumentNeighbors(string $documentId, ?bool $inMenu = null, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($inMenu !== null) {
+            $query['inMenu'] = $inMenu ? 'true' : 'false';
+        }
+        if ($signing !== null) {
+            $query['signing'] = $signing ? 'true' : 'false';
+        }
+        if ($courseId !== null) {
+            $query['courseId'] = $courseId;
+        }
+        if ($certificationId !== null) {
+            $query['certificationId'] = $certificationId;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/documents/{documentId}/neighbors', ['{documentId}' => rawurlencode((string) $documentId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Make a document one that must be signed, or set the terms of one that must be already.
      *
      * `PUT /api/v1/documents/{documentId}/signing`, permission messages.documentSigning.edit.

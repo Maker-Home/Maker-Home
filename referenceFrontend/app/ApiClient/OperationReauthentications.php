@@ -501,6 +501,7 @@ final class OperationReauthentications
         'addDocumentFile' => Reauthentication::None,
         'readDocumentFile' => Reauthentication::None,
         'removeDocumentFile' => Reauthentication::None,
+        'readDocumentNeighbors' => Reauthentication::None,
         'setDocumentSigning' => Reauthentication::None,
         'clearDocumentSigning' => Reauthentication::None,
         'listDocumentVersions' => Reauthentication::None,

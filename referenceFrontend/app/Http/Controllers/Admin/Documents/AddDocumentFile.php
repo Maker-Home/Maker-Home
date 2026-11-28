@@ -66,7 +66,7 @@ final readonly class AddDocumentFile
      */
     public function __invoke(Request $request, string $documentId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.documents.files.create', ['documentId' => $documentId]);
+        $backTo = $this->urls->route('admin.documents.files.create', ['documentId' => $documentId, ...ShowDocument::fromList($request)]);
         $file = $request->files->get(self::FILE_FIELD);
         $upload = $this->uploads->read($file, 'Choose a file.');
         if ($upload->fault !== null) {
@@ -85,7 +85,7 @@ final readonly class AddDocumentFile
             return $this->refused($request, $this->refusals->forPerson($put, 'addDocumentFile'), $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.documents.show', ['documentId' => $documentId]), $put->name.' was added to the document.');
+        return $this->outcome->done($request, $this->urls->route('admin.documents.show', ['documentId' => $documentId, ...ShowDocument::fromList($request)]), $put->name.' was added to the document.');
     }
 
     /**

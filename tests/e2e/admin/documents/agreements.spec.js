@@ -33,34 +33,31 @@ test('an admin makes a document, requires signing, publishes version 2 with a da
     const title = `Agreement ${ownWord('agr')}`;
     const modal = page.getByTestId('modalDialog');
 
-    await page.getByRole('link', { name: 'Create document' }).click();
+    await page.getByRole('link', { name: 'New document' }).click();
     await page.getByLabel('Title').fill(title);
     await writeText(page, 'I take part at my own risk.');
     await page.getByLabel('Everyone', { exact: true }).check();
     await page.getByLabel('Show it in the menu').uncheck();
-    await page.getByRole('button', { name: 'Create document' }).click();
+    await page.getByRole('button', { name: 'Create', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-    await expect(page.getByTestId('signing')).toHaveText('Not signed.');
+    await expect(page.getByLabel('It must be signed')).not.toBeChecked();
 
     await page.evaluate(() => {
         window.mhNotLoaded = true;
     });
-    await page.getByRole('link', { name: 'Require signing' }).click();
-    await expect(modal).toBeVisible();
-    await expect(modal.getByLabel('Hold a membership until it is signed')).not.toBeChecked();
-    await expect(modal.getByLabel('No, a signature never expires')).toBeChecked();
+    // Signing is a field of the page: the tick put on, its terms shown, and the page's Save sends it.
+    await page.getByLabel('It must be signed').check();
+    await expect(page.getByLabel('Hold a membership until it is signed')).not.toBeChecked();
+    await expect(page.getByLabel('No, a signature never expires')).toBeChecked();
     await checkAccessibility(page);
-    await modal.getByRole('button', { name: 'Save' }).click();
-    await expect(modal).toBeHidden();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByTestId('notice').filter({ hasText: `${title} must be signed.` })).toBeVisible();
-    await expect(page.getByTestId('signing')).toHaveText('Must be signed.');
-    await expect(page.getByTestId('signingLifetime')).toHaveText('A signature never runs out.');
+    await expect(page.getByLabel('It must be signed')).toBeChecked();
     await expect(page.getByTestId('addFile')).toBeDisabled();
     expect(await page.evaluate(() => window.mhNotLoaded === true)).toBe(true);
 
     await page.getByRole('link', { name: 'Publish version 2' }).click();
     await expect(page.getByText('It takes effect immediately, and people sign it from then on.')).toBeVisible();
-    await expect(page.getByTestId('audienceGroup')).toBeDisabled();
     await writeText(page, 'I take part at my own risk.\n\nI wear eye protection.');
     await page.getByLabel('Require everyone to sign again').check();
     await page.getByLabel('By').fill(daysFromToday(14));

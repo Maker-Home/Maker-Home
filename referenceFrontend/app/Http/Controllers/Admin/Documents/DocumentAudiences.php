@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Documents;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Certification;
 use App\ApiClient\DocumentAudience;
 use App\ApiClient\PeopleSetKey;
@@ -17,7 +18,8 @@ use App\Support\Api\ShownRefusal;
 /**
  * The plans, roles and certifications a document's audience names, read from the API (docs/design.md
  * CNT-1, CNT-7, listPlans, listRoles, listCertifications): for the forms, every plan, role and
- * certification a document may be for, each list or the refusal of it, a deleted certification left out;
+ * certification a document may be for, each list or the refusal of it, a deleted certification left out,
+ * the three asked together in one round of the request's pool;
  * for a screen that shows audiences, the name of each one they name, asked only where one of them names
  * one. A document's audience names a plan, a role or a certification by its id alone, so its name comes
  * from these lists, one call for each; a name a list does not give is left out, and the screen says
@@ -30,10 +32,12 @@ final readonly class DocumentAudiences
 
     /**
      * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads, which send the three lists of the forms together.
      * @param  RefusalsForPeople  $refusals  A list's refusal, as the form shows it.
      */
     public function __construct(
         private ApiClient $api,
+        private ApiPool $pool,
         private RefusalsForPeople $refusals,
     ) {}
 
@@ -44,9 +48,13 @@ final readonly class DocumentAudiences
      */
     public function choices(): array
     {
-        $plans = $this->api->listPlans(null, self::MOST);
-        $roles = $this->api->listRoles(null, self::MOST);
-        $certifications = $this->api->listCertifications(limit: self::MOST);
+        $plansAsked = $this->pool->listPlans(null, self::MOST);
+        $rolesAsked = $this->pool->listRoles(null, self::MOST);
+        $certificationsAsked = $this->pool->listCertifications(limit: self::MOST);
+        $this->pool->send();
+        $plans = $plansAsked->answer();
+        $roles = $rolesAsked->answer();
+        $certifications = $certificationsAsked->answer();
 
         return [
             'plans' => $plans instanceof Refusal ? $this->refusals->forPerson($plans, 'listPlans')

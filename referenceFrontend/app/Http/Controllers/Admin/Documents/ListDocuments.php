@@ -27,7 +27,8 @@ use Illuminate\Http\Response;
  * role or certification it is for is gone, or deleted. Over the list stands the list's bar
  * ({@see ListBars}) with its one filter, Signing ({@see DocumentsList}), which redraws the list in place.
  * The names of the plans, roles and certifications the rows name are read only where a row names one
- * ({@see DocumentAudiences}). Create document, which opens its form in a modal, is drawn disabled for a
+ * ({@see DocumentAudiences}). A row's link carries the list's address, so the document's page steps through
+ * the list. New document, which opens the page of a new document, is drawn disabled for a
  * person who may not manage documents, with the kit's words, or, for one who manages agreements, words
  * that say an agreement is made from a document someone who manages documents creates
  * ({@see self::AGREEMENTS_ONLY}). It opens only for a person whose role reads every document
@@ -38,7 +39,7 @@ final readonly class ListDocuments
     /** The page's title. */
     public const string TITLE = 'Documents';
 
-    /** Why Create document cannot be pressed by a person who manages agreements and not documents. */
+    /** Why New document cannot be pressed by a person who manages agreements and not documents. */
     public const string AGREEMENTS_ONLY = 'You can\'t create documents. Someone who manages documents creates it, then you can require signing on its page.';
 
     /**

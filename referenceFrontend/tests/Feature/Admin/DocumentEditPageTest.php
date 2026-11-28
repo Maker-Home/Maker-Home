@@ -31,6 +31,10 @@ final class DocumentEditPageTest extends AdminScreenTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // A document's page reads the three lists Who can read it is chosen from, where it is drawn to choose from: empty here unless a test says.
+        $this->api->fallback('GET', '/api/v1/plans', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([]));
         // A document's page lists its versions under its overview, read with it: none here unless a test says.
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page').'/versions', 200, A::list([]));
     }
@@ -116,12 +120,12 @@ final class DocumentEditPageTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['body' => "<b>typed</b>\n\nA line  \nbroken.\n"]));
 
         $new = (string) $this->get('/admin/documents/new')->assertOk()->getContent();
-        $edit = (string) $this->get(self::page().'/edit')->assertOk()->getContent();
+        $edit = (string) $this->get(self::page())->assertOk()->getContent();
 
+        $this->assertStringContainsString('data-mh-record-head', $edit, 'The document\'s page is its form, under the record head.');
+        $this->assertStringContainsString('data-mh-record-head', $new, 'New document is a page under the record head.');
         foreach ([$new, $edit] as $html) {
-            $this->assertStringContainsString('class="mh-page"', $html, 'The page takes the full width.');
-            $this->assertStringContainsString('class="mh-modal-page mh-modal-page--full"', $html);
-            $this->assertMatchesRegularExpression('#<textarea class="form-control" id="document-body" name="body" rows="20" data-mh-document-editor data-mh-document-files="[^"]*"\s+aria-describedby="document-body-hint"\s+data-testid="documentBody">#', $html);
+            $this->assertMatchesRegularExpression('#<textarea class="form-control" id="document-body" name="body" rows="20"\s+data-mh-document-editor\s+data-mh-document-files="[^"]*"\s+(data-mh-document-files-from="documentFiles"\s+)?aria-describedby="document-body-hint"\s+data-testid="documentBody">#', $html);
             $this->assertStringContainsString('<div class="form-hint" id="document-body-hint" data-testid="previewTells">Written in Markdown. Preview shows the document as members will read it.</div>', $html);
             $this->assertStringContainsString('<script src="/assets/documentEditor.js?v=', $html);
             $this->assertNothingInline($html);
@@ -154,9 +158,9 @@ final class DocumentEditPageTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['body' => $marks, 'bodyFormat' => 'plain']));
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['body' => $marks]));
 
-        $inMarks = (string) $this->get(self::page().'/edit')->assertOk()->getContent();
-        $plain = (string) $this->get(self::page().'/edit')->assertOk()->getContent();
-        $markdown = (string) $this->get(self::page().'/edit')->assertOk()->getContent();
+        $inMarks = (string) $this->get(self::page())->assertOk()->getContent();
+        $plain = (string) $this->get(self::page())->assertOk()->getContent();
+        $markdown = (string) $this->get(self::page())->assertOk()->getContent();
 
         $this->assertStringContainsString("data-testid=\"documentBody\">\n".e($marks).'</textarea>', $inMarks, 'Nothing of the text is converted.');
         $this->assertStringContainsString('<div class="alert alert-info" role="status" data-testid="olderFormat">'.DocumentForm::OLDER_FORMAT.'</div>', $inMarks);
@@ -209,8 +213,8 @@ final class DocumentEditPageTest extends AdminScreenTestCase
         $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 422, A::refusal('unknownReference', 'That role is not on record.', ['audience.recordId' => 'Choose another role.']));
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['version' => 4, 'etag' => self::PUBLISHED, 'body' => 'A new text.']));
 
-        $this->patch(self::page(), self::sent(['body' => 'A new text.', 'audience' => 'roleHolders', 'roleId' => A::id('goneRole')]))->assertRedirect(self::page().'/edit');
-        $form = $this->get(self::page().'/edit');
+        $this->patch(self::page(), self::sent(['body' => 'A new text.', 'audience' => 'roleHolders', 'roleId' => A::id('goneRole')]))->assertRedirect(self::page());
+        $form = $this->get(self::page());
 
         $html = (string) $form->assertOk()->getContent();
         $form->assertSeeInOrder(['That role is not on record.', SeveralCallSave::OTHERS_SAVED]);
@@ -229,10 +233,10 @@ final class DocumentEditPageTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::CHANGED]));
         $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 400, A::refusal('malformed', 'A text holds no control character.', ['body' => 'Remove the control character.']));
 
-        $this->patch(self::page(), self::sent(['body' => 'Typed with no plan.', 'audience' => 'onPlan', 'planId' => '']))->assertRedirect(self::page().'/edit');
-        $early = (string) $this->get(self::page().'/edit')->assertSee('Choose the plan whose members can read the document.')->getContent();
-        $this->patch(self::page(), self::sent(['body' => 'Typed and refused.']))->assertRedirect(self::page().'/edit');
-        $refused = (string) $this->get(self::page().'/edit')->getContent();
+        $this->patch(self::page(), self::sent(['body' => 'Typed with no plan.', 'audience' => 'onPlan', 'planId' => '']))->assertRedirect(self::page());
+        $early = (string) $this->get(self::page())->assertSee('Choose the plan whose members can read the document.')->getContent();
+        $this->patch(self::page(), self::sent(['body' => 'Typed and refused.']))->assertRedirect(self::page());
+        $refused = (string) $this->get(self::page())->getContent();
 
         $this->assertStringContainsString("data-testid=\"documentBody\">\nTyped with no plan.</textarea>", $early);
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG).'">', $early, 'The document changed meanwhile, and the form keeps the tag it was sent with.');
@@ -305,8 +309,8 @@ final class DocumentEditPageTest extends AdminScreenTestCase
         $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 503, A::refusal('unavailable', 'The member system is busy. Try again in a moment.'));
         $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::document(['version' => 5, 'etag' => self::CHANGED, 'body' => 'Another text.']));
 
-        $this->patch(self::page(), self::sent(['body' => 'A new text.', 'inMenu' => '0', 'idempotencyKey' => self::KEY]))->assertRedirect(self::page().'/edit');
-        $html = (string) $this->get(self::page().'/edit')->assertOk()->getContent();
+        $this->patch(self::page(), self::sent(['body' => 'A new text.', 'inMenu' => '0', 'idempotencyKey' => self::KEY]))->assertRedirect(self::page());
+        $html = (string) $this->get(self::page())->assertOk()->getContent();
         $drawn = preg_match('#name="idempotencyKey" value="([0-9a-f]{32})"#', $html, $found) === 1 ? $found[1] : null;
         $this->patch(self::page(), self::sent(['body' => 'Another text.', 'etag' => self::PUBLISHED, 'idempotencyKey' => (string) $drawn]))->assertRedirect(self::page());
 
@@ -326,10 +330,11 @@ final class DocumentEditPageTest extends AdminScreenTestCase
         $sent = self::sent(['preview' => '1']);
         unset($sent['inMenu']);
 
-        $html = (string) $this->patch(self::page(), $sent)->assertOk()->getContent();
+        $this->patch(self::page(), $sent)->assertRedirect(self::page());
+        $html = (string) $this->get(self::page())->assertOk()->getContent();
 
         $this->assertStringContainsString('data-testid="pagePreview"', $html);
-        $this->assertMatchesRegularExpression('#<fieldset class="mb-3" disabled data-testid="menuGroup">#', $html);
+        $this->assertMatchesRegularExpression('#<fieldset class="mb-0" disabled data-testid="menuGroup">#', $html);
         $this->assertMatchesRegularExpression('#name="inMenu" value="1" checked[^>]*data-testid="documentInMenu"#', $html, 'The document is in the menu, and its tick is drawn so.');
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page')));
     }

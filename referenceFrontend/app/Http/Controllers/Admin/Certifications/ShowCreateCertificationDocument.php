@@ -14,13 +14,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/certifications/{certificationId}/documents/new`: New document, the document form drawn for a
- * certification (docs/design.md CNT-7, PRM-5, readCertification, createCertificationDocument): its title,
- * its body with the marks it may use and Preview, and who can read it, starting at the holders of this
- * certification ({@see DocumentForm}), as an area's steward writes a tool's procedure. It asks nothing of
- * the menu, since the server makes the document not in it. It carries an idempotency key
- * ({@see IdempotencyKeys}), so a second press makes no second document. A form's own page, which the
- * certification's page opens in a modal.
+ * `GET /admin/certifications/{certificationId}/documents/new`: a certification's New document
+ * (docs/design.md CNT-7, PRM-5, D317, readCertification, createCertificationDocument), the document's page
+ * drawn with no document ({@see DocumentForm::drawNew()}): "New document" under the record head, Back alone
+ * to the certification by its name, and Create; its title, its text in the editor with Preview, and who can
+ * read it, starting at the holders of this certification, as an area's steward writes a tool's procedure.
+ * It asks no Type and nothing of the menu, since the server makes the document a text not in it. It
+ * carries an idempotency key ({@see IdempotencyKeys}), so a second press makes no second document.
  */
 final readonly class ShowCreateCertificationDocument
 {
@@ -53,6 +53,6 @@ final readonly class ShowCreateCertificationDocument
             return $this->pages->refusedPage($certification, 'readCertification', self::TITLE);
         }
 
-        return $this->form->draw(null, DocumentInput::forCertification($certification->id), false, $this->keys->forForm($request, DocumentForm::FORM), null, $certification);
+        return $this->form->drawNew(DocumentInput::forCertification($certification->id), false, $this->keys->forForm($request, DocumentForm::FORM), $certification);
     }
 }

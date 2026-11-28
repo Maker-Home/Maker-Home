@@ -48,7 +48,7 @@
 //
 // A POST form with a target is sent with fetch and the header MH-Target, in the order the presses were
 // made, with its own values and idempotency key as drawn, to the address, the method and the encoding
-// the pressed button names where it names them (formaction, formmethod, formenctype). Its answer is read by its status, as
+// the pressed button names where it names them (formaction, formmethod, formenctype), and to the parts it names in data-mh-target where it names some. Its answer is read by its status, as
 // App\Http\Middleware\AnswerModal gives it: 204 with MH-Go at this page is a save, and that page is
 // fetched; a page at this address is a refusal, drawn from as it is; MH-Go at another page, or a
 // redirect to one, is gone to; a page that holds the dialog that confirms it is you is gone to, so there
@@ -108,7 +108,10 @@
 // (display: contents), which cannot hold the focus, gives it to the first thing shown in it. A part
 // newly marked data-mh-reveal is scrolled to, below the page's fixed header (assets/app.css), and
 // focused instead. Then the event mh:parts is fired on the document with the ids, so a
-// part's own script can draw it again.
+// part's own script can draw it again. Before a press's parts are moved in (not a part reading itself
+// again), the event mh:page-read is fired on the document with the page fetched and the ids named, so a
+// script may read what the page now draws outside the named parts, and may mark a named part of the
+// fetched page before it moves in (public/assets/recordHead.js reads the form it holds).
 //
 // A row or an element of a part that shows when a thing was last seen marks itself data-mh-heartbeat,
 // naming the thing, with the moment it was drawn with in data-mh-heartbeat-at, in seconds, blank where
@@ -824,6 +827,9 @@
             .filter(([here, there]) => here instanceof HTMLElement && here.hasAttribute('data-mh-part') && there !== null);
         const parts = pairs.map(([here]) => here);
         const before = revealedNow();
+        if (!how.quiet) {
+            document.dispatchEvent(new CustomEvent('mh:page-read', { detail: { page, ids: parts.map((part) => part.id) } }));
+        }
         pairs.forEach(([here, there]) => {
             clean(there);
             there.querySelectorAll('[data-mh-notice]').forEach((notice) => notice.remove());
@@ -1164,7 +1170,9 @@
     };
 
     /**
-     * Take a press of a POST form with a target.
+     * Take a press of a POST form with a target: the parts the pressed button names in its own
+     * data-mh-target where it names some (a document's Preview, which redraws its card alone), else the
+     * form's.
      *
      * @param {HTMLFormElement} form The form.
      * @param {FormData} data What it sends, read as it was pressed.
@@ -1172,7 +1180,8 @@
      * @param {{action: string, enctype: string}} sending Where it goes, and how it is encoded.
      */
     const press = (form, data, submitter, sending) => {
-        const ids = idsOf(form.getAttribute('data-mh-target'));
+        const own = submitter !== null ? submitter.getAttribute('data-mh-target') : null;
+        const ids = idsOf(own !== null && own !== '' ? own : form.getAttribute('data-mh-target'));
         const current = begin(ids, submitter || document.activeElement);
         current.forms.add(form);
         enqueue(current, () => sendOne(current, data, sending, ids, form));

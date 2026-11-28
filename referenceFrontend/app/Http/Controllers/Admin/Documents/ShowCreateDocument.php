@@ -9,10 +9,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/documents/new`: the page that creates a document (docs/design.md CNT-1, CNT-7, createDocument),
- * at the full width, its text written in the editor, empty, for members in good standing until another
- * audience is chosen, and shown in the menu until its tick is taken off ({@see DocumentForm}). It carries an idempotency key ({@see IdempotencyKeys}), so a
- * second press creates no second document. Its files are added once it is created, from its own page.
+ * `GET /admin/documents/new`: a new document's page (docs/design.md CNT-1, CNT-7, D317, createDocument), the
+ * document's page drawn with no document ({@see DocumentForm::drawNew()}), which the list's New document
+ * leads to: "New document" under the record head, with Back alone to the list and Create, its text written
+ * in the editor, empty, for members in good standing until another audience is chosen, and shown in the
+ * menu until its tick is taken off. Without the permission to make a document its fields and Create are
+ * drawn disabled with the kit's sentence, or, for a person who manages agreements, the words that say who
+ * makes one. It carries an idempotency key ({@see IdempotencyKeys}), so a second press creates no second
+ * document. Its files are added once it is created, from its own page.
  */
 final readonly class ShowCreateDocument
 {
@@ -32,6 +36,6 @@ final readonly class ShowCreateDocument
      */
     public function __invoke(Request $request): Response
     {
-        return $this->form->draw(null, DocumentInput::blank(), false, $this->keys->forForm($request, DocumentForm::FORM), null);
+        return $this->form->drawNew(DocumentInput::blank(), false, $this->keys->forForm($request, DocumentForm::FORM));
     }
 }

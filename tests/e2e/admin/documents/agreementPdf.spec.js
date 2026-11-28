@@ -24,19 +24,17 @@ test('an admin publishes a version of an agreement as a PDF, then a text version
     const title = `Kiln form ${ownWord('pdf')}`;
     const modal = page.getByTestId('modalDialog');
 
-    await page.getByRole('link', { name: 'Create document' }).click();
+    await page.getByRole('link', { name: 'New document' }).click();
     await page.getByLabel('Title').fill(title);
     await writeText(page, 'I load the kiln with care.');
     await page.getByLabel('Everyone', { exact: true }).check();
     await page.getByLabel('Show it in the menu').uncheck();
-    await page.getByRole('button', { name: 'Create document' }).click();
+    await page.getByRole('button', { name: 'Create', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
 
-    await page.getByRole('link', { name: 'Require signing' }).click();
-    await expect(modal).toBeVisible();
-    await modal.getByRole('button', { name: 'Save' }).click();
-    await expect(modal).toBeHidden();
-    await expect(page.getByTestId('signing')).toHaveText('Must be signed.');
+    await page.getByLabel('It must be signed').check();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByLabel('It must be signed')).toBeChecked();
 
     await page.getByRole('link', { name: 'Publish version 2' }).click();
     await expect(page.getByTestId('bodyType-text')).toBeChecked();

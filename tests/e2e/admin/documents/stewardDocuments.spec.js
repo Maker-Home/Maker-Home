@@ -30,21 +30,21 @@ test('a steward makes a procedure from their certification\'s page and edits it'
     await checkAccessibility(page);
     await page.getByLabel('Title').fill(title);
     await writeText(page, '# Before you start\nKeep the guard on.');
-    await page.getByRole('button', { name: 'Create document' }).click();
+    await page.getByRole('button', { name: 'Create', exact: true }).click();
 
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     await expect(page.getByTestId('notice').filter({ hasText: 'The document was created.' })).toBeVisible();
-    await expect(page.getByTestId('audience')).toHaveText(`Holders of the certification Table saw ${word}`);
+    await expect(page.getByLabel('Holders of one certification')).toBeChecked();
     await expect(page.getByTestId('carriedBy')).toContainText(`Table saw ${word}`);
     await expect(page.getByTestId('retirePage')).toBeDisabled();
     await checkAccessibility(page);
 
-    await page.getByTestId('editPage').click();
     await expect(page.getByTestId('documentInMenu')).toBeDisabled();
+    await expect(page.getByLabel('It must be signed')).toBeDisabled();
     await writeText(page, '# Before you start\nKeep the guard on. Use the push stick.');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByTestId('notice').filter({ hasText: 'The document was saved as version 2.' })).toBeVisible();
-    await expect(page.getByTestId('pageBody')).toContainText('Use the push stick.');
+    await expect(page.getByTestId('version')).toContainText('Version 2,');
 
     await page.getByTestId('carriedBy').getByRole('link', { name: `Table saw ${word}` }).click();
     await expect(page.getByTestId('certificationDocuments')).toContainText(title);

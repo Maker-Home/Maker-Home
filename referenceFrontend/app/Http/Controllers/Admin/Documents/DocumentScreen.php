@@ -149,6 +149,32 @@ final readonly class DocumentScreen
     }
 
     /**
+     * Which of the fields of the document's page are open to the person (ShowDocument, ChangeDocument), each false on a deleted document, which the server
+     * changes no more: `publish`, the title and the text, or the title and the web address, never an
+     * agreement's (`yours.mayPublish`); `audience`, who can read it, never an agreement's
+     * (`yours.mayChange`); `menu`, the menu's tick (`yours.mayChange` and roles that manage the document);
+     * `set`, signing's terms and putting the tick on (setDocumentSigning); `clear`, taking the tick off an
+     * agreement (clearDocumentSigning). A link is never signed.
+     *
+     * @param  Document  $document  The document, as it was read.
+     * @return array{publish: bool, audience: bool, menu: bool, set: bool, clear: bool}
+     */
+    public function fieldsOpen(Document $document): array
+    {
+        $open = $document->retiredAt === null;
+        $agreement = $document->signing !== null;
+        $signable = $open && $document->linkAddress === null;
+
+        return [
+            'publish' => $open && ! $agreement && $document->yours->mayPublish,
+            'audience' => $open && ! $agreement && $document->yours->mayChange,
+            'menu' => $open && $document->yours->mayChange && $this->managesIt($document),
+            'set' => $signable && $this->person->mayCall('setDocumentSigning'),
+            'clear' => $signable && $agreement && $this->person->mayCall('clearDocumentSigning'),
+        ];
+    }
+
+    /**
      * Where the document's page leads back to, with its words: the list of every document for a person the
      * documents' screens open for; for anyone else, who opened it because the document says they may
      * change it, the page of the first certification its read names among those that carry it; the list

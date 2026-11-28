@@ -24,8 +24,8 @@ use Illuminate\Http\Response;
  * createCertificationDocument), with its title, its body and who can read it, and on to the new document's
  * page, where its files are added. It goes with the idempotency key the form carries, so a second press makes
  * no second document, and with no version tag, since it makes a record. Sent with Preview, nothing is made:
- * the form is drawn again with what was typed, the text shown as members will see it, and the same key. A
- * refusal goes back to the form in the API's words, with what was typed put back.
+ * the new document's page is drawn again with what was typed, the text shown as members will see it, and
+ * the same key. A refusal goes back to that page in the API's words, with what was typed put back.
  */
 final readonly class CreateCertificationDocument
 {
@@ -60,7 +60,7 @@ final readonly class CreateCertificationDocument
                 return $this->pages->refusedPage($certification, 'readCertification', ShowCreateCertificationDocument::TITLE);
             }
 
-            return $this->form->draw(null, $input, true, $key, null, $certification);
+            return $this->form->drawNew($input, true, $key, $certification);
         }
         $backTo = $this->urls->route('admin.certifications.documents.create', ['certificationId' => $certificationId]);
         $document = $input->toCertificationDocument();

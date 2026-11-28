@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\Documents\ListDocumentVersions;
 use App\Http\Controllers\Api\Documents\PublishDocumentVersion;
 use App\Http\Controllers\Api\Documents\ReadDocument;
 use App\Http\Controllers\Api\Documents\ReadDocumentFile;
+use App\Http\Controllers\Api\Documents\ReadDocumentNeighbors;
 use App\Http\Controllers\Api\Documents\ReadDocumentVersion;
 use App\Http\Controllers\Api\Documents\ReadDocumentVersionPdf;
 use App\Http\Controllers\Api\Documents\RemoveDocumentFile;
@@ -68,6 +69,15 @@ Route::post('/documents', [CreateDocument::class, '__invoke'])->middleware([
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/documents/{documentId}', [ReadDocument::class, '__invoke'])->middleware([
+    CheckPermission::public(), AlsoAsks::using('messages.document.view', AlsoAsks::builtIn('messages.document.mine.view', Relationship::Audience)),
+    RateLimit::using(RateLimitClass::PublicReading),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::AudienceExcludes, RefusalCode::PermissionMissing, RefusalCode::ScopeExcludes),
+]);
+// A document's place in the list of documents, read as the list is: its filters, the document the path names
+// refused as reading it refuses it, and only the documents the list gives the caller beside it (ADM-1).
+Route::get('/documents/{documentId}/neighbors', [ReadDocumentNeighbors::class, '__invoke'])->middleware([
     CheckPermission::public(), AlsoAsks::using('messages.document.view', AlsoAsks::builtIn('messages.document.mine.view', Relationship::Audience)),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),

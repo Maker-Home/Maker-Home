@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\Http\Controllers\Admin\Documents\DocumentForm;
-use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
-use Tests\Support\InPlace;
 
 /**
  * An agreement's next version given as a PDF on Edit's form (docs/design.md AGR-1, AGR-3, CNT-7), with the
@@ -28,6 +26,10 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // A document's page reads the three lists Who can read it is chosen from, where it is drawn to choose from: empty here unless a test says.
+        $this->api->fallback('GET', '/api/v1/plans', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([]));
         // A document's page lists its versions under its overview, read with it: none here unless a test says.
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('kilnForm').'/versions', 200, A::list([]));
     }
@@ -90,7 +92,7 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
     }
 
     /**
-     * Send Edit's form with PDF chosen, as a browser sends it from the modal.
+     * Send Publish version's form with PDF chosen, as a browser sends it from its page.
      *
      * @param  array<string, mixed>  $fields  Fields to put in place of the defaults.
      * @param  ?UploadedFile  $file  The file chosen; null for none.
@@ -98,8 +100,8 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
      */
     private function sendPdf(array $fields = [], ?UploadedFile $file = null): TestResponse
     {
-        return $this->call('POST', self::page(), ['_method' => 'PATCH', 'bodyType' => 'pdf', 'title' => 'Kiln release form', 'body' => '', 'etag' => self::TAG, 'idempotencyKey' => self::KEY, ...$fields],
-            [], $file === null ? [] : ['pdf' => $file], InPlace::fromModal(url(self::page())));
+        return $this->call('POST', self::page().'/versions', ['bodyType' => 'pdf', 'title' => 'Kiln release form', 'body' => '', 'etag' => self::TAG, 'idempotencyKey' => self::KEY, ...$fields],
+            [], $file === null ? [] : ['pdf' => $file]);
     }
 
     public function test_an_agreement_standing_at_a_pdf_draws_type_with_pdf_chosen_and_the_pdf_file_in_place_of_the_text(): void
@@ -107,7 +109,7 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, self::agreement(['body' => '', 'bodyFormat' => 'pdf', 'pdf' => ['sizeBytes' => 1200, 'sha256' => str_repeat('a', 64)]]));
 
-        $form = $this->get(self::page().'/edit');
+        $form = $this->get(self::page().'/versions/new');
 
         self::assertAdminPage($form);
         $form->assertSeeInOrder(['Type', 'Text', 'PDF', 'Title', 'PDF file', 'A PDF, up to 5 MB. If the form comes back, choose the file again.', 'Body', 'Preview', 'Require everyone to sign again']);
@@ -126,7 +128,7 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([]));
 
-        $form = $this->get(self::page().'/edit');
+        $form = $this->get(self::page());
 
         $html = (string) $form->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/name="bodyType" value="text" checked/', $html);
@@ -142,7 +144,7 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
         $this->api->answer('POST', self::versions(), 201, self::agreement(['version' => 3, 'body' => '', 'bodyFormat' => 'pdf', 'pdf' => ['sizeBytes' => strlen($bytes), 'sha256' => hash('sha256', $bytes)]]));
 
         $this->sendPdf(['signAgain' => 'yes', 'signAgainBy' => '2030-02-01'], self::pdf($bytes))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url(self::page()));
+            ->assertRedirect(self::page());
 
         $calls = $this->api->callsTo('POST', self::versions());
         $this->assertCount(1, $calls);
@@ -161,8 +163,8 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, self::agreement());
 
-        $this->assertBackWithRefusal($this->sendPdf(), self::page().'/edit', 'Choose a PDF file.', 'document-pdf');
-        $this->assertBackWithRefusal($this->sendPdf([], self::pdf(str_repeat('x', DocumentForm::PDF_MOST_BYTES + 1))), self::page().'/edit', 'A PDF can be at most 5 MB.', 'document-pdf');
+        $this->assertBackWithRefusal($this->sendPdf(), self::page().'/versions/new', 'Choose a PDF file.', 'document-pdf');
+        $this->assertBackWithRefusal($this->sendPdf([], self::pdf(str_repeat('x', DocumentForm::PDF_MOST_BYTES + 1))), self::page().'/versions/new', 'A PDF can be at most 5 MB.', 'document-pdf');
 
         $this->assertSame([], $this->api->callsTo('POST', self::versions()));
     }
@@ -173,9 +175,9 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, self::agreement());
         $this->api->answer('POST', self::versions(), 422, A::refusal('fileRefused', 'The file was refused.', ['pdfBase64' => 'An agreement\'s PDF must be a PDF file of up to 5 MB.']));
 
-        $this->sendPdf(['title' => 'Kiln release form, revised'], self::pdf('not a pdf at all'))->assertRedirect(self::page().'/edit');
+        $this->sendPdf(['title' => 'Kiln release form, revised'], self::pdf('not a pdf at all'))->assertRedirect(self::page().'/versions/new');
         $this->assertArrayNotHasKey('pdf', (array) session('_old_input'), 'The file is never kept.');
-        $form = $this->get(self::page().'/edit');
+        $form = $this->get(self::page().'/versions/new');
 
         $html = (string) $form->getContent();
         $form->assertSee('The file was refused.')->assertSee('value="Kiln release form, revised"', false)->assertSee('If the form comes back, choose the file again.');
@@ -190,7 +192,7 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, self::agreement());
         $this->api->answer('POST', self::versions(), 409, A::refusal('documentNotAgreement', 'Only an agreement can be given as a PDF.'));
 
-        $this->assertBackWithRefusal($this->sendPdf([], self::pdf("%PDF-1.7\n")), self::page().'/edit', 'Only an agreement can be given as a PDF.');
+        $this->assertBackWithRefusal($this->sendPdf([], self::pdf("%PDF-1.7\n")), self::page().'/versions/new', 'Only an agreement can be given as a PDF.');
     }
 
     public function test_each_press_after_a_refusal_shows_only_its_own_answer_and_carries_the_key_the_form_was_drawn_with(): void
@@ -200,31 +202,31 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
         $this->api->answer('POST', self::versions(), 422, A::refusal('fileRefused', 'The file was refused.', ['pdfBase64' => 'An agreement\'s PDF must be a PDF file of up to 5 MB.']));
         $this->api->answer('POST', self::versions(), 400, A::refusal('malformed', 'Check the day to sign again by.', ['signAgainBy' => 'Choose a day after today, so that people have time to sign.']));
         $this->api->answer('POST', self::versions(), 201, self::agreement(['version' => 3, 'body' => '', 'bodyFormat' => 'pdf', 'pdf' => ['sizeBytes' => 9, 'sha256' => str_repeat('d', 64)]]));
-        $edit = self::page().'/edit';
+        $edit = self::page().'/versions/new';
         $keyOf = function (string $html): string {
             $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', $html, $found), 'The form carries a key.');
 
             return $found[1] ?? '';
         };
-        $press = fn (string $key, array $fields): TestResponse => $this->call('POST', self::page(),
-            ['_method' => 'PATCH', 'bodyType' => 'pdf', 'title' => 'Kiln release form', 'etag' => self::TAG, 'idempotencyKey' => $key, ...$fields],
-            [], ['pdf' => self::pdf("%PDF-1.7\n")], InPlace::fromModal(url(self::page())));
+        $press = fn (string $key, array $fields): TestResponse => $this->call('POST', self::page().'/versions',
+            ['bodyType' => 'pdf', 'title' => 'Kiln release form', 'etag' => self::TAG, 'idempotencyKey' => $key, ...$fields],
+            [], ['pdf' => self::pdf("%PDF-1.7\n")]);
 
-        $first = $keyOf((string) $this->get($edit, InPlace::read('modal'))->assertOk()->getContent());
+        $first = $keyOf((string) $this->get($edit)->assertOk()->getContent());
         $press($first, [])->assertRedirect($edit);
-        $refused = (string) $this->get($edit, InPlace::read('modal'))->getContent();
+        $refused = (string) $this->get($edit)->getContent();
         $this->assertStringContainsString('id="document-pdf-error">An agreement&#039;s PDF must be a PDF file of up to 5 MB.</div>', $refused);
         $second = $keyOf($refused);
         $this->assertNotSame($first, $second, 'A file refused is a sending whose outcome is known, so the form changed carries a new key.');
 
         $press($second, ['signAgain' => 'yes', 'signAgainBy' => '2030-01-15'])->assertRedirect($edit);
-        $other = (string) $this->get($edit, InPlace::read('modal'))->getContent();
+        $other = (string) $this->get($edit)->getContent();
         $this->assertStringContainsString('Check the day to sign again by.', $other);
         $this->assertStringNotContainsString('The file was refused.', $other);
         $this->assertStringNotContainsString('document-pdf-error', $other);
         $third = $keyOf($other);
 
-        $press($third, [])->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url(self::page()));
+        $press($third, [])->assertRedirect(self::page());
         $this->api->answer('GET', '/api/v1/documents/'.A::id('kilnForm').'/versions', 200, A::list([]));
         $page = (string) $this->get(self::page())->getContent();
         $this->assertStringNotContainsString('The file was refused.', $page);
@@ -238,8 +240,8 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, self::agreement());
         $this->api->answer('POST', self::versions(), 503, A::refusal('unavailable', 'The member system is busy. Try again in a moment.'));
 
-        $this->sendPdf([], self::pdf("%PDF-1.7\n"))->assertRedirect(self::page().'/edit');
-        $again = $this->get(self::page().'/edit');
+        $this->sendPdf([], self::pdf("%PDF-1.7\n"))->assertRedirect(self::page().'/versions/new');
+        $again = $this->get(self::page().'/versions/new');
 
         $again->assertSee('name="idempotencyKey" value="'.self::KEY.'"', false)->assertSee('The member system is busy. Try again in a moment.');
     }
@@ -252,7 +254,7 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, $standing);
         $this->api->answer('POST', self::versions(), 201, $standing);
 
-        $this->sendPdf([], self::pdf($bytes))->assertNoContent();
+        $this->sendPdf([], self::pdf($bytes))->assertRedirect(self::page());
 
         $this->assertCount(1, $this->api->callsTo('POST', self::versions()));
         $this->assertSame('Nothing was changed.', session(AdminFeedback::DONE));
@@ -264,7 +266,7 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, self::agreement(['body' => '', 'bodyFormat' => 'pdf', 'pdf' => ['sizeBytes' => 10, 'sha256' => str_repeat('b', 64)]]));
         $this->api->answer('POST', self::versions(), 201, self::agreement(['version' => 3]));
 
-        $this->patch(self::page(), ['bodyType' => 'text', 'title' => 'Kiln release form', 'body' => 'I unload the kiln cold.', 'etag' => self::TAG, 'idempotencyKey' => self::KEY])
+        $this->post(self::page().'/versions', ['bodyType' => 'text', 'title' => 'Kiln release form', 'body' => 'I unload the kiln cold.', 'etag' => self::TAG, 'idempotencyKey' => self::KEY])
             ->assertRedirect(self::page());
 
         $this->assertSame(['title' => 'Kiln release form', 'body' => 'I unload the kiln cold.'], $this->api->callsTo('POST', self::versions())[0]['body']);

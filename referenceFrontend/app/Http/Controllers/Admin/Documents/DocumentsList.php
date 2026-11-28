@@ -5,20 +5,25 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Documents;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\DocumentList;
+use App\ApiClient\ListNeighbors;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
+use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of every document as it declares itself (docs/design.md ADM-1, CNT-7, listDocuments): its one
- * filter, Signing, shown from the start, whose address holds `true` for the documents that must be signed
- * and `false` for the rest, as the operation's `signing` takes them. It has no search, no orders, no report,
- * no built-in views and no stepping, since the API has none of them for documents. It asks the API for a
- * page of the list with the query as the list's reader kept it.
+ * The list of every document as it declares itself (docs/design.md ADM-1, CNT-7, listDocuments,
+ * readDocumentNeighbors): its one filter, Signing, shown from the start, whose address holds `true` for the
+ * documents that must be signed and `false` for the rest, as the operations' `signing` takes them. It has no
+ * search, no orders, no report and no built-in views, since the API has none of them for documents. A
+ * document's page opened from it steps through it. It asks the API for a page of the list, and for a
+ * document's neighbors in it, with the query as the list's reader kept it.
  */
-final readonly class DocumentsList
+final readonly class DocumentsList implements NeighborsRead
 {
     /** The named route of the list. */
     public const string ROUTE = 'admin.documents.index';
@@ -34,9 +39,11 @@ final readonly class DocumentsList
 
     /**
      * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together, for the read of a document's neighbors.
      */
     public function __construct(
         private ApiClient $api,
+        private ApiPool $pool,
     ) {}
 
     /**
@@ -47,6 +54,7 @@ final readonly class DocumentsList
         return new ListDeclaration(
             routeName: self::ROUTE,
             operation: 'listDocuments',
+            neighbors: self::class,
             filters: [
                 ListFilter::choice(self::SIGNING, 'Signing', [self::SIGNED => 'Must be signed', self::NOT_SIGNED => 'Need not be signed'])->shownFromStart(),
             ],
@@ -60,12 +68,35 @@ final readonly class DocumentsList
      */
     public function page(ListQuery $query): DocumentList|Refusal
     {
-        $signing = $query->get(self::SIGNING);
-
         return $this->api->listDocuments(
-            signing: $signing === null ? null : $signing === self::SIGNED,
+            signing: $this->signing($query),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
         );
+    }
+
+    /**
+     * Ask for a document's neighbors in the list, with the same filter and no page.
+     *
+     * @param  string  $recordId  The document's id.
+     * @param  ListQuery  $query  The list's query, as its reader kept it.
+     * @return PendingCall<ListNeighbors>
+     */
+    #[\Override]
+    public function askNeighbors(string $recordId, ListQuery $query): PendingCall
+    {
+        return $this->pool->readDocumentNeighbors($recordId, signing: $this->signing($query));
+    }
+
+    /**
+     * Only the documents that must be signed, or only those that need not, as the query holds it; null for both.
+     *
+     * @param  ListQuery  $query  The list's query.
+     */
+    private function signing(ListQuery $query): ?bool
+    {
+        $signing = $query->get(self::SIGNING);
+
+        return $signing === null ? null : $signing === self::SIGNED;
     }
 }

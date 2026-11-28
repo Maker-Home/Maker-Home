@@ -7,8 +7,9 @@
     here, with the badge Link on a document that is a link, since here it is managed; who
     can read it, with the names of the plans, roles and certifications ($names, by id); whether it is in
     the menu; whether it must be signed; the version it stands at; when that was saved; and its status:
-    shown, shown to nobody because the plan, role or certification it is for is gone, or deleted. Create
-    document opens the page that writes a new document, at the full width, and is drawn disabled where the
+    shown, shown to nobody because the plan, role or certification it is for is gone, or deleted. A row's
+    link carries the list's address ($bar->from), so the document's page steps through the list and leads
+    back to it as it was. New document opens the page of a new document, and is drawn disabled where the
     person may not create one (createDocument); it is marked a page (data-mh-page), since its save goes on
     to the new document. An
     agreement is made the same way, then made to be signed on its page. On a phone the table is a stack of
@@ -24,8 +25,8 @@
     <x-page-header :title="ListDocuments::TITLE">
         Text and files for members or for everyone. Every change is kept as a version.
         <x-slot:actions>
-            <x-permitted-action operation="createDocument" label="Create document" testid="createPage" :words="$createWords">
-                <x-button variant="primary" :href="route('admin.documents.create')" testid="createPage" data-mh-page>Create document</x-button>
+            <x-permitted-action operation="createDocument" label="New document" testid="createPage" :words="$createWords">
+                <x-button variant="primary" :href="route('admin.documents.create')" testid="createPage" data-mh-page>New document</x-button>
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
@@ -38,8 +39,8 @@
                 <x-empty testid="noPages">
                     No document yet.
                     <x-slot:action>
-                        <x-permitted-action operation="createDocument" label="Create document" testid="createFirstPage" :words="$createWords">
-                            <x-button :href="route('admin.documents.create')" testid="createFirstPage" data-mh-page>Create document</x-button>
+                        <x-permitted-action operation="createDocument" label="New document" testid="createFirstPage" :words="$createWords">
+                            <x-button :href="route('admin.documents.create')" testid="createFirstPage" data-mh-page>New document</x-button>
                         </x-permitted-action>
                     </x-slot:action>
                 </x-empty>
@@ -47,7 +48,7 @@
                 <x-table label="Every document" :headings="['Title', 'Who can read it', 'In the menu', 'Signing', 'Version', 'Last updated', 'Status']">
                     @foreach ($list->items as $heading)
                         <tr data-testid="pageRow">
-                            <td><a href="{{ route('admin.documents.show', ['documentId' => $heading->id]) }}">{{ $heading->title }}</a>@if ($heading->linkAddress !== null) <span class="badge bg-secondary-lt" data-testid="pageIsLink">Link</span>@endif</td>
+                            <td><a href="{{ route('admin.documents.show', ['documentId' => $heading->id, ...$bar->from]) }}">{{ $heading->title }}</a>@if ($heading->linkAddress !== null) <span class="badge bg-secondary-lt" data-testid="pageIsLink">Link</span>@endif</td>
                             <td>{{ DocumentWords::audience($heading->audience, $names) }}</td>
                             <td data-testid="pageInMenu">{{ $heading->inMenu ? 'Yes' : 'No' }}</td>
                             <td data-testid="pageSigning">{{ $heading->signing !== null ? 'Must be signed' : '' }}</td>
