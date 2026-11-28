@@ -88,7 +88,7 @@ final class HomeTest extends AdminTestCase
         $this->assertFalse($person->hasAttribute('data-mh-modal') || $person->hasAttribute('data-mh-page'), 'A new person is made on a page of its own, which the link leads to.');
         $event = $document->querySelector('[data-testid="shortcuts"] a[data-testid="shortcut-admin.events.new"]');
         $this->assertSame('http://localhost/admin/events/new', $event?->getAttribute('href'));
-        $this->assertTrue($event->hasAttribute('data-mh-modal') && $event->hasAttribute('data-mh-page'), 'It opens in a modal, and its save goes where the form sends it.');
+        $this->assertFalse($event->hasAttribute('data-mh-modal') || $event->hasAttribute('data-mh-page'), 'A new event is made on a page of its own, which the link leads to.');
         $find = $document->querySelector('[data-testid="shortcuts"] [data-testid="shortcut-admin.people.index"]');
         $this->assertFalse($find === null || $find->hasAttribute('data-mh-modal'), 'A shortcut to a list leads to it.');
     }

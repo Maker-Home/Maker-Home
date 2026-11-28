@@ -382,6 +382,7 @@ final class OperationReauthentications
         'declineEventChangeRequest' => Reauthentication::None,
         'listEventChangeRequests' => Reauthentication::None,
         'requestEventChange' => Reauthentication::None,
+        'readEventChangeRequestNeighbors' => Reauthentication::None,
         'clearNoShowExcuse' => Reauthentication::None,
         'excuseNoShow' => Reauthentication::None,
         'appealNoShow' => Reauthentication::None,

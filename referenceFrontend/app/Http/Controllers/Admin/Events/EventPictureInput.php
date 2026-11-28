@@ -36,6 +36,13 @@ final readonly class EventPictureInput
     /** The tick that removes the picture. */
     public const string REMOVE_FIELD = 'removePicture';
 
+    /**
+     * The hidden field that carries the id of the picture the page drew, empty for none. The Save reads it
+     * never; it is there so a picture set or removed by someone else is a field drawn otherwise, and the page
+     * takes no new tag over it (public/assets/recordHead.js, `renews`).
+     */
+    public const string DRAWN_FIELD = 'pictureDrawn';
+
     /** The name under which the new event's page is told its picture was refused, and why. */
     public const string NOT_SAVED = 'eventPictureNotSaved';
 

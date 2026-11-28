@@ -24,7 +24,7 @@ use App\Support\Admin\MoneyAmount;
 use Illuminate\Http\Request;
 
 /**
- * The group Instructor pay of a course's Edit and of a class's Edit (docs/design.md INS-3), as drawn
+ * The group Instructor pay of a course's page and of a class's page (docs/design.md INS-3), as drawn
  * (admin/instructorPay/fields.blade.php) and as sent. Its fields are sent under {@see GROUP} (`pay[type]`),
  * so that none meets a field of the record's own. Each type with an amount has a field of its own
  * (`flatAmount`, `hourlyAmount`, `perAttendeeAmount`), so that with script off every field is drawn, and

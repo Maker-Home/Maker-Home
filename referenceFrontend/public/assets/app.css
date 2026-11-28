@@ -5767,7 +5767,8 @@ dialog.mh-badge-dialog::backdrop {
  * attention, which scrolls sideways and never wraps, the one in view underlined and a section with a
  * change marked by a dot. More drops its acts under it at its right edge, each a whole line of the menu,
  * one the person may not use muted. Below the kit's small breakpoint the head is two rows: the stepping
- * with More and Save at its right, then the title, cut short, with its status; Discard is then an entry
+ * with More and Save at its right, the Saves of a form saved in several ways in a row of their own under it,
+ * then the title, cut short, with its status; Discard is then an entry
  * of More, and "Unsaved changes" is heard alone. A section's top stands below the head when a link jumps
  * to it (--mh-record-head, which public/assets/recordHead.js keeps). Its cards stand in two columns from the
  * kit's large breakpoint, each stacking on its own, and in one below it. A list of choices stands in
@@ -5789,6 +5790,25 @@ dialog.mh-badge-dialog::backdrop {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.5rem 1rem;
+}
+
+.mh-record-head__row:has(> .mh-record-head__saves > :not([hidden])) {
+    grid-template-areas: "steps actions saves" "title title title";
+    grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+/* The Saves of a form saved in several ways stand after Save, and in a row of their own on a narrow screen; none is drawn where every one is hidden. */
+.mh-record-head__saves {
+    display: flex;
+    flex-wrap: wrap;
+    grid-area: saves;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.mh-record-head__saves:not(:has(> :not([hidden]))) {
+    display: none;
 }
 
 .mh-record-head__steps {
@@ -5876,6 +5896,15 @@ dialog.mh-badge-dialog::backdrop {
 @media (width < 36rem) {
     .mh-record-head__row {
         gap: 0.5rem;
+    }
+
+    .mh-record-head__row:has(> .mh-record-head__saves > :not([hidden])) {
+        grid-template-areas: "steps actions" "saves saves" "title title";
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .mh-record-head__saves {
+        justify-content: flex-start;
     }
 
     .mh-record-head__actions {

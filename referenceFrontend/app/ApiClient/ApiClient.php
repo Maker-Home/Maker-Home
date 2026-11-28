@@ -9560,6 +9560,26 @@ final readonly class ApiClient
     }
 
     /**
+     * Read where a request to move or cancel a class stands in the list of its class's requests.
+     *
+     * `GET /api/v1/events/{eventId}/changeRequests/{eventChangeRequestId}/neighbors`, permission events.eventChangeRequest.view.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string  $eventChangeRequestId  The event change request's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readEventChangeRequestNeighbors(string $eventId, string $eventChangeRequestId): ListNeighbors|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/changeRequests/{eventChangeRequestId}/neighbors', ['{eventId}' => rawurlencode((string) $eventId), '{eventChangeRequestId}' => rawurlencode((string) $eventChangeRequestId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Clear a no-show's excuse, so it counts again on its person's ladder.
      *
      * `POST /api/v1/eventRegistrations/{eventRegistrationId}/clearNoShowExcuse`, permission events.eventRegistration.clearNoShowExcuse.

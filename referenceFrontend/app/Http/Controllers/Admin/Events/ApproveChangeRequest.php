@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ApproveEventChangeRequestRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -49,7 +50,7 @@ final readonly class ApproveChangeRequest
      */
     public function __invoke(Request $request, string $eventId, string $eventChangeRequestId): RedirectResponse
     {
-        $page = $this->urls->route('admin.events.changeRequests.show', ['eventId' => $eventId, 'eventChangeRequestId' => $eventChangeRequestId]);
+        $page = $this->urls->route('admin.events.changeRequests.show', ['eventId' => $eventId, 'eventChangeRequestId' => $eventChangeRequestId, ...ChangeCourse::listOf($request)]);
         $body = new ApproveEventChangeRequestRequest(FormInput::text($request, EventInput::DOUBLE_BOOKING) === '1' ? true : Omitted::Field);
         $etag = RecordTags::sent($request);
         if ($etag === null) {

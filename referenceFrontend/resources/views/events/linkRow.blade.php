@@ -1,6 +1,6 @@
 {{--
     One link of an event (EVT-11), a row of <x-repeater> in the two forms that set them: the instructor's
-    Links (portal.teaching.links) and the group Links of the admin's event Edit (admin.events.edit). A
+    Links (portal.teaching.links) and the section Links of the admin's event page (admin.events.show). A
     link the event has is shown as people see it (<x-external-link>), with Edit, which opens its fields Title and Web address
     under it (a <details>, which works with script off); a new row, and a row the refusal names, shows its
     fields open. Web address is a field of plain text, so the server's words on it are what the person

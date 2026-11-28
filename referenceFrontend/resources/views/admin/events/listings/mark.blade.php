@@ -15,7 +15,7 @@
 @endphp
 <x-layouts.admin :title="$title" width="reading">
     <x-modal-page :title="$title" id="markListing" testid="markListingForm" save="Save" method="put"
-                  :back="route('admin.events.show', ['eventId' => $event->id])" :action="route('admin.events.listings.markPosted', $at)"
+                  :back="route('admin.events.show', ['eventId' => $event->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])" :action="route('admin.events.listings.markPosted', [...$at, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])"
                   :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $event->etag)">
         <x-slot:line>{{ $event->title }}, at {{ $listing->publisher->name }}</x-slot:line>
         <input type="hidden" name="{{ MarkListing::DUE }}" value="{{ $listing->due instanceof \BackedEnum ? $listing->due->value : (string) $listing->due }}">

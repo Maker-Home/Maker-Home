@@ -8,7 +8,8 @@
 // value, so an element shown for its value is hidden: no day to sign again by while nobody is asked to
 // sign again. Where several check boxes share the name, as a list of doors does, the one whose value is
 // listed is read: a door's line is shown only while that door is ticked. It is only an enhancement: with script off every field shows, and the frontend's
-// server sends nothing that does not fit. It works on a form drawn in the page and on one a modal shows,
+// server sends nothing that does not fit. An element that stands in no form, as a record head's Save, is
+// read in the form its form attribute names. It works on a form drawn in the page and on one a modal shows,
 // stores nothing and talks to no address.
 // Two more marks keep a form's words and numbers with its choices, as the repeat form's "Repeat every 2
 // weeks" does. A select marked data-mh-plural-of="name" says each option's data-mh-one while the number
@@ -131,6 +132,22 @@
         }
     };
     /**
+     * The form a marked element belongs to: the one it stands in, or, where it stands in none, the one its
+     * form attribute names, as a record head's Save names the page's form from outside it.
+     *
+     * @param {Element} element The marked element.
+     * @returns {HTMLFormElement|null}
+     */
+    const formOf = (element) => {
+        const inside = element.closest('form');
+        if (inside) {
+            return inside;
+        }
+        const named = document.getElementById(element.getAttribute('form') || '');
+        return named instanceof HTMLFormElement ? named : null;
+    };
+
+    /**
      * Whether an element fits the choice its rule names, in its own form: true where no field of that name
      * is chosen, or the one chosen is listed; null where it is in no form or its rule is not one.
      *
@@ -139,7 +156,7 @@
      * @returns {boolean|null}
      */
     const fitsChoice = (element, rule) => {
-        const form = element.closest('form');
+        const form = formOf(element);
         const split = rule.lastIndexOf(':');
         if (!form || split < 1) {
             return null;
@@ -224,7 +241,7 @@
      */
     const changes = (root) => {
         for (const element of root.querySelectorAll('[data-mh-shown-on-change]')) {
-            const form = element.closest('form');
+            const form = formOf(element);
             if (!form) {
                 continue;
             }

@@ -26,8 +26,8 @@
     <x-page-header title="Events">
         Every event, drafts and private uses of an area among them, by when each first meets.
         <x-slot:actions>
-            <x-button variant="primary" :href="route('admin.events.new')" modal testid="newEvent" data-mh-page operation="createEvent">New event</x-button>
-            <x-button :href="route('admin.events.new', ['hold' => '1'])" modal testid="bookArea" data-mh-page operation="createEvent">Book an area</x-button>
+            <x-button variant="primary" :href="route('admin.events.new')" testid="newEvent" operation="createEvent">New event</x-button>
+            <x-button :href="route('admin.events.new', ['hold' => '1'])" testid="bookArea" operation="createEvent">Book an area</x-button>
             <x-permitted-action operation="setEventPublisherDefaults" :label="\App\Support\Admin\Events\ListingWords::DEFAULTS" testid="postingDefaults">
                 <x-button :href="route('admin.events.postingDefaults')" modal :target="\App\Support\Admin\Lists\ListBar::RESULTS" testid="postingDefaults">{{ \App\Support\Admin\Events\ListingWords::DEFAULTS }}</x-button>
             </x-permitted-action>
@@ -56,7 +56,7 @@
                     <x-empty icon="calendar-event" testid="noEvents">
                         No event yet. A new event starts as a draft, which nobody else sees until it is published.
                         <x-slot:action>
-                            <x-button variant="primary" :href="route('admin.events.new')" modal testid="newEventEmpty" data-mh-page operation="createEvent">New event</x-button>
+                            <x-button variant="primary" :href="route('admin.events.new')" testid="newEventEmpty" operation="createEvent">New event</x-button>
                         </x-slot:action>
                     </x-empty>
                 @endif

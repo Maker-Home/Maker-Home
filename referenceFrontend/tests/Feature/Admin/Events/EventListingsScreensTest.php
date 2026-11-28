@@ -164,7 +164,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
             self::listing(self::CALENDAR, 'Sample calendar', 'notPosted'),
         ]]));
 
-        $html = (string) $this->get(self::PAGE.'/edit')->assertOk()->getContent();
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
         $this->assertSame(['Sample board' => false, 'Sample calendar' => true], self::ticks($html, 'class'));
         $this->assertStringNotContainsString('listingTicks-generalEvent', $html, 'A class is drawn the ticks of its own type.');
@@ -207,7 +207,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['firstOfRunId' => self::FIRST, 'listings' => []]));
 
-        $page = $this->get(self::PAGE.'/edit')->assertOk();
+        $page = $this->get(self::PAGE)->assertOk();
 
         $page->assertSee('<a href="http://localhost/admin/events/'.self::FIRST.'">'.ListingWords::WITH_THE_FIRST.'</a>', false)->assertDontSee('data-testid="listingTick"', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventPublishers'));
@@ -253,10 +253,10 @@ final class EventListingsScreensTest extends EventsScreenTestCase
         $pay = ['drawn' => '', 'currency' => 'USD', 'type' => 'flat', 'flatAmount' => '75', 'per' => 'class'];
         $board = ['shown' => ['class' => '1'], 'default' => ['class' => '1', 'generalEvent' => '0'], 'drawn' => '0', 'posted' => ['class' => '1']];
 
-        $this->patch(self::PAGE, ['etag' => self::EVENT_TAG, ...$drawn, 'type' => 'class', 'drawn' => $drawn, 'listing' => [self::BOARD => $board], 'pay' => $pay])->assertRedirect(self::PAGE.'/edit');
+        $this->patch(self::PAGE, ['etag' => self::EVENT_TAG, ...$drawn, 'type' => 'class', 'drawn' => $drawn, 'listing' => [self::BOARD => $board], 'pay' => $pay])->assertRedirect(self::PAGE);
 
         $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/payArrangement'));
-        $this->assertSame(['Sample board' => true], self::ticks((string) $this->get(self::PAGE.'/edit')->assertOk()->getContent(), 'class'), 'Nothing typed is kept, so the tick is the event\'s.');
+        $this->assertSame(['Sample board' => true], self::ticks((string) $this->get(self::PAGE)->assertOk()->getContent(), 'class'), 'Nothing typed is kept, so the tick is the event\'s.');
     }
 
     public function test_the_card_says_where_the_event_stands_at_each_place(): void
@@ -300,7 +300,39 @@ final class EventListingsScreensTest extends EventsScreenTestCase
         $this->assertStringContainsString('<button type="button" class="btn" data-mh-copy="listing-'.self::CHANNEL.'-text" hidden', $card);
         $this->assertStringContainsString('id="listing-'.self::CHANNEL.'-text" rows="5" readonly="" data-testid="listingText">A first line.'."\n".'Sign up on the site.</textarea>', $card);
         foreach ([self::CHANNEL => 'Mark as posted', self::CALENDAR => 'Mark as changed', self::BOARD => 'Mark as canceled'] as $place => $mark) {
-            $this->assertStringContainsString('href="'.self::PAGE.'/listings/'.$place.'/posting" data-mh-modal="" data-mh-target="'.ShowEvent::LISTINGS.'" data-testid="markListing">'.$mark.'</a>', $card);
+            $this->assertStringContainsString('href="'.self::PAGE.'/listings/'.$place.'/posting" data-mh-modal="" data-mh-target="'.ShowEvent::LISTING_MARKS.'" data-testid="markListing">'.$mark.'</a>', $card);
+        }
+    }
+
+    public function test_on_a_canceled_event_every_field_is_closed_and_what_to_post_with_copy_is_not(): void
+    {
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $this->scriptPlaces();
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'canceled', 'publishedAt' => self::at('-1 day'), 'listings' => [
+            self::listing(self::BOARD, 'Sample board', 'waiting', ['due' => 'cancel', 'prepared' => self::prepared(false)]),
+        ]], ['cancellation' => ['canceledAt' => self::at('-1 minute'), 'reason' => 'Ill.']]));
+
+        $page = HTMLDocument::createFromString((string) $this->get(self::PAGE)->assertOk()->getContent(), LIBXML_NOERROR);
+        $closed = static function (Element $element): bool {
+            for ($at = $element->parentElement; $at !== null; $at = $at->parentElement) {
+                if ($at->tagName === 'FIELDSET' && $at->hasAttribute('disabled')) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+
+        $copies = iterator_to_array($page->querySelectorAll('#'.ShowEvent::LISTINGS.' [data-testid="listingCopy"], #'.ShowEvent::LISTINGS.' textarea, #'.ShowEvent::LISTINGS.' input'));
+        $this->assertCount(6, $copies, 'Three Copy buttons, and the title, text and link to copy.');
+        foreach ($copies as $copy) {
+            $this->assertFalse($closed($copy), 'What to post, and Copy, stand under no closed fieldset.');
+        }
+        $this->assertStringContainsString('Mark as canceled', (string) $page->getElementById(ShowEvent::LISTINGS)?->textContent);
+        $fields = iterator_to_array($page->querySelectorAll('#'.ShowEvent::FORM_ID.' [data-mh-record-section] [name]:not([type="hidden"])'));
+        $this->assertNotSame([], $fields);
+        foreach ($fields as $field) {
+            $this->assertTrue($closed($field), 'Every field of a canceled event is closed: '.$field->getAttribute('name'));
         }
     }
 

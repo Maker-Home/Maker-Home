@@ -5,16 +5,22 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Events\EventChangeRequestList;
 use App\Http\Controllers\Admin\Events\ShowChangeRequest;
 use App\Http\Middleware\AnswerModal;
+use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListRegistry;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * An instructor's request to move or cancel a class, on the admin's side (docs/design.md EVT-11, QUE-3),
- * with the client faked: the request's page for a move, side by side, and for a cancel, while it waits
- * and once it is decided; Approve, Approve anyway after a double booking, and Decline with its reason; a
- * refusal shown in the server's words; and the line on the event's page.
+ * An instructor's request to move or cancel a class, on the admin's side (docs/design.md EVT-11, QUE-3,
+ * ADM-1), with the client faked: the request's page under the record head, for a move, side by side, and for
+ * a cancel, while it waits and once it is decided; Approve where Save would stand, Approve anyway after a
+ * double booking, and Decline in More with its reason; a refusal shown in the server's words; the line on the
+ * event's page, which carries the page's address as its list's; and the stepping through the class's
+ * requests from there, Back alone to a queue, and Back alone to the class opened any other way, each kept by
+ * Approve and Decline.
  */
 final class ChangeRequestScreensTest extends EventsScreenTestCase
 {
@@ -228,6 +234,70 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/'.self::EVENT);
 
         self::assertAdminPage($page);
-        $page->assertSee('href="'.self::page().'">An instructor asked to cancel this class.</a>', false);
+        $page->assertSee('href="'.self::page().'?'.ListAddress::FIELD.'='.rawurlencode('/admin/events/'.self::EVENT).'">An instructor asked to cancel this class.</a>', false);
+    }
+
+    public function test_the_page_stands_under_the_record_head_with_approve_as_its_act_and_decline_in_more(): void
+    {
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventChangeRequestApprove, PermissionKey::EventsEventChangeRequestDecline);
+        $this->scriptPage(self::request());
+
+        $html = (string) $this->get(self::page())->assertOk()->getContent();
+
+        $head = InPlace::part($html, 'requestHead');
+        $this->assertStringContainsString('data-testid="recordHead"', $head);
+        $this->assertStringContainsString('data-testid="requestStatus">Pending</span>', $head);
+        $this->assertStringNotContainsString('data-testid="save"', $head, 'A record with no field of its own has no Save.');
+        $this->assertStringNotContainsString('data-testid="sectionLinks"', $head, 'One section draws no links.');
+        $more = substr($head, (int) strpos($head, 'data-testid="more"'));
+        $this->assertStringContainsString('data-testid="decline"', $more, 'Decline stands in More.');
+        $this->assertStringContainsString('data-testid="approveForm"', $head, 'Approve stands where Save would.');
+        $this->assertStringContainsString('data-testid="requestSection"', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/events/'.self::EVENT.'" title="Back to Safety class one" data-testid="back"', $head, 'Opened any other way, Back alone leads to the class by its title.');
+        $this->assertStringNotContainsString('rel="next"', $head);
+    }
+
+    public function test_opened_from_the_classs_page_it_steps_through_the_classs_requests_and_back_leads_to_that_page_as_it_was(): void
+    {
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventChangeRequestApprove, PermissionKey::EventsEventChangeRequestDecline);
+        $this->scriptPage(self::request());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/changeRequests/'.self::REQUEST.'/neighbors', 200, [
+            'etag' => '"rf3bc321ade091197facebffa883f5a44"',
+            'previous' => null,
+            'next' => ['id' => 'RequestRequestRequest00', 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Safety class one'],
+            'place' => 1, 'totalSize' => 2, 'totalSizeIsMore' => false, 'inList' => true,
+        ]);
+        $eventPage = '/admin/events/'.self::EVENT.'?'.ListAddress::FIELD.'='.rawurlencode('/admin/events?from=2025-01-01');
+        $kept = ListAddress::FIELD.'='.rawurlencode($eventPage);
+
+        $html = (string) $this->get(self::page().'?'.$kept)->assertOk()->getContent();
+
+        $list = app(ListRegistry::class)->named(EventChangeRequestList::ROUTE);
+        $this->assertSame(['listEventChangeRequests', EventChangeRequestList::class, ['eventId']], [$list->operation, $list->neighbors, $list->routeParameters]);
+        $this->assertSame([['readEvent', 'readEventChangeRequest'], ['readEventChangeRequestNeighbors']], $this->api->sentTogether, 'The neighbors are read once the request is given.');
+        $head = InPlace::part($html, 'requestHead');
+        $this->assertStringContainsString('href="'.e($eventPage).'" title="Back to the list" data-testid="back"', $head, 'Back leads to the class\'s page as it was, its own stepping kept.');
+        $this->assertStringContainsString('href="'.url('/admin/events/'.self::EVENT.'/changeRequests/RequestRequestRequest00').'?'.$kept.'" rel="next"', $head);
+        $this->assertStringContainsString('data-testid="place">1 of 2</span>', $head);
+        $this->assertStringContainsString('action="'.self::page('/approval').'?'.$kept.'"', $head, 'Approve keeps the address.');
+        $this->assertStringContainsString('href="'.self::page('/decline').'?'.$kept.'"', $head, 'Decline keeps the address.');
+
+        $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approve', 200, self::request(['state' => 'approved']));
+        $this->from(self::page())->post(self::page('/approval').'?'.$kept, ['etag' => self::ROW_TAG, 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::page().'?'.$kept);
+        $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/decline', 200, self::request(['state' => 'declined', 'declineReason' => 'Booked.']));
+        $this->from(self::page('/decline'))->post(self::page('/decline').'?'.$kept, ['etag' => self::ROW_TAG, 'idempotencyKey' => str_repeat('c', 32), 'reason' => 'Booked.'])->assertRedirect(self::page().'?'.$kept);
+    }
+
+    public function test_opened_from_a_queue_back_alone_leads_to_the_queue_by_its_name(): void
+    {
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->scriptPage(self::request());
+
+        $html = (string) $this->get(self::page().'?'.ListAddress::FIELD.'='.rawurlencode('/admin/queues/instructorRequests'))->assertOk()->getContent();
+
+        $head = InPlace::part($html, 'requestHead');
+        $this->assertStringContainsString('href="/admin/queues/instructorRequests" title="Back to Requests from instructors" data-testid="back"', $head);
+        $this->assertStringNotContainsString('data-testid="place"', $head);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/changeRequests/'.self::REQUEST.'/neighbors'), 'A page opened from a queue asks no neighbors.');
     }
 }

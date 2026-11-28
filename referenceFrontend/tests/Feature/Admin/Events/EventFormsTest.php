@@ -20,7 +20,7 @@ final class EventFormsTest extends EventsScreenTestCase
 
     private const string KEY = '0123456789abcdef0123456789abcdef';
 
-    public function test_new_event_is_a_form_page_that_opens_in_a_modal_with_the_choices_the_api_gives(): void
+    public function test_new_event_is_a_page_under_the_record_head_with_the_choices_the_api_gives(): void
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('GET', '/api/v1/eventAreas', 200, A::list([self::area(self::AREA, 'Area one'), self::area('AreaAreaAreaAreaArea02', 'Wood shop')]));
@@ -29,7 +29,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/new');
 
         self::assertAdminPage($page);
-        $page->assertSee('data-mh-modal-body', false)->assertSee('data-testid="eventForm"', false)->assertSee('Create the event');
+        $page->assertDontSee('data-mh-modal-body', false)->assertSee('data-testid="eventForm"', false)->assertSee('data-testid="recordHead"', false);
         $page->assertSeeInOrder(['>Area one</option>', '>Wood shop</option>'], false)->assertSee('Sample category')->assertSee('A class of Sample course')->assertSee('None: a general event');
         $page->assertSee('name="whoCanCome[audience]" value="everyone" checked', false)->assertSee('name="registration" value="here" checked', false);
         $page->assertSee('<legend class="form-label">Registration</legend>', false)->assertSeeInOrder(['Required: people register here', 'Not needed: just show up', 'It is free.'], false)->assertDontSee('On another site');
@@ -60,7 +60,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published']));
 
         $this->get('/admin/events/new')->assertOk()->assertSee('>Area one</option>', false);
-        $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk()->assertSee('>Area one</option>', false);
+        $this->get('/admin/events/'.self::EVENT)->assertOk()->assertSee('>Area one</option>', false);
 
         $this->assertSame([['limit' => '200'], ['limit' => '200']], array_map(static fn (array $call): array => $call['query'], $this->api->callsTo('GET', '/api/v1/eventAreas')));
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/areas'));
@@ -233,7 +233,7 @@ final class EventFormsTest extends EventsScreenTestCase
             'private' => '0', 'registration' => 'here', 'agreementsAsked' => '1', 'note' => ''];
         $class = [...$drawn, 'type' => 'class', 'drawn' => $drawn, 'etag' => self::EVENT_TAG];
 
-        $page = $this->get('/admin/events/'.self::EVENT.'/edit');
+        $page = $this->get('/admin/events/'.self::EVENT);
         $this->patch('/admin/events/'.self::EVENT, $class)->assertSessionHas('admin.done', 'Nothing was changed.');
         $this->patch('/admin/events/'.self::EVENT, [...$class, 'title' => 'Typed anyway', 'whoCanCome' => ['audience' => 'members'], 'note' => 'Bring gloves.', 'seats' => '', 'pricingLevels' => [['memberPrice' => '0', 'nonmemberPrice' => '35.00', 'materialsFee' => '5']]])
             ->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The event was changed.');
@@ -262,7 +262,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $group = ['audience' => 'everyone', 'ageLines' => [['fromAge' => '0', 'line' => 'withGuardian'], ['fromAge' => '18', 'line' => 'alone']]];
         $form = [...$drawn, 'categoryIds' => [self::CATEGORY], 'whoCanCome' => $group, 'whoCanComeDrawn' => 'everyone 0:withGuardian 18:alone', 'drawn' => $drawn, 'etag' => self::EVENT_TAG];
 
-        $html = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->getContent();
+        $html = (string) $this->get('/admin/events/'.self::EVENT)->getContent();
         $this->patch('/admin/events/'.self::EVENT, $form)->assertSessionHas('admin.done', 'Nothing was changed.');
         $this->patch('/admin/events/'.self::EVENT, [...$form, 'whoCanCome' => [...$group, 'audience' => 'members']]);
 
@@ -282,7 +282,7 @@ final class EventFormsTest extends EventsScreenTestCase
             'private' => '0', 'registration' => 'here', 'seats' => '6', 'guestLimit' => '2', 'pricingLevels' => '', 'agreementsAsked' => '1', 'note' => ''];
         $form = [...$drawn, 'categoryIds' => [self::CATEGORY], 'drawn' => $drawn, 'etag' => self::EVENT_TAG];
 
-        $html = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->getContent();
+        $html = (string) $this->get('/admin/events/'.self::EVENT)->getContent();
         $this->patch('/admin/events/'.self::EVENT, $form)->assertSessionHas('admin.done', 'Nothing was changed.');
         $this->patch('/admin/events/'.self::EVENT, [...$form, 'guestLimit' => '4']);
 
@@ -316,7 +316,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->assertStringContainsString('Offer it to the next in line', $new);
         $this->assertSame([false, 'inTurn'], array_map(static fn (array $call): string|false => $call['body']['waitlistMode'] ?? false, $this->api->callsTo('POST', '/api/v1/events')), 'The default is sent only where another way is chosen.');
         $this->assertSame([['waitlistMode' => 'everyone']], array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'));
-        $page->assertSeeInOrder(['When a seat frees', 'data-testid="waitlistMode"', 'Offer it to the next in line'], false);
+        $page->assertSeeInOrder(['data-testid="waitlistModeChoices"', 'When a seat frees', 'Offer it to the next in line'], false);
     }
 
     public function test_a_published_event_is_not_offered_private_keeps_its_course_and_a_refusal_comes_back_to_the_form(): void
@@ -326,11 +326,11 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 422, self::refused('privateNotPublished', 'A published event is never made private.', ['private' => 'Cancel it instead.']));
 
-        $page = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
+        $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
         $response = $this->patch('/admin/events/'.self::EVENT, ['etag' => self::EVENT_TAG, 'private' => '1', 'registration' => 'here', 'type' => 'class', 'drawn' => ['private' => '0']]);
 
         $page->assertDontSee('name="private"', false)->assertSee('data-testid="courseFixed"', false)->assertDontSee('name="courseId"', false);
-        $this->assertBackWithRefusal($response, 'http://localhost/admin/events/'.self::EVENT.'/edit', 'A published event is never made private.');
+        $this->assertBackWithRefusal($response, 'http://localhost/admin/events/'.self::EVENT, 'A published event is never made private.');
     }
 
     public function test_publishing_an_event_that_lacks_something_draws_what_it_lacks_on_its_page(): void

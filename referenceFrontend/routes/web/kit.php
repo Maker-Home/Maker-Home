@@ -9,11 +9,11 @@
  * card in each state (/components/certifications), and onboarding's list of steps (/components/onboarding),
  * and a sample guided tour over the sample form
  * (/components/tour), and a strip of tabs that switch in place (/components/tabs, /components/tabs/reading), and a record's page in
- * sections that is no form (/components/record), and the parts that act in place with the addresses their presses send to, the
+ * sections that is no form (/components/record), and one that is its form and is saved in several ways (/components/record/saves), and the parts that act in place with the addresses their presses send to, the
  * note's form and the guests' sheet (/components/inPlace), and the permissions with the address their sample form sends to (/components/permissions), served in the local and testing environments only: in
  * production none of these routes exists (App\Http\Controllers\Kit\ShowComponents, ShowComponentShell,
  * ShowSampleForm, SaveSampleForm, ShowSketch, ShowRosterParts, SendRosterSample, SendScanSample, ShowCertificationParts,
- * ShowOnboardingParts, ShowTourParts, ShowTabParts, ShowRecordParts, ShowInPlaceParts, ShowInPlaceNote, ShowInPlaceGuests, ShowInPlaceMark, SendInPlaceSample, ShowPermissionParts, SendPermissionsSample).
+ * ShowOnboardingParts, ShowTourParts, ShowTabParts, ShowRecordParts, ShowRecordSavesParts, ShowInPlaceParts, ShowInPlaceNote, ShowInPlaceGuests, ShowInPlaceMark, SendInPlaceSample, ShowPermissionParts, SendPermissionsSample).
  */
 
 declare(strict_types=1);
@@ -37,6 +37,7 @@ use App\Http\Controllers\Kit\ShowInPlaceParts;
 use App\Http\Controllers\Kit\ShowOnboardingParts;
 use App\Http\Controllers\Kit\ShowPermissionParts;
 use App\Http\Controllers\Kit\ShowRecordParts;
+use App\Http\Controllers\Kit\ShowRecordSavesParts;
 use App\Http\Controllers\Kit\ShowRosterParts;
 use App\Http\Controllers\Kit\ShowSampleForm;
 use App\Http\Controllers\Kit\ShowSketch;
@@ -63,6 +64,7 @@ if (EnvironmentName::fromVariable(is_string($environment) ? $environment : null)
     Route::get('/components/tabs', ShowTabParts::class)->name(ShowTabParts::OVERVIEW);
     Route::get('/components/tabs/reading', ShowTabParts::class)->name(ShowTabParts::READING);
     Route::get('/components/record', ShowRecordParts::class)->name('kit.record');
+    Route::get('/components/record/saves', ShowRecordSavesParts::class)->name('kit.record.saves');
     Route::get('/components/inPlace', ShowInPlaceParts::class)->name('kit.inPlace');
     Route::get('/components/inPlace/note', ShowInPlaceNote::class)->name('kit.inPlace.note');
     Route::get('/components/inPlace/guests', ShowInPlaceGuests::class)->name('kit.inPlace.guests');

@@ -1,7 +1,7 @@
 {{--
     A double booking, as a form of an event shows it (docs/design.md EVT-25): where the server answered
     the save `areaClash`, its words, which name the other event and its time, as a warning at the area and
-    the times. The form then offers Save anyway beside Save (admin.events.saveAnyway). Nothing is drawn
+    the times. The form then offers Book anyway beside it (admin.events.saveAnyway). Nothing is drawn
     for any other answer.
 
     $refusal is the form's refusal (App\Support\Api\ShownRefusal), or null.

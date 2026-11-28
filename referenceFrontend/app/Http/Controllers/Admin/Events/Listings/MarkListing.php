@@ -10,6 +10,7 @@ use App\ApiClient\EventListingDue;
 use App\ApiClient\MarkEventListingPostedRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\Events\ListingWords;
 use App\Support\Admin\FormInput;
@@ -57,7 +58,7 @@ final readonly class MarkListing
     public function __invoke(Request $request, string $eventId, string $publisherId): RedirectResponse
     {
         $at = ['eventId' => $eventId, 'publisherId' => $publisherId];
-        $form = $this->urls->route('admin.events.listings.mark', $at);
+        $form = $this->urls->route('admin.events.listings.mark', [...$at, ...ChangeCourse::listOf($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'markEventListingPosted', self::FORM, $form);
@@ -68,7 +69,7 @@ final readonly class MarkListing
             return $this->outcome->refused($request, $marked, 'markEventListingPosted', self::FORM, $form);
         }
         $listing = array_values(array_filter($marked->listings ?? [], static fn (EventListing $listing): bool => $listing->publisher->id === $publisherId))[0] ?? null;
-        $page = $this->urls->route('admin.events.show', ['eventId' => $eventId]);
+        $page = $this->urls->route('admin.events.show', ['eventId' => $eventId, ...ChangeCourse::listOf($request)]);
 
         return $this->outcome->done($request, $page, $listing === null ? 'Saved.' : ListingWords::marked(EventListingDue::tryFrom(FormInput::text($request, self::DUE)), $listing->publisher->name));
     }

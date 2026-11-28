@@ -117,7 +117,7 @@ final readonly class ShowQueue
         foreach ($items->items as $item) {
             $links[$item->id] = $item->person === null || RecordLinks::leadsOn($item) ? $this->links->for($item) : null;
         }
-        $notEarned = [...$this->notEarned->of($items->items), ...$this->changeRequests->of($items->items), ...$this->attendanceDue->of($items->items), ...$this->classDemand->of($items->items)];
+        $notEarned = [...$this->notEarned->of($items->items), ...$this->changeRequests->of($items->items, $this->bars->from($list, $query)), ...$this->attendanceDue->of($items->items), ...$this->classDemand->of($items->items)];
         foreach ($notEarned as $itemId => $shown) {
             $links[$itemId] = $shown['link'];
         }

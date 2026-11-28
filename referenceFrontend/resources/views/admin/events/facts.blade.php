@@ -1,20 +1,18 @@
 {{--
-    An event's facts, as the form that makes an event and the form that changes one both ask them
+    An event's section Details, as the event's page asks it, a new event's among them
     (App\Http\Controllers\Admin\Events\EventInput; docs/design.md EVT-1, R570). First its course or none.
-    A general event, which has no course, then states what it is and its rules: its title, its text, its
-    categories as boxes that can each be ticked, who can come (<x-who-can-come>) and whether agreements are required. A class
-    states none of those, since they are its course's: where the course is known as the form is drawn they
-    are drawn read only, with a link to the course where they are changed, from $class, the class as the API
-    answered it, or, on Schedule a class, from $classCourse; and none is asked.
-    Then what is the event's own: whether it is a private use of an area, its registration (required here,
-    not needed, or on another site, each a radio button with a short line where it needs one), and, where
-    people register here, the guests each person may bring, when a seat frees whether everyone on the
-    waiting list is messaged or it is offered to the next in line (chosen as the event has it, or, for a new
-    event, as the organization's default) and, for a general event, its pricing levels and seats;
-    and a note for this one event. A class's prices, materials fee, seats and duration are its course's:
-    they are drawn read only from $classCourse, the course as readCourse answered it (or a ShownRefusal, or
-    null where no course is known yet), with a link to the course. A field left empty is sent as no value,
-    so the server fills it.
+    A general event, which has no course, then states what it is: its title, its text and its categories
+    as boxes that can each be ticked. A class states none of those, since they are its course's: where the
+    course is known as the form is drawn they are drawn read only, with a link to the course where they are
+    changed, from $class, the class as the API answered it, or, on Schedule a class, from $classCourse; and
+    none is asked. Then whether it is a private use of an area, and a note for this one event. A field left
+    empty is sent as no value, so the server fills it.
+
+    It is drawn in parts, each where `parts` names it: `course`, the course or none, with the line that
+    another course's facts are its own; `facts`, a class's course's facts or a general event's own; `private`;
+    and `note`. The page draws the sections Who can attend (admin.events.whoCanAttend) and Registration and
+    prices (admin.events.registrationAndPrices) itself, with what they share from
+    App\Support\Admin\Events\EventFactsDrawn.
 
     $form is the form's name, which its refusal names; $values the value of each field as the page is
     drawn, by its dotted name (empty for none chosen); $courses and $categories the lists the API gave, or
@@ -23,28 +21,15 @@
     empty choice says (the event started from is kept); $courseFixed, where true, draws the course as words,
     since a published event's course does not change; $courseKnown, where true, draws the course as words
     and sends it in a hidden field, since Schedule a class and Duplicate of a class are for the course they
-    were opened for, and only New event chooses one; $group who can come as a general event's page drew it,
-    or null for a new event; $type what type the event drawn for or started from is (EventInput::TYPE), or
-    empty; $privateOffered whether private is offered, which it is not on a published event; $fromLabel,
-    where not null, says under each choice that one left unchosen is the event's it starts from; $currency
-    the organization's currency, in which prices are typed, or null where it could not be read; $levels the
-    general event's pricing levels as the API answered them, which admin.shared.pricingLevels edits, or
-    null for a new event; $ownPrices
-    whether the general event's price and seat fields are drawn, which they are not where the course is
-    known as the form is drawn; $taxChoices, beside them, the tax classes of the tax table for the seat and
-    the materials fee (App\Http\Controllers\Admin\Events\EventTaxClasses::choices()), or null where
-    none is asked, as for a class. After the materials fee, the tax class of the seat and of the materials fee, each a
-    select of the table's classes with the class of its type as its empty choice, and on whose advice,
-    drawn as the Store item's form draws its own: only while at least one class is taxed, disabled with
-    the kit's sentence for a person who may not set them, and the table's refusal in their place where it
-    could not be read. A class's form draws none of them: its lines are its course's. It draws its course's
-    two classes read only beside its course's prices instead, from $classTaxClasses
-    (App\Http\Controllers\Admin\Courses\CourseTaxClasses::forClass()), null where the course's answer
-    gives none.
+    were opened for, and only New event chooses one; $class the class drawn or started from, as the API
+    answered it, or null; $classCourse its course or the course scheduled, as readCourse answered it, or a
+    ShownRefusal, or null; $type what type the event drawn for or started from is (EventInput::TYPE), or
+    empty; $privateOffered whether private is offered, which it is not on a published event; and
+    $fromLabel, where not null, says under each choice that one left unchosen is the event's it starts from.
 
     Fields that do not fit a choice are marked data-mh-shown-when, which assets/formFits.js reads: with
     script they are hidden, and with script off they show and the frontend sends nothing that does not fit.
-    A general event's facts and its price and seat fields hide while a course is chosen, the course's read
+    A general event's facts hide while a course is chosen, the course's read
     only facts and prices while another is, and one line stands in their place while a course is chosen
     whose facts are not drawn. None of the general event's facts is sent for a class.
 
@@ -52,23 +37,12 @@
     refusal kept nothing typed, and the fields are drawn from $values, the record as it now stands.
 --}}
 @use('App\ApiClient\Course')
-@use('App\ApiClient\EventRegistration')
-@use('App\ApiClient\InvoiceLineType')
-@use('App\Http\Controllers\Admin\Courses\CourseWords')
-@use('App\Support\Admin\Events\EventWords')
 @use('App\Http\Controllers\Admin\Events\EventInput')
-@use('App\Http\Controllers\Admin\Events\EventTaxClasses')
 @use('App\Support\Api\ShownRefusal')
 @php
+    $drawsPart = static fn (string $part): bool => in_array($part, $parts, true);
     $refused = $faults->form === $form && ($typedKept ?? true);
-    $now = static function (string $field) use ($refused, $values): string {
-        if (! $refused) {
-            return $values[$field] ?? '';
-        }
-        $old = old($field);
-
-        return is_scalar($old) ? (string) $old : '';
-    };
+    $now = \App\Support\Admin\Events\EventFactsDrawn::now(request(), $faults, $form, $typedKept ?? true, $values);
     $ticked = $refused ? (is_array(old('categoryIds')) ? array_filter(old('categoryIds'), 'is_string') : []) : explode(' ', $values['categoryIds'] ?? '');
     $courseList = $courses instanceof ShownRefusal ? [] : $courses;
     $categoryList = $categories instanceof ShownRefusal ? [] : $categories;
@@ -88,22 +62,16 @@
     }
     $noCourse = EventInput::NO_COURSE;
     $fault = static fn (string $field): ?string => $faults->fieldFor($form, $field);
-    $registrationChoices = [
-        EventRegistration::Here->value => ['Required: people register here', null],
-        EventRegistration::None->value => ['Not needed: just show up', 'It is free.'],
-    ];
     $isClass = $class !== null;
-    $courseChosen = ! ($courseFixed && $keptCourse !== null) && ! $courseKnown;
-    $leftIsClass = $courseLeftLabel !== null && $type === EventInput::CLASS_TYPE;
-    $leftIsGeneral = $courseLeftLabel !== null && $type !== EventInput::CLASS_TYPE;
-    $classCourseId = $classCourse instanceof Course ? $classCourse->id : ($class?->course?->id ?? $keptCourse?->id);
-    $classPricesWhen = $courseChosen && $classCourseId !== null ? 'courseId:'.($leftIsClass ? ' ' : '').$classCourseId : null;
-    $ownPricesWhen = $courseChosen ? 'courseId:'.($leftIsGeneral ? ' ' : '').$noCourse : null;
+    $choice = \App\Support\Admin\Events\EventFactsDrawn::courseChoice($class, $classCourse, $keptCourse, $courseFixed, $courseKnown, $courseLeftLabel, $type, array_map('strval', array_keys($offeredCourses)));
+    $classCourseId = $choice['classCourseId'];
+    $classPricesWhen = $choice['classPricesWhen'];
+    $ownPricesWhen = $choice['ownPricesWhen'];
+    $courseLineWhen = $choice['courseLineWhen'];
     $scheduledCourse = ! $isClass ? $classCourse : null;
-    $otherCourses = array_values(array_filter(array_map('strval', array_keys($offeredCourses)), static fn (string $courseId): bool => $courseId !== $classCourseId));
-    $courseLineWhen = $courseChosen && $otherCourses !== [] ? 'courseId:'.implode(' ', $otherCourses) : null;
     $knownCourseName = $classCourse instanceof Course ? $classCourse->name : $class?->course?->name;
 @endphp
+@if ($drawsPart('course'))
 <input type="hidden" name="{{ EventInput::TYPE }}" value="{{ $type }}">
 @if ($courseFixed && $keptCourse !== null)
     <div class="mb-3" data-testid="courseFixed">
@@ -135,10 +103,11 @@
 @if ($courseLineWhen !== null)
     <p class="form-hint mb-3" data-testid="courseFactsLine" data-mh-shown-when="{{ $courseLineWhen }}">Its name, description, categories, who can attend, whether agreements are required, prices, duration and seats are the course's.</p>
 @endif
+@endif
+@if ($drawsPart('facts'))
 @if ($isClass || $scheduledCourse !== null)
     @php
         $facts = $scheduledCourse instanceof Course ? $scheduledCourse : $class;
-        $factsCourseId = $scheduledCourse instanceof Course ? $scheduledCourse->id : $class?->course?->id;
     @endphp
     <section class="mb-3" aria-labelledby="{{ $form }}-courseFacts" data-testid="classCourseFacts"@if ($classPricesWhen !== null) data-mh-shown-when="{{ $classPricesWhen }}"@endif>
         <h3 class="h4" id="{{ $form }}-courseFacts">From its course</h3>
@@ -150,7 +119,6 @@
                 <p class="text-secondary mb-1">{{ $line }}</p>
             @endforeach
             <p class="mb-2">Categories: {{ ($facts->categories ?? []) === [] ? 'none' : implode(', ', array_map(static fn ($category): string => $category->name, $facts->categories ?? [])) }}. Agreements required: {{ $facts->agreementsAsked ? 'yes' : 'no' }}.</p>
-            <x-who-can-come :form="$form" :faults="$faults" :group="$facts->whoCanCome" :read-only="true" :course="$factsCourseId === null ? null : route('admin.courses.show', ['courseId' => $factsCourseId])" testid="classWhoCanCome" />
         @endif
     </section>
 @else
@@ -180,23 +148,11 @@
                 <x-refusal :refusal="$categories" />
             @endif
         </fieldset>
-
-        <x-who-can-come :form="$form" :faults="$faults" :group="$group" testid="eventWhoCanCome" />
-
-        <div class="mb-3">
-            <x-choices name="agreementsAsked" id="{{ $form }}-agreementsAsked" label="Agreements required" :value="$now('agreementsAsked')" :choices="['1' => 'Yes', '0' => 'No']" />
-            @if ($fault('agreementsAsked') !== null)
-                <div class="invalid-feedback d-block" data-testid="agreementsAskedRefused">{{ $fault('agreementsAsked') }}</div>
-            @endif
-            <div class="form-hint">The event asks the agreements of the place it is held in, and none online. The doors there ask them either way. An event that asks them takes no guests.</div>
-            @if ($fromLabel !== null)
-                <div class="form-hint">{{ $fromLabel }}</div>
-            @endif
-        </div>
     </div>
 @endif
+@endif
 
-@if ($privateOffered)
+@if ($privateOffered && $drawsPart('private'))
     <div class="mb-3">
         <x-choices name="private" id="{{ $form }}-private" label="A private use of an area" :value="$now('private')" :choices="['0' => 'No', '1' => 'Yes']" />
         @if ($fault('private') !== null)
@@ -206,109 +162,6 @@
     </div>
 @endif
 
-<x-choices class="mb-3" data-testid="registrationChoices" name="registration" :id="$form.'-registration'" label="Registration" stacked :hide-label="false" :value="$now('registration')"
-           :choices="array_map(static fn (array $choice): string => $choice[0], $registrationChoices)"
-           :hints="array_filter(array_map(static fn (array $choice): ?string => $choice[1], $registrationChoices), static fn (?string $line): bool => $line !== null)"
-           :hint="$fromLabel" :form="$form" :faults="$faults" field="registration" />
-
-<fieldset class="mb-3" data-mh-shown-when="registration:{{ EventRegistration::Here->value }}" data-testid="pricesAndSeats">
-    <legend class="form-label">Prices and seats, where people register here</legend>
-    @if ($classCourse !== null)
-        <div class="mb-3" data-testid="classPricesAndSeats"@if ($classPricesWhen !== null) data-mh-shown-when="{{ $classPricesWhen }}"@endif>
-            @if ($classCourse instanceof ShownRefusal)
-                <x-refusal :refusal="$classCourse" />
-            @else
-                <dl class="row mb-1">
-                    @php
-                        $classLevels = CourseWords::offered($classCourse->pricingLevels);
-                    @endphp
-                    @if (count($classLevels) <= 1)
-                        <dt class="col-7">A member's price</dt><dd class="col-5" data-testid="classMemberPrice">{{ CourseWords::price(($classLevels[0] ?? null)?->memberPrice) }}</dd>
-                        <dt class="col-7">A nonmember's price</dt><dd class="col-5" data-testid="classNonmemberPrice">{{ CourseWords::price(($classLevels[0] ?? null)?->nonmemberPrice) }}</dd>
-                        <dt class="col-7">Materials fee</dt><dd class="col-5" data-testid="classMaterialsFee">{{ CourseWords::fee(($classLevels[0] ?? null)?->materialsFee) }}</dd>
-                    @else
-                        @foreach ($classLevels as $classLevel)
-                            <dt class="col-7" data-testid="classPricingLevelName">{{ $classLevel->name }}</dt><dd class="col-5" data-testid="classPricingLevelPrices">{{ CourseWords::levelPrices($classLevel) }}</dd>
-                        @endforeach
-                    @endif
-                    <dt class="col-7">Seats</dt><dd class="col-5" data-testid="classSeats">{{ CourseWords::seats($classCourse->seats) }}</dd>
-                    <dt class="col-7">Duration of a meeting</dt><dd class="col-5" data-testid="classLength">{{ CourseWords::length($classCourse->lengthSeconds) }}</dd>
-                    @foreach ($classTaxClasses['lines'] ?? [] as [$taxLine, $taxLabel, $taxName])
-                        <dt class="col-7">{{ $taxLabel }}</dt><dd class="col-5" data-testid="classTaxClass-{{ $taxLine }}">{{ $taxName }}</dd>
-                    @endforeach
-                </dl>
-                @if (($classTaxClasses['refusal'] ?? null) !== null)
-                    <x-refusal :refusal="$classTaxClasses['refusal']" />
-                @endif
-                <p class="form-hint mb-0" data-testid="classPricesAndSeats-course">They are set on the course, for every class of it. <a href="{{ route('admin.courses.show', ['courseId' => $classCourse->id]) }}">Edit them on the course</a>.</p>
-            @endif
-        </div>
-    @endif
-    @if ($ownPrices)
-        <div data-testid="ownPricesAndSeats"@if ($ownPricesWhen !== null) data-mh-shown-when="{{ $ownPricesWhen }}"@endif>
-            <p class="form-hint mt-0">
-                {{ $fromLabel !== null ? 'Left empty, its pricing levels are those of the event it starts from. ' : '' }}Where registration is not needed, none is sent. An event for members takes no nonmember's price.
-            </p>
-            @include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $levels ?? null, 'currency' => $currency ?? '', 'nonmemberWhy' => 'Only for an event for members and nonmembers.'])
-            @php
-                $eventTaxLevels = \App\Support\Admin\Events\LevelTaxClasses::drawnLevels($levels ?? null);
-            @endphp
-            @if ($taxChoices !== null && $taxChoices['refusal'] !== null)
-                <x-refusal :refusal="$taxChoices['refusal']" />
-            @elseif ($taxChoices !== null && $taxChoices['classes'] !== null)
-                <div data-testid="eventTaxClassFields">
-                    @foreach ($eventTaxLevels as $taxLevel)
-                        <fieldset class="mb-2" data-testid="taxClassLevel">
-                            <legend class="form-label">{{ $taxLevel->name ?? 'Option '.($loop->index + 1) }}</legend>
-                            @foreach ([[InvoiceLineType::ClassSeat, 'Tax class of the seat', 'As class seats'], [InvoiceLineType::MaterialsFee, 'Tax class of the materials fee', 'As materials fees']] as [$taxLine, $taxLabel, $taxDefault])
-                                @php
-                                    $taxField = \App\Support\Admin\Events\LevelTaxClasses::field($taxLevel->id, $taxLine);
-                                    $taxId = $form.'-taxClasses-'.$taxLevel->id.'-'.$taxLine->value;
-                                    $taxChosen = $now($taxField);
-                                @endphp
-                                <x-field :form="$form" :faults="$faults" :field="$taxField" :name="EventTaxClasses::FIELD.'['.\App\Support\Admin\Events\LevelTaxClasses::LEVELS.']['.$taxLevel->id.']['.$taxLine->value.']'" :id="$taxId" :label="$taxLabel" type="select" :no-permission="! $taxChoices['mayTax']" :testid="'taxClass-'.$taxLevel->id.'-'.$taxLine->value">
-                                    @if ($taxChoices['classes'] !== [] || $taxChosen === '')
-                                        <option value="" @selected($taxChosen === '')>{{ $taxDefault }}</option>
-                                    @endif
-                                    @foreach ($taxChoices['classes'] as $taxClass)
-                                        <option value="{{ $taxClass->key }}" @selected($taxChosen === $taxClass->key)>{{ $taxClass->name }}{{ $taxClass->taxed ? '' : ' (not taxed)' }}</option>
-                                    @endforeach
-                                
-                                </x-field>
-                            @endforeach
-                        </fieldset>
-                    @endforeach
-                    @foreach ($eventTaxLevels !== [] ? [] : [[InvoiceLineType::ClassSeat, 'Tax class of the seat', 'As class seats'], [InvoiceLineType::MaterialsFee, 'Tax class of the materials fee', 'As materials fees']] as [$taxLine, $taxLabel, $taxDefault])
-                        @php
-                            $taxField = EventTaxClasses::FIELD.'.'.$taxLine->value;
-                            $taxId = $form.'-'.EventTaxClasses::FIELD.'-'.$taxLine->value;
-                            $taxChosen = $now($taxField);
-                        @endphp
-                        <x-field :form="$form" :faults="$faults" :field="$taxField" :name="EventTaxClasses::FIELD.'['.$taxLine->value.']'" :id="$taxId" :label="$taxLabel" type="select" :no-permission="! $taxChoices['mayTax']" :testid="'taxClass-'.$taxLine->value">
-                            @if ($taxChoices['classes'] !== [] || $taxChosen === '')
-                                <option value="" @selected($taxChosen === '')>{{ $taxDefault }}</option>
-                            @endif
-                            @foreach ($taxChoices['classes'] as $taxClass)
-                                <option value="{{ $taxClass->key }}" @selected($taxChosen === $taxClass->key)>{{ $taxClass->name }}{{ $taxClass->taxed ? '' : ' (not taxed)' }}</option>
-                            @endforeach
-                        
-                        </x-field>
-                    @endforeach
-                    <x-field :form="$form" :faults="$faults" :field="EventTaxClasses::ADVISED_BY" :name="EventTaxClasses::ADVISED_BY" label="Advised by" value="" autocomplete="off" :no-permission="! $taxChoices['mayTax']" />
-                </div>
-            @endif
-            <x-field :form="$form" :faults="$faults" field="seats" label="Seats" type="number" :value="$values['seats'] ?? ''" :hint="'How many people may attend. An instructor never takes a seat. '.($fromLabel !== null ? 'Left empty, it is as in the event it starts from.' : 'Empty is no limit.')" />
-            <x-field :form="$form" :faults="$faults" :field="\App\Http\Controllers\Admin\Events\EventInput::CHANGE_HOURS" label="Change of option, hours before the event" type="number" :value="$values[\App\Http\Controllers\Admin\Events\EventInput::CHANGE_HOURS] ?? ''" :hint="\App\Support\Admin\Events\PricingLevelForm::CHANGE_HOURS_HINT" />
-            @include('admin.shared.keepsMaterialsFee', ['form' => $form, 'faults' => $faults, 'value' => $now(\App\Support\Admin\Events\PricingLevelForm::KEEPS_FEE) === '1' ? '1' : '0'])
-        </div>
-    @endif
-    <x-field :form="$form" :faults="$faults" field="guestLimit" label="Guests each person may bring" type="number" :value="$values['guestLimit'] ?? ''" hint="From 0 to 8. Each guest takes a seat and is not named. Only an event that is free, requires no agreements and is open to every age alone takes guests." />
-    <div class="mb-3" data-testid="waitlistModeChoices">
-        <x-choices name="waitlistMode" id="{{ $form }}-waitlistMode" label="When a seat frees" :value="$now('waitlistMode')" :choices="EventWords::WAITLIST_MODES" />
-        @if ($fault('waitlistMode') !== null)
-            <div class="invalid-feedback d-block">{{ $fault('waitlistMode') }}</div>
-        @endif
-    </div>
-</fieldset>
-
+@if ($drawsPart('note'))
 <x-field :form="$form" :faults="$faults" field="note" label="A note for this one" type="textarea" :value="$values['note'] ?? ''" hint="Plain text, shown with this event alone, such as what to bring this time. Left empty, there is none." />
+@endif

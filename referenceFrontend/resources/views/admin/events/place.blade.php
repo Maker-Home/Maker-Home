@@ -1,5 +1,5 @@
 {{--
-    An event's place, as the form that makes an event and the event's Edit both ask it
+    An event's place, as the event's page asks it, a new event's page among them
     (docs/design.md EVT-25, EVT-29; decision 26 of the events plan): an area, online with its link, or a
     line of words for a place that is no area of the organization's, and only the one fact the type takes.
     An area is whatever the organization calls a place; an event in an area holds it for every meeting.

@@ -53,10 +53,10 @@ final class DoubleBookingFormsTest extends EventsScreenTestCase
         $typed = [...self::unchangedEdit($event), 'note' => 'Bring gloves.'];
         $typed['meetings'][0]['startsAt'] = self::typed(self::at('+5 days'));
 
-        $fresh = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
-        $this->patch('/admin/events/'.self::EVENT, $typed)->assertRedirect('http://localhost/admin/events/'.self::EVENT.'/edit');
+        $fresh = $this->get('/admin/events/'.self::EVENT)->assertOk();
+        $this->patch('/admin/events/'.self::EVENT, $typed)->assertRedirect('http://localhost/admin/events/'.self::EVENT);
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'Nothing after the times is saved.');
-        $page = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
+        $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
         $this->patch('/admin/events/'.self::EVENT, [...$typed, 'allowDoubleBooking' => '1'])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
         $fresh->assertDontSee('Book anyway')->assertDontSee('data-testid="doubleBooking"', false);
@@ -83,8 +83,8 @@ final class DoubleBookingFormsTest extends EventsScreenTestCase
         $moved['meetings'][0]['startsAt'] = self::typed(self::at('+3 days'));
         $moved['meetings'][0]['endsAt'] = '';
 
-        $this->patch('/admin/events/'.self::EVENT, $moved)->assertRedirect('http://localhost/admin/events/'.self::EVENT.'/edit');
-        $page = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
+        $this->patch('/admin/events/'.self::EVENT, $moved)->assertRedirect('http://localhost/admin/events/'.self::EVENT);
+        $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
         $key = [];
         preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $page->getContent(), $key);
         $this->patch('/admin/events/'.self::EVENT, [...self::unchangedEdit($event), 'idempotencyKey' => $key[1] ?? '', ...$repeat, 'allowDoubleBooking' => '1'])

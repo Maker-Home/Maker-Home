@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
@@ -76,7 +77,7 @@ final readonly class ReissueRegistrantPass
      */
     public function __invoke(Request $request, string $eventId, string $eventRegistrationId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.events.show', ['eventId' => $eventId]);
+        $backTo = $this->urls->route('admin.events.show', ['eventId' => $eventId, ...ChangeCourse::listOf($request)]);
         $sent = $this->api->reissueRegistrationPass($eventRegistrationId, FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($sent instanceof Refusal) {
             return $this->outcome->refused($request, $sent, 'reissueRegistrationPass', self::form($eventRegistrationId), $backTo);

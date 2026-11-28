@@ -99,8 +99,8 @@ final class EventPictureScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general([], self::withPicture()));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
 
-        $with = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
-        $without = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
+        $with = $this->get('/admin/events/'.self::EVENT)->assertOk();
+        $without = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
         foreach ([$with, $without] as $page) {
             $page->assertSee('enctype="multipart/form-data"', false)->assertSee('type="file"', false)->assertSee('name="picture"', false)->assertSee('<script src="/assets/camera.js?v=', false);
@@ -152,9 +152,9 @@ final class EventPictureScreensTest extends EventsScreenTestCase
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general([], self::withPicture()));
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 422, self::refused('privateNotPublished', 'A published event is never made private.'));
 
-        $this->patch('/admin/events/'.self::EVENT, [...self::unchanged(), 'note' => 'Typed.', 'removePicture' => '1'])->assertRedirect(self::PAGE.'/edit');
+        $this->patch('/admin/events/'.self::EVENT, [...self::unchanged(), 'note' => 'Typed.', 'removePicture' => '1'])->assertRedirect(self::PAGE);
 
-        $tick = HTMLDocument::createFromString((string) $this->get(self::PAGE.'/edit')->assertOk()->getContent(), LIBXML_NOERROR)->querySelector('[data-testid="removePicture"]');
+        $tick = HTMLDocument::createFromString((string) $this->get(self::PAGE)->assertOk()->getContent(), LIBXML_NOERROR)->querySelector('[data-testid="removePicture"]');
         $this->assertNotNull($tick);
         $this->assertTrue($tick->hasAttribute('checked'), 'A tick set before a refused save is still set.');
         $this->assertSame(['PATCH /api/v1/events/'.self::EVENT], $this->changes());
@@ -168,9 +168,9 @@ final class EventPictureScreensTest extends EventsScreenTestCase
 
         $answer = $this->patch('/admin/events/'.self::EVENT, [...self::unchanged(), 'note' => 'Typed.', 'removePicture' => '1', 'picture' => self::chosen()]);
 
-        $answer->assertRedirect(self::PAGE.'/edit');
+        $answer->assertRedirect(self::PAGE);
         $this->assertSame([], $this->changes());
-        $page = $this->get(self::PAGE.'/edit')->assertOk();
+        $page = $this->get(self::PAGE)->assertOk();
         $page->assertSee(EventWords::PICTURE_OR_REMOVE)->assertSee('Typed.')->assertDontSee('data-testid="refusal"', false);
     }
 
@@ -183,10 +183,10 @@ final class EventPictureScreensTest extends EventsScreenTestCase
         $tooLarge = new UploadedFile($chosen->getPathname(), 'picture.png', 'image/png', UPLOAD_ERR_INI_SIZE, true);
         $words = $this->app->make(FileUploads::class)->notArrived();
 
-        $this->call('PATCH', self::PAGE, [...self::unchanged(), 'note' => 'Typed.'], [], ['picture' => $tooLarge])->assertRedirect(self::PAGE.'/edit');
+        $this->call('PATCH', self::PAGE, [...self::unchanged(), 'note' => 'Typed.'], [], ['picture' => $tooLarge])->assertRedirect(self::PAGE);
 
         $this->assertSame([], $this->changes());
-        $html = (string) $this->get(self::PAGE.'/edit')->assertOk()->getContent();
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $this->assertStringContainsString('<div class="invalid-feedback" id="eventFacts-picture-error">'.e($words).'</div>', $html);
         $this->assertStringContainsString('data-mh-picture-bytes="'.PictureField::EventPicture->mostBytes().'" data-mh-picture-side="'.PictureField::EventPicture->longestSide().'"', $html);
     }
@@ -210,10 +210,10 @@ final class EventPictureScreensTest extends EventsScreenTestCase
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 422, self::refused('privateNotPublished', 'A published event is never made private.'));
 
-        $this->patch('/admin/events/'.self::EVENT, [...self::unchanged(), 'note' => 'Typed.', 'picture' => self::chosen()])->assertRedirect(self::PAGE.'/edit');
+        $this->patch('/admin/events/'.self::EVENT, [...self::unchanged(), 'note' => 'Typed.', 'picture' => self::chosen()])->assertRedirect(self::PAGE);
 
         $this->assertSame(['PATCH /api/v1/events/'.self::EVENT], $this->changes());
-        $page = $this->get(self::PAGE.'/edit')->assertOk();
+        $page = $this->get(self::PAGE)->assertOk();
         $page->assertSee('A published event is never made private.')->assertSee(EventWords::PICTURE_AGAIN)->assertSee('Typed.');
     }
 
@@ -225,9 +225,9 @@ final class EventPictureScreensTest extends EventsScreenTestCase
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::general());
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/picture', 422, self::refused('fileRefused', 'This file is not a picture that can be used.'));
 
-        $this->patch('/admin/events/'.self::EVENT, [...self::unchanged(), 'note' => 'Bring gloves.', 'picture' => self::chosen()])->assertRedirect(self::PAGE.'/edit');
+        $this->patch('/admin/events/'.self::EVENT, [...self::unchanged(), 'note' => 'Bring gloves.', 'picture' => self::chosen()])->assertRedirect(self::PAGE);
 
-        $page = $this->get(self::PAGE.'/edit')->assertOk();
+        $page = $this->get(self::PAGE)->assertOk();
         $page->assertSee(EventWords::OTHERS_SAVED)->assertSee('This file is not a picture that can be used.')->assertSee('name="drawn[note]" value="Bring gloves."', false)->assertDontSee('data-testid="refusal"', false);
         $this->assertMatchesRegularExpression('/is-invalid" id="eventFacts-picture"/', (string) $page->getContent());
     }
@@ -242,15 +242,15 @@ final class EventPictureScreensTest extends EventsScreenTestCase
         $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
         $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainAnswers', 204, null);
 
-        $this->from(self::PAGE.'/edit')->patch('/admin/events/'.self::EVENT, [...self::unchanged(), 'note' => 'Bring gloves.', 'picture' => self::chosen()])->assertRedirect(self::PAGE.'/edit');
+        $this->from(self::PAGE)->patch('/admin/events/'.self::EVENT, [...self::unchanged(), 'note' => 'Bring gloves.', 'picture' => self::chosen()])->assertRedirect(self::PAGE);
         $dialog = session(Reauthentications::DIALOG_KEY);
         $this->assertIsArray($dialog);
-        $this->from(self::PAGE.'/edit')->patch('/admin/events/'.self::EVENT, [Reauthentications::STATE_FIELD => $dialog['state'], Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])
-            ->assertRedirect(self::PAGE.'/edit');
+        $this->from(self::PAGE)->patch('/admin/events/'.self::EVENT, [Reauthentications::STATE_FIELD => $dialog['state'], Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])
+            ->assertRedirect(self::PAGE);
 
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/picture'), 'No picture waits through the dialog, so none is sent.');
         $this->assertCount(2, $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT));
-        $page = $this->get(self::PAGE.'/edit')->assertOk();
+        $page = $this->get(self::PAGE)->assertOk();
         $page->assertSee(EventWords::OTHERS_SAVED)->assertSee(EventWords::PICTURE_AGAIN)->assertDontSee('data-testid="refusal"', false);
         $this->assertMatchesRegularExpression('/is-invalid" id="eventFacts-picture"/', (string) $page->getContent());
     }
@@ -266,22 +266,23 @@ final class EventPictureScreensTest extends EventsScreenTestCase
 
         $this->assertSame(['POST /api/v1/events', 'PUT /api/v1/events/'.self::EVENT.'/picture'], $this->changes());
         $page = $this->get(self::PAGE)->assertOk();
-        $page->assertSee('role="alert" data-mh-notice data-testid="pictureNotSaved">The event was created. Its picture was not saved: This file is not a picture that can be used. Add it with Edit.</div>', false);
+        $page->assertSee('role="alert" data-mh-notice data-testid="pictureNotSaved">The event was created. Its picture was not saved: This file is not a picture that can be used. Add it on its page.</div>', false);
     }
 
-    public function test_the_summary_draws_the_picture_or_says_there_is_none_and_is_redrawn_in_place(): void
+    public function test_the_card_picture_draws_the_picture_small_or_says_there_is_none_beside_its_field(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general([], self::withPicture()));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
 
-        $with = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowEvent::WHOLE))->assertOk()->getContent(), 'eventSummaryCard');
-        $without = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'eventSummaryCard');
+        $with = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowEvent::SAVED))->assertOk()->getContent(), ShowEvent::FORM_PART);
+        $without = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowEvent::FORM_PART);
 
         $this->assertStringContainsString('src="http://localhost/admin/events/'.self::EVENT.'/pictures/'.self::PICTURE.'" width="640" height="360"', $with);
-        $this->assertStringContainsString('class="mh-event-picture mh-event-picture--small"', $with);
+        $this->assertStringContainsString('data-testid="eventPictureCamera"', $with);
+        $this->assertStringContainsString('data-testid="removePicture"', $with);
         $this->assertStringContainsString(EventWords::NO_PICTURE, $without);
-        $this->assertStringNotContainsString('removeEventPicture', $with.$without, 'An event that is not canceled sets and removes its picture with Edit.');
+        $this->assertStringNotContainsString('id="removeEventPicture"', $with.$without, 'An event that is not canceled sets and removes its picture with Save.');
     }
 
     public function test_a_canceled_events_picture_is_removed_from_its_page_and_setting_one_is_drawn_disabled(): void
@@ -292,10 +293,11 @@ final class EventPictureScreensTest extends EventsScreenTestCase
         $this->api->answer('DELETE', '/api/v1/events/'.self::EVENT.'/picture', 200, self::general());
 
         $page = $this->get(self::PAGE)->assertOk();
-        $this->call('DELETE', self::PAGE.'/picture', ['etag' => self::EVENT_TAG], [], [], InPlace::pressed(ShowEvent::WHOLE, self::PAGE))->assertNoContent();
+        $this->call('DELETE', self::PAGE.'/picture', ['etag' => self::EVENT_TAG], [], [], InPlace::pressed(ShowEvent::PICTURE, self::PAGE))->assertNoContent();
 
         $html = (string) $page->getContent();
-        $this->assertStringContainsString('data-mh-target="'.ShowEvent::WHOLE.'"', InPlace::part($html, 'eventSummaryCard'));
+        $this->assertStringContainsString('data-mh-target="'.ShowEvent::PICTURE.'"', InPlace::part($html, ShowEvent::PEOPLE), 'It stands after the form, since its box asks first.');
+        $this->assertStringNotContainsString('removeEventPicture', InPlace::part($html, ShowEvent::FORM_PART));
         $page->assertSee('action="http://localhost/admin/events/'.self::EVENT.'/picture"', false);
         $setting = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="setEventPicture"]');
         $this->assertNotNull($setting);

@@ -19,9 +19,10 @@ use App\ApiClient\RepeatedEvents;
 use App\ApiClient\RepeatEventRequest;
 use App\ApiClient\SetEventLinksRequest;
 use App\ApiClient\SetEventMeetingsRequest;
+use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Http\Controllers\Admin\InstructorPay\PayArrangementInput;
+use App\Http\Controllers\Admin\Store\ListedItemsChoice;
 use App\Services\Admin\AdminFeedback;
-use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
@@ -37,19 +38,19 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/events/{eventId}`: save the event's one Edit (docs/design.md W-39 step 5, EVT-15, EVT-34),
- * sending only what was typed otherwise than the form was drawn with; a form sent with nothing changed calls
- * nothing. Its calls go in one order, each with the version tag the call before it answered
+ * `PATCH /admin/events/{eventId}`: the Save of the event's page, which is its form (docs/design.md W-39
+ * step 5, EVT-15, EVT-34, D317; {@see ShowEvent}), sending only what was typed otherwise than the form was
+ * drawn with; a form sent with nothing changed calls nothing. Its calls go in one order, each with the version tag the call before it answered
  * ({@see SeveralCallSave}):
  *
  * 1. For a general event, the tax class of its seat and of its materials fee, each where the form drew it and
  *    the class chosen is not the one drawn ({@see EventTaxClasses}). It asks a recent reauthentication, so it
- *    goes first and nothing is saved before its dialog, drawn over the form, whose one answer sends the form
+ *    goes first and nothing is saved before its dialog, drawn over the page, whose one answer sends the form
  *    again.
  * 2. Its times and location (setEventMeetings, EVT-15, EVT-25), where a time or the place differs from what
  *    the form drew ({@see EventInput::meetingsChanged()}), with the reason for a published event. It goes
- *    before the facts, so a double booking saves nothing after the tax classes: the form comes back with
- *    the server's words at the place and Save anyway beside Save, which sends the form again with the double
+ *    before the facts, so a double booking saves nothing after the tax classes: the page comes back with
+ *    the server's words at the place and Book anyway beside them, which sends the form again with the double
  *    booking allowed. A refusal of the range is drawn at the times ({@see onTheTimes()}).
  * 3. The facts (changeEvent, {@see EventInput}), with what a registration lets its holder into
  *    ({@see EventAccessFields}) among them, sent whole where it differs from what the form drew, for an
@@ -70,13 +71,16 @@ use Illuminate\Http\Request;
  *    disabled and sends none.
  *
  * For an event of a run, the facts, the access, the links and the times go to this event, this and following
- * events, or all events of the run, as the form's choice sent it (EVT-15). The times, the location, the
- * repeat, the event's own fields, its access and its picture are sent only for a person who may manage
- * events, the pay only for one who may set it, and the links only where the event's answer says the person
- * may set them: the form draws each disabled for anyone else, so nothing of it arrives. A time, a
+ * events, or all events of the run, as the form's choice sent it (EVT-15). Each group is read only where
+ * {@see EventFieldsOpen} says it is open to the person, the one place the page asks too: the times, the
+ * location, the repeat, the event's own fields, its access, where it is posted and its picture for a person
+ * who may change the event, its tax classes and its Store items for one who may also set them, the pay for
+ * one who may set it, and the links where the event's answer says the person may set them, read again for
+ * that where the links are sent. The page draws each disabled for anyone else, and a group posted anyway is
+ * not read. A time, a
  * place or a rule, a window or a door's time that cannot be sent, an amount or a percent of the pay that
  * cannot be read, and a file that did not arrive or a file with the tick, are refused before anything is
- * sent. A refusal with nothing saved yet comes back to the form in the server's words, with what was typed;
+ * sent. A refusal with nothing saved yet comes back to the event's page in the server's words, with what was typed;
  * one after an earlier call saved comes back with the refusal at its field and the line that the other
  * changes were saved, or that some were and the rest is to be sent again where a call or the picture was
  * still to come, with what was typed where it was not saved, and otherwise drawn from the event as it
@@ -112,7 +116,7 @@ final readonly class ChangeEvent
      * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
      * @param  FileUploads  $uploads  The one reader of the picture chosen.
      * @param  EventTaxClasses  $taxClasses  The tax class of the event's own lines.
-     * @param  CurrentPerson  $person  Whether the person may call `changeEvent`, and `setEventPayArrangement`.
+     * @param  EventFieldsOpen  $open  Which groups of the form are open to the person.
      */
     public function __construct(
         private ApiClient $api,
@@ -123,7 +127,7 @@ final readonly class ChangeEvent
         private RefusalsForPeople $refusals,
         private FileUploads $uploads,
         private EventTaxClasses $taxClasses,
-        private CurrentPerson $person,
+        private EventFieldsOpen $open,
     ) {}
 
     /**
@@ -134,10 +138,19 @@ final readonly class ChangeEvent
      */
     public function __invoke(Request $request, string $eventId): RedirectResponse
     {
-        $page = $this->urls->route('admin.events.show', ['eventId' => $eventId]);
-        $form = $this->urls->route('admin.events.edit', ['eventId' => $eventId]);
+        $page = $this->urls->route('admin.events.show', ['eventId' => $eventId, ...ChangeCourse::listOf($request)]);
+        $form = $page;
+        $manages = $this->open->own();
+        if (! $this->open->items()) {
+            // Store items the person may not choose are not read, whatever is posted.
+            $request->request->remove(ListedItemsChoice::DRAWN);
+        }
+        $pressed = FormInput::text($request, EventInput::SAVE_RANGE);
+        if ($pressed !== '') {
+            // The Save pressed says which events, whatever the choice says.
+            $request->merge([EventInput::RANGE => $pressed]);
+        }
         $input = new EventInput($request, $this->time);
-        $manages = $this->person->mayCall('changeEvent');
         // The picture is read first, which takes its file out of the request, so nothing flashed carries it.
         $picture = EventPictureInput::of($request, true, $this->uploads);
         $rows = $this->outcome->rowsChanged($request, self::FORM, $form);
@@ -170,7 +183,7 @@ final readonly class ChangeEvent
         if ($change instanceof Refusal) {
             return $this->unsendable($request, $change, 'changeEvent', $form, $general ? $picture : null);
         }
-        $links = self::linksToSet($request, $input);
+        $links = $this->linksToSet($request, $input, $eventId);
         if ($links instanceof Refusal) {
             return $this->unsendable($request, $links, 'setEventLinks', $form, $general ? $picture : null);
         }
@@ -178,7 +191,7 @@ final readonly class ChangeEvent
         if ($pay instanceof Refusal) {
             return $this->unsendable($request, $pay, 'setEventPayArrangement', $form, null);
         }
-        $lines = $general ? $this->taxClasses->toSetOnChange($request) : [];
+        $lines = $general && $this->open->tax() ? $this->taxClasses->toSetOnChange($request) : [];
         $save = new SeveralCallSave($etag, count($lines) + count(array_filter([$meetings, $change, $links, $pay, $repeat], static fn (mixed $call): bool => $call !== null)), $general && $picture->toSend() ? 1 : 0);
         foreach ($lines as $chosen) {
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setEventTaxClass($eventId, $chosen['line'], $chosen['body'], $tag)));
@@ -372,17 +385,24 @@ final readonly class ChangeEvent
     }
 
     /**
-     * The links to send, whole ({@see EventLinksInput::toSet()}), with the range the Edit's choice names.
+     * The links to send, whole ({@see EventLinksInput::toSet()}), with the range the form's choice names,
+     * where the links are open to the person: the event is read again for its answer of whether they may set
+     * them ({@see EventFieldsOpen::links()}), only where a list that differs was sent.
      *
      * @param  Request  $request  The form's request.
      * @param  EventInput  $input  The form's other fields, the range chosen among them.
+     * @param  string  $eventId  The event's id.
      * @return SetEventLinksRequest|Refusal|null Malformed, on its field, for a range that cannot be sent; null
      *                                           where there is nothing to send.
      */
-    private static function linksToSet(Request $request, EventInput $input): SetEventLinksRequest|Refusal|null
+    private function linksToSet(Request $request, EventInput $input, string $eventId): SetEventLinksRequest|Refusal|null
     {
         $rows = EventLinksInput::toSet($request);
         if ($rows === null) {
+            return null;
+        }
+        $event = $this->api->readEvent($eventId);
+        if (! $event instanceof CalendarEvent || ! EventFieldsOpen::links($event)) {
             return null;
         }
         $range = $input->range();
@@ -407,7 +427,7 @@ final readonly class ChangeEvent
     private function payToSet(Request $request, EventInput $input, bool $general): PayArrangementInput|Refusal|null
     {
         $range = $input->range();
-        if (! PayArrangementInput::sent($request) || ! $this->person->mayCall('setEventPayArrangement')
+        if (! PayArrangementInput::sent($request) || ! $this->open->pay()
             || ! $input->drawnForAClass() || $general
             || ($range instanceof EventRange && $range !== EventRange::ThisEvent)) {
             return null;

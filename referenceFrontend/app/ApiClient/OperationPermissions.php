@@ -387,6 +387,7 @@ final class OperationPermissions
         'declineEventChangeRequest' => ['permission' => PermissionKey::EventsEventChangeRequestDecline, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::EventsEventEdit]],
         'listEventChangeRequests' => ['permission' => PermissionKey::EventsEventChangeRequestView, 'public' => false, 'for' => [Relationship::Instructor], 'forEach' => [], 'alsoAsks' => [PermissionKey::EventsEventChangeRequestMineView]],
         'requestEventChange' => ['permission' => null, 'public' => false, 'for' => [Relationship::Instructor], 'forEach' => [], 'alsoAsks' => [PermissionKey::EventsEventView]],
+        'readEventChangeRequestNeighbors' => ['permission' => PermissionKey::EventsEventChangeRequestView, 'public' => false, 'for' => [Relationship::Instructor], 'forEach' => [], 'alsoAsks' => [PermissionKey::EventsEventChangeRequestMineView]],
         'clearNoShowExcuse' => ['permission' => PermissionKey::EventsEventRegistrationClearNoShowExcuse, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'excuseNoShow' => ['permission' => PermissionKey::EventsEventRegistrationExcuseNoShow, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'appealNoShow' => ['permission' => null, 'public' => false, 'for' => [Relationship::Guardian, Relationship::Own, Relationship::ScopeSubject], 'forEach' => [], 'alsoAsks' => []],

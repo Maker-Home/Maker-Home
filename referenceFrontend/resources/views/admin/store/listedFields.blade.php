@@ -1,6 +1,6 @@
 {{--
-    The group Store items of a course's and of a general event's Edit (EVT-45, SVC-13;
-    App\Http\Controllers\Admin\Courses\ShowEditCourse, App\Http\Controllers\Admin\Events\ShowChangeEvent): the
+    The group Store items of a course's and of a general event's page (EVT-45, SVC-13;
+    App\Http\Controllers\Admin\Courses\ShowEditCourse, App\Http\Controllers\Admin\Events\ShowEvent): the
     Store items the record lists, which go in the same save as its other fields. $rows are every item, as
     App\Http\Controllers\Admin\Store\ListedItemsChoice gives them, each with a tick and a field Position, the
     ticked ones first in the order they are listed, numbered 1, 2, …, and the rest by name with no position,

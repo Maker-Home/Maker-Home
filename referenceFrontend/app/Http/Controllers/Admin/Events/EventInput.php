@@ -77,7 +77,7 @@ final readonly class EventInput
     /** What {@see TYPE} holds for a class. */
     public const string CLASS_TYPE = 'class';
 
-    /** The field the button Save anyway sends, to save a double booking (EVT-25). */
+    /** The field the button Book anyway sends, to save a double booking (EVT-25). */
     public const string DOUBLE_BOOKING = 'allowDoubleBooking';
 
     /** The field under {@see DRAWN} that lists the id of each meeting the form drew, so one removed is seen. */
@@ -94,6 +94,13 @@ final readonly class EventInput
 
     /** The field of which events of a run a cancel or a move reaches ({@see EventRange}). */
     public const string RANGE = 'range';
+
+    /**
+     * The name the Saves of the page's head send their range by, which the Save takes over the form's choice:
+     * a button outside the form is sent before the form's fields, so under the choice's own name the
+     * choice, sent after it, would be read in its place where script is off and every Save shows.
+     */
+    public const string SAVE_RANGE = 'saveRange';
 
     /** What a person is told of a field that cannot be sent. */
     private const string NOT_SENT = 'Some of what was entered needs another look.';
@@ -253,7 +260,7 @@ final readonly class EventInput
 
     /**
      * Whether the form drew the event's times and location, which it carries its place as drawn beside, under
-     * {@see DRAWN}: Edit draws them for an event that is not over, and for a person who may change them.
+     * {@see DRAWN}: the event's page draws them for an event that is not over, and for a person who may change them.
      */
     public function timesDrawn(): bool
     {
@@ -452,7 +459,7 @@ final readonly class EventInput
     }
 
     /**
-     * Whether Edit changes the event's times or its place: a row added, a meeting the form drew
+     * Whether the page's Save changes the event's times or its place: a row added, a meeting the form drew
      * (its id under {@see DRAWN}) whose row was removed, a time sent
      * that is not the moment the row was drawn with, or a place whose type, or the one fact that type takes,
      * is not as drawn, under {@see DRAWN}: a fact typed under another type than the one chosen is not sent,
@@ -805,7 +812,7 @@ final readonly class EventInput
     }
 
     /**
-     * Whether Save anyway was pressed, to save a double booking: left out where it was not, so a save
+     * Whether Book anyway was pressed, to save a double booking: left out where it was not, so a save
      * that clashes is answered as a double booking.
      */
     private function doubleBooking(): true|Omitted
@@ -827,7 +834,7 @@ final readonly class EventInput
     }
 
     /**
-     * One cell of a row of the meetings Edit sends, as text.
+     * One cell of a row of the meetings the page sends, as text.
      *
      * @param  array<array-key, mixed>  $row  The row as sent.
      * @param  string  $cell  The cell's name.

@@ -53,7 +53,6 @@ final class KitMarkupTest extends TestCase
         'button' => [
             'admin/events/listings/card.blade.php',
             'admin/events/repeatFields.blade.php',
-            'admin/events/show.blade.php',
             'admin/money/paymentSettings/index.blade.php',
             'admin/people/identityChecksCard.blade.php',
             'components/badge-dialog.blade.php',

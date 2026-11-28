@@ -18,6 +18,7 @@ use App\Models\Ledger\InvoiceLineTax;
 use App\Models\Pricing\TaxClass;
 use App\Models\Registrations\Registration;
 use App\Services\Courses\Courses;
+use App\Services\Events\EventBook;
 use App\Services\Events\EventRepeats;
 use App\Services\Pricing\PricingQuotes;
 use App\Support\Purchases\PurchasesSettings;
@@ -163,6 +164,20 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         $entries = $this->auditEntries();
         $this->callOperationFromRead('PUT', $seat, ['taxClassKey' => $untaxed->key], $this->withEventTag($event, $as))->assertStatus(200);
         $this->assertSame($entries, $this->auditEntries(), 'A setting that changes nothing writes nothing.');
+    }
+
+    public function test_a_canceled_events_lines_are_set_apart_no_more_as_its_other_changes_are_refused(): void
+    {
+        $event = $this->openClass(materials: 800);
+        $class = $this->pricing->taxClass(['Sales tax' => self::SEAT_RATE]);
+        [, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
+        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($event, 'The building is closed.'));
+        $entries = $this->auditEntries();
+
+        $this->callOperationFromRead('PUT', $this->eventPath($event, 'classSeat'), ['taxClassKey' => $class->key, 'advisedBy' => self::ADVICE], $this->withEventTag($event, $as))
+            ->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled')->assertJsonPath('error.message', 'This event was canceled, and changes no more.');
+        $this->assertNull($this->stored(PricingLevel::class)->where('event_id', $event->id)->value('seat_tax_class_key'));
+        $this->assertSame($entries, $this->auditEntries(), 'Nothing is written.');
     }
 
     public function test_only_the_tax_tables_managers_set_a_line_apart_with_the_full_scope_and_a_standing_reauthentication(): void

@@ -25,7 +25,8 @@ use App\Support\Refusal;
  * EVT-1): the line is taxed from then on as that class is, wherever the event's seat is priced. Setting it
  * apart in a taxed class takes the advice it was set apart on, which the event's row keeps, so its audit
  * entry carries it. A price already worked out keeps the taxes it was worked out with, and a line already
- * invoiced keeps the class it was priced in. A class's lines are its course's, set on the course.
+ * invoiced keeps the class it was priced in. A class's lines are its course's, set on the course. A canceled
+ * event changes no more, its lines' classes among them.
  *
  * Whether an event's lines are taxed is a decision of the tax table, so it is made under the tax table's
  * permission, `money.taxClass.edit`, with a standing reauthentication, and never by the operations that
@@ -57,7 +58,8 @@ final readonly class SetEventTaxClass
      * @return CalendarEvent|Refusal The event as reading it gives it to the caller now. A refusal:
      *                               `permissionMissing` naming `events.event.view` for an event the caller does
      *                               not read; `notFound` for one gone by the time it is locked; `malformed` naming `lineType` for a
-     *                               type that is not the seat or the materials fee; `setOnTheCourse` naming
+     *                               type that is not the seat or the materials fee; `eventCanceled` for a canceled
+     *                               event, which changes no more; `setOnTheCourse` naming
      *                               `lineType` for a class; `unknownReference` naming `pricingLevelId` for none
      *                               of its levels, or `malformed` naming it where none is named and it offers
      *                               several; `unknownReference` naming `taxClassKey` for a key no

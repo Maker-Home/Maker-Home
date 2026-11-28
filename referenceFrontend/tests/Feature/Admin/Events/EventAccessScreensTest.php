@@ -6,7 +6,6 @@ namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Events\EventAccessLog;
-use App\Http\Controllers\Admin\Events\ShowEvent;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\EventAccessWords;
 use App\Support\Admin\Events\EventWords;
@@ -37,7 +36,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
     private const string PAGE = 'http://localhost/admin/events/'.self::EVENT;
 
     /** The event's Edit. */
-    private const string EDIT = self::PAGE.'/edit';
+    private const string EDIT = self::PAGE;
 
     /** The event's tag as the first call of a save answers it. */
     private const string TAG_ONE = '"r0b1c2d3e4f5061728394a5b6c7d8e9f0"';
@@ -51,52 +50,69 @@ final class EventAccessScreensTest extends EventsScreenTestCase
     /** The API's path of the event's access record. */
     private const string LOG = '/api/v1/events/'.self::EVENT.'/accessRecords';
 
-    public function test_the_card_names_the_doors_the_tools_the_window_and_the_outside_doors_from_the_answer_and_draws_no_press(): void
+    public function test_the_section_access_draws_the_doors_the_tools_and_the_window_as_fields_with_the_line_that_nothing_named_opens_nothing(): void
     {
-        $this->managing();
+        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
         $this->scriptPage(['access' => self::access()]);
 
-        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowEvent::ACCESS);
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $section = (string) HTMLDocument::createFromString($html, LIBXML_NOERROR)->getElementById('eventAccessSection')?->outerHTML;
 
-        $this->assertStringContainsString('data-testid="accessDoors">Main building, Wood shop</dd>', $card);
-        $this->assertStringContainsString('<li>Laser cutter (waits for an instructor)</li>', $card);
-        $this->assertStringContainsString('<li>Table saw (on the pass alone)</li>', $card);
-        $this->assertStringContainsString('From 30 minutes before each meeting to 1 minute after it ends', $card);
-        $this->assertStringContainsString('data-testid="accessOutsideDoors">Open on the pass alone</dd>', $card);
-        $this->assertStringContainsString(EventAccessWords::NOTHING_OPENS, $card);
-        $this->assertStringNotContainsString('<a ', $card, 'The event\'s Edit sets what the card says.');
-        $this->assertStringNotContainsString('<button', $card);
+        $this->assertStringContainsString('data-testid="eventEditAccess"', $section);
+        $this->assertStringContainsString('Main building', $section);
+        $this->assertStringContainsString('Laser cutter', $section);
+        $this->assertStringContainsString(EventAccessWords::NOTHING_OPENS, $section);
+        $this->assertStringContainsString('data-mh-shown-when="registration:here"', $section, 'Its fields stand while people register here.');
+        $this->assertStringContainsString('href="#eventAccessSection"', $html, 'The head links to it.');
     }
 
-    public function test_an_event_with_nothing_set_says_none_and_the_default_window_and_one_not_registered_here_has_no_card(): void
+    public function test_the_section_draws_the_window_each_tools_wait_and_the_outside_doors_from_the_answer(): void
     {
-        $this->managing();
-        $this->scriptPage();
+        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
+        $this->scriptChoices();
+        $this->scriptPlaces();
+        $this->scriptPage(['access' => self::access()]);
 
-        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowEvent::ACCESS);
+        $section = (string) HTMLDocument::createFromString((string) $this->get(self::PAGE)->assertOk()->getContent(), LIBXML_NOERROR)->getElementById('eventAccessSection')?->outerHTML;
 
-        $this->assertStringContainsString('data-testid="accessDoors">None</dd>', $card);
-        $this->assertMatchesRegularExpression('#data-testid="accessTools">\s*None\s*</dd>#', $card);
-        $this->assertStringContainsString('From 15 minutes before each meeting to 15 minutes after it ends', $card);
-        $this->assertStringContainsString('data-testid="accessOutsideDoors">Wait for an instructor</dd>', $card);
+        $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('shop').'" checked#', $section);
+        $this->assertMatchesRegularExpression('#name="access\[tools\]\['.A::id('laser').'\]\[instructorFirst\]" value="1" checked#', $section, 'The laser cutter waits for an instructor.');
+        $this->assertDoesNotMatchRegularExpression('#name="access\[tools\]\['.A::id('saw').'\]\[instructorFirst\]" value="1" checked#', $section, 'The table saw opens on the pass alone.');
+        $this->assertStringContainsString('name="access[startsBeforeMinutes]" value="30"', $section);
+        $this->assertStringContainsString('name="access[endsAfterMinutes]" value="1"', $section);
+        $this->assertDoesNotMatchRegularExpression('#name="access\[instructorFirstAtOutsideDoors\]"[^>]*checked#', $section, 'Outside doors open on the pass alone.');
+    }
 
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['registration' => 'none']));
+    public function test_an_event_with_nothing_set_draws_nothing_ticked_and_the_default_window_and_one_not_registered_here_has_no_access_log(): void
+    {
+        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
+        $this->scriptChoices();
+        $this->scriptPlaces();
+        $this->scriptPage(['access' => [...self::access(), 'areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true]]);
+
+        $section = (string) HTMLDocument::createFromString((string) $this->get(self::PAGE)->assertOk()->getContent(), LIBXML_NOERROR)->getElementById('eventAccessSection')?->outerHTML;
+
+        $this->assertDoesNotMatchRegularExpression('#name="access\[(areaIds\]\[\]|tools\]\[[^\]]+\]\[on\])" value="[^"]*" checked#', $section, 'No door and no tool is ticked.');
+        $this->assertStringContainsString('name="access[startsBeforeMinutes]" value="15"', $section);
+        $this->assertStringContainsString('name="access[endsAfterMinutes]" value="15"', $section);
+        $this->assertMatchesRegularExpression('#name="access\[instructorFirstAtOutsideDoors\]"[^>]*checked#', $section, 'Outside doors wait for an instructor.');
+
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::access()], ['registration' => 'none']));
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
-        $this->assertStringNotContainsString('data-testid="eventAccess"', $html);
+        $this->assertStringContainsString('data-mh-shown-when="registration:here" data-testid="eventEditAccess"', $html, 'Its fields stand only while people register here.');
         $this->assertStringNotContainsString('data-testid="eventAccessLog"', $html);
     }
 
-    public function test_a_canceled_events_card_draws_no_press_and_says_nothing_of_changing_it_and_the_old_form_is_gone(): void
+    public function test_a_canceled_events_access_is_drawn_closed_and_the_old_form_is_gone(): void
     {
-        $this->managing();
+        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
         $this->scriptPage(['state' => 'canceled', 'publishedAt' => self::at('-1 day'), 'access' => self::access()], ['cancellation' => ['canceledAt' => self::at('-1 minute'), 'reason' => 'Ill.']]);
 
-        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowEvent::ACCESS);
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
-        $this->assertStringContainsString('Laser cutter', $card);
-        $this->assertStringNotContainsString('data-mh-disabled', $card);
-        $this->assertStringNotContainsString('canceled', $card);
-        $this->assertStringNotContainsString('<a ', $card);
+        $this->assertStringContainsString('<fieldset disabled data-testid="eventAccessGroup">', $html, 'Its group is closed with every other of a canceled event.');
+        $this->assertStringContainsString('Laser cutter', $html);
+        $this->assertStringNotContainsString('data-testid="eventAccessNoPermission"', $html, 'It is closed for its state, not for want of a permission.');
         $this->get(self::PAGE.'/access')->assertNotFound();
         $this->put(self::PAGE.'/access', ['etag' => self::EVENT_TAG, 'access' => ['sent' => '1', 'startsBeforeMinutes' => '15', 'endsAfterMinutes' => '15']]);
         $this->assertSame([], $this->changes(), 'Nothing answers at the old address.');
@@ -243,7 +259,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->patch(self::PAGE, $form)->assertRedirect(self::EDIT);
 
         $this->assertSame(['PUT /api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 'PUT /api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass'], $this->changes());
-        $this->get(self::EDIT)->assertOk()->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::SOME_SAVED.'</div>', $words, 'Bring gloves.</textarea>'], false);
+        $this->get(self::EDIT)->assertOk()->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::SOME_SAVED.'</div>', 'Bring gloves.</textarea>', $words], false);
     }
 
     public function test_a_stale_tag_after_an_earlier_call_saved_draws_the_form_from_the_event_with_its_tag_as_it_now_stands(): void
@@ -465,17 +481,6 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->assertSame(['access', 'range'], array_keys($sent), 'The access alone goes to the range.');
         $this->assertSame('thisAndFollowing', $sent['range']);
         $this->assertSame(1200, $sent['access']['startsBeforeSeconds'] ?? null);
-    }
-
-    public function test_the_card_says_each_door_kept_unlocked_and_for_how_long_and_nothing_where_none_is(): void
-    {
-        $this->managing();
-        $this->scriptPage(['access' => self::unlocking()]);
-
-        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowEvent::ACCESS);
-
-        $this->assertStringContainsString('<li>Wood shop: kept unlocked for 2 hours 30 minutes from 30 minutes before each meeting.</li>', $card);
-        $this->assertStringContainsString('data-testid="accessDoors">Main building, Wood shop', $card);
     }
 
     public function test_the_access_log_draws_an_unlock_of_a_door_as_a_row_tagged_unlocked_until_when(): void

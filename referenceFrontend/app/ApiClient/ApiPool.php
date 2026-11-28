@@ -3705,6 +3705,21 @@ final class ApiPool
     }
 
     /**
+     * Read where a request to move or cancel a class stands in the list of its class's requests.
+     *
+     * `GET /api/v1/events/{eventId}/changeRequests/{eventChangeRequestId}/neighbors`, permission events.eventChangeRequest.view.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string  $eventChangeRequestId  The event change request's id.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readEventChangeRequestNeighbors(string $eventId, string $eventChangeRequestId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readEventChangeRequestNeighbors', strtr('/api/v1/events/{eventId}/changeRequests/{eventChangeRequestId}/neighbors', ['{eventId}' => rawurlencode((string) $eventId), '{eventChangeRequestId}' => rawurlencode((string) $eventChangeRequestId)]), [], [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * Read one appeal of a no-show, for the admin who reads blocks from registering.
      *
      * `GET /api/v1/noShowAppeals/{noShowAppealId}`, permission events.noShowAppeal.view.

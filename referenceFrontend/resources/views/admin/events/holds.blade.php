@@ -36,8 +36,8 @@
                         <td>
                             <x-permitted-action operation="cancelEventPurchase" label="Release" testid="letHoldGo" small>
                                 <x-confirm-action :id="'letHoldGo'.$hold->id" testid="letHoldGo" label="Release" title="Release these seats?"
-                                                  confirm="Release the seats" small :keep="route('admin.events.show', ['eventId' => $event->id], false)"
-                                                  :action="route('admin.events.holds.cancel', ['eventId' => $event->id, 'purchaseId' => $hold->id])" :target="\App\Http\Controllers\Admin\Events\ShowEvent::HOLDS">
+                                                  confirm="Release the seats" small :keep="route('admin.events.show', ['eventId' => $event->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())], false)"
+                                                  :action="route('admin.events.holds.cancel', ['eventId' => $event->id, 'purchaseId' => $hold->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])" :target="\App\Http\Controllers\Admin\Events\ShowEvent::HOLDS">
                                     <p>The seats are free immediately for someone else. Whoever held them is not told.</p>
                                 </x-confirm-action>
                             </x-permitted-action>

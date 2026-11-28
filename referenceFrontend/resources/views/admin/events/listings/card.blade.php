@@ -7,7 +7,8 @@
     its Title, Text and Link, each with Copy (assets/copy.js, which shows the button and acts in the browser
     alone). Under them Mark as posted, Mark as changed or Mark as canceled, by what is due, opens the form
     of App\Http\Controllers\Admin\Events\Listings\ShowMarkListing in a modal, drawn disabled where the person
-    may not call markEventListingPosted. Its save redraws this card (ShowEvent::LISTINGS). It is drawn in
+    may not call markEventListingPosted. Its save redraws this card and the page's head, which takes the event's
+    new tag (ShowEvent::LISTING_MARKS); it holds no field, so it stands inside the page's form, beside Post to. It is drawn in
     the part #eventListings, always, and holds nothing where the answer carries no listings.
 --}}
 @use('App\ApiClient\EventListingStatus')
@@ -68,7 +69,7 @@
                         @if ($listing->status === EventListingStatus::Waiting && $mark !== null)
                             <div class="mt-2">
                                 <x-permitted-action operation="markEventListingPosted" :label="$mark" testid="markListing" small>
-                                    <x-button variant="primary" small :href="route('admin.events.listings.mark', ['eventId' => $event->id, 'publisherId' => $place])" modal :target="\App\Http\Controllers\Admin\Events\ShowEvent::LISTINGS" testid="markListing">{{ $mark }}</x-button>
+                                    <x-button variant="primary" small :href="route('admin.events.listings.mark', ['eventId' => $event->id, 'publisherId' => $place, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])" modal :target="\App\Http\Controllers\Admin\Events\ShowEvent::LISTING_MARKS" testid="markListing">{{ $mark }}</x-button>
                                 </x-permitted-action>
                             </div>
                         @endif

@@ -187,7 +187,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
             'Quiet course', '0', 'Never', 'None', 'Needs more instructors', 'Schedule a class', 'Open course', 'Any day', 'Any time']);
         $page->assertSee('href="http://localhost/admin/classDemand/requests?courseId='.self::COURSE.'&amp;status=open&amp;view=built-in-open" data-mh-target="tabStrip tabPanel" data-mh-tab="" data-testid="interested">5</a>', false);
         $page->assertSee('href="http://localhost/admin/classDemand/offers?courseId='.self::COURSE.'&amp;status=open&amp;view=built-in-open" data-mh-target="tabStrip tabPanel" data-mh-tab="" data-testid="offers">1</a>', false);
-        $page->assertSee('href="http://localhost/admin/events/new?course='.self::COURSE.'" data-mh-modal="" data-mh-page="" data-testid="scheduleClass">Schedule a class</a>', false);
+        $page->assertSee('href="http://localhost/admin/events/new?course='.self::COURSE.'" data-testid="scheduleClass">Schedule a class</a>', false);
         $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'">Safety class one</a>', false);
         $page->assertSee('href="http://localhost/admin/classDemand/offers?status=open&amp;view=built-in-open"', false)->assertDontSee('href="http://localhost/admin/classDemand/requests"', false);
     }
@@ -337,7 +337,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
             'Sample Asker', 'Monday, Saturday', 'Evening', self::shown(self::at('-3 days')), 'Close', 'Any day', 'Any time']);
         $page->assertDontSee('<th scope="col">Course</th>', false);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('asker').'">Sample Asker</a>', false);
-        $page->assertSee('href="http://localhost/admin/events/new?course='.self::COURSE.'" data-mh-modal data-mh-page data-testid="scheduleClass">Schedule a class</a>', false);
+        $page->assertSee('href="http://localhost/admin/events/new?course='.self::COURSE.'" data-testid="scheduleClass">Schedule a class</a>', false);
         $page->assertSee('href="http://localhost/admin/classDemand" data-mh-target="tabStrip tabPanel" data-mh-tab data-testid="allCourses">All courses</a>', false);
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="close"'));
         $this->assertMatchesRegularExpression('#<a href="http://localhost/admin/classDemand" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab\s+id="tab-admin-classDemand-index"\s+aria-current="page"\s*>Demand</a>#', (string) $page->getContent(), 'The strip keeps Demand marked.');

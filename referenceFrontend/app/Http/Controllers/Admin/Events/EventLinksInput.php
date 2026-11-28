@@ -14,7 +14,7 @@ use App\Support\Events\EventLinkRows;
 use Illuminate\Http\Request;
 
 /**
- * The group Links of the event's one Edit (docs/design.md EVT-11): the event's own links as rows
+ * The group Links of the event's page (docs/design.md EVT-11): the event's own links as rows
  * (events.linkRow, {@see EventLinkRows}), beside the line of what the list was drawn with ({@see DRAWN}), so
  * that Save sends the list (`setEventLinks`) only where it changed. A form that sent no such line drew no
  * group, or drew it disabled for a person who may not set the links, and sends nothing of it: a group
@@ -55,7 +55,7 @@ final readonly class EventLinksInput
      * The call's body: the list whole, and the range chosen where it is not This event.
      *
      * @param  list<array{title: string, address: string, position: string}>  $rows  The rows to send ({@see toSet()}).
-     * @param  EventRange|Omitted  $range  The range the Edit's choice names; Omitted for an event of no run.
+     * @param  EventRange|Omitted  $range  The range the page's choice of Which events names; Omitted for an event of no run.
      */
     public static function toRequest(array $rows, EventRange|Omitted $range): SetEventLinksRequest
     {

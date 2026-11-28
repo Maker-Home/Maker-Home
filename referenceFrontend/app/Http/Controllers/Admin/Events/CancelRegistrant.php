@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CancelEventRegistrationRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -61,7 +62,7 @@ final readonly class CancelRegistrant
      */
     public function __invoke(Request $request, string $eventId, string $eventRegistrationId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.events.show', ['eventId' => $eventId]);
+        $backTo = $this->urls->route('admin.events.show', ['eventId' => $eventId, ...ChangeCourse::listOf($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'cancelEventRegistration', self::form($eventRegistrationId), $backTo);

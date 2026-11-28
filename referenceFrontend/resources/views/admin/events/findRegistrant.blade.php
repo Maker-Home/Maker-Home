@@ -15,6 +15,9 @@
         </header>
         <x-card title="Find the person" id="findTitle" class="mb-3">
             <form method="get" action="{{ route('admin.events.registrations.people', ['eventId' => $eventId]) }}" role="search">
+                @foreach (\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request()) as $keptField => $keptValue)
+                    <input type="hidden" name="{{ $keptField }}" value="{{ $keptValue }}">
+                @endforeach
                 <x-field field="search" id="search" label="Name or email address" type="search" :value="$search ?? ''" hint="At least 2 letters." minlength="2" maxlength="100">
                     <x-slot:suffix><x-button variant="primary">Find</x-button></x-slot:suffix>
                 </x-field>
@@ -30,7 +33,7 @@
                 @else
                     <div class="list-group list-group-flush">
                         @foreach ($people->items as $person)
-                            <a class="list-group-item list-group-item-action" href="{{ route('admin.events.registrations.new', ['eventId' => $eventId, 'personId' => $person->id]) }}" data-mh-modal data-mh-page data-testid="personFound">
+                            <a class="list-group-item list-group-item-action" href="{{ route('admin.events.registrations.new', ['eventId' => $eventId, 'personId' => $person->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())]) }}" data-mh-modal data-mh-page data-testid="personFound">
                                 {{ $person->displayName }}
                                 @if ($person->email !== null)
                                     <span class="text-secondary d-block">{{ $person->email }}</span>
@@ -43,7 +46,7 @@
             </x-card>
         @endif
         <footer class="mh-modal__actions">
-            <x-button variant="link" :href="route('admin.events.show', ['eventId' => $eventId])" data-mh-modal-close>Cancel</x-button>
+            <x-button variant="link" :href="route('admin.events.show', ['eventId' => $eventId, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])" data-mh-modal-close>Cancel</x-button>
         </footer>
     </section>
 </x-layouts.admin>

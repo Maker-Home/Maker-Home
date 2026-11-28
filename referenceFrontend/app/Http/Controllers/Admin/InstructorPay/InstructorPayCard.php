@@ -15,7 +15,7 @@ use App\ApiClient\PayShare;
  * a class taught by more than one, each instructor's percent and whether they are equal parts. It is drawn
  * only where the answer the page already read carries the arrangement, which the API gives only to a person
  * who may read the pay of instructors, and on an event only for a class. The card draws no press: the
- * arrangement is set in the course's or the class's Edit ({@see InstructorPayGroup}).
+ * arrangement is set on the course's or the class's page ({@see InstructorPayGroup}).
  */
 final readonly class InstructorPayCard
 {

@@ -8,6 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Events\AddEventInstructor;
 use App\Support\Admin\Events\ListingWords;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * Edit and the Instructors card of an event of a run (docs/design.md EVT-15), with the client faked: each
@@ -41,7 +42,7 @@ final class RangeEditScreensTest extends EventsScreenTestCase
         $this->api->fallback('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
         $form = [...self::DRAWN, 'type' => 'class', 'drawn' => self::DRAWN, 'etag' => self::EVENT_TAG];
 
-        $page = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
+        $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
         $this->patch('/admin/events/'.self::EVENT, [...$form, 'note' => 'Bring gloves.', 'range' => 'allEvents'])->assertSessionHas('admin.done', 'The events were changed.');
         $this->patch('/admin/events/'.self::EVENT, [...$form, 'range' => 'allEvents'])->assertSessionHas('admin.done', 'Nothing was changed.');
         $this->patch('/admin/events/'.self::EVENT, [...$form, 'note' => 'Bring a jacket.', 'range' => 'thisEvent'])->assertSessionHas('admin.done', 'The event was changed.');
@@ -50,8 +51,9 @@ final class RangeEditScreensTest extends EventsScreenTestCase
         $html = (string) $page->getContent();
         $page->assertSeeInOrder(['data-testid="rangeChoice"', '>This event</label>', '>This and following events<span class="visually-hidden">, Nothing left to change</span></label>', '>All events</label>', 'data-testid="eventOwnFields"', 'data-testid="eventTimes"'], false);
         $this->assertMatchesRegularExpression('#data-testid="range-thisAndFollowing" title="Nothing left to change">\s*<input[^>]*value="thisAndFollowing"\s+disabled>#', $html);
-        $page->assertSee('name="range" value="allEvents" data-mh-shown-when="range:allEvents" data-testid="saveRange-allEvents">Save 4 events</button>', false)->assertSee('<button type="submit" class="btn btn-primary" data-mh-shown-when="range:thisEvent">Save</button>', false);
-        $page->assertDontSee('saveRange-thisAndFollowing', false)->assertDontSee('Save the changes')->assertDontSee('Each event gets')->assertDontSee('registered people');
+        $page->assertSee('<button type="submit" class="btn btn-primary btn-sm" name="saveRange" value="allEvents" form="eventForm" data-mh-record-save data-mh-shown-when="range:allEvents" data-testid="saveRange-allEvents">Save 4 events</button>', false)->assertSee('<button type="submit" class="btn btn-primary btn-sm" form="eventForm" id="eventHeadSave" data-mh-record-save data-mh-shown-when="range:thisEvent" data-testid="save">Save</button>', false);
+        $this->assertStringNotContainsString('registered people', InPlace::part($html, 'eventDetails'), 'The form says nothing of who is told: Cancel does.');
+        $page->assertDontSee('saveRange-thisAndFollowing', false)->assertDontSee('Save the changes')->assertDontSee('Each event gets');
         $this->assertSame([['note' => 'Bring gloves.', 'range' => 'allEvents'], ['note' => 'Bring a jacket.', 'range' => 'thisEvent']], array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'));
     }
 
@@ -69,7 +71,7 @@ final class RangeEditScreensTest extends EventsScreenTestCase
         $place = ['shown' => ['class' => '1'], 'default' => ['class' => '1', 'generalEvent' => '1'], 'drawn' => '1', 'posted' => []];
         $form = [...self::DRAWN, 'type' => 'class', 'drawn' => self::DRAWN, 'etag' => self::EVENT_TAG, 'note' => 'Bring gloves.', 'listing' => [self::BOARD => $place]];
 
-        $html = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
         $this->patch('/admin/events/'.self::EVENT, [...$form, 'range' => 'thisAndFollowing'])->assertSessionHas('admin.done', 'The events were changed.');
         $this->patch('/admin/events/'.self::EVENT, [...$form, 'range' => 'thisEvent'])->assertSessionHas('admin.done', 'The event was changed.');
 
@@ -88,11 +90,11 @@ final class RangeEditScreensTest extends EventsScreenTestCase
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([['etag' => '"rb503266f8d13b65ea9ec4150e02e54cb"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
 
-        $edit = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
+        $edit = $this->get('/admin/events/'.self::EVENT)->assertOk();
         $card = $this->get('/admin/events/'.self::EVENT)->assertOk();
         $add = $this->get('/admin/events/'.self::EVENT.'/instructors/choose')->assertOk();
 
-        $edit->assertDontSee('name="range"', false)->assertSee('<button type="submit" class="btn btn-primary">Save</button>', false);
+        $edit->assertDontSee('name="range"', false)->assertSee('<button type="submit" class="btn btn-primary btn-sm" form="eventForm" id="eventHeadSave" data-mh-record-save data-testid="save">Save</button>', false);
         $card->assertDontSee('name="range"', false)->assertDontSee('Remove from');
         $add->assertDontSee('name="range"', false)->assertSee('<button type="submit" class="btn btn-primary">Add</button>', false);
     }
@@ -137,7 +139,7 @@ final class RangeEditScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('casey', 'Casey Example')]));
         $thisEvent = '#data-testid="range-thisEvent">\s*<input[^>]*value="thisEvent"\s+checked(="")?\s*>#';
 
-        $edit = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk()->getContent();
+        $edit = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
         $card = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
         $choose = (string) $this->get('/admin/events/'.self::EVENT.'/instructors/choose')->assertOk()->getContent();
         $found = (string) $this->get('/admin/events/'.self::EVENT.'/instructors/new?find=ex')->assertOk()->getContent();
@@ -145,9 +147,10 @@ final class RangeEditScreensTest extends EventsScreenTestCase
         $this->post('/admin/events/'.self::EVENT.'/instructors', ['etag' => self::EVENT_TAG, AddEventInstructor::PERSON => A::id('blake'), 'range' => 'allEvents']);
 
         $this->assertMatchesRegularExpression($thisEvent, $edit);
-        $this->assertStringContainsString('data-mh-shown-when="range:thisEvent">Save</button>', $edit);
-        $this->assertStringContainsString('name="range" value="thisAndFollowing" data-mh-shown-when="range:thisAndFollowing" data-testid="saveRange-thisAndFollowing">Save 3 events</button>', $edit);
-        $this->assertLessThan(strpos($edit, 'data-testid="saveRange-thisAndFollowing"'), strpos($edit, 'data-testid="range-thisAndFollowing"'), 'The button comes after the choice, so its range is the one sent.');
+        $this->assertStringContainsString('data-mh-shown-when="range:thisEvent" data-testid="save">Save</button>', $edit);
+        $this->assertStringContainsString('<button type="submit" class="btn btn-primary btn-sm" name="saveRange" value="thisAndFollowing" form="eventForm" data-mh-record-save data-mh-shown-when="range:thisAndFollowing" data-testid="saveRange-thisAndFollowing">Save 3 events</button>', $edit);
+        $this->patch('/admin/events/'.self::EVENT, [...self::DRAWN, 'type' => 'class', 'drawn' => self::DRAWN, 'etag' => self::EVENT_TAG, 'note' => 'Bring boots.', 'range' => 'thisEvent', 'saveRange' => 'allEvents']);
+        $this->assertSame('allEvents', $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT)[1]['body']['range'] ?? null, 'A Save of the head, which stands before the form, sends its own range over the choice: with script off every Save shows.');
         $add = self::between($choose, 'data-mh-modal-body', '</form>');
         $this->assertMatchesRegularExpression($thisEvent, $add);
         $this->assertStringContainsString('data-mh-shown-when="range:thisEvent">Add</button>', $add);

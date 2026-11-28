@@ -11,6 +11,7 @@ use App\ApiClient\EventChangeRequest;
 use App\ApiClient\QueueItem;
 use App\ApiClient\QueueRecordType;
 use App\Services\Admin\CurrentPerson;
+use App\Support\Admin\Lists\ListBars;
 use App\Support\Events\ChangeRequestWords;
 use App\Support\Portal\OnItsWayWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -37,12 +38,14 @@ final readonly class ChangeRequestItems
     ) {}
 
     /**
-     * What each item about a request says, and where it leads.
+     * What each item about a request says, and where it leads: to the request's page, carrying the queue's
+     * address, so the page's Back leads to the queue.
      *
      * @param  list<QueueItem>  $items  The page's items.
+     * @param  array<string, string>  $from  The queue's address, as a field of the link's query ({@see ListBars::from()}); none where it is too long to carry.
      * @return array<string, array{line: ?string, link: ?array{label: string, address: string}}> By the item's id, for the items about a request alone.
      */
-    public function of(array $items): array
+    public function of(array $items, array $from = []): array
     {
         $about = array_values(array_filter($items, static fn (QueueItem $item): bool => $item->record->type === QueueRecordType::EventChangeRequest));
         if ($about === []) {
@@ -65,7 +68,7 @@ final readonly class ChangeRequestItems
             $shown[$item->id] = [
                 'line' => self::line($request, $events[$eventId]),
                 'link' => $this->access->mayCall('readEventChangeRequest')
-                    ? ['label' => 'The request', 'address' => $this->urls->route('admin.events.changeRequests.show', ['eventId' => $eventId, 'eventChangeRequestId' => $request->id])]
+                    ? ['label' => 'The request', 'address' => $this->urls->route('admin.events.changeRequests.show', ['eventId' => $eventId, 'eventChangeRequestId' => $request->id, ...$from])]
                     : null,
             ];
         }

@@ -41,6 +41,9 @@ final readonly class PendingReauthentication
      * @param  list<ReauthenticationType>  $madeBefore  The dialogs the same form or page already went through before this one.
      * @param  bool  $forLink  Whether it is a page that asks its own reauthentication and waits for that reauthentication's emailed
      *                         link, kept apart from the one page that waits under a dialog.
+     * @param  ?string  $form  The form's name on the page the dialog is drawn over, where a refusal of it comes
+     *                         back to that page, so a Cancel of the dialog draws the form there again with what
+     *                         was typed; null for a page, or a form whose refusal comes back elsewhere.
      */
     public function __construct(
         public string $operationId,
@@ -55,6 +58,7 @@ final readonly class PendingReauthentication
         public ReauthenticationType $type = ReauthenticationType::Reauthentication,
         public array $madeBefore = [],
         public bool $forLink = false,
+        public ?string $form = null,
     ) {}
 
     /**
@@ -77,7 +81,7 @@ final readonly class PendingReauthentication
      */
     public function waitingFor(ReauthenticationType $type, ?string $reauthenticationId, ?int $expiresAt, array $madeBefore): self
     {
-        return new self($this->operationId, $this->method, $this->path, $this->input, $reauthenticationId, $expiresAt, $this->from, $this->pathParameters, $this->personId, $type, $madeBefore, $this->forLink);
+        return new self($this->operationId, $this->method, $this->path, $this->input, $reauthenticationId, $expiresAt, $this->from, $this->pathParameters, $this->personId, $type, $madeBefore, $this->forLink, $this->form);
     }
 
     /**
@@ -88,7 +92,17 @@ final readonly class PendingReauthentication
      */
     public function holding(array $input): self
     {
-        return new self($this->operationId, $this->method, $this->path, $input, $this->reauthenticationId, $this->expiresAt, $this->from, $this->pathParameters, $this->personId, $this->type, $this->madeBefore, $this->forLink);
+        return new self($this->operationId, $this->method, $this->path, $input, $this->reauthenticationId, $this->expiresAt, $this->from, $this->pathParameters, $this->personId, $this->type, $this->madeBefore, $this->forLink, $this->form);
+    }
+
+    /**
+     * The same form, named as it is on the page the dialog is drawn over, which a refusal of it comes back to.
+     *
+     * @param  string  $form  The form's name on that page.
+     */
+    public function drawnAgainAs(string $form): self
+    {
+        return new self($this->operationId, $this->method, $this->path, $this->input, $this->reauthenticationId, $this->expiresAt, $this->from, $this->pathParameters, $this->personId, $this->type, $this->madeBefore, $this->forLink, $form);
     }
 
     /**
@@ -102,7 +116,7 @@ final readonly class PendingReauthentication
     /**
      * The pending reauthentication as the session store keeps it.
      *
-     * @return array{operationId: string, method: string, path: string, input: array<array-key, mixed>, reauthenticationId: ?string, expiresAt: ?int, from: ?string, pathParameters: array<string, string>, personId: ?string, type: string, madeBefore: list<string>, forLink: bool}
+     * @return array{operationId: string, method: string, path: string, input: array<array-key, mixed>, reauthenticationId: ?string, expiresAt: ?int, from: ?string, pathParameters: array<string, string>, personId: ?string, type: string, madeBefore: list<string>, forLink: bool, form: ?string}
      */
     public function toArray(): array
     {
@@ -119,6 +133,7 @@ final readonly class PendingReauthentication
             'type' => $this->type->value,
             'madeBefore' => array_map(static fn (ReauthenticationType $made): string => $made->value, $this->madeBefore),
             'forLink' => $this->forLink,
+            'form' => $this->form,
         ];
     }
 
@@ -188,6 +203,8 @@ final readonly class PendingReauthentication
             }
         }
 
-        return new self($operationId, $method, $path, $input, $reauthenticationId, $expiresAt, $from, $pathParameters, $personId, $type, $madeBefore, ($stored['forLink'] ?? false) === true);
+        $form = $stored['form'] ?? null;
+
+        return new self($operationId, $method, $path, $input, $reauthenticationId, $expiresAt, $from, $pathParameters, $personId, $type, $madeBefore, ($stored['forLink'] ?? false) === true, is_string($form) ? $form : null);
     }
 }

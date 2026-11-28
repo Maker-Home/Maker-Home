@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
+use App\Services\Admin\Reauthentications;
 use App\Support\Kit\NoPermission;
 use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\BillingAnswers as B;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers as Levels;
 
 /**
@@ -123,7 +126,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
         $this->api->answer('GET', '/api/v1/taxTable', 200, self::table());
 
-        $page = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
+        $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
         $page->assertSeeInOrder(['Materials fee', 'Tax class of the seat', 'As class seats', 'Goods (not taxed)', 'Supplies',
             'Tax class of the materials fee', 'As materials fees', 'Goods (not taxed)', 'Supplies', 'Advised by', 'Seats']);
@@ -141,7 +144,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
         $this->api->answer('GET', '/api/v1/taxTable', 200, self::table(false));
 
-        $page = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
+        $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
         $page->assertSee('Materials fee')->assertDontSee('Tax class of the seat')->assertDontSee('name="advisedBy"', false)->assertDontSee('data-testid="eventTaxClassFields"', false);
     }
@@ -153,12 +156,16 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
         $this->api->answer('GET', '/api/v1/taxTable', 200, self::table());
 
-        $html = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('/<select [^>]*name="taxClasses\[classSeat\]"[^>]*disabled/', $html);
         $this->assertMatchesRegularExpression('/<select [^>]*name="taxClasses\[materialsFee\]"[^>]*disabled/', $html);
         $this->assertMatchesRegularExpression('/<input [^>]*name="advisedBy"[^>]*disabled/', $html);
         $this->assertStringContainsString(NoPermission::WORDS, $html);
+
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::general());
+        $this->patch('/admin/events/'.self::EVENT, self::changeForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies'], 'advisedBy' => 'The accountant', 'note' => 'Bring gloves.']));
+        $this->assertSame(['PATCH /api/v1/events/'.self::EVENT], $this->changes(), 'Tax classes posted by a person who may not set them are not read.');
     }
 
     public function test_the_tables_refusal_is_drawn_in_the_fields_place(): void
@@ -168,7 +175,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
         $this->api->answer('GET', '/api/v1/taxTable', 503, self::refused('unavailable', 'The tax table could not be read. Try again in a minute.'));
 
-        $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk()->assertSee('The tax table could not be read. Try again in a minute.')->assertDontSee('Tax class of the seat');
+        $this->get('/admin/events/'.self::EVENT)->assertOk()->assertSee('The tax table could not be read. Try again in a minute.')->assertDontSee('Tax class of the seat');
     }
 
     public function test_a_classs_forms_draw_no_tax_field_read_no_table_and_set_none(): void
@@ -178,7 +185,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $this->api->answer('POST', '/api/v1/events', 201, self::managed());
 
-        $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk()->assertDontSee('Tax class of the seat')->assertDontSee('name="taxClasses', false);
+        $this->get('/admin/events/'.self::EVENT)->assertOk()->assertDontSee('Tax class of the seat')->assertDontSee('name="taxClasses', false);
         $this->get('/admin/events/new?course='.self::COURSE)->assertOk()->assertDontSee('name="taxClasses', false);
         $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => self::COURSE, 'taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies']])
             ->assertRedirect('http://localhost/admin/events/'.self::EVENT);
@@ -233,7 +240,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
             'taxClasses' => [['lineType' => 'materialsFee', 'taxClassKey' => 'supplies', 'pricingLevelId' => self::SECOND_LEVEL]]]));
         $this->api->answer('GET', '/api/v1/taxTable', 200, self::table());
 
-        $html = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
 
         $this->assertSame(2, substr_count($html, 'data-testid="taxClassLevel"'));
         $this->assertMatchesRegularExpression('/name="taxClasses\[levels\]\['.self::SECOND_LEVEL.'\]\[materialsFee\]".*?<option value="supplies" selected>Supplies</s', $html);
@@ -260,9 +267,9 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $words = 'You can\'t limit the seats both here and on the options. Clear the seats, or each option\'s number.';
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 400, self::refused('malformed', 'The seats are limited twice.', ['seats' => $words]));
 
-        $this->patch('/admin/events/'.self::EVENT, self::changeForm(['seats' => '9']))->assertRedirect('/admin/events/'.self::EVENT.'/edit');
+        $this->patch('/admin/events/'.self::EVENT, self::changeForm(['seats' => '9']))->assertRedirect('/admin/events/'.self::EVENT);
 
-        $html = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->getContent();
+        $html = (string) $this->get('/admin/events/'.self::EVENT)->getContent();
         $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="eventFacts-seats" name="seats"/', $html, 'The words are beside the seats.');
         $this->assertStringContainsString('<div class="invalid-feedback" id="eventFacts-seats-error">'.e($words).'</div>', $html);
     }
@@ -288,9 +295,9 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 400,
             self::refused('malformed', 'Say who advised a taxed class.', ['taxClassKey' => 'Supplies is taxed: say who advised it.']));
 
-        $this->patch('/admin/events/'.self::EVENT, self::changeForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies']]))->assertRedirect('/admin/events/'.self::EVENT.'/edit');
+        $this->patch('/admin/events/'.self::EVENT, self::changeForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies']]))->assertRedirect('/admin/events/'.self::EVENT);
 
-        $html = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->assertSee('Say who advised a taxed class.')->assertSee('Supplies is taxed: say who advised it.')->getContent();
+        $html = (string) $this->get('/admin/events/'.self::EVENT)->assertSee('Say who advised a taxed class.')->assertSee('Supplies is taxed: say who advised it.')->getContent();
         $this->assertMatchesRegularExpression('/<select class="[^"]*is-invalid[^"]*" id="eventFacts-taxClasses-classSeat".*?<option value="supplies" selected>Supplies</s', $html, 'The refusal is beside the seat\'s field, with the class chosen put back.');
         $this->assertDoesNotMatchRegularExpression('/is-invalid[^"]*" id="eventFacts-taxClasses-materialsFee"/', $html);
     }
@@ -303,16 +310,18 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->api->fallback('GET', '/api/v1/taxTable', 200, self::table());
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 412, self::refused('changedSinceRead', 'Someone changed this event since you opened it. Open it again, then save.'));
 
-        $this->patch('/admin/events/'.self::EVENT, self::changeForm(['taxClasses' => ['classSeat' => 'goods', 'materialsFee' => 'supplies']]))->assertRedirect('/admin/events/'.self::EVENT.'/edit');
+        $this->patch('/admin/events/'.self::EVENT, self::changeForm(['taxClasses' => ['classSeat' => 'goods', 'materialsFee' => 'supplies']]))->assertRedirect('/admin/events/'.self::EVENT);
 
-        $html = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->assertSee('Someone changed this event since you opened it.')->getContent();
+        $html = (string) $this->get('/admin/events/'.self::EVENT)->assertSee('Someone changed this event since you opened it.')->getContent();
         $this->assertStringContainsString('name="etag" value="'.e(self::READ_TAG).'"', $html);
+        $this->assertStringContainsString('data-testid="typedKept">What you typed is kept here.', $html, 'Every later Save is refused the same way, so the page says what was typed is kept and what to do.');
+        $this->assertStringContainsString('href="http://localhost/admin/events/'.self::EVENT.'" target="_blank" rel="noopener" data-testid="openCurrentVersion">Open the current version</a>', $html);
     }
 
     public function test_the_reauthentication_is_asked_over_the_form_and_its_answer_sends_the_form_again(): void
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::MoneyTaxTableView);
-        $from = '/admin/events/'.self::EVENT.'/edit';
+        $from = '/admin/events/'.self::EVENT;
         $this->api->fallback('PATCH', '/api/v1/events/'.self::EVENT, 200, self::general());
         $typed = array_diff_key(self::changeForm(['taxClasses' => ['classSeat' => 'goods', 'materialsFee' => 'supplies']]), ['private' => true, 'registration' => true, 'seats' => true, 'guestLimit' => true, 'agreementsAsked' => true, 'note' => true]);
 
@@ -321,6 +330,31 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
         $again->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The event was changed.');
         $this->assertCount(2, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass'));
+    }
+
+    public function test_a_dialog_canceled_brings_the_page_back_with_what_was_typed_and_sends_nothing(): void
+    {
+        $this->managing();
+        $this->scriptChoices();
+        $page = '/admin/events/'.self::EVENT;
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
+        $this->api->fallback('GET', '/api/v1/taxTable', 200, self::table());
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+
+        $this->from($page)->patch($page, self::changeForm(['title' => 'Typed evening', 'taxClasses' => ['classSeat' => 'goods', 'materialsFee' => 'supplies']]))->assertRedirect($page);
+        $state = session(Reauthentications::DIALOG_KEY)['state'] ?? null;
+        $this->assertIsString($state, 'The page draws the dialog.');
+        $this->get('/confirm/cancel?state='.urlencode($state))->assertRedirect($page);
+
+        $html = (string) $this->get($page)->assertOk()->getContent();
+        $this->assertStringNotContainsString('data-testid="confirmDialog"', $html);
+        $this->assertStringContainsString('value="Typed evening"', $html, 'What was typed comes back.');
+        $this->assertMatchesRegularExpression('/id="eventFacts-taxClasses-classSeat".*?<option value="goods" selected>/s', $html);
+        $this->assertStringContainsString('data-mh-record-changed', InPlace::part($html, 'eventHead'), 'The head holds the changes not saved.');
+        $this->assertStringContainsString('name="etag" value="'.e(self::READ_TAG).'"', $html, 'The tag it was sent with is kept.');
+        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass'), 'Nothing is sent again.');
+        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT));
     }
 
     public function test_the_new_form_draws_the_fields_at_the_classes_of_their_types_where_a_class_is_taxed(): void
@@ -453,8 +487,9 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
         $this->assertSame(['POST /api/v1/events', 'PUT /api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 'PUT /api/v1/events/'.self::EVENT.'/picture'], $this->changes(),
             'The event stands, no later line is set, and the picture is still sent.');
+        $this->api->fallback('GET', '/api/v1/taxTable', 200, self::table());
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
-        $page->assertSee('data-testid="taxClassesNotSaved">The event was created. Its tax classes were not saved: Say who advised a taxed class. Set them on its Edit form.</div>', false);
+        $page->assertSee('data-testid="taxClassesNotSaved">The event was created. Its tax classes were not saved: Say who advised a taxed class. Set them on its page.</div>', false);
         $page->assertSee('data-testid="pictureNotSaved">', false);
     }
 
@@ -485,7 +520,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass', 412, self::refused('changedSinceRead', 'Someone changed this event since you opened it. Open it again, then save.'));
 
         $this->post('/admin/events', self::newForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'goods']]))->assertRedirect('http://localhost/admin/events/'.self::EVENT)
-            ->assertSessionHas('admin.kept.eventTaxClassesNotSaved', ['words' => 'The event was created. Its tax classes were not saved: Someone changed this event since you opened it. Open it again, then save. Set them on its Edit form.']);
+            ->assertSessionHas('admin.kept.eventTaxClassesNotSaved', ['words' => 'The event was created. Its tax classes were not saved: Someone changed this event since you opened it. Open it again, then save. Set them on its page.']);
 
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass'));
         $fee = $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass');

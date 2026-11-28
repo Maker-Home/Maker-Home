@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -16,8 +17,8 @@ use Illuminate\Http\Request;
 /**
  * `DELETE /admin/events/{eventId}/picture`: remove a canceled event's picture (removeEventPicture,
  * docs/design.md EVT-42), from the "are you sure" box beside the picture on the event's page. A canceled
- * event offers no Edit, whose form removes the picture of any other event, and its picture can still be
- * removed, though no longer set. Back to the event's page, which says so, or draws the refusal beside the
+ * event's fields are all closed, its picture's among them, where the page's Save removes the picture of any
+ * other event, and its picture can still be removed, though no longer set. Back to the event's page, which says so, or draws the refusal beside the
  * box in the server's words. It goes with the event's version tag the box was drawn with ({@see RecordTags}).
  */
 final readonly class RemoveEventPicture
@@ -44,7 +45,7 @@ final readonly class RemoveEventPicture
      */
     public function __invoke(Request $request, string $eventId): RedirectResponse
     {
-        $page = $this->urls->route('admin.events.show', ['eventId' => $eventId]);
+        $page = $this->urls->route('admin.events.show', ['eventId' => $eventId, ...ChangeCourse::listOf($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'removeEventPicture', self::FORM, $page);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events;
 
+use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Support\Admin\FormInput;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -51,7 +52,7 @@ final readonly class AddEventInstructor
     {
         $personId = trim(FormInput::text($request, self::PERSON));
 
-        $refusedTo = $request->input(self::FROM) === self::FROM_CHOICE ? $this->urls->route('admin.events.instructors.choose', ['eventId' => $eventId]) : null;
+        $refusedTo = $request->input(self::FROM) === self::FROM_CHOICE ? $this->urls->route('admin.events.instructors.choose', ['eventId' => $eventId, ...ChangeCourse::listOf($request)]) : null;
 
         return $this->list->change($request, $eventId, static fn (array $now): array => in_array($personId, $now, true) ? $now : [...$now, $personId], self::DONE, $refusedTo);
     }

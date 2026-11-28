@@ -33,6 +33,9 @@ use Illuminate\Http\Request;
  * A page that reads several things at once asks for the neighbors with the round after its record is
  * given ({@see self::ask()}), so nothing about a record is read before the record itself, and draws the
  * way to step from that call ({@see self::drawn()}); {@see self::steps()} asks and draws at once.
+ *
+ * A record whose page's path names more than the record, as a change request's names its class, gives the
+ * route's other parameters, fixed for every neighbor, since every neighbor of its list shares them.
  */
 final readonly class Stepping
 {
@@ -63,11 +66,12 @@ final readonly class Stepping
      * @param  string  $recordId  The record's id.
      * @param  string  $routeName  The named route of the record's page.
      * @param  string  $parameter  The route's parameter that takes the record's id.
+     * @param  array<string, string>  $parameters  The route's other parameters, given as they are to every link, where its path names more than the record.
      * @return ?Steps Null where there is no way to step.
      */
-    public function steps(Request $request, string $listRoute, string $recordId, string $routeName, string $parameter): ?Steps
+    public function steps(Request $request, string $listRoute, string $recordId, string $routeName, string $parameter, array $parameters = []): ?Steps
     {
-        return $this->drawn($this->ask($request, $listRoute, $recordId, $routeName, $parameter));
+        return $this->drawn($this->ask($request, $listRoute, $recordId, $routeName, $parameter, $parameters));
     }
 
     /**
@@ -79,9 +83,10 @@ final readonly class Stepping
      * @param  string  $recordId  The record's id.
      * @param  string  $routeName  The named route of the record's page.
      * @param  string  $parameter  The route's parameter that takes the record's id.
+     * @param  array<string, string>  $parameters  The route's other parameters, given as they are to every link, where its path names more than the record.
      * @return ?AskedSteps Null where there is no way to step, and nothing was asked.
      */
-    public function ask(Request $request, string $listRoute, string $recordId, string $routeName, string $parameter): ?AskedSteps
+    public function ask(Request $request, string $listRoute, string $recordId, string $routeName, string $parameter, array $parameters = []): ?AskedSteps
     {
         $address = FormInput::query($request, ListAddress::FIELD);
         $search = $this->searchOf($address, $recordId, $routeName);
@@ -91,7 +96,7 @@ final readonly class Stepping
                 return null;
             }
 
-            return new AskedSteps($this->pool->readSearchNeighbors($search[0], $recordId, $search[1]->text, (int) $at), (string) $address, $routeName, $parameter, (int) $at);
+            return new AskedSteps($this->pool->readSearchNeighbors($search[0], $recordId, $search[1]->text, (int) $at), (string) $address, $routeName, $parameter, (int) $at, $parameters);
         }
         $from = $this->lists->steppable($address);
         if ($from === null || $from->list->routeName !== $listRoute || $from->list->neighbors === null) {
@@ -100,7 +105,7 @@ final readonly class Stepping
         $read = $this->container->make($from->list->neighbors);
         $asked = $read instanceof NeighborsRead ? $read->askNeighbors($recordId, $from->query) : null;
 
-        return $asked === null ? null : new AskedSteps($asked, $from->address, $routeName, $parameter, null);
+        return $asked === null ? null : new AskedSteps($asked, $from->address, $routeName, $parameter, null, $parameters);
     }
 
     /**
@@ -127,7 +132,7 @@ final readonly class Stepping
      */
     private function listSteps(AskedSteps $asked, ListNeighbors $neighbors): Steps
     {
-        $link = fn (string $id): string => $this->urls->route($asked->routeName, [$asked->parameter => $id, ListAddress::FIELD => $asked->address]);
+        $link = fn (string $id): string => $this->urls->route($asked->routeName, [...$asked->parameters, $asked->parameter => $id, ListAddress::FIELD => $asked->address]);
 
         return new Steps(
             $asked->address,
@@ -185,6 +190,7 @@ final readonly class Stepping
     private function searchSteps(AskedSteps $asked, ListNeighbors $neighbors, int $at): Steps
     {
         $link = fn (string $id, int $place): string => $this->urls->route($asked->routeName, [
+            ...$asked->parameters,
             $asked->parameter => $id,
             ListAddress::FIELD => $asked->address,
             self::AT => max(1, min(self::DEEPEST, $place)),

@@ -594,7 +594,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'));
     }
 
-    public function test_only_a_documents_page_renews_the_forms_tag_after_a_press(): void
+    public function test_only_a_documents_page_and_an_events_page_renew_the_forms_tag_after_a_press(): void
     {
         $views = [];
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(resource_path('views'), \FilesystemIterator::SKIP_DOTS)) as $file) {
@@ -603,6 +603,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
             }
         }
 
-        $this->assertSame(['admin/documents/show.blade.php'], $views, 'The course\'s and the person\'s pages, and every other, keep the tag their form was drawn with.');
+        sort($views);
+        $this->assertSame(['admin/documents/show.blade.php', 'admin/events/show.blade.php'], $views, 'The course\'s and the person\'s pages, and every other, keep the tag their form was drawn with.');
     }
 }

@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events;
 
+use App\ApiClient\AccessAreaList;
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\EventAccess;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\Tool;
+use App\ApiClient\ToolList;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
@@ -56,29 +60,85 @@ final readonly class EventAccessChoices
      */
     public function around(?EventAccess $access, ?int $meetingSeconds): array
     {
+        return $this->aroundAnswered(
+            $access,
+            $meetingSeconds,
+            $this->mayListAreas() ? $this->api->listAreas(limit: self::MOST) : null,
+            $this->mayListTools() ? $this->api->listTools(limit: self::MOST) : null,
+        );
+    }
+
+    /**
+     * Ask, in the request's pool, for the areas a registration may open, where the admin may see them. It
+     * sends nothing.
+     *
+     * @param  ApiPool  $pool  The request's reads sent together.
+     * @return ?PendingCall<AccessAreaList> Null where the admin may not see areas, and nothing was asked.
+     */
+    public function askAreas(ApiPool $pool): ?PendingCall
+    {
+        return $this->mayListAreas() ? $pool->listAreas(limit: self::MOST) : null;
+    }
+
+    /**
+     * Ask, in the request's pool, for the tools a registration may let its holder use, where the admin may
+     * name them. It sends nothing.
+     *
+     * @param  ApiPool  $pool  The request's reads sent together.
+     * @return ?PendingCall<ToolList> Null where the admin may not name places, and nothing was asked.
+     */
+    public function askTools(ApiPool $pool): ?PendingCall
+    {
+        return $this->mayListTools() ? $pool->listTools(limit: self::MOST) : null;
+    }
+
+    /**
+     * The choices, around what is set now, from the lists as they were answered ({@see around()}).
+     *
+     * @param  ?EventAccess  $access  What is set now, as the server answered it; null for a new course.
+     * @param  ?int  $meetingSeconds  The length of the event's first meeting, or of the course's meeting; null where none is known.
+     * @param  AccessAreaList|Refusal|null  $areas  listAreas's answer; null where it was not read.
+     * @param  ToolList|Refusal|null  $tools  listTools's answer; null where it was not read.
+     * @return array{areas: list<array{id: string, name: string, depth: int, retired: bool}>|ShownRefusal|null, tools: list<array{id: string, name: string, retired: bool}>|ShownRefusal|null, unlockLimit: ?int, unlockStart: int} The limit is null where readOrganization could not be read.
+     */
+    public function aroundAnswered(?EventAccess $access, ?int $meetingSeconds, AccessAreaList|Refusal|null $areas, ToolList|Refusal|null $tools): array
+    {
         $set = EventAccessFields::ofAnswer($access);
         $limit = $this->organization->organization()?->doorUnlockMaxSeconds;
 
         return [
-            'areas' => $this->areas($access),
-            'tools' => $this->tools($access),
+            'areas' => $areas === null ? null : $this->areas($access, $areas),
+            'tools' => $tools === null ? null : $this->tools($access, $tools),
             'unlockLimit' => $limit,
             'unlockStart' => EventAccessFields::startingUnlock($set['startsBeforeSeconds'], $set['endsAfterSeconds'], $meetingSeconds, $limit),
         ];
     }
 
     /**
+     * Whether the admin may see areas, and so is offered them.
+     */
+    private function mayListAreas(): bool
+    {
+        return $this->person->mayCall('listAreas');
+    }
+
+    /**
+     * Whether the admin may name places, and so is offered tools.
+     */
+    private function mayListTools(): bool
+    {
+        return $this->person->mayCall('listTools') && $this->person->mayCall('listAreas');
+    }
+
+    /**
      * The areas as their tree, and after it those set that it does not offer.
      *
      * @param  ?EventAccess  $access  What is set now.
-     * @return list<array{id: string, name: string, depth: int, retired: bool}>|ShownRefusal|null Null for an admin who may not see areas.
+     * @param  AccessAreaList|Refusal  $listed  listAreas's answer.
+     * @return list<array{id: string, name: string, depth: int, retired: bool}>|ShownRefusal
      */
-    private function areas(?EventAccess $access): array|ShownRefusal|null
+    private function areas(?EventAccess $access, AccessAreaList|Refusal $listed): array|ShownRefusal
     {
-        if (! $this->person->mayCall('listAreas')) {
-            return null;
-        }
-        $listed = $this->api->listAreas(limit: self::MOST);
         if ($listed instanceof Refusal) {
             return $this->refusals->forPerson($listed, 'listAreas');
         }
@@ -101,14 +161,11 @@ final readonly class EventAccessChoices
      * The tools by name, and after them those set that the list does not offer.
      *
      * @param  ?EventAccess  $access  What is set now.
-     * @return list<array{id: string, name: string, retired: bool}>|ShownRefusal|null Null for an admin who may not name places.
+     * @param  ToolList|Refusal  $listed  listTools's answer.
+     * @return list<array{id: string, name: string, retired: bool}>|ShownRefusal
      */
-    private function tools(?EventAccess $access): array|ShownRefusal|null
+    private function tools(?EventAccess $access, ToolList|Refusal $listed): array|ShownRefusal
     {
-        if (! $this->person->mayCall('listTools') || ! $this->person->mayCall('listAreas')) {
-            return null;
-        }
-        $listed = $this->api->listTools(limit: self::MOST);
         if ($listed instanceof Refusal) {
             return $this->refusals->forPerson($listed, 'listTools');
         }

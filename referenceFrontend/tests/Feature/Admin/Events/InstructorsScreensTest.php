@@ -38,11 +38,12 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
         $choose = $this->get('/admin/events/'.self::EVENT.'/instructors/choose')->assertOk();
 
-        $page->assertSeeInOrder(['Meetings', 'Instructors', 'Add instructor', 'Avery Example', 'Location']);
+        $page->assertSeeInOrder(['Date and time', 'Location', '</form>', 'People', 'Instructors', 'Add instructor', 'Avery Example'], false);
         $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'/instructors/choose" data-mh-modal data-mh-target="'.ShowEvent::INSTRUCTORS.'" data-testid="addInstructor">Add instructor</a>', false);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('avery').'"', false);
         $page->assertSee('action="http://localhost/admin/events/'.self::EVENT.'/instructors/'.A::id('avery').'"', false)->assertSee('data-testid="removeInstructor"', false);
-        $page->assertDontSee('<select', false)->assertDontSee('data-testid="noInstructors"', false);
+        $this->assertStringNotContainsString('<select', InPlace::part((string) $page->getContent(), 'eventInstructors'));
+        $page->assertDontSee('data-testid="noInstructors"', false);
         $this->assertCount(1, $this->api->callsTo('GET', self::COURSE_LIST), 'The event\'s page reads no course instructors; the form does.');
         $choose->assertSeeInOrder(['data-mh-modal-body', 'Add an instructor', 'Instructor', '<option value="'.A::id('blake').'"', 'Cancel', 'Add'], false);
         $choose->assertSee('name="'.AddEventInstructor::FROM.'" value="'.AddEventInstructor::FROM_CHOICE.'"', false)->assertDontSee('<option value="'.A::id('avery').'"', false);
@@ -209,7 +210,8 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $page->assertSee('Avery Example')->assertDontSee('admin/people/'.A::id('avery'), false);
         self::assertControlDisabled($page, 'removeInstructor');
         self::assertControlDisabled($page, 'addInstructor');
-        $page->assertDontSee('/instructors/'.A::id('avery').'"', false)->assertDontSee('<select', false);
+        $page->assertDontSee('/instructors/'.A::id('avery').'"', false);
+        $this->assertStringNotContainsString('<select', InPlace::part((string) $page->getContent(), 'eventInstructors'));
         $this->assertSame([], $this->api->callsTo('GET', self::COURSE_LIST));
     }
 

@@ -14,7 +14,8 @@
 // (mh:parts), this reads what each section's fields hold. A section whose fields hold anything else since
 // is changed: its link shows its dot, whose words a screen reader hears, and while any section is changed
 // Save can be pressed (where the head draws Discard: a new record's page and an act's page draw none, and
-// their button can be pressed from the start), "Unsaved changes" is written into its live region, Discard shows and Discard
+// their button can be pressed from the start), every Save of a head that draws several (a form saved in
+// several ways) held back and let go together, "Unsaved changes" is written into its live region, Discard shows and Discard
 // changes, its entry in the head's More on a narrow screen, can be pressed; until then that entry is drawn
 // disabled and a press of it does nothing. A head drawn over a form sent back refused
 // (data-mh-record-changed) starts changed, the first field at fault, or else the form's refusal, is
@@ -27,18 +28,29 @@
 // the form, Discard and the form's own Save excepted. With script off Save sends the form, Discard and its
 // entry are not shown, and each link jumps to its section.
 //
-// A head marked data-mh-record-renews (a document's page) keeps the form as typed across a press on an
+// A head marked data-mh-record-renews (a document's page, an event's) keeps the form as typed across a press on an
 // attached record, which names its own parts and not the part that holds the form. Before such a press's
 // parts move in, parts.js gives the page it fetched (mh:page-read). Where the head is not drawn back from a
 // refusal (data-mh-record-changed) and that page holds a form of the same id whose every section's fields
 // hold what this form's held when it was drawn, the form takes that form's version tag, so the next Save is
 // not refused for the press; nothing else of the form is touched. Where any field differs, or the head is
 // drawn back from a refusal, the form keeps its tag, and the next Save is refused as changed since it was
-// read, with what was typed kept. On every head that names a form, a press that redraws the head and not
-// the part that holds the form (a claim released, an instructor marked) leaves the head it draws with the
-// mark of a form drawn back from a refusal where the head had it, since that form stays as typed: Save stays
-// pressable and leaving still asks. It keeps nothing, writes nothing to a browser
-// store and talks to no address.
+// read, with what was typed kept.
+//
+// The rule a page marked to renew keeps, since the renewal sees only what the fields hold: every value its
+// Save can write is carried, as the record held it when the page was drawn, by a named field inside the
+// form's sections that is not disabled while it can be sent, so a value changed on the server since is a
+// field drawn otherwise and no new tag is taken over it. A field that is drawn the same whatever the record
+// holds (a file field, a box that removes) does not carry its value: the page draws beside it, in the same
+// group, a hidden field with the value as drawn, which the Save never reads (an event's picture's id). A
+// value drawn empty that the Save sends only together with a change of a field that is compared, as part of
+// that change (the reason a published event is moved, the advice a tax class is set on), needs no field of
+// its own.
+//
+// On every head that names a form, a press that redraws the head and not the part that holds the form (a
+// claim released, an instructor marked) leaves the head it draws with the mark of a form drawn back from a
+// refusal where the head had it, since that form stays as typed: Save stays pressable and leaving still
+// asks. It keeps nothing, writes nothing to a browser store and talks to no address.
 'use strict';
 
 (() => {
@@ -160,9 +172,10 @@
         const changed = changedSections();
         const faulted = new Set(sectionsOf(form).filter((section) => section.querySelector(FAULT) !== null).map((section) => section.id));
         const any = changed.size > 0 || head.hasAttribute('data-mh-record-changed');
-        const save = head.querySelector('[data-mh-record-save]');
-        if (save instanceof HTMLButtonElement) {
-            save.disabled = !any && head.querySelector('[data-mh-record-discard]') !== null;
+        for (const save of head.querySelectorAll('[data-mh-record-save]')) {
+            if (save instanceof HTMLButtonElement) {
+                save.disabled = !any && head.querySelector('[data-mh-record-discard]') !== null;
+            }
         }
         for (const shown of head.querySelectorAll('[data-mh-record-discard]')) {
             if (shown instanceof HTMLElement) {

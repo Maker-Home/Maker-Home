@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\EventRegistration;
+use App\ApiClient\EventState;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registrant;
 use App\ApiClient\RegistrationState;
+use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Http\Controllers\Admin\InstructorPay\InstructorPayCard;
-use App\Http\Controllers\Admin\InstructorPay\InstructorPayGroup;
+use App\Http\Controllers\Admin\Store\ListedItemsChoice;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
@@ -18,9 +21,13 @@ use App\Services\Events\CheckInTabletsCard;
 use App\Support\Admin\Events\EventActions;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\Lists\Steps;
+use App\Support\Admin\RecordTags;
 use App\Support\Admin\Relationships;
+use App\Support\Admin\SeveralCallSave;
+use App\Support\Kit\NoPermission;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -28,50 +35,30 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/events/{eventId}`: one event as readEvent answers it, a draft or a private one
- * among them (docs/design.md W-39, W-54, EVT-8, EVT-15), led by what can be done to it now: publish,
- * cancel, edit it, its times, place and how it repeats among its fields, and start a new event from it,
- * each offered only for a state that takes it ({@see EventActions}) and drawn disabled for a person who may
- * not make its call. Below them, everything the server holds for it: its type, its text, its meetings, who
- * teaches it ({@see EventInstructorCard}) and, for a class, how they are paid ({@see InstructorPayCard}), its place with the online link, who it is for, how a person comes, its seats and prices, what it asks, a
- * move or a canceling with its reason, and for an event of a run the day the run ends, as the server
- * answers it, and the card of the check-in tablets, from which one is pointed at the event and released
- * ({@see CheckInTabletsCard}). The summary lists its documents: a class's course's, then the event's own
- * links (EVT-11), each opening in a new tab with its host, with no press of their own, since Edit sets the
- * links. A canceled event shows why and offers nothing. Under them, for an admin the API says may
- * see every registration, who is registered ({@see EventRegistrants}), with Add a person and Cancel for
- * one it says may manage them and Send a new pass on a row with a working class pass
- * ({@see ReissueRegistrantPass}), and, where the server says the admin may, the way to take its attendance
- * with when it was submitted ({@see EventAttendance}); where it has a waiting list, who is waiting, in
- * order ({@see EventWaitlist}); and the seats being held ({@see EventHolds}), with Let go. Above its head
- * stands the way back: opened from the list of events, Back, Previous and Next through that list with the
- * same filters, with its place and the total (readEventNeighbors, {@see Stepping}); opened any
- * other way, Back alone, to the list with nothing set. For an event people register for here, what a
- * registration lets its holder into, after its place, which Edit sets ({@see ShowChangeEvent}), and
- * after who is registered, who came in on its passes ({@see EventAccessLog}); where that log is asked for
- * by its Show who came in and the server first asks the admin to confirm it is them, the page answers the
- * way to that dialog.
+ * `GET /admin/events/{eventId}`: one event's page, which is its form (docs/design.md W-39, W-54, EVT-8,
+ * EVT-15, D317), for a class and a general event, a draft or a private one among them, under its head
+ * (`<x-record-head>`): the way back and stepping through the list of events it was opened from
+ * (readEventNeighbors, {@see Stepping}), or Back alone to the list; its status, "Private" where it is and
+ * its type; Save, one for each choice of Which events on an event of a run, with Discard; and More, which
+ * holds Publish, Duplicate and Cancel the event, each offered only for a state that takes it
+ * ({@see EventActions}) and drawn disabled for a person who may not make its call.
  *
- * Its summary opens with its picture (EVT-42), read from the admin's own address ({@see ShowEventPicture}),
- * with Remove the picture for a canceled event alone ({@see RemoveEventPicture}), and the page says, in a
- * notice that stays, where the event was just created and its picture refused ({@see CreateEvent}), and
- * another where a tax class of its lines was refused ({@see EventTaxClasses::notSaved()}).
+ * Its fields stand open in the sections Details, Date and place, Who can attend, Registration and prices,
+ * Access, Instructor pay for a class and Links and posting, read in rounds by {@see EventFormReader} once
+ * the event is given, and each group is open only as {@see EventFieldsOpen} says, which the Save asks too
+ * ({@see ChangeEvent}). Its people follow the form: who teaches it ({@see EventInstructorCard}), who is
+ * registered ({@see EventRegistrants}) with the way to take its attendance ({@see EventAttendance}), who
+ * came in on its passes ({@see EventAccessLog}; where that log first asks the admin to confirm it is them,
+ * the page answers the way to that dialog), who is waiting ({@see EventWaitlist}), the seats held
+ * ({@see EventHolds}) and the check-in tablets ({@see CheckInTabletsCard}). Over the form stand the
+ * notices of a canceling, a move, a request that waits and an event that is over, and where the event was
+ * just created and its picture or a tax class refused ({@see EventPictureInput::notSaved()},
+ * {@see EventTaxClasses::notSaved()}). A canceled event is the same page with every field closed, and its
+ * picture, which can then only be removed ({@see RemoveEventPicture}), stands after the form.
  *
- * Under what it asks stands where it is posted (EVT-38), from the listings the read answers, with what to
- * post by hand and the way to mark it posted ({@see Listings\ShowMarkListing}).
- *
- * Publishing and canceling are each an "are you sure" box on this page; canceling asks its reason there.
- * Each carries an idempotency key, so a second press does it once.
- *
- * The event has one Edit, which holds every field of its own, its times, location and how it repeats, its
- * access, for a class how its instructors are paid, and its links ({@see ShowChangeEvent}); it is enabled
- * for a person who may call `changeEvent`, set a class's pay ({@see InstructorPayGroup}) or, as the event's
- * answer says, set its links, and its form draws disabled what the person may not change. An event with no meeting yet offers Give it a time, which opens the same Edit.
- * The forms beside it, and why each is a form of its own:
- * - The instructors' Add and Remove: rows, each saved at once, and an add gives a person the class's roster.
- * - Publish: an act, which puts the event on the calendar.
- * - Cancel: an act, which tells the people registered and refunds them.
- * - Duplicate: it makes another event.
+ * Drawn after a refusal of Save, the form holds what was typed and the tag it was sent with, the head marked
+ * as holding changes; after a later call refused, what was saved ({@see SeveralCallSave}); after a new
+ * event's repeat was refused ({@see CreateEvent}), the times as created and the rule as sent.
  */
 final readonly class ShowEvent
 {
@@ -81,53 +68,80 @@ final readonly class ShowEvent
     /** The name of the cancel box's form, as its refusal names it. */
     public const string CANCEL_FORM = 'cancel';
 
+    /** The id of the page's form, which the head's Saves send. */
+    public const string FORM_ID = 'eventForm';
+
+    /** The part that holds the form. */
+    public const string FORM_PART = 'eventDetails';
+
+    /** The part over the form that holds its notices and no field. */
+    public const string NOTICES = 'eventNotices';
+
+    /** The part after the form that holds its people, and a canceled event's picture. */
+    public const string PEOPLE = 'eventPeople';
+
     /**
-     * The parts a change of the event itself redraws (public/assets/parts.js): its head, with its actions
-     * and the boxes of Publish and Cancel, and everything under it. Publish, Cancel, and Edit and Give it a
-     * time, which open the one Edit, name them.
+     * The parts Save, Book anyway, Discard and Cancel the event redraw (public/assets/parts.js): the head,
+     * the notices, the form and everything after it.
      */
-    public const string WHOLE = 'eventHead eventBody';
+    public const string SAVED = 'eventHead eventNotices eventDetails eventPeople';
 
-    /** The parts a registration's Cancel and Send a new pass, and a person registered from Add a person, redraw:who is registered, the summary with its seats, who is waiting, and the seats held. */
-    public const string REGISTRATIONS = 'registrantsList eventSummaryCard eventWaitlist eventHolds';
+    /** The parts Publish redraws: the head, the notices and the form, whose fields a published event draws otherwise. */
+    public const string PUBLISHED = 'eventHead eventNotices eventDetails';
 
-    /** The parts Release of seats held redraws: the seats held, and the summary with its seats. */
-    public const string HOLDS = 'eventHolds eventSummaryCard';
+    /** The parts a registration's Cancel and Edit option, and a person registered from Add a person, redraw: who is registered, the seats, who is waiting, and the seats held. */
+    public const string REGISTRATIONS = 'registrantsList eventSeats eventWaitlist eventHolds';
 
-    /** The part that says what a registration lets its holder into. */
-    public const string ACCESS = 'eventAccess';
+    /** The parts Release of seats held redraws: the seats held, and the seats. */
+    public const string HOLDS = 'eventHolds eventSeats';
 
-    /** The part a listing's Mark as posted, Mark as changed and Mark as canceled redraw: where the event is posted. */
+    /** The part that says where the event is posted. */
     public const string LISTINGS = 'eventListings';
 
+    /** The parts a listing's Mark as posted, Mark as changed and Mark as canceled redraw: where it is posted, and the head with the event's new tag. */
+    public const string LISTING_MARKS = 'eventListings eventHead';
+
+    /** The parts the instructors' Add and Remove redraw where the form draws no Instructor pay: who teaches it, and the head with the event's new tag. */
+    public const string INSTRUCTORS = 'eventInstructors eventHead';
+
     /**
-     * The parts the instructors' Add and Remove redraw: who teaches it, and how they are paid, which shares
-     * their pay among them, with every other part whose form carries the event's version tag, which the
-     * change moves.
+     * The parts they redraw where the form draws Instructor pay, whose shares are fields the change adds or
+     * removes: the form with them, so the page asks first where it holds a change.
      */
-    public const string INSTRUCTORS = 'eventInstructors instructorPay eventHead eventSummaryCard';
+    public const string INSTRUCTORS_AND_PAY = 'eventInstructors eventHead eventDetails';
+
+    /** The parts Remove the picture of a canceled event redraws. */
+    public const string PICTURE = 'eventHead eventPeople';
+
+    /** What Save says where the event is canceled. */
+    public const string CANCELED = "A canceled event can't be changed.";
 
     /**
      * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
+     * @param  EventFormReader  $reader  The reads of the event's fields.
+     * @param  EventFieldsOpen  $open  Which groups of the form are open to the person.
      * @param  AdminAnswers  $answers  The page when the API refuses.
-     * @param  CurrentPerson  $person  What the person may do.
-     * @param  IdempotencyKeys  $keys  The boxes' idempotency keys.
+     * @param  CurrentPerson  $person  Who the person is.
+     * @param  IdempotencyKeys  $keys  The boxes' and the form's idempotency keys.
      * @param  Factory  $views  Blade.
      * @param  EventRegistrants  $registrants  Who is registered.
      * @param  EventHolds  $holds  The seats being held.
      * @param  EventInstructorCard  $instructors  Who teaches it.
      * @param  EventAttendance  $attendance  The way to take its attendance, and when it was submitted.
      * @param  EventWaitlist  $waitlist  Who is waiting.
-     * @param  InstructorPayCard  $pay  How its instructors are paid.
+     * @param  InstructorPayCard  $pay  How its instructors are paid, as words, where its group is not drawn.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list's address, for Back alone.
      * @param  EventAccessLog  $accessLog  Who came in on its passes.
-     * @param  AdminFeedback  $feedback  The row a new pass was just sent for, and a picture or a tax class just refused.
+     * @param  AdminFeedback  $feedback  The row a new pass was just sent for, a picture or a tax class just refused, and what a Save saved.
      * @param  CheckInTabletsCard  $tablets  The card of the check-in tablets.
-     * @param  InstructorPayGroup  $payGroup  Whether Edit holds a class's pay the person may set.
      */
     public function __construct(
         private ApiClient $api,
+        private ApiPool $pool,
+        private EventFormReader $reader,
+        private EventFieldsOpen $open,
         private AdminAnswers $answers,
         private CurrentPerson $person,
         private IdempotencyKeys $keys,
@@ -143,13 +157,12 @@ final readonly class ShowEvent
         private EventAccessLog $accessLog,
         private AdminFeedback $feedback,
         private CheckInTabletsCard $tablets,
-        private InstructorPayGroup $payGroup,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the list's address in `from`.
+     * @param  Request  $request  The request, with the list's address in `from` and what the last sending of the form left.
      * @param  string  $eventId  The event's id, from the path.
      */
     public function __invoke(Request $request, string $eventId): Response|RedirectResponse
@@ -163,24 +176,52 @@ final readonly class ShowEvent
             return $this->answers->refusedPage($event, 'readEvent', 'Event');
         }
 
-        $steps = $this->stepping->steps($request, EventList::ROUTE, $eventId, 'admin.events.show', 'eventId') ?? Steps::backAlone($this->urls->route(EventList::ROUTE), 'the list');
+        // Once the event is given: the neighbors and every read of the fields that needs only the event, in one round; then what needs its course.
+        $asked = $this->stepping->ask($request, EventList::ROUTE, $eventId, 'admin.events.show', 'eventId');
+        $this->reader->open($request, $event);
+        $this->reader->ask();
+        $this->pool->send();
+        $this->reader->askAfterCourse();
+        $this->pool->send();
+        $drawn = $this->reader->drawn();
+        $open = $this->open->of($event, $drawn['pay']);
+
         $relationships = Relationships::toEvent($event, $this->person->id());
         $registrants = $this->registrants->of($eventId, FormInput::query($request, EventRegistrants::CURSOR), $relationships);
         $accessLog = $event->registration === EventRegistration::Here ? $this->accessLog->of($eventId, $request) : null;
         if ($accessLog instanceof RedirectResponse) {
             return $accessLog;
         }
+        $actions = new EventActions($event);
+        $timesSaved = $this->feedback->kept(ChangeEvent::TIMES_SAVED);
+        $canceled = $event->state === EventState::Canceled;
 
         return new Response($this->views->make('admin.events.show', [
+            ...$drawn,
             'event' => $event,
-            'steps' => $steps,
-            'actions' => new EventActions($event),
+            'steps' => $this->stepping->drawn($asked) ?? Steps::backAlone($this->urls->route(EventList::ROUTE), 'the list'),
+            'fromList' => ChangeCourse::listOf($request),
+            'requestFrom' => self::asListAddress($this->urls->route('admin.events.show', ['eventId' => $eventId, ...ChangeCourse::listOf($request)], false)),
+            'actions' => $actions,
             'relationships' => $relationships,
             'viewerId' => $this->person->id(),
-            'editEnabled' => $this->person->mayCall('changeEvent') || InstructorPayGroup::mayChange($this->payGroup->ofEvent($event))
-                || $event->yours?->maySetLinks === true,
+            'open' => $open,
+            'saveWhyOff' => match (true) {
+                $canceled => self::CANCELED,
+                in_array(true, $open, true) => null,
+                default => NoPermission::WORDS,
+            },
+            'instructorsRedrawForm' => $drawn['pay'] !== null,
             'publishKey' => $this->keys->forForm($request, self::PUBLISH_FORM),
             'cancelKey' => $this->keys->forForm($request, self::CANCEL_FORM),
+            'etag' => RecordTags::forForm($request, ChangeEvent::FORM, $event->etag),
+            'idempotencyKey' => $this->keys->forForm($request, ChangeEvent::FORM),
+            'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
+            'timesOpen' => $actions->meetings,
+            'timesSaved' => $timesSaved !== null,
+            'notices' => is_string($timesSaved['words'] ?? null) ? [$timesSaved['words']] : [],
+            'links' => $event->links === null ? null : EventLinksInput::drawn($request, $event),
+            'itemsListed' => ListedItemsChoice::listed($event->itemIds),
             'registrants' => $registrants,
             'attendance' => $this->attendance->of($event),
             'registrantKeys' => $this->registrantKeys($request, $registrants['list'] === null ? [] : $registrants['list']->items),
@@ -189,12 +230,25 @@ final readonly class ShowEvent
             'holds' => $this->holds->of($eventId),
             'instructors' => $this->instructors->of($event),
             'waitlist' => $this->waitlist->of($event),
-            'pay' => $this->pay->ofEvent($event),
+            'payCard' => $drawn['pay'] === null ? $this->pay->ofEvent($event) : null,
             'accessLog' => $accessLog,
             'pictureNotSaved' => EventPictureInput::notSaved($this->feedback),
             'taxClassesNotSaved' => EventTaxClasses::notSaved($this->feedback),
             'tablets' => $this->tablets->of($eventId, 'admin.events'),
         ])->render());
+    }
+
+    /**
+     * The page's own address as the list's address a link to one of its class's requests carries
+     * ({@see EventChangeRequestList}), whole, its own stepping in it, so the request's page steps through the
+     * class's requests and its Back leads to this page as it was; none where it is too long to carry.
+     *
+     * @param  string  $here  The page's own address, a path of this site with its query.
+     * @return array<string, string>
+     */
+    private static function asListAddress(string $here): array
+    {
+        return strlen($here) <= ListAddress::LENGTH ? [ListAddress::FIELD => $here] : [];
     }
 
     /**

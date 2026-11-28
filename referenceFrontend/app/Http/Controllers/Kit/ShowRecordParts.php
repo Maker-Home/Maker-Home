@@ -14,7 +14,7 @@ use Illuminate\Contracts\View\View;
  * layout (<x-record-head>, <x-record-section>, public/assets/recordHead.js): the head with Back, the
  * record's title and its status, a section's link with a word beside it, the page's one main act in Save's
  * place, Record a payment, which opens the kit's sample form in the modal, and More with the record's other acts; under it two sections of
- * cards. A record's page in sections with no tabs is a page of its own, since the component page shows
+ * cards, and a link to the sample of a page that is its form and is saved in several ways. A record's page in sections with no tabs is a page of its own, since the component page shows
  * tabs (docs/codingStandards.md, Pages: no page has both). It calls no API. It is served where the
  * component page is, and nowhere else (routes/web/kit.php).
  */
@@ -40,6 +40,7 @@ final readonly class ShowRecordParts
             'steps' => Steps::backAlone($components, 'the components'),
             'components' => $components,
             'act' => $this->urls->route('kit.modal', [], false),
+            'saves' => $this->urls->route('kit.record.saves', [], false),
         ]);
     }
 }

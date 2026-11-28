@@ -19,25 +19,45 @@ final class ClassFormsTest extends EventsScreenTestCase
 {
     private const string KEY = '0123456789abcdef0123456789abcdef';
 
-    public function test_a_classs_edit_form_draws_its_courses_prices_and_seats_read_only_from_one_read_of_the_course(): void
+    public function test_a_classs_page_draws_its_courses_prices_and_seats_read_only_from_one_read_of_the_course_in_its_rounds(): void
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
+        // A class that follows its course is answered its course's levels, seats and duration.
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['seats' => ['limit' => null, 'left' => null, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], 'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], null, ['amount' => 1250, 'currency' => 'USD'])]));
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::course(self::COURSE, 'Sample course'), 'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], null, ['amount' => 1250, 'currency' => 'USD']), 'seats' => null]);
 
-        $page = $this->get('/admin/events/'.self::EVENT.'/edit');
+        $page = $this->get('/admin/events/'.self::EVENT);
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['data-testid="classPricesAndSeats"', 'A member&#039;s price', '20.00', 'A nonmember&#039;s price', 'Not set', 'Materials fee', '12.50', 'Seats', 'No limit', 'Duration of a meeting', '2 hours'], false);
-        $page->assertSee('They are set on the course, for every class of it. <a href="http://localhost/admin/courses/'.self::COURSE.'">Edit them on the course</a>.', false);
+        $page->assertSee('They are set on the course, for every class of it. <a href="http://localhost/admin/courses/'.self::COURSE.'">Open the course</a>.', false);
         $page->assertSee('data-mh-shown-when="courseId:'.self::COURSE.'"', false)->assertSee('name="guestLimit"', false);
         $page->assertDontSee('data-testid="ownPricesAndSeats"', false)->assertDontSee('name="pricingLevels[', false)->assertDontSee('name="seats"', false);
         $this->assertSame(
-            ['/api/v1/tokens/current', '/api/v1/events/'.self::EVENT, '/api/v1/courses/'.self::COURSE, '/api/v1/eventCategories', '/api/v1/courses', '/api/v1/eventAreas', '/api/v1/eventPublishers'],
+            ['/api/v1/tokens/current', '/api/v1/events/'.self::EVENT, '/api/v1/courses/'.self::COURSE, '/api/v1/eventCategories', '/api/v1/courses', '/api/v1/eventAreas', '/api/v1/eventPublishers', '/api/v1/events/'.self::EVENT.'/checkInTablets'],
             array_column($this->api->callsBesideTheOrganization(), 'path'),
-            'The class\'s form reads its course once, beside what it read before.',
+            'The class\'s page reads its course once, and nothing about the event before the event.',
         );
+        $this->assertSame([['readCourse', 'listEventCategories', 'listCourses', 'listEventAreas', 'listEventPublishers', 'readOrganization']], $this->api->sentTogether, 'Once the event is read, what its fields need goes together, in one round.');
+    }
+
+    public function test_a_class_draws_what_it_runs_at_from_its_own_read_with_which_level_is_sold_out(): void
+    {
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->scriptChoices();
+        $levels = static fn (int $laptop, bool $soldOut): array => [
+            PricingLevelAnswers::level(PricingLevelAnswers::ID, 'Standard', ['amount' => 2000, 'currency' => 'USD'], null, null, ['limit' => 4, 'soldOut' => false]),
+            PricingLevelAnswers::level('LevelLevelLevelLevel02', 'Bring a laptop', ['amount' => $laptop, 'currency' => 'USD'], null, null, ['limit' => 2, 'soldOut' => $soldOut]),
+        ];
+        // A class that is over answers what it recorded; its course has changed since.
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['over' => true, 'recordedAt' => self::at('-1 hour')], ['pricingLevels' => $levels(2500, true)]));
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::course(self::COURSE, 'Sample course'), 'pricingLevels' => $levels(3000, false), 'seats' => null]);
+
+        $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
+
+        $page->assertSeeInOrder(['data-testid="classPricesAndSeats"', 'Bring a laptop', '25.00', 'data-testid="pricingLevelsSoldOut">Sold out: Bring a laptop.', 'They are set on the course'], false);
+        $page->assertDontSee('30.00');
     }
 
     public function test_a_course_the_api_does_not_answer_is_drawn_as_its_refusal_in_place_of_its_prices(): void
@@ -47,9 +67,9 @@ final class ClassFormsTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 404, A::refusal('notFound', 'There is no such course.'));
 
-        $page = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
+        $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
-        $page->assertSee('There is no such course.')->assertDontSee('Edit them on the course')->assertDontSee('name="pricingLevels[', false);
+        $page->assertSee('There is no such course.')->assertDontSee('data-testid="classPricesAndSeats-course"', false)->assertDontSee('name="pricingLevels[', false);
     }
 
     public function test_schedule_a_class_shows_the_courses_facts_prices_and_seats_read_only_and_asks_none_of_them(): void
@@ -65,7 +85,7 @@ final class ClassFormsTest extends EventsScreenTestCase
         $page->assertSee('<input type="hidden" name="courseId" value="'.self::COURSE.'">', false);
         $page->assertSee('<p class="mb-0">A class of <a href="http://localhost/admin/courses/'.self::COURSE.'">Sample course</a>.</p>', false);
         $page->assertSeeInOrder(['data-testid="classCourseFacts">', '<strong>Sample course</strong>', 'What the course teaches.', 'Categories: Sample category. Agreements required: yes.', 'Edit it on the course</a>'], false);
-        $page->assertSee('data-testid="classPricesAndSeats">', false)->assertDontSee('data-mh-shown-when="courseId', false)->assertDontSee('data-testid="courseFactsLine"', false)->assertSee('They are set on the course, for every class of it. <a href="http://localhost/admin/courses/'.self::COURSE.'">Edit them on the course</a>.', false);
+        $page->assertSee('data-testid="classPricesAndSeats">', false)->assertDontSee('data-mh-shown-when="courseId', false)->assertDontSee('data-testid="courseFactsLine"', false)->assertSee('They are set on the course, for every class of it. <a href="http://localhost/admin/courses/'.self::COURSE.'">Open the course</a>.', false);
         foreach (['name="title"', 'name="description"', 'name="categoryIds[]"', 'name="whoCanCome[audience]"', 'name="agreementsAsked"', 'name="pricingLevels[', 'name="seats"', 'data-testid="generalFacts"', 'data-testid="ownPricesAndSeats"'] as $asked) {
             $page->assertDontSee($asked, false);
         }

@@ -287,6 +287,7 @@ final class PersonPageRoundsTest extends AdminTestCase
     private function scriptEverySection(array $without = []): void
     {
         $this->api->answer('GET', self::PERSON, 200, array_diff_key(self::person(self::OTHER, [
+            'etag' => '"r48056cc0ae104abc675a590c6250ffcd"',
             'hasPhoto' => true, 'privatePhoto' => ['takenAt' => self::at('-3 days'), 'takenBy' => null], 'secondFactorSetUp' => true, 'signInAddress' => 'signs@example.org',
             'roles' => [A::givenRole('membershipRole', 'other', 'Sample Person', 'membership', 'Membership')], 'memberships' => [],
             'included' => ['certificationHoldings' => self::guideHoldings(), 'messages' => self::page([])],
@@ -300,7 +301,7 @@ final class PersonPageRoundsTest extends AdminTestCase
         $this->api->answer('GET', '/api/v1/roles', 200, self::page([A::role('membership', 'Membership', ['members.person.view'])]));
         $this->api->answer('GET', '/api/v1/certifications/'.A::id('guide'), 404, self::refusal('notFound', 'There is no such certification.'));
         $this->api->answer('GET', self::PERSON.'/importRefreshes/'.self::RUN, 404, self::refusal('notFound', 'That was not found.'));
-        $this->api->answer('GET', self::PERSON.'/account', 200, [...M::account(), 'personId' => self::OTHER, 'things' => [B::billedThing()]]);
+        $this->api->answer('GET', self::PERSON.'/account', 200, [...M::account(), 'personId' => self::OTHER, 'etag' => '"r30f2ddd827003157df4dfcd5bbb8b349"', 'things' => [B::billedThing()]]);
         $this->api->answer('GET', '/api/v1/memberships/'.A::id('membership'), 200, ['freeMonthsLeft' => 2] + B::membership());
         $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, I::plan('plan', 'Sample Plan'));
         $this->api->answer('GET', self::PERSON.'/messages', 200, self::page([]));

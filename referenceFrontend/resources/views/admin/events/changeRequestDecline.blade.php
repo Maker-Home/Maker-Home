@@ -2,14 +2,15 @@
     The form that declines an instructor's request (App\Http\Controllers\Admin\Events\ShowDeclineChangeRequest,
     EVT-11), a form's own page (<x-modal-page>): Reason, which the instructor is told, and Decline. A
     refusal is drawn at the top in the server's words and at the reason where it names it, with what was
-    typed kept. $idempotencyKey is the key the form sends.
+    typed kept. $idempotencyKey is the key the form sends. Its way back and its sending keep the address the
+    request's page was opened from, so the page it comes back to still steps.
 --}}
 @use('App\Http\Controllers\Admin\Events\DeclineChangeRequest')
 @use('App\Http\Controllers\Admin\Events\ShowDeclineChangeRequest')
 @use('App\Support\Admin\IdempotencyKeys')
 @php
     $form = DeclineChangeRequest::FORM;
-    $at = ['eventId' => $asked->event->id, 'eventChangeRequestId' => $asked->id];
+    $at = ['eventId' => $asked->event->id, 'eventChangeRequestId' => $asked->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())];
 @endphp
 <x-layouts.admin :title="ShowDeclineChangeRequest::TITLE" width="reading">
     <x-modal-page :title="ShowDeclineChangeRequest::TITLE" id="declineChangeRequest" testid="declineForm" save="Decline"

@@ -255,7 +255,7 @@
                     @endif
                     @if ($course->retiredAt === null)
                         <p class="mb-0 mt-3">
-                            <x-button :href="route('admin.events.new', ['course' => $course->id])" modal testid="scheduleClass" data-mh-page operation="createEvent">Schedule a class</x-button>
+                            <x-button :href="route('admin.events.new', ['course' => $course->id])" testid="scheduleClass" operation="createEvent">Schedule a class</x-button>
                         </p>
                     @endif
                 </x-card>

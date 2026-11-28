@@ -10,7 +10,9 @@
     that finds a person; the save of either redraws the card. The controls are never drawn on a canceled event, and are drawn disabled, with the kit's
     sentence, for an admin who may not call setEventInstructors. A refusal of a change is drawn at the card in the
     server's words. Remove's form carries the event's version tag. Every form works with script off. The card is the part #eventInstructors, and Add
-    and Remove redraw it with how the instructors are paid (ShowEvent::INSTRUCTORS).
+    and Remove redraw it and the page's head (ShowEvent::INSTRUCTORS), and with them the page's form where
+    $instructorsRedrawForm says the form draws Instructor pay, whose shares the change adds or removes
+    (ShowEvent::INSTRUCTORS_AND_PAY).
 
     For an event of a run, Remove's "are you sure" first asks which events take the change
     (admin/events/rangeChoice.blade.php, EVT-15): This event, This and following events or All events. The
@@ -35,7 +37,11 @@
         <h2 class="card-title" id="eventInstructorsTitle">Instructors</h2>
         @if ($instructors['room'])
             <div class="card-actions">
-                <x-button small :href="$event->course === null ? route('admin.events.instructors.find', ['eventId' => $event->id]) : route('admin.events.instructors.choose', ['eventId' => $event->id])" modal :target="\App\Http\Controllers\Admin\Events\ShowEvent::INSTRUCTORS" operation="setEventInstructors" testid="addInstructor">Add instructor</x-button>
+                @if ($instructorsRedrawForm)
+                    <x-button small :href="$event->course === null ? route('admin.events.instructors.find', ['eventId' => $event->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())]) : route('admin.events.instructors.choose', ['eventId' => $event->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])" modal :target="\App\Http\Controllers\Admin\Events\ShowEvent::INSTRUCTORS_AND_PAY" operation="setEventInstructors" testid="addInstructor">Add instructor</x-button>
+                @else
+                    <x-button small :href="$event->course === null ? route('admin.events.instructors.find', ['eventId' => $event->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())]) : route('admin.events.instructors.choose', ['eventId' => $event->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])" modal :target="\App\Http\Controllers\Admin\Events\ShowEvent::INSTRUCTORS" operation="setEventInstructors" testid="addInstructor">Add instructor</x-button>
+                @endif
             </div>
         @endif
     </div>
@@ -60,9 +66,10 @@
                     </td>
                     @if ($instructors['open'])
                         <td>
+                            @if ($instructorsRedrawForm)
                             <x-permitted-action operation="setEventInstructors" label="Remove" testid="removeInstructor" small>
                                 <x-confirm-action :id="'removeInstructor'.$loop->index" testid="removeInstructor" label="Remove" small :title="'Remove '.$instructor->name.' from the instructors?'" confirm="Remove" method="delete"
-                                                  :action="route('admin.events.instructors.remove', ['eventId' => $event->id, 'personId' => $instructor->id])" :target="\App\Http\Controllers\Admin\Events\ShowEvent::INSTRUCTORS"
+                                                  :action="route('admin.events.instructors.remove', ['eventId' => $event->id, 'personId' => $instructor->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])" :target="\App\Http\Controllers\Admin\Events\ShowEvent::INSTRUCTORS_AND_PAY"
                                                   :etag="RecordTags::forForm(request(), EventInstructorCard::FORM, $event->etag)" :confirmShownWhen="$runRanges !== null ? 'range:'.EventRange::ThisEvent->value : null">
                                     @if ($runRanges !== null)
                                         <x-slot:actions>
@@ -74,6 +81,22 @@
                                     @endif
                                 </x-confirm-action>
                             </x-permitted-action>
+                            @else
+                            <x-permitted-action operation="setEventInstructors" label="Remove" testid="removeInstructor" small>
+                                <x-confirm-action :id="'removeInstructor'.$loop->index" testid="removeInstructor" label="Remove" small :title="'Remove '.$instructor->name.' from the instructors?'" confirm="Remove" method="delete"
+                                                  :action="route('admin.events.instructors.remove', ['eventId' => $event->id, 'personId' => $instructor->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])" :target="\App\Http\Controllers\Admin\Events\ShowEvent::INSTRUCTORS"
+                                                  :etag="RecordTags::forForm(request(), EventInstructorCard::FORM, $event->etag)" :confirmShownWhen="$runRanges !== null ? 'range:'.EventRange::ThisEvent->value : null">
+                                    @if ($runRanges !== null)
+                                        <x-slot:actions>
+                                            @foreach ($rangeCounts as $range => $rangeCount)
+                                                <x-button variant="danger" :name="EventInput::RANGE" :value="$range" :testid="'removeRange-'.($range)" data-mh-shown-when="range:{{ $range }}">Remove from {{ $events($rangeCount->events) }}</x-button>
+                                            @endforeach
+                                        </x-slot:actions>
+                                        @include('admin.events.rangeChoice', ['form' => EventInstructorCard::FORM.'Remove'.$loop->index, 'ranges' => $runRanges, 'nothingLeft' => 'Nothing left to change', 'thisEventOpen' => true])
+                                    @endif
+                                </x-confirm-action>
+                            </x-permitted-action>
+                            @endif
                         </td>
                     @endif
                 </tr>

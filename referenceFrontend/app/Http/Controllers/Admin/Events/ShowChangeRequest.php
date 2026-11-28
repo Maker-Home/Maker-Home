@@ -4,16 +4,26 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\EventChangeRequest;
 use App\ApiClient\EventChangeRequestMeeting;
+use App\ApiClient\QueueKey;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Courses\ChangeCourse;
+use App\Http\Controllers\Admin\Queues\QueueItemsList;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\Events\EventWords;
+use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Admin\Lists\Stepping;
+use App\Support\Admin\Lists\Steps;
+use App\Support\Admin\QueueWords;
 use App\Support\Events\MeetingChoice;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -21,14 +31,21 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/events/{eventId}/changeRequests/{eventChangeRequestId}`: an instructor's request to move or
- * cancel a class (docs/design.md EVT-11, QUE-3), read by itself (`readEventChangeRequest`) beside the
- * class as `readEvent` answers it. The class by its title,
- * linked to its page; who asked; what is asked, a move as its meetings and its area as they stand and as
- * asked, side by side, a cancel in words; the reason; and the day. While it waits, Approve
- * ({@see ApproveChangeRequest}), with Approve anyway after a double booking, and Decline, which opens its
- * form ({@see ShowDeclineChangeRequest}), each drawn disabled for an admin who may not make its call.
- * A request decided or withdrawn says how it stands, by whom and when, with the admin's words where it
- * was declined, and offers nothing.
+ * cancel a class (docs/design.md EVT-11, QUE-3, ADM-1), read by itself (`readEventChangeRequest`) beside
+ * the class as `readEvent` answers it, both in one round. It has no field of its own, so it stands under the
+ * record head with no Save: the way back and stepping, its status, and its one main act, Approve
+ * ({@see ApproveChangeRequest}), where Save would stand, with Approve anyway after a double booking, and
+ * Decline in More, which opens its form ({@see ShowDeclineChangeRequest}), each drawn disabled for an admin
+ * who may not make its call. Its one section holds the class by its title, linked to its page; who asked;
+ * what is asked, a move as its meetings and its area as they stand and as asked, side by side, a cancel in
+ * words; the reason; and the day. A request decided or withdrawn says how it stands, by whom and when, with
+ * the admin's words where it was declined, and offers nothing.
+ *
+ * Opened from the class's page, whose address its link carries as the list's ({@see EventChangeRequestList}),
+ * it steps through the class's requests, read once the request is given (readEventChangeRequestNeighbors),
+ * and Back leads to the class's page as it was, its own stepping kept. Opened from a queue, whose address its
+ * link carries, Back alone leads to the queue by its name; opened any other way, Back alone leads to the
+ * class by its title. Approve and Decline keep the address, so the page they come back to still steps.
  */
 final readonly class ShowChangeRequest
 {
@@ -39,22 +56,28 @@ final readonly class ShowChangeRequest
     public const string WHOLE = 'requestHead requestBody';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  IdempotencyKeys  $keys  The key Approve carries.
      * @param  Factory  $views  Blade.
+     * @param  Stepping  $stepping  The way to step through the class's requests.
+     * @param  ListRegistry  $lists  The queue an address names, for Back alone.
+     * @param  UrlGenerator  $urls  The class's page, for Back alone.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private AdminAnswers $answers,
         private IdempotencyKeys $keys,
         private Factory $views,
+        private Stepping $stepping,
+        private ListRegistry $lists,
+        private UrlGenerator $urls,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request.
+     * @param  Request  $request  The request, with the address it was opened from in `from`.
      * @param  string  $eventId  The class, from the path.
      * @param  string  $eventChangeRequestId  The request, from the path.
      *
@@ -66,24 +89,51 @@ final readonly class ShowChangeRequest
         if ($unopened !== null) {
             return $unopened;
         }
-        $managed = $this->api->readEvent($eventId);
+        $eventAsked = $this->pool->readEvent($eventId);
+        $requestAsked = $this->pool->readEventChangeRequest($eventChangeRequestId);
+        $this->pool->send();
+        $managed = $eventAsked->answer();
         if ($managed instanceof Refusal) {
             return $this->answers->refusedPage($managed, 'readEvent', self::TITLE);
         }
-        $asked = $this->api->readEventChangeRequest($eventChangeRequestId);
+        $asked = $requestAsked->answer();
         if ($asked instanceof Refusal) {
             return $this->answers->refusedPage($asked, 'readEventChangeRequest', self::TITLE);
         }
         if ($asked->event->id !== $eventId) {
             throw new NotFoundHttpException('The class has no such request.');
         }
+        // The neighbors are read once the request is given, and only where its class's page opened it.
+        $steps = $this->stepping->ask($request, EventChangeRequestList::ROUTE, $eventChangeRequestId, 'admin.events.changeRequests.show', 'eventChangeRequestId', ['eventId' => $eventId]);
+        if ($steps !== null) {
+            $this->pool->send();
+        }
 
         return new Response($this->views->make('admin.events.changeRequest', [
             'event' => $managed,
             'asked' => $asked,
             'rows' => self::rows($managed, $asked),
+            'steps' => $this->stepping->drawn($steps) ?? $this->backAlone($request, $managed),
+            'fromList' => ChangeCourse::listOf($request),
             'approveKey' => $this->keys->forForm($request, ApproveChangeRequest::FORM),
         ])->render());
+    }
+
+    /**
+     * Back alone: to the queue the page was opened from, by its name, where its address names one; to the
+     * class, by its title, otherwise.
+     *
+     * @param  Request  $request  The request, with the address it was opened from in `from`.
+     * @param  CalendarEvent  $event  The class.
+     */
+    private function backAlone(Request $request, CalendarEvent $event): Steps
+    {
+        $from = $this->lists->at(FormInput::query($request, ListAddress::FIELD));
+        $queue = $from !== null && $from->list->routeName === QueueItemsList::ROUTE ? QueueKey::tryFrom($from->routeParameters[QueueItemsList::QUEUE] ?? '') : null;
+
+        return $queue !== null
+            ? Steps::backAlone($from->address, QueueWords::title($queue, 2))
+            : Steps::backAlone($this->urls->route('admin.events.show', ['eventId' => $event->id]), $event->title);
     }
 
     /**

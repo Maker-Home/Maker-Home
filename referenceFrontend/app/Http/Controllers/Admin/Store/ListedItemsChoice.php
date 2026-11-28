@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Store;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
+use App\ApiClient\ItemList;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Documents\CarriedDocuments;
 use App\Services\Admin\CurrentPerson;
@@ -75,13 +78,40 @@ final readonly class ListedItemsChoice
      */
     public function rows(array $listed, Request $request): array|ShownRefusal
     {
-        if (! $this->mayChoose()) {
+        return $this->rowsAnswered($listed, $request, $this->mayChoose() ? $this->api->listItems(limit: self::PAGE) : null);
+    }
+
+    /**
+     * Ask, in the request's pool, for the first page of the items, where the person may choose among them
+     * ({@see rows()}). It sends nothing: each later page needs the cursor of the one before, and is read
+     * alone as the rows are drawn.
+     *
+     * @param  ApiPool  $pool  The request's reads sent together.
+     * @return ?PendingCall<ItemList> Null where the person may not choose, and nothing was asked.
+     */
+    public function askFirstPage(ApiPool $pool): ?PendingCall
+    {
+        return $this->mayChoose() ? $pool->listItems(limit: self::PAGE) : null;
+    }
+
+    /**
+     * The form's rows, from the first page of the items as it was answered and the later pages read in
+     * turn ({@see rows()}).
+     *
+     * @param  list<string>  $listed  The ids of the items the record lists, in its order.
+     * @param  Request  $request  The request, with what the form's last sending left.
+     * @param  ItemList|Refusal|null  $first  The first page as listItems answered it; null where it was not read, for a person who may not choose.
+     * @return list<array{id: string, name: string, shown: bool, chosen: bool, position: string}>|ShownRefusal
+     */
+    public function rowsAnswered(array $listed, Request $request, ItemList|Refusal|null $first): array|ShownRefusal
+    {
+        if ($first === null || ! $this->mayChoose()) {
             return [];
         }
         $known = [];
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $read = $this->api->listItems(cursor: $cursor, limit: self::PAGE);
+            $read = $page === 0 ? $first : $this->api->listItems(cursor: $cursor, limit: self::PAGE);
             if ($read instanceof Refusal) {
                 return $this->refusals->forPerson($read, 'listItems');
             }

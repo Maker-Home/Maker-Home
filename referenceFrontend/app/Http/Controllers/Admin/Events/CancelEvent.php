@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CancelEventRequest;
 use App\ApiClient\EventRange;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
@@ -49,7 +50,7 @@ final readonly class CancelEvent
      */
     public function __invoke(Request $request, string $eventId): RedirectResponse
     {
-        $page = $this->urls->route('admin.events.show', ['eventId' => $eventId]);
+        $page = $this->urls->route('admin.events.show', ['eventId' => $eventId, ...ChangeCourse::listOf($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'cancelEvent', ShowEvent::CANCEL_FORM, $page);

@@ -21,7 +21,7 @@ final class EventListedItemsScreensTest extends EventsScreenTestCase
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['type' => 'generalEvent', 'course' => null, 'itemIds' => [A::id('kit')]]));
         $this->api->answer('GET', '/api/v1/items', 200, A::list([ItemAnswers::item('kit', 'Starter kit'), ItemAnswers::item('blades', 'Spare blades', ['shownInStore' => false])]));
 
-        $html = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#data-testid="listedItemsField".*value="'.A::id('kit').'" checked>.*value="'.A::id('blades').'"\s*>#s', $html);
         $this->assertStringContainsString('name="itemIdsListed" value="'.A::id('kit').'"', $html);
@@ -33,5 +33,22 @@ final class EventListedItemsScreensTest extends EventsScreenTestCase
             'itemIdsDrawn' => '1', 'itemIdsListed' => A::id('kit'), 'itemIds' => [A::id('kit'), A::id('blades')]]);
 
         $this->assertSame(['itemIds' => [A::id('kit'), A::id('blades')]], $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT)[0]['body']);
+    }
+
+    public function test_store_items_posted_by_a_person_who_may_not_choose_them_are_not_read(): void
+    {
+        $this->holding(PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventAreaView);
+        $this->scriptChoices();
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['type' => 'generalEvent', 'course' => null, 'itemIds' => [A::id('kit')]]));
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['type' => 'generalEvent', 'course' => null]));
+        $drawn = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none',
+            'private' => '0', 'registration' => 'none', 'agreementsAsked' => '1', 'note' => ''];
+
+        $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
+        $this->patch('/admin/events/'.self::EVENT, [...$drawn, 'categoryIds' => [self::CATEGORY], 'type' => '', 'drawn' => $drawn, 'etag' => self::EVENT_TAG, 'note' => 'Bring gloves.',
+            'itemIdsDrawn' => '1', 'itemIdsListed' => A::id('kit'), 'itemIds' => [A::id('kit'), A::id('blades')]]);
+
+        $this->assertStringContainsString('data-testid="itemsCard"', $html, 'The card is drawn, its group disabled.');
+        $this->assertSame([['note' => 'Bring gloves.']], array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'));
     }
 }

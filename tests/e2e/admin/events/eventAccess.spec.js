@@ -39,11 +39,8 @@ test('an admin sets a sample class\'s doors and a tool, then sees a scan of its 
     await openPage(page, `/admin/events?search=${encodeURIComponent(CLASS)}`);
     await page.getByRole('link', { name: CLASS }).first().click();
     const eventPath = new URL(page.url()).pathname;
-    const card = page.getByTestId('eventAccess');
-    await expect(card.getByTestId('accessDoors')).toContainText(READER_AREA);
-
-    await page.getByTestId('editEvent').click();
-    const form = page.getByTestId('modalDialog').getByTestId('eventFactsForm');
+    // The page is its form: the section Access holds the fields, saved by the head's Save.
+    const form = page.getByTestId('eventFactsForm');
     await expect(form).toBeVisible();
     await expect(form.getByLabel(READER_AREA)).toBeChecked();
     const tool = form.getByTestId('eventAccessTool').first();
@@ -52,11 +49,12 @@ test('an admin sets a sample class\'s doors and a tool, then sees a scan of its 
     // A tool first ticked waits for an instructor; this one opens on the pass alone.
     await expect(tool.getByTestId('eventAccessToolWaits')).toBeChecked();
     await tool.getByTestId('eventAccessToolWaits').uncheck();
-    await form.getByRole('button', { name: SAVE }).click();
+    await page.getByTestId('recordHead').getByTestId('save').click();
 
     await expect(page.getByTestId('notice').filter({ hasText: 'The event was changed.' })).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`${eventPath}$`));
-    await expect(card.getByTestId('accessTools')).toContainText(`${toolName} (on the pass alone)`);
+    await expect(form.getByRole('checkbox', { name: toolName })).toBeChecked();
+    await expect(form.getByTestId('eventAccessTool').first().getByTestId('eventAccessToolWaits')).not.toBeChecked();
     await checkNoSidewaysScroll(page);
 
     // The bench reader scans the pass, as the reader sends a scan.
@@ -82,9 +80,8 @@ test('an admin sets a sample class\'s doors and a tool, then sees a scan of its 
 
     // The tool is taken off again, so the class is as the fixture made it.
     await openPage(page, eventPath);
-    await page.getByTestId('editEvent').click();
-    const again = page.getByTestId('modalDialog').getByTestId('eventFactsForm');
+    const again = page.getByTestId('eventFactsForm');
     await again.getByRole('checkbox', { name: toolName }).uncheck();
-    await again.getByRole('button', { name: SAVE }).click();
-    await expect(page.getByTestId('eventAccess').getByTestId('accessTools')).toHaveText('None');
+    await page.getByTestId('recordHead').getByTestId('save').click();
+    await expect(again.getByRole('checkbox', { name: toolName })).not.toBeChecked();
 });

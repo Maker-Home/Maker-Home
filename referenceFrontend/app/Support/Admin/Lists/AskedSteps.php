@@ -19,6 +19,7 @@ final readonly class AskedSteps
      * @param  string  $routeName  The named route of the record's page.
      * @param  string  $parameter  The route's parameter that takes the record's id.
      * @param  ?int  $at  The result's place among a search group's lines, from 1; null for a list.
+     * @param  array<string, string>  $parameters  The route's other parameters, given as they are to every link.
      */
     public function __construct(
         public PendingCall $neighbors,
@@ -26,5 +27,6 @@ final readonly class AskedSteps
         public string $routeName,
         public string $parameter,
         public ?int $at,
+        public array $parameters = [],
     ) {}
 }

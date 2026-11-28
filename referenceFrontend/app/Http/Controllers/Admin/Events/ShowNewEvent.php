@@ -5,44 +5,54 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\CalendarEvent;
 use App\ApiClient\Course;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Courses\CourseTaxClasses;
 use App\Http\Controllers\Admin\Events\Listings\ListingChoices;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Events\EventChoices;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\Steps;
 use App\Support\Api\ShownRefusal;
+use App\Support\Kit\NoPermission;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/events/new`: the form that makes an event (createEvent, docs/design.md W-39 steps 1 and
- * 2, W-54): a class of a course or a general event, its title, its categories as boxes that can each be
- * ticked, who it is for, how a person comes, its place, its first meeting, its prices and seats, and
- * whether it asks agreements. It opens in a modal over the list, and is a page of its own with script
- * off.
+ * `GET /admin/events/new`: the page that makes an event (createEvent, docs/design.md W-39 steps 1 and 2,
+ * W-54, D317), drawn by the event's own view with no event (admin/events/show.blade.php), under the record
+ * head with Back alone, its button (Create, or Book the area) that can be pressed from the start, and
+ * neither More nor Discard. Its sections are the event's own, from the same field views: Details (a class of
+ * a course or a general event, its title, text and categories as boxes that can each be ticked, whether it
+ * is a private use of an area, a note, and beside them its picture), Date and place (its first meeting with
+ * how it repeats under it, and its place), Who can attend, Registration and prices, and Links and posting
+ * with Post to alone. Access, Instructor pay, the links, Store items, Which events and People are not drawn,
+ * since making an event sends none of them. Without the permission to make an event every field and the
+ * button are drawn disabled with the kit's sentence.
  *
  * Picking a course fills nothing here: a class's prices, materials fee, duration and seats are its
- * course's, and none is sent for it. `?course=` chooses a course, as Schedule a class on a course's page
- * does, and the course's prices and seats are then drawn read only, as readCourse answers them; so are
- * those of the course of a class started from. `?from=` starts the form from a previous event, which the server fills what is left
- * empty from (decision 24 of the events plan); the form then names that event and chooses nothing for
- * the person. `?hold=1` is Book an area: the same form, with private chosen and an area as its place, for a
- * private use of an area that holds it and that only admins see (decision 25). The areas, categories and
- * courses offered are those the API answers now. Last, where it is posted when it is published
- * ({@see ListingChoices}), but for Book an area, a private use that is posted nowhere. The form carries
- * an idempotency key, so a second press makes no second event, and a second key for the repeat its
- * Repeat may ask ({@see CreateEvent::REPEAT_KEY}), new at each drawing since no repeat was sent before
- * the event was made.
+ * course's, and none is sent for it. `?course=` is Schedule a class, from a course's page or a list of
+ * class demand: the course is drawn as words, its prices and seats read only, as readCourse answers them,
+ * and Back leads to the course; so are those of the course of a class started from. `?from=` is Duplicate:
+ * the page names the event it starts from, which the server fills what is left empty from (decision 24 of
+ * the events plan), chooses nothing for the person, and Back leads to that event. `?hold=1` is Book an area:
+ * private and an area are chosen, for a private use of an area that holds it and that only admins see
+ * (decision 25), and it is posted nowhere. New event and Book an area lead back to the list. The areas,
+ * categories and courses offered are those the API answers now; where it is posted when it is published,
+ * {@see ListingChoices}. The form carries an idempotency key, so a second press makes no second event, and a
+ * second key for the repeat its Repeat may ask ({@see CreateEvent::REPEAT_KEY}), new at each drawing since no
+ * repeat was sent before the event was made.
  *
- * A general event's form also asks the tax class of its seat and of its materials fee as the form that
- * changes one does ({@see EventTaxClasses::choices()}): each at the class of its type, or, on Duplicate, as
- * the event started from has it where the person may set them. A class's form draws its course's
- * two classes read only instead, and asks none.
+ * A general event's page also asks the tax class of its seat and of its materials fee as its page does once
+ * made ({@see EventTaxClasses::choices()}): each at the class of its type, or, on Duplicate, as the event
+ * started from has it where the person may set them. A class's draws its course's two classes read only
+ * instead, and asks none.
  */
 final readonly class ShowNewEvent
 {
@@ -56,6 +66,8 @@ final readonly class ShowNewEvent
      * @param  ListingChoices  $listings  Where the event is posted when it is published.
      * @param  CourseTaxClasses  $courseTaxClasses  The tax classes of a class's course, drawn read only.
      * @param  EventTaxClasses  $taxClasses  The tax classes a general event's lines are offered.
+     * @param  CurrentPerson  $access  Whether the person may make an event.
+     * @param  UrlGenerator  $urls  Where Back leads.
      */
     public function __construct(
         private ApiClient $api,
@@ -67,10 +79,12 @@ final readonly class ShowNewEvent
         private ListingChoices $listings,
         private CourseTaxClasses $courseTaxClasses,
         private EventTaxClasses $taxClasses,
+        private CurrentPerson $access,
+        private UrlGenerator $urls,
     ) {}
 
     /**
-     * The form.
+     * The page.
      *
      * @param  Request  $request  The request, with `from`, `hold` or `course` in its query.
      */
@@ -92,7 +106,12 @@ final readonly class ShowNewEvent
         $course = $from === null ? FormInput::query($request, 'course') : null;
         $classCourse = $this->classCourse($from?->course->id ?? $course);
 
-        return new Response($this->views->make('admin.events.new', [
+        return new Response($this->views->make('admin.events.show', [
+            'event' => null,
+            'steps' => $this->steps($from, $classCourse, $course),
+            'saveWhyOff' => $this->access->mayCall('createEvent') ? null : NoPermission::WORDS,
+            'timesOpen' => true,
+            'timesSaved' => false,
             'from' => $from,
             'course' => $course,
             'classCourse' => $classCourse,
@@ -106,6 +125,23 @@ final readonly class ShowNewEvent
             'idempotencyKey' => $this->keys->forForm($request, CreateEvent::FORM),
             'repeatKey' => $this->keys->forForm($request, CreateEvent::REPEAT_KEY),
         ])->render());
+    }
+
+    /**
+     * Back alone: to the event Duplicate starts from, by its title; to the course Schedule a class is for, by
+     * its name; to the list of events otherwise.
+     *
+     * @param  ?CalendarEvent  $from  The event it starts from, as readEvent answered it.
+     * @param  Course|ShownRefusal|null  $classCourse  The course of the class scheduled, as readCourse answered it.
+     * @param  ?string  $course  The id of the course Schedule a class is for.
+     */
+    private function steps(?CalendarEvent $from, Course|ShownRefusal|null $classCourse, ?string $course): Steps
+    {
+        return match (true) {
+            $from !== null => Steps::backAlone($this->urls->route('admin.events.show', ['eventId' => $from->id]), $from->title),
+            $course !== null && $course !== '' => Steps::backAlone($this->urls->route('admin.courses.show', ['courseId' => $course]), $classCourse instanceof Course ? $classCourse->name : 'the course'),
+            default => Steps::backAlone($this->urls->route(EventList::ROUTE), 'Events'),
+        };
     }
 
     /**

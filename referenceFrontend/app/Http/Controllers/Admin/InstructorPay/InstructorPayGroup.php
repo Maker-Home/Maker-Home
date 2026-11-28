@@ -14,7 +14,7 @@ use App\Support\Api\ShownRefusal;
 use App\Support\Kit\NoPermission;
 
 /**
- * What the group Instructor pay of a course's Edit and of a class's Edit draws (docs/design.md INS-3,
+ * What the group Instructor pay of a course's page and of a class's page draws (docs/design.md INS-3,
  * admin/instructorPay/fields.blade.php). It is drawn only where the answer the form read carries the
  * arrangement, which the API gives only to a person who may read the pay of instructors, and on an event
  * only for a class that is not canceled. Once a class's attendance is submitted its pay no longer changes,
@@ -54,7 +54,7 @@ final readonly class InstructorPayGroup
     }
 
     /**
-     * The group of an event's Edit.
+     * The group of a class's page.
      *
      * @param  CalendarEvent  $event  The event, as readEvent answered it.
      * @return ?array{drawn: array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, per: string, hours: string, percent: string, materialsFeeCounts: bool}, shares: list<array{personId: string, name: string, percent: string}>, fromCourse: ?bool, signature: string, currency: string, whyOff: ?string, once: bool} Null where it is not drawn.

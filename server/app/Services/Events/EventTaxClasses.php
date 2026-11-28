@@ -50,9 +50,10 @@ final readonly class EventTaxClasses
      * @param  ?string  $classKey  The class's key; null for the class of the line's type.
      * @param  ?string  $advisedBy  On whose advice; null where nobody's was given. A line put back keeps none.
      * @return Event|Refusal A refusal: `malformed` naming `lineType` for a type that is not one of an event's
-     *                       own lines; `setOnTheCourse` naming `lineType` for a class, whose lines are its
-     *                       course's; `unknownReference` naming `pricingLevelId` for none of its levels,
-     *                       or `malformed` naming it where none is named and it offers several;
+     *                       own lines; `eventCanceled` for a canceled event, which changes no more;
+     *                       `setOnTheCourse` naming `lineType` for a class, whose lines are its course's;
+     *                       `unknownReference` naming `pricingLevelId` for none of its levels, or
+     *                       `malformed` naming it where none is named and it offers several;
      *                       `unknownReference` naming `taxClassKey` for a key no class has;
      *                       `malformed` naming `advisedBy` for a taxed class with nobody's advice.
      */
@@ -64,6 +65,9 @@ final readonly class EventTaxClasses
 
         return $this->connections->connection()->transaction(function () use ($event, $levelId, $lineType, $classKey, $advisedBy): Event|Refusal {
             $stored = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
+            if ($stored->canceled_at !== null) {
+                return EventBook::canceled();
+            }
             if ($stored->course_id !== null) {
                 return new Refusal(RefusalCode::SetOnTheCourse, 'A class\'s lines are taxed as its course sets them. Change them on the course.', 'The event is a class: its seat and its materials fee are set apart on its course.', ['lineType' => 'Set on the course.']);
             }

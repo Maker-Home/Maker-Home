@@ -97,7 +97,7 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <x-button small :href="route('admin.events.new', ['course' => $course->id])" modal testid="scheduleClass" data-mh-page operation="createEvent">Schedule a class</x-button>
+                                    <x-button small :href="route('admin.events.new', ['course' => $course->id])" testid="scheduleClass" operation="createEvent">Schedule a class</x-button>
                                 </td>
                             </tr>
                         @endforeach

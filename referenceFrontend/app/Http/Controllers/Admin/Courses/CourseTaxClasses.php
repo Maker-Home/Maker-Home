@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Courses;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Course;
 use App\ApiClient\InvoiceLineType;
 use App\ApiClient\Omitted;
+use App\ApiClient\PendingCall;
 use App\ApiClient\PricingLevel;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetCourseTaxClassRequest;
 use App\ApiClient\TaxClass;
+use App\ApiClient\TaxTable;
 use App\Http\Controllers\Admin\Events\EventTaxClasses;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
@@ -252,13 +255,38 @@ final readonly class CourseTaxClasses
      */
     public function forClass(Course|ShownRefusal|null $course): ?array
     {
+        return $this->forClassAnswered($course, self::readsForClass($course) ? $this->api->readTaxTable() : null);
+    }
+
+    /**
+     * Ask, in the request's pool, for the tax table a class's form names its course's classes from, where
+     * the course's answer sets a line apart from the class of its type ({@see forClass()}). It sends nothing.
+     *
+     * @param  ApiPool  $pool  The request's reads sent together.
+     * @param  Course|ShownRefusal|null  $course  The class's course as readCourse answered it.
+     * @return ?PendingCall<TaxTable> Null where no class is to be named, and nothing was asked.
+     */
+    public function askForClass(ApiPool $pool, Course|ShownRefusal|null $course): ?PendingCall
+    {
+        return self::readsForClass($course) ? $pool->readTaxTable() : null;
+    }
+
+    /**
+     * What a class's form draws of its course's classes, from the tax table as it was answered
+     * ({@see forClass()}).
+     *
+     * @param  Course|ShownRefusal|null  $course  The class's course as readCourse answered it.
+     * @param  TaxTable|Refusal|null  $table  readTaxTable's answer; null where it was not read, as where no line is set apart.
+     * @return ?array{lines: list<array{0: string, 1: string, 2: string}>, refusal: ?ShownRefusal} Each line as its type, label and class.
+     */
+    public function forClassAnswered(Course|ShownRefusal|null $course, TaxTable|Refusal|null $table): ?array
+    {
         $current = $course instanceof Course ? EventTaxClasses::current($course->taxClasses) : null;
         if ($current === null) {
             return null;
         }
         $names = [];
-        if (array_filter($current, static fn (?string $key): bool => $key !== null) !== []) {
-            $table = $this->api->readTaxTable();
+        if ($table !== null) {
             if ($table instanceof Refusal) {
                 return ['lines' => [], 'refusal' => $this->refusals->forPerson($table, 'readTaxTable')];
             }
@@ -273,5 +301,18 @@ final readonly class CourseTaxClasses
         }
 
         return ['lines' => $lines, 'refusal' => null];
+    }
+
+    /**
+     * Whether a class's form reads the tax table: where its course's answer gives the classes and sets a
+     * line apart from the class of its type, whose name is then drawn.
+     *
+     * @param  Course|ShownRefusal|null  $course  The class's course as readCourse answered it.
+     */
+    private static function readsForClass(Course|ShownRefusal|null $course): bool
+    {
+        $current = $course instanceof Course ? EventTaxClasses::current($course->taxClasses) : null;
+
+        return $current !== null && array_filter($current, static fn (?string $key): bool => $key !== null) !== [];
     }
 }

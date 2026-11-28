@@ -54,7 +54,7 @@
                         <x-button small :href="route('admin.events.attendance', ['eventId' => $event->id])" testid="takeAttendance" data-mh-page>Take attendance</x-button>
                     </x-permitted-action>
                 @endif
-                <x-button small :href="route('admin.events.registrations.people', ['eventId' => $event->id])" modal :target="\App\Http\Controllers\Admin\Events\ShowEvent::REGISTRATIONS" testid="addRegistrant" operation="registerPersonForEvent">Add a person</x-button>
+                <x-button small :href="route('admin.events.registrations.people', ['eventId' => $event->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])" modal :target="\App\Http\Controllers\Admin\Events\ShowEvent::REGISTRATIONS" testid="addRegistrant" operation="registerPersonForEvent">Add a person</x-button>
             </div>
         </div>
         @if ($attendance['submittedAt'] !== null)
@@ -94,8 +94,8 @@
                                 @else
                                     <x-permitted-action operation="reissueRegistrationPass" :relationships="Relationships::named($viewerId, [Relationship::Own->value => [$registrant->person->id]])" label="Send a new pass" testid="registrantNewPass" small>
                                         <x-confirm-action :id="'registrantNewPass'.$registrant->id" testid="registrantNewPass" label="Send a new pass" :title="'Send '.$registrant->person->name.' a new pass?'"
-                                                          confirm="Send" tone="primary" small :keep="route('admin.events.show', ['eventId' => $event->id], false)"
-                                                          :action="route('admin.events.registrations.reissuePass', ['eventId' => $event->id, 'eventRegistrationId' => $registrant->id])" target="registrantsList">
+                                                          confirm="Send" tone="primary" small :keep="route('admin.events.show', ['eventId' => $event->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())], false)"
+                                                          :action="route('admin.events.registrations.reissuePass', ['eventId' => $event->id, 'eventRegistrationId' => $registrant->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])" target="registrantsList">
                                             <x-slot:fields>
                                                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $passKeys[$registrant->id] }}">
                                             </x-slot:fields>
@@ -113,8 +113,8 @@
                             @if ($registrant->state !== \App\ApiClient\RegistrationState::Canceled)
                                 <x-permitted-action operation="cancelEventRegistration" :relationships="Relationships::named($viewerId, [Relationship::Own->value => [$registrant->person->id]])" label="Cancel registration" testid="cancelRegistrant" small>
                                     <x-confirm-action :id="'cancelRegistrant'.$registrant->id" testid="cancelRegistrant" label="Cancel registration" :title="'Cancel the registration of '.$registrant->person->name.'?'"
-                                                      confirm="Cancel registration" small :keep="route('admin.events.show', ['eventId' => $event->id], false)"
-                                                      :action="route('admin.events.registrations.cancel', ['eventId' => $event->id, 'eventRegistrationId' => $registrant->id])" :target="\App\Http\Controllers\Admin\Events\ShowEvent::REGISTRATIONS"
+                                                      confirm="Cancel registration" small :keep="route('admin.events.show', ['eventId' => $event->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())], false)"
+                                                      :action="route('admin.events.registrations.cancel', ['eventId' => $event->id, 'eventRegistrationId' => $registrant->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])" :target="\App\Http\Controllers\Admin\Events\ShowEvent::REGISTRATIONS"
                                                       :etag="\App\Support\Admin\RecordTags::forForm(request(), CancelRegistrant::form($registrant->id), $registrant->etag)">
                                         <x-slot:fields>
                                             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $registrantKeys[$registrant->id] }}">

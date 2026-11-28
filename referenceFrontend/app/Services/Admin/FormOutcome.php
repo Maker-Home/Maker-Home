@@ -130,7 +130,7 @@ final readonly class FormOutcome
      */
     public function refused(Request $request, Refusal $refusal, string $operation, string $form, string $backTo, ?array $reauthenticationFor = null): RedirectResponse
     {
-        $shown = $this->reauthentications->roundTrip($this->refusals->forPerson($refusal, $operation), $operation, $reauthenticationFor, $request);
+        $shown = $this->reauthentications->roundTrip($this->refusals->forPerson($refusal, $operation), $operation, $reauthenticationFor, $request, $form, $backTo);
         if ($shown instanceof RedirectResponse) {
             return $shown;
         }

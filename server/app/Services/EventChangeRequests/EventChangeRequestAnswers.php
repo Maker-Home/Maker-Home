@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace App\Services\EventChangeRequests;
 
 use App\Contracts\EventGround\AreaBook;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\Permission;
 use App\Enums\EventChangeRequests\EventChangeRequestType;
 use App\Http\Resources\Calendar\CalendarNamed;
 use App\Http\Resources\EventChangeRequests\EventChangeRequest as EventChangeRequestAnswer;
@@ -33,15 +30,13 @@ final readonly class EventChangeRequestAnswers
      * @param  EventRules  $rules  Each class's title.
      * @param  AreaBook  $areas  The area a move asks.
      * @param  IntegrationKeyService  $keys  The id of a key that decided one.
-     * @param  PermissionAnswer  $permissions  Whether a reader reads every request.
-     * @param  PersonRecords  $people  The person signed in, who may have asked it.
+     * @param  EventChangeRequestSight  $sight  Whether a reader is given the request.
      */
     public function __construct(
         private EventRules $rules,
         private AreaBook $areas,
         private IntegrationKeyService $keys,
-        private PermissionAnswer $permissions,
-        private PersonRecords $people,
+        private EventChangeRequestSight $sight,
     ) {}
 
     /**
@@ -53,12 +48,8 @@ final readonly class EventChangeRequestAnswers
      */
     public function read(EventChangeRequest $request, Caller $caller): ?EventChangeRequestAnswer
     {
-        if ($this->permissions->holdsForEveryRecord($caller, Permission::EventsEventChangeRequestView) !== true) {
-            $signedIn = $caller->signedInPersonId();
-            $person = $signedIn === null ? null : $this->people->find($signedIn->value);
-            if ($person === null || $person->id !== $request->requested_by_person_id) {
-                return null;
-            }
+        if (! $this->sight->sees($caller, $request)) {
+            return null;
         }
 
         return $this->of([$request])[0];

@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events\Listings;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\ChangeEventRequestListingChoices;
 use App\ApiClient\CreateEventRequestListingChoices;
 use App\ApiClient\EventListing;
 use App\ApiClient\EventPublisher;
 use App\ApiClient\EventPublisherDefaults;
+use App\ApiClient\EventPublisherList;
 use App\ApiClient\Omitted;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
@@ -93,13 +96,37 @@ final readonly class ListingChoices
      */
     public function forChange(CalendarEvent $event): ListingFieldset
     {
+        return $this->forChangeAnswered($event, $this->readsForChange($event) ? $this->api->listEventPublishers(limit: self::MOST) : null);
+    }
+
+    /**
+     * Ask, in the request's pool, for the places an event's edit form ticks, where it draws them
+     * ({@see forChange()}). It sends nothing.
+     *
+     * @param  ApiPool  $pool  The request's reads sent together.
+     * @param  CalendarEvent  $event  The event, as readEvent answered it.
+     * @return ?PendingCall<EventPublisherList> Null where the form reads no place, and nothing was asked.
+     */
+    public function askForChange(ApiPool $pool, CalendarEvent $event): ?PendingCall
+    {
+        return $this->readsForChange($event) ? $pool->listEventPublishers(limit: self::MOST) : null;
+    }
+
+    /**
+     * The ticks of an event's edit form, from the places as they were answered ({@see forChange()}).
+     *
+     * @param  CalendarEvent  $event  The event, as readEvent answered it.
+     * @param  EventPublisherList|Refusal|null  $answered  listEventPublishers's answer; null where it was not read.
+     */
+    public function forChangeAnswered(CalendarEvent $event, EventPublisherList|Refusal|null $answered): ListingFieldset
+    {
         if (! $this->person->mayCall('listEventPublishers')) {
             return new ListingFieldset(false);
         }
         if ($event->firstOfRunId !== null && $event->firstOfRunId !== $event->id) {
             return new ListingFieldset(true, firstOfRunId: $event->firstOfRunId);
         }
-        $places = $this->places();
+        $places = $this->placesOf($answered ?? $this->api->listEventPublishers(limit: self::MOST));
         if ($places instanceof ListingFieldset) {
             return $places;
         }
@@ -168,12 +195,34 @@ final readonly class ListingChoices
         if (! $this->person->mayCall('listEventPublishers')) {
             return new ListingFieldset(false);
         }
-        $places = $this->api->listEventPublishers(limit: self::MOST);
+
+        return $this->placesOf($this->api->listEventPublishers(limit: self::MOST));
+    }
+
+    /**
+     * The places from listEventPublishers's answer, or what the fieldset says in their place.
+     *
+     * @param  EventPublisherList|Refusal  $places  The answer.
+     * @return list<EventPublisher>|ListingFieldset
+     */
+    private function placesOf(EventPublisherList|Refusal $places): array|ListingFieldset
+    {
         if ($places instanceof Refusal) {
             return new ListingFieldset(true, refusal: $this->refusals->forPerson($places, 'listEventPublishers'));
         }
 
         return $places->items;
+    }
+
+    /**
+     * Whether an event's edit form reads the places: where the person may, and the event is no later event
+     * of a run, whose places are the first's.
+     *
+     * @param  CalendarEvent  $event  The event, as readEvent answered it.
+     */
+    private function readsForChange(CalendarEvent $event): bool
+    {
+        return $this->person->mayCall('listEventPublishers') && ($event->firstOfRunId === null || $event->firstOfRunId === $event->id);
     }
 
     /**

@@ -6,9 +6,12 @@ namespace App\Services\Admin\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\AreaSummary;
+use App\ApiClient\AreaSummaryList;
 use App\ApiClient\Certification;
 use App\ApiClient\Course;
+use App\ApiClient\CourseList;
 use App\ApiClient\EventCategoryHeading;
+use App\ApiClient\EventCategoryHeadingList;
 use App\ApiClient\Refusal;
 use App\ApiClient\RosterType;
 use App\Services\Api\RefusalsForPeople;
@@ -43,8 +46,17 @@ final readonly class EventChoices
      */
     public function areas(): array|ShownRefusal
     {
-        $areas = $this->api->listEventAreas(limit: self::MOST);
+        return $this->areasOf($this->api->listEventAreas(limit: self::MOST));
+    }
 
+    /**
+     * The areas from listEventAreas's answer, as {@see areas()} gives them, for a page that read it with others.
+     *
+     * @param  AreaSummaryList|Refusal  $areas  The answer.
+     * @return list<AreaSummary>|ShownRefusal
+     */
+    public function areasOf(AreaSummaryList|Refusal $areas): array|ShownRefusal
+    {
         return $areas instanceof Refusal ? $this->refusals->forPerson($areas, 'listEventAreas') : $areas->items;
     }
 
@@ -55,8 +67,17 @@ final readonly class EventChoices
      */
     public function categories(): array|ShownRefusal
     {
-        $categories = $this->api->listEventCategories(limit: self::MOST);
+        return $this->categoriesOf($this->api->listEventCategories(limit: self::MOST));
+    }
 
+    /**
+     * The categories from listEventCategories's answer, as {@see categories()} gives them.
+     *
+     * @param  EventCategoryHeadingList|Refusal  $categories  The answer.
+     * @return list<EventCategoryHeading>|ShownRefusal
+     */
+    public function categoriesOf(EventCategoryHeadingList|Refusal $categories): array|ShownRefusal
+    {
         return $categories instanceof Refusal ? $this->refusals->forPerson($categories, 'listEventCategories') : $categories->items;
     }
 
@@ -67,8 +88,17 @@ final readonly class EventChoices
      */
     public function courses(): array|ShownRefusal
     {
-        $courses = $this->api->listCourses(limit: self::MOST);
+        return $this->coursesOf($this->api->listCourses(limit: self::MOST));
+    }
 
+    /**
+     * The courses from listCourses's answer, as {@see courses()} gives them.
+     *
+     * @param  CourseList|Refusal  $courses  The answer.
+     * @return list<Course>|ShownRefusal
+     */
+    public function coursesOf(CourseList|Refusal $courses): array|ShownRefusal
+    {
         return $courses instanceof Refusal ? $this->refusals->forPerson($courses, 'listCourses') : $courses->items;
     }
 

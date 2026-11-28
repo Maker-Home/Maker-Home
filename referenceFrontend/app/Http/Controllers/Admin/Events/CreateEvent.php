@@ -24,8 +24,9 @@ use Illuminate\Http\Request;
  * `POST /admin/events`: make an event (createEvent, docs/design.md W-39, W-54), a draft or a private one,
  * from the form as {@see EventInput} reads it, and go on to its page, where what the server filled from
  * the course or from the event it started from is shown. A refusal, an area another event holds then
- * among them, comes back to the form in the server's words, and no picture is sent. The form carries the
- * idempotency key its page drew, so a second press, or a press again after an answer whose outcome is not
+ * among them, comes back to the page it was sent from (New event, Duplicate, Book an area or Schedule a
+ * class) in the server's words, at its field where it names one, with what was typed, and no picture is
+ * sent. The form carries the idempotency key its page drew, so a second press, or a press again after an answer whose outcome is not
  * known, makes no second event (API-4).
  *
  * A picture chosen on the form (EVT-42, {@see EventPictureInput}) is set once the event is made, for a
@@ -45,7 +46,7 @@ use Illuminate\Http\Request;
  * Where the form's Repeat chose a rule, the event is repeated last (repeatEvent, EVT-15), once its tax
  * classes and picture are set, so its repeats take them, with the form's second idempotency key
  * ({@see REPEAT_KEY}). A rule that cannot be sent is refused with the rest of the form, before anything is
- * made. Where the repeat alone is refused, the event stands: the browser goes to its Edit, which draws its
+ * made. Where the repeat alone is refused, the event stands: the browser goes to its page, which draws its
  * times as created, the rule as sent and the refusal on Repeat, under the notice that the event was created
  * and does not repeat yet ({@see ChangeEvent::TIMES_SAVED}), and whose Save sends the repeat alone with the
  * key it was sent with. Only the rule and that key are kept for it: the rest of the form is drawn from the
@@ -59,7 +60,7 @@ final readonly class CreateEvent
     /** The field of the idempotency key the repeat is sent with, apart from the event's own. */
     public const string REPEAT_KEY = 'repeatIdempotencyKey';
 
-    /** What the event's Edit says above it where the new event's repeat was refused. */
+    /** What the event's page says above its sections where the new event's repeat was refused. */
     public const string NOT_REPEATED = 'The event was created. It does not repeat yet.';
 
     /**
@@ -91,7 +92,13 @@ final readonly class CreateEvent
     public function __invoke(Request $request): RedirectResponse
     {
         $from = FormInput::filled($request, 'fromEventId');
-        $backTo = $this->urls->route('admin.events.new', $from === null ? (FormInput::text($request, 'hold') === '1' ? ['hold' => '1'] : []) : ['from' => $from]);
+        $course = FormInput::filled($request, 'course');
+        $backTo = $this->urls->route('admin.events.new', match (true) {
+            $from !== null => ['from' => $from],
+            FormInput::text($request, 'hold') === '1' => ['hold' => '1'],
+            $course !== null => ['course' => $course],
+            default => [],
+        });
         // A press of Add or Remove of a pricing level with script off draws the form again, saving nothing.
         $rows = $this->outcome->rowsChanged($request, self::FORM, $backTo);
         if ($rows !== null) {
@@ -139,10 +146,10 @@ final readonly class CreateEvent
             $repeats = $this->api->repeatEvent($made->id, $repeat, $repeatKey);
             if ($repeats instanceof Refusal) {
                 $this->feedback->keep(ChangeEvent::TIMES_SAVED, ['words' => self::NOT_REPEATED]);
-                // Edit sends the repeat again with the key it was sent with, where its outcome is not known.
+                // The event's page sends the repeat again with the key it was sent with, where its outcome is not known.
                 $request->replace([...$request->only([EventInput::REPEAT, EventInput::REPEAT_ENDS, EventInput::MONTHLY, 'recurrence']), IdempotencyKeys::FIELD => $repeatKey]);
 
-                return $this->outcome->refused($request, ChangeEvent::onRepeat($repeats), 'repeatEvent', ChangeEvent::FORM, $this->urls->route('admin.events.edit', ['eventId' => $made->id]));
+                return $this->outcome->refused($request, ChangeEvent::onRepeat($repeats), 'repeatEvent', ChangeEvent::FORM, $this->urls->route('admin.events.show', ['eventId' => $made->id]));
             }
             $repeated = ChangeEvent::repeated($repeat, $repeats);
         }

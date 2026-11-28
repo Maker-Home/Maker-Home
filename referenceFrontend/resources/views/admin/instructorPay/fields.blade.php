@@ -1,5 +1,5 @@
 {{--
-    The group Instructor pay of a course's Edit and of a class's Edit (INS-3), as $pay says
+    The group Instructor pay of a course's page and of a class's page (INS-3), as $pay says
     (App\Http\Controllers\Admin\InstructorPay\InstructorPayGroup), inside the form named $form. Its fields
     are sent under `pay` (App\Http\Controllers\Admin\InstructorPay\PayArrangementInput), with the
     signature of what it drew, so a save sends the arrangement only where it changed. On a class it opens

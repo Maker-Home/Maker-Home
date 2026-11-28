@@ -261,13 +261,30 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse());
         $this->api->answer('GET', '/api/v1/taxTable', 200, self::table());
 
-        $html = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#<dt class="col-7">Tax class of the seat</dt><dd class="col-5" data-testid="classTaxClass-classSeat">As class seats</dd>#', $html);
         $this->assertMatchesRegularExpression('#<dt class="col-7">Tax class of the materials fee</dt><dd class="col-5" data-testid="classTaxClass-materialsFee">Supplies</dd>#', $html);
         $this->assertStringNotContainsString('name="taxClasses', $html, 'Nothing is set on a class.');
-        $this->assertStringContainsString('Edit them on the course', $html);
+        $this->assertStringContainsString('Open the course', $html);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/taxTable'), 'The table is read once, for the name of the class set apart.');
+    }
+
+    public function test_a_classs_form_reads_the_table_in_the_round_after_its_course_and_the_rest_with_the_course(): void
+    {
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::MoneyTaxTableView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->scriptChoices();
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse());
+        $this->api->answer('GET', '/api/v1/taxTable', 200, self::table());
+
+        $this->get('/admin/events/'.self::EVENT)->assertOk();
+
+        $this->assertSame(
+            [['readCourse', 'listEventCategories', 'listCourses', 'listEventAreas', 'listEventPublishers', 'readOrganization'], ['readTaxTable']],
+            $this->api->sentTogether,
+            'Once the event is read, what needs only the event goes together, and the table its course names a class from after the course.',
+        );
     }
 
     public function test_a_classs_form_whose_course_sets_nothing_apart_reads_no_table(): void
@@ -277,7 +294,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse(['taxClasses' => []]));
 
-        $plain = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk()->getContent();
+        $plain = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
 
         $this->assertStringContainsString('data-testid="classTaxClass-materialsFee">As materials fees</dd>', $plain);
         $this->assertStringContainsString('data-testid="classTaxClass-classSeat">As class seats</dd>', $plain);

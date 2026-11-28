@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RegisterPersonForEventRequest;
+use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -56,9 +57,9 @@ final readonly class AddRegistration
             pricingLevelId: FormInput::filled($request, 'pricingLevelId') ?? Omitted::Field,
         ), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {
-            return $this->outcome->refused($request, $made, 'registerPersonForEvent', ShowAddRegistration::FORM, $this->urls->route('admin.events.registrations.new', ['eventId' => $eventId, 'personId' => $personId]));
+            return $this->outcome->refused($request, $made, 'registerPersonForEvent', ShowAddRegistration::FORM, $this->urls->route('admin.events.registrations.new', ['eventId' => $eventId, 'personId' => $personId, ...ChangeCourse::listOf($request)]));
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.events.show', ['eventId' => $eventId]), self::DONE);
+        return $this->outcome->done($request, $this->urls->route('admin.events.show', ['eventId' => $eventId, ...ChangeCourse::listOf($request)]), self::DONE);
     }
 }

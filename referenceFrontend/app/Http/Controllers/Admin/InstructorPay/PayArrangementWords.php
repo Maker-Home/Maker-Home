@@ -22,10 +22,10 @@ use App\Support\Admin\Words;
  */
 final class PayArrangementWords
 {
-    /** Why a class's Edit draws its Instructor pay disabled while a range other than This event is chosen. */
+    /** Why a class's page draws its Instructor pay disabled while a range other than This event is chosen. */
     public const string THIS_EVENT_ONLY = 'Choose This event to change the instructor pay.';
 
-    /** What a class's Edit says over its Instructor pay where the attendance was submitted with none set. */
+    /** What a class's page says over its Instructor pay where the attendance was submitted with none set. */
     public const string SET_ONCE = 'Attendance is submitted and no pay was set. You can set it once, and it can\'t be changed after.';
 
     /** Each type the form offers, in its order, with its name. */

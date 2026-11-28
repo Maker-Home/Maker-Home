@@ -26,7 +26,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
     private const string PAGE = 'http://localhost/admin/events/'.self::EVENT;
 
     /** The event's Edit. */
-    private const string EDIT = self::PAGE.'/edit';
+    private const string EDIT = self::PAGE;
 
     /** The API's path of the event. */
     private const string API = '/api/v1/events/'.self::EVENT;
@@ -43,42 +43,44 @@ final class EventLinksScreensTest extends EventsScreenTestCase
     /** The words of a refused address, as the server gives them. */
     private const string ADDRESS_WORDS = 'Enter a web address that starts with http:// or https://.';
 
-    public function test_the_page_lists_the_courses_documents_then_the_links_each_opening_in_a_new_tab_with_no_press(): void
+    public function test_the_section_links_lists_the_courses_documents_read_only_over_the_events_own_links_as_rows(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptPage(self::withLinks(['documents' => [self::handout()]]));
 
-        $page = $this->get(self::PAGE)->assertOk();
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
-        $html = (string) $page->getContent();
-        $documents = self::between($html, 'data-testid="eventDocuments"', '</dd>');
-        $this->assertMatchesRegularExpression('#Wood handout.*Slides.*Safety video#s', $documents, 'The course\'s documents, then the links in their order.');
-        $this->assertStringContainsString('href="https://slides.example.org/wood" target="_blank" rel="noopener noreferrer" data-testid="eventDocumentListClassLink">Slides</a>', $documents);
-        $this->assertStringContainsString('slides.example.org, opens in a new tab', $documents);
-        $this->assertStringNotContainsString('<button', $documents);
-        $this->assertStringNotContainsString('/links', $documents, 'Edit sets them: they have no press of their own.');
+        $documents = (string) HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="eventDocuments"]')?->outerHTML;
+        $this->assertStringContainsString('Wood handout', $documents, 'The course\'s documents, read only.');
+        $this->assertStringNotContainsString('<input', $documents);
+        $this->assertMatchesRegularExpression('#data-testid="eventDocuments".*data-testid="eventLinksGroup".*value="Slides".*value="Safety video"#s', $html, 'Then the event\'s own links, as rows, in their order.');
     }
 
-    public function test_a_general_events_links_are_listed_and_an_event_with_neither_says_none(): void
+    public function test_a_general_events_links_are_its_rows_with_no_documents_of_a_course(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptPage(self::withLinks([], true, ['type' => 'generalEvent', 'course' => null, 'title' => 'Open evening']));
-        $this->api->answer('GET', self::API, 200, self::managed(['links' => []]));
 
-        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="eventDocumentListClassLink">Safety video</a>', false);
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="eventDocuments">\s*None\s*</dd>#', (string) $this->get(self::PAGE)->assertOk()->getContent());
+        $this->assertStringContainsString('value="Safety video"', $html);
+        $this->assertStringNotContainsString('data-testid="eventDocuments"', $html);
     }
 
-    public function test_edit_is_enabled_for_a_person_the_event_says_may_set_its_links_alone(): void
+    public function test_save_is_open_for_a_person_the_event_says_may_set_its_links_alone_and_the_rest_is_closed(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptPage(self::withLinks());
         $this->api->answer('GET', self::API, 200, self::withLinks([], false));
 
-        $this->get(self::PAGE)->assertOk()->assertSee('href="'.self::EDIT.'" data-mh-modal', false);
+        $open = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<button[^>]*data-mh-record-save[^>]*data-testid="save"#', $open, 'Save can be pressed.');
+        $this->assertStringContainsString('<fieldset class="mb-3"  data-testid="eventLinksGroup">', $open);
+        $this->assertStringContainsString('<fieldset disabled data-testid="eventOwnFields">', $open);
 
-        self::assertControlDisabled($this->get(self::PAGE)->assertOk(), 'editEvent');
+        $closed = $this->get(self::PAGE)->assertOk();
+        self::assertControlDisabled($closed, 'save');
+        $closed->assertSee('data-testid="eventLinksNoPermission"', false);
     }
 
     public function test_edit_draws_the_group_after_access_and_the_pay_with_the_instructors_rows(): void
@@ -191,6 +193,9 @@ final class EventLinksScreensTest extends EventsScreenTestCase
 
         $this->patch(self::PAGE, [...$form, 'note' => 'Bring gloves.'])->assertSessionHas('admin.done', 'The event was changed.');
         $this->assertSame(['PATCH '.self::API], $this->changes());
+
+        $this->patch(self::PAGE, [...$form, EventLinksInput::DRAWN => 'drawn', 'links' => [['title' => 'Posted anyway', 'address' => 'https://example.org/anyway', 'position' => '1']]]);
+        $this->assertSame(['PATCH '.self::API], $this->changes(), 'Links posted where the event says the person may not set them are not read.');
     }
 
     public function test_an_address_refused_with_nothing_saved_is_drawn_at_its_row_and_a_second_press_sends_the_list_with_the_first_tag(): void

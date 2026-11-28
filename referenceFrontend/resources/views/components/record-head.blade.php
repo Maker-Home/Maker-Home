@@ -33,6 +33,18 @@
     and not the part that holds the form keeps that mark on the head it draws (public/assets/recordHead.js). `save` is Save's word: Save on
     a record's page, Create on a new record's page, and the act's own verb on an act's page.
 
+    A record whose one form is saved in several ways, as an event of a run saves this event, this and the
+    following ones, or all of them, gives `saves`, a list of the Saves beside the head's own, each with the
+    `name` and `value` its button sends, its `words`, the choice of the form it is shown for (`shownWhen`, as
+    data-mh-shown-when, `name:value`) and its `testid`; `saveShownWhen` is the choice the head's own Save is
+    shown for. Each is a button of the head marked as Save is (data-mh-record-save), which sends the form by
+    its form attribute and is drawn disabled with `saveWhyOff` as Save is. public/assets/formFits.js shows
+    each only while its choice is chosen, reading the choice in the form the button names, and the head's
+    script holds every Save back, and lets every one be pressed, together. With script off every Save
+    shows, and the one pressed sends its pair. The Saves of `saves` stand after Save on a wide screen, and
+    below the kit's small breakpoint in a row of their own under the first, so the row of the stepping and
+    More still fits a narrow screen.
+
     A new record's page, and an act's, is a head over a form with Back alone (`steps`, Steps::backAlone(),
     to where it was opened from), its `save`, and neither More nor Discard: it is given no `actions` and no
     `discard`, and Back is its way out. Its button can be pressed from the start, since such a page is often
@@ -44,7 +56,9 @@
     holds the form (a document's files): after such a press the head's script takes the record's new version
     tag into the open form where the page, read again, draws every field of the form as it was drawn, so what
     is typed stays and the next Save is not refused for the press (data-mh-record-renews). A page that does
-    not give it keeps the tag the form was drawn with until the form is drawn again.
+    not give it keeps the tag the form was drawn with until the form is drawn again. A page that gives it
+    keeps the rule written in public/assets/recordHead.js: every value its Save can write is carried by a
+    field the renewal compares.
 
     The head is marked data-mh-record-head for its script, and names its form in data-mh-record-form where
     it has one. With script off Save is drawn to press, Discard is not shown, More opens in place, and each
@@ -56,7 +70,7 @@
     left with changes not saved, and a field at fault is scrolled to. Save is disabled until a field changes
     only where the head draws Discard.
 --}}
-@props(['title', 'steps' => null, 'form' => null, 'save' => 'Save', 'saveWhyOff' => null, 'sections' => [], 'flags' => [], 'discard' => null, 'redraw' => null, 'part' => 'recordHead', 'changed' => false, 'line' => null, 'tone' => \App\Enums\Tone::Neutral, 'actions' => null, 'act' => null, 'renews' => false])
+@props(['title', 'steps' => null, 'form' => null, 'save' => 'Save', 'saveWhyOff' => null, 'sections' => [], 'flags' => [], 'discard' => null, 'redraw' => null, 'part' => 'recordHead', 'changed' => false, 'line' => null, 'tone' => \App\Enums\Tone::Neutral, 'actions' => null, 'act' => null, 'renews' => false, 'saves' => [], 'saveShownWhen' => null])
 @php
     $markTone = $tone instanceof \App\Enums\Tone ? $tone : \App\Enums\Tone::from($tone);
     $hasAct = $act !== null && trim((string) $act) !== '';
@@ -103,11 +117,22 @@
                 {{ $act }}
             @endif
             @if ($form !== null && $saveWhyOff === null)
-                <x-button small variant="primary" :form="$form" :id="$part.'Save'" data-mh-record-save testid="save">{{ $save }}</x-button>
+                <x-button small variant="primary" :form="$form" :id="$part.'Save'" data-mh-record-save :data-mh-shown-when="$saveShownWhen" testid="save">{{ $save }}</x-button>
             @elseif ($form !== null)
                 <x-permitted-action :when="false" :label="$save" testid="save" small :words="$saveWhyOff" />
             @endif
         </div>
+        @if ($form !== null && $saves !== [])
+            <div class="mh-record-head__saves" data-testid="recordSaves">
+                @foreach ($saves as $other)
+                    @if ($saveWhyOff === null)
+                        <x-button small variant="primary" :form="$form" :name="$other['name']" :value="$other['value']" data-mh-record-save :data-mh-shown-when="$other['shownWhen'] ?? null" :testid="$other['testid'] ?? null">{{ $other['words'] }}</x-button>
+                    @else
+                        <x-permitted-action :when="false" :label="$other['words']" :testid="$other['testid'] ?? 'save'" small :words="$saveWhyOff" />
+                    @endif
+                @endforeach
+            </div>
+        @endif
     </div>
     @if ($sections !== [])
         <nav class="mh-record-head__links" aria-label="Sections of this page" data-testid="sectionLinks">

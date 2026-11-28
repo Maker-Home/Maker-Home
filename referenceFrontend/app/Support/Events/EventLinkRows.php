@@ -10,7 +10,7 @@ use App\Support\Admin\FormInput;
 
 /**
  * The rows of an event's links as a form draws and sends them (docs/design.md EVT-11): the instructor's
- * Links on the teaching card and the group Links of the admin's event Edit draw the same rows
+ * Links on the teaching card and the section Links of the admin's event page draw the same rows
  * (events.linkRow, inside the kit's repeater), each a title, a web address and a position, under one field
  * ({@see FIELD}), twenty at most ({@see MOST}). The list is sent whole (`setEventLinks`); nothing here is
  * kept.

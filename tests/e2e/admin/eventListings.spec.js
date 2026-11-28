@@ -1,5 +1,5 @@
 // Where an event is posted, on the admins' screens (docs/design.md EVT-13, EVT-38), on a desktop: a class
-// made in the modal over the list with the first place of its "Post to" unticked is published, and its
+// made on the page New event with the first place of its "Post to" unticked is published, and its
 // card "Posted to" says that place is off; a second class made with every tick as its default is
 // published, and the card, read again while its listings are written, says that place is posted. Both
 // presses of Publish act in place.
@@ -34,7 +34,7 @@ test('a place switched off on one event stays off there, and a second event publ
 });
 
 /**
- * Make a class of the fixture's course in the modal over the list, in its area, some days from now.
+ * Make a class of the fixture's course on the page New event, in its area, some days from now.
  *
  * @param {import('@playwright/test').Page} page
  * @param {{course: {publicId: string}, area: {publicId: string}}} ground
@@ -44,7 +44,7 @@ test('a place switched off on one event stays off there, and a second event publ
  */
 async function makeClass(page, ground, days, untickFirst) {
     await page.getByRole('link', { name: 'New event' }).first().click();
-    const form = page.getByTestId('modalDialog').getByTestId('eventForm');
+    const form = page.getByTestId('eventForm');
     await expect(form).toBeVisible();
     await form.getByLabel('Course').selectOption(ground.course.publicId);
     await form.getByLabel('Required: people register here').check();
@@ -60,7 +60,7 @@ async function makeClass(page, ground, days, untickFirst) {
     if (untickFirst) {
         await first.locator('input').uncheck();
     }
-    await form.getByRole('button', { name: 'Create the event' }).click();
+    await page.getByTestId('recordHead').getByRole('button', { name: 'Create', exact: true }).click();
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The event was created.');
 
     return place;

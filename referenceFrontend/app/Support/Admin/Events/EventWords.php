@@ -385,6 +385,6 @@ final class EventWords
      */
     public static function pictureNotSaved(string $words): string
     {
-        return 'The event was created. Its picture was not saved: '.rtrim($words).' Add it with Edit.';
+        return 'The event was created. Its picture was not saved: '.rtrim($words).' Add it on its page.';
     }
 }

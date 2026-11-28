@@ -8,6 +8,7 @@ use App\Enums\EventChangeRequests\EventChangeRequestState;
 use App\Models\EventChangeRequests\EventChangeRequest;
 use App\Models\Events\Event;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Refusal;
@@ -16,7 +17,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Requests to move or cancel a class as they stand (docs/design.md EVT-11): one by its id, the one each of
- * some classes has waiting, and the pages of a list, newest first. It writes nothing.
+ * some classes has waiting, the pages of a list, newest first, and one request's place in its class's list. It writes nothing.
  */
 final readonly class EventChangeRequestReader
 {
@@ -74,9 +75,45 @@ final readonly class EventChangeRequestReader
      */
     public function page(?Event $event, ?int $askedBy, ?EventChangeRequestState $state, PageRequest $page): Page|Refusal
     {
+        /** @var Builder<Model> $paged The pager takes any model's query. */
+        $paged = $this->listQuery($event?->id, $askedBy, $state);
+
+        /** @var Page<EventChangeRequest>|Refusal */
+        return $this->pager->page($paged, $page);
+    }
+
+    /**
+     * Where a request stands in the list of its class's requests (docs/design.md ADM-1): the requests before
+     * and after it, its place and the total, as {@see listQuery()} lists them for a page of that list, so
+     * nothing is filtered after the rows are read and the place shows no request the list would not.
+     *
+     * @param  EventChangeRequest  $request  The request.
+     * @param  ?int  $askedBy  Only those this person asked, by their row key; null for anyone's.
+     * @return Neighbors<EventChangeRequest>
+     */
+    public function neighbors(EventChangeRequest $request, ?int $askedBy): Neighbors
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->listQuery($request->event_id, $askedBy, null);
+
+        /** @var Neighbors<EventChangeRequest> */
+        return $this->pager->neighbors($query, $request);
+    }
+
+    /**
+     * The list of requests, as a page of it and a request's neighbors both read it, the newest first by row
+     * key, which holds no null and makes the order total.
+     *
+     * @param  ?int  $eventKey  Only this class's, by its row key; null for every class's.
+     * @param  ?int  $askedBy  Only those this person asked, by their row key; null for anyone's.
+     * @param  ?EventChangeRequestState  $state  Only those in this state; null for any.
+     * @return Builder<EventChangeRequest>
+     */
+    private function listQuery(?int $eventKey, ?int $askedBy, ?EventChangeRequestState $state): Builder
+    {
         $query = EventChangeRequest::query()->orderByDesc('id');
-        if ($event !== null) {
-            $query->where('event_id', $event->id);
+        if ($eventKey !== null) {
+            $query->where('event_id', $eventKey);
         }
         if ($askedBy !== null) {
             $query->where('requested_by_person_id', $askedBy);
@@ -85,10 +122,6 @@ final readonly class EventChangeRequestReader
             $query->where('state', $state->value);
         }
 
-        /** @var Builder<Model> $paged The pager takes any model's query. */
-        $paged = $query;
-
-        /** @var Page<EventChangeRequest>|Refusal */
-        return $this->pager->page($paged, $page);
+        return $query;
     }
 }

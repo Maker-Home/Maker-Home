@@ -74,7 +74,7 @@ Route::put('/events/{eventId}/lineTypes/{lineType}/taxClass', [SetEventTaxClass:
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::SetOnTheCourse),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventCanceled, RefusalCode::SetOnTheCourse),
     RequireIfMatch::of('eventId'),
 ]);
 // A course whose read does not give it to the caller is refused before anything is looked for.

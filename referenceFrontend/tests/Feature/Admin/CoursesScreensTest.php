@@ -931,7 +931,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('name="whoCanCome[ageLines][1][line]" value="alone" checked', $html, 'The row is drawn as it was sent.');
     }
 
-    public function test_the_course_page_lists_its_coming_classes_and_schedule_a_class_opens_the_event_form_with_the_course_chosen(): void
+    public function test_the_course_page_lists_its_coming_classes_and_schedule_a_class_leads_to_the_new_events_page_with_the_course_chosen(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'events.event.view', 'events.eventPublisher.view', 'events.event.cancel', 'events.event.create', 'events.event.edit', 'events.event.edit', 'events.event.publish', 'events.event.repeat', 'events.eventArea.view', 'events.eventChangeRequestList.view', 'events.eventPublisher.edit']);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
@@ -940,7 +940,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/courses/'.A::id('members'));
 
         $page->assertSee('data-testid="classes"', false)->assertSee('href="http://localhost/admin/events/'.'EventEventEventEvent01'.'"', false);
-        $page->assertSee('href="http://localhost/admin/events/new?course='.A::id('members').'" data-mh-modal data-mh-page data-testid="scheduleClass">Schedule a class</a>', false);
+        $page->assertSee('href="http://localhost/admin/events/new?course='.A::id('members').'" data-testid="scheduleClass">Schedule a class</a>', false);
         $this->assertSame(['state' => 'draft,published,private,canceled', 'courseId' => A::id('members'), 'limit' => '20'], array_diff_key($this->api->callsTo('GET', '/api/v1/events')[0]['query'], ['from' => true]));
     }
 

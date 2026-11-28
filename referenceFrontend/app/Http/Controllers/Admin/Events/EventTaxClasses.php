@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\InvoiceLineType;
 use App\ApiClient\LineTypeTaxClass;
 use App\ApiClient\Omitted;
+use App\ApiClient\PendingCall;
 use App\ApiClient\PricingLevel;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalError;
 use App\ApiClient\SetEventTaxClassRequest;
 use App\ApiClient\TaxClass;
+use App\ApiClient\TaxTable;
 use App\Http\Controllers\Admin\Store\ShowItemForm;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
@@ -79,10 +82,32 @@ final readonly class EventTaxClasses
      */
     public function choices(): array
     {
-        if (! $this->access->mayCall('readTaxTable')) {
+        return $this->choicesAnswered($this->access->mayCall('readTaxTable') ? $this->api->readTaxTable() : null);
+    }
+
+    /**
+     * Ask, in the request's pool, for the tax table the form offers, where the person may read it
+     * ({@see choices()}). It sends nothing.
+     *
+     * @param  ApiPool  $pool  The request's reads sent together.
+     * @return ?PendingCall<TaxTable> Null where the person may not read the table, and nothing was asked.
+     */
+    public function askChoices(ApiPool $pool): ?PendingCall
+    {
+        return $this->access->mayCall('readTaxTable') ? $pool->readTaxTable() : null;
+    }
+
+    /**
+     * What the form draws, from the tax table as it was answered ({@see choices()}).
+     *
+     * @param  TaxTable|Refusal|null  $table  readTaxTable's answer; null where the person may not read it, and it was not read.
+     * @return array{classes: ?list<TaxClass>, refusal: ?ShownRefusal, mayTax: bool}
+     */
+    public function choicesAnswered(TaxTable|Refusal|null $table): array
+    {
+        if ($table === null) {
             return ['classes' => [], 'refusal' => null, 'mayTax' => $this->access->mayCall('setEventTaxClass')];
         }
-        $table = $this->api->readTaxTable();
         if ($table instanceof Refusal) {
             return ['classes' => null, 'refusal' => $this->refusals->forPerson($table, 'readTaxTable'), 'mayTax' => $this->access->mayCall('setEventTaxClass')];
         }
@@ -311,7 +336,7 @@ final readonly class EventTaxClasses
      */
     public static function notSavedWords(string $words): string
     {
-        return 'The event was created. Its tax classes were not saved: '.self::sentence($words).' Set them on its Edit form.';
+        return 'The event was created. Its tax classes were not saved: '.self::sentence($words).' Set them on its page.';
     }
 
     /**

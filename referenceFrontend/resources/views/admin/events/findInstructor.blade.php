@@ -25,6 +25,9 @@
         </header>
         <x-card title="Find a person" id="findTitle" class="mb-3">
             <form method="get" action="{{ route('admin.events.instructors.find', ['eventId' => $eventId]) }}" role="search" aria-label="Find a person">
+                @foreach (\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request()) as $keptField => $keptValue)
+                    <input type="hidden" name="{{ $keptField }}" value="{{ $keptValue }}">
+                @endforeach
                 <x-field field="find" :name="FindEventInstructor::FIND" id="find" label="Name or email address" type="search" :value="$find ?? ''" autocomplete="off">
                     <x-slot:suffix><x-button variant="primary">Search</x-button></x-slot:suffix>
                 </x-field>
@@ -41,7 +44,7 @@
                     @php
                         $rangeCounts = array_filter([EventRange::ThisAndFollowing->value => $ranges->thisAndFollowing, EventRange::AllEvents->value => $ranges->allEvents], static fn ($count): bool => $count !== null && $count->events > 0);
                     @endphp
-                    <form method="post" action="{{ route('admin.events.instructors.add', ['eventId' => $eventId]) }}" class="m-0" data-mh-page data-testid="foundForm">
+                    <form method="post" action="{{ route('admin.events.instructors.add', ['eventId' => $eventId, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())]) }}" class="m-0" data-mh-page data-testid="foundForm">
                         @csrf
                         <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Events\EventInstructorCard::FORM, $etag)" />
                         <div class="card-body pb-0">
@@ -74,7 +77,7 @@
                                         <span class="text-secondary d-block">{{ $person->email }}</span>
                                     @endif
                                 </span>
-                                <form method="post" action="{{ route('admin.events.instructors.add', ['eventId' => $eventId]) }}" class="m-0" data-mh-page>
+                                <form method="post" action="{{ route('admin.events.instructors.add', ['eventId' => $eventId, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())]) }}" class="m-0" data-mh-page>
                                     @csrf
                                     <input type="hidden" name="{{ AddEventInstructor::PERSON }}" value="{{ $person->id }}">
                                     <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Events\EventInstructorCard::FORM, $etag)" />
@@ -88,7 +91,7 @@
             </x-card>
         @endif
         <footer class="mh-modal__actions">
-            <x-button variant="link" :href="route('admin.events.show', ['eventId' => $eventId])" data-mh-modal-close>Cancel</x-button>
+            <x-button variant="link" :href="route('admin.events.show', ['eventId' => $eventId, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])" data-mh-modal-close>Cancel</x-button>
         </footer>
     </section>
 </x-layouts.admin>

@@ -81,7 +81,6 @@ final class ControlsFollowOperationsTest extends TestCase
      */
     private const array UNROUTED = [
         'admin/events/attendance.blade.php#submitBox' => 'The confirm sends to the route the page gives as $submit[\'action\'], SubmitAttendance; the control reads the server\'s maySubmitAttendance.',
-        'admin/events/edit.blade.php#eventPictureField' => 'Drawn disabled alone: a canceled event takes no picture.',
         'admin/events/show.blade.php#setEventPicture' => 'Drawn disabled alone: a canceled event takes no picture.',
         'admin/hardware/index.blade.php#replaceHardwareKey' => 'Drawn disabled alone where the person may not see the piece\'s key; otherwise followed through admin.hardware.replaceKey.',
         'admin/hardware/index.blade.php#revokeHardwareKey' => 'As replaceHardwareKey, through admin.hardware.revokeKey.',

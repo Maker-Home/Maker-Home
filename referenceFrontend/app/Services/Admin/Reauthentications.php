@@ -67,8 +67,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * dialogs it went through ({@see PendingReauthentication::tripsMade()}), on the request it is sent as and on the
  * page opened again.
  *
- * What the person typed never goes back to the browser: the dialog carries only the state, and the kept
- * fields are put back on the frontend's own server. The session entry holds what waits without its
+ * What the person typed never goes back to the browser through the dialog: the dialog carries only the
+ * state, and the kept fields are put back on the frontend's own server. The session entry holds what waits without its
  * fields, which are kept apart, encrypted, each for the form's own life ({@see KeptFields}), so a browser
  * that never comes back leaves nothing typed past the form's end. A kept form never holds a sign-in
  * secret ({@see SecretFields::neverKept()}): a form that takes one asks its reauthentication on its own page, and a
@@ -91,7 +91,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * change is, is drawn over the page at the form's own address instead, and over the face's home when
  * there is none. The dialog is kept with what waits, not for one page draw: a reload, Back or another
  * page first draws it again over its page while the form waits there for the person signed in, and its
- * Cancel still drops the form.
+ * Cancel still drops the form: a form whose refusal comes back to the page the dialog is drawn over (a
+ * record's page that is its form) is drawn there again with what was typed, and nothing is sent.
  *
  * A few forms wait at most, the oldest forgotten first; beside them a few pages that ask their own reauthentication
  * and wait for its emailed link, and one page under a dialog, a newer one replacing the older. A form
@@ -221,13 +222,17 @@ final readonly class Reauthentications
      * @param  ?array<string, string>  $reauthenticationFor  Its path parameters by name, which name the record a
      *                                                       reauthentication is for; null for an operation that never asks one.
      * @param  Request  $request  The form the person sent, or the page they asked for.
+     * @param  ?string  $form  The form's name on the page its refusal comes back to ($backTo); null where none is given.
+     * @param  ?string  $backTo  The page a refusal of the form comes back to. Where it is the page the dialog is
+     *                           drawn over, a Cancel of the dialog draws the form there again with what was typed
+     *                           ({@see cancel()}); null where none is given.
      * @return RedirectResponse|ShownRefusal Back to the form's page with the dialog, or to sign in again
      *                                       where the server no longer knows the browser's sign-in; or the
      *                                       refusal to show: the call's own, which a page is drawn with
      *                                       under the dialog, the API's refusal to begin a reauthentication, or, where
      *                                       the API cannot say who is signed in, words that say so.
      */
-    public function roundTrip(ShownRefusal $refusal, string $operationId, ?array $reauthenticationFor, Request $request): RedirectResponse|ShownRefusal
+    public function roundTrip(ShownRefusal $refusal, string $operationId, ?array $reauthenticationFor, Request $request, ?string $form = null, ?string $backTo = null): RedirectResponse|ShownRefusal
     {
         $code = $refusal->knownCode();
         if (($code !== RefusalCode::ReauthenticationNeeded && $code !== RefusalCode::SecondFactorNeeded) || StartBrowserSession::isQuietRead($request)) {
@@ -251,6 +256,9 @@ final readonly class Reauthentications
             return ShownRefusal::of(PortalRefusals::unreadable());
         }
         $draft = $this->draft($operationId, $asksReauthentication ? $reauthenticationFor : [], $request);
+        if ($form !== null && $backTo !== null && ! $draft->isPage() && $draft->from !== null && self::pathOf($backTo) === self::pathOf($draft->from)) {
+            $draft = $draft->drawnAgainAs($form);
+        }
         $waitFor = $asksReauthentication ? ReauthenticationType::Reauthentication : ReauthenticationType::SecondFactor;
         $madeBefore = $asksReauthentication && $type === ReauthenticationType::SecondFactor ? [...$trips, ReauthenticationType::SecondFactor] : $trips;
         $state = $this->wait($draft, $waitFor, $madeBefore, $type === ReauthenticationType::SecondFactor);
@@ -442,7 +450,9 @@ final readonly class Reauthentications
     }
 
     /**
-     * Drop the form that waits under a state, as Cancel does.
+     * Drop the form that waits under a state, as Cancel does. A form whose refusal comes back to the page the
+     * dialog is drawn over is drawn there again with what was typed, as after a refusal with none shown
+     * ({@see AdminFeedback::sentBack()}), the page's head marked as holding changes; nothing is sent.
      *
      * @param  string  $state  The state.
      * @return ?string The page the dialog was drawn on, to go back to; null when nothing of the person's waited under it.
@@ -454,6 +464,10 @@ final readonly class Reauthentications
             return null;
         }
         $this->take($state);
+        if (! $pending->isPage() && $pending->form !== null && $pending->input !== []) {
+            $this->feedback->sentBack($pending->form);
+            $this->session->flash('_old_input', $pending->input);
+        }
 
         return $this->drawnAt($pending);
     }

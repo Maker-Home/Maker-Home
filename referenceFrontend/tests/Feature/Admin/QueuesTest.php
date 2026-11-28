@@ -334,7 +334,7 @@ final class QueuesTest extends AdminTestCase
         $page = $this->get('/admin/queues/instructorRequests')->assertOk();
 
         $page->assertSeeInOrder(['Requests from instructors', 'Sample Teacher',
-            'href="http://localhost/admin/events/'.$eventId.'/changeRequests/'.$requestId.'" data-testid="itemLeadsTo">The request</a>',
+            'href="http://localhost/admin/events/'.$eventId.'/changeRequests/'.$requestId.'?from='.rawurlencode('/admin/queues/instructorRequests').'" data-testid="itemLeadsTo">The request</a>',
             'data-testid="itemRegistration">Asked to cancel Router Table, '.$starts->format('l, F j').'.</p>'], false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventChangeRequests'), 'The request is read by itself, and no list is paged for it.');
     }

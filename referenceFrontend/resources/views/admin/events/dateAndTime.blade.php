@@ -1,7 +1,7 @@
 {{--
     An event's day and times with how it repeats, one group, Date and time (EVT-15), as the usual calendars
-    draw it: the form that makes an event (admin/events/new.blade.php) and the event's Edit
-    (admin/events/edit.blade.php) both draw it, and how it repeats (admin.events.repeatFields) stands
+    draw it: the event's page (admin/events/show.blade.php) draws it, a new event's page among them, and how it
+    repeats (admin.events.repeatFields) stands
     directly under the times.
 
     For a new event ($rows null) the times are its first meeting's Starts and Ends. For an event that

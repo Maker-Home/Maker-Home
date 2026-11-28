@@ -49,18 +49,63 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
      * across the turn of a minute, the two would not agree. The course's instructors, which an event's
      * page reads for its Instructors card, are none unless a test says otherwise, the roster types are
      * the two the server declares, nobody has scanned a pass for the event, and no place to post events
-     * to is set up.
+     * to is set up. The page is its form, so it reads the lists its fields choose from: no category, no
+     * course and no area unless a test says otherwise, and the class's course as {@see course()} answers it;
+     * and nobody is registered, waiting or holding a seat.
      */
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/checkInTablets', 200, ['items' => []]);
         $this->freezeSecond();
+        $this->scriptPageReads();
+    }
+
+    /**
+     * Script the reads an event's page makes that a test does not script itself: the check-in tablets, the
+     * course's instructors, the roster types, the access log, the places to post to, the lists its fields
+     * choose from, the class's course, the areas and tools a registration may open, the Store items and the
+     * tax table a general event chooses from, and its registrations, waiting list and seats held, each empty
+     * but the course.
+     */
+    protected function scriptPageReads(): void
+    {
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/checkInTablets', 200, ['items' => []]);
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/rosterTypes', 200, self::rosterTypes());
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/accessRecords', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/eventPublishers', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(self::COURSE, 'Sample course'));
+        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/eventAreas', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/waitlistEntries', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/tools', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/items', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [], 'lineTypes' => []]);
+    }
+
+    /**
+     * The page is drawn as the kit's walk draws it, the reads it makes that the test does not script
+     * scripted as {@see scriptPageReads()} does before each drawing. A page that is its form draws Discard
+     * only for a person who may change a field of it, since it applies once a field changes: it is left out
+     * with the fields, not for want of a permission.
+     *
+     * @param  string  $address  The page's address.
+     * @param  list<PermissionKey>  $viewPermissions  The permissions that open the page.
+     * @param  \Closure(): void  $script  Scripts the API's answers for one drawing of the page.
+     * @param  list<string>  $leftOutWithTheirRecord  The `data-testid`s of the controls left out with their record or field.
+     */
+    #[\Override]
+    protected function assertControlsDisabledNotLeftOut(string $address, array $viewPermissions, \Closure $script, array $leftOutWithTheirRecord = []): void
+    {
+        parent::assertControlsDisabledNotLeftOut($address, $viewPermissions, function () use ($script): void {
+            $this->scriptPageReads();
+            $script();
+        }, [...$leftOutWithTheirRecord, 'discard', 'discardItem']);
     }
 
     /**

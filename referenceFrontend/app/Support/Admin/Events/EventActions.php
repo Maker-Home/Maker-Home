@@ -13,10 +13,10 @@ use App\ApiClient\EventState;
  * is the server's and is never worked out here from the event's moments. It asks no permission: the
  * page draws each action it offers disabled for a person the API does not say may manage events.
  *
- * A draft is published, given its times, place and how it repeats in its Edit, or canceled. A published
+ * A draft is published, given its times, place and how it repeats on its page, or canceled. A published
  * event is given them too, with a reason where its times or place change, or canceled, and never made
  * private or taken back. A private event is given them, or canceled, and never published. An event whose
- * last meeting has ended is not given times, published or canceled: its Edit leaves them out. A canceled event offers nothing: its page shows why. A state a
+ * last meeting has ended is not given times, published or canceled: its page draws them as text. A canceled event offers nothing: its page shows why. A state a
  * newer server sends that this frontend does not know offers nothing either.
  */
 final readonly class EventActions
@@ -27,7 +27,7 @@ final readonly class EventActions
     /** Whether it can be published. */
     public bool $publish;
 
-    /** Whether its times, place and how it repeats can be set in its Edit, a move with a reason for a published event. */
+    /** Whether its times, place and how it repeats can be set on its page, a move with a reason for a published event. */
     public bool $meetings;
 
     /** Whether it can be canceled. */

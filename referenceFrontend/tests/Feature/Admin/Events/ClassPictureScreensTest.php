@@ -10,7 +10,7 @@ use Illuminate\Http\UploadedFile;
 /**
  * A class's description and picture on the event's forms: they are its course's, so no form of a class
  * asks either. In their place stand the course's picture, drawn small where it has one, and the line that
- * says so, with Edit the course, drawn disabled for a person who may not change courses. The new event's
+ * says so, with Open the course, drawn disabled for a person who may not change courses. The new event's
  * form swaps the picture field for the line as its course is chosen. A general event keeps its own field
  * ({@see EventPictureScreensTest}).
  */
@@ -53,10 +53,10 @@ final class ClassPictureScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::pictured());
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['picture' => ['id' => self::PICTURE, 'type' => 'png', 'sizeBytes' => 1200, 'width' => 640, 'height' => 360]]));
 
-        $html = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
 
         self::assertTheCoursesOwn($html);
-        $this->assertStringContainsString('href="http://localhost/admin/courses/'.self::COURSE.'" data-testid="editClassCourse">Edit the course</a>', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/courses/'.self::COURSE.'" data-testid="editClassCourse">Open the course</a>', $html);
     }
 
     public function test_a_class_saved_with_a_file_sends_no_picture(): void
@@ -76,7 +76,7 @@ final class ClassPictureScreensTest extends EventsScreenTestCase
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
-        self::assertControlDisabled($this->get('/admin/events/'.self::EVENT.'/edit')->assertOk(), 'editClassCourse');
+        self::assertControlDisabled($this->get('/admin/events/'.self::EVENT)->assertOk(), 'editClassCourse');
     }
 
     public function test_schedule_a_class_asks_no_description_or_picture_and_draws_the_courses(): void

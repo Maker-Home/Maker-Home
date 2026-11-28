@@ -170,10 +170,7 @@
                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                 @if ($refusal !== null)
                     <div class="mh-record__refusal" data-testid="documentRefused"><x-refusal :refusal="$refusal" /></div>
-                    @if (in_array($refusal->knownCode(), [\App\ApiClient\RefusalCode::ChangedSinceRead, \App\ApiClient\RefusalCode::IfMatchNeeded], true))
-                        <p class="mb-3"><a href="{{ route('admin.documents.show', ['documentId' => $document->id]) }}" target="_blank" rel="noopener" data-testid="openCurrentVersion">Open the current version</a></p>
-                        <p class="text-secondary mb-3" data-testid="typedKept">What you typed is kept here. Copy it, then open the current version and make your change there.</p>
-                    @endif
+                    <x-changed-since :refusal="$refusal" :current="route('admin.documents.show', ['documentId' => $document->id])" />
                 @endif
                 @if ($othersSaved)
                     <x-alert tone="info" data-testid="othersSaved">{{ $othersSaved }}</x-alert>

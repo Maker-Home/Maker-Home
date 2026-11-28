@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Services\Admin\FormOutcome;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -45,7 +46,7 @@ final readonly class LetHoldGo
      */
     public function __invoke(Request $request, string $eventId, string $purchaseId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.events.show', ['eventId' => $eventId]);
+        $backTo = $this->urls->route('admin.events.show', ['eventId' => $eventId, ...ChangeCourse::listOf($request)]);
         $canceled = $this->api->cancelEventPurchase($eventId, $purchaseId);
         if ($canceled instanceof Refusal) {
             return $this->outcome->refused($request, $canceled, 'cancelEventPurchase', self::FORM, $backTo);

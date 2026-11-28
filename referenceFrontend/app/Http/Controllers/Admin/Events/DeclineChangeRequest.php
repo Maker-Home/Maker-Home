@@ -9,6 +9,7 @@ use App\ApiClient\DeclineEventChangeRequestRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
+use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -49,7 +50,7 @@ final readonly class DeclineChangeRequest
      */
     public function __invoke(Request $request, string $eventId, string $eventChangeRequestId): RedirectResponse
     {
-        $at = ['eventId' => $eventId, 'eventChangeRequestId' => $eventChangeRequestId];
+        $at = ['eventId' => $eventId, 'eventChangeRequestId' => $eventChangeRequestId, ...ChangeCourse::listOf($request)];
         $form = $this->urls->route('admin.events.changeRequests.decline', $at);
         $etag = RecordTags::sent($request);
         if ($etag === null) {

@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarInstructor;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetEventInstructorsRequest;
+use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\RecordTags;
@@ -51,7 +52,7 @@ final readonly class EventInstructorList
      */
     public function change(Request $request, string $eventId, \Closure $change, string $done, ?string $refusedTo = null): RedirectResponse
     {
-        $page = $this->urls->route('admin.events.show', ['eventId' => $eventId]);
+        $page = $this->urls->route('admin.events.show', ['eventId' => $eventId, ...ChangeCourse::listOf($request)]);
         $backTo = $refusedTo ?? $page;
         $etag = RecordTags::sent($request);
         if ($etag === null) {

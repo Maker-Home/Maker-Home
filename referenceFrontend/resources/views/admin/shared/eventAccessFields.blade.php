@@ -1,6 +1,6 @@
 {{--
-    What a registration lets its holder into (EVT-34), the one set of fields of an event's Edit
-    (admin/events/edit.blade.php) and of the course form (admin/courses/fields.blade.php), all under the
+    What a registration lets its holder into (EVT-34), the one set of fields of an event's page
+    (admin/events/show.blade.php) and of the course form (admin/courses/fields.blade.php), all under the
     group App\Support\Admin\Events\EventAccessFields::GROUP, which reads them. $accessForm is the form's name
     on its page, as its refusal names it; $accessPrefix what comes before the group's fields in the
     operation's body ('access.' for an event and a course), so a refusal's field is drawn at its
