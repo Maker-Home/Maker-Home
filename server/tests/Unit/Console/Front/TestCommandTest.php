@@ -25,11 +25,13 @@ final class TestCommandTest extends TestCase
 
         $this->assertSame(0, $test->run(['phpunit', 'unit']));
         $this->assertSame(0, $test->run(['phpunit', 'integration', '--filter', 'KeyringTest']));
+        // The unit suite's files are listed first, to be run beside each other; none come back here.
         $this->assertSame([
+            'php vendor/bin/phpunit --list-test-files --testsuite Unit',
             'php vendor/bin/phpunit --testsuite Unit',
             'php vendor/bin/phpunit --testsuite Feature --filter KeyringTest',
         ], $processes->commandLines());
-        $this->assertSame($this->checkout.'/server', $processes->runs()[0]['workingDirectory']);
+        $this->assertSame($this->checkout.'/server', $processes->runs()[1]['workingDirectory']);
     }
 
     public function test_the_whole_run_asks_for_coverage_when_a_driver_is_there(): void
@@ -57,7 +59,7 @@ final class TestCommandTest extends TestCase
         touch($this->checkout.'/referenceFrontend/phpunit.xml');
         $processes = new RecordingProcessRunner([2]);
 
-        $this->assertSame(2, $this->command($processes, new FixedHostFacts(['pdo_pgsql']))->run(['phpunit', 'unit']));
+        $this->assertSame(2, $this->command($processes, new FixedHostFacts(['pdo_pgsql']))->run(['phpunit', 'integration']));
         $this->assertCount(1, $processes->runs());
     }
 
@@ -67,10 +69,10 @@ final class TestCommandTest extends TestCase
         touch($this->checkout.'/referenceFrontend/phpunit.xml');
         $processes = new RecordingProcessRunner;
 
-        $this->command($processes, new FixedHostFacts(['pdo_pgsql', ...Workplace::FRONTEND_EXTENSIONS], environment: ['MH_ENVIRONMENT' => 'local']))->run(['phpunit', 'unit']);
+        $this->command($processes, new FixedHostFacts(['pdo_pgsql', ...Workplace::FRONTEND_EXTENSIONS], environment: ['MH_ENVIRONMENT' => 'local']))->run(['phpunit', 'integration']);
 
-        $this->assertSame($this->checkout.'/referenceFrontend', $processes->runs()[1]['workingDirectory']);
-        $this->assertSame('php vendor/bin/phpunit --testsuite Unit', $processes->commandLines()[1]);
+        $this->assertSame($this->checkout.'/referenceFrontend', $processes->runs()[2]['workingDirectory']);
+        $this->assertSame(['php vendor/bin/phpunit --list-test-files --testsuite Feature', 'php vendor/bin/phpunit --testsuite Feature'], array_slice($processes->commandLines(), 1));
     }
 
     public function test_on_a_machine_that_cannot_run_them_the_frontends_suites_run_in_its_container_with_coverage(): void
@@ -97,6 +99,7 @@ final class TestCommandTest extends TestCase
 
         $this->assertSame([
             'docker compose exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -e MH_OPERATOR_HOST=server-host -e MH_OPERATOR_ACCOUNT=operator -w /srv/makerhome/server mh-server php vendor/bin/phpunit --testsuite Feature',
+            'docker compose exec -T --user 1000:1000 -e HOME=/tmp -w /srv/makerhome/referenceFrontend mh-frontend php vendor/bin/phpunit --list-test-files --testsuite Feature',
             'docker compose exec -T --user 1000:1000 -e HOME=/tmp -w /srv/makerhome/referenceFrontend mh-frontend php vendor/bin/phpunit --testsuite Feature',
         ], $processes->commandLines());
     }
@@ -207,6 +210,98 @@ final class TestCommandTest extends TestCase
         $this->assertArrayHasKey('test rules', Menu::FRONT_COMMANDS);
     }
 
+    public function test_the_frontends_suites_run_their_classes_beside_each_other_in_runs_of_about_equal_size_and_add_up_the_counts(): void
+    {
+        $this->frontendTests(['ATest.php' => 300, 'BTest.php' => 200, 'CTest.php' => 150]);
+        $front = $this->checkout.'/referenceFrontend';
+        $processes = new RecordingProcessRunner([], [
+            $this->fileListing("{$front}/tests/Feature/ATest.php", "{$front}/tests/Feature/BTest.php", "{$front}/tests/Feature/CTest.php"),
+        ], ["PHPUnit 13.\n\nOK (3 tests, 5 assertions)\n", "PHPUnit 13.\n\nOK, but some tests were skipped!\nTests: 4, Assertions: 6, Skipped: 1.\n"]);
+        $terminal = new MemoryTerminal;
+
+        $exit = $this->frontendOnly($processes, $terminal)->run(['phpunit', 'integration']);
+
+        $this->assertSame(0, $exit);
+        $this->assertSame([
+            'php vendor/bin/phpunit --list-test-files --testsuite Feature',
+            'php vendor/bin/phpunit --no-progress tests/Feature/ATest.php',
+            'php vendor/bin/phpunit --no-progress tests/Feature/BTest.php tests/Feature/CTest.php',
+        ], $processes->commandLines());
+        $this->assertSame([2], $processes->atOnce());
+        $this->assertSame($front, $processes->runs()[1]['workingDirectory']);
+        $this->assertStringContainsString("3 test classes in 2 runs, 2 at once.\n", $terminal->output());
+        $this->assertStringEndsWith("Tests: 7, Assertions: 11, Skipped: 1.\nOK\n", $terminal->output());
+    }
+
+    public function test_a_failing_run_of_the_frontend_is_written_whole_every_run_still_runs_and_the_failed_classes_are_named(): void
+    {
+        $this->frontendTests(['ATest.php' => 300, 'BTest.php' => 200, 'CTest.php' => 150]);
+        $front = $this->checkout.'/referenceFrontend';
+        $failure = "PHPUnit 13.\n\nThere was 1 failure:\n\n1) Tests\\Feature\\ATest::test_one\nThe page said no.\n\nFAILURES!\nTests: 2, Assertions: 2, Failures: 1.";
+        $processes = new RecordingProcessRunner([1, 255], [
+            $this->fileListing("{$front}/tests/Feature/ATest.php", "{$front}/tests/Feature/BTest.php", "{$front}/tests/Feature/CTest.php"),
+        ], [$failure, "PHP Fatal error: out of memory\n"]);
+        $terminal = new MemoryTerminal;
+
+        $exit = $this->frontendOnly($processes, $terminal)->run(['phpunit', 'integration']);
+
+        $this->assertSame(255, $exit);
+        $this->assertCount(3, $processes->runs());
+        $this->assertStringContainsString("A run failed in 0.0s: tests/Feature/ATest.php\n{$failure}\n", $terminal->output());
+        // A run that stopped before it named a test is named by all its files.
+        $this->assertStringContainsString("A run failed in 0.0s: tests/Feature/BTest.php, tests/Feature/CTest.php\nPHP Fatal error: out of memory\n", $terminal->output());
+        $this->assertStringEndsWith("Tests: 2, Assertions: 2, Failures: 1.\nFAILURES! Failed: tests/Feature/ATest.php, tests/Feature/BTest.php, tests/Feature/CTest.php.\n", $terminal->output());
+    }
+
+    public function test_a_filter_or_a_group_is_passed_on_to_each_run_of_the_frontend_and_a_file_or_another_option_runs_as_one(): void
+    {
+        $this->frontendTests(['ATest.php' => 300, 'BTest.php' => 200]);
+        $front = $this->checkout.'/referenceFrontend';
+        $processes = new RecordingProcessRunner([], [
+            $this->fileListing("{$front}/tests/Feature/ATest.php", "{$front}/tests/Feature/BTest.php"),
+            $this->fileListing("{$front}/tests/Feature/ATest.php"),
+        ]);
+        $test = $this->frontendOnly($processes);
+
+        $test->run(['phpunit', '--filter', 'Pages', '--group=rules', 'tests/Feature']);
+        $test->run(['phpunit', 'unit', '--group', 'slow']);
+        $test->run(['phpunit', 'tests/Feature/ATest.php']);
+        $test->run(['phpunit', 'unit', '--stop-on-failure']);
+
+        $this->assertSame([
+            'php vendor/bin/phpunit --list-test-files --filter Pages --group=rules tests/Feature',
+            'php vendor/bin/phpunit --no-progress --filter Pages --group=rules tests/Feature/ATest.php',
+            'php vendor/bin/phpunit --no-progress --filter Pages --group=rules tests/Feature/BTest.php',
+            // A choice that holds one file is run as one.
+            'php vendor/bin/phpunit --list-test-files --testsuite Unit --group slow',
+            'php vendor/bin/phpunit --testsuite Unit --group slow',
+            'php vendor/bin/phpunit tests/Feature/ATest.php',
+            'php vendor/bin/phpunit --testsuite Unit --stop-on-failure',
+        ], $processes->commandLines());
+    }
+
+    public function test_the_servers_unit_suite_alone_runs_beside_each_other_told_the_terminal_and_its_integration_suite_as_one(): void
+    {
+        mkdir($this->checkout.'/referenceFrontend');
+        touch($this->checkout.'/referenceFrontend/phpunit.xml');
+        $processes = new RecordingProcessRunner([], [
+            $this->fileListing('/srv/makerhome/server/tests/Unit/PublicIdTest.php', '/srv/makerhome/server/plugins/examplePlugin/tests/ExampleTest.php'),
+        ], ["OK (2 tests, 2 assertions)\n", "OK (1 test, 1 assertion)\n"]);
+        $terminal = new MemoryTerminal;
+        $test = $this->command($processes, new FixedHostFacts([], '1000:1000', false, [], 'server-host', 'operator', processors: 4), $terminal);
+
+        $this->assertSame(0, $test->run(['phpunit', 'server', 'unit']));
+        $this->assertSame(0, $test->run(['phpunit', 'server', 'integration']));
+
+        $server = 'docker compose exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -e MH_OPERATOR_HOST=server-host -e MH_OPERATOR_ACCOUNT=operator -w /srv/makerhome/server mh-server php vendor/bin/phpunit';
+        $this->assertSame([
+            "{$server} --no-progress tests/Unit/PublicIdTest.php",
+            "{$server} --no-progress plugins/examplePlugin/tests/ExampleTest.php",
+            "{$server} --testsuite Feature",
+        ], array_slice($processes->commandLines(), 1));
+        $this->assertStringContainsString("Tests: 3, Assertions: 3.\nOK\n", $terminal->output());
+    }
+
     public function test_the_default_run_leaves_the_stage_group_out(): void
     {
         $configuration = simplexml_load_file(dirname(__DIR__, 4).'/phpunit.xml');
@@ -220,11 +315,11 @@ final class TestCommandTest extends TestCase
         $processes = new RecordingProcessRunner([], [$this->listing('Tests\\Unit\\PublicIdTest::test_one'), $this->listing()]);
         $terminal = new MemoryTerminal;
 
-        $this->assertSame(0, $this->bothProjects($processes, $terminal)->run(['phpunit', 'unit', '--filter', 'PublicIdTest']));
+        $this->assertSame(0, $this->bothProjects($processes, $terminal)->run(['phpunit', 'integration', '--filter', 'PublicIdTest']));
         $this->assertSame([
-            'php vendor/bin/phpunit --list-tests --testsuite Unit --filter PublicIdTest',
-            'php vendor/bin/phpunit --testsuite Unit --filter PublicIdTest',
-            'php vendor/bin/phpunit --list-tests --testsuite Unit --filter PublicIdTest',
+            'php vendor/bin/phpunit --list-tests --testsuite Feature --filter PublicIdTest',
+            'php vendor/bin/phpunit --testsuite Feature --filter PublicIdTest',
+            'php vendor/bin/phpunit --list-tests --testsuite Feature --filter PublicIdTest',
         ], $processes->commandLines());
         $this->assertSame($this->checkout.'/referenceFrontend', $processes->runs()[2]['workingDirectory']);
         $this->assertStringContainsString('No test in referenceFrontend matches', $terminal->output());
@@ -239,9 +334,10 @@ final class TestCommandTest extends TestCase
         $this->assertSame([
             'php vendor/bin/phpunit --list-tests --testsuite Feature --filter PagesTest',
             'php vendor/bin/phpunit --list-tests --testsuite Feature --filter PagesTest',
+            'php vendor/bin/phpunit --list-test-files --testsuite Feature --filter PagesTest',
             'php vendor/bin/phpunit --testsuite Feature --filter PagesTest',
         ], $processes->commandLines());
-        $this->assertSame($this->checkout.'/referenceFrontend', $processes->runs()[2]['workingDirectory']);
+        $this->assertSame($this->checkout.'/referenceFrontend', $processes->runs()[3]['workingDirectory']);
         $this->assertStringContainsString('No test in server matches', $terminal->output());
     }
 
@@ -406,6 +502,34 @@ final class TestCommandTest extends TestCase
         touch($this->checkout.'/referenceFrontend/phpunit.xml');
 
         return $this->command($processes, new FixedHostFacts(['pdo_pgsql', 'xdebug', ...Workplace::FRONTEND_EXTENSIONS], environment: ['MH_ENVIRONMENT' => 'local']), $terminal);
+    }
+
+    /**
+     * A checkout with the frontend's suites alone, the frontend's test files of the given sizes in its
+     * `tests/Feature`, and its phpunit.xml.
+     *
+     * @param  array<string, int>  $sizes  Each file's name to its size in bytes.
+     */
+    private function frontendTests(array $sizes): void
+    {
+        unlink($this->checkout.'/server/phpunit.xml');
+        mkdir($this->checkout.'/referenceFrontend/tests/Feature', 0700, true);
+        touch($this->checkout.'/referenceFrontend/phpunit.xml');
+        foreach ($sizes as $file => $size) {
+            file_put_contents($this->checkout.'/referenceFrontend/tests/Feature/'.$file, str_repeat('x', $size));
+        }
+    }
+
+    /**
+     * The command over a two-processor host that runs the frontend's suites itself and has no coverage
+     * driver.
+     *
+     * @param  RecordingProcessRunner  $processes  The pretend runner.
+     * @param  ?MemoryTerminal  $terminal  Where it writes.
+     */
+    private function frontendOnly(RecordingProcessRunner $processes, ?MemoryTerminal $terminal = null): TestCommand
+    {
+        return $this->command($processes, new FixedHostFacts(Workplace::FRONTEND_EXTENSIONS, environment: ['MH_ENVIRONMENT' => 'local'], processors: 2), $terminal);
     }
 
     /**

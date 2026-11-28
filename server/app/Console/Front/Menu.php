@@ -23,6 +23,7 @@ final readonly class Menu
         'test phpunit' => 'Both PHPUnit suites, with a coverage report',
         'test phpunit unit' => 'The unit suite',
         'test phpunit integration' => 'The integration suite, against a database of its own',
+        'test phpunit frontend' => 'The frontend\'s suites alone, their test classes beside each other',
         'test go' => 'The Go programs\' vet and tests, the reader\'s and the wall display\'s',
         'test rules' => 'The rule tests of both applications, each with its time; run before every landing',
         'test e2e' => 'The browser tests',

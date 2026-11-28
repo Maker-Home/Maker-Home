@@ -10,8 +10,11 @@ namespace App\Console\Front;
  *
  * `phpunit` runs the server's two suites, then the frontend's when it has a `phpunit.xml`, each stopping
  * the command at its failure: the server's where the database driver is, the frontend's here or in its
- * own container ({@see Workplace}). `unit` and `integration` name the suites `Unit` and `Feature`. The whole run asks for a coverage report when a coverage driver
- * is there; a named suite runs without one. Arguments after the suite go to PHPUnit unchanged. It brings
+ * own container ({@see Workplace}). `server` or `frontend` first runs that project's suites alone. `unit`
+ * and `integration` name the suites `Unit` and `Feature`. The whole run asks for a coverage report when a
+ * coverage driver is there; a named suite runs without one. Arguments after the suite go to PHPUnit
+ * unchanged. Without a coverage report the frontend's suites, and the server's unit suite named alone,
+ * run their test classes beside each other, as the rule tests do, and end with the counts added up. It brings
  * `vendor/` up to the lock file first. `sandbox` runs the group of tests that call the outside systems' own test systems,
  * which no other run includes, and `stage` the group that brings the browser stage's holder up for real,
  * which no other run includes either. The server's suites handed to its container are told the host and
@@ -31,6 +34,9 @@ final readonly class TestCommand
     /** The folders with PHPUnit suites, in the order they run. */
     private const array PROJECTS = ['server', 'referenceFrontend'];
 
+    /** The words that run one project's suites alone, to its folder. */
+    private const array PROJECT_WORDS = ['server' => 'server', 'frontend' => 'referenceFrontend'];
+
     /** The folders of the Go programs, in the order their tests run. */
     public const array GO_PROGRAMS = ['referenceReader', 'referenceWallDisplay'];
 
@@ -44,6 +50,12 @@ final readonly class TestCommand
      * browser stage.
      */
     private const array RULES = ['--group', 'rules', '--exclude-group', 'sandbox', '--exclude-group', 'stage'];
+
+    /**
+     * The PHPUnit options, each with a value, that choose tests and that the frontend's suites run beside
+     * each other take: the suite chooses only the files, and the rest are passed on to every run.
+     */
+    private const array CHOOSING = ['--testsuite', '--filter', '--exclude-filter', '--group', '--exclude-group'];
 
     /**
      * @param  Workplace  $workplace  Where PHPUnit runs.
@@ -84,16 +96,20 @@ final readonly class TestCommand
     /**
      * The PHPUnit suites.
      *
-     * @param  list<string>  $arguments  An optional suite word, then arguments for PHPUnit.
+     * @param  list<string>  $arguments  An optional project word, an optional suite word, then arguments for PHPUnit.
      */
     private function phpunit(array $arguments): int
     {
+        $only = self::PROJECT_WORDS[$arguments[0] ?? ''] ?? null;
+        if ($only !== null) {
+            $arguments = array_slice($arguments, 1);
+        }
         $suite = self::SUITES[$arguments[0] ?? ''] ?? null;
         if ($suite !== null) {
-            return $this->runSuites(['--testsuite', $suite, ...array_slice($arguments, 1)], false);
+            return $this->runSuites(['--testsuite', $suite, ...array_slice($arguments, 1)], false, $only);
         }
 
-        return $this->runSuites($arguments, ! in_array('--no-coverage', $arguments, true));
+        return $this->runSuites($arguments, ! in_array('--no-coverage', $arguments, true), $only);
     }
 
     /**
@@ -101,11 +117,12 @@ final readonly class TestCommand
      *
      * @param  list<string>  $arguments  Arguments for PHPUnit.
      * @param  bool  $coverage  Whether to ask for a coverage report.
+     * @param  ?string  $only  The one project's folder to run, or null for every project.
      * @return int The first failing exit code, or 0.
      */
-    private function runSuites(array $arguments, bool $coverage): int
+    private function runSuites(array $arguments, bool $coverage, ?string $only = null): int
     {
-        $projects = array_values(array_filter(self::PROJECTS, fn (string $project): bool => is_file($this->workplace->root.'/'.$project.'/phpunit.xml')));
+        $projects = array_values(array_filter(self::PROJECTS, fn (string $project): bool => ($only === null || $project === $only) && is_file($this->workplace->root.'/'.$project.'/phpunit.xml')));
         $narrowed = count($projects) > 1 && $this->narrows($arguments);
         $matched = false;
         foreach ($projects as $project) {
@@ -123,7 +140,8 @@ final readonly class TestCommand
                 $this->terminal->line('This PHP has no coverage driver, so the run has no coverage report.');
             }
             $this->terminal->line("Running the {$project} suites.");
-            $exit = $this->workplace->run(['php', 'vendor/bin/phpunit', ...$report, ...$arguments], $project, $environment);
+            $exit = $report === [] && $this->runsBesideEachOther($project, $arguments) ? $this->runBesideEachOther($project, $arguments, $environment) : null;
+            $exit ??= $this->workplace->run(['php', 'vendor/bin/phpunit', ...$report, ...$arguments], $project, $environment);
             if ($exit !== 0) {
                 return $exit;
             }
@@ -185,6 +203,174 @@ final readonly class TestCommand
     }
 
     /**
+     * Whether a project's tests are run beside each other: the frontend's always, and the server's when
+     * only its unit suite is asked for, since its integration suite takes a database for each run.
+     *
+     * @param  string  $project  The project's folder.
+     * @param  list<string>  $arguments  Arguments for PHPUnit.
+     */
+    private function runsBesideEachOther(string $project, array $arguments): bool
+    {
+        if ($project !== self::PROJECTS[0]) {
+            return true;
+        }
+        $suite = array_search('--testsuite', $arguments, true);
+
+        return $suite !== false && ($arguments[$suite + 1] ?? null) === self::SUITES['unit'];
+    }
+
+    /**
+     * A project's tests run beside each other: the test files the arguments choose, shared out into runs of
+     * about equal size, as many runs as the machine has processors, each a PHPUnit run with its own world
+     * (`tests/bootstrap.php`), all at once. A run that fails has its lines written whole as it ends, so one
+     * run's lines never mix with another's; every run is run whatever an earlier one did. The last lines
+     * add up every run's counts as PHPUnit writes them, `Tests: …, Assertions: ….`, then say `OK`, or
+     * `FAILURES!` and the files of the classes that failed.
+     *
+     * Null where the tests are better run as one PHPUnit run: an argument other than a suite, a filter, a
+     * group or a folder, which a run beside the others might not pass on rightly, a file named, or a choice
+     * that holds one file.
+     *
+     * @param  string  $project  The project's folder.
+     * @param  list<string>  $arguments  Arguments for PHPUnit.
+     * @param  array<string, string>  $environment  Variables to set for each run.
+     * @return ?int Success when every run passes, else the highest exit code of a run, or Error for a run
+     *              that ended without its counts; null to run as one.
+     */
+    private function runBesideEachOther(string $project, array $arguments, array $environment): ?int
+    {
+        $passedOn = [];
+        for ($index = 0; $index < count($arguments); $index++) {
+            $argument = $arguments[$index];
+            $option = explode('=', $argument, 2)[0];
+            if (in_array($option, self::CHOOSING, true)) {
+                $pair = $option === $argument ? [$argument, $arguments[++$index] ?? ''] : [$argument];
+                if ($option !== '--testsuite') {
+                    array_push($passedOn, ...$pair);
+                }
+            } elseif (($argument !== '--no-coverage' && str_starts_with($argument, '-')) || str_ends_with($argument, '.php')) {
+                return null;
+            }
+        }
+        $files = $this->testFiles($project, $arguments);
+        if ($files === null) {
+            return ExitCode::Error->value;
+        }
+        if (count($files) < 2) {
+            return null;
+        }
+        $runs = $this->shareOut($project, $files, min(count($files), $this->host->processorCount()));
+        $programs = array_map(static fn (array $run): array => ['command' => ['php', 'vendor/bin/phpunit', '--no-progress', ...$passedOn, ...$run], 'folder' => $project, 'environment' => $environment], $runs);
+        $atOnce = count($programs);
+        $this->terminal->line(sprintf('%d test classes in %d runs, %d at once.', count($files), count($programs), $atOnce));
+        $began = hrtime(true);
+        $counts = ['Tests' => 0, 'Assertions' => 0];
+        $failed = [];
+        $exit = ExitCode::Success->value;
+        $this->workplace->captureEach($programs, $atOnce, function (int $place, ProcessOutput $result, float $seconds) use ($runs, &$counts, &$failed, &$exit): void {
+            $found = $this->counts($result->output);
+            foreach ($found as $count => $number) {
+                $counts[$count] = ($counts[$count] ?? 0) + $number;
+            }
+            if ($result->exitCode === 0 && $found !== []) {
+                return;
+            }
+            // A run that ends well without saying what it ran has not shown that its tests ran.
+            $exit = max($exit, $result->exitCode, ExitCode::Error->value);
+            $classes = $this->failedClasses($result->output, $runs[$place]);
+            array_push($failed, ...$classes);
+            $this->terminal->line(sprintf('A run failed in %.1fs: %s', $seconds, implode(', ', $classes)));
+            $this->terminal->line(rtrim($result->output));
+        });
+        $this->terminal->line(sprintf('%d test classes ran in %.1fs.', count($files), (hrtime(true) - $began) / 1e9));
+        $this->terminal->line(implode(', ', array_map(static fn (string $count, int $number): string => "{$count}: {$number}", array_keys($counts), $counts)).'.');
+        sort($failed);
+        $this->terminal->line($failed === [] ? 'OK' : 'FAILURES! Failed: '.implode(', ', $failed).'.');
+
+        return $exit;
+    }
+
+    /**
+     * Test files shared out into runs of about equal size: largest first, each to the run that holds the
+     * fewest bytes so far, a file counting one byte more than it holds so that files of no size are shared
+     * out too. A file's size stands for its time well enough for the runs to end near together. A run is
+     * never left without a file, which PHPUnit would take as the whole suite.
+     *
+     * @param  string  $project  The project's folder.
+     * @param  list<string>  $files  The test files, from the project's folder.
+     * @param  int  $count  How many runs; at least one.
+     * @return list<list<string>> Each run's files, in the order they are listed.
+     */
+    private function shareOut(string $project, array $files, int $count): array
+    {
+        $sizes = [];
+        foreach ($files as $file) {
+            $sizes[$file] = (int) @filesize($this->workplace->root.'/'.$project.'/'.$file);
+        }
+        arsort($sizes);
+        $runs = array_fill(0, max(1, $count), []);
+        $held = array_fill(0, max(1, $count), 0);
+        foreach ($sizes as $file => $size) {
+            $lightest = (int) array_keys($held, min($held), true)[0];
+            $runs[$lightest][] = (string) $file;
+            $held[$lightest] += $size + 1;
+        }
+        $order = array_flip($files);
+
+        return array_values(array_map(static function (array $run) use ($order): array {
+            usort($run, static fn (string $one, string $other): int => $order[$one] <=> $order[$other]);
+
+            return $run;
+        }, array_filter($runs, static fn (array $run): bool => $run !== [])));
+    }
+
+    /**
+     * The counts a PHPUnit run ends with, by PHPUnit's own words: `OK (3 tests, 5 assertions)`, or
+     * `Tests: 3, Assertions: 5, Failures: 1.`; none where the run ended before it could say them.
+     *
+     * @param  string  $output  The run's lines.
+     * @return array<string, int>
+     */
+    private function counts(string $output): array
+    {
+        $output = (string) preg_replace('/\e\[[0-9;]*m/', '', $output);
+        if (preg_match('/^OK \((\d+) tests?, (\d+) assertions?\)/m', $output, $match) === 1) {
+            return ['Tests' => (int) $match[1], 'Assertions' => (int) $match[2]];
+        }
+        if (preg_match('/^Tests: \d+, Assertions: \d+.*\.$/m', $output, $match) !== 1) {
+            return [];
+        }
+        preg_match_all('/([A-Z][a-zA-Z ]*): (\d+)/', $match[0], $pairs, PREG_SET_ORDER);
+        $counts = [];
+        foreach ($pairs as $pair) {
+            $counts[$pair[1]] = (int) $pair[2];
+        }
+
+        return $counts;
+    }
+
+    /**
+     * The files of the classes a failed run names in its numbered lines (`1) Tests\Feature\PagesTest::…`),
+     * as files from the project's folder where the run holds that file; every file of the run where it
+     * names none, as when it stopped before it could.
+     *
+     * @param  string  $output  The run's lines.
+     * @param  list<string>  $files  The run's files.
+     * @return list<string>
+     */
+    private function failedClasses(string $output, array $files): array
+    {
+        preg_match_all('/^\d+\) Tests\\\\([\w\\\\]+?)::/m', (string) preg_replace('/\e\[[0-9;]*m/', '', $output), $matches);
+        $named = [];
+        foreach (array_unique($matches[1]) as $class) {
+            $file = 'tests/'.str_replace('\\', '/', $class).'.php';
+            $named[] = in_array($file, $files, true) ? $file : 'Tests\\'.$class;
+        }
+
+        return $named === [] ? $files : $named;
+    }
+
+    /**
      * Install a project's packages when its lock file is newer than what is installed.
      *
      * @param  string  $project  The project's folder.
@@ -231,7 +417,7 @@ final readonly class TestCommand
                 continue;
             }
             $this->bringPackagesUpToDate($project);
-            $files = $this->ruleTestFiles($project);
+            $files = $this->testFiles($project, self::RULES);
             if ($files === null) {
                 $failed[] = "{$project} (its rule tests could not be listed)";
 
@@ -294,21 +480,24 @@ final readonly class TestCommand
     }
 
     /**
-     * The files of a project's rule tests, from its own folder, as PHPUnit lists them; null where PHPUnit
-     * could not list them, whose words are then said.
+     * The files of a project's tests that the arguments choose, from its own folder, as PHPUnit lists them
+     * from this checkout or from the container's; null where PHPUnit could not list them, whose words are
+     * then said.
      *
      * @param  string  $project  The project's folder.
+     * @param  list<string>  $selection  Arguments for PHPUnit that choose the tests.
      * @return ?list<string>
      */
-    private function ruleTestFiles(string $project): ?array
+    private function testFiles(string $project, array $selection): ?array
     {
-        $listing = $this->workplace->capture(['php', 'vendor/bin/phpunit', '--list-test-files', ...self::RULES], $project);
+        $listing = $this->workplace->capture(['php', 'vendor/bin/phpunit', '--list-test-files', ...$selection], $project);
         if ($listing->exitCode !== 0) {
             $this->terminal->error(trim($listing->output));
 
             return null;
         }
-        preg_match_all('#^ - .*?/(tests/\S+\.php)$#m', $listing->output, $matches);
+        $folders = array_map(static fn (string $root): string => preg_quote($root.'/'.$project.'/', '#'), [$this->workplace->root, Workplace::CONTAINER_ROOT]);
+        preg_match_all('#^ - (?:'.implode('|', $folders).')(\S+\.php)$#m', $listing->output, $matches);
 
         return $matches[1];
     }
@@ -413,7 +602,7 @@ final readonly class TestCommand
         if ($given !== null) {
             $this->terminal->error("mh test: there is no test command '{$given}'.");
         }
-        $this->terminal->line('mh test phpunit [unit|integration] [PHPUnit arguments]');
+        $this->terminal->line('mh test phpunit [server|frontend] [unit|integration] [PHPUnit arguments]');
         $this->terminal->line('mh test go | mh test rules | mh test sandbox | mh test stage | mh test e2e [project] | mh test all');
 
         return $given === null ? ExitCode::Success->value : ExitCode::Error->value;

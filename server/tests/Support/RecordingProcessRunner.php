@@ -10,7 +10,8 @@ use App\Console\Front\ProcessRunner;
 /**
  * A process runner that starts nothing: it records each program it was asked to run and answers with the
  * exit codes a test lined up, zero when none is left, and with the output a test lined up for a capture.
- * Programs run beside each other are recorded and answered one after another, in the order given.
+ * Programs run beside each other are recorded and answered one after another, in the order given, each
+ * with the next exit code and the next output lined up for them.
  */
 final class RecordingProcessRunner implements ProcessRunner
 {
@@ -23,10 +24,12 @@ final class RecordingProcessRunner implements ProcessRunner
     /**
      * @param  list<int>  $exitCodes  The exit codes to answer runs with, in order.
      * @param  list<ProcessOutput>  $captures  The answers to captures, in order.
+     * @param  list<string>  $eachOutputs  What programs run beside each other print, in order.
      */
     public function __construct(
         private array $exitCodes = [],
         private array $captures = [],
+        private array $eachOutputs = [],
     ) {}
 
     /**
@@ -60,7 +63,7 @@ final class RecordingProcessRunner implements ProcessRunner
 
     /**
      * Record each program in the order given, and hand each on as it ends, in that order, with the next
-     * exit code and no output.
+     * exit code and the next output lined up, none when none is left.
      *
      * @param  list<array{command: list<string>, workingDirectory: string, environment: array<string, string>}>  $programs  The programs.
      * @param  int  $atOnce  The most that would run at one time, which is kept.
@@ -72,7 +75,7 @@ final class RecordingProcessRunner implements ProcessRunner
         $this->atOnce[] = $atOnce;
         foreach ($programs as $place => $program) {
             $this->runs[] = $program;
-            $finished($place, new ProcessOutput(array_shift($this->exitCodes) ?? 0, ''), 0.0);
+            $finished($place, new ProcessOutput(array_shift($this->exitCodes) ?? 0, array_shift($this->eachOutputs) ?? ''), 0.0);
         }
     }
 

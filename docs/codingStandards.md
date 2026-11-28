@@ -682,6 +682,7 @@ mh test all                    PHPUnit, then the Go tests, then the browser test
 mh test phpunit                The server's two PHPUnit suites, then the frontend's own tests, with a coverage report
 mh test phpunit unit           Unit tests only
 mh test phpunit integration    Integration tests only
+mh test phpunit frontend       The frontend's two suites alone. `server` in its place runs the server's alone
 mh test go                     The Go programs' vet and tests, the reader's and the wall display's
 mh test e2e                    Every browser test, with an HTML report
 mh test e2e portal             One browser project
@@ -699,7 +700,7 @@ mh lint standards              The standards test alone
 mh lint dependencies           The check of the dependencies alone
 ```
 
-- Whatever follows `mh test phpunit`, or its suite word, goes to PHPUnit unchanged: `mh test phpunit unit --filter PublicIdTest`.
+- Whatever follows `mh test phpunit`, or its project or suite word, goes to PHPUnit unchanged: `mh test phpunit unit --filter PublicIdTest`. Without a coverage report, the frontend's suites, and the server's unit suite, run their test classes in runs beside each other, one for each processor, by the same means as the rule tests. A run that fails prints its lines whole as it ends, and the last lines add up every run's counts as PHPUnit writes them, then say `OK`, or `FAILURES!` and the classes that failed. One class named, or an option other than a suite, a filter, a group or a folder, runs as one PHPUnit run.
 - A change runs the tests scaled to it: the classes it touched and what depends on them.
 - **The rule tests are a group of their own, `rules`.** A rule test holds one rule over the whole contract or the whole code: every operation, route, list, record, job, template or class of the frontend. A test of one feature is not one, though it reads the contract. A rule test that takes more than two seconds is in the group `slow` as well. `mh test rules` runs the group in both applications, whatever other group a test is in, each test class as a run of its own with a world of its own, as many runs beside each other as the machine has processors, and prints each one's lines and time together as it ends. It ends with one line, "mh test rules: all hold.", or the names of those that failed. The rule tests run before every change is landed, with `mh lint`.
 
