@@ -22,9 +22,6 @@ final class FakeAccessTokens implements AccessTokens
     /** How many times {@see current()} was called. */
     public int $current = 0;
 
-    /** How many times {@see held()} was called. */
-    public int $held = 0;
-
     /**
      * @param  string|SignInRefusal|null  $token  The token to send; Unavailable for one that cannot be
      *                                            sent now; Refused for a sign-in that ended in this
@@ -44,17 +41,6 @@ final class FakeAccessTokens implements AccessTokens
     public function current(): string|SignInRefusal|null
     {
         $this->current++;
-
-        return $this->token;
-    }
-
-    /**
-     * The token chosen, as it is, recording that it was asked for so: a held token is never renewed.
-     */
-    #[\Override]
-    public function held(): string|SignInRefusal|null
-    {
-        $this->held++;
 
         return $this->token;
     }

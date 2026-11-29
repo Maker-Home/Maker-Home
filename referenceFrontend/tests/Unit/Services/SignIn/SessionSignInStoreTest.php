@@ -208,7 +208,7 @@ final class SessionSignInStoreTest extends TestCase
 
         $written = unserialize((string) $handler->read($session->getId()));
         $this->assertIsArray($written);
-        $this->assertSame(1000, $written['signIn']['renewalUnansweredAt'] ?? null, 'A quiet read, which is not written as it ends, keeps the rest it gives the token address.');
+        $this->assertSame(1000, $written['signIn']['renewalUnansweredAt'] ?? null, 'The rest it gives the token address holds whatever ends the request.');
     }
 
     #[\Override]

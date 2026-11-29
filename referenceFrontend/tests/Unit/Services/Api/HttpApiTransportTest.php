@@ -10,7 +10,6 @@ use App\ApiClient\Health;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\Enums\SignInRefusal;
-use App\Http\Middleware\RequireSignIn;
 use App\Http\Middleware\TraceRequest;
 use App\Services\Api\BrowserHandle;
 use App\Services\Api\CallerAddress;
@@ -33,7 +32,6 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository;
-use Illuminate\Routing\Route;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
 use Tests\Support\FakeAccessTokens;
@@ -675,21 +673,6 @@ final class HttpApiTransportTest extends TestCase
         $this->http->assertSent(static fn (SentRequest $sent): bool => $sent->header('MH-Caller-Key') === [self::HARDWARE_KEY] && ! $sent->hasHeader('Authorization'));
     }
 
-    public function test_a_quiet_read_for_the_hardware_carries_its_key_and_its_mark_and_never_the_held_token(): void
-    {
-        $this->http->fake(['*' => Factory::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []])]);
-        $request = Request::create('/', 'GET', [], [], [], ['REMOTE_ADDR' => '198.51.100.7']);
-        $request->headers->set('MH-Read-Again', 'presenceStatus');
-        $request->setRouteResolver(static fn (): Route => (new Route('GET', '/', []))->middleware(RequireSignIn::ALIAS));
-
-        $this->transportFor($request, new FakeAccessTokens('heldToken'))->withCallerKey(self::HARDWARE_KEY)->send('GET', '/api/v1/health', [], null, []);
-
-        $sent = $this->onlySent();
-        $this->assertSame('1', $sent->header('MH-Read-Again')[0], 'The read is marked as one no person asked for.');
-        $this->assertSame([self::HARDWARE_KEY], $sent->header('MH-Caller-Key'));
-        $this->assertFalse($sent->hasHeader('Authorization'), 'The token a quiet read would send is never sent for the hardware.');
-    }
-
     public function test_the_hardwares_key_is_in_no_log_line_and_no_answer_of_a_call_that_failed(): void
     {
         $this->http->fake(['*' => Factory::response('<html>Bad gateway</html>', 502)]);
@@ -938,28 +921,6 @@ final class HttpApiTransportTest extends TestCase
             $this->assertSame('unavailable', $answer->json('error.code'));
         }
         $this->assertCount(2, $this->http->recorded());
-    }
-
-    public function test_a_quiet_read_sends_its_calls_in_turn_and_stops_at_the_first_refusal(): void
-    {
-        $this->http->fake([
-            'https://api.example/api/v1/health' => Factory::response(self::noCredential(), 401),
-            'https://api.example/api/v1/organization' => Factory::response(self::health()),
-        ]);
-        $request = Request::create('/', 'GET', [], [], [], ['REMOTE_ADDR' => '198.51.100.7']);
-        $request->headers->set('MH-Read-Again', 'presenceStatus');
-        $request->setRouteResolver(static fn (): Route => (new Route('GET', '/', []))->middleware(RequireSignIn::ALIAS));
-        $tokens = new FakeAccessTokens('heldToken', 'renewedToken');
-
-        $answers = $this->transportFor($request, $tokens)->sendTogether([$this->call('/api/v1/health'), $this->call('/api/v1/organization')]);
-
-        $this->assertSame('noCredential', $answers[0]->json('error.code'));
-        $this->assertSame('unavailable', $answers[1]->json('error.code'));
-        $sent = $this->onlySent();
-        $this->assertSame('1', $sent->header('MH-Read-Again')[0]);
-        $this->assertSame('Bearer heldToken', $sent->header('Authorization')[0]);
-        $this->assertSame(0, $tokens->notTaken, 'A quiet read asks no renewal.');
-        $this->assertSame(0, $tokens->current);
     }
 
     public function test_calls_sent_together_past_the_requests_deadline_are_unavailable_and_none_made(): void

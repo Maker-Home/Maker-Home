@@ -215,27 +215,6 @@ final class SignInOnTheFrontendTest extends TestCase
         $this->assertSame('personToken', $this->app->make(SessionSignInStore::class)->grant()?->accessToken);
     }
 
-    public function test_a_sign_in_page_and_its_finish_sent_with_the_quiet_read_header_are_written_and_sign_the_person_in(): void
-    {
-        $this->fakeTokenAddress();
-        $this->api->answer('POST', self::CODES, 200, self::ISSUED);
-        $quiet = [StartBrowserSession::QUIET_READ_HEADER => 'aPart'];
-        $id = $this->sessionId($this->get('/signIn?returnTo=/portal/badge', $quiet)->assertOk());
-
-        $finished = $this->asANewProcess()->withCookie('__Host-mhSession', $id)->withCookie(BrowserHandle::COOKIE, self::HANDLE)
-            ->get('/signIn/finish', $quiet)->assertStatus(303)->assertHeader('Location', '/portal/badge');
-
-        $signedIn = $this->sessionId($finished);
-        $this->assertNotSame($id, $signedIn);
-        $this->assertFileExists(config('session.files').'/'.$signedIn, 'The session the cookie names is written.');
-        $this->asANewProcess();
-        $session = $this->app->make('session.store');
-        $this->assertInstanceOf(Store::class, $session);
-        $session->setId($signedIn);
-        $session->start();
-        $this->assertSame('personToken', $this->app->make(SessionSignInStore::class)->grant()?->accessToken, 'The person is signed in.');
-    }
-
     public function test_the_finish_of_a_browser_not_signed_in_shows_the_form_and_one_the_server_cannot_finish_says_so(): void
     {
         $this->api->answer('POST', self::CODES, 401, self::refusal('signInNeeded', 'Sign in first.'));
@@ -533,20 +512,7 @@ final class SignInOnTheFrontendTest extends TestCase
         $this->assertCount(1, Http::recorded(static fn (SentRequest $request): bool => $request->url() === self::TOKEN_ADDRESS));
     }
 
-    public function test_the_quiet_read_header_on_a_page_that_asks_no_sign_in_is_not_heeded_and_the_token_is_renewed_and_written_at_once(): void
-    {
-        $this->overHttp();
-        $this->fakeRenewalAndHealth();
-        $id = $this->browserWithADueToken();
-
-        $marked = $this->asANewProcess()->withCookie('__Host-mhSession', $id)->get('/callsTheApi', [StartBrowserSession::QUIET_READ_HEADER => 'aPart'])->assertOk();
-        $next = $this->asANewProcess()->withCookie('__Host-mhSession', $id)->get('/callsTheApi')->assertOk();
-
-        $this->assertSame(['newToken', 'newToken'], [$marked->getContent(), $next->getContent()]);
-        $this->assertCount(1, Http::recorded(static fn (SentRequest $request): bool => $request->url() === self::TOKEN_ADDRESS), 'The renewal value is sent once: a page that asks no sign-in is no quiet read, so it wrote the new token at once.');
-    }
-
-    public function test_a_part_s_read_of_a_signed_in_page_sends_the_token_held_and_the_next_page_load_renews_it(): void
+    public function test_a_part_s_read_of_a_signed_in_page_renews_the_token_as_any_request_and_writes_it_at_once(): void
     {
         $this->overHttp();
         $this->fakeRenewalAndHealth();
@@ -558,12 +524,12 @@ final class SignInOnTheFrontendTest extends TestCase
         });
         $id = $this->browserWithADueToken();
 
-        $quiet = $this->asANewProcess()->withCookie('__Host-mhSession', $id)->get('/aSignedInPageThatCallsTheApi', [StartBrowserSession::QUIET_READ_HEADER => 'aPart'])->assertOk();
-        $this->assertCount(0, Http::recorded(static fn (SentRequest $request): bool => $request->url() === self::TOKEN_ADDRESS), 'A part\'s read renews nothing.');
+        $read = $this->asANewProcess()->withCookie('__Host-mhSession', $id)->get('/aSignedInPageThatCallsTheApi', [StartBrowserSession::READ_AGAIN_HEADER => 'aPart'])->assertOk();
         $next = $this->asANewProcess()->withCookie('__Host-mhSession', $id)->get('/aSignedInPageThatCallsTheApi')->assertOk();
 
-        $this->assertSame(['oldToken', 'newToken'], [$quiet->getContent(), $next->getContent()]);
-        $this->assertCount(1, Http::recorded(static fn (SentRequest $request): bool => $request->url() === self::TOKEN_ADDRESS));
+        $this->assertSame(['newToken', 'newToken'], [$read->getContent(), $next->getContent()]);
+        $this->assertCount(1, Http::recorded(static fn (SentRequest $request): bool => $request->url() === self::TOKEN_ADDRESS), 'The part\'s read renewed the token and wrote it, so the next page sends the new one.');
+        Http::assertNotSent(static fn (SentRequest $request): bool => $request->hasHeader('MH-Read-Again'));
     }
 
     public function test_a_request_waits_while_another_of_the_same_browser_holds_its_session(): void

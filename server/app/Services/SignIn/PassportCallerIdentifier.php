@@ -17,7 +17,6 @@ use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\Api\KeyOnlyCallerIdentifier;
 use App\Support\Api\OpaqueBodyOperation;
-use App\Support\Api\ReadAgain;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use App\Support\SignIn\CurrentAccessToken;
@@ -44,8 +43,7 @@ use Laravel\Passport\Guards\TokenGuard;
  * and only a bearer token that is there: the guard is never asked about a request without one, an
  * empty one included, so the cookie Passport's guard would accept names nobody (API-16). A plugin's
  * outside system calling in is nobody, and neither header is read for it: what it sends there is its own
- * proof, for the plugin's code (INT-9, SEC-26). Each good call stamps its session as used, but one marked
- * as no person's ({@see ReadAgain}), which is checked and answered alike and stamps nothing (SEC-21). A good key
+ * proof, for the plugin's code (INT-9, SEC-26). Each good call stamps its session as used. A good key
  * beside a refused token is kept on the request, so the refusal is counted where the key's caller is.
  */
 final readonly class PassportCallerIdentifier implements CallerIdentifier
@@ -105,9 +103,7 @@ final readonly class PassportCallerIdentifier implements CallerIdentifier
 
             return StandardRefusals::noCredential();
         }
-        if (! ReadAgain::marks($request)) {
-            $this->sessions->touch($token->session);
-        }
+        $this->sessions->touch($token->session);
         $token->keepOn($request);
 
         return new Caller(

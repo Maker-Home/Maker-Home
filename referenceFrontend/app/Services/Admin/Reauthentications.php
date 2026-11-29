@@ -20,7 +20,6 @@ use App\ApiClient\SecondFactorAgain;
 use App\ApiClient\SecondFactorAgainState;
 use App\Contracts\RandomSource;
 use App\Http\Middleware\ConfirmAndResume;
-use App\Http\Middleware\StartBrowserSession;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\ConfirmLink\ReauthenticationLinks;
 use App\Services\SignIn\SessionSignInStore;
@@ -213,9 +212,7 @@ final readonly class Reauthentications
      * asks one. A form goes back to the page it was sent from with the dialog over it; a page is drawn
      * refused with the dialog over it. A request that is itself the form sent, or the page opened again,
      * after a dialog of the same type never asks it again: the refusal is shown, and it says so to the
-     * page drawn next. After a dialog of the other type it asks, carrying the dialog it went through. A
-     * part of a page reading itself again begins nothing and keeps nothing: the refusal is answered as it
-     * is, and the read stops (App\Support\QuietReadStop).
+     * page drawn next. After a dialog of the other type it asks, carrying the dialog it went through.
      *
      * @param  ShownRefusal  $refusal  The API's refusal, as a page shows it.
      * @param  string  $operationId  The operation that refused.
@@ -235,7 +232,7 @@ final readonly class Reauthentications
     public function roundTrip(ShownRefusal $refusal, string $operationId, ?array $reauthenticationFor, Request $request, ?string $form = null, ?string $backTo = null): RedirectResponse|ShownRefusal
     {
         $code = $refusal->knownCode();
-        if (($code !== RefusalCode::ReauthenticationNeeded && $code !== RefusalCode::SecondFactorNeeded) || StartBrowserSession::isQuietRead($request)) {
+        if ($code !== RefusalCode::ReauthenticationNeeded && $code !== RefusalCode::SecondFactorNeeded) {
             return $refusal;
         }
         $type = $code === RefusalCode::SecondFactorNeeded ? ReauthenticationType::SecondFactor : ReauthenticationType::Reauthentication;
@@ -277,8 +274,8 @@ final readonly class Reauthentications
     /**
      * The way on from a page shown with a refusal: for `secondFactorNeeded` on a page, the page is kept,
      * the dialog is drawn over it, and the link to the dialog is answered. Nothing for any other refusal,
-     * for a form's refusal shown on the page it came back to, straight after a dialog for the second
-     * factor, or for a part of a page reading itself again, which begins nothing.
+     * for a form's refusal shown on the page it came back to, or straight after a dialog for the second
+     * factor.
      *
      * @param  ShownRefusal  $refusal  The refusal the page shows.
      * @param  Request  $request  The page's request.
@@ -286,7 +283,7 @@ final readonly class Reauthentications
      */
     public function wayOn(ShownRefusal $refusal, Request $request): ?string
     {
-        if ($refusal->knownCode() !== RefusalCode::SecondFactorNeeded || ! $request->isMethod('GET') || StartBrowserSession::isQuietRead($request)
+        if ($refusal->knownCode() !== RefusalCode::SecondFactorNeeded || ! $request->isMethod('GET')
             || in_array(ReauthenticationType::SecondFactor, self::tripsMadeFor($request), true) || $this->session->get(self::REFUSED_AGAIN_KEY) === true) {
             return null;
         }

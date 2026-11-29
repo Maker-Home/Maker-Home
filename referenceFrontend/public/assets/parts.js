@@ -29,14 +29,10 @@
 // own elapsed time, answered or not, the part is drawn with the words of the template beside it that
 // names it (template[data-mh-stale-for]). A read is sent with the header MH-Read-Again naming the parts
 // it redraws (beside MH-Target, the marks a request carries); a device's page may read it to know its
-// own read from a load. On a page that asks for a sign-in the read is quiet: the frontend answers it
-// without using up what was flashed for the next page and without writing the session
+// own read from a load. The frontend answers it without using up what was flashed for the next page
 // (App\Http\Middleware\StartBrowserSession), so a read under way when a press is made never takes the
-// press's done line or refusal from the press's own read. A quiet read is no person's use of the
-// sign-in, so the frontend renews nothing for it and starts nothing: one that can no longer read (the
-// token ran out, the sign-in ended, or a role's powers need the second factor again) is answered 204
-// with the header MH-Read-Stopped (App\Support\QuietReadStop), which is checked before anything else of
-// the answer and loads the page whole, as at any answer that is not this page. A part that is a wait
+// press's done line or refusal from the press's own read. Otherwise it is answered as any request is,
+// sign-in included. A part that is a wait
 // for one thing to settle also names it in data-mh-read-again-for: it is a polite live region, so a
 // screen reader hears what came of it; it is read at most MOST_READS times for that thing, counted in the tab's session storage,
 // and then its link is left to be pressed by hand. An answer that no longer draws the part as a wait is
@@ -180,11 +176,8 @@
     /** The header a form is sent with, which names the parts its answer redraws. */
     const TARGET_HEADER = 'MH-Target';
 
-    /** The header a part's own read of this page is sent with, naming the parts it redraws; on a page that asks for a sign-in the frontend answers it without using up what was flashed. */
+    /** The header a part's own read of this page is sent with, naming the parts it redraws; the frontend answers it without using up what was flashed. */
     const READ_HEADER = 'MH-Read-Again';
-
-    /** The header of the frontend's answer to a part's own read that can no longer read. */
-    const STOPPED_HEADER = 'MH-Read-Stopped';
 
     /** The header of a 204 that says where the browser goes next. */
     const GO_HEADER = 'MH-Go';
@@ -1399,8 +1392,7 @@
      * and for a wait loads the page whole. A wait's answer that
      * no longer draws the wait is drawn at once; one that still draws it is drawn only where nothing
      * holds the read and the words of some part it redraws differ from that part's here, and is
-     * otherwise dropped, since it carries nothing that can be lost. An answer MH-Read-Stopped is checked
-     * first, and loads the page whole.
+     * otherwise dropped, since it carries nothing that can be lost.
      *
      * @param {string} id The part.
      */
@@ -1422,11 +1414,6 @@
             const read = await fetchPage(at, { headers: { Accept: 'text/html', [READ_HEADER]: ids.join(' ') }, redirect: wait ? 'manual' : 'follow' });
             if (window.location.href !== at) {
                 plan(id);
-                return;
-            }
-            if (read !== null && read.answer.headers.get(STOPPED_HEADER) === '1') {
-                watched.delete(id);
-                window.location.assign(window.location.href);
                 return;
             }
             if (read !== null && wait && (read.page === null || !read.answer.ok || !thisPage(read.answer.url || window.location.href))) {

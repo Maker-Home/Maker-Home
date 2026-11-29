@@ -26,9 +26,8 @@ use Illuminate\Log\Context\Repository;
  * The session is written when the request ends, but for a renewal: its new value is written at once
  * ({@see writeNow()}), since the old one is spent at the server the moment it answers. A sign-in is
  * written at once too, since it destroys the entry under the old id the moment it gives the new one. A renewal that went
- * unanswered is written at once too, since a quiet read, which a part of a page sends to read itself
- * again, is not written when it ends (App\Http\Middleware\StartBrowserSession), and the rest it gives
- * the token address holds for every request of the browser.
+ * unanswered is written at once too, so the rest it gives the token address holds for every request of
+ * the browser whatever ends this one.
  */
 final readonly class SessionSignInStore implements SignInStore
 {

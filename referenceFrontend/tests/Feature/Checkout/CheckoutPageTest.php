@@ -6,6 +6,7 @@ namespace Tests\Feature\Checkout;
 
 use App\Contracts\RandomSource;
 use App\Http\Middleware\ContentSecurityHeaders;
+use App\Http\Middleware\StartBrowserSession;
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\Checkout\CheckoutStarts;
 use App\Services\Checkout\CheckoutWait;
@@ -211,6 +212,16 @@ final class CheckoutPageTest extends CheckoutTestCase
 
         $page->assertOk()->assertSee('data-testid="checkoutSucceeded"', false)->assertSee('Paid. Thank you.')->assertSee('href="/portal/payments"', false);
         $this->assertCount(2, $this->api->callsTo('GET', $this->api()));
+    }
+
+    public function test_the_wait_s_own_read_with_nobody_signed_in_draws_the_checkout_as_it_now_stands(): void
+    {
+        $this->keepCheckout(self::fields());
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('succeeded'));
+
+        $read = $this->get($this->path(), [StartBrowserSession::READ_AGAIN_HEADER => 'checkout', 'Accept' => 'text/html']);
+
+        $read->assertOk()->assertSee('id="checkout" data-mh-part', false)->assertSee('Paid. Thank you.');
     }
 
     public function test_a_checkout_that_only_saves_a_card_says_the_card_is_saved(): void

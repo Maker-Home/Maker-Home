@@ -145,9 +145,6 @@ nothing else (SEC-54). For a browser that holds a key of its own, such as a chec
 that key in `MH-Caller-Key` beside its own and no token: the call is that key's, and the address it
 states is the one that key's allowed networks are held to (HW-13, SEC-60). It presents its key and states the browser's address at the token
 address too, beside its client secret, and the limit there is counted by that address (R109). The API never accepts a cookie as a credential (API-16).
-A client may mark a call that no person asked for, such as a page reading itself again, with
-`MH-Read-Again: 1`. It is answered as any other call, and it does not count as use of the sign-in
-session, for its idle limit or for a role's powers (SEC-21).
 A password, a second factor, a link's secret and a reauthentication are typed on the server's own
 sign-in pages (`x-signInPages`), or on a first-party frontend's own pages, which pass them on to
 the operations marked `x-firstParty` and to no other (API-13). Only a frontend's key that holds

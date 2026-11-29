@@ -39,14 +39,14 @@ const LOST = 'The answer did not arrive, so it may have gone through. Look befor
 const READ_HEADER = 'mh-read-again';
 
 /**
- * Answer the page's own reads as the frontend answers one that can no longer read, while `stops` says
- * so for the parts it reads, and count every read.
+ * Answer the page's own reads as the frontend answers any request whose sign-in has ended, a redirect to
+ * the sign-in page, while `ended` says so for the parts it reads, and count every read.
  *
  * @param {import('@playwright/test').Page} page The page.
- * @param {(parts: string) => boolean} stops Whether a read of these parts, as its header names them, is stopped.
+ * @param {(parts: string) => boolean} ended Whether a read of these parts, as its header names them, meets a sign-in that ended.
  * @returns {Promise<string[]>} The parts of each read made, in order, as it grows.
  */
-async function stopReads(page, stops) {
+async function endSignInOnReads(page, ended) {
     const reads = [];
     await page.route(`**${PAGE}`, async (route) => {
         const parts = route.request().headers()[READ_HEADER];
@@ -55,8 +55,8 @@ async function stopReads(page, stops) {
             return;
         }
         reads.push(parts);
-        if (stops(parts)) {
-            await route.fulfill({ status: 204, headers: { 'MH-Read-Stopped': '1', 'Cache-Control': 'no-store' } });
+        if (ended(parts)) {
+            await route.fulfill({ status: 302, headers: { Location: `/signIn?returnTo=${encodeURIComponent(PAGE)}`, 'Cache-Control': 'no-store' } });
             return;
         }
         await route.fallback();
@@ -478,20 +478,20 @@ test('a read redirected to another site is not followed, and is tried again as a
     expect(await notLoaded(page)).toBe(true);
 });
 
-test('a wait that meets the stop loads the page whole', async ({ page }) => {
-    let stopped = false;
+test('a wait whose sign-in ended loads the page whole', async ({ page }) => {
+    let ended = false;
     await addTicker(page, 'data-mh-read-again-for="aSampleWait"');
-    await stopReads(page, (parts) => {
-        if (stopped || parts !== 'inPlaceTicker') {
+    await endSignInOnReads(page, (parts) => {
+        if (ended || parts !== 'inPlaceTicker') {
             return false;
         }
-        stopped = true;
+        ended = true;
         return true;
     });
     await openMarked(page);
 
     await expect.poll(() => notLoaded(page), { timeout: 8000 }).toBe(false);
-    expect(stopped).toBe(true);
+    expect(ended).toBe(true);
 });
 
 test.describe('with script off', () => {

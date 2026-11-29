@@ -11,7 +11,6 @@ use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository;
-use Illuminate\Routing\Route;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Session\SessionManager;
 use Illuminate\Session\Store;
@@ -32,30 +31,17 @@ use Symfony\Component\HttpFoundation\Response;
  * press was sent (App\Services\Admin\Reauthentications), sets no cookie: the browser keeps the new session
  * the reauthentication gave it, which the first press's answer named.
  *
- * A quiet read, a GET a part of a page sends to read itself again while it waits for one thing to settle
- * (the header {@see QUIET_READ_HEADER}, public/assets/parts.js), uses up nothing that was flashed and is not written when it ends. So a read
- * under way when a press is made never takes the press's done line or refusal from the page the press
- * reads next, and never writes its own copy of the session over what another request wrote: the lock
- * on the browser's session (config/session.php) has the requests take turns, and a quiet read is read
- * from the store after the request before it was written and writes nothing back. The header is heeded
- * only where such a part can be reading: on a page that asks for a sign-in (the middleware
- * {@see RequireSignIn::ALIAS}), but never on a page that takes a sign-in secret or that a link lands on
- * ({@see SecretFields::inRequest()}: signing in and its finish, the dialog that confirms it is you, the
- * security pages, a link's landing). Every other request that carries it is answered as any request is.
- * The session's life is the time since it was last written. A quiet read by itself does not make it
- * longer, and does not end it; page loads and presses keep it alive as before. What must be kept the
- * moment it happens is written at once, by whichever request it happens in
- * ({@see SessionSignInStore::writeNow()}: a renewal of the token, a renewal that went unanswered, a
- * sign-in, a new session id), and that write does make the session's life longer. A quiet read never
- * renews the token and starts nothing: one that can no longer read is answered as stopped
- * (App\Support\QuietReadStop). For a quiet read what was flashed is put back for the next request
- * first, so a write made at once keeps it too. Its answer names the session in its cookie as any answer
- * does.
+ * A part's own read, a GET a part of a page sends to read itself again (the header
+ * {@see READ_AGAIN_HEADER}, public/assets/parts.js), uses up nothing that was flashed: what was flashed
+ * for it is put back for the next request as it starts. So a read under way when a press is made never
+ * takes the press's done line or refusal from the press's own read, and never spends what was flashed for
+ * the next page. It is otherwise a request like any other: the lock on the browser's session
+ * (config/session.php) has it take its turn, and its session is written as it ends.
  */
 final class StartBrowserSession extends StartSession
 {
-    /** The header of a quiet read, which a part of a page sends to read itself again. */
-    public const string QUIET_READ_HEADER = 'MH-Read-Again';
+    /** The header of a part's own read, which a part of a page sends to read itself again, naming the parts it redraws. */
+    public const string READ_AGAIN_HEADER = 'MH-Read-Again';
 
     /** The session's key for the fields a form is drawn again with, as Laravel names it. */
     private const string OLD_INPUT = '_old_input';
@@ -71,8 +57,8 @@ final class StartBrowserSession extends StartSession
     }
 
     /**
-     * Start the session, and for a quiet read put back what was flashed for this request, so it is still
-     * there for the next one whatever is written meanwhile.
+     * Start the session, and for a part's own read put back what was flashed for this request, so it is
+     * still there for the next one.
      *
      * @param  Request  $request  The request.
      * @param  Session  $session  The request's session.
@@ -81,7 +67,7 @@ final class StartBrowserSession extends StartSession
     protected function startSession(Request $request, mixed $session): Session
     {
         $started = parent::startSession($request, $session);
-        if (self::isQuietRead($request) && $started instanceof Store) {
+        if (self::isPartRead($request) && $started instanceof Store) {
             $started->reflash();
         }
 
@@ -89,19 +75,13 @@ final class StartBrowserSession extends StartSession
     }
 
     /**
-     * Whether a request is a quiet read: a GET that carries {@see QUIET_READ_HEADER}, of a page that asks
-     * for a sign-in and that takes no sign-in secret and is no link's landing.
+     * Whether a request is a part's own read: a GET that carries {@see READ_AGAIN_HEADER}.
      *
      * @param  Request  $request  The request.
      */
-    public static function isQuietRead(Request $request): bool
+    private static function isPartRead(Request $request): bool
     {
-        $route = $request->route();
-        if (! $request->isMethod('GET') || ! $request->headers->has(self::QUIET_READ_HEADER) || ! $route instanceof Route || SecretFields::inRequest($request)) {
-            return false;
-        }
-
-        return in_array(RequireSignIn::ALIAS, $route->gatherMiddleware(), true);
+        return $request->isMethod('GET') && $request->headers->has(self::READ_AGAIN_HEADER);
     }
 
     /**
@@ -136,8 +116,7 @@ final class StartBrowserSession extends StartSession
     }
 
     /**
-     * Write the session, with every sign-in secret taken out of the fields flashed for a form; a quiet
-     * read's is not written.
+     * Write the session, with every sign-in secret taken out of the fields flashed for a form.
      *
      * @param  Request  $request  The request.
      */
@@ -147,9 +126,6 @@ final class StartBrowserSession extends StartSession
         $session = $this->manager->driver();
         if (MarkCacheControl::holdsPersonal($session)) {
             $this->context->addHidden(MarkCacheControl::HELD_PERSONAL, true);
-        }
-        if (self::isQuietRead($request)) {
-            return;
         }
         $flashed = $session->get(self::OLD_INPUT);
         if (is_array($flashed)) {

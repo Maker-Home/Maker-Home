@@ -28,16 +28,6 @@ interface AccessTokens
     public function current(): string|SignInRefusal|null;
 
     /**
-     * The token held now, as it is, for a call no person asked for (a part of a page reading itself
-     * again): never renewed, so such a call never keeps a sign-in going (SEC-21).
-     *
-     * @return string|SignInRefusal|null The token while it can still be sent; Unavailable once it has run
-     *                                   out; Refused when the sign-in ended earlier in this request; null
-     *                                   when nobody is signed in through this browser.
-     */
-    public function held(): string|SignInRefusal|null;
-
-    /**
      * The API answered a call made with the token as though no credential was sent: the token has ended
      * on the server's side, or the frontend's own key was refused. A renewal is asked for, once a request.
      *
