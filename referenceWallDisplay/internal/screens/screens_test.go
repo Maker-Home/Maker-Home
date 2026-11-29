@@ -448,3 +448,31 @@ func TestTheLoopsLogNeverHoldsTheKey(t *testing.T) {
 type writerFunc func([]byte) (int, error)
 
 func (w writerFunc) Write(p []byte) (int, error) { return w(p) }
+
+func TestAHookReadsAtOnceButNoSoonerThanASecondAfterTheLastReadOrInsideARateLimitsWait(t *testing.T) {
+	now := time.Now()
+	cases := map[string]struct {
+		lastRead, hold time.Time
+		want           time.Duration
+	}{
+		"a read long ago":            {now.Add(-time.Minute), time.Time{}, 0},
+		"a read just now":            {now.Add(-300 * time.Millisecond), time.Time{}, 700 * time.Millisecond},
+		"inside a rate limit's wait": {now.Add(-time.Minute), now.Add(40 * time.Second), 40 * time.Second},
+		"a rate limit's wait ended":  {now.Add(-time.Minute), now.Add(-time.Second), 0},
+	}
+	for name, c := range cases {
+		if got := screens.HookWait(c.lastRead, c.hold, now); got != c.want {
+			t.Errorf("%s: waits %v, want %v", name, got, c.want)
+		}
+	}
+}
+
+func TestEachStepReportsTheDisplaysHealth(t *testing.T) {
+	b := newBench(t)
+	b.api.Layout = "whosHere"
+	b.step(t)
+	b.step(t)
+	if sent := b.api.Sent("/api/v1/hardware/current/health"); len(sent) != 2 {
+		t.Fatalf("%d health reports for two steps", len(sent))
+	}
+}

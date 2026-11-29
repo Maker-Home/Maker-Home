@@ -17,16 +17,21 @@ const (
 	Retry     = 10 * time.Second
 	Shortest  = 10 * time.Second
 	Misses    = 2
+	// HookGap is the least time between the start of one read and a read a hook asks for.
+	HookGap = time.Second
 )
 
 // Caller is the server, read with the display's key.
 type Caller interface {
 	Source
 	Current(ctx context.Context) (server.Hardware, error)
+	// Report tells the server the display's health and the port it takes hooks on.
+	Report(ctx context.Context) error
 }
 
-// Loop reads the server and sets the board: every half of the heartbeat's pace, the key's own state,
-// then the read of the screen it names.
+// Loop reads the server and sets the board: every half of the heartbeat's pace, and at once when the
+// server's hook is heard, the key's own state, then the read of the screen it names, then the health
+// report.
 type Loop struct {
 	Board *Board
 	// Connect is the server with the display's key, or server.ErrNoKey or server.ErrNoServer where it
@@ -37,14 +42,24 @@ type Loop struct {
 	// Address is the device's own address on the network, empty where it has none.
 	Address func() string
 	Log     *slog.Logger
+	// Hooks carries a word each time the server's hook passes its check (docs/design.md HW-7), and is
+	// nil where the display takes no hooks. It holds one at most, so hooks that come while one waits are
+	// one, and the loop makes one read for them.
+	Hooks <-chan struct{}
 
-	every  time.Duration
-	misses int
+	every     time.Duration
+	misses    int
+	holdUntil time.Time
+	reported  string
 }
 
-// Run steps until ctx ends, waiting between steps as each step says.
+// Run steps until ctx ends, waiting between steps as each step says. A hook cuts the wait short: the
+// next step starts at once, but no sooner than HookGap after the last one began, and never inside a
+// wait the server's rate limit asked for. A step made for a hook is the heartbeat, and the next wait is
+// counted from it.
 func (l *Loop) Run(ctx context.Context) {
 	for {
+		began := time.Now()
 		wait := l.Step(ctx)
 		timer := time.NewTimer(wait)
 		select {
@@ -52,7 +67,40 @@ func (l *Loop) Run(ctx context.Context) {
 			timer.Stop()
 			return
 		case <-timer.C:
+		case <-l.Hooks:
+			timer.Stop()
+			if !pause(ctx, HookWait(began, l.holdUntil, time.Now())) {
+				return
+			}
 		}
+	}
+}
+
+// HookWait is how long a hook heard at now waits before its read: until HookGap after the last read
+// began, and until hold, the end of a wait the server's rate limit asked for, whichever is later.
+func HookWait(lastRead, hold, now time.Time) time.Duration {
+	at := lastRead.Add(HookGap)
+	if hold.After(at) {
+		at = hold
+	}
+	if at.Before(now) {
+		return 0
+	}
+	return at.Sub(now)
+}
+
+// pause waits for d, and answers false where ctx ended first.
+func pause(ctx context.Context, d time.Duration) bool {
+	if d <= 0 {
+		return ctx.Err() == nil
+	}
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-timer.C:
+		return true
 	}
 }
 
@@ -71,6 +119,7 @@ func (l *Loop) Step(ctx context.Context) time.Duration {
 	if err != nil {
 		return l.failed(err, "")
 	}
+	defer l.report(ctx, caller)
 	if hardware.Every > 0 {
 		l.every = hardware.Every
 	}
@@ -116,10 +165,12 @@ func (l *Loop) failed(err error, name string) time.Duration {
 		l.Board.ShowOwn(ScreenRefused, name)
 		return l.pace()
 	case errors.Is(err, server.ErrOverLimit):
-		if wait := server.RetryAfter(err); wait > 0 {
-			return wait
+		wait := l.pace()
+		if asked := server.RetryAfter(err); asked > 0 {
+			wait = asked
 		}
-		return l.pace()
+		l.holdUntil = time.Now().Add(wait)
+		return wait
 	case errors.Is(err, server.ErrClockNotSet):
 		l.Board.ShowOwn(Starting, name)
 		return Retry
@@ -129,6 +180,29 @@ func (l *Loop) failed(err error, name string) time.Duration {
 		l.Board.ShowOwn(CannotReach, name)
 	}
 	return Retry
+}
+
+// report tells the server the display's health once its state is read. A failure changes nothing on
+// the screen: the state read says whether the server is in reach. Each failure is logged once, until
+// the report is taken again.
+func (l *Loop) report(ctx context.Context, caller Caller) {
+	err := caller.Report(ctx)
+	text := ""
+	if err != nil {
+		text = err.Error()
+	}
+	if text == l.reported {
+		return
+	}
+	l.reported = text
+	switch {
+	case err == nil:
+		l.log().Info("the server takes the display's health report again")
+	case errors.Is(err, server.ErrHookAddressRefused):
+		l.log().Error("the server may not send hooks to the address the display calls from, so the display lives by its heartbeat and offers its port again in an hour")
+	default:
+		l.log().Error("the server was not told the display's health", "error", err)
+	}
 }
 
 // address is the device's own address.

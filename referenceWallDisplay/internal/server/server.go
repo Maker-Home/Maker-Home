@@ -1,10 +1,12 @@
 // Package server is the one caller of the server's API. It reads the key's own state, the heartbeat,
-// and the reads each screen draws from. The read of the key's own state also checks a key typed at
+// the reads each screen draws from, and the health report that names the port the display takes the
+// server's hook on. The read of the key's own state also checks a key typed at
 // set-up before it is kept. Every call goes over HTTPS with the certificate checked against the
 // device's trust store, and carries the key in MH-Integration-Key.
 package server
 
 import (
+	"bytes"
 	"context"
 	"crypto/x509"
 	"encoding/json"
@@ -51,6 +53,7 @@ const (
 	pathCurrent   = "/api/v1/integrationKeys/current"
 	pathPresences = "/api/v1/presences"
 	pathEvents    = "/api/v1/events"
+	pathHealth    = "/api/v1/hardware/current/health"
 )
 
 // Client calls one server with one key.
@@ -59,6 +62,7 @@ type Client struct {
 	key    string
 	agent  string
 	http   *http.Client
+	hooks  *HookPort
 }
 
 // New makes a Client. The server's address must begin https://. The version is the program's, which
@@ -244,11 +248,21 @@ func unreachable(err error) error {
 
 // get makes a keyed GET and reads its answer, of at most limit bytes, into into.
 func (c *Client) get(ctx context.Context, path string, query url.Values, limit int64, into any) error {
-	address := c.server + path
+	address := path
 	if len(query) > 0 {
 		address += "?" + query.Encode()
 	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+	return c.call(ctx, http.MethodGet, address, nil, limit, into)
+}
+
+// call makes one keyed call with a JSON body or none, and reads its answer, of at most limit bytes,
+// into into, where into is not nil. Any answer in the 200s is a success.
+func (c *Client) call(ctx context.Context, method, path string, body []byte, limit int64, into any) error {
+	var sent io.Reader
+	if body != nil {
+		sent = bytes.NewReader(body)
+	}
+	request, err := http.NewRequestWithContext(ctx, method, c.server+path, sent)
 	if err != nil {
 		return fmt.Errorf("making the request for %s: %w", path, err)
 	}
@@ -256,13 +270,19 @@ func (c *Client) get(ctx context.Context, path string, query url.Values, limit i
 	request.Header.Set("MH-Integration-Key", c.key)
 	request.Header.Set("Accept", "application/json")
 	request.Header.Set("User-Agent", c.agent)
+	if body != nil {
+		request.Header.Set("Content-Type", "application/json")
+	}
 	response, err := c.http.Do(request)
 	if err != nil {
 		return unreachable(err)
 	}
 	defer response.Body.Close()
-	if response.StatusCode != http.StatusOK {
+	if response.StatusCode < 200 || response.StatusCode > 299 {
 		return refused(response)
+	}
+	if into == nil {
+		return nil
 	}
 	if err := json.NewDecoder(io.LimitReader(response.Body, limit)).Decode(into); err != nil {
 		return fmt.Errorf("reading the server's answer to %s: %w", path, err)

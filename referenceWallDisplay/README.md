@@ -35,6 +35,11 @@ Run it again to update by hand: it never overwrites the settings or a key alread
 | `server` | The display's server, for good. Left out, it takes the server named by the first key it's set up with |
 | `port` | The page's port on `127.0.0.1`, 8480 if left out |
 | `organizationName` | The words in the heading bar. Left out, the bar shows the display's name |
+| `hookPort` | The port the server tells it of a change on, on every address of the Pi, 8437 if left out. 0 turns it off |
+
+## Hearing about changes
+
+The display asks the server what to show every half minute or so. When something changes, the server also sends it a small signed message on `hookPort`, and the display checks it and asks straight away, so the TV follows in a second or two. The message decides nothing; the screen still only shows what the display read. The display tells the server the port, and the server sends to whatever address the display called from, so nobody types an address. The server has to be able to reach the Pi on that port, and the Pi has to be inside the building network set on the server. If it isn't, the Hardware page says so and the display just waits for its next read. [`standards.md`](standards.md) has the details.
 
 ## Setting it up
 
@@ -67,7 +72,7 @@ With no screen chosen, it says so. It also has its own screens for not set up (w
 
 Open `http://127.0.0.1:8480/` on the Pi itself, or forward it over SSH with `ssh -L 8480:127.0.0.1:8480 pi`, and open the same address on your laptop. Any other address is refused. To check by hand:
 
-- Change the screen on the Hardware page, and the TV follows within half a minute.
+- Change the screen on the Hardware page, and the TV follows within a couple of seconds, or within half a minute with `hookPort` set to 0.
 - Revoke the display, and it shows "Not set up" at its next read.
 - Pull the network, and it says it can't reach the server within about twenty seconds.
 - Stop the program with `sudo systemctl stop makerhome-wall-display`, and after five minutes the page empties the names on its own.

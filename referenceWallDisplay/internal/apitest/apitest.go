@@ -1,17 +1,23 @@
 // Package apitest is a stand-in for the server's API, for tests alone: an httptest TLS server that
 // answers the calls the wall display makes, field for field as the contract has them, and records
-// every request it is sent.
+// every request it is sent. It sends the server's hook as the server does, to the port the display's
+// last health report named at the address that report came from.
 package apitest
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strconv"
 	"sync"
 	"time"
+
+	"makerhome/referenceWallDisplay/internal/hooks"
 )
 
 // Refusal is a refusal the stand-in answers a path with.
@@ -67,6 +73,12 @@ type API struct {
 	Refuse map[string]Refusal
 	// Requests is every request it was sent.
 	Requests []Request
+	// RefuseHookAddress answers a health report that names a port as the server does where it may not
+	// call the address the report came from: 422 addressRefused.
+	RefuseHookAddress bool
+
+	// hookAddress is where the last health report said hooks are taken, empty for nowhere.
+	hookAddress string
 }
 
 // New starts a stand-in that takes key.
@@ -107,10 +119,12 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch {
-	case r.Method != http.MethodGet:
-		refuse(w, http.StatusNotFound, "notFound")
 	case r.Header.Get("MH-Integration-Key") != a.Key || a.Key == "":
 		refuse(w, http.StatusUnauthorized, "noCredential")
+	case r.Method == http.MethodPut && r.URL.Path == "/api/v1/hardware/current/health":
+		a.health(w, r, body)
+	case r.Method != http.MethodGet:
+		refuse(w, http.StatusNotFound, "notFound")
 	case r.URL.Path == "/api/v1/integrationKeys/current":
 		a.current(w)
 	case r.URL.Path == "/api/v1/presences":
@@ -138,6 +152,76 @@ func (a *API) current(w http.ResponseWriter) {
 		},
 	})
 }
+
+// health takes reportHardwareHealth: the whole report replaces the last, and a port it names is kept at
+// the address the call came from, as the server keeps it. A report with no port clears it.
+func (a *API) health(w http.ResponseWriter, r *http.Request, body []byte) {
+	var report struct {
+		Version  string            `json:"version"`
+		Faults   []json.RawMessage `json:"faults"`
+		HookPort *int              `json:"hookPort"`
+	}
+	if err := json.Unmarshal(body, &report); err != nil || report.Version == "" || report.Faults == nil || report.HookPort != nil && (*report.HookPort < 1024 || *report.HookPort > 65535) {
+		refuse(w, http.StatusBadRequest, "malformed")
+		return
+	}
+	if report.HookPort != nil && a.RefuseHookAddress {
+		refuse(w, http.StatusUnprocessableEntity, "addressRefused")
+		return
+	}
+	a.hookAddress = ""
+	if report.HookPort != nil {
+		host, _, err := net.SplitHostPort(r.RemoteAddr)
+		if err != nil {
+			refuse(w, http.StatusBadRequest, "malformed")
+			return
+		}
+		a.hookAddress = "http://" + net.JoinHostPort(host, strconv.Itoa(*report.HookPort)) + hooks.Path
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// Tell posts a signed hardware.changed to where the display's last health report said it takes hooks,
+// as the server does when what the display's state read says changes (docs/design.md HW-7), signed with
+// the secret worked out from the key, and answers the status the display gave. It answers an error where
+// the display named no port or did not answer.
+func (a *API) Tell(changed ...string) (int, error) {
+	a.Lock()
+	address, key := a.hookAddress, a.Key
+	a.Unlock()
+	if address == "" {
+		return 0, errors.New("the display named no port to take hooks on")
+	}
+	secret, err := hooks.Secret(key)
+	if err != nil {
+		return 0, err
+	}
+	if changed == nil {
+		changed = []string{}
+	}
+	now := time.Now().UTC()
+	body, _ := json.Marshal(map[string]any{
+		"id": "hk0000000000000000000a", "name": "hardware.changed", "version": 1, "happenedAt": now.Format(time.RFC3339Nano),
+		"ids": map[string]string{"hardwareId": "hw0000000000000000000a"}, "changedFields": changed, "facts": nil,
+	})
+	timestamp := now.Format(hooks.TimestampFormat)
+	request, err := http.NewRequest(http.MethodPost, address, bytes.NewReader(body))
+	if err != nil {
+		return 0, err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set(hooks.TimestampHeader, timestamp)
+	request.Header.Set(hooks.SignatureHeader, hooks.Sign(secret, timestamp, body))
+	response, err := hookClient.Do(request)
+	if err != nil {
+		return 0, err
+	}
+	_ = response.Body.Close()
+	return response.StatusCode, nil
+}
+
+// hookClient posts the stand-in's hooks: plain HTTP, the server's three seconds, no redirect followed.
+var hookClient = &http.Client{Timeout: 3 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 
 // page is one page of a list from offset, of at most limit items: limit is 1 to 200, 50 where it is
 // left out, and the cursor is the offset of the next page.

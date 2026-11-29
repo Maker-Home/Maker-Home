@@ -212,3 +212,52 @@ func TestTheHeartbeatFollowsNoRedirect(t *testing.T) {
 		t.Fatal("the redirect was followed with the key")
 	}
 }
+
+func TestTheReportNamesTheHookPortAndARefusedOneIsSentAgainWithoutItAndOfferedAfterAnHour(t *testing.T) {
+	api := apitest.New(key)
+	defer api.Close()
+	now := time.Now()
+	c := client(t, api).Hooking(&server.HookPort{Port: 8437, Now: func() time.Time { return now }})
+	if err := c.Report(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	api.Lock()
+	api.RefuseHookAddress = true
+	api.Unlock()
+	if err := c.Report(context.Background()); !errors.Is(err, server.ErrHookAddressRefused) {
+		t.Fatalf("a refused port answered %v", err)
+	}
+	now = now.Add(server.RefusedFor - time.Second)
+	if err := c.Report(context.Background()); !errors.Is(err, server.ErrHookAddressRefused) {
+		t.Fatalf("a port held back answered %v", err)
+	}
+	api.Lock()
+	api.RefuseHookAddress = false
+	api.Unlock()
+	now = now.Add(time.Second)
+	if err := c.Report(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	var bodies []string
+	for _, sent := range api.Sent("/api/v1/hardware/current/health") {
+		bodies = append(bodies, sent.Body)
+	}
+	well := `{"version":"1.2.3","faults":[],"hookPort":8437}`
+	held := `{"version":"1.2.3","faults":[{"code":"hookAddressRefused","part":"hooks","text":"The server cannot send changes here: check the building network setting"}],"hookPort":null}`
+	// Taken; offered and refused, then sent again without it; held back; offered again after the hour.
+	want := []string{well, well, held, held, well}
+	if strings.Join(bodies, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("sent\n%s\nwant\n%s", strings.Join(bodies, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+func TestADisplayThatTakesNoHooksReportsNoPort(t *testing.T) {
+	api := apitest.New(key)
+	defer api.Close()
+	if err := client(t, api).Hooking(&server.HookPort{}).Report(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if sent := api.Sent("/api/v1/hardware/current/health"); len(sent) != 1 || sent[0].Body != `{"version":"1.2.3","faults":[],"hookPort":null}` || sent[0].Method != http.MethodPut {
+		t.Fatalf("sent %+v", sent)
+	}
+}

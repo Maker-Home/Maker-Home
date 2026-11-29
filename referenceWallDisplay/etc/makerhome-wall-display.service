@@ -1,5 +1,5 @@
 # The MakerHome wall display's program, run as a service of its own user. It holds the key, calls the
-# server and serves the page on the loopback address. etc/install.sh puts it in place.
+# server, serves the page on the loopback address and takes the server's hook on its hookPort. etc/install.sh puts it in place.
 [Unit]
 Description=MakerHome wall display
 Wants=network-online.target time-sync.target

@@ -198,9 +198,9 @@ signRelease check -key ~/releaseKeys/release.pub -statement statement bin/reader
 
 ## Hearing from the server
 
-Not built yet. The reader asks the server for its state about once a minute. That's enough to show it's alive, but too slow for an admin who presses Unlock and stands waiting at the door. So the server is to tell the reader when something changes: it posts a small signed message to the reader, a hook, and the reader checks it and asks for its state straight away. The message itself decides nothing. The door still only does what the state read says.
+The reader asks the server for its state about once a minute. That's enough to show it's alive, but too slow for an admin who presses Unlock and stands waiting at the door. So the server tells the reader when something changes: it posts a small signed message to the reader, a hook, and the reader checks it and asks for its state straight away. On the bench that's about two seconds from Unlock to the relay. The message itself decides nothing. The door still only does what the state read says.
 
-The reader will listen on port 8437 (`hookPort` in the settings; 0 turns it off) and tell the server that port with each health report. The server sends to whatever address the report came from, so nobody types an address anywhere. The signature uses a secret the reader works out from its own key, so there's nothing new to load onto the Pi. The server has to be able to reach the reader on that port, and the reader's address has to be inside the building network set on the server. If a message gets lost, the minute's heartbeat picks the change up.
+The reader listens on port 8437 (`hookPort` in the settings; 0 turns it off) and tell the server that port with each health report. The server sends to whatever address the report came from, so nobody types an address anywhere. The signature uses a secret the reader works out from its own key, so there's nothing new to load onto the Pi. The server has to be able to reach the reader on that port, and the reader's address has to be inside the building network set on the server. If a message gets lost, the minute's heartbeat picks the change up.
 
 [`standards.md`](standards.md) has the details under Hearing the server's hook, and [`docs/design.md`](../docs/design.md) HW-7 says what the server does.
 

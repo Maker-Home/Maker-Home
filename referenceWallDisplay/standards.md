@@ -11,9 +11,15 @@ How the reference wall display is written. It is a Go program, as the reference 
   - A 401, or a display revoked or retired, says the key is not good and to ask for it to be shown again on the Hardware page. A 403 `addressNotAllowed` says it is not on the building's network.
 - **What is kept on the Pi** holds, with the program's own names: the user `makerhome-wall-display`, `/etc/makerhome-wall-display/settings.json`, and the key and the server set-up learned in `/var/lib/makerhome-wall-display`. There is no key loaded by hand.
 - **The server's refusals** hold for the calls the display makes.
+- **Hearing the server's hook** holds whole, with "the display" for "the reader" and these changes:
+  - The display reads its state at once for a hook that passes: the key's own state, the screen's read and the health report, as at any step of the loop. One read at a time, one more after it where a hook came meanwhile, and no read sooner than a second after the last began. A hook never cuts short a wait the server's rate limit asked for.
+  - The display sends the health report after each state read, only to name its port: its faults are empty but for `hookAddressRefused` of the part `hooks` while the server refuses the port. The Hardware page shows it, and the display's own screen does not, since that screen is for the room. A failed report is logged once and changes nothing on the screen.
+  - The heartbeat brings a change whose hook was lost within half the key's pace.
+  - `internal/hooks` is a copy of the reader's, with the display's words. The two modules share no code, so a change to how a hook is checked is made in both.
+  - The stand-in in `internal/apitest` keeps the port of the last health report at the address it came from, and `Tell` posts a signed `hardware.changed` there, as the server does.
 
 ## What does not apply
-Pins, latches, scanners and inputs, the e-paper panel and its layouts, plugins, demonstrations, the stand-in server, the health report, and updates from the server. The display is installed and updated by hand.
+Pins, latches, scanners and inputs, the e-paper panel and its layouts, plugins, demonstrations, the stand-in server, faults in the health report but the hook's, and updates from the server. The display is installed and updated by hand.
 
 ## Go
 - One module, rooted at `referenceWallDisplay/`, with the standard library alone. It shares no code with the reader.
@@ -24,7 +30,8 @@ Pins, latches, scanners and inputs, the e-paper panel and its layouts, plugins, 
 | Path | What it holds |
 |---|---|
 | `cmd/wallDisplay/` | The program: it reads the settings, opens the page's listener and runs the loop. `-setUp` takes the key from standard input, `-reset` clears what set-up saved |
-| `internal/server/` | The one caller of the API: the heartbeat, which also checks a key at set-up, and each screen's read |
+| `internal/server/` | The one caller of the API: the heartbeat, which also checks a key at set-up, each screen's read, and the health report that names the hook's port |
+| `internal/hooks/` | The server's hook: the secret worked out from the key, the check of a signature and its time, and the port it is taken at |
 | `internal/screens/` | The layouts, one file and one template each, registered by the name the server sends; the program's own screens; the board that holds what is shown; and the loop |
 | `internal/page/` | The listener, the Host check, the headers, `/version`, and the files built into the program |
 | `internal/settings/` | Reads the settings |
@@ -32,7 +39,7 @@ Pins, latches, scanners and inputs, the e-paper panel and its layouts, plugins, 
 | `etc/` | The install script, the two services, the reset command and the example settings |
 
 ## The listener
-- The program listens on `127.0.0.1` and the settings' port, and on nothing else. This replaces "the reader listens on no port".
+- The program serves the page on `127.0.0.1` and the settings' `port`, and takes the server's hook on every address and the settings' `hookPort` (Hearing the server's hook), and listens on nothing else. This replaces "the reader takes calls on one port".
 - It answers only a request whose `Host` is `127.0.0.1:<port>` or `localhost:<port>`, and 421 to any other.
 - It serves `/`, `/version` and the files under `/assets/`, and 404 for any other path. It serves only `GET` and `HEAD`, and 405 for any other method.
 - Every answer, a refusal included, carries the content security policy, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff` and `Cache-Control: no-store`.
@@ -53,3 +60,4 @@ Pins, latches, scanners and inputs, the e-paper panel and its layouts, plugins, 
 ## Tests
 - `go test ./...` passes on any machine, with no Pi and no network, against the stand-in in `internal/apitest` over TLS.
 - Each screen, each of the program's own screens, each refusal the loop meets, paging and its caps, the 300-second clear, set-up in each answer, the reset, and the listener's rules have a test.
+- The hook has tests, in `internal/hooks`, in the loop and against the stand-in: the secret and a signature checked against the server's own fixture, byte for byte; a wrong signature, a time too old and too far ahead, another path, another method and a body too large each refused with nothing heard; a display with no key refusing every hook; a hook's read waiting a second after the last and out a rate limit's wait; the port reported, and a refused one sent again without it, with the fault, and offered after the hour; a port that cannot be taken; and a change at the stand-in reaching the display by its hook, with a heartbeat of ten minutes.

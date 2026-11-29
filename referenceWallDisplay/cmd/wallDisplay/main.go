@@ -21,6 +21,7 @@ import (
 	"syscall"
 	"time"
 
+	"makerhome/referenceWallDisplay/internal/hooks"
 	"makerhome/referenceWallDisplay/internal/page"
 	"makerhome/referenceWallDisplay/internal/screens"
 	"makerhome/referenceWallDisplay/internal/server"
@@ -141,15 +142,24 @@ func run(path, state string, log *slog.Logger) error {
 	}()
 	home := home{fixed: s.Server, state: state}
 	client := &http.Client{Timeout: callTimeout}
+	port := &server.HookPort{Port: s.HookPort}
+	heard, err := listenForHooks(ctx, s.HookPort, home, log)
+	if err != nil {
+		// A port that cannot be taken is no reason to stop: the display lives by its heartbeat, and
+		// tells the server no port.
+		log.Error("the display takes no hooks, and lives by its heartbeat", "error", err)
+		port.Port = 0
+	}
 	loop := &screens.Loop{
 		Board: board,
 		Log:   log,
+		Hooks: heard,
 		Connect: func() (screens.Caller, error) {
 			server, key, err := home.current()
 			if err != nil {
 				return nil, err
 			}
-			return newClient(server, key, client)
+			return newClient(server, key, client, port)
 		},
 		KeyRefused: func() {
 			if err := home.forgetKey(); err != nil {
@@ -167,9 +177,56 @@ func run(path, state string, log *slog.Logger) error {
 	return nil
 }
 
-// newClient is the server's client with the display's key.
-func newClient(address, key string, client *http.Client) (screens.Caller, error) {
-	return server.New(address, key, version, client)
+// newClient is the server's client with the display's key, naming in each health report the port the
+// display takes hooks on.
+func newClient(address, key string, client *http.Client, port *server.HookPort) (screens.Caller, error) {
+	caller, err := server.New(address, key, version, client)
+	if err != nil {
+		return nil, err
+	}
+	return caller.Hooking(port), nil
+}
+
+// listenForHooks takes the server's hook on a port of every address of the device until the context
+// ends (docs/design.md HW-7), and answers the channel that carries a word for each hook that passes.
+// Port 0 takes none, and answers nil.
+func listenForHooks(ctx context.Context, port int, h home, log *slog.Logger) (<-chan struct{}, error) {
+	listener, err := hooks.Listen(port)
+	if err != nil || listener == nil {
+		return nil, err
+	}
+	log.Info("the display takes the server's hook", "port", port)
+	return takeHooks(ctx, listener, h, log), nil
+}
+
+// takeHooks serves the server's hook on a listener until the context ends, each checked with the secret
+// of the key the display holds now, and answers the channel that carries a word for each that passes. It
+// holds one word at most, so hooks that come while one waits are one.
+func takeHooks(ctx context.Context, listener net.Listener, h home, log *slog.Logger) <-chan struct{} {
+	heard := make(chan struct{}, 1)
+	web := hooks.Server(&hooks.Handler{
+		Keys: &hooks.Keyed{Key: func() (string, bool) {
+			_, key, err := h.current()
+			return key, err == nil
+		}},
+		Heard: func() {
+			select {
+			case heard <- struct{}{}:
+			default:
+			}
+		},
+		Log: log,
+	})
+	go func() {
+		<-ctx.Done()
+		_ = web.Close()
+	}()
+	go func() {
+		if err := web.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Error("the display stopped taking hooks", "error", err)
+		}
+	}()
+	return heard
 }
 
 // The files in the program's own folder that set-up saves: the key, and the server the key named where
