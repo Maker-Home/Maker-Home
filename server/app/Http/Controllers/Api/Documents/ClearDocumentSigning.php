@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * Make a document one that need not be signed (docs/design.md CNT-7, AGR-1): its terms are cleared, and it stays
- * on file with every version. A document that need not be signed is answered as it stands.
+ * on file with every version and every signature, each naming the version that was signed. A document that need not be signed is answered as it stands.
  */
 final readonly class ClearDocumentSigning
 {
@@ -34,9 +34,8 @@ final readonly class ClearDocumentSigning
      * @param  Request  $request  The request, which names the caller.
      * @param  Document|DocumentForAudience  $documentId  The document the path names.
      * @return DocumentAnswer|Refusal A refusal with code `documentRetired` for a retired document,
-     *                                `documentHasSignatures` for one that anyone has signed, `documentIsPdf` for
-     *                                one that stands at a PDF, or `documentInUse` for an agreement that a
-     *                                certification or an area requires.
+     *                                `documentIsPdf` for one that stands at a PDF, or `documentInUse` for an
+     *                                agreement that a certification or an area requires.
      */
     public function __invoke(Request $request, Document|DocumentForAudience $documentId): DocumentAnswer|Refusal
     {

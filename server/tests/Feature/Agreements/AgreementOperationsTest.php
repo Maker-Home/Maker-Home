@@ -6,6 +6,7 @@ namespace Tests\Feature\Agreements;
 
 use App\Enums\Agreements\AgreementSignatureVoidReason;
 use App\Enums\Catalogue\Permission;
+use App\Models\Agreements\AgreementSignature;
 use App\Models\Agreements\AgreementSignatureVoid;
 use App\Models\Areas\Area;
 use App\Models\Documents\Document;
@@ -130,7 +131,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $this->assertNull(collect((array) $this->callOperation('GET', "/api/v1/people/{$stranger->public_id}/agreements?limit=200", headers: $viewer)->assertStatus(200)->json('items'))->firstWhere('documentId', $plain->public_id));
     }
 
-    public function test_signing_is_cleared_while_nobody_has_signed_and_refused_once_anyone_has_a_voided_signature_among_them(): void
+    public function test_signing_is_cleared_whether_or_not_anyone_has_signed_and_the_signatures_are_kept(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $unsigned = $this->agreement(holdsMemberships: false);
@@ -142,9 +143,9 @@ final class AgreementOperationsTest extends AgreementsTestCase
 
         $this->callOperation('DELETE', "/api/v1/documents/{$unsigned->public_id}/signing", headers: $this->withTagOf("/api/v1/documents/{$unsigned->public_id}", $as))->assertStatus(200)->assertJsonPath('signing', null);
         foreach ([$signed, $voided] as $agreement) {
-            $refused = $this->callOperation('DELETE', "/api/v1/documents/{$agreement->public_id}/signing", headers: $this->withTagOf("/api/v1/documents/{$agreement->public_id}", $as))->assertStatus(409)->assertJsonPath('error.code', 'documentHasSignatures');
-            $this->assertSame('People have signed it, so it stays an agreement. Delete it instead to stop offering it.', $refused->json('error.message'));
-            $this->assertTrue($this->stored(Document::class)->whereKey($agreement->id)->value('signing'));
+            $this->callOperation('DELETE', "/api/v1/documents/{$agreement->public_id}/signing", headers: $this->withTagOf("/api/v1/documents/{$agreement->public_id}", $as))->assertStatus(200)->assertJsonPath('signing', null);
+            $this->assertFalse($this->stored(Document::class)->whereKey($agreement->id)->value('signing'));
+            $this->assertSame(1, $this->stored(AgreementSignature::class)->whereIn('document_version_id', $this->stored(DocumentVersion::class)->select('id')->where('document_id', $agreement->id))->count());
         }
     }
 

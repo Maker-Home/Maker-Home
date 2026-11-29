@@ -412,12 +412,6 @@ enum RefusalCode: string
      */
     case DocumentInUse = 'documentInUse';
 
-    /**
-     * The document is not made one that need not be signed once people have signed it, a voided signature
-     * among them: it is retired instead, so no signature comes to stand under another text (CNT-7, AGR-1).
-     */
-    case DocumentHasSignatures = 'documentHasSignatures';
-
     // The notifications part.
 
     /** The person has no channel this can be sent by (NTF-6). */
@@ -1178,8 +1172,7 @@ enum RefusalCode: string
             self::DocumentNotAgreement,
             self::DocumentIsPdf,
             self::DocumentIsLink,
-            self::DocumentInUse,
-            self::DocumentHasSignatures => RefusalType::Conflict,
+            self::DocumentInUse => RefusalType::Conflict,
             // The notifications part.
             self::ChannelNeeded,
             self::ConsentNeeded,

@@ -71,7 +71,7 @@ final class AgreementRacesTest extends AgreementsTestCase
         }
     }
 
-    public function test_a_signature_sent_with_signing_cleared_is_never_left_on_a_document_that_need_not_be_signed(): void
+    public function test_signing_cleared_while_someone_signs_is_cleared_and_the_signature_is_kept_only_when_it_came_first(): void
     {
         $agreement = $this->agreement(holdsMemberships: false);
         $signer = $this->people->person();
@@ -83,10 +83,11 @@ final class AgreementRacesTest extends AgreementsTestCase
 
         $signing = $this->stored(Document::class)->whereKey($agreement->id)->value('signing');
         $kept = $this->stored(AgreementSignature::class)->where('person_id', $signer->id)->count();
-        if ($cleared === 'cleared') {
-            $this->assertSame(['unknownReference', false, 0], [$signed, $signing, $kept], 'Cleared first, the signature is refused and nothing is written.');
+        $this->assertSame(['cleared', false], [$cleared, $signing], 'Signing is turned off whichever came first.');
+        if ($signed === 'unknownReference') {
+            $this->assertSame(0, $kept, 'Cleared first, the signature is refused and nothing is written.');
         } else {
-            $this->assertSame(['documentHasSignatures', true, 1], [$cleared, $signing, $kept], 'Signed first, the agreement stays one that must be signed.');
+            $this->assertSame(1, $kept, 'Signed first, the signature is kept.');
         }
     }
 

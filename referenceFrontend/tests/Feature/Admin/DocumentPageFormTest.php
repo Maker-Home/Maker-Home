@@ -298,7 +298,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::BOTH);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement());
-        $this->api->answer('DELETE', '/api/v1/documents/'.A::id('page').'/signing', 409, A::refusal('documentHasSignatures', 'Someone has signed it, so it must stay an agreement.'));
+        $this->api->answer('DELETE', '/api/v1/documents/'.A::id('page').'/signing', 409, A::refusal('documentInUse', "You can't turn off signing while Woodshop requires it. Take it off that area's requirements first."));
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement());
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
         $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 400, A::refusal('malformed', 'Give the document a title.', ['title' => 'Give it a title.']));
@@ -320,7 +320,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
         $set = (string) $this->get(self::page())->getContent();
 
         $this->assertSame('true', self::dom($clear)->getElementById('documentSigned')?->getAttribute('aria-invalid'), 'Clear\'s refusal stands at the tick.');
-        $this->assertStringContainsString('Someone has signed it, so it must stay an agreement.', $clear);
+        $this->assertStringContainsString('turn off signing while Woodshop requires it.', $clear);
         $this->assertFalse(self::dom($clear)->getElementById('documentSigned')?->hasAttribute('checked'), 'The tick comes back as it was sent.');
         $this->assertStringContainsString('Give it a title.', $version);
         $this->assertSame('true', self::dom($version)->querySelector('input[name="title"]')?->getAttribute('aria-invalid'), 'The version\'s refusal stands at the title.');

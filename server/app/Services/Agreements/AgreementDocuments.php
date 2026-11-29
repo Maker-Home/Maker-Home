@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Agreements;
 
 use App\Enums\Catalogue\RefusalCode;
-use App\Models\Agreements\AgreementSignature;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
@@ -164,17 +163,6 @@ final readonly class AgreementDocuments
 
         /** @var Page<Document>|Refusal */
         return $this->pager->page($query->orderBy('current_title')->orderBy('documents.id'), $page);
-    }
-
-    /**
-     * Whether any signature names a version of a document, a voided one among them: a voided signature is
-     * still the record that the text was signed.
-     *
-     * @param  Document  $document  The document.
-     */
-    public function hasSignatures(Document $document): bool
-    {
-        return AgreementSignature::query()->whereIn('document_version_id', DocumentVersion::query()->select('id')->where('document_id', $document->id))->exists();
     }
 
     /**

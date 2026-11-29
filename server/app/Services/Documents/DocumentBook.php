@@ -500,9 +500,8 @@ final readonly class DocumentBook
 
     /**
      * Make a document one that need not be signed, clearing its terms, under the document's lock, through its own
-     * audit path. Once anyone has signed it, a voided signature among them, it stays one that must be signed,
-     * so no signature comes to stand under a text written after it; while it stands at a version given as a
-     * PDF, which only an agreement takes, it stays one too; and while a certification not deleted or an area not
+     * audit path. Its signatures stay, each naming the version that was signed. While it stands at a version
+     * given as a PDF, which only an agreement takes, it stays one that must be signed; and while a certification not deleted or an area not
      * retired requires it, it stays one too. A document that need not be signed, as every document is while the migration that keeps
      * signing is pending, is left as it stands.
      *
@@ -510,8 +509,7 @@ final readonly class DocumentBook
      * @param  ?Caller  $caller  Who is calling, asked again under the lock; null for the system's own act.
      * @return Document|Refusal The document; the permission function's refusal where the caller may not clear it
      *                          now; a refusal with code `documentRetired` for a retired document,
-     *                          `documentHasSignatures` for one that anyone has signed, `documentIsPdf` for one
-     *                          that stands at a version given as a PDF, or `documentInUse` for one that a
+     *                          `documentIsPdf` for one that stands at a version given as a PDF, or `documentInUse` for one that a
      *                          certification or an area requires.
      */
     public function clearSigning(Document $document, ?Caller $caller): Document|Refusal
@@ -523,9 +521,6 @@ final readonly class DocumentBook
             }
             if ($locked->retired_at !== null) {
                 return DocumentFiles::retired();
-            }
-            if ($locked->mustBeSigned() && $this->agreements->hasSignatures($locked)) {
-                return new Refusal(RefusalCode::DocumentHasSignatures, 'People have signed it, so it stays an agreement. Delete it instead to stop offering it.', 'A signature names a version of the document, a voided one among them, so signing is not cleared: retire it instead.');
             }
             // A document that need not be signed takes files, and a file writes the next version as text, so a PDF
             // left current would silently become an empty text.
