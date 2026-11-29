@@ -46,7 +46,8 @@ final readonly class ListViewForms
     ) {}
 
     /**
-     * The list a page or form names, in its query or its form, where it is a registered list with a report.
+     * The list a page or form names, in its query or its form, where it is a registered list with a report: its
+     * route's one list with a report ({@see ListRegistry::add()}).
      *
      * @param  Request  $request  The request.
      * @return ?ListAddress Null for anything else.
@@ -54,9 +55,13 @@ final readonly class ListViewForms
     public function listOf(Request $request): ?ListAddress
     {
         $address = $request->input(ListAddress::FIELD);
-        $list = $this->lists->at(is_string($address) ? $address : null);
+        foreach ($this->lists->allAt(is_string($address) ? $address : null) as $list) {
+            if ($list->list->report !== null) {
+                return $list;
+            }
+        }
 
-        return $list !== null && $list->list->report !== null ? $list : null;
+        return null;
     }
 
     /**

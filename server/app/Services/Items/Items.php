@@ -19,6 +19,7 @@ use App\Models\Pricing\TaxClass;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Pricing\TaxTable;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Items\IncludedUnitInput;
@@ -260,13 +261,31 @@ final readonly class Items
     public function page(PageRequest $page, bool $offeredOnly, ?bool $donation = null): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = Item::query()
-            ->when($offeredOnly, static fn (Builder $offered): Builder => $offered->where('offered', true)->where('shown_in_store', true))
-            ->when($donation !== null, static fn (Builder $kept): Builder => $kept->where('donation', $donation))
-            ->orderBy('id');
+        $query = $this->listQuery($offeredOnly, $donation);
 
         /** @var Page<Item>|Refusal */
         return $this->pager->page($query, $page);
+    }
+
+    /**
+     * An item's place in the list of items as {@see self::page()} gives it, from the same query: the items on
+     * either side, its place and the total. One the list does not keep keeps its place by its row key and is
+     * not in the list.
+     *
+     * @param  Item  $item  The item.
+     * @param  bool  $offeredOnly  Whether only the items offered now that the Store shows are listed, or
+     *                             every item (SVC-13).
+     * @param  ?bool  $donation  Only donations where true, only items that are no donation where false;
+     *                           null for both.
+     * @return Neighbors<Item>
+     */
+    public function neighbors(Item $item, bool $offeredOnly, ?bool $donation): Neighbors
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->listQuery($offeredOnly, $donation);
+
+        /** @var Neighbors<Item> */
+        return $this->pager->neighbors($query, $item);
     }
 
     /**
@@ -283,9 +302,32 @@ final readonly class Items
      */
     public function listedPage(array $listed, PageRequest $page, bool $offeredOnly, ?bool $donation, string $boundTo): Page|Refusal
     {
-        $kept = array_values(array_filter($listed, static fn (Item $item): bool => (! $offeredOnly || $item->offered) && ($donation === null || $item->donation === $donation)));
+        return $this->pager->slice(self::listedKept($listed, $offeredOnly, $donation), $page, static fn (Item $item): string => $item->public_id, false, 'listItems:'.$boundTo);
+    }
 
-        return $this->pager->slice($kept, $page, static fn (Item $item): string => $item->public_id, false, 'listItems:'.$boundTo);
+    /**
+     * An item's place in the items a course or an event lists, as {@see self::listedPage()} gives them, from the
+     * same items kept: the items on either side, its place and the total. One the list does not keep has no
+     * place there, and nothing on either side.
+     *
+     * @param  list<Item>  $listed  The items listed, in order.
+     * @param  Item  $item  The item.
+     * @param  bool  $offeredOnly  Whether only the items offered now are listed, or those not offered too.
+     * @param  ?bool  $donation  Only donations where true, only items that are no donation where false;
+     *                           null for both.
+     * @return Neighbors<Item>
+     */
+    public function listedNeighbors(array $listed, Item $item, bool $offeredOnly, ?bool $donation): Neighbors
+    {
+        $kept = self::listedKept($listed, $offeredOnly, $donation);
+        $at = array_search($item->id, array_map(static fn (Item $one): int => $one->id, $kept), true);
+        if (! is_int($at)) {
+            /** @var Neighbors<Item> */
+            return new Neighbors(null, null, null, count($kept), false, false);
+        }
+
+        /** @var Neighbors<Item> */
+        return new Neighbors($kept[$at - 1] ?? null, $kept[$at + 1] ?? null, $at + 1, count($kept), false, true);
     }
 
     /**
@@ -329,6 +371,37 @@ final readonly class Items
         $item = Item::query()->whereKey($term->item_id)->firstOrFail();
 
         return [$term, $item];
+    }
+
+    /**
+     * The items a course or an event lists that its list keeps, in its order, as a page of them and an item's
+     * place among them both read them.
+     *
+     * @param  list<Item>  $listed  The items listed, in order.
+     * @param  bool  $offeredOnly  Whether only the items offered now are kept.
+     * @param  ?bool  $donation  Only donations where true, only items that are no donation where false;
+     *                           null for both.
+     * @return list<Item>
+     */
+    private static function listedKept(array $listed, bool $offeredOnly, ?bool $donation): array
+    {
+        return array_values(array_filter($listed, static fn (Item $item): bool => (! $offeredOnly || $item->offered) && ($donation === null || $item->donation === $donation)));
+    }
+
+    /**
+     * The list of items, as a page of it and an item's place in it both read it, the oldest first.
+     *
+     * @param  bool  $offeredOnly  Whether only the items offered now that the Store shows are listed.
+     * @param  ?bool  $donation  Only donations where true, only items that are no donation where false;
+     *                           null for both.
+     * @return Builder<Item>
+     */
+    private function listQuery(bool $offeredOnly, ?bool $donation): Builder
+    {
+        return Item::query()
+            ->when($offeredOnly, static fn (Builder $offered): Builder => $offered->where('offered', true)->where('shown_in_store', true))
+            ->when($donation !== null, static fn (Builder $kept): Builder => $kept->where('donation', $donation))
+            ->orderBy('id');
     }
 
     /**

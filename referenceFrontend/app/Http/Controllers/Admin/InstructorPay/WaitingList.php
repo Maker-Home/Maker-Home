@@ -25,6 +25,9 @@ final readonly class WaitingList
     /** The named route of the list. */
     public const string ROUTE = 'admin.instructorPay.index';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listInstructorEarnings';
+
     /** The address's field of the instructor. */
     public const string INSTRUCTOR = 'personId';
 
@@ -45,7 +48,7 @@ final readonly class WaitingList
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listInstructorEarnings',
+            operation: self::OPERATION,
             filters: [
                 ListFilter::person(self::INSTRUCTOR, 'Instructor')->shownFromStart(),
                 ListFilter::record(self::CLASS_FIELD, 'Class', ClassChoices::class)->shownFromStart(),

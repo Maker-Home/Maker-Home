@@ -114,7 +114,7 @@ final class HardwarePageTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/hardware')->assertOk();
 
-        $list = app(ListRegistry::class)->named(HardwareList::ROUTE);
+        $list = app(ListRegistry::class)->named(HardwareList::ROUTE, HardwareList::OPERATION);
         $this->assertSame(['listHardware', HardwareList::class, [], null], [$list->operation, $list->neighbors, $list->filters, $list->search]);
         $page->assertSee('<a href="'.self::page().'?'.ListAddress::FIELD.'='.rawurlencode('/admin/hardware').'" data-testid="hardwareName">Front door</a>', false);
         foreach (['editHardware', 'setUpHardware', 'startDemonstration', 'retireHardware', 'moveHardware', 'setCredentialTypes', 'editScreen'] as $gone) {

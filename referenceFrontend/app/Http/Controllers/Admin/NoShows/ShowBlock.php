@@ -89,7 +89,7 @@ final readonly class ShowBlock
             'block' => $block,
             ...$this->history->of($block->person->id, FormInput::query($request, NoShowHistory::CURSOR)),
             // The neighbors are read once the block is given, and only where the list of blocks opened it.
-            'steps' => $this->stepping->steps($request, BlockList::ROUTE, $registrationBlockId, 'admin.noShows.show', 'registrationBlockId')
+            'steps' => $this->stepping->steps($request, BlockList::ROUTE, BlockList::OPERATION, $registrationBlockId, 'admin.noShows.show', 'registrationBlockId')
                 ?? OpenedFrom::backAlone($request, $this->urls->route(BlockList::ROUTE), ListBlocks::TITLE),
             'kept' => OpenedFrom::kept($request),
             'approveKey' => $this->keys->forForm($request, NoShowForms::APPROVE),

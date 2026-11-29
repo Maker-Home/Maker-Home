@@ -133,7 +133,7 @@ final readonly class ListGivenRoles
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $list = $this->lists->named(GivenRolesList::ROUTE);
+        $list = $this->lists->named(GivenRolesList::ROUTE, GivenRolesList::OPERATION);
         $cards = array_intersect_key($request->query->all(), array_flip(self::CARD_CURSORS));
         $asked = array_diff_key($request->query->all(), $cards);
         $query = $this->bars->shownOnly($list, ListReader::read($list, $asked));

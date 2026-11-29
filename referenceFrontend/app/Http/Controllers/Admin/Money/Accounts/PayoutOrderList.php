@@ -26,6 +26,9 @@ final readonly class PayoutOrderList implements NeighborsRead
     /** The named route of the list, the person's account, which takes the person's id. */
     public const string ROUTE = 'admin.accounts.show';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listPersonCreditPayoutOrders';
+
     /** The route's parameter: the person's id. */
     public const string PARAMETER = 'personId';
 
@@ -43,7 +46,7 @@ final readonly class PayoutOrderList implements NeighborsRead
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listPersonCreditPayoutOrders',
+            operation: self::OPERATION,
             neighbors: self::class,
             filters: [
                 ListFilter::record(self::PARAMETER, 'Person', null)->setElsewhere(),

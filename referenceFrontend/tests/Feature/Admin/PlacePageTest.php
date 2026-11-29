@@ -80,7 +80,7 @@ final class PlacePageTest extends AdminScreenTestCase
 
         $rows = $this->get($list)->assertOk();
 
-        $declared = app(ListRegistry::class)->named(ToolList::ROUTE);
+        $declared = app(ListRegistry::class)->named(ToolList::ROUTE, ToolList::OPERATION);
         $this->assertSame(ToolList::class, $declared->neighbors);
         $kept = ListAddress::FIELD.'='.rawurlencode($list);
         $rows->assertSee('<a href="http://localhost/admin/tools/'.A::id('saw').'?'.$kept.'" data-testid="placeName">Table saw</a>', false);
@@ -117,7 +117,7 @@ final class PlacePageTest extends AdminScreenTestCase
 
         $rows = $this->get('/admin/areas')->assertOk();
 
-        $this->assertSame(['listAreas', AreaList::class, []], [app(ListRegistry::class)->named(AreaList::ROUTE)->operation, app(ListRegistry::class)->named(AreaList::ROUTE)->neighbors, app(ListRegistry::class)->named(AreaList::ROUTE)->filters]);
+        $this->assertSame(['listAreas', AreaList::class, []], [app(ListRegistry::class)->named(AreaList::ROUTE, AreaList::OPERATION)->operation, app(ListRegistry::class)->named(AreaList::ROUTE, AreaList::OPERATION)->neighbors, app(ListRegistry::class)->named(AreaList::ROUTE, AreaList::OPERATION)->filters]);
         $rows->assertSee('<a href="http://localhost/admin/areas/'.A::id('wood').'?'.$kept.'" data-testid="placeName">Wood shop</a>', false);
 
         $this->api->answer('GET', '/api/v1/areas/'.A::id('wood'), 200, ['hardware' => [], 'certifications' => []] + PlaceScreensTest::area('wood', 'Wood shop', parent: 'main'));

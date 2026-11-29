@@ -32,6 +32,9 @@ final readonly class StorageAtTheStoreList
     /** The named route of the list. */
     public const string ROUTE = 'admin.billingSwitch.storage';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listRecurringItems';
+
     /** The report of this list, which takes its filters by the same names. */
     public const string REPORT = 'recurringItemList';
 
@@ -58,7 +61,7 @@ final readonly class StorageAtTheStoreList
 
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listRecurringItems',
+            operation: self::OPERATION,
             report: self::REPORT,
             filters: [
                 ListFilter::choice('state', 'Status', $states, $membership)->shownFromStart(),

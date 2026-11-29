@@ -31,6 +31,9 @@ final readonly class BlockList implements NeighborsRead
     /** The named route of the list. */
     public const string ROUTE = 'admin.noShows.index';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listRegistrationBlocks';
+
     /** The address's field of the status. */
     public const string STATUS = 'status';
 
@@ -50,7 +53,7 @@ final readonly class BlockList implements NeighborsRead
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listRegistrationBlocks',
+            operation: self::OPERATION,
             neighbors: self::class,
             filters: [
                 ListFilter::choice(self::STATUS, 'Status', NoShowWords::statuses(), 'listRegistrationBlocks')->shownFromStart(),

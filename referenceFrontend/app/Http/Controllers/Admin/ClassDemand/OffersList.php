@@ -26,6 +26,9 @@ final readonly class OffersList
     /** The named route of the list. */
     public const string ROUTE = 'admin.classDemand.offers';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listTeachingOffers';
+
     /** The address's field of the class. */
     public const string CLASS_FIELD = 'eventId';
 
@@ -43,7 +46,7 @@ final readonly class OffersList
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listTeachingOffers',
+            operation: self::OPERATION,
             filters: [
                 ListFilter::record(ClassDemandTabs::COURSE, 'Course', CourseChoices::class)->shownFromStart(),
                 ListFilter::record(self::CLASS_FIELD, 'Class', ClassChoices::class)->shownFromStart(),

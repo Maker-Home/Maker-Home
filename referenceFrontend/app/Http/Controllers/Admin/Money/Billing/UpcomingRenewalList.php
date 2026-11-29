@@ -27,6 +27,9 @@ final readonly class UpcomingRenewalList
     /** The named route of the list. */
     public const string ROUTE = 'admin.billing.renewals';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listUpcomingRenewals';
+
     /** How many days on from today the list runs where its address sets no last day. */
     public const int DAYS_ON = 30;
 
@@ -46,7 +49,7 @@ final readonly class UpcomingRenewalList
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listUpcomingRenewals',
+            operation: self::OPERATION,
             filters: [
                 ListFilter::days('from', 'until', 'Due')->throughLastDay()->withPreset('datePreset')->shownFromStart(),
             ],

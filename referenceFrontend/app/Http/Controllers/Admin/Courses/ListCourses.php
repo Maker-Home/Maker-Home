@@ -59,7 +59,7 @@ final readonly class ListCourses
         if ($unopened !== null) {
             return $unopened;
         }
-        $list = $this->lists->named(CourseList::ROUTE);
+        $list = $this->lists->named(CourseList::ROUTE, CourseList::OPERATION);
         $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
         $asked = FormInput::query($request, ListDeclaration::VIEW);
         $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;

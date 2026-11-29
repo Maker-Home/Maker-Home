@@ -35,7 +35,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
 
     public function test_the_invoices_screen_registers_its_lists_declaration(): void
     {
-        $this->assertEquals(InvoiceList::declaration(), app(ListRegistry::class)->named(InvoiceList::ROUTE));
+        $this->assertEquals(InvoiceList::declaration(), app(ListRegistry::class)->named(InvoiceList::ROUTE, InvoiceList::OPERATION));
     }
 
     public function test_the_list_asks_the_api_its_filters_with_each_day_as_its_moment_and_each_row_carries_the_lists_address(): void

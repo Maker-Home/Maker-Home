@@ -32,6 +32,9 @@ final readonly class ToolList implements NeighborsRead
     /** The named route of the list. */
     public const string ROUTE = 'admin.tools.index';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listTools';
+
     /** The report of this list, which takes its filters by the same names. */
     public const string REPORT = 'toolList';
 
@@ -51,7 +54,7 @@ final readonly class ToolList implements NeighborsRead
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listTools',
+            operation: self::OPERATION,
             report: self::REPORT,
             neighbors: self::class,
             filters: [

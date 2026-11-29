@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Store;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\MembershipWords;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -17,7 +18,7 @@ use Illuminate\Http\Request;
  * `PUT /admin/store/recurring/{recurringItemId}/ending`: end a recurring item (docs/design.md SVC-8,
  * endRecurringItem): it renews no more and runs to the end of what is paid, with nothing given back, and
  * its unit stays held until it is found empty; a donation stops at once. One asked to end already is answered as it is, so a
- * second press changes nothing. Back to the recurring item's page.
+ * second press changes nothing. Back to the recurring item's page, keeping where it was opened from.
  */
 final readonly class EndRecurringItem
 {
@@ -43,7 +44,7 @@ final readonly class EndRecurringItem
      */
     public function __invoke(Request $request, string $recurringItemId): RedirectResponse
     {
-        $page = $this->urls->route('admin.store.recurring', ['recurringItemId' => $recurringItemId]);
+        $page = $this->urls->route('admin.store.recurring', ['recurringItemId' => $recurringItemId, ...OpenedFrom::kept($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'endRecurringItem', self::FORM, $page);

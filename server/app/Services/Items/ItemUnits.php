@@ -10,6 +10,7 @@ use App\Models\Items\Item;
 use App\Models\Items\ItemUnit;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Refusal;
@@ -147,10 +148,27 @@ final readonly class ItemUnits
     public function page(Item $item, PageRequest $page): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = ItemUnit::query()->where('item_id', $item->id)->orderBy('id');
+        $query = $this->listQuery($item);
 
         /** @var Page<ItemUnit>|Refusal */
         return $this->pager->page($query, $page);
+    }
+
+    /**
+     * A unit's place in its item's list of units as {@see self::page()} gives it, from the same query: the
+     * units on either side, its place and the total.
+     *
+     * @param  Item  $item  The item whose list it is.
+     * @param  ItemUnit  $unit  The unit, one of the item's.
+     * @return Neighbors<ItemUnit>
+     */
+    public function neighbors(Item $item, ItemUnit $unit): Neighbors
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->listQuery($item);
+
+        /** @var Neighbors<ItemUnit> */
+        return $this->pager->neighbors($query, $unit);
     }
 
     /**
@@ -223,6 +241,18 @@ final readonly class ItemUnits
     public function itemPublicId(ItemUnit $unit): string
     {
         return (string) Item::query()->whereKey($unit->item_id)->value('public_id');
+    }
+
+    /**
+     * An item's units, as a page of them and a unit's place among them both read them: every unit, retired
+     * ones included, the oldest first.
+     *
+     * @param  Item  $item  The item.
+     * @return Builder<ItemUnit>
+     */
+    private function listQuery(Item $item): Builder
+    {
+        return ItemUnit::query()->where('item_id', $item->id)->orderBy('id');
     }
 
     /**

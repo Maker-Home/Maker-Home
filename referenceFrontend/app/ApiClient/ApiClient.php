@@ -1875,12 +1875,17 @@ final readonly class ApiClient
      * `POST /api/v1/items`, permission members.item.create.
      *
      * @param  CreateItemRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function createItem(CreateItemRequest $body): Item|Refusal
+    public function createItem(CreateItemRequest $body, ?string $idempotencyKey = null): Item|Refusal
     {
-        $response = $this->transport->send('POST', '/api/v1/items', [], $body->toArray(), []);
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', '/api/v1/items', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -1928,6 +1933,38 @@ final readonly class ApiClient
         }
 
         return Item::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read where an item stands in the list of the Store.
+     *
+     * `GET /api/v1/items/{itemId}/neighbors`, public.
+     *
+     * @param  string  $itemId  The item's id.
+     * @param  bool|null  $donation  `true` for only the donations, `false` for only the items that are no donation. Left out for both.
+     * @param  string|null  $courseId  Only the items this course lists for every class of it, by the course's id, in the order it lists them, those the Store does not show among them. A course that lists none, or an id that names no course, gives none. Sent with eventId, it is refused with malformed.
+     * @param  string|null  $eventId  Only the items this event lists, by the event's id, in the order it lists them, those the Store does not show among them: a class's are its course's. An event that lists none, or an id that names no event, gives none. Sent with courseId, it is refused with malformed.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readItemNeighbors(string $itemId, ?bool $donation = null, ?string $courseId = null, ?string $eventId = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($donation !== null) {
+            $query['donation'] = $donation ? 'true' : 'false';
+        }
+        if ($courseId !== null) {
+            $query['courseId'] = $courseId;
+        }
+        if ($eventId !== null) {
+            $query['eventId'] = $eventId;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/items/{itemId}/neighbors', ['{itemId}' => rawurlencode((string) $itemId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2044,6 +2081,26 @@ final readonly class ApiClient
         }
 
         return ItemUnit::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read where a unit stands in the list of its item's units.
+     *
+     * `GET /api/v1/items/{itemId}/units/{itemUnitId}/neighbors`, permission members.itemUnit.view.
+     *
+     * @param  string  $itemId  The item's id.
+     * @param  string  $itemUnitId  The item unit's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readItemUnitNeighbors(string $itemId, string $itemUnitId): ListNeighbors|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/items/{itemId}/units/{itemUnitId}/neighbors', ['{itemId}' => rawurlencode((string) $itemId), '{itemUnitId}' => rawurlencode((string) $itemUnitId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2256,6 +2313,50 @@ final readonly class ApiClient
         }
 
         return RecurringItem::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read where a holding stands in the list of holdings.
+     *
+     * `GET /api/v1/recurringItems/{recurringItemId}/neighbors`, permission members.recurringItem.view.
+     *
+     * @param  string  $recurringItemId  The recurring item's id.
+     * @param  string|null  $search  Words each found in the holder's display name, and in their legal name or email address for a caller who sees those of everyone.
+     * @param  string|null  $itemId  Only holdings of this service.
+     * @param  RecurringItemState|null  $state  Only holdings that stand so today.
+     * @param  string|null  $expiringBefore  Only holdings active or in grace today whose last paid day is before this day, in the organization's days.
+     * @param  bool|null  $included  `true` for only the holdings whose latest term was given under an item's included units, `false` for only those whose latest term was not. Left out for both.
+     * @param  MembershipBiller|null  $billedBy  Only holdings this system bills (`here`), or only those the store they came from still bills (`importSource`).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readRecurringItemNeighbors(string $recurringItemId, ?string $search = null, ?string $itemId = null, ?RecurringItemState $state = null, ?string $expiringBefore = null, ?bool $included = null, ?MembershipBiller $billedBy = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($search !== null) {
+            $query['search'] = $search;
+        }
+        if ($itemId !== null) {
+            $query['itemId'] = $itemId;
+        }
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($expiringBefore !== null) {
+            $query['expiringBefore'] = $expiringBefore;
+        }
+        if ($included !== null) {
+            $query['included'] = $included ? 'true' : 'false';
+        }
+        if ($billedBy !== null) {
+            $query['billedBy'] = $billedBy->value;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/recurringItems/{recurringItemId}/neighbors', ['{recurringItemId}' => rawurlencode((string) $recurringItemId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
     }
 
     /**

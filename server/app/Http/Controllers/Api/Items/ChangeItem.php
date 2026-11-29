@@ -14,8 +14,9 @@ use App\Support\Refusal;
 /**
  * Change an extra item (docs/design.md SVC-1, SVC-3): its name, its terms and their prices, who may
  * take it, its grace, or whether it is offered; its tax class is the tax table's (setItemTaxClass). The terms sent are set whole: a
- * length left out is taken off and kept. A price changed is what the next term is priced at; a holding
- * already made is neither ended nor charged by this.
+ * length left out is taken off and kept. A price changed is a new price, offered to new takes and
+ * assignments from now; a holding already made keeps the price it was taken at, its next terms
+ * included, and is neither ended nor charged by this.
  */
 final readonly class ChangeItem
 {

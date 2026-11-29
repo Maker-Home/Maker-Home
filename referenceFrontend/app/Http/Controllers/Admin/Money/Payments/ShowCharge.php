@@ -66,7 +66,7 @@ final readonly class ShowCharge
             return $this->pages->refusedPage($charge, 'readCharge', 'Charge');
         }
         // The neighbors are read once the charge is given, and only where the list of stuck charges opened it.
-        $steps = $this->stepping->steps($request, StuckChargeList::ROUTE, $chargeId, 'admin.charges.show', 'chargeId');
+        $steps = $this->stepping->steps($request, StuckChargeList::ROUTE, StuckChargeList::OPERATION, $chargeId, 'admin.charges.show', 'chargeId');
 
         return new Response($this->views->make('admin.money.payments.charge', [
             'charge' => $charge,

@@ -24,6 +24,9 @@ final readonly class AreaList implements NeighborsRead
     /** The named route of the list. */
     public const string ROUTE = 'admin.areas.index';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listAreas';
+
     /**
      * @param  ApiPool  $pool  The request's reads sent together, for the read of an area's neighbors.
      */
@@ -38,7 +41,7 @@ final readonly class AreaList implements NeighborsRead
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listAreas',
+            operation: self::OPERATION,
             neighbors: self::class,
         );
     }

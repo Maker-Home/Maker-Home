@@ -119,6 +119,26 @@ final class OpenedFrom
     }
 
     /**
+     * The place a page was opened from, as {@see kept()} gives it from the query, or, where the query carries
+     * none, as the form carries it among its fields: a form sent again after the dialog that confirms it is the
+     * person comes to the bare address, its fields kept. It is passed on only as a query value, and believed
+     * only where a page reads it as its way back.
+     *
+     * @param  Request  $request  The press, or the form sent again after the dialog.
+     * @return array<string, string>
+     */
+    public static function keptOrSent(Request $request): array
+    {
+        $kept = self::kept($request);
+        $sent = FormInput::filled($request, ListAddress::FIELD);
+        if ($kept !== [] || $sent === null || strlen($sent) > ListAddress::LENGTH) {
+            return $kept;
+        }
+
+        return [ListAddress::FIELD => $sent];
+    }
+
+    /**
      * Whether an address is believed as a way back: a path of this site, as {@see ListAddress::parts()}
      * reads one, of a page of the admin screens.
      *

@@ -24,6 +24,9 @@ final readonly class RegistrationsList
     /** The named route of My registrations. */
     public const string ROUTE = 'portal.registrations';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listPersonEventRegistrations';
+
     /** The named route of a child's registrations. */
     public const string CHILD = 'portal.profile.child.registrations';
 
@@ -40,7 +43,7 @@ final readonly class RegistrationsList
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listPersonEventRegistrations',
+            operation: self::OPERATION,
             filters: [self::attendance()],
             orders: self::orders(),
         );
@@ -53,7 +56,7 @@ final readonly class RegistrationsList
     {
         return new ListDeclaration(
             routeName: self::CHILD,
-            operation: 'listPersonEventRegistrations',
+            operation: self::OPERATION,
             filters: [self::attendance(), ListFilter::record(self::CHILD_FIELD, 'Child', null)->setElsewhere()],
             orders: self::orders(),
             routeParameters: [self::CHILD_FIELD],

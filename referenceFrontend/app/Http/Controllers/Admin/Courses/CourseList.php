@@ -37,6 +37,9 @@ final readonly class CourseList implements NeighborsRead
     /** The named route of the list. */
     public const string ROUTE = 'admin.courses.index';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listCourses';
+
     /** The report of this list, which takes its search, its filters and its order by the same names. */
     public const string REPORT = 'courseList';
 
@@ -58,7 +61,7 @@ final readonly class CourseList implements NeighborsRead
 
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listCourses',
+            operation: self::OPERATION,
             neighbors: self::class,
             report: self::REPORT,
             search: ListFilter::text('search', 'Name'),

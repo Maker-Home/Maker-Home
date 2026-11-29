@@ -52,7 +52,7 @@ final readonly class ListClosures
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $list = $this->lists->named(ClosureList::ROUTE);
+        $list = $this->lists->named(ClosureList::ROUTE, ClosureList::OPERATION);
         $query = ListReader::read($list, $request->query->all());
         $mended = $this->bars->mended($list, $request->query->all(), $query, null);
         if ($mended !== null) {

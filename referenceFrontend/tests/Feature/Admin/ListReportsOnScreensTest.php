@@ -60,7 +60,7 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
     #[DataProvider('lists')]
     public function test_each_list_registers_its_report_and_draws_views_and_no_export(ListDeclaration $declaration, string $page, array $opens, string $listPath, string $report): void
     {
-        $this->assertEquals($declaration, app(ListRegistry::class)->named($declaration->routeName));
+        $this->assertEquals($declaration, app(ListRegistry::class)->named($declaration->routeName, $declaration->operation));
         $this->assertSame($report, $declaration->report);
         $this->signInHolding([...$opens, ...self::RUN, 'reports.reportRun.exportPersonalData']);
         $this->api->fallback('GET', $listPath, 200, A::list([]));

@@ -23,6 +23,9 @@ final readonly class GivenRolesList
     /** The named route of the list. */
     public const string ROUTE = 'admin.roles.holdings';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listGivenRoles';
+
     /** The address's field of the role. */
     public const string ROLE = 'roleId';
 
@@ -46,7 +49,7 @@ final readonly class GivenRolesList
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listGivenRoles',
+            operation: self::OPERATION,
             filters: [
                 ListFilter::record(self::ROLE, 'Role', RoleChoices::class)->shownFromStart(),
                 ListFilter::choice(self::STATUS, 'Status', self::STATUSES)->shownFromStart(),

@@ -75,7 +75,7 @@ final readonly class ListPlaces
         $page = ['items' => [], 'nextCursor' => null, 'previousCursor' => null];
         $toolPage = null;
         if ($tools) {
-            $list = $this->lists->named(ToolList::ROUTE);
+            $list = $this->lists->named(ToolList::ROUTE, ToolList::OPERATION);
             $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
             $asked = FormInput::query($request, ListDeclaration::VIEW);
             $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;
@@ -98,7 +98,7 @@ final readonly class ListPlaces
             $cursor = $query->get(ListDeclaration::CURSOR);
         }
         if (! $tools) {
-            $areaList = $this->lists->named(AreaList::ROUTE);
+            $areaList = $this->lists->named(AreaList::ROUTE, AreaList::OPERATION);
             $from = $this->bars->from($areaList, ListReader::read($areaList, []));
         }
         $areas = $tools ? [] : $this->places->all($type);

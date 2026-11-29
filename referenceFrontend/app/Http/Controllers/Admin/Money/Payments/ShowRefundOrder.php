@@ -86,7 +86,7 @@ final readonly class ShowRefundOrder
             return $this->pages->refusedPage($payment, 'readPayment', 'Refund');
         }
         // The neighbors are read once the order is given, and only where the list of stuck refunds opened it.
-        $steps = $this->stepping->steps($request, StuckRefundList::ROUTE, $refundOrderId, 'admin.refundOrders.show', 'refundOrderId');
+        $steps = $this->stepping->steps($request, StuckRefundList::ROUTE, StuckRefundList::OPERATION, $refundOrderId, 'admin.refundOrders.show', 'refundOrderId');
         $fromQueue = $request->query(RefundOfItem::FROM) === RefundOfItem::QUEUE;
         $words = [];
         foreach ($payment->paidLines as $paid) {

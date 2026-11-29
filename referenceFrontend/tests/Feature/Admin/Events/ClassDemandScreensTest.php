@@ -249,7 +249,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
     public function test_the_demand_tab_registers_its_lists_declaration_with_two_filters_from_the_start(): void
     {
-        $list = app(ListRegistry::class)->named(ClassDemandList::ROUTE);
+        $list = app(ListRegistry::class)->named(ClassDemandList::ROUTE, ClassDemandList::OPERATION);
 
         $this->assertEquals(ClassDemandList::declaration(), $list);
         $this->assertSame(['listCourses', null, null, null, [], []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders, $list->views]);

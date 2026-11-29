@@ -11,11 +11,10 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/store/{itemId}/units/new` and `GET /admin/store/units/{itemUnitId}/edit`: the
- * form that adds a unit to an item or changes one (docs/design.md SVC-1, addItemUnit,
- * changeItemUnit): its number and where it is. A new one reads its item, for the title
- * (readItem); a change reads the unit (readItemUnit). One call each. The units page opens it in a
- * modal, and it is a page of its own with script off.
+ * `GET /admin/store/{itemId}/units/new`: the form that adds a unit to an item (docs/design.md SVC-1,
+ * addItemUnit): its number and where it is. It reads its item, for the title (readItem). One call. The
+ * Units card of the item's page opens it in a modal, and it is a page of its own with script off. A unit is
+ * changed on its own page ({@see ShowUnit}).
  */
 final readonly class ShowUnitForm
 {
@@ -42,21 +41,6 @@ final readonly class ShowUnitForm
             return $this->pages->refusedPage($item, 'readItem', 'Add a unit');
         }
 
-        return new Response($this->views->make('admin.store.unitForm', ['itemId' => $item->id, 'itemName' => $item->name, 'unit' => null, 'etag' => null])->render());
-    }
-
-    /**
-     * The form that changes a unit.
-     *
-     * @param  string  $itemUnitId  The unit's id, from the path.
-     */
-    public function change(string $itemUnitId): Response
-    {
-        $read = $this->api->readItemUnit($itemUnitId);
-        if ($read instanceof Refusal) {
-            return $this->pages->refusedPage($read, 'readItemUnit', 'Edit the unit');
-        }
-
-        return new Response($this->views->make('admin.store.unitForm', ['itemId' => $read->unit->itemId, 'itemName' => null, 'unit' => $read->unit, 'etag' => $read->etag])->render());
+        return new Response($this->views->make('admin.store.unitForm', ['itemId' => $item->id, 'itemName' => $item->name])->render());
     }
 }

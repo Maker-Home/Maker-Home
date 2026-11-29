@@ -60,7 +60,7 @@ final readonly class ListStorageAtTheStore
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $list = $this->lists->named(StorageAtTheStoreList::ROUTE);
+        $list = $this->lists->named(StorageAtTheStoreList::ROUTE, StorageAtTheStoreList::OPERATION);
         $given = [...$request->query->all(), StorageAtTheStoreList::BILLED_BY => MembershipBiller::ImportSource->value];
         $query = StorageAtTheStoreList::fixed($list, $this->bars->shownOnly($list, ListReader::read($list, $given)));
         $asked = FormInput::query($request, ListDeclaration::VIEW);

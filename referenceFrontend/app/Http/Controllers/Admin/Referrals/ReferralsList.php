@@ -25,6 +25,9 @@ final readonly class ReferralsList
     /** The named route of the list. */
     public const string ROUTE = 'admin.referrals';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listReferrals';
+
     /** The address's field of the status. */
     public const string STATUS = 'status';
 
@@ -53,7 +56,7 @@ final readonly class ReferralsList
 
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listReferrals',
+            operation: self::OPERATION,
             filters: [
                 ListFilter::choice(self::STATUS, 'Status', $statuses)->shownFromStart(),
                 ListFilter::person(self::REFERRER, 'Referrer')->shownFromStart(),

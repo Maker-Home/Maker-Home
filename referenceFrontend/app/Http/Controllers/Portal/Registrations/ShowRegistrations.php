@@ -100,7 +100,7 @@ final readonly class ShowRegistrations
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $list = $this->lists->named(RegistrationsList::ROUTE);
+        $list = $this->lists->named(RegistrationsList::ROUTE, RegistrationsList::OPERATION);
         $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
         $mended = $this->bars->mended($list, $request->query->all(), $query, null);
         if ($mended !== null) {
@@ -121,7 +121,7 @@ final readonly class ShowRegistrations
     public function page(Request $request, ?CalendarFeedAddress $madeAddress, int $status): Response
     {
         $coming = $this->reader->coming();
-        $list = $this->lists->named(RegistrationsList::ROUTE);
+        $list = $this->lists->named(RegistrationsList::ROUTE, RegistrationsList::OPERATION);
         $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
         $all = $this->reader->all($query->get(ListDeclaration::CURSOR), RegistrationsList::attendanceOf($query), RegistrationsList::sortOf($query));
         $comingIds = is_array($coming) ? array_column($coming, 'registrationId') : [];

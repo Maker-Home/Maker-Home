@@ -14,7 +14,8 @@ use Database\Fixtures\ItemFixture;
  * The Store items a course and a general event list (docs/design.md EVT-45, SVC-13): a course's list is
  * set whole and answered in its order, a class answers its course's and is refused one of its own, a
  * general event takes its own when it is made and changed, and listItems kept to a course or to an event
- * answers the items listed in that order, one the Store does not show among them, to anyone.
+ * answers the items listed in that order, one the Store does not show among them, to anyone, as an item's place
+ * in it does (readItemNeighbors).
  */
 final class ListedItemsTest extends EventsTestCase
 {
@@ -72,6 +73,26 @@ final class ListedItemsTest extends EventsTestCase
         $this->assertSame([$shown->public_id], $this->ids('/api/v1/items?limit=1&courseId='.$course->id.'&cursor='.$this->callOperation('GET', '/api/v1/items?limit=1&courseId='.$course->id)->json('nextCursor')));
         $this->assertSame([], $this->ids('/api/v1/items?courseId='.$this->unknownId()->value));
         $this->callOperation('GET', '/api/v1/items?courseId='.$course->id.'&eventId='.$general->public_id)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['eventId']]]);
+    }
+
+    public function test_an_items_place_in_the_store_kept_to_a_course_or_an_event_follows_the_order_it_lists_them(): void
+    {
+        [, $as] = $this->signedIn([Permission::EventsCourseEdit, Permission::EventsCourseView]);
+        [, $events] = $this->admin();
+        [$first, $hidden, $last, $unlisted] = [$this->item(), $this->item(shown: false), $this->item(), $this->item()];
+        $course = $this->ground->twoPriceCourse($this->money(1000), $this->money(2000), $this->money(0));
+        $general = $this->events->event('A meetup', [$this->ground->category()], self::elsewhere(), $this->at(6), publish: false);
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['itemIds' => [$last->public_id, $hidden->public_id, $first->public_id]], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$general->public_id, ['itemIds' => [$hidden->public_id, $first->public_id]], $events)->assertStatus(200);
+
+        $this->callOperation('GET', '/api/v1/items/'.$hidden->public_id.'/neighbors?courseId='.$course->id)->assertStatus(200)
+            ->assertJsonPath('previous.id', $last->public_id)->assertJsonPath('next.id', $first->public_id)->assertJsonPath('previous.name', $last->name)
+            ->assertJsonPath('place', 2)->assertJsonPath('totalSize', 3)->assertJsonPath('inList', true);
+        $this->callOperation('GET', '/api/v1/items/'.$first->public_id.'/neighbors?eventId='.$general->public_id)->assertStatus(200)
+            ->assertJsonPath('previous.id', $hidden->public_id)->assertJsonPath('next', null)->assertJsonPath('place', 2)->assertJsonPath('totalSize', 2);
+        $this->callOperation('GET', '/api/v1/items/'.$unlisted->public_id.'/neighbors?courseId='.$course->id)->assertStatus(200)
+            ->assertJsonPath('previous', null)->assertJsonPath('next', null)->assertJsonPath('place', null)->assertJsonPath('totalSize', 3)->assertJsonPath('inList', false);
+        $this->callOperation('GET', '/api/v1/items/'.$first->public_id.'/neighbors?courseId='.$course->id.'&eventId='.$general->public_id)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['eventId']]]);
     }
 
     /**

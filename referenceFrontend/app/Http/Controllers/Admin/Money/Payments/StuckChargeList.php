@@ -26,6 +26,9 @@ final readonly class StuckChargeList implements NeighborsRead
     /** The named route of the list. */
     public const string ROUTE = 'admin.charges.stuck';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listCharges';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a charge's neighbors.
@@ -42,7 +45,7 @@ final readonly class StuckChargeList implements NeighborsRead
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listCharges',
+            operation: self::OPERATION,
             neighbors: self::class,
         );
     }

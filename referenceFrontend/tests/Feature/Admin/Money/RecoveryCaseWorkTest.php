@@ -127,7 +127,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
 
     public function test_the_board_declares_every_filter_from_the_start_with_the_permission_that_shows_it_and_a_view_for_each_status(): void
     {
-        $list = app(ListRegistry::class)->named(RecoveryCaseList::ROUTE);
+        $list = app(ListRegistry::class)->named(RecoveryCaseList::ROUTE, RecoveryCaseList::OPERATION);
 
         $this->assertEquals(RecoveryCaseList::declaration(), $list);
         $this->assertSame(['listRecoveryCases', RecoveryCaseList::class, null, null, []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders]);

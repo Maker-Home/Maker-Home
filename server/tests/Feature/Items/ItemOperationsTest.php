@@ -95,6 +95,20 @@ final class ItemOperationsTest extends ItemsTestCase
         $this->assertSame($item->name, $this->stored(Item::class)->whereKey($item->id)->value('name'));
     }
 
+    public function test_a_new_item_sent_twice_with_one_key_is_made_once(): void
+    {
+        [, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
+        $name = 'Sample item '.$this->unknownId()->value;
+        $body = ['name' => $name, 'prices' => [['term' => 'yearly', 'price' => 6000]], 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0];
+        $headers = [...$as, 'Idempotency-Key' => 'item-'.$this->unknownId()->value];
+
+        $first = $this->callOperation('POST', '/api/v1/items', $body, $headers)->assertStatus(201);
+        $again = $this->callOperation('POST', '/api/v1/items', $body, $headers)->assertStatus(201);
+
+        $this->assertSame($first->json('id'), $again->json('id'));
+        $this->assertSame(1, DB::table('items')->where('name', $name)->count());
+    }
+
     public function test_anyone_reads_the_items_with_their_terms_and_free_units_and_nothing_is_stored(): void
     {
         $item = $this->items->item(monthly: 600);

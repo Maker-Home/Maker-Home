@@ -28,6 +28,9 @@ final readonly class CertificationHoldingList
     /** The named route of the certification's page, which holds the list. */
     public const string ROUTE = 'admin.certifications.show';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listCertificationHoldings';
+
     /** The route's parameter: the certification's id. */
     public const string PARAMETER = 'certificationId';
 
@@ -53,7 +56,7 @@ final readonly class CertificationHoldingList
 
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listCertificationHoldings',
+            operation: self::OPERATION,
             report: self::REPORT,
             filters: [
                 ListFilter::record(self::PARAMETER, 'Certification', null)->setElsewhere(),

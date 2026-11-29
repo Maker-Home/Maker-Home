@@ -86,7 +86,7 @@ final readonly class ListHardware
         }
         $hardware = $read['items'];
         $releases = $this->reads->releases();
-        $list = $this->lists->named(HardwareList::ROUTE);
+        $list = $this->lists->named(HardwareList::ROUTE, HardwareList::OPERATION);
 
         return new Response($this->views->make('admin.hardware.index', [
             'hardware' => $hardware,

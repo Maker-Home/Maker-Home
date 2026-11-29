@@ -53,7 +53,7 @@ final readonly class ListInvoices
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $list = $this->lists->named(InvoiceList::ROUTE);
+        $list = $this->lists->named(InvoiceList::ROUTE, InvoiceList::OPERATION);
         $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
         $asked = FormInput::query($request, ListDeclaration::VIEW);
         $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;

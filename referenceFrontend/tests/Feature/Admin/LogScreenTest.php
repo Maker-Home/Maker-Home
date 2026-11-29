@@ -40,7 +40,7 @@ final class LogScreenTest extends SystemScreenTestCase
 
     public function test_the_log_registers_its_lists_declaration(): void
     {
-        $this->assertEquals(LogList::declaration(), app(ListRegistry::class)->named(LogList::ROUTE));
+        $this->assertEquals(LogList::declaration(), app(ListRegistry::class)->named(LogList::ROUTE, LogList::OPERATION));
     }
 
     public function test_when_level_request_and_person_are_on_the_bar_from_the_start_and_the_line_id_under_add_filter(): void

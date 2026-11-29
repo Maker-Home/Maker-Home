@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\Http\Controllers\Admin\Store\ItemRecurringList;
+use App\Http\Controllers\Admin\Store\UnitList;
 use App\Support\Admin\Lists\BuiltInView;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -59,14 +61,15 @@ final class ListBarRouteParametersTest extends AdminScreenTestCase
         $lists = app(ListRegistry::class);
         $id = A::id('tote');
 
-        $read = $lists->at('/admin/store/'.$id.'?state=active&itemId='.A::id('other'));
+        $read = $lists->at('/admin/store/'.$id.'?state=active&itemId='.A::id('other'), ItemRecurringList::ROUTE, ItemRecurringList::OPERATION);
 
         $this->assertNotNull($read);
         $this->assertSame('admin.store.show', $read->list->routeName);
         $this->assertSame(['itemId' => $id], $read->routeParameters);
         $this->assertSame(['itemId' => $id, 'state' => 'active'], $read->query->values, 'The record is taken from the path alone.');
-        $this->assertNull($lists->at('/admin/store/short'), 'A parameter the route\'s pattern refuses names no list.');
-        $this->assertNull($lists->steppable('/admin/store/'.$id), 'No record\'s page steps through it.');
+        $this->assertSame([], $lists->allAt('/admin/store/short'), 'A parameter the route\'s pattern refuses names no list.');
+        $this->assertSame(ItemRecurringList::OPERATION, $lists->steppable('/admin/store/'.$id, ItemRecurringList::ROUTE, ItemRecurringList::OPERATION)?->list->operation, 'A recurring item\'s page steps through it.');
+        $this->assertSame(UnitList::OPERATION, $lists->steppable('/admin/store/'.$id, UnitList::ROUTE, UnitList::OPERATION)?->list->operation, 'The same address names the item\'s units, by their operation.');
     }
 
     public function test_a_route_parameter_with_no_filter_set_elsewhere_is_a_fault(): void

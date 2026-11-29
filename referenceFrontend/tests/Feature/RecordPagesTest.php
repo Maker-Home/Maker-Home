@@ -86,7 +86,6 @@ final class RecordPagesTest extends TestCase
         'admin/mailingLists/form.blade.php',
         'admin/profileFields/create.blade.php',
         'admin/profileFields/edit.blade.php',
-        'admin/store/form.blade.php',
         'portal/profile/edit.blade.php',
     ];
 
@@ -111,9 +110,6 @@ final class RecordPagesTest extends TestCase
         'admin/queues/securityEvent.blade.php',
         'admin/roles/show.blade.php',
         'admin/settings/show.blade.php',
-        'admin/store/recurringItem.blade.php',
-        'admin/store/show.blade.php',
-        'admin/store/unit.blade.php',
     ];
 
     /**
@@ -131,8 +127,6 @@ final class RecordPagesTest extends TestCase
         'admin/notifications/show.blade.php',
         'admin/plugins/show.blade.php',
         'admin/roles/show.blade.php',
-        'admin/store/show.blade.php',
-        'admin/store/unit.blade.php',
     ];
 
     /**
@@ -156,9 +150,6 @@ final class RecordPagesTest extends TestCase
         'admin/queues/securityEvent.blade.php',
         'admin/roles/show.blade.php',
         'admin/settings/show.blade.php',
-        'admin/store/recurringItem.blade.php',
-        'admin/store/show.blade.php',
-        'admin/store/unit.blade.php',
     ];
 
     /**
@@ -235,8 +226,8 @@ final class RecordPagesTest extends TestCase
     /** A view a controller's source draws, by its dotted name. */
     private const string DRAWS = '/(?:->make|\bview)\(\s*\'([\w.-]+)\'/';
 
-    /** The list a controller asks `Stepping` for, by its route's name or a class's constant. */
-    private const string ASKS_STEPPING = '/->(?:steps|ask)\(\s*\$\w+,\s*(?:\'([\w.-]+)\'|\\\\?([A-Z][\w\\\\]*)::([A-Z][A-Z0-9_]*))/';
+    /** The list a controller asks `Stepping` for, by its route's name and its operation, each written out or a class's constant. */
+    private const string ASKS_STEPPING = '/->(?:steps|ask)\(\s*\$\w+,\s*(?:\'([\w.-]+)\'|\\\\?([A-Z][\w\\\\]*)::([A-Z][A-Z0-9_]*)),\s*(?:\'(\w+)\'|\\\\?([A-Z][\w\\\\]*)::([A-Z][A-Z0-9_]*))/';
 
     public function test_a_form_in_a_modal_writes_five_fields_or_fewer(): void
     {
@@ -347,9 +338,12 @@ final class RecordPagesTest extends TestCase
                 } elseif (preg_match(self::ASKS_STEPPING, $source, $asked) !== 1) {
                     $faults[$path][] = "{$page->uri()}: its controller does not ask Stepping for the steps of its list";
                 } else {
-                    $listRoute = $asked[1] !== '' ? $asked[1] : $this->value($asked[2].'::'.$asked[3], true, ViewMarkup::imports($source) + [$asked[2] => $this->namespaceOf($source).'\\'.$asked[2]]);
+                    $asked += array_fill(0, 7, '');
+                    $imports = ViewMarkup::imports($source) + [$asked[2] => $this->namespaceOf($source).'\\'.$asked[2], $asked[5] => $this->namespaceOf($source).'\\'.$asked[5]];
+                    $listRoute = $asked[1] !== '' ? $asked[1] : $this->value($asked[2].'::'.$asked[3], true, $imports);
+                    $listOperation = $asked[4] !== '' ? $asked[4] : $this->value($asked[5].'::'.$asked[6], true, $imports);
                     try {
-                        $neighbors = $listRoute === null ? null : $lists->named($listRoute)->neighbors;
+                        $neighbors = $listRoute === null || $listOperation === null ? null : $lists->named($listRoute, $listOperation)->neighbors;
                     } catch (\LogicException) {
                         $neighbors = null;
                     }

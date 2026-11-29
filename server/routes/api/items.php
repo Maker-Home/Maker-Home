@@ -3,8 +3,8 @@
 /*
  * The operations of the items tag (docs/design.md SVC-1 to SVC-3, SVC-12, POR-20, PAY-18): extra items with
  * the terms each is offered on and how many units are free, which anyone may read, their pictures, their
- * numbered units and a unit found empty, and a purchase of one that anyone may take, paid with a card
- * entered. Loaded under /api/v1
+ * numbered units and a unit found empty, an item's place in the list and a unit's in its item's, and a
+ * purchase of one that anyone may take, paid with a card entered. Loaded under /api/v1
  * in the api group.
  */
 
@@ -24,8 +24,10 @@ use App\Http\Controllers\Api\Items\CreateItem;
 use App\Http\Controllers\Api\Items\ListItems;
 use App\Http\Controllers\Api\Items\ListItemUnits;
 use App\Http\Controllers\Api\Items\ReadItem;
+use App\Http\Controllers\Api\Items\ReadItemNeighbors;
 use App\Http\Controllers\Api\Items\ReadItemPicture;
 use App\Http\Controllers\Api\Items\ReadItemUnit;
+use App\Http\Controllers\Api\Items\ReadItemUnitNeighbors;
 use App\Http\Controllers\Api\Items\RemoveItemPicture;
 use App\Http\Controllers\Api\Items\RetireItemUnit;
 use App\Http\Controllers\Api\Purchases\StartItemPurchase;
@@ -54,9 +56,21 @@ Route::post('/items', [CreateItem::class, '__invoke'])->middleware([
     CheckScope::using(TokenScope::Everything),
     AnswerStatus::using(201),
     DeclareRefusals::using(RefusalCode::UnknownReference),
+    // A new item sent twice with one key, as the page that makes one sends it, is made once (API-4).
+    KeepIdempotency::class,
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/items/{itemId}', [ReadItem::class, '__invoke'])->middleware([
+    CheckPermission::public(), AlsoAsks::using('members.item.edit'),
+    RateLimit::using(RateLimitClass::PublicReading),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::PermissionMissing),
+]);
+// An item's place in the list of the Store, read as the list is: anyone steps through the items offered that the
+// Store shows, and a caller who may manage items through every one; an item not offered is refused as reading it
+// is (ADM-1).
+Route::get('/items/{itemId}/neighbors', [ReadItemNeighbors::class, '__invoke'])->middleware([
     CheckPermission::public(), AlsoAsks::using('members.item.edit'),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
@@ -116,6 +130,14 @@ Route::post('/items/{itemId}/purchases', [StartItemPurchase::class, '__invoke'])
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/items/{itemId}/units', [ListItemUnits::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'itemUnit'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// A unit's place in the list of its item's units, read as the list is, under its permission: a unit of another
+// item is refused as an id that names nothing is. The list takes no filter (ADM-1).
+Route::get('/items/{itemId}/units/{itemUnitId}/neighbors', [ReadItemUnitNeighbors::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'itemUnit'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),

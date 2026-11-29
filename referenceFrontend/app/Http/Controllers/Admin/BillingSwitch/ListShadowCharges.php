@@ -66,7 +66,7 @@ final readonly class ListShadowCharges
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $list = $this->lists->named(ShadowChargeList::ROUTE);
+        $list = $this->lists->named(ShadowChargeList::ROUTE, ShadowChargeList::OPERATION);
         $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
         $asked = FormInput::query($request, ListDeclaration::VIEW);
         $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;

@@ -26,6 +26,9 @@ final readonly class StuckRefundList implements NeighborsRead
     /** The named route of the list. */
     public const string ROUTE = 'admin.refundOrders.stuck';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listRefundOrders';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a refund's neighbors.
@@ -42,7 +45,7 @@ final readonly class StuckRefundList implements NeighborsRead
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listRefundOrders',
+            operation: self::OPERATION,
             neighbors: self::class,
         );
     }

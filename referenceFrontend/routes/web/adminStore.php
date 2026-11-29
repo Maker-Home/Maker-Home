@@ -1,18 +1,19 @@
 <?php
 
 /*
- * The admin's Store (docs/design.md SVC-1 to SVC-12, POR-20): the list of items and the form that adds
- * or changes one; one item's page with its pictures, its units, its recurring items and its waitlist;
- * the form that adds a picture and adding it, making one first and removing one, each drawn from its public address
- * (routes/web/storePictures.php); the form that adds or changes a unit, a unit's page, retiring it and
- * confirming it was emptied; one recurring item and ending it; and assigning a person an item, from the
- * person's page. Every route passes the sign-in door.
+ * The admin's Store (docs/design.md SVC-1 to SVC-12, POR-20, ADM-1): the list of items; the new item's page
+ * and making it; one item's page, which is its form, and its save, with its pictures, its units, its recurring
+ * items and its waitlist; the form that adds a picture and adding it, making one first and removing one, each
+ * drawn from its public address (routes/web/storePictures.php); the form that adds a unit; a unit's page,
+ * which is its form, and its save, retiring it and confirming it was emptied; one recurring item's page and
+ * ending it; and assigning a person an item, from the person's page. Every route passes the sign-in door.
  */
 
 declare(strict_types=1);
 
 use App\Http\Controllers\Admin\Store\AddItemPicture;
 use App\Http\Controllers\Admin\Store\AssignItem;
+use App\Http\Controllers\Admin\Store\ChangeItem;
 use App\Http\Controllers\Admin\Store\ConfirmUnitEmpty;
 use App\Http\Controllers\Admin\Store\EndRecurringItem;
 use App\Http\Controllers\Admin\Store\ListItems;
@@ -24,7 +25,6 @@ use App\Http\Controllers\Admin\Store\SaveUnit;
 use App\Http\Controllers\Admin\Store\ShowAddItemPicture;
 use App\Http\Controllers\Admin\Store\ShowAssignItem;
 use App\Http\Controllers\Admin\Store\ShowItem;
-use App\Http\Controllers\Admin\Store\ShowItemForm;
 use App\Http\Controllers\Admin\Store\ShowRecurringItem;
 use App\Http\Controllers\Admin\Store\ShowUnit;
 use App\Http\Controllers\Admin\Store\ShowUnitForm;
@@ -35,18 +35,16 @@ $id = '[A-Za-z0-9]{22}';
 
 Route::prefix('admin/store')->middleware(RequireSignIn::ALIAS)->name('admin.store.')->group(function () use ($id): void {
     Route::get('/', ListItems::class)->name('index');
-    Route::get('/new', ShowItemForm::class)->name('new');
+    Route::get('/new', [ShowItem::class, 'create'])->name('new');
     Route::post('/', SaveItem::class)->name('add');
     Route::get('/recurring/{recurringItemId}', ShowRecurringItem::class)->where('recurringItemId', $id)->name('recurring');
     Route::put('/recurring/{recurringItemId}/ending', EndRecurringItem::class)->where('recurringItemId', $id)->name('recurring.end');
     Route::get('/units/{itemUnitId}', ShowUnit::class)->where('itemUnitId', $id)->name('unit');
-    Route::get('/units/{itemUnitId}/edit', [ShowUnitForm::class, 'change'])->where('itemUnitId', $id)->name('unit.edit');
     Route::patch('/units/{itemUnitId}', [SaveUnit::class, 'change'])->where('itemUnitId', $id)->name('unit.change');
     Route::delete('/units/{itemUnitId}', RetireUnit::class)->where('itemUnitId', $id)->name('unit.retire');
     Route::post('/units/{itemUnitId}/releases', ConfirmUnitEmpty::class)->where('itemUnitId', $id)->name('unit.empty');
     Route::get('/{itemId}', ShowItem::class)->where('itemId', $id)->name('show');
-    Route::get('/{itemId}/edit', ShowItemForm::class)->where('itemId', $id)->name('edit');
-    Route::patch('/{itemId}', SaveItem::class)->where('itemId', $id)->name('change');
+    Route::patch('/{itemId}', ChangeItem::class)->where('itemId', $id)->name('change');
     Route::get('/{itemId}/units/new', [ShowUnitForm::class, 'add'])->where('itemId', $id)->name('units.new');
     Route::post('/{itemId}/units', [SaveUnit::class, 'add'])->where('itemId', $id)->name('units.add');
     Route::get('/{itemId}/pictures/new', ShowAddItemPicture::class)->where('itemId', $id)->name('pictures.new');

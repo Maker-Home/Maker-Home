@@ -605,7 +605,7 @@ Not built yet.
 1. A member moves to a plan that includes totes, or is given a role or a certification that does. A role held for one area counts. They can take that many units without charge. A plan's units are for the membership as a whole: any person on the plan takes one until all are taken, so a Family plan's household shares them.
 2. A plan's included units stop when the membership's paid time on that plan runs out, then have the item's usual grace. A role's end when the role is no longer held, and a certification's when it stops counting. The holder is told before the unit can expire. The member can keep one by renewing it, which charges it.
 
-Built, on the server: a plan's, a role's and a certification's included units, the take that charges nothing, the term, the notice when one is no longer included, and keeping one by renewing it. On the screens: the rows of plans, roles and certifications on the item form, what each holding is included with, and Keep it, which charges the total it showed (`design.md` SVC-4, SVC-11).
+Built, on the server: a plan's, a role's and a certification's included units, the take that charges nothing, the term, the notice when one is no longer included, and keeping one by renewing it. On the screens: the rows of plans, roles and certifications on the item's page, what each holding is included with, and Keep it, which charges the total it showed (`design.md` SVC-4, SVC-11).
 
 **Needs:** SVC-11.
 

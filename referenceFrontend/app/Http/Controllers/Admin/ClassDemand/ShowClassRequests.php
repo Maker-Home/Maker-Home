@@ -75,7 +75,7 @@ final readonly class ShowClassRequests
     public function __invoke(Request $request): Response|RedirectResponse
     {
         $suggestions = $request->routeIs(self::SUGGESTIONS);
-        $list = $this->lists->named($suggestions ? RequestsList::SUGGESTIONS : RequestsList::ROUTE);
+        $list = $this->lists->named($suggestions ? RequestsList::SUGGESTIONS : RequestsList::ROUTE, RequestsList::OPERATION);
         $query = ListReader::read($list, $request->query->all());
         $courseId = $suggestions ? null : $query->get(ClassDemandTabs::COURSE);
         if (! $suggestions && $courseId === null) {

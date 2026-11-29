@@ -134,13 +134,13 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
 
     public function test_the_claims_declare_order_from_the_start_and_their_route_takes_the_codes_id(): void
     {
-        $list = app(ListRegistry::class)->named(DiscountCodeClaimList::ROUTE);
+        $list = app(ListRegistry::class)->named(DiscountCodeClaimList::ROUTE, DiscountCodeClaimList::OPERATION);
 
         $this->assertEquals(DiscountCodeClaimList::declaration(), $list);
         $this->assertSame(['listDiscountCodeClaims', null, null, null, [], []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders, $list->views]);
         $this->assertSame(['discountCodeId'], $list->routeParameters);
         $this->assertSame([['orderReference', 'Order', true, [], false], ['discountCodeId', 'Discount code', false, [], true]], array_map(static fn (ListFilter $filter): array => [$filter->field, $filter->label, $filter->shown, $filter->shownWith, $filter->elsewhere], $list->filters));
-        $this->assertNull($this->app->make(ListRegistry::class)->steppable('/admin/discountCodes/'.A::id('code')), 'No record\'s page steps through it.');
+        $this->assertNull($this->app->make(ListRegistry::class)->steppable('/admin/discountCodes/'.A::id('code'), DiscountCodeClaimList::ROUTE, DiscountCodeClaimList::OPERATION), 'No record\'s page steps through it.');
     }
 
     public function test_the_claims_open_with_order_not_set_and_a_mended_address_keeps_the_code(): void

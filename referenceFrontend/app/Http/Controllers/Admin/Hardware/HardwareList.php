@@ -24,6 +24,9 @@ final readonly class HardwareList implements NeighborsRead
     /** The named route of the list. */
     public const string ROUTE = 'admin.hardware.index';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listHardware';
+
     /**
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a piece's neighbors.
      */
@@ -38,7 +41,7 @@ final readonly class HardwareList implements NeighborsRead
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listHardware',
+            operation: self::OPERATION,
             neighbors: self::class,
         );
     }

@@ -29,6 +29,9 @@ final readonly class DisputeList implements NeighborsRead
     /** The named route of the list. */
     public const string ROUTE = 'admin.disputes.index';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listDisputes';
+
     /** The address's field of whether a dispute is open. */
     public const string OPEN = 'open';
 
@@ -48,7 +51,7 @@ final readonly class DisputeList implements NeighborsRead
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listDisputes',
+            operation: self::OPERATION,
             neighbors: self::class,
             filters: [
                 ListFilter::yesOrNo(self::OPEN, 'Open', 'readAccount')->shownFromStart(),

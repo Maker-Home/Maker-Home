@@ -167,7 +167,7 @@ final readonly class ShowDocument
         [$document, $versions] = $read;
         $back = $this->screen->backTo($document);
         // The neighbors are read once the document is given, and only for a person the list itself opens for.
-        $asked = $this->screen->unopened(self::TITLE) === null ? $this->stepping->ask($request, DocumentsList::ROUTE, $documentId, 'admin.documents.show', 'documentId') : null;
+        $asked = $this->screen->unopened(self::TITLE) === null ? $this->stepping->ask($request, DocumentsList::ROUTE, DocumentsList::OPERATION, $documentId, 'admin.documents.show', 'documentId') : null;
         if ($asked !== null) {
             $this->pool->send();
         }

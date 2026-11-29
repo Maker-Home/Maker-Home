@@ -77,7 +77,7 @@ final readonly class ShowDispute
         return new Response($this->views->make('admin.money.disputes.show', [
             'dispute' => $dispute,
             // The neighbors are read once the dispute is given, and only where the list of disputes opened it.
-            'steps' => $this->stepping->steps($request, DisputeList::ROUTE, $disputeId, 'admin.disputes.show', 'disputeId')
+            'steps' => $this->stepping->steps($request, DisputeList::ROUTE, DisputeList::OPERATION, $disputeId, 'admin.disputes.show', 'disputeId')
                 ?? OpenedFrom::backAlone($request, $this->urls->route(DisputeList::ROUTE), 'Disputes'),
             'kept' => OpenedFrom::kept($request),
         ])->render());

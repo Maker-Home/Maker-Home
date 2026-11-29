@@ -93,7 +93,7 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
 
     public function test_the_screen_registers_its_lists_declaration_with_day_and_difference_from_the_start(): void
     {
-        $list = app(ListRegistry::class)->named(ShadowChargeList::ROUTE);
+        $list = app(ListRegistry::class)->named(ShadowChargeList::ROUTE, ShadowChargeList::OPERATION);
 
         $this->assertEquals(ShadowChargeList::declaration(), $list);
         $this->assertSame(['listShadowCharges', null, null, null, [], []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders, $list->views]);

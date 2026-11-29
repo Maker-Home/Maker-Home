@@ -26,6 +26,9 @@ final readonly class AnnouncementList
     /** The named route of the list. */
     public const string ROUTE = 'admin.announcements.index';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listAnnouncements';
+
     /** The address's field of the status. */
     public const string STATUS = 'status';
 
@@ -46,7 +49,7 @@ final readonly class AnnouncementList
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listAnnouncements',
+            operation: self::OPERATION,
             filters: [
                 ListFilter::choice(self::STATUS, 'Status', AnnouncementWords::STATUSES, PermissionKey::MessagesBroadcastView)->shownFromStart(),
             ],

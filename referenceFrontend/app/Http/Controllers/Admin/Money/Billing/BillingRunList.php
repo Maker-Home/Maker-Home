@@ -26,6 +26,9 @@ final readonly class BillingRunList
     /** The named route of the list. */
     public const string ROUTE = 'admin.billing.runs';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listBillingRuns';
+
     /** How many days before today the list starts where its address sets no first day. */
     public const int DAYS_BACK = 6;
 
@@ -45,7 +48,7 @@ final readonly class BillingRunList
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listBillingRuns',
+            operation: self::OPERATION,
             filters: [
                 ListFilter::days('from', 'until', 'Ran')->throughLastDay()->withPreset('datePreset')->shownFromStart(),
             ],

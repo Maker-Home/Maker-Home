@@ -44,6 +44,9 @@ final readonly class EventList implements NeighborsRead
     /** The named route of the list. */
     public const string ROUTE = 'admin.events.index';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listEvents';
+
     /** The filter of one run, by its first event's id, which the event's page sets. */
     public const string RUN = 'firstOfRunId';
 
@@ -75,7 +78,7 @@ final readonly class EventList implements NeighborsRead
 
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listEvents',
+            operation: self::OPERATION,
             neighbors: self::class,
             report: self::REPORT,
             search: ListFilter::text('search', 'Name'),

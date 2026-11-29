@@ -177,7 +177,7 @@ final readonly class ShowEvent
         }
 
         // Once the event is given: the neighbors and every read of the fields that needs only the event, in one round; then what needs its course.
-        $asked = $this->stepping->ask($request, EventList::ROUTE, $eventId, 'admin.events.show', 'eventId');
+        $asked = $this->stepping->ask($request, EventList::ROUTE, EventList::OPERATION, $eventId, 'admin.events.show', 'eventId');
         $this->reader->open($request, $event);
         $this->reader->ask();
         $this->pool->send();

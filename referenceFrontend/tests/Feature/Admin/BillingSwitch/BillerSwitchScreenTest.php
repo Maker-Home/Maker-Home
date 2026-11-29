@@ -106,7 +106,7 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
 
     public function test_the_lists_declaration_is_registered_and_each_filter_and_the_order_are_asked_as_the_operation_takes_them(): void
     {
-        $list = app(ListRegistry::class)->named(BillerSwitchList::ROUTE);
+        $list = app(ListRegistry::class)->named(BillerSwitchList::ROUTE, BillerSwitchList::OPERATION);
         $this->assertEquals(BillerSwitchList::declaration(), $list);
         $this->assertSame(
             [['billedBy', 'Biller', ['importSource' => 'At the source', 'here' => 'Here']], ['ready', 'Ready', ['yes' => 'Ready', 'no' => 'Not ready']], ['sourceRenewal', 'Renews at the source', ['automatic' => 'Automatically', 'byHand' => 'By hand', 'unknown' => 'Not said']]],

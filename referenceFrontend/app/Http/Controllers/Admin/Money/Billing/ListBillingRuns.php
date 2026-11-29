@@ -54,7 +54,7 @@ final readonly class ListBillingRuns
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $list = $this->lists->named(BillingRunList::ROUTE);
+        $list = $this->lists->named(BillingRunList::ROUTE, BillingRunList::OPERATION);
         $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
         $asked = FormInput::query($request, ListDeclaration::VIEW);
         $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;

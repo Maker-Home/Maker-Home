@@ -26,6 +26,9 @@ final readonly class EventChangeRequestList implements NeighborsRead
     /** The named route of the list, the class's page, which takes the class's id. */
     public const string ROUTE = 'admin.events.show';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listEventChangeRequests';
+
     /** The route's parameter: the class's id. */
     public const string PARAMETER = 'eventId';
 
@@ -43,7 +46,7 @@ final readonly class EventChangeRequestList implements NeighborsRead
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listEventChangeRequests',
+            operation: self::OPERATION,
             neighbors: self::class,
             filters: [
                 ListFilter::record(self::PARAMETER, 'Class', null)->setElsewhere(),

@@ -134,7 +134,7 @@ final readonly class ShowRecoveryCase
         return new Response($this->views->make('admin.money.recovery.show', [
             'case' => $case,
             // The neighbors are read once the case is given, and only where the payments board opened it.
-            'steps' => $this->stepping->steps($request, RecoveryCaseList::ROUTE, $recoveryCaseId, 'admin.recoveryCases.show', 'recoveryCaseId')
+            'steps' => $this->stepping->steps($request, RecoveryCaseList::ROUTE, RecoveryCaseList::OPERATION, $recoveryCaseId, 'admin.recoveryCases.show', 'recoveryCaseId')
                 ?? OpenedFrom::backAlone($request, $this->urls->route('admin.accounts.show', ['personId' => $case->payer->id]), $case->payer->name.'\'s account'),
             'kept' => OpenedFrom::kept($request),
             // Where a press's box is drawn, its refusal is drawn in it, opened again; elsewhere as a notice under the head.

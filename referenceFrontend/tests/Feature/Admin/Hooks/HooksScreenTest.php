@@ -337,8 +337,8 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
     public function test_the_hooks_screens_register_their_lists_declarations(): void
     {
-        $this->assertEquals(WebhookDeliveryList::declaration(), app(ListRegistry::class)->named(WebhookDeliveryList::ROUTE));
-        $this->assertEquals(IncomingWebhookList::declaration(), app(ListRegistry::class)->named(IncomingWebhookList::ROUTE));
+        $this->assertEquals(WebhookDeliveryList::declaration(), app(ListRegistry::class)->named(WebhookDeliveryList::ROUTE, WebhookDeliveryList::OPERATION));
+        $this->assertEquals(IncomingWebhookList::declaration(), app(ListRegistry::class)->named(IncomingWebhookList::ROUTE, IncomingWebhookList::OPERATION));
     }
 
     public function test_the_delivery_log_draws_status_and_what_happened_on_the_bar_from_the_start_and_its_built_in_views(): void

@@ -252,7 +252,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
             $this->assertGreaterThan($at, $here);
             $at = $here;
         }
-        $this->assertEquals(MigrationList::declaration(), app(ListRegistry::class)->named(MigrationList::ROUTE));
+        $this->assertEquals(MigrationList::declaration(), app(ListRegistry::class)->named(MigrationList::ROUTE, MigrationList::OPERATION));
     }
 
     public function test_try_again_schedules_the_steps_once_now_through_the_reauthentication_and_goes_back_to_the_page_with_its_filters(): void

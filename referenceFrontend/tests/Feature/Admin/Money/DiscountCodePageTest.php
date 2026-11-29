@@ -51,7 +51,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/discountCodes?cursor=here')->assertOk()->getContent();
 
-        $list = app(ListRegistry::class)->named(DiscountCodeList::ROUTE);
+        $list = app(ListRegistry::class)->named(DiscountCodeList::ROUTE, DiscountCodeList::OPERATION);
         $this->assertSame(['listDiscountCodes', DiscountCodeList::class, [], null], [$list->operation, $list->neighbors, $list->filters, $list->search]);
         $this->assertStringContainsString('href="'.url(self::page()).'?'.ListAddress::FIELD.'='.rawurlencode('/admin/discountCodes?cursor=here').'"', $html);
         $this->assertSame([['cursor' => 'here', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/discountCodes'), 'query'));

@@ -41,6 +41,9 @@ final readonly class PeopleList implements NeighborsRead
     /** The named route of the list. */
     public const string ROUTE = 'admin.people.index';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listPeople';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a record's neighbors.
@@ -64,7 +67,7 @@ final readonly class PeopleList implements NeighborsRead
 
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listPeople',
+            operation: self::OPERATION,
             neighbors: self::class,
             report: ListPeople::REPORT,
             search: ListFilter::text('search', 'Name or email', $person),

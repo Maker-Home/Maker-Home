@@ -25,6 +25,9 @@ final readonly class ClosureList implements NeighborsRead
     /** The named route of the list. */
     public const string ROUTE = 'admin.closures.index';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listClosures';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a closure's neighbors.
@@ -41,7 +44,7 @@ final readonly class ClosureList implements NeighborsRead
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listClosures',
+            operation: self::OPERATION,
             neighbors: self::class,
         );
     }

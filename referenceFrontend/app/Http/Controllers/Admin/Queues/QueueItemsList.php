@@ -24,6 +24,9 @@ final readonly class QueueItemsList
     /** The named route of the list. */
     public const string ROUTE = 'admin.queues.show';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listQueueItems';
+
     /** The route's parameter of the queue, by its key. */
     public const string QUEUE = 'queueKey';
 
@@ -44,7 +47,7 @@ final readonly class QueueItemsList
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listQueueItems',
+            operation: self::OPERATION,
             filters: [
                 ListFilter::yesOrNo(self::TAKEN, 'Taken')->shownFromStart(),
                 ListFilter::text(self::QUEUE, 'Queue')->setElsewhere(),

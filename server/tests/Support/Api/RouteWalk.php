@@ -809,6 +809,8 @@ final readonly class RouteWalk
             'readDocumentNeighbors certificationId' => 'The same as the list\'s: which documents a certification carries is no secret, and a document\'s place is read among the documents the caller may read alone (CNT-7, ADM-1).',
             'listItems courseId' => 'Which Store items a course lists is no secret: the course\'s read answers them to every reader of it (EVT-45), and the filter is no protection and is not meant as one (SVC-13).',
             'listItems eventId' => 'Which Store items an event lists is no secret: the event\'s read answers them to every reader of it (EVT-45), and the filter is no protection and is not meant as one (SVC-13).',
+            'readItemNeighbors courseId' => 'The same as the list\'s: which Store items a course lists is no secret, and an item\'s place is read among the items the list gives the caller alone (EVT-45, ADM-1).',
+            'readItemNeighbors eventId' => 'The same as the list\'s: which Store items an event lists is no secret, and an item\'s place is read among the items the list gives the caller alone (EVT-45, ADM-1).',
             'listPaymentPlugins use' => 'It names the column of the payment settings a checkout asks, which the public list answers to anyone for each column, and filters on no field of a row (PAY-4).',
         ];
     }

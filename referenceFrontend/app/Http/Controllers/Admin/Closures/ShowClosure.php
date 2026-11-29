@@ -89,7 +89,7 @@ final readonly class ShowClosure
             'liftable' => $closure->state !== ClosureState::Lifted,
             'liftRefused' => $this->permission->refused('liftClosure'),
             // The neighbors are read once the closure is given, and only where the list of closures opened it.
-            'steps' => $this->stepping->steps($request, ClosureList::ROUTE, $closureId, 'admin.closures.show', 'closureId')
+            'steps' => $this->stepping->steps($request, ClosureList::ROUTE, ClosureList::OPERATION, $closureId, 'admin.closures.show', 'closureId')
                 ?? OpenedFrom::backAlone($request, $this->urls->route(ClosureList::ROUTE), ListClosures::TITLE),
             'kept' => OpenedFrom::kept($request),
         ])->render());

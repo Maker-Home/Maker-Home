@@ -98,7 +98,7 @@ final readonly class ShowPayment
             return $this->pages->refusedPage($payment, 'readPayment', 'Payment');
         }
         // The neighbors are read once the payment is given, and only where the list of payments opened it.
-        $steps = $this->stepping->steps($request, PaymentList::ROUTE, $paymentId, 'admin.payments.show', 'paymentId');
+        $steps = $this->stepping->steps($request, PaymentList::ROUTE, PaymentList::OPERATION, $paymentId, 'admin.payments.show', 'paymentId');
         $disputes = self::disputesStoppingRefunds($payment);
         $left = self::leftToGiveBack($payment);
 

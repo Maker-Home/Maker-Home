@@ -32,6 +32,9 @@ final readonly class AuditList
     /** The named route of the list. */
     public const string ROUTE = 'admin.audit';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listAuditEntries';
+
     /** The report of this list, which takes its filters by the same names. */
     public const string REPORT = 'auditTrail';
 
@@ -51,7 +54,7 @@ final readonly class AuditList
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listAuditEntries',
+            operation: self::OPERATION,
             report: self::REPORT,
             filters: [
                 ListFilter::choice('type', 'Entry type', AuditWords::entryTypes())->shownFromStart(),

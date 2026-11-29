@@ -54,7 +54,7 @@ final readonly class ListDiscountCodes
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $list = $this->lists->named(DiscountCodeList::ROUTE);
+        $list = $this->lists->named(DiscountCodeList::ROUTE, DiscountCodeList::OPERATION);
         $query = ListReader::read($list, $request->query->all());
         $mended = $this->bars->mended($list, $request->query->all(), $query, null);
         if ($mended !== null) {

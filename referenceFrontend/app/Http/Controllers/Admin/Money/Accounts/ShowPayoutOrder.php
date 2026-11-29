@@ -86,7 +86,7 @@ final readonly class ShowPayoutOrder
             // Confirm's box is not drawn for an order that no longer waits, nor for a person who may not confirm it (its line is then disabled), so its refusal stands as a notice.
             'confirmRefusedAsNotice' => ! ($order->state === LedgerPayoutOrderState::Waiting && $this->access->mayCall('confirmCreditPayout')),
             // The neighbors are read once the order is given, and only where the person's account opened it.
-            'steps' => self::toTheAccount($this->stepping->steps($request, PayoutOrderList::ROUTE, $creditPayoutOrderId, 'admin.creditPayouts.show', 'creditPayoutOrderId'))
+            'steps' => self::toTheAccount($this->stepping->steps($request, PayoutOrderList::ROUTE, PayoutOrderList::OPERATION, $creditPayoutOrderId, 'admin.creditPayouts.show', 'creditPayoutOrderId'))
                 ?? OpenedFrom::backAlone($request, $this->urls->route(PayoutOrderList::ROUTE, ['personId' => $order->payer->id]), self::BACK_TO),
         ])->render());
     }

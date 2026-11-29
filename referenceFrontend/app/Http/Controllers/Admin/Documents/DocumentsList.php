@@ -28,6 +28,9 @@ final readonly class DocumentsList implements NeighborsRead
     /** The named route of the list. */
     public const string ROUTE = 'admin.documents.index';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listDocuments';
+
     /** The address's field of whether a document must be signed, as the operation names it. */
     public const string SIGNING = 'signing';
 
@@ -53,7 +56,7 @@ final readonly class DocumentsList implements NeighborsRead
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listDocuments',
+            operation: self::OPERATION,
             neighbors: self::class,
             filters: [
                 ListFilter::choice(self::SIGNING, 'Signing', [self::SIGNED => 'Must be signed', self::NOT_SIGNED => 'Need not be signed'])->shownFromStart(),

@@ -29,6 +29,9 @@ final readonly class PaymentList implements NeighborsRead
     /** The named route of the list. */
     public const string ROUTE = 'admin.payments.index';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listPayments';
+
     /** The report of this list, which takes its filter by the same name. */
     public const string REPORT = 'paymentList';
 
@@ -51,7 +54,7 @@ final readonly class PaymentList implements NeighborsRead
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listPayments',
+            operation: self::OPERATION,
             neighbors: self::class,
             report: self::REPORT,
             filters: [

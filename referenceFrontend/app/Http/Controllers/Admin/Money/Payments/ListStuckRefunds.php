@@ -47,7 +47,7 @@ final readonly class ListStuckRefunds
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $list = $this->lists->named(StuckRefundList::ROUTE);
+        $list = $this->lists->named(StuckRefundList::ROUTE, StuckRefundList::OPERATION);
         $query = ListReader::read($list, $request->query->all());
         $mended = $this->bars->mended($list, $request->query->all(), $query, null);
         if ($mended !== null) {

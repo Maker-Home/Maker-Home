@@ -156,7 +156,7 @@ final readonly class ShowCourse
 
         return new Response($this->views->make('admin.courses.show', [
             'course' => $course,
-            'steps' => $this->stepping->steps($request, CourseList::ROUTE, $courseId, 'admin.courses.show', 'courseId') ?? Steps::backAlone($this->urls->route(CourseList::ROUTE), 'the list'),
+            'steps' => $this->stepping->steps($request, CourseList::ROUTE, CourseList::OPERATION, $courseId, 'admin.courses.show', 'courseId') ?? Steps::backAlone($this->urls->route(CourseList::ROUTE), 'the list'),
             'saveWhyOff' => $this->access->mayCall('changeCourse') || ($pay !== null && $pay['whyOff'] === null) ? null : NoPermission::WORDS,
             'pictureNotSaved' => CoursePictureInput::notSaved($this->feedback),
             'taxClassesNotSaved' => CourseTaxClasses::notSaved($this->feedback),

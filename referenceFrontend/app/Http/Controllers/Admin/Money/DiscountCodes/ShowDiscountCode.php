@@ -150,7 +150,7 @@ final readonly class ShowDiscountCode
         $fromList = self::fromList($request);
         // The list the page was opened from is the page's, not the claims': the claims' reader never sees it.
         $asked = array_diff_key($request->query->all(), [ListAddress::FIELD => true]);
-        $list = $this->lists->named(DiscountCodeClaimList::ROUTE);
+        $list = $this->lists->named(DiscountCodeClaimList::ROUTE, DiscountCodeClaimList::OPERATION);
         $code = [DiscountCodeClaimList::PARAMETER => $discountCodeId];
         $query = $this->bars->shownOnly($list, ListReader::read($list, $asked, $code));
         $openView = FormInput::query($request, ListDeclaration::VIEW);
@@ -173,7 +173,7 @@ final readonly class ShowDiscountCode
             return $this->pages->refusedPage($read, 'readDiscountCode', 'Discount code');
         }
         // The neighbors are read once the code is given.
-        $steps = $this->stepping->ask($request, DiscountCodeList::ROUTE, $discountCodeId, 'admin.discountCodes.show', 'discountCodeId');
+        $steps = $this->stepping->ask($request, DiscountCodeList::ROUTE, DiscountCodeList::OPERATION, $discountCodeId, 'admin.discountCodes.show', 'discountCodeId');
         if ($steps !== null) {
             $this->pool->send();
         }

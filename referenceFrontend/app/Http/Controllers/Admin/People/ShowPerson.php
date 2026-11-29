@@ -264,7 +264,7 @@ final readonly class ShowPerson
         if ($sections->opens(PersonSections::ACTIVITY)) {
             $this->activity->ask();
         }
-        $steps = $this->stepping->ask($request, PeopleList::ROUTE, $person->id, self::ROUTE, 'personId');
+        $steps = $this->stepping->ask($request, PeopleList::ROUTE, PeopleList::OPERATION, $person->id, self::ROUTE, 'personId');
         $this->pool->send();
         // Round 3: what waits on those answers. Billing's lists and memberships only once the account is given.
         $account = $sections->opens(PersonSections::BILLING) ? $this->billing->account() : null;

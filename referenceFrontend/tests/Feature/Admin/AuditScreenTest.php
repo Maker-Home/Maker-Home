@@ -29,7 +29,7 @@ final class AuditScreenTest extends AdminScreenTestCase
 
     public function test_the_audit_screen_registers_its_lists_declaration(): void
     {
-        $this->assertEquals(AuditList::declaration(), app(ListRegistry::class)->named(AuditList::ROUTE));
+        $this->assertEquals(AuditList::declaration(), app(ListRegistry::class)->named(AuditList::ROUTE, AuditList::OPERATION));
     }
 
     public function test_each_entry_shows_who_through_what_from_where_and_each_change_as_its_class_allows(): void

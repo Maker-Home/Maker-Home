@@ -75,7 +75,7 @@ final readonly class ListDocuments
         if ($unopened !== null) {
             return $unopened;
         }
-        $list = $this->lists->named(DocumentsList::ROUTE);
+        $list = $this->lists->named(DocumentsList::ROUTE, DocumentsList::OPERATION);
         $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
         $mended = $this->bars->mended($list, $request->query->all(), $query, null);
         if ($mended !== null) {

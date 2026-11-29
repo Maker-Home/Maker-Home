@@ -25,6 +25,9 @@ final readonly class RequestsList
     /** The named route of the people interested in one course. */
     public const string ROUTE = 'admin.classDemand.requests';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listClassRequests';
+
     /** The named route of the Suggestions tab. */
     public const string SUGGESTIONS = 'admin.classDemand.suggestions';
 
@@ -42,7 +45,7 @@ final readonly class RequestsList
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listClassRequests',
+            operation: self::OPERATION,
             filters: [
                 ListFilter::choice(ClassDemandTabs::STATUS, 'Status', ClassDemandTabs::statuses(ClassRequestStatus::cases()))->shownFromStart(),
                 ListFilter::record(ClassDemandTabs::COURSE, 'Course', null)->setElsewhere(),
@@ -58,7 +61,7 @@ final readonly class RequestsList
     {
         return new ListDeclaration(
             routeName: self::SUGGESTIONS,
-            operation: 'listClassRequests',
+            operation: self::OPERATION,
             filters: [
                 ListFilter::choice(ClassDemandTabs::STATUS, 'Status', ClassDemandTabs::statuses(ClassRequestStatus::cases()))->shownFromStart(),
             ],

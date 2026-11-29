@@ -31,7 +31,7 @@ final class EventListBarTest extends EventsScreenTestCase
 
     public function test_the_events_screen_registers_its_lists_declaration_with_its_report_its_search_and_no_order(): void
     {
-        $list = app(ListRegistry::class)->named(EventList::ROUTE);
+        $list = app(ListRegistry::class)->named(EventList::ROUTE, EventList::OPERATION);
 
         $this->assertEquals(EventList::declaration(), $list);
         $this->assertSame(['listEvents', EventList::class, 'managedEventList', ['search', 'Name'], []], [$list->operation, $list->neighbors, $list->report, [$list->search?->field, $list->search?->label], $list->orders]);

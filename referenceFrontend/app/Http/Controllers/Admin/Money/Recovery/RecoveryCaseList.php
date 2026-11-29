@@ -39,6 +39,9 @@ final readonly class RecoveryCaseList implements NeighborsRead
     /** The named route of the list. */
     public const string ROUTE = 'admin.recoveryCases.index';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listRecoveryCases';
+
     /** The name of the built-in view of every open case. */
     public const string OPEN = 'Open';
 
@@ -77,7 +80,7 @@ final readonly class RecoveryCaseList implements NeighborsRead
 
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listRecoveryCases',
+            operation: self::OPERATION,
             neighbors: self::class,
             filters: [
                 ListFilter::choice('standing', 'Status', $standings, 'readAccount')->shownFromStart(),

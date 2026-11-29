@@ -27,6 +27,9 @@ final readonly class ShadowChargeList
     /** The named route of the list. */
     public const string ROUTE = 'admin.billingSwitch.shadowBilling';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listShadowCharges';
+
     /**
      * @param  ApiClient  $api  The API.
      */
@@ -46,7 +49,7 @@ final readonly class ShadowChargeList
 
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listShadowCharges',
+            operation: self::OPERATION,
             filters: [
                 ListFilter::days('from', 'until', 'Day')->throughLastDay()->withPreset('datePreset')->shownFromStart(),
                 ListFilter::choice('differences', 'Difference', $differences)->shownFromStart(),

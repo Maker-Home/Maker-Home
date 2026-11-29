@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Store;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
+use App\ApiClient\ListNeighbors;
 use App\ApiClient\MembershipBiller;
+use App\ApiClient\PendingCall;
 use App\ApiClient\RecurringItemList;
 use App\ApiClient\RecurringItemState;
 use App\ApiClient\Refusal;
@@ -14,6 +17,7 @@ use App\Support\Admin\ItemWords;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
+use App\Support\Admin\Lists\NeighborsRead;
 
 /**
  * The recurring items of one Store item, as the list on the item's page declares itself (docs/design.md
@@ -22,13 +26,18 @@ use App\Support\Admin\Lists\ListQuery;
  * an item's included units, and who bills it, each shown from the start, with the permission the contract
  * names for their fields. Its report, `recurringItemList`, takes the same search and filters by the same
  * names, so its Views menu holds the saved views of that report made on this item's page. It has no
- * orders, since the operation takes none, no built-in views and no stepping. It asks the API for a page of
- * the list with the query as the list's reader kept it.
+ * orders, since the operation takes none, and no built-in views. It asks the API for a page of the list with
+ * the query as the list's reader kept it. A recurring item's page opened from it steps through it, its
+ * neighbors read with the same search and filters (readRecurringItemNeighbors); the server answers them only
+ * to a caller who sees every holder's account and name, and anyone else is given Back alone.
  */
-final readonly class ItemRecurringList
+final readonly class ItemRecurringList implements NeighborsRead
 {
     /** The named route of the item's page, which holds the list. */
     public const string ROUTE = 'admin.store.show';
+
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listRecurringItems';
 
     /** The route's parameter: the item's id. */
     public const string PARAMETER = 'itemId';
@@ -38,9 +47,11 @@ final readonly class ItemRecurringList
 
     /**
      * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together, for the read of a recurring item's neighbors.
      */
     public function __construct(
         private ApiClient $api,
+        private ApiPool $pool,
     ) {}
 
     /**
@@ -60,7 +71,8 @@ final readonly class ItemRecurringList
 
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listRecurringItems',
+            operation: self::OPERATION,
+            neighbors: self::class,
             report: self::REPORT,
             search: ListFilter::text('search', 'Name or email', $membership),
             filters: [
@@ -88,6 +100,26 @@ final readonly class ItemRecurringList
             billedBy: MembershipBiller::tryFrom($query->get('billedBy') ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
+        );
+    }
+
+    /**
+     * Ask for a recurring item's neighbors in the list, with the search and the filters {@see page()} sends.
+     *
+     * @param  string  $recordId  The recurring item's id.
+     * @param  ListQuery  $query  The list's query, as its reader kept it, the item among it.
+     * @return PendingCall<ListNeighbors>
+     */
+    #[\Override]
+    public function askNeighbors(string $recordId, ListQuery $query): PendingCall
+    {
+        return $this->pool->readRecurringItemNeighbors(
+            $recordId,
+            search: $query->get('search'),
+            itemId: $query->get(self::PARAMETER),
+            state: RecurringItemState::tryFrom($query->get('state') ?? ''),
+            included: $query->bool('included'),
+            billedBy: MembershipBiller::tryFrom($query->get('billedBy') ?? ''),
         );
     }
 }

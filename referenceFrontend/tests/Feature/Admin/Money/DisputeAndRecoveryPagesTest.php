@@ -122,7 +122,7 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::openCase());
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case').'/neighbors', 200, self::neighbors('Sample Payer, Sample Plan dues', 'Sample Payer, Locker'));
+        $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case').'/neighbors', 200, self::neighbors('Sample Payer, Sample Plan dues', 'Sample Payer, Cubby'));
         $kept = ListAddress::FIELD.'='.rawurlencode(self::BOARD);
 
         $html = (string) $this->get('/admin/recoveryCases/'.A::id('case').'?'.$kept)->assertOk()->getContent();
@@ -132,7 +132,7 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
         $head = InPlace::part($html, 'caseHead');
         $this->assertStringContainsString('href="'.e(self::BOARD).'" title="Back to the list" data-testid="back"', $head);
         $this->assertStringContainsString('href="'.url('/admin/recoveryCases/'.A::id('after')).'?'.$kept.'" rel="next"', $head);
-        $this->assertStringContainsString('Next result: Sample Payer, Locker', $head);
+        $this->assertStringContainsString('Next result: Sample Payer, Cubby', $head);
         $this->assertStringContainsString('data-testid="place">2 of 3</span>', $head);
         $this->assertStringContainsString('href="http://localhost/admin/recoveryCases/'.A::id('case').'?'.e($kept).'&amp;messagesCursor=olderMessages"', $html, 'A pager keeps the place the page was opened from.');
         $alone = InPlace::part($direct, 'caseHead');
@@ -143,7 +143,7 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::openCase());
-        $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case').'/neighbors', 200, self::neighbors('Sample Payer, Sample Plan dues', 'Sample Payer, Locker'));
+        $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case').'/neighbors', 200, self::neighbors('Sample Payer, Sample Plan dues', 'Sample Payer, Cubby'));
         $this->api->fallback('GET', '/api/v1/recoveryCases', 200, A::list([]));
         $boards = [
             '/admin/recoveryCases?standing=withAdmins&type=itemTerm&from=2030-01-01&until=2030-02-07&contacted=yes&held=yes',

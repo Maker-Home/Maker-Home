@@ -13,47 +13,83 @@ use App\ApiClient\RecurringItem;
 use App\ApiClient\RecurringItemList;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\ListReader;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Admin\Lists\OpenedFrom;
+use App\Support\Admin\Lists\Stepping;
+use App\Support\Admin\Lists\Steps;
+use App\Support\Admin\RecordTags;
+use App\Support\Admin\SeveralCallSave;
 use App\Support\Api\ShownRefusal;
+use App\Support\Kit\NoPermission;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/store/{itemId}`: one item of the Store (docs/design.md SVC-1, SVC-4, SVC-6, SVC-12, POR-20)
- * with its cards. Pictures: its pictures in order, from the item's own answer, each small with Make first
- * and Remove, and Add picture in the card's head, which opens its form ({@see ShowAddItemPicture}) in a
- * modal; each picture is fetched by the
- * browser. Units, for an item with numbered units and a person who may see them: a page of its
- * units, retired ones among them (listItemUnits), by its own cursor ({@see UNITS_CURSOR}), each with its
- * number, where it is, whether it is free, held or retired, and who holds a held one, which is the
- * recurring item whose unit was not yet found empty, read for a person who may list recurring items
- * (listRecurringItems for the item, to the end of its pages, unfiltered). Recurring, for a person who may
- * list recurring items: the list of the item's recurring items ({@see ItemRecurringList}), a page of
- * listRecurringItems for the item at a time by the kit's cursor, each with its person, unit, amount, term,
- * status and paid-through day, under the list's bar (Views, Status, Included, Billed by, Apply); an address the list's reader had to mend is answered with a redirect to it before
- * anything is read. Waitlist, for an item with numbered units and the same person: the entries still waiting or
- * offered (listItemWaitlistEntries). Under the units, what plans include them, from the item's own answer,
- * which gives them only to a person who may manage items. Edit and the pictures' presses are drawn disabled where the person may
- * not manage items, and Add a unit and a unit's Edit where they may not manage units. One call for the item, and one or more for each card drawn:
- * the units, their holders where the units are drawn, the page of recurring items with the saved views of
- * their report and, for a person who may run reports, the catalogue of those they may run, and the waitlist.
+ * `GET /admin/store/{itemId}`: one item of the Store, a page that is its form (docs/design.md SVC-1, SVC-3,
+ * SVC-4, SVC-6, SVC-11, SVC-12, SVC-13, POR-20, PAY-18, ADM-1, D317), under its head. Opened from the Store,
+ * its head steps through that list ({@see Stepping}, with readItemNeighbors asked once the item is given) and
+ * Back leads to the list; opened from another page of the admin screens, Back alone leads there
+ * ({@see OpenedFrom}); opened any other way, Back alone leads to the Store. Every link and form of the page
+ * that comes back to it carries where it was opened from, the bar and the pages of its recurring items and
+ * the pages of its units among them, so a press keeps its stepping.
+ *
+ * Its first two sections are its form, which the head's Save sends ({@see ChangeItem}): Details (the name,
+ * the description, who can buy it, the grace in days, whether it is offered and whether the Store shows it;
+ * whether it is a donation and whether it has numbered units as text, since they are set when it is made) and
+ * Prices (its prices, its tax class with who advised it, and for an item with numbered units what includes its
+ * units, {@see ItemFormChoices}). Every field and Save are drawn disabled with the kit's sentence for a person
+ * who may not call changeItem, the tax class also for one who may not set it. After them, the cards of other
+ * records: Pictures, its pictures in order, from the item's own answer, each small with Make first and Remove,
+ * and Add picture in the card's head, which opens its form ({@see ShowAddItemPicture}) in a modal; Units, for
+ * an item with numbered units and a person who may see them: a page of its units, retired ones among them
+ * (listItemUnits), by its own cursor ({@see UNITS_CURSOR}), each number leading to the unit's page, which steps
+ * through them ({@see UnitList}), with where it is, whether it is free, held or retired, and who holds a held
+ * one, which is the recurring item whose unit was not yet found empty, read for a person who may list
+ * recurring items (listRecurringItems for the item, to the end of its pages, unfiltered), and Add a unit in the
+ * card's head; Recurring, for a person who may list recurring items: the list of the item's recurring items
+ * ({@see ItemRecurringList}), a page at a time by the kit's cursor, each person leading to the recurring item's
+ * page, which steps through them, under the list's bar (Views, Status, Included, Billed by, Apply); an address
+ * the list's reader had to mend is answered with a redirect to it before anything is read; Waitlist, for an
+ * item with numbered units and the same person: the entries still waiting or offered (listItemWaitlistEntries).
+ * The page renews (<x-record-head renews>): the cards' presses redraw their own cards, and the open form takes
+ * the item's new tag where what it holds is as drawn.
+ *
+ * `GET /admin/store/new` draws the new item's page ({@see create()}): Back alone to the Store, Create where
+ * Save stands, Details and Prices alone, whether it is a donation and whether it has numbered units chosen
+ * there, and the form's idempotency key.
  */
 final readonly class ShowItem
 {
-    /** The parts Edit's save redraws: the header with the description, and the line of what includes its units. */
-    public const string EDITED = 'itemHead itemIncluded';
+    /** The id of the page's form, which the head's Save sends. */
+    public const string FORM_ID = 'itemForm';
+
+    /** The head of the page, a part of it. */
+    public const string HEAD = 'itemHead';
+
+    /**
+     * The parts Save and Discard redraw (public/assets/parts.js): the head and everything under it, the form
+     * among it, drawn again from the item as it stands with its new version tag.
+     */
+    public const string WHOLE = self::HEAD.' itemBody';
 
     /** The query's name of the units' cursor, apart from the kit's cursor of the recurring items. */
     public const string UNITS_CURSOR = 'unitsCursor';
+
+    /** What Back says where the page was not opened from the list. */
+    public const string BACK_TO = 'Store';
 
     /** How many records one call of a card reads: the largest page the API gives. */
     private const int READ = 200;
@@ -62,52 +98,71 @@ final readonly class ShowItem
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminFeedback  $feedback  Whether a later call of the last save was refused after an earlier one saved.
      * @param  RefusalsForPeople  $refusals  A card's refusal as a person reads it.
+     * @param  ItemFormChoices  $choices  What the fields choose from.
+     * @param  IdempotencyKeys  $keys  A new item's idempotency key.
      * @param  Factory  $views  Blade.
      * @param  ItemRecurringList  $recurringList  The list of the item's recurring items.
      * @param  ListRegistry  $lists  The registered lists, that one among them.
-     * @param  ListBars  $bars  The list's bar.
+     * @param  ListBars  $bars  The list's bar, and the addresses the rows of the units and the recurring items carry.
+     * @param  Stepping  $stepping  The way to step through the list the page was opened from.
+     * @param  UrlGenerator  $urls  The Store, which Back leads to.
      */
     public function __construct(
         private ApiClient $api,
         private CurrentPerson $access,
         private AdminAnswers $pages,
+        private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
+        private ItemFormChoices $choices,
+        private IdempotencyKeys $keys,
         private Factory $views,
         private ItemRecurringList $recurringList,
         private ListRegistry $lists,
         private ListBars $bars,
+        private Stepping $stepping,
+        private UrlGenerator $urls,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the cursor of the page of units, and the recurring items' filters, open view and cursor.
+     * @param  Request  $request  The request, with where the page was opened from, the cursor of the page of units, and the recurring items' filters, open view and cursor.
      * @param  string  $itemId  The item's id, from the path.
      */
     public function __invoke(Request $request, string $itemId): Response|RedirectResponse
     {
+        $opened = OpenedFrom::redirect($request);
+        if ($opened !== null) {
+            return $opened;
+        }
+        $fromList = array_filter(array_intersect_key($request->query->all(), [ListAddress::FIELD => true, Stepping::AT => true]), 'is_string');
+        $asked = array_diff_key($request->query->all(), [ListAddress::FIELD => true, Stepping::AT => true, self::UNITS_CURSOR => true]);
         $lists = $this->access->mayCall('listRecurringItems');
-        $list = $this->lists->named(ItemRecurringList::ROUTE);
+        $list = $this->lists->named(ItemRecurringList::ROUTE, ItemRecurringList::OPERATION);
         $query = null;
         $bar = null;
         if ($lists) {
-            $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all(), [ItemRecurringList::PARAMETER => $itemId]));
-            $asked = FormInput::query($request, ListDeclaration::VIEW);
-            $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;
-            $mended = $this->bars->mended($list, array_diff_key($request->query->all(), [self::UNITS_CURSOR => true]), $query, $view);
+            $query = $this->bars->shownOnly($list, ListReader::read($list, $asked, [ItemRecurringList::PARAMETER => $itemId]));
+            $view = FormInput::query($request, ListDeclaration::VIEW);
+            $view = $view !== null && $this->bars->namesView($list, $view) ? $view : null;
+            $mended = $this->bars->mended($list, $asked, $query, $view);
             if ($mended !== null) {
-                return new RedirectResponse($mended, 303);
+                return new RedirectResponse(self::withList($mended, $fromList), 303);
             }
-            $bar = $this->bars->bar($list, $query, $view);
+            $bar = $this->bars->bar($list, $query, $view, $fromList);
             if ($bar->openView !== $view) {
-                return new RedirectResponse($this->bars->address($list, $query, null), 303);
+                return new RedirectResponse(self::withList($this->bars->address($list, $query, null), $fromList), 303);
             }
         }
         $item = $this->api->readItem($itemId);
         if ($item instanceof Refusal) {
             return $this->pages->refusedPage($item, 'readItem', 'Item');
         }
+        // The neighbors are read once the item is given, and only where the Store opened it.
+        $steps = $this->stepping->steps($request, StoreList::ROUTE, StoreList::OPERATION, $itemId, 'admin.store.show', 'itemId')
+            ?? OpenedFrom::backAlone($request, $this->urls->route(StoreList::ROUTE), self::BACK_TO);
         $cursor = FormInput::query($request, self::UNITS_CURSOR);
         $units = null;
         if ($item->numbered && $this->access->mayCall('listItemUnits')) {
@@ -117,18 +172,89 @@ final readonly class ShowItem
         $every = $lists && $units !== null ? $this->recurring($itemId) : null;
         $recurring = $query instanceof ListQuery ? $this->recurringPage($query) : null;
         $waitlist = $item->numbered && $this->access->mayCall('listItemWaitlistEntries') ? $this->waitlist($itemId) : null;
+        $fieldsOpen = $this->access->mayCall('changeItem');
+        $kept = RecordTags::keptFromSending($request, ChangeItem::FORM);
+        $drawn = static fn (string $field, string $read): string => $kept && is_string($request->old($field)) ? $request->old($field) : $read;
+        $unitList = $this->lists->named(UnitList::ROUTE, UnitList::OPERATION);
 
         return new Response($this->views->make('admin.store.show', [
             'item' => $item,
+            'steps' => $steps,
+            'fromList' => $fromList,
+            'etag' => RecordTags::forForm($request, ChangeItem::FORM, $item->etag),
+            'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
+            'fieldsOpen' => $fieldsOpen,
+            'saveWhyOff' => $fieldsOpen ? null : NoPermission::WORDS,
+            'drawnItem' => $drawn(ChangeItem::DRAWN_ITEM, ChangeItem::drawn($item)),
+            'drawnTaxClass' => $drawn(ChangeItem::DRAWN_TAX_CLASS, $item->taxClassKey ?? ''),
+            'idempotencyKey' => null,
+            ...$this->choices->read($item, $fieldsOpen),
             'units' => $units,
             'cursor' => $cursor,
+            'unitsFrom' => self::fromWith($this->bars->from($unitList, ListReader::read($unitList, [], [UnitList::PARAMETER => $itemId])), $fromList),
             'recurring' => $recurring,
             'bar' => $bar,
+            'recurringFrom' => $bar === null ? [] : self::fromWith($bar->from, $fromList),
             'recurringCursor' => $query?->get(ListDeclaration::CURSOR),
-            'kept' => $query === null ? [] : [ItemRecurringList::PARAMETER => $itemId, ...$query->withoutPage()],
+            'recurringKept' => $query === null ? [] : [ItemRecurringList::PARAMETER => $itemId, ...$query->withoutPage()],
             'holders' => is_array($every) ? self::holders($every) : [],
             'waitlist' => $waitlist,
         ])->render());
+    }
+
+    /**
+     * `GET /admin/store/new`: the new item's page, with Back alone to the Store, Create, its Details and
+     * Prices alone, and an idempotency key.
+     *
+     * @param  Request  $request  The request, with what the last sending of the form left.
+     */
+    public function create(Request $request): Response
+    {
+        $open = $this->access->mayCall('createItem');
+
+        return new Response($this->views->make('admin.store.show', [
+            'item' => null,
+            'steps' => Steps::backAlone($this->urls->route(StoreList::ROUTE), self::BACK_TO),
+            'fromList' => [],
+            'etag' => null,
+            'othersSaved' => null,
+            'fieldsOpen' => $open,
+            'saveWhyOff' => $open ? null : NoPermission::WORDS,
+            'drawnItem' => null,
+            'drawnTaxClass' => null,
+            'idempotencyKey' => $this->keys->forForm($request, SaveItem::FORM),
+            ...$this->choices->read(null, $open),
+        ])->render());
+    }
+
+    /**
+     * An address with the list the page was opened from kept in its query.
+     *
+     * @param  string  $address  The address.
+     * @param  array<string, string>  $fromList  The list's address and place, as the page's query carried them.
+     */
+    private static function withList(string $address, array $fromList): string
+    {
+        return $fromList === [] ? $address : $address.(str_contains($address, '?') ? '&' : '?').http_build_query($fromList);
+    }
+
+    /**
+     * What a row's link to a unit or a recurring item adds to its query: the address of its list on this page,
+     * with where this page was opened from kept in it, so Back from the record leads to this page as it was
+     * opened, its stepping included.
+     *
+     * @param  array<string, string>  $from  The list's address, as {@see ListBars::from()} gives it.
+     * @param  array<string, string>  $fromList  Where this page was opened from.
+     * @return array<string, string>
+     */
+    private static function fromWith(array $from, array $fromList): array
+    {
+        if (! isset($from[ListAddress::FIELD])) {
+            return [];
+        }
+        $address = self::withList($from[ListAddress::FIELD], $fromList);
+
+        return strlen($address) <= ListAddress::LENGTH ? [ListAddress::FIELD => $address] : $from;
     }
 
     /**

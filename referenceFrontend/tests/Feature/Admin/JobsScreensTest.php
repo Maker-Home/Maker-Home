@@ -304,8 +304,8 @@ final class JobsScreensTest extends SystemScreenTestCase
 
     public function test_the_jobs_screens_register_their_lists_declarations(): void
     {
-        $this->assertEquals(JobQueueList::declaration(), app(ListRegistry::class)->named(JobQueueList::ROUTE));
-        $this->assertEquals(ScheduledJobRunList::declaration(), app(ListRegistry::class)->named(ScheduledJobRunList::ROUTE));
+        $this->assertEquals(JobQueueList::declaration(), app(ListRegistry::class)->named(JobQueueList::ROUTE, JobQueueList::OPERATION));
+        $this->assertEquals(ScheduledJobRunList::declaration(), app(ListRegistry::class)->named(ScheduledJobRunList::ROUTE, ScheduledJobRunList::OPERATION));
     }
 
     public function test_the_background_tasks_draw_status_and_task_type_from_the_start_and_their_built_in_views(): void

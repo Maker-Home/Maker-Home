@@ -25,6 +25,9 @@ final readonly class ApplicationsList
     /** The named route of the list. */
     public const string ROUTE = 'admin.classDemand.applications';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listInstructorApplications';
+
     /**
      * @param  ApiClient  $api  The API.
      */
@@ -39,7 +42,7 @@ final readonly class ApplicationsList
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listInstructorApplications',
+            operation: self::OPERATION,
             filters: [
                 ListFilter::record(ClassDemandTabs::COURSE, 'Course', CourseChoices::class)->shownFromStart(),
                 ListFilter::choice(ClassDemandTabs::STATUS, 'Status', ClassDemandTabs::statuses(InstructorApplicationStatus::cases()))->shownFromStart(),

@@ -160,7 +160,7 @@ final readonly class ShowHardware
             'piece' => $piece,
             'retired' => $retired,
             // The neighbors are read once the piece is given, and only where the list of hardware opened it.
-            'steps' => $this->stepping->steps($request, HardwareList::ROUTE, $hardwareId, 'admin.hardware.show', 'hardwareId')
+            'steps' => $this->stepping->steps($request, HardwareList::ROUTE, HardwareList::OPERATION, $hardwareId, 'admin.hardware.show', 'hardwareId')
                 ?? OpenedFrom::backAlone($request, $this->urls->route(HardwareList::ROUTE), self::BACK_TO),
             'kept' => OpenedFrom::kept($request),
             'etag' => RecordTags::forForm($request, ChangeHardware::FORM, $piece->etag),

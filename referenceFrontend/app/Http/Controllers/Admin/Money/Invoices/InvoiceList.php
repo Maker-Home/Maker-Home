@@ -34,6 +34,9 @@ final readonly class InvoiceList implements NeighborsRead
     /** The named route of the list. */
     public const string ROUTE = 'admin.invoices.index';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listInvoices';
+
     /** The report of this list, which takes its filters by the same names. */
     public const string REPORT = 'invoiceList';
 
@@ -68,7 +71,7 @@ final readonly class InvoiceList implements NeighborsRead
 
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listInvoices',
+            operation: self::OPERATION,
             neighbors: self::class,
             report: self::REPORT,
             filters: [

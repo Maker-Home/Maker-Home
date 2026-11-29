@@ -7,35 +7,27 @@ namespace App\Http\Controllers\Admin\Store;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Certification;
 use App\ApiClient\IncludedUnitType;
+use App\ApiClient\Item;
 use App\ApiClient\Plan;
 use App\ApiClient\Refusal;
 use App\ApiClient\Role;
 use App\ApiClient\TaxClass;
-use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
-use Illuminate\Contracts\View\Factory;
-use Illuminate\Http\Response;
 
 /**
- * `GET /admin/store/new` and `GET /admin/store/{itemId}/edit`: the form that adds an item or edits one
- * (docs/design.md SVC-1, SVC-3, POR-20, PAY-18): its name and description, whether it is a donation, who can
- * buy it, whether it has numbered units, its prices, its grace in days, its tax class and whether it is
- * offered in the Store. Whether it is a donation and whether it has numbered units are asked of a new one
- * alone, since they never change, and drawn disabled on an edit. Every amount is typed in the organization's
- * currency, which the save reads. The tax class is drawn only while at least one class of the table is taxed
- * (PAY-65, PAY-66), disabled for a donation, whose class the tax table sets for every donation, and never
- * sent for one. It is drawn disabled, with the kit's sentence, for a person who may not set it:
- * with its classes where they may read the table (readTaxTable), and empty where they may not. An
- * item with numbered units, or a new one, also has the plans, roles and certifications that include its units
- * without charge (SVC-11), each row's record chosen from what `listPlans`, `listRoles` and `listCertifications`
- * give the caller, each read once, a retired certification left out. A list the person may not read
- * (system.role.view, certifications.certification.view) is not asked for, and its type is drawn disabled
- * with words of its own. An edit starts from the item as readItem gives it. The list opens it in a modal, and
- * it is a page of its own with script off.
+ * What the fields of an item choose from (docs/design.md SVC-3, SVC-11, PAY-65, PAY-66), read for the item's
+ * page and the new item's page: the tax classes, drawn only while at least one class of the table is taxed,
+ * read where the person may read the table (readTaxTable) and an empty list where they may not, so the field
+ * is drawn disabled with the kit's sentence; and for an item with numbered units, or a new one, the plans,
+ * roles and certifications that may include its units without charge, each list read once
+ * (`listPlans`, `listRoles`, `listCertifications`), a retired certification left out. A list the person may
+ * not read (system.role.view, certifications.certification.view) is not asked for, and its type is drawn
+ * disabled with words of its own. Where the person may not change the item, no list of included units is
+ * read: its fields are drawn disabled, and the included rows as text.
  */
-final readonly class ShowItemForm
+final readonly class ItemFormChoices
 {
     /** The most plans, roles or certifications the rows of included units offer: the largest page the API gives. */
     private const int MOST = 200;
@@ -43,32 +35,23 @@ final readonly class ShowItemForm
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
-     * @param  RefusalsForPeople  $refusals  The tax table's refusal as a person reads it.
-     * @param  Factory  $views  Blade.
+     * @param  RefusalsForPeople  $refusals  A list's refusal as a person reads it.
      */
     public function __construct(
         private ApiClient $api,
         private CurrentPerson $access,
-        private AdminAnswers $pages,
         private RefusalsForPeople $refusals,
-        private Factory $views,
     ) {}
 
     /**
-     * The page.
+     * What the fields choose from, as the view takes it.
      *
-     * @param  ?string  $itemId  The item edited, from the path; null for a new one.
+     * @param  ?Item  $item  The item; null for a new one.
+     * @param  bool  $open  Whether the person may save the fields: where not, no list of included units is read.
+     * @return array{classes: ?list<TaxClass>, classesRefusal: ?ShownRefusal, mayTax: bool, included: ?array<string, array{choices: ?array<string, string>, refusal: ?ShownRefusal, denied: bool}>}
      */
-    public function __invoke(?string $itemId = null): Response
+    public function read(?Item $item, bool $open): array
     {
-        $item = null;
-        if ($itemId !== null) {
-            $item = $this->api->readItem($itemId);
-            if ($item instanceof Refusal) {
-                return $this->pages->refusedPage($item, 'readItem', 'Edit item');
-            }
-        }
         $classes = null;
         $classesRefusal = null;
         if ($this->access->mayCall('readTaxTable')) {
@@ -81,16 +64,30 @@ final readonly class ShowItemForm
         } else {
             $classes = [];
         }
+        $included = $item === null || $item->numbered ? ($open ? $this->includedChoices() : self::shut()) : null;
 
-        $included = $item === null || $item->numbered ? $this->includedChoices() : null;
-
-        return new Response($this->views->make('admin.store.form', [
-            'item' => $item,
+        return [
             'classes' => $classes,
             'classesRefusal' => $classesRefusal,
             'mayTax' => $this->access->mayCall('setItemTaxClass'),
             'included' => $included,
-        ])->render());
+        ];
+    }
+
+    /**
+     * What the rows of included units choose from where nothing is read: no list, so each row the item has is
+     * drawn as text and none can be added.
+     *
+     * @return array<string, array{choices: null, refusal: null, denied: false}> By the type's value.
+     */
+    private static function shut(): array
+    {
+        $shut = [];
+        foreach (IncludedUnitType::cases() as $type) {
+            $shut[$type->value] = ['choices' => null, 'refusal' => null, 'denied' => false];
+        }
+
+        return $shut;
     }
 
     /**

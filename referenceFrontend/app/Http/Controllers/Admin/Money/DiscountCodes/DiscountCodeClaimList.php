@@ -25,6 +25,9 @@ final readonly class DiscountCodeClaimList
     /** The named route of the list, the code's page, which takes the code's id. */
     public const string ROUTE = 'admin.discountCodes.show';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listDiscountCodeClaims';
+
     /** The route's parameter: the code's id. */
     public const string PARAMETER = 'discountCodeId';
 
@@ -42,7 +45,7 @@ final readonly class DiscountCodeClaimList
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listDiscountCodeClaims',
+            operation: self::OPERATION,
             filters: [
                 ListFilter::text('orderReference', 'Order')->shownFromStart(),
                 ListFilter::record(self::PARAMETER, 'Discount code', null)->setElsewhere(),

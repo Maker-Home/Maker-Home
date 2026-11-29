@@ -24,6 +24,9 @@ final readonly class ClassDemandList
     /** The named route of the list. */
     public const string ROUTE = 'admin.classDemand.index';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listCourses';
+
     /**
      * @param  ApiClient  $api  The API.
      */
@@ -38,7 +41,7 @@ final readonly class ClassDemandList
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listCourses',
+            operation: self::OPERATION,
             filters: [
                 ListFilter::yesOrNo('needsTeacher', ClassDemandWords::NEEDS_TEACHER, PermissionKey::EventsDemandView)->shownFromStart(),
                 ListFilter::yesOrNo('notMeetingDemand', ClassDemandWords::NOT_MEETING_DEMAND, PermissionKey::EventsDemandView)->shownFromStart(),

@@ -85,7 +85,7 @@ final readonly class ShowPlan
             return $this->pages->refusedPage($plan, 'readPlan', 'Plan');
         }
         // The neighbors are read once the plan is given.
-        $steps = $this->stepping->ask($request, PlanList::ROUTE, $planId, 'admin.plans.show', 'planId');
+        $steps = $this->stepping->ask($request, PlanList::ROUTE, PlanList::OPERATION, $planId, 'admin.plans.show', 'planId');
         if ($steps !== null) {
             $this->pool->send();
         }

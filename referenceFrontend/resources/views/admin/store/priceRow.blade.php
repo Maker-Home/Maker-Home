@@ -1,5 +1,5 @@
 {{--
-    One row of the item form's prices (admin.store.form, drawn by <x-repeater>): its term, its amount, and
+    One row of the item page's prices (admin.store.show, drawn by <x-repeater>): its term, its amount, and
     Any amount. Any amount is for a donation alone, and One time for an item with no numbered units alone:
     on an item edited, the one that does not fit is drawn disabled, Any amount with the words that say why;
     on a new item each is disabled as the choice of donation or of numbered units is made

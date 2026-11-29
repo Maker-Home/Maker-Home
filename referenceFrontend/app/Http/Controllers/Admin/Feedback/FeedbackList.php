@@ -28,6 +28,9 @@ final readonly class FeedbackList
     /** The named route of the list. */
     public const string ROUTE = 'admin.feedback.list';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listFeedbackReports';
+
     /** The address's field of the type. */
     public const string TYPE = 'type';
 
@@ -70,7 +73,7 @@ final readonly class FeedbackList
 
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listFeedbackReports',
+            operation: self::OPERATION,
             filters: [
                 ListFilter::choice(self::TYPE, 'Type', $types)->shownFromStart(),
                 ListFilter::choice(self::STATUS, 'Status', $statuses)->shownFromStart(),

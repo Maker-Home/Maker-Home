@@ -47,7 +47,8 @@ final readonly class ListDeclaration
      *                                         elsewhere, whose value the list's reader takes from the path alone
      *                                         ({@see ListReader::read()}): it goes to the operation, to the report
      *                                         and into a view saved on the record's page, which lists only the
-     *                                         views of that record. No record's page steps through such a list.
+     *                                         views of that record. A record's page that steps through such a
+     *                                         list asks its read of neighbors with the record the path holds.
      */
     public function __construct(
         public string $routeName,

@@ -32,6 +32,9 @@ final readonly class CertificationList implements NeighborsRead
     /** The named route of the list. */
     public const string ROUTE = 'admin.certifications.index';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listCertifications';
+
     /** The report of this list, which takes its search and its filters by the same names. */
     public const string REPORT = 'certificationList';
 
@@ -51,7 +54,7 @@ final readonly class CertificationList implements NeighborsRead
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listCertifications',
+            operation: self::OPERATION,
             neighbors: self::class,
             report: self::REPORT,
             search: ListFilter::text('search', 'Name'),

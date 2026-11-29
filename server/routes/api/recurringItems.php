@@ -2,7 +2,8 @@
 
 /*
  * The operations of the recurringItems tag (docs/design.md SVC-2 to SVC-8, SVC-11, SVC-12): who holds an
- * extra item, taking one and assigning one, ending one and renewing one, and a unit with its holder. Loaded
+ * extra item and a holding's place in that list, taking one and assigning one, ending one and renewing one,
+ * and a unit with its holder. Loaded
  * under /api/v1 in the api group.
  */
 
@@ -13,6 +14,7 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\RecurringItems\AssignItem;
 use App\Http\Controllers\Api\RecurringItems\EndRecurringItem;
@@ -21,6 +23,7 @@ use App\Http\Controllers\Api\RecurringItems\ListRecurringItems;
 use App\Http\Controllers\Api\RecurringItems\PreviewItemAssignment;
 use App\Http\Controllers\Api\RecurringItems\PreviewItemTake;
 use App\Http\Controllers\Api\RecurringItems\ReadRecurringItem;
+use App\Http\Controllers\Api\RecurringItems\ReadRecurringItemNeighbors;
 use App\Http\Controllers\Api\RecurringItems\RenewRecurringItem;
 use App\Http\Controllers\Api\RecurringItems\TakeItem;
 use App\Http\Middleware\AlsoAsks;
@@ -71,6 +74,16 @@ Route::get('/recurringItems/{recurringItemId}', [ReadRecurringItem::class, '__in
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+]);
+// A holding's place in the list of holdings, read as the list is, under its permission, and only by a caller who
+// sees the account and the name of every holder; a holding whose holder the caller may not be given is refused as
+// an id that names nothing is (ADM-1, R129).
+Route::get('/recurringItems/{recurringItemId}/neighbors', [ReadRecurringItemNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'recurringItem', namingPerson: [VisibilityClass::Account, VisibilityClass::Name]),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference),
 ]);
 Route::post('/recurringItems/{recurringItemId}/end', [EndRecurringItem::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer]),

@@ -47,7 +47,7 @@ final readonly class ListStuckCharges
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $list = $this->lists->named(StuckChargeList::ROUTE);
+        $list = $this->lists->named(StuckChargeList::ROUTE, StuckChargeList::OPERATION);
         $query = ListReader::read($list, $request->query->all());
         $mended = $this->bars->mended($list, $request->query->all(), $query, null);
         if ($mended !== null) {

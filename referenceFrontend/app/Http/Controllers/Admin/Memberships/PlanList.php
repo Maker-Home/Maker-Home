@@ -25,6 +25,9 @@ final readonly class PlanList implements NeighborsRead
     /** The named route of the list. */
     public const string ROUTE = 'admin.plans.index';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listPlans';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a plan's neighbors.
@@ -41,7 +44,7 @@ final readonly class PlanList implements NeighborsRead
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listPlans',
+            operation: self::OPERATION,
             neighbors: self::class,
         );
     }

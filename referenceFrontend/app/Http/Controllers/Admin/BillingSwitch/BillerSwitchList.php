@@ -27,6 +27,9 @@ final readonly class BillerSwitchList
     /** The named route of the list. */
     public const string ROUTE = 'admin.billingSwitch.index';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listBillerSwitches';
+
     /** The values of the Ready filter, as the address holds them, and what each says. */
     public const array READY = ['yes' => 'Ready', 'no' => 'Not ready'];
 
@@ -53,7 +56,7 @@ final readonly class BillerSwitchList
 
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listBillerSwitches',
+            operation: self::OPERATION,
             filters: [
                 ListFilter::choice('billedBy', 'Biller', $billers)->shownFromStart(),
                 ListFilter::choice('ready', 'Ready', self::READY)->shownFromStart(),

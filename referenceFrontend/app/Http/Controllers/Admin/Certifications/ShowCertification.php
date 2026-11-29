@@ -120,7 +120,7 @@ final readonly class ShowCertification
     {
         $fromList = array_filter(array_intersect_key($request->query->all(), [ListAddress::FIELD => true, Stepping::AT => true]), 'is_string');
         $asked = array_diff_key($request->query->all(), [ListAddress::FIELD => true, Stepping::AT => true]);
-        $list = $this->lists->named(CertificationHoldingList::ROUTE);
+        $list = $this->lists->named(CertificationHoldingList::ROUTE, CertificationHoldingList::OPERATION);
         $query = null;
         $bar = null;
         if ($this->access->mayCall('listCertificationHoldings')) {
@@ -141,7 +141,7 @@ final readonly class ShowCertification
             return $this->pages->refusedPage($certification, 'readCertification', 'Certification');
         }
         // The neighbors are read once the certification is given.
-        $steps = $this->stepping->ask($request, CertificationList::ROUTE, $certificationId, 'admin.certifications.show', 'certificationId');
+        $steps = $this->stepping->ask($request, CertificationList::ROUTE, CertificationList::OPERATION, $certificationId, 'admin.certifications.show', 'certificationId');
         if ($steps !== null) {
             $this->pool->send();
         }

@@ -179,8 +179,8 @@ final readonly class ShowPlace
             'place' => $place,
             // The neighbors are read once the place is given, and only where its list opened it.
             'steps' => ($area
-                ? $this->stepping->steps($request, AreaList::ROUTE, $placeId, $routes.'show', 'placeId')
-                : $this->stepping->steps($request, ToolList::ROUTE, $placeId, $routes.'show', 'placeId'))
+                ? $this->stepping->steps($request, AreaList::ROUTE, AreaList::OPERATION, $placeId, $routes.'show', 'placeId')
+                : $this->stepping->steps($request, ToolList::ROUTE, ToolList::OPERATION, $placeId, $routes.'show', 'placeId'))
                 ?? OpenedFrom::backAlone($request, $list, PlaceWords::plural($type)),
             'kept' => OpenedFrom::kept($request),
             'areas' => $tree?->choicesFor($area ? $placeId : null)->rows,

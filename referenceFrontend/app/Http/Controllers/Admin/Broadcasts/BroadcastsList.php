@@ -23,6 +23,9 @@ final readonly class BroadcastsList
     /** The named route of the list. */
     public const string ROUTE = 'admin.broadcasts.index';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listBroadcasts';
+
     /** How many broadcasts a page of the list shows. */
     private const int PAGE_SIZE = 50;
 
@@ -40,7 +43,7 @@ final readonly class BroadcastsList
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listBroadcasts',
+            operation: self::OPERATION,
             filters: [
                 ListFilter::choice('status', 'Status', BroadcastWords::STATUSES)->shownFromStart(),
             ],

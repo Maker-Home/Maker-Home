@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -18,8 +19,9 @@ use Illuminate\Http\Request;
  * `POST /admin/store/units/{itemUnitId}/releases`: confirm that a unit whose holding has ended or
  * expired was emptied (docs/design.md SVC-8, W-22, confirmUnitEmpty), so it is free from then on. The form
  * carries the idempotency key its page drew, so a second press, or one after an unsure answer, frees it
- * once. Back to the page it was pressed on, the unit's or the recurring item's, which the form names; a refusal,
- * such as a recurring item that still runs, goes back there in the API's words.
+ * once. Back to the page it was pressed on, the unit's or the recurring item's, which the form names, keeping
+ * where that page was opened from; a refusal, such as a recurring item that still runs, goes back there in the
+ * API's words.
  */
 final readonly class ConfirmUnitEmpty
 {
@@ -52,8 +54,8 @@ final readonly class ConfirmUnitEmpty
     {
         $holdingId = FormInput::filled($request, self::FROM_HOLDING);
         $page = $holdingId !== null && preg_match('/^[A-Za-z0-9]{22}$/', $holdingId) === 1
-            ? $this->urls->route('admin.store.recurring', ['recurringItemId' => $holdingId])
-            : $this->urls->route('admin.store.unit', ['itemUnitId' => $itemUnitId]);
+            ? $this->urls->route('admin.store.recurring', ['recurringItemId' => $holdingId, ...OpenedFrom::kept($request)])
+            : $this->urls->route('admin.store.unit', ['itemUnitId' => $itemUnitId, ...OpenedFrom::kept($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'confirmUnitEmpty', self::FORM, $page);

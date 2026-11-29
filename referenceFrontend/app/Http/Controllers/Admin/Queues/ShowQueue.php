@@ -94,7 +94,7 @@ final readonly class ShowQueue
     public function __invoke(Request $request, string $queueKey): Response|RedirectResponse
     {
         $queue = QueueKey::tryFrom($queueKey) ?? throw new NotFoundHttpException;
-        $list = $this->lists->named(QueueItemsList::ROUTE);
+        $list = $this->lists->named(QueueItemsList::ROUTE, QueueItemsList::OPERATION);
         $fixed = [QueueItemsList::QUEUE => $queue->value];
         $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all(), $fixed));
         $asked = FormInput::query($request, ListDeclaration::VIEW);

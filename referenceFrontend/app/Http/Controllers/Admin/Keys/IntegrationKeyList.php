@@ -26,6 +26,9 @@ final readonly class IntegrationKeyList
     /** The named route of the list. */
     public const string ROUTE = 'admin.keys.index';
 
+    /** The operation that answers the list. */
+    public const string OPERATION = 'listIntegrationKeys';
+
     /** The report of this list, which takes its filters by the same names. */
     public const string REPORT = 'integrationKeyList';
 
@@ -43,7 +46,7 @@ final readonly class IntegrationKeyList
     {
         return new ListDeclaration(
             routeName: self::ROUTE,
-            operation: 'listIntegrationKeys',
+            operation: self::OPERATION,
             report: self::REPORT,
             filters: [
                 ListFilter::yesOrNo('revoked', 'Revoked')->shownFromStart(),

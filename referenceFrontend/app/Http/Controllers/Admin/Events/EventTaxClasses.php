@@ -16,7 +16,7 @@ use App\ApiClient\RefusalError;
 use App\ApiClient\SetEventTaxClassRequest;
 use App\ApiClient\TaxClass;
 use App\ApiClient\TaxTable;
-use App\Http\Controllers\Admin\Store\ShowItemForm;
+use App\Http\Controllers\Admin\Store\ItemFormChoices;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
@@ -30,7 +30,7 @@ use Illuminate\Http\Request;
 /**
  * The tax class of a general event's own seat and of its materials fee, each set apart from the class of
  * its type of line (docs/design.md PAY-67, setEventTaxClass), on the form that changes the event, as the
- * Store item's form asks its own ({@see ShowItemForm}). A class's lines are its course's, so a class is
+ * Store item's page asks its own ({@see ItemFormChoices}). A class's lines are its course's, so a class is
  * asked none.
  *
  * The form offers the classes of the tax table, read only while at least one of them is taxed, and draws

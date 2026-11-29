@@ -11,7 +11,6 @@ use App\Http\Controllers\Admin\Announcements\AnnouncementInput;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
@@ -100,12 +99,6 @@ final readonly class LiftClosure
      */
     public static function kept(Request $request): array
     {
-        $kept = OpenedFrom::kept($request);
-        $sent = FormInput::filled($request, ListAddress::FIELD);
-        if ($kept !== [] || $sent === null || strlen($sent) > ListAddress::LENGTH) {
-            return $kept;
-        }
-
-        return [ListAddress::FIELD => $sent];
+        return OpenedFrom::keptOrSent($request);
     }
 }

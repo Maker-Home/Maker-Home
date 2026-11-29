@@ -79,7 +79,7 @@ final readonly class ShowDemand
         if ($unopened !== null) {
             return $unopened;
         }
-        $list = $this->lists->named(ClassDemandList::ROUTE);
+        $list = $this->lists->named(ClassDemandList::ROUTE, ClassDemandList::OPERATION);
         $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
         $asked = FormInput::query($request, ListDeclaration::VIEW);
         $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;

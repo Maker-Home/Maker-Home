@@ -61,7 +61,7 @@ final readonly class ListJobQueueItems
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $list = $this->lists->named(JobQueueList::ROUTE);
+        $list = $this->lists->named(JobQueueList::ROUTE, JobQueueList::OPERATION);
         $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
         $asked = FormInput::query($request, ListDeclaration::VIEW);
         $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;

@@ -272,7 +272,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
 
         $html = (string) $this->get(self::page().'?'.$kept)->assertOk()->getContent();
 
-        $list = app(ListRegistry::class)->named(EventChangeRequestList::ROUTE);
+        $list = app(ListRegistry::class)->named(EventChangeRequestList::ROUTE, EventChangeRequestList::OPERATION);
         $this->assertSame(['listEventChangeRequests', EventChangeRequestList::class, ['eventId']], [$list->operation, $list->neighbors, $list->routeParameters]);
         $this->assertSame([['readEvent', 'readEventChangeRequest'], ['readEventChangeRequestNeighbors']], $this->api->sentTogether, 'The neighbors are read once the request is given.');
         $head = InPlace::part($html, 'requestHead');

@@ -52,7 +52,7 @@ final class PeopleListBarTest extends AdminTestCase
 
     public function test_the_people_screen_registers_its_lists_declaration(): void
     {
-        $this->assertEquals(PeopleList::declaration(), app(ListRegistry::class)->named('admin.people.index'));
+        $this->assertEquals(PeopleList::declaration(), app(ListRegistry::class)->named('admin.people.index', 'listPeople'));
     }
 
     public function test_the_bar_is_one_form_sent_by_one_apply_with_no_find_and_no_apply_in_a_pill(): void

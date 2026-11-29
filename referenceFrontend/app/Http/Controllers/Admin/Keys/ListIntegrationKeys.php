@@ -86,7 +86,7 @@ final readonly class ListIntegrationKeys
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $list = $this->lists->named(IntegrationKeyList::ROUTE);
+        $list = $this->lists->named(IntegrationKeyList::ROUTE, IntegrationKeyList::OPERATION);
         $given = array_diff_key($request->query->all(), [self::TOKENS_CURSOR => true]);
         $query = $this->bars->shownOnly($list, ListReader::read($list, $given));
         $asked = FormInput::query($request, ListDeclaration::VIEW);

@@ -725,6 +725,34 @@ final class ApiPool
     }
 
     /**
+     * Read where an item stands in the list of the Store.
+     *
+     * `GET /api/v1/items/{itemId}/neighbors`, public.
+     *
+     * @param  string  $itemId  The item's id.
+     * @param  bool|null  $donation  `true` for only the donations, `false` for only the items that are no donation. Left out for both.
+     * @param  string|null  $courseId  Only the items this course lists for every class of it, by the course's id, in the order it lists them, those the Store does not show among them. A course that lists none, or an id that names no course, gives none. Sent with eventId, it is refused with malformed.
+     * @param  string|null  $eventId  Only the items this event lists, by the event's id, in the order it lists them, those the Store does not show among them: a class's are its course's. An event that lists none, or an id that names no event, gives none. Sent with courseId, it is refused with malformed.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readItemNeighbors(string $itemId, ?bool $donation = null, ?string $courseId = null, ?string $eventId = null): PendingCall
+    {
+        $query = [];
+        if ($donation !== null) {
+            $query['donation'] = $donation ? 'true' : 'false';
+        }
+        if ($courseId !== null) {
+            $query['courseId'] = $courseId;
+        }
+        if ($eventId !== null) {
+            $query['eventId'] = $eventId;
+        }
+
+        return $this->waiting[] = new PendingCall('readItemNeighbors', strtr('/api/v1/items/{itemId}/neighbors', ['{itemId}' => rawurlencode((string) $itemId)]), $query, [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * Read a picture of an item, as the file.
      *
      * `GET /api/v1/items/{itemId}/pictures/{itemPictureId}`, public.
@@ -765,6 +793,21 @@ final class ApiPool
 
         return $this->waiting[] = new PendingCall('listItemUnits', strtr('/api/v1/items/{itemId}/units', ['{itemId}' => rawurlencode((string) $itemId)]), $query, [],
             static fn (Response $response): ItemUnitList => ItemUnitList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read where a unit stands in the list of its item's units.
+     *
+     * `GET /api/v1/items/{itemId}/units/{itemUnitId}/neighbors`, permission members.itemUnit.view.
+     *
+     * @param  string  $itemId  The item's id.
+     * @param  string  $itemUnitId  The item unit's id.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readItemUnitNeighbors(string $itemId, string $itemUnitId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readItemUnitNeighbors', strtr('/api/v1/items/{itemId}/units/{itemUnitId}/neighbors', ['{itemId}' => rawurlencode((string) $itemId), '{itemUnitId}' => rawurlencode((string) $itemUnitId)]), [], [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -858,6 +901,46 @@ final class ApiPool
     {
         return $this->waiting[] = new PendingCall('readRecurringItem', strtr('/api/v1/recurringItems/{recurringItemId}', ['{recurringItemId}' => rawurlencode((string) $recurringItemId)]), [], [],
             static fn (Response $response): RecurringItem => RecurringItem::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read where a holding stands in the list of holdings.
+     *
+     * `GET /api/v1/recurringItems/{recurringItemId}/neighbors`, permission members.recurringItem.view.
+     *
+     * @param  string  $recurringItemId  The recurring item's id.
+     * @param  string|null  $search  Words each found in the holder's display name, and in their legal name or email address for a caller who sees those of everyone.
+     * @param  string|null  $itemId  Only holdings of this service.
+     * @param  RecurringItemState|null  $state  Only holdings that stand so today.
+     * @param  string|null  $expiringBefore  Only holdings active or in grace today whose last paid day is before this day, in the organization's days.
+     * @param  bool|null  $included  `true` for only the holdings whose latest term was given under an item's included units, `false` for only those whose latest term was not. Left out for both.
+     * @param  MembershipBiller|null  $billedBy  Only holdings this system bills (`here`), or only those the store they came from still bills (`importSource`).
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readRecurringItemNeighbors(string $recurringItemId, ?string $search = null, ?string $itemId = null, ?RecurringItemState $state = null, ?string $expiringBefore = null, ?bool $included = null, ?MembershipBiller $billedBy = null): PendingCall
+    {
+        $query = [];
+        if ($search !== null) {
+            $query['search'] = $search;
+        }
+        if ($itemId !== null) {
+            $query['itemId'] = $itemId;
+        }
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($expiringBefore !== null) {
+            $query['expiringBefore'] = $expiringBefore;
+        }
+        if ($included !== null) {
+            $query['included'] = $included ? 'true' : 'false';
+        }
+        if ($billedBy !== null) {
+            $query['billedBy'] = $billedBy->value;
+        }
+
+        return $this->waiting[] = new PendingCall('readRecurringItemNeighbors', strtr('/api/v1/recurringItems/{recurringItemId}/neighbors', ['{recurringItemId}' => rawurlencode((string) $recurringItemId)]), $query, [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**

@@ -58,7 +58,7 @@ final readonly class ListLogEntries
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $list = $this->lists->named(LogList::ROUTE);
+        $list = $this->lists->named(LogList::ROUTE, LogList::OPERATION);
         $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
         $asked = FormInput::query($request, ListDeclaration::VIEW);
         $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;

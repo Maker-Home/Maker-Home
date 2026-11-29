@@ -66,7 +66,7 @@ final readonly class ShowWaitingEarnings
         if ($unopened !== null) {
             return $unopened;
         }
-        $list = $this->lists->named(WaitingList::ROUTE);
+        $list = $this->lists->named(WaitingList::ROUTE, WaitingList::OPERATION);
         $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
         $asked = FormInput::query($request, ListDeclaration::VIEW);
         $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;

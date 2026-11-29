@@ -64,7 +64,7 @@ final readonly class RetryMigrationSteps implements ProvenAction
      */
     public function __invoke(Request $request, string $migration): RedirectResponse
     {
-        $list = $this->lists->named(MigrationList::ROUTE);
+        $list = $this->lists->named(MigrationList::ROUTE, MigrationList::OPERATION);
         $query = $this->bars->shownOnly($list, ListReader::read($list, $request->request->all()));
         $asked = FormInput::text($request, ListDeclaration::VIEW);
         $view = $asked !== '' && $this->bars->namesView($list, $asked) ? $asked : null;

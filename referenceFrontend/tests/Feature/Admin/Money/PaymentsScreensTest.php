@@ -60,9 +60,9 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     {
         $list = PaymentList::declaration();
 
-        $this->assertEquals($list, app(ListRegistry::class)->named(PaymentList::ROUTE));
-        $this->assertEquals(StuckChargeList::declaration(), app(ListRegistry::class)->named(StuckChargeList::ROUTE));
-        $this->assertEquals(StuckRefundList::declaration(), app(ListRegistry::class)->named(StuckRefundList::ROUTE));
+        $this->assertEquals($list, app(ListRegistry::class)->named(PaymentList::ROUTE, PaymentList::OPERATION));
+        $this->assertEquals(StuckChargeList::declaration(), app(ListRegistry::class)->named(StuckChargeList::ROUTE, StuckChargeList::OPERATION));
+        $this->assertEquals(StuckRefundList::declaration(), app(ListRegistry::class)->named(StuckRefundList::ROUTE, StuckRefundList::OPERATION));
         $this->assertSame(PaymentList::class, $list->neighbors);
         $this->assertSame(StuckChargeList::class, StuckChargeList::declaration()->neighbors);
         $this->assertSame(StuckRefundList::class, StuckRefundList::declaration()->neighbors);

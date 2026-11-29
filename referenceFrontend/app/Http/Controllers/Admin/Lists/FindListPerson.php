@@ -73,10 +73,20 @@ final readonly class FindListPerson
      */
     public function __invoke(Request $request): Response
     {
-        $list = $this->lists->at(FormInput::query($request, ListAddress::FIELD));
         $field = FormInput::query($request, self::FIELD);
-        $filter = $list === null || $field === null || in_array($field, $list->list->routeParameters, true) ? null : $list->list->filterOf($field);
-        if ($list === null || $filter === null || $filter->type !== ListFilterType::Person || $filter->field !== $field || ! $this->bars->shows($filter)) {
+        if ($field === null) {
+            return $this->forms->noList(self::TITLE);
+        }
+        $list = null;
+        $filter = null;
+        foreach ($this->lists->allAt(FormInput::query($request, ListAddress::FIELD)) as $read) {
+            $found = in_array($field, $read->list->routeParameters, true) ? null : $read->list->filterOf($field);
+            if ($found !== null && $found->type === ListFilterType::Person && $found->field === $field && $this->bars->shows($found)) {
+                [$list, $filter] = [$read, $found];
+                break;
+            }
+        }
+        if ($list === null || $filter === null) {
             return $this->forms->noList(self::TITLE);
         }
         $find = FormInput::query($request, self::FIND);

@@ -109,7 +109,7 @@ final readonly class ShowChildRegistrations
         if ($child === null) {
             return $this->answers->refusedPage(PortalRefusals::notAChild(), 'listPersonEventRegistrations', self::REFUSED_TITLE);
         }
-        $registrations = $this->lists->named(RegistrationsList::CHILD);
+        $registrations = $this->lists->named(RegistrationsList::CHILD, RegistrationsList::OPERATION);
         $query = $this->bars->shownOnly($registrations, ListReader::read($registrations, $request->query->all(), [RegistrationsList::CHILD_FIELD => $personId]));
         $mended = $this->bars->mended($registrations, $request->query->all(), $query, null);
         if ($mended !== null) {

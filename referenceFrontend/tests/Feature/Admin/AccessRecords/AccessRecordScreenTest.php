@@ -73,7 +73,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
 
     public function test_the_access_record_registers_its_lists_declaration(): void
     {
-        $this->assertEquals(AccessRecordList::declaration(), app(ListRegistry::class)->named(AccessRecordList::ROUTE));
+        $this->assertEquals(AccessRecordList::declaration(), app(ListRegistry::class)->named(AccessRecordList::ROUTE, AccessRecordList::OPERATION));
     }
 
     public function test_when_allowed_and_reason_are_on_the_bar_from_the_start_not_set_and_the_rest_under_add_filter(): void

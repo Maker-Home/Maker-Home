@@ -72,7 +72,7 @@ final class BillingScreensTest extends AdminScreenTestCase
         $lists = app(ListRegistry::class);
 
         foreach ([[UpcomingRenewalList::declaration(), 'listUpcomingRenewals', 'Due'], [BillingRunList::declaration(), 'listBillingRuns', 'Ran']] as [$declaration, $operation, $label]) {
-            $list = $lists->named($declaration->routeName);
+            $list = $lists->named($declaration->routeName, $declaration->operation);
             $this->assertEquals($declaration, $list);
             $this->assertSame([$operation, null, null, null, [], []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders, $list->views]);
             $this->assertSame([['from', 'until', 'datePreset', $label, true, true, []]], array_map(static fn (ListFilter $filter): array => [...$filter->fields(), $filter->label, $filter->shown, $filter->lastDayIncluded, $filter->shownWith], $list->filters));

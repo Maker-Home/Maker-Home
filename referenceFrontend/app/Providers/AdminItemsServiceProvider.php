@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Http\Controllers\Admin\Store\ItemRecurringList;
+use App\Http\Controllers\Admin\Store\StoreList;
+use App\Http\Controllers\Admin\Store\UnitList;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
@@ -30,7 +32,7 @@ final class AdminItemsServiceProvider extends ServiceProvider
     public const int POSITION = 52;
 
     /**
-     * Add the Items page to the menu, and register the list of an item's recurring items.
+     * Add the Items page to the menu, and register the Store's list, the list of an item's units and the list of its recurring items.
      */
     #[\Override]
     public function register(): void
@@ -39,6 +41,8 @@ final class AdminItemsServiceProvider extends ServiceProvider
             $menu->add((new AdminMenuEntry('Store', 'admin.store.index', 20, 'listItems'))->in(AdminMenuGroup::SetUp));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
+            $lists->add(StoreList::declaration());
+            $lists->add(UnitList::declaration());
             $lists->add(ItemRecurringList::declaration());
         });
     }

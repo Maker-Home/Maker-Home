@@ -29,7 +29,7 @@ final class SteppingParametersTest extends EventsScreenTestCase
         ]);
         $request = Request::create('/admin/events/'.A::id('outer').'/listings/'.self::EVENT.'/posting', 'GET', ['from' => '/admin/events']);
 
-        $steps = $this->app->make(Stepping::class)->steps($request, EventList::ROUTE, self::EVENT, 'admin.events.listings.mark', 'publisherId', ['eventId' => A::id('outer')]);
+        $steps = $this->app->make(Stepping::class)->steps($request, EventList::ROUTE, EventList::OPERATION, self::EVENT, 'admin.events.listings.mark', 'publisherId', ['eventId' => A::id('outer')]);
 
         $this->assertNotNull($steps);
         $this->assertSame('http://localhost/admin/events/'.A::id('outer').'/listings/'.A::id('before').'/posting?from=%2Fadmin%2Fevents', $steps->previous);
