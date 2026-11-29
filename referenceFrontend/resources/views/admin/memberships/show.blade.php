@@ -9,11 +9,11 @@
     may not make the call it makes, and left out where the membership's state rules it out: Cancel membership
     for one charged again at its next term ($cancelable, the box of admin.memberships.cancelForm); Keep membership for one
     canceled ($keepable); Cancel change for a change of plan scheduled ($planChangeCancelable); Resume renewal
-    where its renewal is on hold ($heldFor); Give free months always (the box of
+    where its renewal is on hold ($heldFor, the box of admin.memberships.resumeRenewalForm); Give free months always (the box of
     admin.memberships.giveFreeMonthsForm, PAY-73), drawn disabled with the server's sentence where it would
     refuse ($notGivable, and $mayGive for its words); and End membership for one that has not ended ($endable,
     the box of admin.memberships.endForm). Switch plan, which leads to the plans and their review, pages of
-    their own, stands where Save would ($planChangeable). Keep membership, Cancel change and Resume renewal
+    their own, stands where Save would ($planChangeable). Keep membership and Cancel change
     ask nothing first, as before: each is a form of its own in More. Each form that changes the membership
     carries its version tag as the page read it (App\Support\Admin\RecordTags), and Give free months its
     idempotency key ($giveKey).
@@ -41,7 +41,6 @@
 @use('App\Http\Controllers\Admin\Memberships\EndMembership')
 @use('App\Http\Controllers\Admin\Memberships\GiveFreeMonths')
 @use('App\Http\Controllers\Admin\Memberships\ReactivateMembership')
-@use('App\Http\Controllers\Admin\Memberships\ResumeRenewal')
 @use('App\Http\Controllers\Admin\Memberships\ShowMembership')
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\RecordTags')
@@ -87,11 +86,7 @@
             @endif
             @if ($heldFor !== null)
                 <x-permitted-action item operation="resumeRenewal" label="Resume renewal" testid="resumeRenewalForm">
-                    <form method="post" action="{{ route('admin.memberships.resumeRenewal', ['membershipId' => $membership->id]) }}" data-testid="resumeRenewalForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_HEAD }}">
-                        @csrf
-                        <x-record-tag :etag="RecordTags::forForm(request(), ResumeRenewal::FORM, $membership->etag)" />
-                        <x-dropdown.item>Resume renewal</x-dropdown.item>
-                    </form>
+                    @include('admin.memberships.resumeRenewalForm')
                 </x-permitted-action>
             @endif
             <x-permitted-action item operation="giveFreeMonths" :when="$notGivable === null" label="Give free months" testid="giveFreeMonthsForm" :words="$mayGive ? $notGivable : \App\Support\Kit\NoPermission::WORDS">
@@ -116,7 +111,6 @@
         <div id="membershipState" data-mh-part>
             @include('admin.shared.formRefusal', ['form' => ReactivateMembership::FORM, 'asNotice' => true])
             @include('admin.shared.formRefusal', ['form' => CancelPlanChange::FORM, 'asNotice' => true])
-            @include('admin.shared.formRefusal', ['form' => ResumeRenewal::FORM, 'asNotice' => true])
             @foreach ($boxDrawn as $boxForm => $drawn)
                 @unless ($drawn)
                     @include('admin.shared.formRefusal', ['form' => $boxForm, 'asNotice' => true])

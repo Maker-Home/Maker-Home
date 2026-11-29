@@ -588,6 +588,11 @@ final class MembershipsTest extends AdminTestCase
         $page->assertSee('Renewal is on hold: the last term was refunded.')->assertSee('Resume renewal');
         $head = InPlace::part((string) $page->getContent(), 'membershipHead');
         $this->assertStringContainsString('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/resumeRenewal"', $head, 'Resume renewal is in More.');
+        $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="resumeRenewal" data-mh-confirm-action="" data-testid="resumeRenewalForm">#', $head, 'Resume renewal asks first, in a box that is a line of More.');
+        $this->assertStringContainsString('<summary class="dropdown-item">Resume renewal</summary>', $head, 'It is not a danger act.');
+        $this->assertStringContainsString('>Resume renewal?</h2>', $head);
+        $this->assertStringContainsString('This membership renews again, and the member is charged for the next term at the next billing run. You may be asked to confirm it is you.', $head);
+        $this->assertStringContainsString('<button type="submit" class="btn btn-primary">Resume renewal</button>', $head);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="endForm"'), 'The end is drawn once, in More.');
         $this->assertStringContainsString('data-testid="endForm"', $head);
         self::assertEveryFormCarriesTheToken($page);
@@ -780,7 +785,7 @@ final class MembershipsTest extends AdminTestCase
         $this->assertCount(1, $this->api->callsTo('POST', $path.'/reactivate'));
     }
 
-    public function test_resuming_renewal_acts_in_place_and_its_refusal_is_said_as_the_pages_notice(): void
+    public function test_resuming_renewal_acts_in_place_and_its_refusal_is_drawn_in_its_box_opened_again(): void
     {
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MoneyAccountChargeDue, PermissionKey::MoneyMembershipRenewalDelete, PermissionKey::MoneyMembershipRenewalEdit);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
@@ -792,12 +797,15 @@ final class MembershipsTest extends AdminTestCase
         $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP, ['renewalHoldReasons' => []]));
 
         $this->call('POST', $page.'/resumeRenewal', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowMembership::FROM_HEAD, url($page)))->assertRedirect($page);
-        $refused = InPlace::part((string) $this->get($page, InPlace::read(ShowMembership::FROM_HEAD))->getContent(), 'membershipState');
+        $refusedPage = (string) $this->get($page, InPlace::read(ShowMembership::FROM_HEAD))->getContent();
+        $refused = InPlace::part($refusedPage, 'membershipHead');
         $this->call('POST', $page.'/resumeRenewal', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowMembership::FROM_HEAD, url($page)))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($page));
         $html = (string) $this->get($page, InPlace::read(ShowMembership::FROM_HEAD))->getContent();
 
-        $this->assertMatchesRegularExpression('#data-mh-notice.*This renewal could not be resumed\. Try again in a minute\..*data-testid="renewalHold"#s', $refused, 'The refusal is the page\'s notice, above the hold.');
+        $this->assertMatchesRegularExpression('#data-testid="resumeRenewalForm" open="" data-mh-confirm-action-opens="">.*This renewal could not be resumed\. Try again in a minute\.#s', $refused, 'The refusal is drawn in the box, opened again.');
+        $this->assertSame(1, substr_count($refusedPage, 'This renewal could not be resumed.'), 'It is said once, in the box.');
+        $this->assertCount(2, $this->api->callsTo('DELETE', $path.'/renewalHold'), 'Each confirmed press is sent once.');
         $this->assertStringNotContainsString('data-testid="renewalHold"', InPlace::part($html, 'membershipState'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Renewal is back on. The next term is billed at the next billing run.</div>', $html);
     }

@@ -36,7 +36,8 @@ use Illuminate\Http\Response;
  * brought it (MIG-25, MIG-29). The form that ends one that has not ended, assigned or paid for
  * ({@see EndMembership}) is how a wrong assignment is undone, for a holder of the permission to assign
  * memberships. A paid membership whose renewal is on hold because its last term was refunded or voided
- * says so, and offers to resume it ({@see ResumeRenewal}), for whoever may run billing, and beside it the
+ * says so, and offers to resume it in an "are you sure" box ({@see ResumeRenewal}), for whoever may run
+ * billing, and beside it the
  * end (PAY-6, PAY-10, R567). Each press is drawn disabled, with the kit's sentence, for a person who lacks
  * its permission, and left out where the membership's state rules it out: each `may` flag is the
  * permission alone, and the state is a flag of its own. A holder of the permission to change memberships is offered to cancel
@@ -123,12 +124,13 @@ final readonly class ShowMembership
         $endable = $membership->standing !== Standing::Ended && $membership->inChargeElsewhere !== true;
         $cancelable = MembershipChoices::mayCancel($membership);
         $notGivable = $this->notGivable($membership);
+        $heldFor = self::heldFor($membership);
 
         return new Response($this->views->make('admin.memberships.show', [
             'membership' => $membership,
             'steps' => OpenedFrom::backAlone($request, $this->urls->route('admin.people.show', ['personId' => $membership->person->id]), $membership->person->name),
             'endable' => $endable,
-            'heldFor' => self::heldFor($membership),
+            'heldFor' => $heldFor,
             'cancelable' => $cancelable,
             'keepable' => MembershipChoices::isCanceled($membership) && $membership->inChargeElsewhere !== true,
             'planChangeable' => MembershipChoices::mayChangePlan($membership),
@@ -138,6 +140,7 @@ final readonly class ShowMembership
                 CancelMembership::FORM => $cancelable && $this->access->mayCallAs('cancelMembership', $relationships),
                 EndMembership::FORM => $endable && $this->access->mayCall('endMembership'),
                 GiveFreeMonths::FORM => $notGivable === null && $this->access->mayCall('giveFreeMonths'),
+                ResumeRenewal::FORM => $heldFor !== null && $this->access->mayCall('resumeRenewal'),
             ],
             'planPeople' => $this->planPeople->values($request, $membership, false),
             'grants' => $grants instanceof FreeMonthGrantList ? $grants : null,
