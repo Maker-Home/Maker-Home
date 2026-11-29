@@ -8,6 +8,8 @@ use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueKey;
 use App\Http\Controllers\Admin\Queues\ShowQueue;
 use App\Http\Middleware\AnswerModal;
+use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -464,6 +466,53 @@ final class QueuesTest extends AdminTestCase
         });
     }
 
+    public function test_a_security_event_stands_under_the_head_with_back_alone_to_its_queue_and_no_save(): void
+    {
+        $this->holding(PermissionKey::SystemBlockedAddressView, PermissionKey::SystemSecurityEventView);
+        $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, self::securityEvent());
+
+        $html = (string) $this->get('/admin/queues/securityEvents/events/EventEventEventEvent01')->assertOk()->getContent();
+
+        $head = InPlace::part($html, 'eventHead');
+        $this->assertStringContainsString('data-testid="recordHead"', $head);
+        $this->assertStringContainsString('href="http://localhost/admin/queues/securityEvents" title="Back to Security events" data-testid="back"', $head);
+        $this->assertStringNotContainsString('data-testid="place"', $head, 'No list holds security events, so the head draws Back alone.');
+        $this->assertStringContainsString('href="http://localhost/admin/limits/blocked"', $head, 'The way to the blocked addresses stands where Save would.');
+        $this->assertStringNotContainsString('data-testid="save"', $head, 'A security event has no field of its own, so no Save.');
+        $this->assertStringNotContainsString('data-testid="more"', $head, 'A security event has no act of its own for More.');
+        $this->assertStringNotContainsString('data-testid="sectionLinks"', $head, 'One section, so no links.');
+        $this->assertSame(1, substr_count($html, 'What happened, and how often'), 'The one section is its card, with one heading.');
+        $this->assertMatchesRegularExpression('#data-testid="eventFacts".*>Limit<.*data-testid="subject"><code>192\.0\.2\.10</code>.*data-testid="count">14<#s', $html);
+    }
+
+    public function test_a_security_events_back_leads_to_the_admin_page_it_was_opened_from_and_never_elsewhere(): void
+    {
+        $this->holding(PermissionKey::SystemSecurityEventView);
+        foreach (range(1, 5) as $read) {
+            $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, self::securityEvent());
+        }
+        $page = '/admin/queues/securityEvents/events/EventEventEventEvent01';
+        $person = '/admin/people/'.self::OTHER.'?section=history';
+        $queue = '/admin/queues/securityEvents?cursor=abc';
+
+        $this->withHeader('referer', 'http://localhost'.$person)->get($page)
+            ->assertStatus(303)->assertRedirect('http://localhost'.$page.'?'.ListAddress::FIELD.'='.rawurlencode($person));
+        $this->withHeader('referer', '');
+        $fromPerson = InPlace::part((string) $this->get($page.'?'.ListAddress::FIELD.'='.rawurlencode($person))->assertOk()->getContent(), 'eventHead');
+        $fromQueue = InPlace::part((string) $this->get($page.'?'.ListAddress::FIELD.'='.rawurlencode($queue))->assertOk()->getContent(), 'eventHead');
+        $untrusted = [];
+        foreach (['https://elsewhere.example.org/admin/people', '//elsewhere.example.org/admin/people', '/portal/profile'] as $from) {
+            $untrusted[$from] = InPlace::part((string) $this->get($page.'?'.ListAddress::FIELD.'='.rawurlencode($from))->assertOk()->getContent(), 'eventHead');
+        }
+
+        $this->assertStringContainsString('href="'.e($person).'" title="Back to '.OpenedFrom::ELSEWHERE.'" data-testid="back"', $fromPerson);
+        $this->assertStringContainsString('href="'.e($queue).'" title="Back to Security events" data-testid="back"', $fromQueue);
+        foreach ($untrusted as $from => $head) {
+            $this->assertStringContainsString('href="http://localhost/admin/queues/securityEvents" title="Back to Security events" data-testid="back"', $head, "{$from} is not believed as the way back.");
+            $this->assertStringNotContainsString('href="'.e($from).'"', $head);
+        }
+    }
+
     public function test_a_holder_of_the_queues_settings_is_led_to_them_from_the_queue(): void
     {
         $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView);
@@ -650,6 +699,20 @@ final class QueuesTest extends AdminTestCase
             'staleBackup' => null,
             'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null,
             ...$fields,
+        ];
+    }
+
+    /**
+     * A security event of a limit counted by address, as readSecurityEvent answers it.
+     *
+     * @return array<string, mixed>
+     */
+    private static function securityEvent(): array
+    {
+        return [
+            'id' => 'EventEventEventEvent01',
+            'etag' => '"r5e016d2b1e04cc76999d6001786662e4"', 'type' => 'overLimit', 'rateLimitClass' => 'signIn', 'countedBy' => 'address', 'subject' => '192.0.2.10',
+            'count' => 14, 'firstCountedAt' => self::at('-3 hours'), 'lastCountedAt' => self::at('-1 hour'),
         ];
     }
 }

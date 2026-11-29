@@ -7,7 +7,11 @@ namespace App\Http\Controllers\Admin\Queues;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Support\Admin\Lists\OpenedFrom;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -24,20 +28,27 @@ final readonly class ShowSecurityEvent
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  Factory  $views  Blade.
+     * @param  UrlGenerator  $urls  The queue's page, for Back alone.
      */
     public function __construct(
         private ApiClient $api,
         private AdminAnswers $pages,
         private Factory $views,
+        private UrlGenerator $urls,
     ) {}
 
     /**
      * The page.
      *
+     * @param  Request  $request  The request, with the address it was opened from in `from`.
      * @param  string  $securityEventId  The item's id, from the path.
      */
-    public function __invoke(string $securityEventId): Response
+    public function __invoke(Request $request, string $securityEventId): Response|RedirectResponse
     {
+        $opened = OpenedFrom::redirect($request);
+        if ($opened !== null) {
+            return $opened;
+        }
         $event = $this->api->readSecurityEvent($securityEventId);
         if ($event instanceof Refusal) {
             return $this->pages->refusedPage($event, 'readSecurityEvent', 'Security event');
@@ -45,6 +56,7 @@ final readonly class ShowSecurityEvent
 
         return new Response($this->views->make('admin.queues.securityEvent', [
             'event' => $event,
+            'steps' => OpenedFrom::backAlone($request, $this->urls->route('admin.queues.show', ['queueKey' => 'securityEvents']), 'Security events'),
         ])->render());
     }
 }
