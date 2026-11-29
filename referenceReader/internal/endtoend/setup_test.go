@@ -220,9 +220,9 @@ func TestAReaderWhoseKeyWorksNeverTakesAKeyNorSendsItToTheAccessCheck(t *testing
 func TestInTheFirstHourAReaderWhoseKeyWorksTakesANewKeyAndReadsItsStateWithIt(t *testing.T) {
 	s := &settingUp{key: "benchKey"}
 	r := start(t, standin.Options{Seconds: 1}, "", "", s.rig, startedAfter(20*time.Minute))
-	open := r.waitFor("the first hour", func(st plugins.Status) bool { return st.Reason == "setUpOpen" })
-	if open.State != plugins.Ready || open.Line1 != "Ready, or set up by a key" || open.Line2 != "Scan a key within 40 minutes" {
-		t.Fatalf("shown %+v", open)
+	open := r.waitForState(plugins.Ready)
+	if open.Line1 != "" || open.Line2 != "" || open.Reason != "" {
+		t.Fatalf("a reader that is set up showed something of the first hour: %+v", open)
 	}
 	key := r.stand.SetUp()
 	r.scan(keyNaming(key, r.web.URL))

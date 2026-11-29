@@ -456,22 +456,20 @@ func (m *Machine) changeOver(now time.Time, newServer bool) {
 
 // setUpLeft is how long is left of the first hour after the computer started, by its uptime, and zero
 // once the hour has passed or where the uptime cannot be read, when it is closed. Once closed it stays
-// closed for the life of the program. now is when it was asked, for the screen's next change.
+// closed for the life of the program. now is when it was asked.
 func (m *Machine) setUpLeft(now time.Time) time.Duration {
 	if m.hourOver {
 		return 0
 	}
 	up, err := m.uptime()
 	if err != nil || up >= FirstHour {
-		m.hourOver, m.hourNext = true, time.Time{}
+		m.hourOver = true
 		if m.started {
 			m.o.Log.Info("the first hour since the computer started has passed: a scanned key is now taken only by a reader with no key that works")
 		}
 		return 0
 	}
-	left := FirstHour - up
-	m.hourNext = now.Add(left - (minutesLeft(left)-1)*time.Minute)
-	return left
+	return FirstHour - up
 }
 
 // uptime is the computer's uptime, or an error where it cannot be read or none is given.
@@ -504,20 +502,6 @@ func (m *Machine) sayFirstHour() {
 	default:
 		m.o.Log.Info("in the first hour since the computer started, a scanned key is taken over the reader's own", "uptime", up.Round(time.Second), "openUntilUptime", FirstHour)
 	}
-}
-
-// minutesLeft is the minutes the screen says are left: whole minutes, rounded up.
-func minutesLeft(left time.Duration) time.Duration {
-	return (left + time.Minute - 1) / time.Minute
-}
-
-// firstHourWords are the two lines of the waiting screen in the first hour, with the minutes left.
-func firstHourWords(left time.Duration) (string, string) {
-	minutes := minutesLeft(left)
-	if minutes == 1 {
-		return "Ready, or set up by a key", "Scan a key within 1 minute"
-	}
-	return "Ready, or set up by a key", fmt.Sprintf("Scan a key within %d minutes", minutes)
 }
 
 // cannotReach says whether the reader's server is out of reach now, as the reader shows it: a key it

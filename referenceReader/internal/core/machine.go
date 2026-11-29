@@ -266,10 +266,9 @@ type Machine struct {
 	unlockHeard    time.Time
 	unreadableSaid bool
 	// hourOver is set once the first hour since the computer started has passed, or its uptime could
-	// not be read, and never cleared. hourNext is when the minutes left that the waiting screen shows
-	// next change, and zero while it shows none.
+	// not be read, and never cleared. The hour is never shown: a reader that is set up shows its own
+	// waiting screen through it.
 	hourOver bool
-	hourNext time.Time
 
 	// joining is a key the reader checks again by itself once the Wi-Fi network its scan carried is up,
 	// and nil while it waits for none. It is held here alone, never written, logged or shown.
@@ -374,9 +373,6 @@ func (m *Machine) Next() time.Time {
 	if m.unlocked() {
 		next = earliest(next, m.unlockEnds, m.unlockDeadline())
 	}
-	if !m.hourNext.IsZero() {
-		next = earliest(next, m.hourNext)
-	}
 	if m.joining != nil {
 		next = earliest(next, m.joining.next)
 	}
@@ -397,6 +393,9 @@ func earliest(first time.Time, more ...time.Time) time.Time {
 func (m *Machine) Tick(now time.Time) {
 	m.forgetBadge(now)
 	m.expireUnlock(now)
+	// The first hour is read on every pass, though never shown, so an uptime that cannot be read
+	// closes it for good the moment it happens.
+	m.setUpLeft(now)
 	if m.latchOn && !now.Before(m.latchOffAt) {
 		m.endSession(now, "timeRanOut", EndTimeUp)
 	}
@@ -1066,13 +1065,6 @@ func (m *Machine) publish(now time.Time) {
 	}
 	if status.State == plugins.Ready && m.inputDown() {
 		status = plugins.Status{State: plugins.Fault, Reason: "inputDown", Line1: "Out of order", Line2: "The scanner or a button is not answering"}
-	}
-	m.hourNext = time.Time{}
-	if status.State == plugins.Ready && m.demo == "" {
-		if left := m.setUpLeft(now); left > 0 {
-			status.Reason = "setUpOpen"
-			status.Line1, status.Line2 = firstHourWords(left)
-		}
 	}
 	if m.unlocked() {
 		status = unlockedStatus

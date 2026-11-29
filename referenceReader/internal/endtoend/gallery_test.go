@@ -124,8 +124,6 @@ func shots() []shot {
 			says: "A reader with no key: scan the key the Hardware page shows. The foot has the Pi's address, to load a key by hand."},
 		shot{file: "setUp-keyNotGood.png", setUp: "keyNotGood",
 			says: "A key the server refuses: replaced on the server since, or revoked. The reader goes on waiting for a good one."},
-		shot{file: "setUp-firstHour.png", setUp: "firstHour",
-			says: "A reader with a working key in the first hour after the computer started, 20 minutes in: a key scanned now is taken over its own, and the minutes left are counted down."},
 		shot{file: "setUp-closed.png", setUp: "closed",
 			says: "A key scanned at a reader whose key works, after the first hour. It changes nothing, and the key is never sent to the access check: turning the reader off and on opens the hour again."},
 		shot{file: "setUp-anotherServer.png", setUp: "anotherServer",
@@ -174,8 +172,6 @@ func (s shot) takeSetUp(t *testing.T) (plugins.Status, plugins.Status) {
 	switch s.setUp {
 	case "closed", "cannotReach":
 		r = start(t, standin.Options{}, "benchKey", "", playing("frontDoor"), (&settingUp{key: "benchKey"}).rig)
-	case "firstHour":
-		r = start(t, standin.Options{}, "benchKey", "", playing("frontDoor"), (&settingUp{key: "benchKey"}).rig, startedAfter(20*time.Minute))
 	case "noServer":
 		r = start(t, standin.Options{}, "", "", playing("frontDoor"), (&settingUp{noServer: true}).rig)
 	default:
@@ -185,9 +181,6 @@ func (s shot) takeSetUp(t *testing.T) (plugins.Status, plugins.Status) {
 	switch s.setUp {
 	case "notSetUp":
 		return waiting, waiting
-	case "firstHour":
-		open := r.waitFor("the first hour", func(st plugins.Status) bool { return st.Reason == "setUpOpen" })
-		return open, open
 	case "keyNotGood":
 		replaced := r.stand.SetUp()
 		r.stand.SetUp()
