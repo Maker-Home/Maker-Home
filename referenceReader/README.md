@@ -196,13 +196,21 @@ signRelease check -key ~/releaseKeys/release.pub -statement statement bin/reader
 
 [`docs/design.md`](../docs/design.md) HW-15 says what the server does.
 
+## Hearing from the server
+
+Not built yet. The reader asks the server for its state about once a minute. That's enough to show it's alive, but too slow for an admin who presses Unlock and stands waiting at the door. So the server is to tell the reader when something changes: it posts a small signed message to the reader, a hook, and the reader checks it and asks for its state straight away. The message itself decides nothing. The door still only does what the state read says.
+
+The reader will listen on port 8437 (`hookPort` in the settings; 0 turns it off) and tell the server that port with each health report. The server sends to whatever address the report came from, so nobody types an address anywhere. The signature uses a secret the reader works out from its own key, so there's nothing new to load onto the Pi. The server has to be able to reach the reader on that port, and the reader's address has to be inside the building network set on the server. If a message gets lost, the minute's heartbeat picks the change up.
+
+[`standards.md`](standards.md) has the details under Hearing the server's hook, and [`docs/design.md`](../docs/design.md) HW-7 says what the server does.
+
 ## Its health
 
 The server notices a reader that goes quiet, but not one that's running with a fault. So the reader tells it: when a fault begins or clears, and again with every heartbeat. It reports a latch that didn't switch, an output that failed or couldn't be opened, an input that isn't answering, and an update refused, cut off or put back. Each fault is a short code, the part it's in, and a line of plain words, never a credential or anything about a person.
 
 ## On the bench
 
-`standInServer` answers in the member system's place. It answers the access check, the read of who is calling and ending a session field for field as the real server does, orders updates, serves their files and takes health reports as it does, and plays what the server doesn't have yet: classes and demonstrations. It holds one piece of hardware, the bench reader, and takes any key it hasn't refused as that reader's. On the Pi, `sudo sh install.sh --standin` installs it as a service too. It's for a bench only and never belongs on a reader at a real door. Its flags live in `/etc/default/makerhome-standin`:
+`standInServer` answers in the member system's place. It answers the access check, the read of who is calling and ending a session field for field as the real server does, orders updates, serves their files and takes health reports as it does, and plays what the server doesn't have yet: classes and demonstrations. It holds one piece of hardware, the bench reader, and takes any key it hasn't refused as that reader's. Once the reader listens for hooks, the stand-in will send them too, whenever a press on its bench pages changes the reader's state. On the Pi, `sudo sh install.sh --standin` installs it as a service too. It's for a bench only and never belongs on a reader at a real door. Its flags live in `/etc/default/makerhome-standin`:
 
 | Flag | What it does |
 |---|---|
