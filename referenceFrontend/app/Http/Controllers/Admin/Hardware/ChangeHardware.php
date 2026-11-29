@@ -103,7 +103,7 @@ final readonly class ChangeHardware
      */
     public function __invoke(Request $request, string $hardwareId): RedirectResponse
     {
-        $form = $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::kept($request)]);
+        $form = $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'changeHardware', self::FORM, $form);

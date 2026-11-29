@@ -21,6 +21,7 @@
     <x-modal-page :title="'Add a certification to '.$place->name" id="addRequirement" testid="addRequirementForm" save="Add it"
                   :back="route($routes.'show', ['placeId' => $place->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" :action="route($routes.'requirements.add', ['placeId' => $place->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
                   :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $place->etag)">
+        @foreach (\App\Support\Admin\Lists\OpenedFrom::kept(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
         <x-slot:line>
             @if ($area)
                 A person who holds it, or one attached to anything inside this area, may come in.

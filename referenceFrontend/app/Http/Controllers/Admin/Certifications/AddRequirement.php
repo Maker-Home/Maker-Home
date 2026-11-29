@@ -54,7 +54,7 @@ final readonly class AddRequirement
         $type = PlaceType::of($request);
         $placeId = PlaceType::requiredId($request);
         $routes = PlaceWords::routes($type);
-        $backTo = $this->urls->route($routes.'requirements.new', ['placeId' => $placeId, ...OpenedFrom::kept($request)]);
+        $backTo = $this->urls->route($routes.'requirements.new', ['placeId' => $placeId, ...OpenedFrom::keptOrSent($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, PlaceRequirements::operation($type), self::FORM, $backTo);
@@ -70,6 +70,6 @@ final readonly class AddRequirement
             return $this->outcome->refused($request, $set, PlaceRequirements::operation($type), self::FORM, $backTo, PlaceRequirements::pathParameters($type, $placeId));
         }
 
-        return $this->outcome->done($request, $this->urls->route($routes.'show', ['placeId' => $placeId, ...OpenedFrom::kept($request)]), 'Certification added. Scans here are checked against it from now on.');
+        return $this->outcome->done($request, $this->urls->route($routes.'show', ['placeId' => $placeId, ...OpenedFrom::keptOrSent($request)]), 'Certification added. Scans here are checked against it from now on.');
     }
 }

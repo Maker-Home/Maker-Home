@@ -96,6 +96,7 @@
                         <x-permitted-action item operation="makeIntegrationKey" :when="! $buildingNetworkEmpty" label="Set up" testid="setUpHardware" :words="ShowHardware::NO_BUILDING_NETWORK">
                             <x-confirm-action item id="setUpHardware" testid="setUpHardware" label="Set up" :title="'Set up '.$piece->name.'?'" confirm="Set up" tone="primary" page
                                               :action="route('admin.hardware.setUp', ['hardwareId' => $piece->id, ...$kept])">
+                                <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                                 <p class="mb-0">Its key is shown once, as text and as a QR code. You may be asked to confirm it is you.</p>
                             </x-confirm-action>
                         </x-permitted-action>
@@ -105,6 +106,7 @@
                     <x-permitted-action item operation="replaceIntegrationKey" label="Replace key" testid="replaceHardwareKey" :words="ShowHardware::MANAGE_KEYS_NOT_HELD">
                         <x-confirm-action item id="replaceHardwareKey" testid="replaceHardwareKey" label="Replace key" :title="'Set up '.$piece->name.' again?'" confirm="Replace key" tone="primary" page
                                           :action="route('admin.hardware.replaceKey', ['hardwareId' => $piece->id, 'integrationKeyId' => $piece->key->id, ...$kept])">
+                            <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                             <p class="mb-0">Its key gets a new value, shown once as text and as a QR code. The old value stops working at once. You may be asked to confirm it is you.</p>
                         </x-confirm-action>
                     </x-permitted-action>
@@ -148,6 +150,7 @@
                 <x-permitted-action item operation="retireHardware" label="Delete" testid="retireHardware">
                     <x-confirm-action item id="retireHardware" testid="retireHardware" label="Delete" :title="'Delete '.$piece->name.'?'" confirm="Delete" method="delete"
                                       :target="\App\Http\Controllers\Admin\Hardware\ShowHardware::DETAILS" :action="route('admin.hardware.retire', ['hardwareId' => $piece->id, ...$kept])" :etag="$act">
+                        <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                         <p class="mb-0">It is kept in the history and can no longer be used. It stops working immediately. You may be asked to confirm it is you.</p>
                     </x-confirm-action>
                 </x-permitted-action>
@@ -162,6 +165,9 @@
                 @csrf
                 @method('PATCH')
                 <x-record-tag :etag="$etag" />
+                @foreach ($kept as $field => $value)
+                    <input type="hidden" name="{{ $field }}" value="{{ $value }}">
+                @endforeach
                 @if ($refused !== null)
                     <div class="mh-record__refusal" data-testid="hardwareRefused"><x-refusal :refusal="$refused" /></div>
                 @endif

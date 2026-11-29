@@ -21,6 +21,7 @@
                   :action="route('admin.hardware.demonstrate', ['hardwareId' => $hardware->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
                   :refusal="$refused" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Hardware\StartDemonstration::FORM, $hardware->etag)">
         <x-slot:line>{{ $hardware->name }} plays the demonstration by itself and lets nobody in until it ends. You may be asked to confirm it is you.</x-slot:line>
+        @foreach (\App\Support\Admin\Lists\OpenedFrom::kept(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
         <x-choices class="mb-3" name="choice" id="demonstrationChoice" label="Which demonstration" required stacked :hide-label="false" :value="$chosen"
                    :choices="$suggested + [$another => 'Another demonstration']" />
         <div data-mh-shown-when="choice:{{ $another }}">

@@ -96,7 +96,7 @@ final readonly class ChangeCertification
      */
     public function __invoke(Request $request, string $certificationId): Response|RedirectResponse
     {
-        $page = $this->urls->route('admin.certifications.show', ['certificationId' => $certificationId, ...OpenedFrom::kept($request)]);
+        $page = $this->urls->route('admin.certifications.show', ['certificationId' => $certificationId, ...OpenedFrom::keptOrSent($request)]);
         $form = CreateCertification::FORM;
         if ($request->request->has(self::BACK)) {
             $request->replace($request->except([self::BACK, self::REVIEWED]));

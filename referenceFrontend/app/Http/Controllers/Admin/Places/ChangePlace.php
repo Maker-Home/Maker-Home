@@ -134,7 +134,7 @@ final readonly class ChangePlace
         $type = PlaceType::of($request);
         $placeId = PlaceType::requiredId($request);
         $routes = PlaceWords::routes($type);
-        $backTo = $this->urls->route($routes.'show', ['placeId' => $placeId, ...OpenedFrom::kept($request)]);
+        $backTo = $this->urls->route($routes.'show', ['placeId' => $placeId, ...OpenedFrom::keptOrSent($request)]);
         $rows = $this->outcome->rowsChanged($request, self::FORM, $backTo);
         if ($rows !== null) {
             return $rows;

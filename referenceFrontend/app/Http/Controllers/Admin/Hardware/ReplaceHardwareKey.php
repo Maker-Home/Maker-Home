@@ -49,10 +49,10 @@ final readonly class ReplaceHardwareKey
     {
         $made = $this->api->replaceIntegrationKey($integrationKeyId);
         if ($made instanceof Refusal) {
-            return $this->outcome->refused($request, $made, 'replaceIntegrationKey', ShowHardware::ACT_FORM, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::kept($request)]), ['integrationKeyId' => $integrationKeyId]);
+            return $this->outcome->refused($request, $made, 'replaceIntegrationKey', ShowHardware::ACT_FORM, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]), ['integrationKeyId' => $integrationKeyId]);
         }
         $name = $made->integrationKey->hardware->name ?? $made->integrationKey->name;
 
-        return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'Set up '.$name.' again', 'fromHardware' => $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::kept($request)]), 'again' => null])->render(), 201);
+        return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'Set up '.$name.' again', 'fromHardware' => $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]), 'again' => 'Don\'t reload this page: that can replace the key again, and this one would stop working.'])->render(), 201);
     }
 }

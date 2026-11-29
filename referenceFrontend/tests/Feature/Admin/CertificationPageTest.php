@@ -216,6 +216,19 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->assertCount(2, $this->api->callsTo('PATCH', '/api/v1/certifications/'.self::id()));
     }
 
+    public function test_after_the_dialog_the_save_comes_back_to_the_page_with_where_it_was_opened_from(): void
+    {
+        $this->signInHolding(self::STEWARD);
+        $this->script(self::certification());
+        $page = '/admin/certifications/'.self::id();
+        $from = '/admin/people/'.A::id('person');
+        $opened = $page.'?'.http_build_query(['from' => $from]);
+        $this->assertStringContainsString('<input type="hidden" name="from" value="'.$from.'">', (string) $this->get($opened)->assertOk()->getContent(), 'The form carries where the page was opened from among its fields.');
+
+        $this->throughDialog('PATCH', '/api/v1/certifications/'.self::id(), 200, self::certification(['name' => 'Laser cutter two']),
+            $opened, 'PATCH', $page, self::form(['name' => 'Laser cutter two', 'from' => $from]), 'changeCertification', ['certificationId' => self::id()])->assertRedirect('http://localhost'.$opened);
+    }
+
     public function test_a_press_posted_without_its_permission_is_refused_before_anything_is_sent_and_a_closed_group_is_not_read(): void
     {
         $this->signInHolding(['certifications.certification.view', 'system.role.view']);

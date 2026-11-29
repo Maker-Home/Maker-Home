@@ -319,6 +319,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $answer->assertStatus(201)->assertSee('>Set up Front door again</h1>', false)->assertSee('value="'.self::KEY.'" readonly', false)->assertSee('value="'.self::SERVER.'" readonly', false);
         $answer->assertSee('src="data:image/svg+xml;base64,'.base64_encode(self::IMAGE).'"', false);
         $this->assertArrayNotHasKey('Idempotency-Key', $this->api->callsTo('POST', '/api/v1/integrationKeys/'.A::id('frontKey').'/replace')[0]['headers']);
+        $answer->assertSee('Don&#039;t reload this page: that can replace the key again, and this one would stop working.</div>', false);
         $answer->assertSee('href="http://localhost/admin/hardware/'.A::id('front').'">Back to the hardware', false);
         $this->assertMatchesRegularExpression('#action="http://localhost/admin/hardware/'.A::id('front').'/keys/'.A::id('frontKey').'/replacements" data-mh-page#', (string) $this->piecePage($this->pieces()[0])->getContent(), 'Replace key shows its key once, on a page, and names no part.');
     }

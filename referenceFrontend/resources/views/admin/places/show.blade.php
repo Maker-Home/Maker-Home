@@ -142,6 +142,7 @@
                         <x-permitted-action item operation="returnToolToService" label="Return to service" testid="returnToService">
                             <x-confirm-action item id="returnToService" testid="returnToService" label="Return to service" :title="'Return '.$place->name.' to service?'" confirm="Return it" method="delete" tone="primary"
                                               :action="route('admin.tools.returnToService', ['placeId' => $place->id, ...$kept])" :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" :etag="$act">
+                                <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                                 <p class="mb-0">Scans there are checked as usual again, unless an area it is inside is out of service.</p>
                             </x-confirm-action>
                         </x-permitted-action>
@@ -149,6 +150,7 @@
                         <x-permitted-action item operation="returnAreaToService" label="Return to service" testid="returnToService">
                             <x-confirm-action item id="returnToService" testid="returnToService" label="Return to service" :title="'Return '.$place->name.' to service?'" confirm="Return it" method="delete" tone="primary"
                                               :action="route('admin.areas.returnToService', ['placeId' => $place->id, ...$kept])" :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" :etag="$act">
+                                <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                                 <p class="mb-0">Scans there are checked as usual again, unless an area it is inside is out of service.</p>
                             </x-confirm-action>
                         </x-permitted-action>
@@ -185,6 +187,9 @@
             @else
                 @method('PATCH')
                 <x-record-tag :etag="$etag" />
+                @foreach ($kept as $field => $value)
+                    <input type="hidden" name="{{ $field }}" value="{{ $value }}">
+                @endforeach
             @endif
             @if ($refused !== null)
                 <div class="mh-record__refusal" data-testid="placeRefused"><x-refusal :refusal="$refused" /></div>

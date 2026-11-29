@@ -10,9 +10,22 @@
     through a review, a step of the save that shows what the change would do (a certification's
     permissions): where it holds a change, or the head is drawn back from a refusal, the head's Save sends the
     form as a page and not in place, so its answer, the review, is drawn whole (public/assets/recordHead.js).
+
+    Where the section is the page's one section (its head, drawn before it, was given no `sections`) and the
+    first card of its slot has the section's title, the section's heading is not drawn: the card's title
+    stands, and labels the section. A second section after it draws its heading as before.
 --}}
 @props(['id', 'title', 'side' => null, 'card' => false, 'flush' => false, 'testid' => null, 'reviewed' => false])
-<section {{ $attributes->class(['mh-record-section']) }} id="{{ $id }}" aria-labelledby="{{ $id }}Title" data-mh-record-section @if ($reviewed) data-mh-record-review @endif @if ($testid !== null) data-testid="{{ $testid }}" @endif>
+@php
+    $alone = $__env->shared('mhRecordOneSection') === true;
+    $__env->share('mhRecordOneSection', false);
+    $cardTitleId = null;
+    if ($alone && ! $card && preg_match('~<h([2-4]) class="(?:card-title|mh-card__title)" id="([^"]+)">(.*?)</h\1>~s', (string) $slot, $first) === 1
+        && trim(html_entity_decode(strip_tags($first[3]), ENT_QUOTES | ENT_HTML5)) === (string) $title) {
+        $cardTitleId = $first[2];
+    }
+@endphp
+<section {{ $attributes->class(['mh-record-section']) }} id="{{ $id }}" aria-labelledby="{{ $cardTitleId ?? $id.'Title' }}" data-mh-record-section @if ($reviewed) data-mh-record-review @endif @if ($testid !== null) data-testid="{{ $testid }}" @endif>
     @if ($card)
         <div class="card mh-card">
             <div class="card-header">
@@ -25,7 +38,9 @@
             @endif
         </div>
     @else
-        <h2 class="mh-record-section__title" id="{{ $id }}Title">{{ $title }}</h2>
+        @if ($cardTitleId === null)
+            <h2 class="mh-record-section__title" id="{{ $id }}Title">{{ $title }}</h2>
+        @endif
         @php($hasSide = $side !== null && trim((string) $side) !== '')
         <div @class(['mh-record-section__cards', 'mh-record-section__cards--two' => $hasSide])>
             <div class="mh-record-section__column">{{ $slot }}</div>

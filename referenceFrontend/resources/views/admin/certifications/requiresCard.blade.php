@@ -70,6 +70,7 @@
                                     <x-confirm-action :id="'removeRequirement'.$loop->index" testid="removeRequirement" label="Remove" small :title="'Remove '.$requirement->certification->name.' from '.$place->name.'?'" confirm="Remove it" method="delete" :target="\App\Http\Controllers\Admin\Places\ShowPlace::REQUIRES"
                                                       :action="route($routes.'requirements.remove', ['placeId' => $place->id, 'certificationId' => $requirement->certification->id, ...$kept])"
                                                       :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Certifications\RemoveRequirement::FORM, $place->etag)">
+                                        <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                                         <p class="mb-0">It is no longer asked here from the next scan.</p>
                                     </x-confirm-action>
                                 </x-permitted-action>

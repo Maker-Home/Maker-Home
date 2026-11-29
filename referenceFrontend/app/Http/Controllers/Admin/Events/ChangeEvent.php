@@ -19,7 +19,6 @@ use App\ApiClient\RepeatedEvents;
 use App\ApiClient\RepeatEventRequest;
 use App\ApiClient\SetEventLinksRequest;
 use App\ApiClient\SetEventMeetingsRequest;
-use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Http\Controllers\Admin\InstructorPay\PayArrangementInput;
 use App\Http\Controllers\Admin\Store\ListedItemsChoice;
 use App\Services\Admin\AdminFeedback;
@@ -29,6 +28,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\Events\EventAccessFields;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Api\ShownRefusal;
@@ -138,7 +138,7 @@ final readonly class ChangeEvent
      */
     public function __invoke(Request $request, string $eventId): RedirectResponse
     {
-        $page = $this->urls->route('admin.events.show', ['eventId' => $eventId, ...ChangeCourse::listOf($request)]);
+        $page = $this->urls->route('admin.events.show', ['eventId' => $eventId, ...OpenedFrom::keptOrSent($request)]);
         $form = $page;
         $manages = $this->open->own();
         if (! $this->open->items()) {

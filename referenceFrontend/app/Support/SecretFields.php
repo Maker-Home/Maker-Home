@@ -64,15 +64,6 @@ final class SecretFields
     public const array KEPT_OUT = [...self::NAMES, ...self::CARD_NAMES];
 
     /**
-     * The one field of those names that a form sends as a flag and not as a secret, with the flag's
-     * value: the settings form's button that saves a value as a secret sends `secret=1`. A link's secret
-     * reaches the frontend in a landing page's query alone, never in a form.
-     *
-     * @var array<string, string>
-     */
-    public const array FLAGS = ['secret' => '1'];
-
-    /**
      * The pages a link lands on with its secret in the query, the landing of an event walk-in code
      * (docs/design.md EVT-40), the landings of a code and a link to sign at a class's check-in (AGR-6), the class pass's page, whose
      * pass is in the address after `#` (EVT-33), and the pages a pay link, a mailing list's links and a no-show's
@@ -124,8 +115,7 @@ final class SecretFields
 
     /**
      * Whether a request is one that is never kept while a reauthentication waits (SEC-19): a form whose fields
-     * carry a sign-in secret, a field of one of those names that is not its flag ({@see FLAGS}), or a
-     * request whose address carries a link's secret.
+     * carry a sign-in secret, or a request whose address carries a link's secret.
      *
      * @param  Request  $request  The form, or the page.
      */
@@ -137,7 +127,7 @@ final class SecretFields
         // NAMES alone, on purpose: an access card's number may wait for the dialog, kept encrypted in
         // KeptFields for the form's life, so a form that carries one is still sent again after it.
         foreach (self::NAMES as $name) {
-            if ($request->request->has($name) && (! isset(self::FLAGS[$name]) || $request->request->get($name) !== self::FLAGS[$name])) {
+            if ($request->request->has($name)) {
                 return true;
             }
         }

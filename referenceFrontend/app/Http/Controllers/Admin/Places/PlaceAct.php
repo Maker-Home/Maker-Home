@@ -72,7 +72,7 @@ final readonly class PlaceAct
             return $this->retireFromDialog($request, $placeId);
         }
         $operation = Places::operation($retiring ? 'retire' : 'returnToService', $type);
-        $backTo = $this->urls->route($routes.'show', ['placeId' => $placeId, ...OpenedFrom::kept($request)]);
+        $backTo = $this->urls->route($routes.'show', ['placeId' => $placeId, ...OpenedFrom::keptOrSent($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, $operation, self::FORM, $backTo);

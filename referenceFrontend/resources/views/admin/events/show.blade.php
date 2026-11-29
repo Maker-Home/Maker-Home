@@ -387,6 +387,9 @@
                 @else
                     @method('PATCH')
                     <x-record-tag :etag="$etag" />
+                    @foreach ($fromList as $field => $value)
+                        <input type="hidden" name="{{ $field }}" value="{{ $value }}">
+                    @endforeach
                     @if ($timesOpen)
                         {{-- The key the repeat is sent with stands before every section, so a key drawn anew is no change of a field. It is sent where the times are, and off where they are. --}}
                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}" @disabled($ownWhyOff !== null || $canceled)>

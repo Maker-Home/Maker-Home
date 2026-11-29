@@ -445,6 +445,7 @@ final class KeysScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($answer, 201);
         $answer->assertSee('The key was replaced')->assertSee('value="'.self::SECRET.'"', false);
+        $answer->assertSee('It is shown this once and never again. Don&#039;t reload this page: that can replace the key again, and this one would stop working.</div>', false);
         $this->assertStringNotContainsString(self::SECRET, serialize($this->app['session.store']->all()));
     }
 

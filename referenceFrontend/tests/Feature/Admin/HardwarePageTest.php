@@ -351,6 +351,35 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->assertSame(self::TAG_ONE, $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/credentialTypes')[0]['headers']['If-Match'] ?? null);
     }
 
+    public function test_after_the_dialog_the_save_comes_back_to_the_page_with_where_it_was_opened_from(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->scriptForm(self::piece());
+        $id = A::id('front');
+        $from = '/admin/places/'.A::id('area');
+        $opened = self::page().'?'.http_build_query(['from' => $from]);
+        $fields = self::fieldsOf((string) $this->get($opened)->assertOk()->getContent());
+        $this->assertSame($from, $fields['from'] ?? null, 'The form carries where the page was opened from among its fields.');
+
+        $this->sendThroughReauthentication('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 200, ['credentialTypes' => ['badge', 'accessCard']] + self::piece(), $opened, 'PATCH', '/admin/hardware/'.$id,
+            ['credentialTypes' => ['accessCard', 'badge']] + $fields, 'setHardwareCredentialTypes', ['hardwareId' => $id])->assertRedirect($opened);
+    }
+
+    public function test_the_dialog_cancelled_comes_back_to_the_page_with_where_it_was_opened_from(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->scriptForm(self::piece());
+        $id = A::id('front');
+        $opened = self::page().'?'.http_build_query(['from' => '/admin/places/'.A::id('area')]);
+        $fields = self::fieldsOf((string) $this->get($opened)->assertOk()->getContent());
+        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->from($opened)->patch('/admin/hardware/'.$id, ['credentialTypes' => ['accessCard']] + $fields)->assertRedirect($opened);
+        $dialog = session(Reauthentications::DIALOG_KEY);
+        $this->assertIsArray($dialog);
+        $this->get('/confirm/cancel?state='.urlencode($dialog['state']))->assertRedirect($opened);
+    }
+
     public function test_a_dialog_cancelled_sends_nothing(): void
     {
         $this->signInHolding(self::MANAGER);

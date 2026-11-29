@@ -14,6 +14,7 @@
                   :action="route('admin.hardware.revokeKeyNow', ['hardwareId' => $hardwareId, 'integrationKeyId' => $key->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
                   :refusal="$refused" :etag="$etag">
         <x-slot:line>It stops working at once.</x-slot:line>
+        @foreach (\App\Support\Admin\Lists\OpenedFrom::kept(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
         <p class="mb-0">Set it up again to bring it back. You may be asked to confirm it is you.</p>
     </x-modal-page>
 </x-layouts.admin>

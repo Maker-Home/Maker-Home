@@ -332,6 +332,20 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->assertCount(2, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass'));
     }
 
+    public function test_after_the_dialog_the_page_keeps_the_search_it_was_stepped_through(): void
+    {
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::MoneyTaxTableView);
+        $kept = ['from' => '/admin/search/events?words=evening', 'at' => '2'];
+        $opened = '/admin/events/'.self::EVENT.'?'.http_build_query($kept);
+        $this->api->fallback('PATCH', '/api/v1/events/'.self::EVENT, 200, self::general());
+        $typed = array_diff_key(self::changeForm(['taxClasses' => ['classSeat' => 'goods', 'materialsFee' => 'supplies']]), ['private' => true, 'registration' => true, 'seats' => true, 'guestLimit' => true, 'agreementsAsked' => true, 'note' => true]);
+
+        $again = $this->sendThroughReauthentication('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::READ_AGAIN_TAG]), $opened, 'PATCH', '/admin/events/'.self::EVENT,
+            $kept + $typed, 'setEventTaxClass', ['eventId' => self::EVENT, 'lineType' => 'classSeat']);
+
+        $again->assertRedirect('http://localhost'.$opened);
+    }
+
     public function test_a_dialog_canceled_brings_the_page_back_with_what_was_typed_and_sends_nothing(): void
     {
         $this->managing();

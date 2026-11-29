@@ -50,7 +50,7 @@ final readonly class SetUpHardwareKey
      */
     public function __invoke(Request $request, string $hardwareId): RedirectResponse|Response
     {
-        $backTo = $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::kept($request)]);
+        $backTo = $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]);
         $form = ShowHardware::ACT_FORM;
         $piece = $this->api->readHardware($hardwareId);
         if ($piece instanceof Refusal) {

@@ -69,7 +69,7 @@ final readonly class UpdateHardware
             return $this->outcome->refused($request, $ordered, 'installHardwareRelease', self::FORM, $backTo, ['hardwareId' => $hardwareId]);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::kept($request)]), $ordered->release === null
+        return $this->outcome->done($request, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]), $ordered->release === null
             ? 'Update ordered for '.$ordered->name.'.'
             : 'Update to '.$ordered->release->version.' ordered for '.$ordered->name.'.');
     }

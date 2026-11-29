@@ -114,6 +114,9 @@
                     @method('PATCH')
                     <x-record-tag :etag="$etag" />
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+                    @foreach ($fromList as $field => $value)
+                        <input type="hidden" name="{{ $field }}" value="{{ $value }}">
+                    @endforeach
                 @endif
                 @if ($refusal !== null)
                     <div class="mh-record__refusal" data-testid="certificationRefused">

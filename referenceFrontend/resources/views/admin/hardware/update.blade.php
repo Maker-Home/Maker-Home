@@ -19,6 +19,7 @@
                   :back="route('admin.hardware.show', ['hardwareId' => $piece->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" :action="route('admin.hardware.order', ['hardwareId' => $piece->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
                   :refusal="$refused" :etag="\App\Support\Admin\RecordTags::forForm(request(), UpdateHardware::FORM, $piece->etag)">
         <x-slot:line>{{ $stated === null ? 'It has not said which version it runs.' : 'It runs '.$stated.' now.' }} You may be asked to confirm it is you.</x-slot:line>
+        @foreach (\App\Support\Admin\Lists\OpenedFrom::kept(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
         @if ($stated !== null)
             <input type="hidden" name="{{ UpdateHardware::STATED_FIELD }}" value="{{ $stated }}">
         @endif

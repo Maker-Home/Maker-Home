@@ -16,6 +16,7 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\RecordTags;
 use App\Support\Admin\SeveralCallSave;
@@ -86,7 +87,7 @@ final readonly class ChangeCourse
      */
     public function __invoke(Request $request, string $courseId): RedirectResponse
     {
-        $page = $this->urls->route('admin.courses.show', ['courseId' => $courseId, ...self::listOf($request)]);
+        $page = $this->urls->route('admin.courses.show', ['courseId' => $courseId, ...OpenedFrom::keptOrSent($request)]);
         // A press of Add or Remove of a pricing level with script off draws the form again, saving nothing.
         $rows = $this->outcome->rowsChanged($request, CreateCourse::FORM, $page);
         if ($rows !== null) {

@@ -124,6 +124,8 @@ final class OpenedFrom
      * none, as the form carries it among its fields: a form sent again after the dialog that confirms it is the
      * person comes to the bare address, its fields kept. It is passed on only as a query value, and believed
      * only where a page reads it as its way back. It is never an address to go to: that is {@see self::afterGone()}.
+     * Beside it, a search's place among its lines ({@see Stepping::AT}), from the query or else the form, a whole
+     * number of at most three digits, so a page stepped through a search keeps its stepping across the dialog.
      *
      * @param  Request  $request  The press, or the form sent again after the dialog.
      * @return array<string, string>
@@ -132,11 +134,15 @@ final class OpenedFrom
     {
         $kept = self::kept($request);
         $sent = FormInput::filled($request, ListAddress::FIELD);
-        if ($kept !== [] || $sent === null || strlen($sent) > ListAddress::LENGTH) {
-            return $kept;
+        if ($kept === [] && $sent !== null && strlen($sent) <= ListAddress::LENGTH) {
+            $kept = [ListAddress::FIELD => $sent];
+        }
+        $at = FormInput::query($request, Stepping::AT) ?? FormInput::filled($request, Stepping::AT);
+        if ($kept !== [] && $at !== null && preg_match('/^[1-9]\d{0,2}$/', $at) === 1) {
+            $kept[Stepping::AT] = $at;
         }
 
-        return [ListAddress::FIELD => $sent];
+        return $kept;
     }
 
     /**

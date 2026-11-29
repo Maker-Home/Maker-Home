@@ -48,6 +48,6 @@ final readonly class ReplaceIntegrationKey
             return $this->answers->actionRefused($made, 'replaceIntegrationKey', ['integrationKeyId' => $integrationKeyId], $request, $backTo);
         }
 
-        return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'The key was replaced', 'fromHardware' => null, 'again' => null])->render(), 201);
+        return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'The key was replaced', 'fromHardware' => null, 'again' => 'Don\'t reload this page: that can replace the key again, and this one would stop working.'])->render(), 201);
     }
 }

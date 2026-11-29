@@ -77,6 +77,6 @@ final readonly class StartDemonstration
             return $this->outcome->refused($request, $set, 'startHardwareDemonstration', self::FORM, $backTo, ['hardwareId' => $hardwareId]);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::kept($request)]), $set->name.' is showing the demonstration '.ReaderDemonstrations::titleOf($name).'. It lets nobody in until the demonstration ends.');
+        return $this->outcome->done($request, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]), $set->name.' is showing the demonstration '.ReaderDemonstrations::titleOf($name).'. It lets nobody in until the demonstration ends.');
     }
 }

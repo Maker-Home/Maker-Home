@@ -61,7 +61,7 @@ final readonly class RemoveRequirement
         if (! is_string($certificationId)) {
             throw new \LogicException('The route names the certification removed.');
         }
-        $backTo = $this->urls->route(PlaceWords::routes($type).'show', ['placeId' => $placeId, ...OpenedFrom::kept($request)]);
+        $backTo = $this->urls->route(PlaceWords::routes($type).'show', ['placeId' => $placeId, ...OpenedFrom::keptOrSent($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, PlaceRequirements::operation($type), self::FORM, $backTo);

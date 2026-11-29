@@ -6,13 +6,15 @@ namespace Tests\Unit\Support\Admin\Lists;
 
 use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\OpenedFrom;
+use App\Support\Admin\Lists\Stepping;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Where a press goes once its record is gone (docs/design.md ADM-1): the place the record's page was opened
  * from where it is a page of the admin screens of this site, and the fallback given for anything else, so no
- * address a query carries can send the browser to another site or out of the admin screens.
+ * address a query carries can send the browser to another site or out of the admin screens; and the place,
+ * with a search's place beside it, kept from the query or from a form sent again after the dialog.
  */
 final class OpenedFromTest extends TestCase
 {
@@ -44,6 +46,18 @@ final class OpenedFromTest extends TestCase
             $this->assertSame(self::FALLBACK, OpenedFrom::afterGone(self::press($from), self::FALLBACK), $case);
         }
         $this->assertSame(self::FALLBACK, OpenedFrom::afterGone(Request::create('/admin/broadcasts/x', 'DELETE'), self::FALLBACK), 'No place given.');
+    }
+
+    public function test_the_place_and_a_searchs_place_are_kept_from_the_query_or_else_from_the_form_sent_again_after_the_dialog(): void
+    {
+        $search = '/admin/search/people?words=ada';
+        $query = Request::create('/admin/events/x?'.http_build_query([ListAddress::FIELD => $search, Stepping::AT => '3']), 'PATCH', [ListAddress::FIELD => '/admin/other', Stepping::AT => '9']);
+        $sentAgain = Request::create('/admin/events/x', 'PATCH', [ListAddress::FIELD => $search, Stepping::AT => '3']);
+
+        $this->assertSame([ListAddress::FIELD => $search, Stepping::AT => '3'], OpenedFrom::keptOrSent($query), 'The query comes first.');
+        $this->assertSame([ListAddress::FIELD => $search, Stepping::AT => '3'], OpenedFrom::keptOrSent($sentAgain), 'The form sent again to the bare address keeps both.');
+        $this->assertSame([ListAddress::FIELD => $search], OpenedFrom::keptOrSent(Request::create('/admin/events/x', 'PATCH', [ListAddress::FIELD => $search, Stepping::AT => '0x3'])), 'A place that is no whole number is dropped.');
+        $this->assertSame([], OpenedFrom::keptOrSent(Request::create('/admin/events/x', 'PATCH', [Stepping::AT => '3'])), 'A search\'s place alone, with no way back, is nothing.');
     }
 
     /**

@@ -44,13 +44,13 @@ final readonly class RetireHardware
     {
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'retireHardware', ShowHardware::ACT_FORM, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::kept($request)]));
+            return $this->outcome->untagged($request, 'retireHardware', ShowHardware::ACT_FORM, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]));
         }
         $retired = $this->api->retireHardware($hardwareId, $etag);
         if ($retired instanceof Refusal) {
-            return $this->outcome->refused($request, $retired, 'retireHardware', ShowHardware::ACT_FORM, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::kept($request)]), ['hardwareId' => $hardwareId]);
+            return $this->outcome->refused($request, $retired, 'retireHardware', ShowHardware::ACT_FORM, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]), ['hardwareId' => $hardwareId]);
         }
 
-        return $this->answers->done($this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::kept($request)]), $retired->name.' was deleted. It works no more.');
+        return $this->answers->done($this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]), $retired->name.' was deleted. It works no more.');
     }
 }

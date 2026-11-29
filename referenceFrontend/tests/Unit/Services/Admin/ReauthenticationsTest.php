@@ -424,21 +424,22 @@ final class ReauthenticationsTest extends TestCase
         $this->assertCount(2, (array) $this->session->get(Reauthentications::SESSION_KEY));
     }
 
-    public function test_a_form_with_a_field_of_a_sign_in_secrets_name_or_a_page_whose_address_holds_a_links_secret_is_kept_nowhere_but_the_settings_flag_is(): void
+    public function test_a_form_with_a_field_of_a_sign_in_secrets_name_or_a_page_whose_address_holds_a_links_secret_is_kept_nowhere(): void
     {
         $refusal = new ShownRefusal('reauthenticationNeeded', 'Prove it.');
         $nothing = new FakeApiTransport;
         $reauthentications = Harness::reauthentications($this->session, $nothing, signedIn: true);
 
         $this->assertSame($refusal, $reauthentications->roundTrip($refusal, 'createRole', [], self::form(['code' => '123456'])));
+        $this->assertSame($refusal, $reauthentications->roundTrip($refusal, 'setSetting', [], self::form(['value' => 'v', 'secret' => '1'])));
         $lapsed = new ShownRefusal('secondFactorNeeded', 'Again.');
         $this->assertSame($lapsed, $reauthentications->roundTrip($lapsed, 'readPage', [], Request::create('https://frontend.mh.test/page?secret=aLinksSecret')));
         $this->assertSame([], $nothing->calls);
         $this->assertNull($this->session->get(Reauthentications::SESSION_KEY));
 
         $kept = new FakeApiTransport([[200, Harness::token()], [200, Harness::begun()]]);
-        $this->assertInstanceOf(RedirectResponse::class, Harness::reauthentications($this->session, $kept, signedIn: true)->roundTrip($refusal, 'setSetting', [], self::form(['value' => 'v', 'secret' => '1'])));
-        $this->assertCount(1, (array) $this->session->get(Reauthentications::SESSION_KEY), 'The settings form\'s flag is no secret.');
+        $this->assertInstanceOf(RedirectResponse::class, Harness::reauthentications($this->session, $kept, signedIn: true)->roundTrip($refusal, 'setSetting', [], self::form(['value' => 'v'])));
+        $this->assertCount(1, (array) $this->session->get(Reauthentications::SESSION_KEY), 'A form with no field of a secret\'s name waits for the dialog.');
     }
 
     /**

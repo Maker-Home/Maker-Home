@@ -114,6 +114,28 @@ final class KitRecordHeadTest extends TestCase
         $this->assertStringNotContainsString('card-subtitle', $without);
     }
 
+    public function test_the_one_section_of_a_page_leaves_out_its_heading_where_its_card_has_the_same_title(): void
+    {
+        $one = (string) $this->blade(<<<'BLADE'
+            <x-record-head title="Door reader" />
+            <x-record-section id="details" title="Details"><x-card title="Details" id="fieldsTitle" :level="3">Body</x-card></x-record-section>
+            BLADE);
+        $other = (string) $this->blade(<<<'BLADE'
+            <x-record-head title="Door reader" />
+            <x-record-section id="details" title="Details"><x-card title="Summary" id="fieldsTitle" :level="3">Body</x-card></x-record-section>
+            BLADE);
+        $several = (string) $this->blade(<<<'BLADE'
+            <x-record-head title="Door reader" :sections="['details' => 'Details', 'claims' => 'Claims']" />
+            <x-record-section id="details" title="Details"><x-card title="Details" id="fieldsTitle" :level="3">Body</x-card></x-record-section>
+            <x-record-section id="claims" title="Claims"><x-card title="Claims" id="claimsTitle" :level="3">Body</x-card></x-record-section>
+            BLADE);
+
+        $this->assertStringContainsString('id="details" aria-labelledby="fieldsTitle"', $one, 'The card\'s title labels the section.');
+        $this->assertStringNotContainsString('mh-record-section__title', $one, 'One heading, the card\'s, not two.');
+        $this->assertStringContainsString('<h2 class="mh-record-section__title" id="detailsTitle">Details</h2>', $other, 'A card of another title keeps the section\'s heading.');
+        $this->assertSame(2, substr_count($several, '<h2 class="mh-record-section__title"'), 'A page of several sections keeps each heading the head links to.');
+    }
+
     public function test_the_kits_sample_is_a_records_page_in_sections_with_no_form_and_the_component_page_leads_to_it(): void
     {
         $this->app->instance(ApiTransport::class, (new ScriptedApi)->always('GET', '/api/v1/organization', 200, A::organization()));

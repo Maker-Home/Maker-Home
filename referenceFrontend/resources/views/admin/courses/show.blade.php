@@ -158,6 +158,9 @@
             @else
                 <x-record-tag :etag="$etag" />
                 @method('PATCH')
+                @foreach ($fromList as $field => $value)
+                    <input type="hidden" name="{{ $field }}" value="{{ $value }}">
+                @endforeach
             @endif
             @if ($formRefusal !== null && ! EventPictureInput::isOfThePicture($formRefusal))
                 <div class="mh-record__refusal" data-testid="courseRefused"><x-refusal :refusal="$formRefusal" /></div>
