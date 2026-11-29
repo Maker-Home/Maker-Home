@@ -406,6 +406,7 @@ final class OperationReauthentications
         'declareClosure' => Reauthentication::Recent,
         'readClosure' => Reauthentication::None,
         'liftClosure' => Reauthentication::Recent,
+        'readClosureNeighbors' => Reauthentication::None,
         'endClass' => Reauthentication::None,
         'startClass' => Reauthentication::None,
         'listEventTimeEntries' => Reauthentication::None,

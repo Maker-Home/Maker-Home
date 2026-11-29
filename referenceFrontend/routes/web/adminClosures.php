@@ -1,11 +1,13 @@
 <?php
 
 /*
- * The admin screens for closures (docs/design.md EVT-27): the closures listed, one closure's page, the
- * three pages that declare one, each an ordinary form that sends what the pages before it took as hidden
- * fields: the period, the events of the period with the announcement, and the check, whose form declares
- * it; and the form that lifts one with its confirm, which the closure's page opens in the modal.
- * App\Providers\ClosuresAdminServiceProvider adds the menu entry.
+ * The admin screens for closures (docs/design.md EVT-27): the closures listed, one closure's page, which
+ * steps through the list, the three pages that declare one, each an ordinary form that sends what the pages
+ * before it took as hidden fields: the period, the events of the period with the announcement, and the
+ * check, whose form declares it; and the act's page that lifts one, with its review, each a page of its own,
+ * the review's press sent to the act's page's own address, so the dialog that confirms it is the person is
+ * drawn over that page.
+ * App\Providers\ClosuresAdminServiceProvider adds the menu entry and the list's declaration.
  */
 
 declare(strict_types=1);
@@ -33,5 +35,5 @@ Route::prefix('admin/closures')->middleware(RequireSignIn::ALIAS)->name('admin.c
     Route::get('/{closureId}', ShowClosure::class)->where('closureId', $id)->name('show');
     Route::get('/{closureId}/reopening/new', ShowLiftClosure::class)->where('closureId', $id)->name('reopening');
     Route::post('/{closureId}/reopening/review', ReviewLiftClosure::class)->where('closureId', $id)->name('reviewReopening');
-    Route::post('/{closureId}/reopening', LiftClosure::class)->where('closureId', $id)->name('lift');
+    Route::post('/{closureId}/reopening/new', LiftClosure::class)->where('closureId', $id)->name('lift');
 });

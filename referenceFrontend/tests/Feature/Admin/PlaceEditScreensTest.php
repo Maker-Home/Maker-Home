@@ -247,9 +247,9 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
     public function test_requirements_refused_after_the_hours_saved_say_so_keep_the_rows_typed_and_draw_the_fault_on_its_row(): void
     {
         $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
-        $this->api->answer('GET', '/api/v1/areas/'.self::wood(), 200, self::area() + self::lines(['alone', 'alone', 'alone']) + self::hours([]) + ['requirements' => [], 'certifications' => []]);
-        $this->api->answer('GET', '/api/v1/areas/'.self::wood(), 200, self::area() + self::lines(['alone', 'alone', 'alone']) + self::hours([]) + ['requirements' => [], 'certifications' => []]);
-        $this->api->answer('GET', '/api/v1/areas/'.self::wood(), 200, ['etag' => self::TAG_ONE] + self::area() + self::lines(['alone', 'alone', 'alone']) + self::hours([self::period('sunday', '12:00', '18:00')]) + ['requirements' => [], 'certifications' => []]);
+        $this->api->answer('GET', '/api/v1/areas/'.self::wood(), 200, self::area() + self::lines(['alone', 'alone', 'alone']) + self::hours([]) + ['etag' => '"r444acec1a3a57f4bfd95d86ae9535b26"', 'requirements' => [], 'certifications' => []]);
+        $this->api->answer('GET', '/api/v1/areas/'.self::wood(), 200, self::area() + self::lines(['alone', 'alone', 'alone']) + self::hours([]) + ['etag' => '"r444acec1a3a57f4bfd95d86ae9535b26"', 'requirements' => [], 'certifications' => []]);
+        $this->api->answer('GET', '/api/v1/areas/'.self::wood(), 200, ['etag' => self::TAG_ONE] + self::area() + self::lines(['alone', 'alone', 'alone']) + self::hours([self::period('sunday', '12:00', '18:00')]) + ['etag' => '"r444acec1a3a57f4bfd95d86ae9535b26"', 'requirements' => [], 'certifications' => []]);
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([self::area()]));
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([A::agreement('lift', 1, ['title' => 'Lifting rules'])]));
         $form = self::fieldsOf((string) $this->get('/admin/areas/'.self::wood())->assertOk()->getContent());

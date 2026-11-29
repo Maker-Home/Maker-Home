@@ -88,8 +88,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *
  * The dialog of a form is drawn over the page the form was sent from, when the frontend opens that page
  * by its address; a form sent from a page that is itself the answer to a form, as the review of a role's
- * change is, is drawn over the page at the form's own address instead, and over the face's home when
- * there is none. The dialog is kept with what waits, not for one page draw: a reload, Back or another
+ * change is, is drawn over the page at the form's own address instead, its query kept, and over the
+ * face's home when there is none. The dialog is kept with what waits, not for one page draw: a reload, Back or another
  * page first draws it again over its page while the form waits there for the person signed in, and its
  * Cancel still drops the form: a form whose refusal comes back to the page the dialog is drawn over (a
  * record's page that is its form) is drawn there again with what was typed, and nothing is sent.
@@ -1189,7 +1189,8 @@ final readonly class Reauthentications
      * The page the form being sent now was sent from, as its path and query on the frontend, where the
      * dialog is drawn: the path alone where the two together are not a path on the frontend, as for a
      * query that holds a backslash; when the frontend does not open that address as a page, as for a page
-     * that is itself the answer to a form, the page at the form's own address.
+     * that is itself the answer to a form, the page at the form's own address, with the form's query, so
+     * the place a page was opened from that the address carries stays with the page under the dialog.
      *
      * @param  Request  $request  The form.
      * @return ?string Null when neither is a page of the frontend.
@@ -1200,13 +1201,26 @@ final readonly class Reauthentications
         $path = parse_url($previous, PHP_URL_PATH);
         if (is_string($path) && LocalPath::is($path) && $this->opensAsPage($path)) {
             $query = parse_url($previous, PHP_URL_QUERY);
-            $whole = is_string($query) && $query !== '' ? $path.'?'.$query : $path;
 
-            return LocalPath::is($whole) ? $whole : $path;
+            return self::withQuery($path, is_string($query) ? $query : null);
         }
         $own = $request->getPathInfo();
 
-        return LocalPath::is($own) && $this->opensAsPage($own) ? $own : null;
+        return LocalPath::is($own) && $this->opensAsPage($own) ? self::withQuery($own, $request->getQueryString()) : null;
+    }
+
+    /**
+     * A path of the frontend with a query, or the path alone where the two together are not a path on the
+     * frontend.
+     *
+     * @param  string  $path  The path, a path of the frontend.
+     * @param  ?string  $query  The query; null or empty where there is none.
+     */
+    private static function withQuery(string $path, ?string $query): string
+    {
+        $whole = $query !== null && $query !== '' ? $path.'?'.$query : $path;
+
+        return LocalPath::is($whole) ? $whole : $path;
     }
 
     /**

@@ -411,6 +411,7 @@ final class OperationPermissions
         'declareClosure' => ['permission' => PermissionKey::EventsClosureCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::MessagesBroadcastSend]],
         'readClosure' => ['permission' => PermissionKey::EventsClosureView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'liftClosure' => ['permission' => PermissionKey::EventsClosureLift, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::MessagesBroadcastSend]],
+        'readClosureNeighbors' => ['permission' => PermissionKey::EventsClosureView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'endClass' => ['permission' => null, 'public' => false, 'for' => [], 'forEach' => ['meetingId' => Relationship::Instructor, 'personId' => Relationship::Own], 'alsoAsks' => []],
         'startClass' => ['permission' => null, 'public' => false, 'for' => [], 'forEach' => ['meetingId' => Relationship::Instructor, 'personId' => Relationship::Own], 'alsoAsks' => []],
         'listEventTimeEntries' => ['permission' => PermissionKey::EventsTimeEntryView, 'public' => false, 'for' => [Relationship::Instructor], 'forEach' => [], 'alsoAsks' => []],

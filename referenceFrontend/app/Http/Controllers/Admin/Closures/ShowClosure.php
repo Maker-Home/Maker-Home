@@ -12,26 +12,40 @@ use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\Closures\ClosurePermission;
 use App\Services\Admin\Closures\PeriodEvents;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\Lists\OpenedFrom;
+use App\Support\Admin\Lists\Stepping;
 use App\Support\Api\ShownRefusal;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/closures/{closureId}`: one closure (readClosure, docs/design.md EVT-27): its facts, who
- * declared it where the answer gives a name, a link to its announcement, and, once lifted, when, by whom
- * and a link to the reopening announcement, each link drawn disabled where the person may not read
- * announcements; the events of its period as they now stand, published or canceled, each a link to its
- * page; and, while it is not lifted, Lift the closure, which opens its form in a modal
- * ({@see ShowLiftClosure}), drawn disabled where the person may not lift it ({@see ClosurePermission}).
+ * `GET /admin/closures/{closureId}`: one closure (readClosure, docs/design.md EVT-27, ADM-1), a record's page
+ * with no field of its own under the record head: its facts, who declared it where the answer gives a name, a
+ * link to its announcement, and, once lifted, when, by whom and a link to the reopening announcement, each
+ * link drawn disabled where the person may not read announcements; the events of its period as they now
+ * stand, published or canceled, each a link to its page; and, while it is not lifted, Lift the closure where
+ * Save would stand, a link to the act's page ({@see ShowLiftClosure}), drawn disabled where the person may not
+ * lift it ({@see ClosurePermission}). Opened from the list of closures, whose address its link carries
+ * ({@see ClosureList}), it steps through the list (readClosureNeighbors). Opened from another page of the admin
+ * screens, Back alone leads there, its address kept ({@see OpenedFrom}); opened any other way, Back alone
+ * leads to Closures.
  */
 final readonly class ShowClosure
 {
+    /** The page's title where the closure cannot be read. */
+    public const string TITLE = 'Closure';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  PeriodEvents  $periodEvents  The events of its period.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  Makes the events' refusal fit to show.
      * @param  ClosurePermission  $permission  Whether the person may lift it.
+     * @param  Stepping  $stepping  The way to step through the list the page was opened from.
+     * @param  UrlGenerator  $urls  The list's address, for Back alone.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -40,19 +54,26 @@ final readonly class ShowClosure
         private AdminAnswers $answers,
         private RefusalsForPeople $refusals,
         private ClosurePermission $permission,
+        private Stepping $stepping,
+        private UrlGenerator $urls,
         private Factory $views,
     ) {}
 
     /**
      * The page.
      *
+     * @param  Request  $request  The request, with the address it was opened from in `from`.
      * @param  string  $closureId  The closure's id, from the path.
      */
-    public function __invoke(string $closureId): Response
+    public function __invoke(Request $request, string $closureId): Response|RedirectResponse
     {
+        $opened = OpenedFrom::redirect($request);
+        if ($opened !== null) {
+            return $opened;
+        }
         $closure = $this->api->readClosure($closureId);
         if ($closure instanceof Refusal) {
-            return $this->answers->refusedPage($closure, 'readClosure', 'Closure');
+            return $this->answers->refusedPage($closure, 'readClosure', self::TITLE);
         }
         $unlisted = $this->answers->unlessRoleRefusal('readEventNeighbors');
         $events = $unlisted ?? $this->periodEvents->between($closure->startsAt, $closure->endsAt, [EventState::Published, EventState::Canceled]);
@@ -67,6 +88,10 @@ final readonly class ShowClosure
             },
             'liftable' => $closure->state !== ClosureState::Lifted,
             'liftRefused' => $this->permission->refused('liftClosure'),
+            // The neighbors are read once the closure is given, and only where the list of closures opened it.
+            'steps' => $this->stepping->steps($request, ClosureList::ROUTE, $closureId, 'admin.closures.show', 'closureId')
+                ?? OpenedFrom::backAlone($request, $this->urls->route(ClosureList::ROUTE), ListClosures::TITLE),
+            'kept' => OpenedFrom::kept($request),
         ])->render());
     }
 }

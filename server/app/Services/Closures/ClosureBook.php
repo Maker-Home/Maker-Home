@@ -26,6 +26,7 @@ use App\Support\ActedBy;
 use App\Support\Announcements\AnnouncementWriting;
 use App\Support\Announcements\CheckedAnnouncement;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
@@ -250,10 +251,26 @@ final readonly class ClosureBook
     public function page(PageRequest $page): Page|Refusal
     {
         /** @var Builder<Model> $paged The pager takes any model's query. */
-        $paged = Closure::query()->orderByDesc('id');
+        $paged = $this->listQuery();
 
         /** @var Page<Closure>|Refusal */
         return $this->pager->page($paged, $page);
+    }
+
+    /**
+     * A closure's neighbors in the list of closures, read from the same query as a page of it
+     * ({@see self::page()}): the closures on either side of it, its place and the total.
+     *
+     * @param  Closure  $closure  The closure.
+     * @return Neighbors<Closure>
+     */
+    public function neighbors(Closure $closure): Neighbors
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->listQuery();
+
+        /** @var Neighbors<Closure> */
+        return $this->pager->neighbors($query, $closure);
     }
 
     /**
@@ -269,6 +286,17 @@ final readonly class ClosureBook
             $closure->ends_at->lessThanOrEqualTo(CarbonImmutable::instance($this->days->now())) => ClosureState::Ended,
             default => ClosureState::Declared,
         };
+    }
+
+    /**
+     * The list of closures, as a page of it and a closure's neighbors both read it: every closure, lifted and
+     * ended ones included, the newest first by row key, which holds no null and makes the order total.
+     *
+     * @return Builder<Closure>
+     */
+    private function listQuery(): Builder
+    {
+        return Closure::query()->orderByDesc('id');
     }
 
     /**

@@ -6,7 +6,7 @@
  * lifting a closure, with its announcement ended and a reopening one posted, and reading them. No member is
  * told by a closure itself: its announcements tell them. Declaring and lifting are for a caller who
  * holds the closure's permission and may also post an announcement, which the operation asks, a person or a key,
- * with a fresh reauthentication, as posting asks. Loaded under /api/v1 in the api group.
+ * with a fresh reauthentication, as posting asks. A closure's place in the list is read as the list is. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\Closures\DeclareClosure;
 use App\Http\Controllers\Api\Closures\LiftClosure;
 use App\Http\Controllers\Api\Closures\ListClosures;
 use App\Http\Controllers\Api\Closures\ReadClosure;
+use App\Http\Controllers\Api\Closures\ReadClosureNeighbors;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -56,6 +57,13 @@ Route::post('/closures', [DeclareClosure::class, '__invoke'])->middleware([
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/closures/{closureId}', [ReadClosure::class, '__invoke'])->middleware($view);
+// A closure's place in the list of closures, read as the list is, under its permission: the list takes no filter (ADM-1).
+Route::get('/closures/{closureId}/neighbors', [ReadClosureNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'closure'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
 Route::post('/closures/{closureId}/lift', [LiftClosure::class, '__invoke'])->middleware([
     ...$declare, AlsoAsks::using('messages.broadcast.send'),
     DeclareRefusals::using(RefusalCode::Unavailable, RefusalCode::PermissionMissing, RefusalCode::NoWorkingChannel, RefusalCode::SettingsNeeded, RefusalCode::UnknownReference),

@@ -4037,6 +4037,20 @@ final class ApiPool
     }
 
     /**
+     * Read where a closure stands in the list of closures.
+     *
+     * `GET /api/v1/closures/{closureId}/neighbors`, permission events.closure.view.
+     *
+     * @param  string  $closureId  The closure's id.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readClosureNeighbors(string $closureId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readClosureNeighbors', strtr('/api/v1/closures/{closureId}/neighbors', ['{closureId}' => rawurlencode((string) $closureId)]), [], [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * List when each instructor of a class was to start and end each meeting and when they really started and stopped it.
      *
      * `GET /api/v1/events/{eventId}/timeEntries`, permission events.timeEntry.view.

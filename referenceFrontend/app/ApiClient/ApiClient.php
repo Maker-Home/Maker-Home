@@ -10178,6 +10178,25 @@ final readonly class ApiClient
     }
 
     /**
+     * Read where a closure stands in the list of closures.
+     *
+     * `GET /api/v1/closures/{closureId}/neighbors`, permission events.closure.view.
+     *
+     * @param  string  $closureId  The closure's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readClosureNeighbors(string $closureId): ListNeighbors|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/closures/{closureId}/neighbors', ['{closureId}' => rawurlencode((string) $closureId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * End class.
      *
      * `POST /api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/end`, built in for instructor of meetingId and own of personId.

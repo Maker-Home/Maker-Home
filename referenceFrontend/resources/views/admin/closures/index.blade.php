@@ -1,9 +1,10 @@
 {{--
     The closures (App\Http\Controllers\Admin\Closures\ListClosures, EVT-27): $closures is a page of
     listClosures, newest first, a table of From, Until, Reason and Status that stacks on a phone, each row
-    a link to its closure. Declare a closure opens its own page, never the modal, and is drawn disabled
-    with $declareRefused where the person may not declare one. The list is the part #closuresList, which its
-    next page redraws in place.
+    a link to its closure's page with the list's address ($from), so that page steps through the list.
+    Declare a closure opens its own page, never the modal, and is drawn disabled with $declareRefused where
+    the person may not declare one. The list is the part #closuresList, which its next page redraws in
+    place.
 --}}
 @use('App\Support\Admin\Closures\ClosureWords')
 <x-layouts.admin title="Closures">
@@ -23,7 +24,7 @@
                 <x-table label="Closures" :headings="['From', 'Until', 'Reason', 'Status']" data-testid="closures">
                     @foreach ($closures->items as $closure)
                         <tr data-testid="closureRow">
-                            <td><a href="{{ route('admin.closures.show', ['closureId' => $closure->id]) }}"><x-moment :at="$closure->startsAt" /></a></td>
+                            <td><a href="{{ route('admin.closures.show', ['closureId' => $closure->id, ...$from]) }}"><x-moment :at="$closure->startsAt" /></a></td>
                             <td><x-moment :at="$closure->endsAt" /></td>
                             <td>{{ $closure->reason }}</td>
                             <td><x-status :tone="ClosureWords::stateTone($closure->state)">{{ ClosureWords::state($closure->state) }}</x-status></td>

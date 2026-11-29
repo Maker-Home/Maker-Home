@@ -12,8 +12,11 @@ use App\Http\Controllers\Admin\Announcements\AnnouncementInput;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Announcements\AnnouncementTransports;
+use App\Services\Admin\Closures\ClosurePermission;
 use App\Support\Admin\Closures\ClosureWords;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\OpenedFrom;
+use App\Support\Admin\Lists\Steps;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -22,22 +25,34 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/closures/{closureId}/reopening/new`: the form that lifts a closure (docs/design.md EVT-27),
- * with the reopening announcement's fields as the New announcement form draws them, Ends alone of its
- * moments: Title filled "Open again", Body and Ends empty, Website Everyone, and each transport's ticks
- * ({@see AnnouncementTransports}). It carries the closure's version tag and one idempotency key, which
- * its confirm carries on to the press that lifts it ({@see ReviewLiftClosure}). The closure's page opens it
- * in a modal, and it is a page of its own with script off. A closure lifted already goes to its page. The
- * confirm's Back, a fault the confirm found in Ends, and a refusal draw it again with what was typed and
- * the key it had.
+ * `GET /admin/closures/{closureId}/reopening/new`: lifting a closure (docs/design.md EVT-27, D317), an act's
+ * page that is its form, under the record head with Back alone to the closure's page, keeping the place that
+ * page was opened from ({@see OpenedFrom::kept()}), and Lift the closure where Save stands. Its form is the
+ * reopening announcement's fields as the New announcement form draws them, Ends alone of its moments: Title
+ * filled "Open again", Body and Ends empty, Website Everyone, and each transport's ticks
+ * ({@see AnnouncementTransports}). It carries the closure's version tag and one idempotency key, which its
+ * review carries on to the press that lifts it ({@see ReviewLiftClosure}), and is drawn disabled with the
+ * words of {@see ClosurePermission} where the person may not lift it. A closure lifted already goes to its
+ * page. The review's Back, a fault the review found in Ends, and a refusal draw it again with what was typed
+ * and the key it had.
  */
 final readonly class ShowLiftClosure
 {
+    /** The page's title. */
+    public const string TITLE = 'Lift the closure';
+
+    /** The id of the page's form, which the head's button sends. */
+    public const string FORM_ID = 'liftClosureForm';
+
+    /** Where Back leads, as words after "Back to". */
+    private const string BACK_TO = 'the closure';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  AnnouncementTransports  $transports  The transports, with their ticks.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
+     * @param  ClosurePermission  $permission  Whether the person may lift it.
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The closure's page.
      */
@@ -46,6 +61,7 @@ final readonly class ShowLiftClosure
         private AdminAnswers $answers,
         private AnnouncementTransports $transports,
         private IdempotencyKeys $keys,
+        private ClosurePermission $permission,
         private Factory $views,
         private UrlGenerator $urls,
     ) {}
@@ -53,7 +69,8 @@ final readonly class ShowLiftClosure
     /**
      * The form.
      *
-     * @param  Request  $request  The request, with what the last sending of the form left.
+     * @param  Request  $request  The request, with what the last sending of the form left and the place the
+     *                            closure's page was opened from in `from`.
      * @param  string  $closureId  The closure's id, from the path.
      */
     public function __invoke(Request $request, string $closureId): Response|RedirectResponse
@@ -78,22 +95,26 @@ final readonly class ShowLiftClosure
     {
         $closure = $this->api->readClosure($closureId);
         if ($closure instanceof Refusal) {
-            return $this->answers->refusedPage($closure, 'readClosure', 'Lift the closure');
+            return $this->answers->refusedPage($closure, 'readClosure', self::TITLE);
         }
+        $page = $this->urls->route('admin.closures.show', ['closureId' => $closureId, ...OpenedFrom::kept($request)]);
         if ($closure->state === ClosureState::Lifted) {
-            return new RedirectResponse($this->urls->route('admin.closures.show', ['closureId' => $closureId]), 303);
+            return new RedirectResponse($page, 303);
         }
         $refused = $request->session()->get(AdminFeedback::REFUSAL);
         $again = $request->isMethod('POST') || AdminFeedback::formOf(is_array($refused) ? $refused : null) === LiftClosure::FORM;
-        $kept = $typed !== null && preg_match('/^[0-9a-f]{32}$/', $typed->idempotencyKey) === 1 && $again ? $typed->idempotencyKey : null;
+        $keptKey = $typed !== null && preg_match('/^[0-9a-f]{32}$/', $typed->idempotencyKey) === 1 && $again ? $typed->idempotencyKey : null;
         $transports = $this->transports->read();
 
         return new Response($this->views->make('admin.closures.lift', [
-            'closureId' => $closureId,
+            'closure' => $closure,
+            'steps' => Steps::backAlone($page, self::BACK_TO),
+            'kept' => OpenedFrom::kept($request),
+            'saveWhyOff' => $this->permission->refused('liftClosure'),
             'typed' => $typed ?? AnnouncementInput::fresh(ClosureWords::REOPENING_TITLE, '', AnnouncementWebsiteVisibility::Everyone),
             'transports' => is_array($transports) ? $transports : [],
             'transportsRefused' => is_array($transports) ? null : $transports,
-            'idempotencyKey' => $kept ?? $this->keys->forForm($request, LiftClosure::FORM),
+            'idempotencyKey' => $keptKey ?? $this->keys->forForm($request, LiftClosure::FORM),
             'etag' => $etag ?? RecordTags::forForm($request, LiftClosure::FORM, $closure->etag),
         ])->render());
     }

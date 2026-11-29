@@ -6,12 +6,12 @@ namespace Tests\Feature\Admin\Closures;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Announcements\AnnouncementPlace;
-use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\Admin\Closures\ClosureWords;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\ListAddress;
 use App\Support\Kit\NoPermission;
 use App\Support\SignIn\TokenGrant;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -24,8 +24,8 @@ use Tests\Support\InPlace;
  * declare a closure, each carrying what the one before took as hidden fields, the announcement's card
  * filled from the period and the reason, the call as sent, the reauthentication it leads to, each refusal
  * on the page whose field it names, Declare and Lift for a person with both permissions, the closure's
- * alone or neither, a closure's page in each state with its announcements, and lifting through its modal
- * and confirm. Every answer is scripted, from the test's clock, in a zone that is not UTC, so nothing is
+ * alone or neither, a closure's page in each state with its announcements under the record head, stepping
+ * through the list, and lifting through the act's page and its review. Every answer is scripted, from the test's clock, in a zone that is not UTC, so nothing is
  * declared, posted or sent anywhere.
  */
 final class ClosureScreensTest extends EventsScreenTestCase
@@ -48,6 +48,9 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     /** The transports at the API. */
     private const string TRANSPORTS = '/api/v1/messageTransports';
+
+    /** What a person who lifts closures holds: the closures' permissions and posting announcements. */
+    private const array LIFTER = [PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend];
 
     /** The closure's version tag, as its read answers it. */
     private const string TAG = '"r132af3a3f1d91ca1a45f98e19b755c16"';
@@ -266,7 +269,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['>From</th>', '>Until</th>', '>Reason</th>', '>Status</th>'], false);
         $page->assertSeeInOrder(['Sample reason new', 'Declared', 'Sample reason old', 'Lifted']);
-        $page->assertSee('href="http://localhost/admin/closures/'.A::id('closure').'"', false)->assertSee('href="http://localhost/admin/closures/'.A::id('older').'"', false);
+        $page->assertSee('href="http://localhost/admin/closures/'.A::id('closure').'?from=%2Fadmin%2Fclosures"', false)->assertSee('href="http://localhost/admin/closures/'.A::id('older').'?from=%2Fadmin%2Fclosures"', false);
         $page->assertSee(self::shown(self::at('+1 day')));
         $page->assertSee('<a class="btn btn-primary" href="http://localhost/admin/closures/new" data-testid="declareClosure">Declare a closure</a>', false);
         $page->assertSee('href="http://localhost/admin/closures?cursor=nextClosures"', false);
@@ -594,7 +597,14 @@ final class ClosureScreensTest extends EventsScreenTestCase
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['>From<', self::shown(self::at('+1 day')), '>Until<', self::shown(self::at('+5 days')), '>Status<', 'Declared', '>Reason<', 'A storm is coming.', '>Declared by<', 'Sample Board Member',
             '>Announcement<', 'href="http://localhost/admin/announcements/'.A::id('announcement').'" data-testid="openAnnouncement">Open the announcement</a>',
-            'href="'.self::page().'/reopening/new" data-mh-modal data-mh-target="closureBody" data-testid="liftClosure">Lift the closure</a>'], false);
+        ], false);
+        $head = InPlace::part((string) $page->getContent(), 'closureHead');
+        $this->assertStringContainsString('<h1 class="page-title">Closure: A storm is coming.</h1>', $head);
+        $this->assertStringContainsString('data-testid="closureStatus">Declared</span>', $head);
+        $this->assertStringContainsString('href="'.self::page().'/reopening/new" data-testid="liftClosure">Lift the closure</a>', $head, 'Lift the closure stands where Save would, a link to its page.');
+        $this->assertStringNotContainsString('data-testid="save"', $head, 'A closure has no field, so no Save.');
+        $this->assertStringNotContainsString('data-testid="more"', $head, 'Nor More, since it has one act.');
+        $this->assertStringContainsString('Back to Closures', $head, 'Opened alone, Back leads to the list.');
         $page->assertSeeInOrder(['href="http://localhost/admin/events/'.self::FIRST.'">Sample event one</a>', 'Canceled', 'href="http://localhost/admin/events/'.self::SECOND.'">Sample event two</a>', 'Published'], false);
         $page->assertDontSee('Lifted by')->assertDontSee('Reopening announcement')->assertDontSee('<textarea', false)->assertDontSee('name="'.IdempotencyKeys::FIELD.'"', false);
     }
@@ -681,21 +691,57 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['Lifted', '>Lifted<', self::shown(self::at('-10 minutes')), '>Lifted by<', 'Sample Chair',
-            '>Reopening announcement<', 'href="http://localhost/admin/announcements/'.A::id('reopening').'" data-testid="openReopeningAnnouncement">Open the announcement</a>', 'No events in this period'], false);
+            '>Reopening announcement<', 'href="http://localhost/admin/announcements/'.A::id('reopening').'" data-testid="openReopeningAnnouncement">Open the announcement</a>'], false);
+        $page->assertSee('No events in this period');
         $page->assertDontSee('data-testid="liftClosure"', false)->assertDontSee('/reopening/new', false);
     }
 
-    public function test_the_lift_form_asks_the_reopening_announcement_with_ends_alone_filled_open_again_for_everyone_with_a_key_and_the_tag(): void
+    public function test_a_closure_opened_from_the_list_steps_through_it_and_lift_and_its_page_keep_where_it_was_opened_from(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend);
+        $this->holding(...self::LIFTER);
+        $this->api->fallback('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure());
+        $this->api->answer('GET', self::EVENTS, 200, A::list([]));
+        $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure').'/neighbors', 200, [
+            'etag' => '"rf3bc321ade091197facebffa883f5a44"',
+            'previous' => ['id' => A::id('newer'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Sample reason newer'],
+            'next' => ['id' => A::id('older'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Sample reason older'],
+            'place' => 2, 'totalSize' => 3, 'totalSizeIsMore' => false, 'inList' => true,
+        ]);
+        $this->scriptTransports();
+        $kept = ListAddress::FIELD.'='.rawurlencode('/admin/closures');
+
+        $html = (string) $this->get(self::page().'?'.$kept)->assertOk()->getContent();
+        $lift = (string) $this->get(self::page().'/reopening/new?'.$kept)->assertOk()->getContent();
+
+        $head = InPlace::part($html, 'closureHead');
+        $this->assertStringContainsString('href="/admin/closures" title="Back to the list" data-testid="back"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/closures/'.A::id('newer')).'?'.$kept.'" rel="prev"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/closures/'.A::id('older')).'?'.$kept.'" rel="next"', $head);
+        $this->assertStringContainsString('2 of 3', $head);
+        $this->assertSame([], $this->api->callsTo('GET', self::CLOSURES.'/'.A::id('closure').'/neighbors')[0]['query'], 'The list takes no filter, so none is sent.');
+        $this->assertStringContainsString('href="'.self::page().'/reopening/new?'.$kept.'" data-testid="liftClosure"', $head, 'Lift the closure keeps where the page was opened from.');
+        $this->assertStringContainsString('href="'.self::page().'?'.$kept.'" title="Back to the closure" data-testid="back"', InPlace::part($lift, 'liftHead'), 'The act\'s page goes back to the closure as it was opened.');
+        $this->assertStringContainsString('action="'.self::page().'/reopening/review?'.$kept.'"', $lift);
+    }
+
+    public function test_the_lift_page_asks_the_reopening_announcement_with_ends_alone_filled_open_again_for_everyone_with_a_key_and_the_tag(): void
+    {
+        $this->holding(...self::LIFTER);
         $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure());
         $this->scriptTransports();
 
         $page = $this->get(self::page().'/reopening/new')->assertOk();
 
+        self::assertAdminPage($page);
         $html = (string) $page->getContent();
-        $page->assertSee('data-mh-modal-body', false);
-        $page->assertSeeInOrder(['Lift the closure', '>Title</label>', '>Body</label>', '>Ends</label>', 'Website', 'Everyone', 'Send to', 'Sample mail', 'Email: members in good standing', 'Sample chat', '#general', 'Persistent places', '>Lift the closure</button>'], false);
+        $page->assertDontSee('data-mh-modal-body', false);
+        $head = InPlace::part($html, 'liftHead');
+        $this->assertStringContainsString('<h1 class="page-title">Lift the closure</h1>', $head);
+        $this->assertStringContainsString('form="liftClosureForm" id="liftHeadSave" data-mh-record-save="" data-testid="save">Lift the closure</button>', $head, 'The act\'s own words stand where Save would.');
+        $this->assertStringContainsString('href="'.self::page().'" title="Back to the closure" data-testid="back"', $head);
+        $this->assertStringNotContainsString('data-testid="more"', $head);
+        $this->assertStringNotContainsString('data-testid="discard"', $head);
+        $page->assertSeeInOrder(['data-testid="liftLine">For the closure from', 'Reopening announcement', '>Title</label>', '>Body</label>', '>Ends</label>', 'Website', 'Everyone', 'Send to', 'Sample mail', 'Email: members in good standing', 'Sample chat', '#general', 'Persistent places'], false);
         $this->assertMatchesRegularExpression('#id="liftClosure-title" name="title"\s+value="Open again"#', $html);
         $this->assertMatchesRegularExpression('#name="body" rows="8"[^>]*></textarea>#', $html);
         $this->assertMatchesRegularExpression('#id="liftClosure-endsAt" name="endsAt"\s+value=""[^>]*required#', $html);
@@ -704,25 +750,38 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->assertDoesNotMatchRegularExpression('#type="checkbox"[^>]* checked#', $html, 'Nothing is ticked.');
         $this->assertSame(1, preg_match_all('/name="idempotencyKey" value="[0-9a-f]{32}"/', $html), 'The form carries one key.');
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG).'">', $html);
-        $this->assertStringContainsString('action="'.self::page().'/reopening/review"', $html);
+        $this->assertStringContainsString('action="'.self::page().'/reopening/review" data-mh-page data-testid="liftForm"', $html, 'The form is sent as a page, to the review.');
     }
 
-    public function test_the_lift_form_of_a_closure_lifted_already_goes_to_its_page(): void
+    public function test_the_lift_page_is_drawn_disabled_with_the_kits_words_for_who_may_not_lift(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend);
+        $this->holding(PermissionKey::EventsClosureView);
+        $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure());
+        $this->scriptTransports();
+
+        $html = (string) $this->get(self::page().'/reopening/new')->assertOk()->getContent();
+
+        InPlace::assertDisabledIn(InPlace::part($html, 'liftHead'), 'save');
+        $this->assertStringContainsString('<fieldset disabled class="mh-record__fields">', $html);
+        $this->assertStringContainsString('data-testid="liftNoPermission">'.NoPermission::WORDS.'</div>', $html);
+    }
+
+    public function test_the_lift_page_of_a_closure_lifted_already_goes_to_its_page(): void
+    {
+        $this->holding(...self::LIFTER);
         $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure('lifted', ['liftedAt' => self::at('-1 minute'), 'reopeningAnnouncementId' => A::id('reopening')]));
 
         $this->get(self::page().'/reopening/new')->assertRedirect(self::page());
     }
 
-    public function test_an_empty_ends_is_drawn_on_the_lift_form_with_what_was_typed_and_no_confirm(): void
+    public function test_an_empty_ends_is_drawn_on_the_lift_page_with_what_was_typed_and_no_review(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend);
+        $this->holding(...self::LIFTER);
         $this->api->fallback('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure());
         $this->scriptTransports();
 
-        $this->post(self::page().'/reopening/review', [...self::lifting(), 'endsAt' => ''], InPlace::fromModal(self::page()))->assertRedirect(self::page().'/reopening/new');
-        $html = (string) $this->get(self::page().'/reopening/new')->assertOk()->getContent();
+        $this->post(self::page().'/reopening/review?'.self::kept(), [...self::lifting(), 'endsAt' => ''])->assertRedirect(self::page().'/reopening/new?'.self::kept());
+        $html = (string) $this->get(self::page().'/reopening/new?'.self::kept())->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="liftClosure-endsAt".*Give the date and time it ends\.#s', $html);
         $this->assertMatchesRegularExpression('#name="body" rows="8"[^>]*>The space is open\.</textarea>#', $html);
@@ -732,85 +791,91 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->assertSame([], $this->api->callsTo('POST', self::liftPath()), 'Nothing is lifted.');
     }
 
-    public function test_the_lift_confirm_names_the_title_until_when_and_each_tick_and_carries_the_form_its_key_and_the_tag(): void
+    public function test_the_lift_review_names_the_title_until_when_and_each_tick_and_carries_the_form_its_key_and_the_tag(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend);
+        $this->holding(...self::LIFTER);
         $calls = count($this->api->calls);
 
-        $page = $this->post(self::page().'/reopening/review', self::lifting(), InPlace::fromModal(self::page()))->assertOk();
+        $page = $this->post(self::page().'/reopening/review?'.self::kept(), self::lifting())->assertOk();
 
-        $page->assertSeeInOrder(['Lift the closure?', 'Open again', 'It is shown from now until '.self::shown(self::sentMoment('+7 days')).'.',
-            'It is shown on the website to everyone, visitors included.', 'It is sent by text to every member who agreed to texts.', 'Back', '>Lift the closure</button>'], false);
-        $page->assertSee('action="'.self::page().'/reopening"', false);
+        self::assertAdminPage($page);
+        $page->assertSeeInOrder(['Lift the closure?', 'Nothing is lifted yet.', 'Open again', 'It is shown from now until '.self::shown(self::sentMoment('+7 days')).'.',
+            'It is shown on the website to everyone, visitors included.', 'It is sent by text to every member who agreed to texts.', '>Lift the closure</button>', '>Back</button>'], false);
+        $page->assertSee('action="'.self::page().'/reopening/new?'.self::kept().'" data-mh-page data-testid="liftReview"', false);
+        $page->assertSee('<input type="hidden" name="from" value="/admin/closures">', false);
         $page->assertSee('<input type="hidden" name="idempotencyKey" value="'.self::KEY.'">', false);
         $page->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
         $page->assertSee('<input type="hidden" name="endsAt" value="'.self::lifting()['endsAt'].'">', false);
         $page->assertSee('<input type="hidden" name="channels[text]" value="1">', false);
-        $this->assertSame([], array_filter(array_slice($this->api->calls, $calls), static fn (array $call): bool => str_contains($call['path'], 'closures') || str_contains($call['path'], 'messageTransports')), 'The confirm asks nothing of the closures or the transports.');
+        $page->assertDontSee('data-mh-modal-body', false);
+        $this->assertSame([], array_filter(array_slice($this->api->calls, $calls), static fn (array $call): bool => str_contains($call['path'], 'closures') || str_contains($call['path'], 'messageTransports')), 'The review asks nothing of the closures or the transports.');
     }
 
-    public function test_lifting_sends_the_reopening_announcement_with_ends_the_key_and_the_tag_and_redraws_the_page_lifted(): void
+    public function test_lifting_sends_the_reopening_announcement_with_ends_the_key_and_the_tag_and_goes_to_the_page_lifted(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend, PermissionKey::MessagesBroadcastView);
+        $this->holding(...[...self::LIFTER, PermissionKey::MessagesBroadcastView]);
         $lifted = self::closure('lifted', ['liftedAt' => self::at('+0 minutes'), 'liftedBy' => A::personSummary('chair', 'Sample Chair'), 'reopeningAnnouncementId' => A::id('reopening')]);
         $this->api->answer('POST', self::liftPath(), 200, $lifted);
         $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, $lifted);
         $this->api->answer('GET', self::EVENTS, 200, A::list([]));
+        $kept = ListAddress::FIELD.'='.rawurlencode('/admin/closures');
 
-        $this->call('POST', self::page().'/reopening', self::lifting(), [], [], InPlace::fromModal(self::page()))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::page());
-        $html = (string) $this->get(self::page(), InPlace::read('closureBody'))->assertOk()->getContent();
+        $this->post(self::page().'/reopening/new?'.$kept, self::lifting())->assertRedirect(self::page().'?'.$kept);
+        $html = (string) $this->get(self::page())->assertOk()->getContent();
 
         $sent = $this->api->callsTo('POST', self::liftPath());
         $this->assertCount(1, $sent);
         $this->assertSame(['announcement' => ['title' => 'Open again', 'body' => 'The space is open.', 'endsAt' => self::sentMoment('+7 days'), 'websiteVisibility' => 'everyone', 'channels' => ['text']]], $sent[0]['body']);
         $this->assertSame([self::KEY, self::TAG], [$sent[0]['headers']['Idempotency-Key'] ?? null, $sent[0]['headers']['If-Match'] ?? null]);
-        $body = InPlace::part($html, 'closureBody');
-        $this->assertStringContainsString('Sample Chair', $body);
-        $this->assertStringContainsString('data-testid="openReopeningAnnouncement"', $body);
-        $this->assertStringNotContainsString('data-testid="liftClosure"', $body, 'A lifted closure offers nothing more.');
+        $this->assertStringContainsString('Sample Chair', $html);
+        $this->assertStringContainsString('data-testid="openReopeningAnnouncement"', $html);
+        $this->assertStringNotContainsString('data-testid="liftClosure"', $html, 'A lifted closure offers nothing more.');
         $this->assertStringContainsString('data-mh-notice data-testid="done">Closure lifted</div>', $html);
     }
 
-    public function test_back_from_the_lift_confirm_lifts_nothing_and_draws_the_form_with_what_was_typed_the_same_key_and_the_tag(): void
+    public function test_back_from_the_lift_review_lifts_nothing_and_draws_the_page_with_what_was_typed_the_same_key_and_the_tag(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend);
+        $this->holding(...self::LIFTER);
         $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure('declared', ['etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"']));
         $this->scriptTransports();
 
-        $html = (string) $this->post(self::page().'/reopening', [...self::lifting(), 'press' => 'back'], InPlace::fromModal(self::page()))->assertOk()->getContent();
+        $html = (string) $this->post(self::page().'/reopening/new?'.self::kept(), [...self::lifting(), ListAddress::FIELD => '/admin/closures', 'press' => 'back'])->assertOk()->getContent();
 
         $this->assertSame([], $this->api->callsTo('POST', self::liftPath()));
+        $this->assertStringContainsString('data-testid="liftForm"', $html);
+        $this->assertStringContainsString('href="'.self::page().'?'.self::kept().'" title="Back to the closure" data-testid="back"', InPlace::part($html, 'liftHead'), 'Back keeps where the closure\'s page was opened from.');
+        $this->assertStringContainsString('action="'.self::page().'/reopening/review?'.self::kept().'"', $html, 'And the form, to its review.');
         $this->assertStringContainsString('name="idempotencyKey" value="'.self::KEY.'"', $html);
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG).'">', $html, 'The tag the form was drawn with, not the newer one.');
         $this->assertMatchesRegularExpression('#name="endsAt"\s+value="'.self::lifting()['endsAt'].'"#', $html);
         $this->assertStringContainsString('name="channels[text]" value="1" checked', $html);
     }
 
-    public function test_a_refusal_of_the_reopening_announcement_is_drawn_on_its_field_in_the_lift_form_with_what_was_typed(): void
+    public function test_a_refusal_of_the_reopening_announcement_is_drawn_on_its_field_in_the_lift_page_with_what_was_typed(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend);
+        $this->holding(...self::LIFTER);
         $this->api->fallback('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure());
         $this->scriptTransports();
         $this->api->answer('POST', self::liftPath(), 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['announcement.endsAt' => 'The end must come after now.']));
 
-        $this->post(self::page().'/reopening', self::lifting(), InPlace::fromModal(self::page()))->assertRedirect(self::page().'/reopening/new');
-        $html = (string) $this->get(self::page().'/reopening/new')->assertOk()->getContent();
+        $this->post(self::page().'/reopening/new?'.self::kept(), [...self::lifting(), ListAddress::FIELD => '/admin/closures'])->assertRedirect(self::page().'/reopening/new?'.self::kept());
+        $html = (string) $this->get(self::page().'/reopening/new?'.self::kept())->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-mh-modal-refusal.*Some of what was entered needs another look\.#s', $html);
+        $this->assertMatchesRegularExpression('#data-testid="liftRefused".*Some of what was entered needs another look\.#s', $html);
         $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="liftClosure-endsAt".*The end must come after now\.#s', $html);
+        $this->assertStringContainsString('data-mh-record-changed', InPlace::part($html, 'liftHead'), 'The head starts with the changes not saved.');
         $this->assertStringContainsString('name="channels[text]" value="1" checked', $html);
         $this->assertStringContainsString('name="idempotencyKey" value="'.self::KEY.'"', $html);
     }
 
-    public function test_a_lift_over_a_change_made_since_is_drawn_in_the_form_keeping_the_tag_it_was_sent_with(): void
+    public function test_a_lift_over_a_change_made_since_is_drawn_in_the_page_keeping_the_tag_it_was_sent_with(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend);
+        $this->holding(...self::LIFTER);
         $this->api->fallback('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure('declared', ['etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"']));
         $this->scriptTransports();
         $this->api->answer('POST', self::liftPath(), 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
 
-        $this->post(self::page().'/reopening', self::lifting(), InPlace::fromModal(self::page()))->assertRedirect(self::page().'/reopening/new');
+        $this->post(self::page().'/reopening/new', self::lifting())->assertRedirect(self::page().'/reopening/new');
         $html = (string) $this->get(self::page().'/reopening/new')->assertOk()->getContent();
 
         $this->assertStringContainsString(self::CHANGED_SINCE, $html);
@@ -824,9 +889,17 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->api->answer('POST', self::liftPath(), 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->scriptReauthentication();
         $this->api->answer('POST', self::liftPath(), 200, self::closure('lifted', ['liftedAt' => self::at('+0 minutes'), 'reopeningAnnouncementId' => A::id('reopening')]));
+        $this->api->fallback('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure());
+        $this->scriptTransports();
+        $review = self::page().'/reopening/review?'.self::kept();
 
-        $this->from(self::page())->post(self::page().'/reopening', self::lifting())->assertRedirect(self::page());
-        $this->from(self::page())->post(self::page().'/reopening', $this->confirmed())->assertRedirect(self::page())->assertSessionHas(AdminFeedback::DONE, 'Closure lifted');
+        $this->from($review)->post(self::page().'/reopening/new?'.self::kept(), [...self::lifting(), ListAddress::FIELD => '/admin/closures'])
+            ->assertRedirect(self::page().'/reopening/new?'.self::kept());
+        $this->get(self::page().'/reopening/new?'.self::kept())->assertOk()->assertSee('data-testid="confirmDialog"', false)->assertSee('data-testid="liftForm"', false);
+        $sendTo = session(Reauthentications::DIALOG_KEY.'.sendTo');
+        $this->assertSame('/admin/closures/'.A::id('closure').'/reopening/new', $sendTo, 'The dialog\'s answer goes to the bare address, as a browser sends it.');
+        $this->from(self::page().'/reopening/new?'.self::kept())->post($sendTo, $this->confirmed())
+            ->assertRedirect(self::page().'?'.self::kept())->assertSessionHas(AdminFeedback::DONE, 'Closure lifted');
 
         $reauthentication = $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body'];
         $this->assertIsArray($reauthentication);
@@ -834,6 +907,53 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $calls = $this->api->callsTo('POST', self::liftPath());
         $this->assertCount(2, $calls);
         $this->assertSame([self::KEY, self::KEY], array_map(static fn (array $call): ?string => $call['headers']['Idempotency-Key'] ?? null, $calls));
+        $this->assertSame([self::TAG, self::TAG], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $calls));
         $this->assertSame($calls[0]['body'], $calls[1]['body']);
+    }
+
+    public function test_the_reauthentication_cancelled_draws_the_lift_page_with_what_was_typed_and_where_it_was_opened_from_and_lifts_nothing_more(): void
+    {
+        $this->holding(...self::LIFTER);
+        $this->api->answer('POST', self::liftPath(), 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->scriptReauthentication();
+        $this->api->fallback('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure());
+        $this->scriptTransports();
+
+        $this->from(self::page().'/reopening/review?'.self::kept())->post(self::page().'/reopening/new?'.self::kept(), [...self::lifting(), ListAddress::FIELD => '/admin/closures'])
+            ->assertRedirect(self::page().'/reopening/new?'.self::kept());
+        $state = session(Reauthentications::DIALOG_KEY.'.state');
+        $this->assertIsString($state, 'The dialog was drawn.');
+        $this->get('/confirm/cancel?state='.urlencode($state))->assertRedirect(self::page().'/reopening/new?'.self::kept());
+        $html = (string) $this->get(self::page().'/reopening/new?'.self::kept())->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('data-testid="confirmDialog"', $html);
+        $this->assertMatchesRegularExpression('#name="body" rows="8"[^>]*>The space is open\.</textarea>#', $html, 'What was typed comes back.');
+        $this->assertStringContainsString('name="channels[text]" value="1" checked', $html);
+        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG).'">', $html, 'With the tag it was sent with.');
+        $this->assertStringContainsString('data-mh-record-changed', InPlace::part($html, 'liftHead'));
+        $this->assertStringContainsString('href="'.self::page().'?'.self::kept().'" title="Back to the closure" data-testid="back"', InPlace::part($html, 'liftHead'));
+        $this->assertCount(1, $this->api->callsTo('POST', self::liftPath()), 'Nothing is sent again.');
+    }
+
+    public function test_a_review_posted_by_a_person_who_may_not_lift_goes_back_to_the_lift_page_with_the_kits_words_and_draws_no_review(): void
+    {
+        $this->holding(PermissionKey::EventsClosureView);
+        $this->api->fallback('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure());
+        $this->scriptTransports();
+
+        $this->post(self::page().'/reopening/review?'.self::kept(), self::lifting())->assertRedirect(self::page().'/reopening/new?'.self::kept());
+        $html = (string) $this->get(self::page().'/reopening/new?'.self::kept())->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#data-testid="liftRefused".*'.preg_quote(NoPermission::WORDS, '#').'#s', $html);
+        InPlace::assertDisabledIn(InPlace::part($html, 'liftHead'), 'save');
+        $this->assertSame([], $this->api->callsTo('POST', self::liftPath()));
+    }
+
+    /**
+     * The place the closure's page was opened from, the list of closures, as an address's query carries it.
+     */
+    private static function kept(): string
+    {
+        return ListAddress::FIELD.'='.rawurlencode('/admin/closures');
     }
 }
