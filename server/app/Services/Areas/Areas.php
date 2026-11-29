@@ -13,9 +13,6 @@ use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Tools\Tools;
 use App\Support\ActedBy;
-use App\Support\Api\CursorPager;
-use App\Support\Api\Page;
-use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
 use App\Support\Areas\AreaChange;
 use App\Support\Areas\AreaRetirement;
@@ -27,7 +24,6 @@ use App\Support\Tools\ToolChange;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -59,7 +55,6 @@ final readonly class Areas
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
-     * @param  CursorPager  $pager  Pages the list.
      * @param  ClockInterface  $clock  The moment of a mark or a retirement.
      * @param  NamedLock  $locks  The lock on the tree.
      * @param  KeyColumns  $keyColumns  Writes who marks it out of service, the integration key's column once it is there.
@@ -70,7 +65,6 @@ final readonly class Areas
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private CursorPager $pager,
         private ClockInterface $clock,
         private NamedLock $locks,
         private KeyColumns $keyColumns,
@@ -326,15 +320,15 @@ final readonly class Areas
     }
 
     /**
-     * One page of the areas, retired ones included, by name.
+     * The query of every area the list's filters keep, retired ones included, by name and then by row key, so
+     * the order is total. The list as a caller is given it is built on it ({@see AreaList}).
      *
-     * @param  PageRequest  $page  The page asked for.
      * @param  ?list<int>  $within  Only these areas, by row key; null for every area.
      * @param  ?Area  $parent  Only the areas directly inside this one; null for any.
      * @param  ?bool  $inService  Only areas in service, or only those out of it, each read up the tree; null for both.
-     * @return Page<Area>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Builder<Area>
      */
-    public function page(PageRequest $page, ?array $within, ?Area $parent, ?bool $inService): Page|Refusal
+    public function listQuery(?array $within, ?Area $parent, ?bool $inService): Builder
     {
         $query = Area::query();
         if ($within !== null) {
@@ -346,11 +340,8 @@ final readonly class Areas
         if ($inService !== null) {
             $query->whereRaw(($inService ? 'NOT ' : '').AreaTreeSql::markedFrom('areas.id'));
         }
-        /** @var Builder<Model> $ordered The pager takes any model's query. */
-        $ordered = $query->orderBy('name')->orderBy('id');
 
-        /** @var Page<Area>|Refusal */
-        return $this->pager->page($ordered, $page);
+        return $query->orderBy('name')->orderBy('id');
     }
 
     /**

@@ -15,37 +15,17 @@ import { answerReauthentication, ownWord, signInAsAdmin } from '../adminSession.
 /** The admin these screens are for: one who holds a role at the top level of every area. */
 const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
 
-/**
- * Press Save in the modal, answer the dialog that confirms it is the admin where it appears, and wait
- * for the modal to close.
- *
- * @param {import('@playwright/test').Page} page The page.
- * @param {object} admin The admin, as signInAsAdmin gave them.
- */
-async function save(page, admin) {
-    const modal = page.getByTestId('modalDialog');
-    const dialog = page.getByTestId('confirmDialog');
-    await modal.getByRole('button', { name: 'Save' }).click();
-    await expect.poll(async () => (await dialog.count()) > 0 || !(await modal.isVisible())).toBe(true);
-    if ((await dialog.count()) > 0) {
-        await answerReauthentication(page, admin);
-    }
-    await expect(modal).toBeHidden();
-}
-
 test('an admin limits a plan to an area on Mondays, gives the area its hours, and the join page says the plan\'s limits', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request, AS_ADMIN);
     const word = ownWord('Lim');
     const areaName = `${word} shop`;
     const planName = `${word} plan`;
-    const modal = page.getByTestId('modalDialog');
 
     await openPage(page, '/admin/areas');
-    await page.getByRole('link', { name: 'Add area' }).first().click();
-    await expect(modal).toBeVisible();
-    await modal.getByLabel('Name').fill(areaName);
-    await modal.getByRole('button', { name: /^Add it$/ }).click();
-    await expect(modal).toBeHidden();
+    await page.getByRole('link', { name: 'New area' }).first().click();
+    await page.getByTestId('placeForm').getByLabel('Name').fill(areaName);
+    await page.getByTestId('recordHead').getByRole('button', { name: 'Create' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(areaName);
 
     await openPage(page, '/admin/plans');
     await page.getByTestId('newPlan').click();
@@ -81,16 +61,17 @@ test('an admin limits a plan to an area on Mondays, gives the area its hours, an
 
     await openPage(page, '/admin/areas');
     await page.getByRole('link', { name: areaName }).first().click();
-    const card = page.getByTestId('placeHours');
-    await expect(card).toContainText('Every hour');
-    await page.getByTestId('editPlace').click();
-    await expect(modal).toBeVisible();
-    const areaRow = modal.getByTestId('placeHoursGroup').getByTestId('hoursRow');
+    const areaRow = page.getByTestId('placeHoursGroup').getByTestId('hoursRow');
     await areaRow.getByLabel('Day').selectOption({ label: 'Saturday' });
     await areaRow.getByLabel('Opens').fill('10:00');
     await areaRow.getByLabel('Closes').fill('24:00');
-    await save(page, admin);
-    await expect(card.getByTestId('hoursPeriod')).toHaveText(['Saturday 10:00 am – midnight']);
+    await page.getByTestId('recordHead').getByTestId('save').click();
+    const dialog = page.getByTestId('confirmDialog');
+    await expect.poll(async () => (await dialog.count()) > 0 || (await page.getByTestId('notice').count()) > 0).toBe(true);
+    if ((await dialog.count()) > 0) {
+        await answerReauthentication(page, admin);
+    }
+    await expect(page.getByTestId('placeHoursGroup').getByTestId('hoursRow').getByLabel('Opens')).toHaveValue('10:00');
 
     await openPage(page, '/join');
     const offered = page.getByTestId('plan').filter({ hasText: planName });

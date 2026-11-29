@@ -45,11 +45,12 @@ final class PlaceScreensTest extends AdminScreenTestCase
         self::assertMenuOffers($page, 'Tools');
         $page->assertSee('A tool is a machine that access is controlled to, such as a laser cutter.');
         $page->assertSeeInOrder(['Name', 'Area', 'Status']);
-        $page->assertSeeInOrder(['Laser cutter', 'Wood room', 'In service', 'Edit', 'Take out of service', 'Delete']);
+        $page->assertSeeInOrder(['Laser cutter', 'Wood room', 'In service', 'Take out of service', 'Delete']);
+        $page->assertSee('<a href="http://localhost/admin/tools/'.A::id('laser').'?from=%2Fadmin%2Ftools" data-testid="placeName">Laser cutter</a>', false);
         $page->assertSeeInOrder(['Table saw', 'None', 'Out of service', 'Blade being replaced', 'Since', 'Return to service']);
         $page->assertSeeInOrder(['Planer', 'Out of service', 'because Wood shop is', 'Dust collector off', 'Take out of service']);
         $page->assertSeeInOrder(['Old drill', 'Deleted']);
-        $page->assertSee('href="http://localhost/admin/tools/new" data-mh-modal', false);
+        $page->assertSee('href="http://localhost/admin/tools/new" data-testid="addPlace"', false)->assertSee('New tool');
         $this->assertSame(3, substr_count((string) $page->getContent(), 'data-testid="retirePlace"'), 'A retired tool is offered nothing.');
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="returnToService"'), 'Return to service is offered for a mark of the tool\'s own alone.');
     }
@@ -63,11 +64,11 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $tools = $this->get('/admin/tools');
         $areas = $this->get('/admin/areas');
 
-        foreach (['addPlace', 'editPlace', 'takeOutOfService', 'retirePlace'] as $testid) {
+        foreach (['addPlace', 'takeOutOfService', 'retirePlace'] as $testid) {
             self::assertDrawnDisabled($tools, $testid);
             self::assertDrawnDisabled($areas, $testid);
         }
-        $tools->assertDontSee('href="http://localhost/admin/tools/new"', false)->assertDontSee('/edit"', false);
+        $tools->assertDontSee('href="http://localhost/admin/tools/new"', false);
         self::assertMenuOffers($areas, 'Areas');
         $areas->assertDontSee('<span class="nav-link-title">Shops</span>', false);
         $areas->assertDontSee('Stewards')->assertDontSee('data-testid="placeStewards"', false);
@@ -123,8 +124,8 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/areas/'.$id);
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Wood shop', 'Inside', 'Main', 'Address', 'None', 'Stewards', 'Sam Steward', 'From Main building', 'Status', 'Out of service', 'because Main building is', 'Power cut']);
-        $page->assertSeeInOrder(['Areas inside', 'Wood room', 'Tools', 'Table saw', 'Hardware', 'No hardware is located here yet.']);
+        $page->assertSeeInOrder(['Wood shop', 'Out of service', 'Inside', 'Main', 'Details', 'Status', 'Out of service', 'because Main building is', 'Power cut', 'Name', 'Inside', 'Address']);
+        $page->assertSeeInOrder(['Areas inside', 'Wood room', 'Tools', 'Table saw', 'Hardware', 'No hardware is located here yet.', 'Stewards', 'Sam Steward', 'From Main building']);
         $page->assertDontSee('Bench')->assertDontSee('Planer');
         $page->assertDontSee('data-testid="returnToService"', false)->assertSee('data-testid="takeOutOfService"', false);
         $this->assertSame($id, $this->api->callsTo('GET', '/api/v1/tools')[0]['query']['areaId']);
@@ -139,11 +140,12 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/tools/'.$id);
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Laser cutter', 'Area', 'None', 'Status', 'Out of service', 'Lens cracked', 'Every scan here is refused until it is returned to service.']);
+        $page->assertSeeInOrder(['Laser cutter', 'Status', 'Out of service', 'Lens cracked', 'Every scan here is refused until it is returned to service.', 'Area', 'None']);
         $page->assertSeeInOrder(['Hardware', 'Name', 'Type', 'Status', 'Demonstration', 'Laser reader', 'Reader', 'Online', 'None']);
         $page->assertSee('href="http://localhost/admin/hardware/new?location=tool%3A'.$id.'"', false)->assertSee('Add hardware here');
         $page->assertSee('data-testid="returnToService"', false)->assertDontSee('Areas inside');
-        self::assertDrawnDisabled($page, 'editPlace');
+        self::assertDrawnDisabled($page, 'save');
+        $page->assertSee('<a href="http://localhost/admin/hardware/'.A::id('front').'" data-testid="hardwareHereName">Laser reader</a>', false);
     }
 
     public function test_a_tools_page_left_without_hardware_says_so_and_draws_add_hardware_here_disabled(): void
@@ -166,7 +168,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/tools/'.$id);
 
-        foreach (['editPlace', 'takeOutOfService', 'addHardwareHere'] as $testid) {
+        foreach (['takeOutOfService', 'addHardwareHere'] as $testid) {
             $page->assertDontSee('data-testid="'.$testid.'"', false);
         }
     }
@@ -186,8 +188,8 @@ final class PlaceScreensTest extends AdminScreenTestCase
 
         $this->assertControlsDisabledNotLeftOut('/admin/tools', [PermissionKey::AccessToolView], $script);
         $this->assertControlsDisabledNotLeftOut('/admin/areas', [PermissionKey::AccessAreaView], $script);
-        $this->assertControlsDisabledNotLeftOut('/admin/tools/'.A::id('laser'), [PermissionKey::AccessToolView], $script);
-        $this->assertControlsDisabledNotLeftOut('/admin/areas/'.A::id('wood'), [PermissionKey::AccessAreaView], $script);
+        $this->assertControlsDisabledNotLeftOut('/admin/tools/'.A::id('laser'), [PermissionKey::AccessToolView], $script, ['discard', 'discardItem']);
+        $this->assertControlsDisabledNotLeftOut('/admin/areas/'.A::id('wood'), [PermissionKey::AccessAreaView], $script, ['discard', 'discardItem']);
     }
 
     public function test_adding_a_tool_sends_its_name_and_area_and_editing_sends_none_for_none(): void
@@ -198,17 +200,18 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/tools/new');
 
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Add a tool', 'Name', 'Area', 'None', 'Wood shop', 'Wood room', 'That area\'s steward looks after it. With none, only a system admin does.'])->assertDontSee('Old shop')->assertDontSee('Shop<', false);
+        $form->assertSeeInOrder(['New tool', 'Create', 'Name', 'Area', 'None', 'Wood shop', 'Wood room', 'That area\'s steward looks after it. With none, only a system admin does.'])->assertDontSee('Old shop')->assertDontSee('Shop<', false);
         $form->assertSee("\u{00A0}\u{00A0}\u{00A0}Wood room", false)->assertSee('name="idempotencyKey"', false);
         $this->api->answer('POST', '/api/v1/tools', 201, self::tool('laser', 'Laser cutter'));
-        $this->post('/admin/tools', ['name' => 'Laser cutter', 'areaId' => A::id('room'), 'sessionMode' => 'onAndOff', 'sessionMinutes' => '240', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/admin/tools');
+        $this->post('/admin/tools', ['name' => 'Laser cutter', 'areaId' => A::id('room'), 'sessionMode' => 'onAndOff', 'sessionMinutes' => '240', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/admin/tools/'.A::id('laser'));
         $this->assertSame(['name' => 'Laser cutter', 'areaId' => A::id('room'), 'sessionMode' => 'onAndOff', 'sessionSeconds' => 14400], $this->api->callsTo('POST', '/api/v1/tools')[0]['body']);
 
         $id = A::id('laser');
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, self::tool('laser', 'Laser cutter'));
-        $this->get('/admin/tools/'.$id.'/edit')->assertSee('Edit a tool')->assertSee('value="Laser cutter"', false);
+        $this->get('/admin/tools/'.$id)->assertSee('value="Laser cutter"', false)->assertDontSee('Edit a tool');
+        $this->get('/admin/tools/'.$id.'/edit')->assertNotFound();
         $this->api->answer('PATCH', '/api/v1/tools/'.$id, 200, self::tool('laser', 'Laser 2'));
-        $this->patch('/admin/tools/'.$id, ['name' => 'Laser 2', 'areaId' => '', 'sessionMode' => 'onAndOff', 'sessionMinutes' => '240', 'etag' => self::TAG])->assertRedirect('/admin/tools');
+        $this->patch('/admin/tools/'.$id, ['name' => 'Laser 2', 'areaId' => '', 'sessionMode' => 'onAndOff', 'sessionMinutes' => '240', 'etag' => self::TAG])->assertRedirect('/admin/tools/'.$id);
         $this->assertSame(['name' => 'Laser 2', 'areaId' => null, 'sessionMode' => 'onAndOff', 'sessionSeconds' => 14400], $this->api->callsTo('PATCH', '/api/v1/tools/'.$id)[0]['body']);
     }
 
@@ -224,28 +227,28 @@ final class PlaceScreensTest extends AdminScreenTestCase
     public function test_the_area_form_offers_inside_as_the_tree_and_its_address_and_sends_what_changed(): void
     {
         $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
-        $this->api->answer('GET', '/api/v1/areas', 200, A::list([self::area('main', 'Main building'), self::area('wood', 'Wood shop', parent: 'main'), self::area('room', 'Wood room', parent: 'wood'), self::area('class', 'Classroom', parent: 'main')]));
+        $this->api->fallback('GET', '/api/v1/areas', 200, A::list([self::area('main', 'Main building'), self::area('wood', 'Wood shop', parent: 'main'), self::area('room', 'Wood room', parent: 'wood'), self::area('class', 'Classroom', parent: 'main')]));
 
         $new = $this->get('/admin/areas/new');
 
         self::assertAdminPage($new);
-        $new->assertSeeInOrder(['Add an area', 'Name', 'Inside', 'Nothing: a building or a site', 'Main building', 'Classroom', 'Wood shop', 'Wood room', 'That area\'s steward looks after this one too.']);
+        $new->assertSeeInOrder(['New area', 'Create', 'Name', 'Inside', 'Nothing: a building or a site', 'Main building', 'Classroom', 'Wood shop', 'Wood room', 'That area\'s steward looks after this one too.']);
         $new->assertSeeInOrder(['Address', 'Leave empty to use the address of the area it is inside.', 'Address line 1', 'Address line 2', 'Address line 3', 'City', 'State or region', 'Postal code', 'Country']);
         $this->api->answer('POST', '/api/v1/areas', 201, self::area('bench', 'Bench', parent: 'room'));
-        $this->post('/admin/areas', ['name' => 'Bench', 'areaId' => A::id('room'), 'drawnAreaId' => '', 'address' => ['lines' => ['', '', ''], 'city' => '', 'region' => '', 'postalCode' => '', 'country' => ''], 'idempotencyKey' => str_repeat('c', 32)])->assertRedirect('/admin/areas');
+        $this->post('/admin/areas', ['name' => 'Bench', 'areaId' => A::id('room'), 'drawnAreaId' => '', 'address' => ['lines' => ['', '', ''], 'city' => '', 'region' => '', 'postalCode' => '', 'country' => ''], 'idempotencyKey' => str_repeat('c', 32)])->assertRedirect('/admin/areas/'.A::id('bench'));
         $this->assertSame(['name' => 'Bench', 'parentId' => A::id('room'), 'address' => null], $this->api->callsTo('POST', '/api/v1/areas')[0]['body']);
 
         $id = A::id('wood');
         $address = ['lines' => ['2 Side Street'], 'city' => 'Springfield', 'region' => 'State', 'postalCode' => '00002', 'country' => 'US'];
         $this->api->answer('GET', '/api/v1/areas/'.$id, 200, self::area('wood', 'Wood shop', parent: 'main', address: $address));
-        $edit = $this->get('/admin/areas/'.$id.'/edit');
+        $edit = $this->get('/admin/areas/'.$id);
         $edit->assertSee('value="'.A::id('main').'" selected', false)->assertSee('value="2 Side Street"', false)->assertSee('name="drawnAreaId" value="'.A::id('main').'"', false);
         $edit->assertDontSee('value="'.A::id('room').'"', false)->assertDontSee('<option value="'.$id.'"', false)->assertSee('Classroom');
         $this->api->answer('PATCH', '/api/v1/areas/'.$id, 200, self::area('wood', 'Woodworking', parent: 'main'));
-        $this->patch('/admin/areas/'.$id, ['name' => 'Woodworking', 'areaId' => A::id('main'), 'drawnAreaId' => A::id('main'), 'address' => ['lines' => ['2 Side Street', ''], 'city' => 'Springfield', 'region' => 'State', 'postalCode' => '00002', 'country' => 'US'], 'etag' => self::TAG])->assertRedirect('/admin/areas');
+        $this->patch('/admin/areas/'.$id, ['name' => 'Woodworking', 'areaId' => A::id('main'), 'drawnAreaId' => A::id('main'), 'address' => ['lines' => ['2 Side Street', ''], 'city' => 'Springfield', 'region' => 'State', 'postalCode' => '00002', 'country' => 'US'], 'etag' => self::TAG])->assertRedirect('/admin/areas/'.$id);
         $this->assertSame(['name' => 'Woodworking', 'address' => $address], $this->api->callsTo('PATCH', '/api/v1/areas/'.$id)[0]['body'], 'Inside is sent only where it changed.');
         $this->api->answer('PATCH', '/api/v1/areas/'.$id, 200, self::area('wood', 'Woodworking'));
-        $this->patch('/admin/areas/'.$id, ['name' => 'Woodworking', 'areaId' => '', 'drawnAreaId' => A::id('main'), 'etag' => self::TAG])->assertRedirect('/admin/areas');
+        $this->patch('/admin/areas/'.$id, ['name' => 'Woodworking', 'areaId' => '', 'drawnAreaId' => A::id('main'), 'etag' => self::TAG])->assertRedirect('/admin/areas/'.$id);
         $this->assertSame(['name' => 'Woodworking', 'parentId' => null, 'address' => null], $this->api->callsTo('PATCH', '/api/v1/areas/'.$id)[1]['body']);
     }
 
@@ -304,7 +307,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', '/api/v1/tools/'.$id, 422, A::refusal('stillInUse', 'Hardware is still located at this tool. Move it or delete it first.'));
         $this->api->answer('GET', '/api/v1/tools', 200, A::list([self::tool('laser', 'Laser cutter')]));
 
-        $this->from('/admin/tools')->delete('/admin/tools/'.$id, ['etag' => self::TAG])->assertRedirect('/admin/tools');
+        $this->from('http://localhost/admin/tools')->delete('/admin/tools/'.$id, ['etag' => self::TAG])->assertRedirect('http://localhost/admin/tools');
         $this->get('/admin/tools')->assertSee('Hardware is still located at this tool. Move it or delete it first.');
     }
 
@@ -360,8 +363,8 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->call('DELETE', 'http://localhost/admin/tools/'.$id, ['etag' => self::TAG], [], [], InPlace::pressed('placesList', 'http://localhost/admin/tools?cursor=next'))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/tools?cursor=next');
         $this->call('DELETE', 'http://localhost/admin/tools/'.$id, ['etag' => self::TAG], [], [], InPlace::pressed('placesList', 'http://elsewhere.example/admin/tools?cursor=next'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/tools');
-        $this->delete('http://localhost/admin/tools/'.$id, ['etag' => self::TAG])->assertRedirect('http://localhost/admin/tools');
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/tools/'.$id);
+        $this->delete('http://localhost/admin/tools/'.$id, ['etag' => self::TAG])->assertRedirect('http://localhost/admin/tools/'.$id);
     }
 
     public function test_giving_a_role_offers_limited_to_everything_or_one_area_and_sends_the_limit(): void

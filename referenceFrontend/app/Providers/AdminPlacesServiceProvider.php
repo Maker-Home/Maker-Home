@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Http\Controllers\Admin\Places\AreaList;
 use App\Http\Controllers\Admin\Places\ToolList;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
@@ -17,8 +18,8 @@ use Illuminate\View\View as BladeView;
 
 /**
  * The admin screens of tools and areas (docs/design.md ACC-29, ACC-12, D126, D284): their menu entries in
- * the Access group, beside the Hardware page, each shown to a person who may view them, and the list of
- * tools among the registered lists ({@see ToolList}). The routes are routes/web/adminPlaces.php.
+ * the Access group, beside the Hardware page, each shown to a person who may view them, and the lists of
+ * tools and of areas among the registered lists ({@see ToolList}, {@see AreaList}). The routes are routes/web/adminPlaces.php.
  */
 final class AdminPlacesServiceProvider extends ServiceProvider
 {
@@ -26,7 +27,7 @@ final class AdminPlacesServiceProvider extends ServiceProvider
     public const int POSITION = 11;
 
     /**
-     * Add the menu entries, and the list of tools to the registered lists.
+     * Add the menu entries, and the lists of tools and of areas to the registered lists.
      */
     #[\Override]
     public function register(): void
@@ -37,6 +38,7 @@ final class AdminPlacesServiceProvider extends ServiceProvider
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(ToolList::declaration());
+            $lists->add(AreaList::declaration());
         });
     }
 

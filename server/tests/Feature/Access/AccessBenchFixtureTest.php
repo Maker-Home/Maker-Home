@@ -25,8 +25,6 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Settings\StoredSettings;
 use App\Services\Tools\Tools;
 use App\Support\Access\ToolSessionState;
-use App\Support\Api\Page;
-use App\Support\Api\PageRequest;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\People\DetailsChange;
 use App\Support\Refusal;
@@ -203,9 +201,8 @@ final class AccessBenchFixtureTest extends MembershipsTestCase
         $rooms = array_merge(...array_values(array_map(array_keys(...), AccessBenchFixture::PLACES)));
         $tools = array_merge(...array_values(array_map(static fn (array $inside): array => array_merge([], ...array_values($inside)), AccessBenchFixture::PLACES)));
         $this->assertSame([9, 12], [count(AccessBenchFixture::PLACES) + count($rooms), count($tools)]);
-        $page = $this->app->make(Tools::class)->page(new PageRequest(null, 200), $areas->keysWithin([$building->public_id]), null, null);
-        $this->assertInstanceOf(Page::class, $page);
-        $this->assertSame(count($tools) + 1, count($page->items), 'Every sample tool is in an area inside the building, the laser cutter in its own room among them.');
+        $inBuilding = $this->app->make(Tools::class)->listQuery($areas->keysWithin([$building->public_id]), null, null)->count();
+        $this->assertSame(count($tools) + 1, $inBuilding, 'Every sample tool is in an area inside the building, the laser cutter in its own room among them.');
         $this->assertSame(4, count($samples->named('Wood room')?->chain()->areas ?? []), 'A room is on the fourth level, the deepest.');
         $this->assertSame($site->id, $samples->named('Wood room')?->chain()->addressHolder()?->id, 'A room takes the site\'s address.');
     }

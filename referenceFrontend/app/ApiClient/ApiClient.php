@@ -11629,6 +11629,34 @@ final readonly class ApiClient
     }
 
     /**
+     * Read where a tool stands in the list of tools.
+     *
+     * `GET /api/v1/tools/{toolId}/neighbors`, permission access.tool.view.
+     *
+     * @param  string  $toolId  The tool's id.
+     * @param  string|null  $areaId  Only the tools in this area and in every area inside it, by its id.
+     * @param  bool|null  $inService  `true` for only the tools in service, `false` for only those out of service, by their own mark or a mark of their area or an area above it. Left out for both.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readToolNeighbors(string $toolId, ?string $areaId = null, ?bool $inService = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($areaId !== null) {
+            $query['areaId'] = $areaId;
+        }
+        if ($inService !== null) {
+            $query['inService'] = $inService ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/tools/{toolId}/neighbors', ['{toolId}' => rawurlencode((string) $toolId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Set what a tool requires.
      *
      * `PUT /api/v1/tools/{toolId}/requirements`, permission access.tool.edit.
@@ -11880,6 +11908,38 @@ final readonly class ApiClient
         }
 
         return AccessArea::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read where an area stands in the list of areas.
+     *
+     * `GET /api/v1/areas/{areaId}/neighbors`, permission access.area.view.
+     *
+     * @param  string  $areaId  The area's id.
+     * @param  string|null  $parentId  Only the areas directly inside this one, by its id.
+     * @param  bool|null  $inService  `true` for only the areas in service, `false` for only those out of service, by their own mark or a mark of an area above them. Left out for both.
+     * @param  bool|null  $manageable  `true` for only the areas the caller may manage, where they may move tools, hardware and other areas to. Left out for every area the caller may see.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readAreaNeighbors(string $areaId, ?string $parentId = null, ?bool $inService = null, ?bool $manageable = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($parentId !== null) {
+            $query['parentId'] = $parentId;
+        }
+        if ($inService !== null) {
+            $query['inService'] = $inService ? 'true' : 'false';
+        }
+        if ($manageable !== null) {
+            $query['manageable'] = $manageable ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/areas/{areaId}/neighbors', ['{areaId}' => rawurlencode((string) $areaId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
     }
 
     /**

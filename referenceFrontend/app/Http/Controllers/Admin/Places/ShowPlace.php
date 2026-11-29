@@ -4,14 +4,27 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Places;
 
+use App\ApiClient\ApiClient;
 use App\ApiClient\HardwareLocationType;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Certifications\RequirementRows;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Places;
+use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\AreaTree;
+use App\Support\Admin\HoursInput;
+use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\OpenedFrom;
+use App\Support\Admin\Lists\Stepping;
+use App\Support\Admin\Lists\Steps;
 use App\Support\Admin\PlaceShown;
 use App\Support\Admin\PlaceWords;
+use App\Support\Admin\RecordTags;
+use App\Support\Admin\SeveralCallSave;
+use App\Support\Kit\NoPermission;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,74 +32,117 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /admin/tools/{toolId}` and `GET /admin/areas/{areaId}`: a tool's page and an area's (docs/design.md
- * ACC-29, ACC-12, HW-5, D284, D285): its facts and its status, and a Hardware card of each piece located
- * there with its status, the tool session its key holds open and its demonstration, where the API gives
- * the person the hardware, with Add hardware here. A tool's page also says whether it is in use and how
- * its sessions run, and under the Hardware card draws its Sessions card ({@see ToolSessions}, ACC-9). An area's page names the area it is inside, its address and its stewards where the
- * person may see who holds roles, then the areas inside it and its tools. An area's Delete is drawn
- * disabled, saying what the person lacks, where moving what is inside asks a permission they do not hold:
- * deleting an area moves its tools and hardware, and nobody moves through it what they could not move by
- * itself (ACC-29, PRM-7).
+ * `GET /admin/tools/{toolId}` and `GET /admin/areas/{areaId}`: a tool's page and an area's, which is its form
+ * (docs/design.md ACC-29, ACC-12, ACC-16, ACC-30, AGE-4, HW-5, ADM-1, D284, D285, D317), under its head; and
+ * `GET /admin/tools/new` and `GET /admin/areas/new`, a new one's page, drawn by the same view with no place.
+ * Opened from the Tools page or the Areas page, its head steps through that list as it was filtered
+ * ({@see Stepping}, with readToolNeighbors or readAreaNeighbors asked once the place is given) and Back leads
+ * to the list; opened from another page of the admin screens, Back alone leads there ({@see OpenedFrom});
+ * opened any other way, Back alone leads to its list. Every link and form of the page that comes back to it
+ * carries where it was opened from, so a press keeps its stepping.
  *
- * The page has one Edit ({@see ShowPlaceForm}, {@see ChangePlace}): its own fields, its age rules and an
- * area's hours, which the Age rules and Hours cards show with no press of their own. What stays out of Edit,
- * each for its reason: the Requires card's certifications, with Add and Remove on each, and an area's Edit
- * requirements, are rows of other records, each added or removed by itself; Take out of service and Return
- * to service are acts, with a reason people read, that stop and start the checks at the door; Delete is an
- * act that ends the place and moves what is inside it.
+ * Its fields are open and the head's Save sends them ({@see ChangePlace}): in Details its name, a tool's area
+ * and its Session and Time limit, an area's Inside and its address; in Access an area's Requirements, the
+ * agreements signed and the ID check, the Age rules, a row for each band, and an area's Hours. A tool's area
+ * for a person who may not see areas is said in words and no list is read. The agreements a requirement may
+ * name are read (listDocuments, `signing`) only where the group is open; where that read is refused the group
+ * says so, draws the requirements in words and sends nothing. Every group and Save are drawn disabled with
+ * the kit's sentence for a person who may not call the place's change operation; a deleted place has no
+ * Save, no More and every field disabled. After the form stand the cards of other records: the
+ * certifications it requires, with Add and Remove; an area's areas inside and its tools, each a link to its
+ * page; the hardware located there, each a link to its page, with Add hardware here; a tool's sessions; and
+ * an area's stewards, where the person may see who holds roles. An area's Delete is drawn disabled, saying
+ * what the person lacks, where moving what is inside asks a permission they do not hold (ACC-29, PRM-7).
+ *
+ * A new one's page has the head with Back alone to the list, Create, no More and no Discard, and its Details
+ * alone, with an idempotency key, so a second press adds nothing more ({@see SavePlace}).
  */
 final readonly class ShowPlace
 {
-    /** The parts Edit's save, Take out of service's save and Return to service redraw (public/assets/parts.js): the head, with its name and its actions, and everything under it, whose statuses follow from its own. */
-    public const string WHOLE = 'placeHead placeBody';
+    /** The id of the page's form, which the head's Save sends. */
+    public const string FORM_ID = 'placeForm';
+
+    /** The head of the page, a part of it. */
+    public const string HEAD = 'placeHead';
 
     /**
-     * The parts the Requires card's Add and Remove redraw: the card, and the head, whose Return to service
-     * carries the place's version tag, which every save changes.
+     * The parts Save, Discard and every act in More redraw (public/assets/parts.js): the head, with its name,
+     * its status and its acts, and everything under it, the form among it, drawn again from the place as it
+     * stands with its new version tag; where the form holds changes not saved, the page asks first.
      */
-    public const string REQUIRES = 'placeHead placeRequires';
+    public const string WHOLE = self::HEAD.' placeBody';
 
     /**
+     * The parts the Requires card's Add and Remove redraw: the card, and the head, whose acts carry the
+     * place's version tag, which each changes. The page renews (<x-record-head renews>), so the open form
+     * takes the new tag and what was typed stays.
+     */
+    public const string REQUIRES = self::HEAD.' placeRequires';
+
+    /** How many agreements are offered: the largest page the API gives. */
+    private const int AGREEMENTS_READ = 200;
+
+    /**
+     * @param  ApiClient  $api  The agreements a requirement may name.
      * @param  Places  $places  The tools and areas.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminFeedback  $feedback  Whether a later call of the last save was refused after an earlier one saved.
+     * @param  IdempotencyKeys  $keys  A new one's idempotency key.
+     * @param  RefusalsForPeople  $refusals  A refused list of agreements as the group shows it.
+     * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  ClockInterface  $clock  Now, for how long ago each piece was last seen.
      * @param  ToolSessions  $sessions  A tool's Sessions card.
+     * @param  UrlGenerator  $urls  The list, which Back leads to.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
+        private ApiClient $api,
         private Places $places,
         private CurrentPerson $access,
         private AdminAnswers $pages,
+        private AdminFeedback $feedback,
+        private IdempotencyKeys $keys,
+        private RefusalsForPeople $refusals,
+        private Stepping $stepping,
         private ClockInterface $clock,
         private ToolSessions $sessions,
+        private UrlGenerator $urls,
         private Factory $views,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request.
+     * @param  Request  $request  The request, with where the page was opened from and what the last sending of the form left.
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
         $type = PlaceType::of($request);
-        $placeId = PlaceType::requiredId($request);
+        $placeId = PlaceType::id($request);
+        $routes = PlaceWords::routes($type);
+        $list = $this->urls->route($routes.'index');
+        if ($placeId === null) {
+            return $this->newPage($request, $type, Steps::backAlone($list, PlaceWords::plural($type)));
+        }
+        $opened = OpenedFrom::redirect($request);
+        if ($opened !== null) {
+            return $opened;
+        }
         $place = $this->places->read($type, $placeId);
         if ($place instanceof Refusal) {
             return $this->pages->refusedPage($place, Places::operation('read', $type), PlaceWords::noun($type));
         }
         $area = $type === HardwareLocationType::Area;
-        $tree = null;
+        // A tool's page for a person who may not see areas draws its area in words, so it reads no list.
+        $areas = ! $area && ! $this->access->mayCall('listAreas') ? null : $this->places->all(HardwareLocationType::Area);
+        if ($areas instanceof Refusal) {
+            return $this->pages->refusedPage($areas, 'listAreas', $place->name);
+        }
+        $tree = $areas === null ? null : AreaTree::of($areas);
         $tools = [];
         $stewards = null;
         if ($area) {
-            $areas = $this->places->all(HardwareLocationType::Area);
-            if ($areas instanceof Refusal) {
-                return $this->pages->refusedPage($areas, 'listAreas', $place->name);
-            }
-            $tree = AreaTree::of($areas);
             $tools = $this->access->mayCall('listTools') ? $this->places->toolsIn($place->id) : [];
             if ($tools instanceof Refusal) {
                 return $this->pages->refusedPage($tools, 'listTools', $place->name);
@@ -98,24 +154,87 @@ final readonly class ShowPlace
                 }
             }
         }
-
         $sessions = $area ? null : $this->sessions->of($place->id, $request);
         if ($sessions instanceof RedirectResponse) {
             return $sessions;
         }
-
+        $fieldsOpen = ! $place->retired && $this->access->mayCall(Places::operation('change', $type));
+        $agreements = [];
+        $agreementsRefused = null;
+        if ($area && $fieldsOpen && $place->areaRequirements !== null) {
+            $read = $this->api->listDocuments(signing: true, limit: self::AGREEMENTS_READ);
+            if ($read instanceof Refusal) {
+                $agreementsRefused = $this->refusals->forPerson($read, 'listDocuments');
+            } else {
+                $agreements = $read->items;
+            }
+        }
+        $own = ChangePlace::ownRequirements($place);
+        $kept = RecordTags::keptFromSending($request, SavePlace::FORM);
+        $drawn = static fn (string $field, string $read): string => $kept && is_string($request->old($field)) ? $request->old($field) : $read;
         $areaTools = array_values(array_filter($tools, static fn (PlaceShown $tool): bool => $tool->area?->id === $place->id));
 
         return new Response($this->views->make('admin.places.show', [
+            'type' => $type,
             'place' => $place,
-            'inside' => $tree === null ? [] : array_values(array_filter(array_column($tree->rows, 'area'), static fn (PlaceShown $one): bool => $one->area?->id === $place->id)),
+            // The neighbors are read once the place is given, and only where its list opened it.
+            'steps' => ($area
+                ? $this->stepping->steps($request, AreaList::ROUTE, $placeId, $routes.'show', 'placeId')
+                : $this->stepping->steps($request, ToolList::ROUTE, $placeId, $routes.'show', 'placeId'))
+                ?? OpenedFrom::backAlone($request, $list, PlaceWords::plural($type)),
+            'kept' => OpenedFrom::kept($request),
+            'areas' => $tree?->choicesFor($area ? $placeId : null)->rows,
+            'idempotencyKey' => null,
+            'etag' => RecordTags::forForm($request, SavePlace::FORM, $place->etag),
+            'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
+            'fieldsOpen' => $fieldsOpen,
+            'saveWhyOff' => $fieldsOpen || $place->retired ? null : NoPermission::WORDS,
+            'drawnFacts' => $drawn(ChangePlace::DRAWN_FACTS, ChangePlace::facts($place, $type)),
+            'drawnAgeLines' => $place->ageLines === null ? null : $drawn(ChangePlace::DRAWN_AGE_LINES, ChangePlace::ageLinesDrawn($place)),
+            'drawnHours' => $place->hours === null ? null : $drawn(ChangePlace::DRAWN_HOURS, HoursInput::drawn($place->hours)),
+            'drawnRequirements' => ! $area || $place->areaRequirements === null || $agreementsRefused !== null ? null : $drawn(ChangePlace::DRAWN_REQUIREMENTS, ChangePlace::requirementsDrawn($place)),
+            'ownRequirements' => $own,
+            'agreements' => RequirementRows::choices($agreements, $own),
+            'agreementsRefused' => $agreementsRefused,
+            'inside' => $tree === null || ! $area ? [] : array_values(array_filter(array_column($tree->rows, 'area'), static fn (PlaceShown $one): bool => $one->area?->id === $place->id)),
             'areaTools' => $areaTools,
             'retireWords' => $area && $this->access->mayCall('retireArea') ? PlaceWords::retireLacking(array_filter($areaTools, static fn (PlaceShown $tool): bool => ! $tool->retired) !== [], ($place->hardware ?? []) !== [], $this->access->mayCall('changeTool'), $this->access->mayCall('setHardwareLocation')) : null,
             'tree' => $tree,
             'stewards' => $stewards?->of($place, $tree ?? AreaTree::of([])),
             'now' => $this->clock->now(),
-            'maySetRequirements' => $this->access->mayCall($area ? 'setAreaRequirements' : 'setToolRequirements'),
             'sessions' => $sessions,
+        ])->render());
+    }
+
+    /**
+     * A new tool's page or a new area's: its Details alone, with the areas to choose from, Back alone to the
+     * list, and an idempotency key.
+     *
+     * @param  Request  $request  The request, with what the last sending of the form left.
+     * @param  HardwareLocationType  $type  A tool or an area.
+     * @param  Steps  $steps  Back alone, to the list.
+     */
+    private function newPage(Request $request, HardwareLocationType $type, Steps $steps): Response
+    {
+        $title = 'New '.strtolower(PlaceWords::noun($type));
+        $areas = $this->places->all(HardwareLocationType::Area);
+        if ($areas instanceof Refusal) {
+            return $this->pages->refusedPage($areas, 'listAreas', $title);
+        }
+        $createOpen = $this->access->mayCall(Places::operation('create', $type));
+
+        return new Response($this->views->make('admin.places.show', [
+            'type' => $type,
+            'place' => null,
+            'steps' => $steps,
+            'kept' => [],
+            'areas' => AreaTree::of($areas)->choicesFor(null)->rows,
+            'idempotencyKey' => $this->keys->forForm($request, SavePlace::FORM),
+            'etag' => null,
+            'othersSaved' => null,
+            'fieldsOpen' => $createOpen,
+            'saveWhyOff' => $createOpen ? null : NoPermission::WORDS,
+            'drawnFacts' => null,
         ])->render());
     }
 }

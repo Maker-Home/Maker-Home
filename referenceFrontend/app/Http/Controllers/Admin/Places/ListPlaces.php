@@ -32,8 +32,10 @@ use Illuminate\Http\Response;
  * redirect to the address as mended before anything is read for the bar. The Areas page reads every area,
  * as its forms do, and draws them as their tree, each under the area it is inside, with its address, its
  * stewards where the person may see who holds roles, and its status. An area's steward is shown their own
- * area and what is inside it alone, as the API answers. Add, Edit, Delete, Take out of service and Return to
- * service are each drawn where the person may make the call it makes. An area's Delete is drawn disabled, saying what is lacking, where the person may not move the tools in it or the
+ * area and what is inside it alone, as the API answers. Each row's name leads to its page, carrying the
+ * list's address, so the page steps through the list ({@see ToolList}, {@see AreaList}). New tool and New
+ * area lead to the new one's page. Delete, Take out of service and Return to service are each drawn where the
+ * person may make the call it makes. An area's Delete is drawn disabled, saying what is lacking, where the person may not move the tools in it or the
  * hardware at it, as far as they may see them (ACC-29, PRM-7).
  */
 final readonly class ListPlaces
@@ -67,6 +69,7 @@ final readonly class ListPlaces
         $type = PlaceType::of($request);
         $tools = $type === HardwareLocationType::Tool;
         $bar = null;
+        $from = [];
         $kept = [];
         $cursor = null;
         $page = ['items' => [], 'nextCursor' => null, 'previousCursor' => null];
@@ -81,6 +84,7 @@ final readonly class ListPlaces
                 return new RedirectResponse($mended, 303);
             }
             $bar = $this->bars->bar($list, $query, $view);
+            $from = $bar->from;
             if ($bar->openView !== $view) {
                 return new RedirectResponse($this->bars->address($list, $query, null), 303);
             }
@@ -92,6 +96,10 @@ final readonly class ListPlaces
             $toolPage = $listed;
             $kept = $query->withoutPage();
             $cursor = $query->get(ListDeclaration::CURSOR);
+        }
+        if (! $tools) {
+            $areaList = $this->lists->named(AreaList::ROUTE);
+            $from = $this->bars->from($areaList, ListReader::read($areaList, []));
         }
         $areas = $tools ? [] : $this->places->all($type);
         if ($areas instanceof Refusal) {
@@ -121,6 +129,7 @@ final readonly class ListPlaces
             'cursor' => $cursor,
             'bar' => $bar,
             'kept' => $kept,
+            'from' => $from,
             'retireWords' => $retireWords,
         ])->render());
     }

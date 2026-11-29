@@ -6,18 +6,16 @@ namespace Tests\Feature\Admin;
 
 use App\Support\Admin\AccessRecordWords;
 use Tests\Support\Admin\ContractAnswers as A;
-use Tests\Support\InPlace;
 
 /**
- * The Hours card on an area's page (docs/design.md ACC-16), with the client faked: its own periods in
- * words, or "Every hour", then the hours of each area above it, the nearest first, each named with a link
- * to its page, and who the hours hold for, with no press of its own (the hours are a group of the area's
- * one Edit, PlaceEditScreensTest); no card on a tool's page. And the words the access record gives the
- * reasons of a plan's areas and hours.
+ * The group Hours on an area's page (docs/design.md ACC-16), with the client faked, beside what its save
+ * sends (PlaceEditScreensTest): its own periods as rows, then the hours of each area above it as text, the
+ * nearest first, each named with a link to its page, and who the hours hold for; no hours on a tool's page.
+ * And the words the access record gives the reasons of a plan's areas and hours.
  */
 final class AreaHoursScreensTest extends AdminScreenTestCase
 {
-    public function test_the_card_draws_its_own_hours_then_those_of_each_area_above_with_a_link_to_it(): void
+    public function test_the_group_draws_its_own_hours_as_rows_then_those_of_each_area_above_with_a_link_to_it(): void
     {
         $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
         $id = A::id('wood');
@@ -29,40 +27,14 @@ final class AreaHoursScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/areas/'.$id);
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Facts', 'Hours', 'Monday 9:00 am – 5:00 pm', 'Also limited by', 'Building', 'Friday 6:00 pm – midnight',
+        $page->assertSeeInOrder(['Hours', 'name="hours[0][opens]" value="09:00"', '+ Add hours', 'Also limited by', 'Building', 'Friday 6:00 pm – midnight',
             'These hours hold for members. A class&#039;s registration and a class pass keep to the class&#039;s times.', 'Areas inside'], false);
-        $card = InPlace::part((string) $page->getContent(), 'placeHours');
-        $this->assertStringContainsString('<a href="http://localhost/admin/areas/'.A::id('building').'">Building</a>:', $card);
-        $this->assertStringNotContainsString('Every hour', $card);
-        $this->assertStringNotContainsString('Edit hours', $card, 'The hours are a group of the area\'s Edit, with no press of their own.');
-    }
-
-    public function test_an_area_with_no_hours_says_every_hour_and_a_tools_page_has_no_hours_card(): void
-    {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.view']);
-        $id = A::id('wood');
-        $this->api->answer('GET', '/api/v1/areas/'.$id, 200, self::hours([]) + PlaceScreensTest::area('wood', 'Wood shop'));
-        $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('wood', 'Wood shop')]));
-        $this->api->answer('GET', '/api/v1/tools', 200, A::list([]));
-
-        $card = InPlace::part((string) $this->get('/admin/areas/'.$id)->assertOk()->getContent(), 'placeHours');
-
-        $this->assertStringContainsString('data-testid="everyHour">Every hour</p>', $card);
-        $this->assertStringNotContainsString('Also limited by', $card);
+        $this->assertStringContainsString('<a href="http://localhost/admin/areas/'.A::id('building').'">Building</a>:', (string) $page->getContent());
+        $page->assertDontSee('Edit hours');
 
         $tool = A::id('saw');
         $this->api->answer('GET', '/api/v1/tools/'.$tool, 200, PlaceScreensTest::tool('saw', 'Table saw'));
-        $this->get('/admin/tools/'.$tool)->assertOk()->assertDontSee('id="placeHours"', false)->assertDontSee('Edit hours');
-    }
-
-    public function test_a_deleted_area_shows_its_card(): void
-    {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
-        $id = A::id('wood');
-        $this->api->answer('GET', '/api/v1/areas/'.$id, 200, ['retiredAt' => PlaceScreensTest::moment()] + self::hours([]) + PlaceScreensTest::area('wood', 'Wood shop'));
-        $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('wood', 'Wood shop')]));
-
-        $this->get('/admin/areas/'.$id)->assertOk()->assertSee('Every hour');
+        $this->get('/admin/tools/'.$tool)->assertOk()->assertDontSee('placeHoursGroup', false);
     }
 
     public function test_the_access_record_gives_a_plans_reasons_their_words(): void

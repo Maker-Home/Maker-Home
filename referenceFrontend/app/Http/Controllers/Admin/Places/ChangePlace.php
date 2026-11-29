@@ -7,14 +7,18 @@ namespace App\Http\Controllers\Admin\Places;
 use App\ApiClient\AccessArea;
 use App\ApiClient\AgeLine;
 use App\ApiClient\ApiClient;
+use App\ApiClient\AreaRequirement;
 use App\ApiClient\HardwareLocationType;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
+use App\ApiClient\RequirementType;
 use App\ApiClient\SetAreaHoursRequest;
 use App\ApiClient\SetAreaHoursRequestHours;
+use App\ApiClient\Tool;
 use App\ApiClient\ToolSessionMode;
+use App\Http\Controllers\Admin\Certifications\RequirementRows;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\PlaceRequirements;
@@ -22,6 +26,7 @@ use App\Services\Admin\Places;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\HoursInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\PlaceAgeWords;
 use App\Support\Admin\PlaceShown;
 use App\Support\Admin\PlaceWords;
@@ -34,35 +39,42 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/tools/{toolId}` and `PATCH /admin/areas/{areaId}`: save a tool's or an area's one Edit
- * (docs/design.md ACC-29, ACC-16, AGE-4, PRM-13), sending each group only where what was typed differs from
- * what the form was drawn with (the hidden fields {@see DRAWN_FACTS}, {@see DRAWN_AGE_LINES} and
- * {@see DRAWN_HOURS}); a form sent with nothing changed calls nothing. Its calls go in this one order, each
- * with the version tag the call before it answered ({@see SeveralCallSave}):
+ * `PATCH /admin/tools/{toolId}` and `PATCH /admin/areas/{areaId}`: the head's Save on a tool's page or an
+ * area's, which is its form (docs/design.md ACC-29, ACC-16, ACC-30, AGE-4, PRM-13), sending each group only
+ * where what was typed differs from what the form was drawn with (the hidden fields {@see DRAWN_FACTS},
+ * {@see DRAWN_AGE_LINES}, {@see DRAWN_HOURS} and {@see DRAWN_REQUIREMENTS}); a form sent with nothing changed
+ * calls nothing. Its calls go in this one order, each with the version tag the call before it answered
+ * ({@see SeveralCallSave}):
  *
  * 1. Age rules (setToolAgeLines or setAreaAgeLines): the line chosen for every band the group drew, sent
  *    whole, each by the age its band starts at. It asks a recent reauthentication.
  * 2. Hours, of an area alone (setAreaHours): every row not left blank, sent whole ({@see HoursInput}), none
  *    being every hour. It asks a recent reauthentication.
- *    Both go first, so nothing is saved before the dialog that confirms it is you, drawn over the form,
- *    whose one answer sends the form again whole; neither is sent, and so no dialog is asked, where its
- *    group was left as drawn.
- * 3. Its own fields (changeTool or changeArea): the name, a tool's area and its Session and Time limit, an
+ * 3. Requirements, of an area alone (setAreaRequirements): the rows whole, in their order
+ *    ({@see RequirementRows}), with the area's own certifications as they stand, read just before the calls,
+ *    so a save never drops one, and nothing is sent where that read gives none; the first call's tag refuses a
+ *    form drawn before someone else changed the
+ *    area. It asks a recent reauthentication.
+ *    The three go first, so nothing is saved before the dialog that confirms it is you, drawn over the page,
+ *    whose one answer sends the form again whole; none is sent, and so no dialog is asked, where its group was
+ *    left as drawn.
+ * 4. Its own fields (changeTool or changeArea): the name, a tool's area and its Session and Time limit, an
  *    area's Inside, sent only where it changed, and its address. A tool's area left at None is sent as none,
  *    and so is an area's Inside left at Nothing, and an address left empty. A tool's area is not sent for a
- *    person who may not see areas: the form draws it in words.
+ *    person who may not see areas: the page draws it in words.
  *
- * Every group is read only where the person may call changeTool, or changeArea: the form draws every group
- * and Save disabled for anyone who may not, so nothing of them arrives, and what is posted anyway is not read. A group posted
- * without what it was drawn with is not sent, never read as cleared. A time limit that is not a whole
- * number, a band with no line of the three, or a row whose day is none of the seven is refused before
- * anything is sent. A refusal with nothing saved yet comes back to the form in the server's words, with what
- * was typed, the tag it was sent with and the values as drawn ({@see RecordTags::keptFromSending()}), or,
- * for a reauthentication, as its dialog; one after an earlier call saved comes back with the refusal at its
- * field, a band's beside its band and a period's beside its row, and the line that the other changes were
- * saved, with what was typed ({@see SeveralCallSave::refusedAfterSaving()}). A press of "+ Add hours" or a
- * row's Remove sent with script off saves nothing and draws the form again with one row more or one row
- * less ({@see FormOutcome::rowsChanged()}). Back to the page it was opened on (App\Http\Middleware\BackToPlaces).
+ * Every group is read only where the person may call changeTool, or changeArea: the page draws every group
+ * and Save disabled for anyone who may not, so nothing of them arrives, and what is posted anyway is not read.
+ * A group posted without what it was drawn with is not sent, never read as cleared. A time limit that is not
+ * a whole number, a band with no line of the three, or a row whose day is none of the seven is refused before
+ * anything is sent. A refusal with nothing saved yet comes back to the page in the server's words, with what
+ * was typed, the tag it was sent with and the values as drawn ({@see RecordTags::keptFromSending()}), or, for
+ * a reauthentication, as its dialog; one after an earlier call saved comes back with the refusal at its field,
+ * a band's beside its band, a period's beside its row and a requirement's on its row, and the line that the
+ * other changes were saved, with what was typed ({@see SeveralCallSave::refusedAfterSaving()}). A press of
+ * "+ Add hours", "+ Add requirement" or a row's Remove sent with script off saves nothing and draws the page
+ * again with one row more or one row less in that list ({@see FormOutcome::rowsChanged()}). The answer is the
+ * place's page, keeping the list it was opened from.
  */
 final readonly class ChangePlace
 {
@@ -84,13 +96,20 @@ final readonly class ChangePlace
     /** The hidden field of an area's hours as the form was drawn, as {@see HoursInput::drawn()} writes them. */
     public const string DRAWN_HOURS = 'drawnHours';
 
+    /** The hidden field of an area's own requirements as the form was drawn, as {@see requirementsDrawn()} writes them. */
+    public const string DRAWN_REQUIREMENTS = 'drawnRequirements';
+
     /** What the page says where a band was sent with no line it can send. */
     private const string NOT_SENT = 'Some of what was entered needs another look.';
+
+    /** What the page says where the area's certifications could not be read just before its requirements are saved. */
+    public const string NOT_READ = 'Nothing was saved: the area\'s certifications could not be read. Try again in a minute.';
 
     /**
      * @param  ApiClient  $api  The API, for an area's hours.
      * @param  Places  $places  The tools and areas.
-     * @param  UrlGenerator  $urls  The list and the form.
+     * @param  PlaceRequirements  $requirements  An area's requirements, set with its certifications.
+     * @param  UrlGenerator  $urls  The place's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
      * @param  CurrentPerson  $access  Whether the person may manage the tool or the area.
@@ -98,6 +117,7 @@ final readonly class ChangePlace
     public function __construct(
         private ApiClient $api,
         private Places $places,
+        private PlaceRequirements $requirements,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
         private RefusalsForPeople $refusals,
@@ -114,7 +134,7 @@ final readonly class ChangePlace
         $type = PlaceType::of($request);
         $placeId = PlaceType::requiredId($request);
         $routes = PlaceWords::routes($type);
-        $backTo = $this->urls->route($routes.'edit', ['placeId' => $placeId]);
+        $backTo = $this->urls->route($routes.'show', ['placeId' => $placeId, ...OpenedFrom::kept($request)]);
         $rows = $this->outcome->rowsChanged($request, self::FORM, $backTo);
         if ($rows !== null) {
             return $rows;
@@ -135,15 +155,25 @@ final readonly class ChangePlace
         if ($hours instanceof Refusal) {
             return $this->outcome->refused($request, $hours, 'setAreaHours', self::FORM, $backTo);
         }
+        $rows = $manages && ! $tool ? self::requirementsToSet($request) : null;
         $facts = $manages && self::facts($request, $type, $areaSent) !== FormInput::text($request, self::DRAWN_FACTS);
-        if ($lines === null && $hours === null && ! $facts) {
-            return $this->outcome->done($request, $this->urls->route($routes.'index'), 'Nothing was changed.');
+        if ($lines === null && $hours === null && $rows === null && ! $facts) {
+            return $this->outcome->done($request, $backTo, 'Nothing was changed.');
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, Places::operation('change', $type), self::FORM, $backTo);
         }
-        $save = new SeveralCallSave($etag, ($lines === null ? 0 : 1) + ($hours === null ? 0 : 1) + ($facts ? 1 : 0));
+        // The area's own certifications go with its requirements as they stand, so a save never drops one.
+        $area = $rows === null ? null : $this->places->read(HardwareLocationType::Area, $placeId);
+        if ($area instanceof Refusal) {
+            return $this->outcome->refused($request, $area, 'readArea', self::FORM, $backTo);
+        }
+        // An area read without its certifications would send them as none and drop every one: nothing is sent.
+        if ($area !== null && $area->requirements === null) {
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Unavailable->value, self::NOT_READ), self::FORM, $backTo);
+        }
+        $save = new SeveralCallSave($etag, ($lines === null ? 0 : 1) + ($hours === null ? 0 : 1) + ($rows === null ? 0 : 1) + ($facts ? 1 : 0));
         $for = PlaceRequirements::pathParameters($type, $placeId);
         if ($lines !== null) {
             $ages = array_keys($lines);
@@ -161,6 +191,12 @@ final readonly class ChangePlace
                 return $this->refused($request, $save, HoursInput::byRow($refused, $hours['rows']), 'setAreaHours', $backTo, $for);
             }
         }
+        if ($rows !== null && $area !== null) {
+            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->requirements->setRequirements(HardwareLocationType::Area, $placeId, PlaceRequirements::own($area), $tag, RequirementRows::inputs($rows))));
+            if ($refused !== null) {
+                return $this->refused($request, $save, $refused, 'setAreaRequirements', $backTo, $for);
+            }
+        }
         if ($facts) {
             $areaId = FormInput::filled($request, 'areaId');
             $changedArea = ! $areaSent || (! $tool && $areaId === FormInput::filled($request, 'drawnAreaId')) ? Omitted::Field : $areaId;
@@ -171,7 +207,7 @@ final readonly class ChangePlace
             }
         }
 
-        return $this->outcome->done($request, $this->urls->route($routes.'index'), PlaceWords::noun($type).' saved.');
+        return $this->outcome->done($request, $backTo, PlaceWords::noun($type).' saved.');
     }
 
     /**
@@ -211,6 +247,60 @@ final readonly class ChangePlace
         }
 
         return json_encode($fields, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * An area's own requirements as read, in order: those an area above lists are that area's and are left
+     * out. None for a tool, which lists none of its own.
+     *
+     * @param  PlaceShown  $place  The place as read.
+     * @return list<AreaRequirement>
+     */
+    public static function ownRequirements(PlaceShown $place): array
+    {
+        return $place->type === HardwareLocationType::Area
+            ? array_values(array_filter($place->areaRequirements ?? [], static fn (AreaRequirement $one): bool => $one->from === null))
+            : [];
+    }
+
+    /**
+     * An area's own requirements, written the one way that the rows typed are compared in: each row as
+     * {@see RequirementRows::sent()} gives what is sent, in order.
+     *
+     * @param  PlaceShown  $place  The area as read.
+     */
+    public static function requirementsDrawn(PlaceShown $place): string
+    {
+        $rows = [];
+        foreach (self::ownRequirements($place) as $requirement) {
+            $type = $requirement->type instanceof RequirementType ? $requirement->type->value : $requirement->type;
+            $rows[] = [RequirementRows::TYPE => $type, RequirementRows::DOCUMENT => $type === RequirementType::Agreement->value ? ($requirement->document->id ?? '') : '', RequirementRows::ACCEPTS => ''];
+        }
+
+        return json_encode($rows, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * The rows of an area's Requirements to send, where the group drew them and what was typed differs from
+     * what it was drawn with; null where there is nothing to send. The rows are numbered as they are sent, so
+     * a refusal the API names by a row's place is drawn on that row.
+     *
+     * @param  Request  $request  The form.
+     * @return ?list<array{type: string, documentId: string, accepts: string}>
+     */
+    private static function requirementsToSet(Request $request): ?array
+    {
+        $drawn = $request->input(self::DRAWN_REQUIREMENTS);
+        if (! is_string($drawn)) {
+            return null;
+        }
+        $sent = RequirementRows::sent($request);
+        if (json_encode($sent, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE) === $drawn) {
+            return null;
+        }
+        $request->merge([RequirementRows::FIELD => $sent]);
+
+        return $sent;
     }
 
     /**
@@ -322,9 +412,9 @@ final readonly class ChangePlace
     /**
      * The version tag an answer carries, or its refusal; empty for one given with none.
      *
-     * @param  PlaceShown|AccessArea|Refusal  $answer  The API's answer.
+     * @param  PlaceShown|AccessArea|Tool|Refusal  $answer  The API's answer.
      */
-    private static function tagOf(PlaceShown|AccessArea|Refusal $answer): Refusal|string
+    private static function tagOf(PlaceShown|AccessArea|Tool|Refusal $answer): Refusal|string
     {
         return $answer instanceof Refusal ? $answer : ($answer->etag ?? '');
     }

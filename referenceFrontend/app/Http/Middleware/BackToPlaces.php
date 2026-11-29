@@ -13,9 +13,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * A press on the list of tools or areas, or on one's page, comes back to the page it was pressed on
- * (docs/codingStandards.md, Pages: a press acts in place). The same presses stand on both pages: Edit,
- * Take out of service and Return to service on the list's row and on the page of the one it names. Each
- * press's controller sends the browser to one of the two, the list after a save, the page after a mark.
+ * (docs/codingStandards.md, Pages: a press acts in place). The same presses stand on both pages: Take
+ * out of service, Return to service and Delete on the list's row and in the More of the page of the one it
+ * names. Each press's controller sends the browser to the page of the one it names.
  * Where the press was sent from either of the two, as the request's Referer from this frontend says,
  * the redirect goes there instead, with the Referer's own query, so the list keeps its page: so the page
  * a press is answered with is the page it was made on, which public/assets/parts.js redraws in place.

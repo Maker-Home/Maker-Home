@@ -10,6 +10,7 @@ use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\Places;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\PlaceWords;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -19,10 +20,10 @@ use Illuminate\Http\Request;
 /**
  * `DELETE /admin/tools/{toolId}/outOfService` and `DELETE /admin/tools/{toolId}`, and the same for areas:
  * return it to service, or retire it (docs/design.md ACC-12, ACC-29), each sent from its "are you sure"
- * box, and go back to where it was pressed. The route says which by its default `act`. A refusal, such as
- * hardware still located there, is shown in the API's words inside the part the press redraws: the list,
- * or all under the page's head. A press from the list comes back to the list
- * (App\Http\Middleware\BackToPlaces).
+ * box, and go back to the place's page, which draws it deleted or back in service, keeping the list it was
+ * opened from. The route says which by its default `act`. A refusal, such as hardware still located there, is
+ * shown in the API's words inside the part the press redraws: the list, or all under the page's head. A
+ * press from the list comes back to the list (App\Http\Middleware\BackToPlaces).
  *
  * An area is deleted from its own dialog (ShowRetireArea), which sends the area that takes what uses it as
  * `moveTo`, where it asks, and, from Delete it anyway, that a double booking there is saved. A refusal goes
@@ -71,7 +72,7 @@ final readonly class PlaceAct
             return $this->retireFromDialog($request, $placeId);
         }
         $operation = Places::operation($retiring ? 'retire' : 'returnToService', $type);
-        $backTo = $this->urls->route($retiring ? $routes.'index' : $routes.'show', $retiring ? [] : ['placeId' => $placeId]);
+        $backTo = $this->urls->route($routes.'show', ['placeId' => $placeId, ...OpenedFrom::kept($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, $operation, self::FORM, $backTo);
@@ -81,9 +82,7 @@ final readonly class PlaceAct
             return $this->outcome->refused($request, $done, $operation, self::FORM, $backTo, [($type->value).'Id' => $placeId]);
         }
 
-        return $retiring
-            ? $this->answers->done($this->urls->route($routes.'index'), PlaceWords::noun($type).' deleted. It is kept in the history and can no longer be used.')
-            : $this->answers->done($this->urls->route($routes.'show', ['placeId' => $placeId]), 'Back in service. Scans there are checked as usual.');
+        return $this->answers->done($backTo, $retiring ? PlaceWords::noun($type).' deleted. It is kept in the history and can no longer be used.' : 'Back in service. Scans there are checked as usual.');
     }
 
     /**
@@ -94,7 +93,8 @@ final readonly class PlaceAct
      */
     private function retireFromDialog(Request $request, string $placeId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.areas.retire.confirm', ['placeId' => $placeId]);
+        $kept = OpenedFrom::kept($request);
+        $backTo = $this->urls->route('admin.areas.retire.confirm', ['placeId' => $placeId, ...$kept]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'retireArea', self::RETIRE_FORM, $backTo);
@@ -104,6 +104,6 @@ final readonly class PlaceAct
             return $this->outcome->refused($request, $done, 'retireArea', self::RETIRE_FORM, $backTo, ['areaId' => $placeId]);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.areas.show', ['placeId' => $placeId]), 'Area deleted. It is kept in the history and can no longer be used.');
+        return $this->outcome->done($request, $this->urls->route('admin.areas.show', ['placeId' => $placeId, ...$kept]), 'Area deleted. It is kept in the history and can no longer be used.');
     }
 }

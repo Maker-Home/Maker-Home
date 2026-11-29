@@ -15,9 +15,6 @@ use App\Services\Access\ToolSessions;
 use App\Services\Access\ToolSessionsTable;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\ActedBy;
-use App\Support\Api\CursorPager;
-use App\Support\Api\Page;
-use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
 use App\Support\Areas\AreaTreeSql;
 use App\Support\Refusal;
@@ -25,7 +22,6 @@ use App\Support\Tools\ToolChange;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -44,7 +40,6 @@ final readonly class Tools
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
-     * @param  CursorPager  $pager  Pages the list.
      * @param  ClockInterface  $clock  The moment of a mark or a retirement.
      * @param  KeyColumns  $keyColumns  Writes who marks it out of service, the integration key's column once it is there.
      * @param  PlaceAgeLines  $ageLines  Gives a new tool each band's default line.
@@ -53,7 +48,6 @@ final readonly class Tools
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private CursorPager $pager,
         private ClockInterface $clock,
         private KeyColumns $keyColumns,
         private PlaceAgeLines $ageLines,
@@ -227,27 +221,10 @@ final readonly class Tools
     }
 
     /**
-     * One page of the tools, retired ones included, by name.
-     *
-     * @param  PageRequest  $page  The page asked for.
-     * @param  ?list<int>  $within  Only tools in these areas, by row key; null for every tool.
-     * @param  ?list<int>  $inAreas  Only tools in these areas, by row key, an area and every area inside it; null for any.
-     * @param  ?bool  $inService  Only tools in service, or only those out of it, each read up the tree; null for both.
-     * @return Page<Tool>|Refusal A refusal with code `malformed` for a cursor this list did not give.
-     */
-    public function page(PageRequest $page, ?array $within, ?array $inAreas, ?bool $inService): Page|Refusal
-    {
-        /** @var Builder<Model> $ordered The pager takes any model's query. */
-        $ordered = $this->listQuery($within, $inAreas, $inService);
-
-        /** @var Page<Tool>|Refusal */
-        return $this->pager->page($ordered, $page);
-    }
-
-    /**
      * The query of every tool the list's filters keep, retired ones included, by name and then by row key,
-     * so the order is total. The list pages it, and the tools' report reads its rows through it
-     * (docs/design.md REP-3), so a view of the list keeps to what the list does.
+     * so the order is total. The list as a caller is given it is built on it ({@see ToolList}), and the
+     * tools' report reads its rows through it (docs/design.md REP-3), so a view of the list keeps to what the
+     * list does.
      *
      * @param  ?list<int>  $within  Only tools in these areas, by row key; null for every tool.
      * @param  ?list<int>  $inAreas  Only tools in these areas, by row key, an area and every area inside it; null for any.

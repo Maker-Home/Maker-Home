@@ -71,7 +71,7 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $this->assertSame(['moveTo' => A::id('annex')], $this->api->callsTo('DELETE', '/api/v1/areas/'.$id)[0]['query']);
         $html = (string) $this->get($page, InPlace::read(ShowPlace::WHOLE))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowPlace::WHOLE);
-        $this->assertStringContainsString('Area, deleted.', $parts['placeHead']);
+        $this->assertStringContainsString('data-testid="placeHeadStatus">Deleted</span>', $parts['placeHead']);
         $this->assertStringNotContainsString('data-testid="retirePlace"', $parts['placeHead']);
         $this->assertStringContainsString('data-mh-notice data-testid="done">Area deleted.', $html);
     }

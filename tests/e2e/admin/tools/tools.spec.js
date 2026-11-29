@@ -1,9 +1,10 @@
 // The admin screens for tools and areas (docs/design.md ACC-29, ACC-12, HW-5, D284, D285), driven as an
 // admin does, on a desktop and at 360 pixels: a building, an area inside it and a tool in that area each
-// added through the modal over its list, the area drawn under the building; the tool taken out of service
+// made on its own page from New on its list, the area drawn under the building; the tool taken out of service
 // with a reason from its row, which redraws the list in place (a mark set on the window survives it), so
 // its row shows the reason, and its page shows it too; returned to service behind the "are you sure" box
-// once the admin has confirmed it is them; the tool's page with its Hardware card and Add hardware here;
+// in its page's More once the admin has confirmed it is them; the tool's page with its Hardware card and
+// Add hardware here;
 // and a person who only views them offered nothing that changes one.
 //
 // The specs share one database, so each names what it makes with a word of its own, starting with
@@ -21,23 +22,24 @@ const AS_KEEPER = { fixture: 'adminHardwareScreens', method: 'admin', path: '/ad
 const AS_VIEWER = { fixture: 'adminHardwareScreens', method: 'viewer', path: '/admin/tools' };
 
 /**
- * Add one record on its list through the modal over it.
+ * Make one record on its own page, from New on its list, and go back to the list.
  *
  * @param {import('@playwright/test').Page} page The page, on the list.
- * @param {string} button The list's Add button.
+ * @param {string} button The list's New button.
  * @param {string} name The record's name.
- * @param {(modal: import('@playwright/test').Locator) => Promise<void>} [more] Anything else to fill in.
+ * @param {(form: import('@playwright/test').Locator) => Promise<void>} [more] Anything else to fill in.
  */
 async function add(page, button, name, more = async () => {}) {
-    const modal = page.getByTestId('modalDialog');
+    const list = page.url();
     await page.getByRole('link', { name: button }).first().click();
-    await expect(modal).toBeVisible();
-    await expect(modal.getByLabel('Name')).toBeFocused();
+    const form = page.getByTestId('placeForm');
+    await expect(form).toBeVisible();
     await checkAccessibility(page);
-    await modal.getByLabel('Name').fill(name);
-    await more(modal);
-    await modal.getByRole('button', { name: /^Add it$/ }).click();
-    await expect(modal).toBeHidden();
+    await form.getByLabel('Name').fill(name);
+    await more(form);
+    await page.getByTestId('recordHead').getByRole('button', { name: 'Create' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+    await openPage(page, new URL(list).pathname);
 }
 
 for (const width of [null, NARROWEST]) {
@@ -48,18 +50,18 @@ for (const width of [null, NARROWEST]) {
         const admin = await signInAsAdmin(page, request, AS_KEEPER);
         const word = ownWord('Aa');
 
-        await add(page, 'Add area', `${word} building`);
+        await add(page, 'New area', `${word} building`);
         await expect(page.getByTestId('placeRow').filter({ hasText: `${word} building` })).toHaveAttribute('data-depth', '0');
-        await add(page, 'Add area', `${word} room`, async (modal) => {
-            await modal.getByLabel('Inside').selectOption({ label: `${word} building` });
-            await expect(modal.getByText('Leave empty to use the address of the area it is inside.')).toBeVisible();
+        await add(page, 'New area', `${word} room`, async (form) => {
+            await form.getByLabel('Inside').selectOption({ label: `${word} building` });
+            await expect(form.getByText('Leave empty to use the address of the area it is inside.')).toBeVisible();
         });
         await expect(page.getByTestId('placeRow').filter({ hasText: `${word} room` })).toHaveAttribute('data-depth', '1');
         await checkNoSidewaysScroll(page);
 
         await openPage(page, '/admin/tools');
-        await add(page, 'Add tool', `${word} saw`, async (modal) => {
-            const area = modal.getByLabel('Area');
+        await add(page, 'New tool', `${word} saw`, async (form) => {
+            const area = form.getByLabel('Area');
             await area.selectOption(await area.locator('option', { hasText: `${word} room` }).getAttribute('value'));
         });
         const row = page.getByTestId('placeRow').filter({ hasText: `${word} saw` });
@@ -83,7 +85,8 @@ for (const width of [null, NARROWEST]) {
         await expect(page.getByRole('link', { name: 'Add hardware here' })).toBeVisible();
         await checkAccessibility(page);
 
-        await page.locator('summary', { hasText: 'Return to service' }).click();
+        await page.getByTestId('recordHead').getByTestId('more').locator('summary').click();
+        await page.getByTestId('recordHead').getByText('Return to service').click();
         await expect(modal).toBeVisible();
         await modal.getByRole('button', { name: 'Return it' }).click();
         await answerReauthentication(page, admin);
@@ -95,8 +98,8 @@ test('a viewer is offered nothing that changes a tool', async ({ page, request }
     await signInAsAdmin(page, request, AS_VIEWER);
 
     await expect(page.getByTestId('places')).toBeVisible();
-    for (const testid of ['addPlace', 'editPlace', 'takeOutOfService', 'retirePlace']) {
-        await expect(page.getByTestId(testid)).toHaveCount(0);
+    for (const testid of ['addPlace', 'takeOutOfService', 'retirePlace']) {
+        await expect(page.getByTestId(testid).first()).toBeDisabled();
     }
     await checkAccessibility(page);
 });

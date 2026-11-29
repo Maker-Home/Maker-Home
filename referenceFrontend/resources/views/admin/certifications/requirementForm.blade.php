@@ -19,7 +19,7 @@
 @endphp
 <x-layouts.admin title="Add certification" width="reading">
     <x-modal-page :title="'Add a certification to '.$place->name" id="addRequirement" testid="addRequirementForm" save="Add it"
-                  :back="route($routes.'show', ['placeId' => $place->id])" :action="route($routes.'requirements.add', ['placeId' => $place->id])"
+                  :back="route($routes.'show', ['placeId' => $place->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" :action="route($routes.'requirements.add', ['placeId' => $place->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
                   :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $place->etag)">
         <x-slot:line>
             @if ($area)

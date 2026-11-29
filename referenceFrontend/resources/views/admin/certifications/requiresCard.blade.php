@@ -1,25 +1,22 @@
 {{--
-    The Requires card of a tool's page or an area's (CERT-2), drawn by admin.places.show with one line:
-    $place as read, whose requirements are its own certifications and those an area above marks as
-    required, and nothing is drawn where the read left them out. Each of its own names the certification,
-    with a link to its page where the caller may see certifications ($links, by the certification's id), and
-    for an area whether it marks it as required; Remove, an "are you sure" on its row, and Add in the head,
-    for a place not deleted, each drawn disabled, with the kit's sentence, where $mayManage says the caller
-    may not manage the place. Each from above names the area that marks it as required, which is that
-    area's to change. The card is a part of the place's page (placeRequires): Add's save and Remove
-    redraw it in place, with the page's head (ShowPlace::REQUIRES), each carrying the place's version tag
-    as it was read (App\Support\Admin\RecordTags), and Remove's refusal is drawn in it, in the server's words. Remove keeps its "are
-    you sure", since what it takes away is added again only by another form. It is drawn empty where the
-    read left the requirements out.
+    The card of the certifications a tool or an area requires (CERT-2), in the section Requires of its page
+    (admin.places.show), drawn with one line: $place as read, whose requirements are its own certifications and
+    those an area above marks as required, and nothing is drawn where the read left them out. Each of its own
+    names the certification, with a link to its page where the caller may see certifications ($links, by the
+    certification's id), and for an area whether it marks it as required; Remove, an "are you sure" on its row,
+    and Add in the head, for a place not deleted, each drawn disabled, with the kit's sentence, where the caller
+    may not set the place's certifications. Each from above names the area that marks it as required, which
+    is that area's to change. The card is a part of the place's page (placeRequires): Add's save and Remove
+    redraw it in place, with the page's head (ShowPlace::REQUIRES), each carrying the place's version tag as it
+    was read (App\Support\Admin\RecordTags), and Remove's refusal is drawn in it, in the server's words. The
+    page renews, so the open form takes the new tag. Remove keeps its "are you sure", since what it takes away
+    is added again only by another form. Every address keeps the list the page was opened from ($kept). It is
+    drawn empty where the read left the requirements out.
 
-    The card then lists the place's Requirements (ACC-30), where its read gave them: each with its type and,
-    for an agreement signed, the document's title linked to its page; an area's own first, "This area", then
-    each from an area above, read only, "From" and that area's name linked to its page; or None. A tool lists
-    none of its own: each row is from its area, an area above, or an area at the top, read only, and a tool
-    has no form for them. Edit requirements, for an area not deleted, opens admin.places.requirementsForm in a
-    modal, whose save redraws the card in place (ShowPlace::REQUIRES), and is drawn disabled, with the kit's
-    sentence, where $mayManage says the caller may not manage the area. A sentence under them says what they
-    ask, and where.
+    For a tool, the card then lists the requirements it takes from its area, agreements signed and the ID
+    check, where its read gave them, read only: each with its type, for an agreement signed the document's
+    title linked to its page, and "From" and the area's name linked to its page; or None. A tool lists none of
+    its own. An area's own requirements are a group of its page's form, and those from above stand there.
 --}}
 @inject('access', 'App\Services\Admin\CurrentPerson')
 @use('App\ApiClient\HardwareLocationType')
@@ -41,11 +38,11 @@
     @endphp
     <section id="placeRequires" data-mh-part class="card" aria-labelledby="placeRequiresTitle" data-testid="placeRequires">
         <div class="card-header">
-            <h2 class="card-title" id="placeRequiresTitle">Requires</h2>
+            <h3 class="card-title" id="placeRequiresTitle">Certifications</h3>
             @if ($changeable)
                 <div class="card-actions">
                     <x-permitted-action :operation="$setOperation" label="Add" testid="addRequirement">
-                        <x-button :href="route($routes.'requirements.new', ['placeId' => $place->id])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::REQUIRES" testid="addRequirement">Add</x-button>
+                        <x-button :href="route($routes.'requirements.new', ['placeId' => $place->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::REQUIRES" testid="addRequirement">Add</x-button>
                     </x-permitted-action>
                 </div>
             @endif
@@ -71,7 +68,7 @@
                             <td>
                                 <x-permitted-action :operation="$setOperation" label="Remove" testid="removeRequirement" small>
                                     <x-confirm-action :id="'removeRequirement'.$loop->index" testid="removeRequirement" label="Remove" small :title="'Remove '.$requirement->certification->name.' from '.$place->name.'?'" confirm="Remove it" method="delete" :target="\App\Http\Controllers\Admin\Places\ShowPlace::REQUIRES"
-                                                      :action="route($routes.'requirements.remove', ['placeId' => $place->id, 'certificationId' => $requirement->certification->id])"
+                                                      :action="route($routes.'requirements.remove', ['placeId' => $place->id, 'certificationId' => $requirement->certification->id, ...$kept])"
                                                       :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Certifications\RemoveRequirement::FORM, $place->etag)">
                                         <p class="mb-0">It is no longer asked here from the next scan.</p>
                                     </x-confirm-action>
@@ -100,16 +97,9 @@
         @if ($area)
             <div class="card-body pt-0 form-hint" data-testid="requiresRule">A person who holds one attached here, or to a tool or an area inside, may come in. A required one is asked of everyone.</div>
         @endif
-        @if ($place->areaRequirements !== null)
-            <div class="card-body border-top" data-testid="areaRequirements">
-                <div class="d-flex align-items-center mb-2">
-                    <h3 class="card-title mb-0" id="areaRequirementsTitle">Requirements</h3>
-                    @if ($area && $changeable)
-                        <div class="ms-auto">
-                            <x-button :href="route('admin.areas.requirements.edit', ['placeId' => $place->id])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::REQUIRES" testid="editAreaRequirements" operation="setAreaRequirements">Edit requirements</x-button>
-                        </div>
-                    @endif
-                </div>
+        @if (! $area && $place->areaRequirements !== null)
+            <div class="card-body border-top" data-testid="toolAreaRequirements">
+                <h4 class="card-title mb-2" id="areaRequirementsTitle">Requirements</h4>
                 @if ($place->areaRequirements === [])
                     <p class="mb-2" data-testid="areaRequirementsNone">None</p>
                 @else

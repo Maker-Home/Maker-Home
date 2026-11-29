@@ -10,6 +10,7 @@ use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\PlaceRequirements;
 use App\Services\Admin\Places;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\PlaceWords;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -60,7 +61,7 @@ final readonly class RemoveRequirement
         if (! is_string($certificationId)) {
             throw new \LogicException('The route names the certification removed.');
         }
-        $backTo = $this->urls->route(PlaceWords::routes($type).'show', ['placeId' => $placeId]);
+        $backTo = $this->urls->route(PlaceWords::routes($type).'show', ['placeId' => $placeId, ...OpenedFrom::kept($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, PlaceRequirements::operation($type), self::FORM, $backTo);

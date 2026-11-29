@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\Areas\CreateArea;
 use App\Http\Controllers\Api\Areas\ListAreas;
 use App\Http\Controllers\Api\Areas\PreviewAreaRetirement;
 use App\Http\Controllers\Api\Areas\ReadArea;
+use App\Http\Controllers\Api\Areas\ReadAreaNeighbors;
 use App\Http\Controllers\Api\Areas\RetireArea;
 use App\Http\Controllers\Api\Areas\ReturnAreaToService;
 use App\Http\Controllers\Api\Areas\SetAreaAgeLines;
@@ -63,6 +64,7 @@ Route::post('/areas', [CreateArea::class, '__invoke'])->middleware([
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/areas/{areaId}', [ReadArea::class, '__invoke'])->middleware([CheckPermission::byPath(), ...$rest]);
+Route::get('/areas/{areaId}/neighbors', [ReadAreaNeighbors::class, '__invoke'])->middleware([CheckPermission::byPath(resource: 'area'), AlsoAsks::using('access.area.edit'), ...$rest]);
 Route::patch('/areas/{areaId}', [ChangeArea::class, '__invoke'])->middleware([...$manage(CheckPermission::byPath()), DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::ParentNotAllowed), RequireIfMatch::of('areaId')]);
 // reauthenticationNeeded: a retiring that moves hardware or a certification asks what locating hardware or
 // changing a certification asks (HW-5); areaClash: a coming event moved to a time the area that takes it is held (EVT-25).

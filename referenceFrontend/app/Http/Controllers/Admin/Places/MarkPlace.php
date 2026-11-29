@@ -8,6 +8,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\Places;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\PlaceWords;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -45,7 +46,7 @@ final readonly class MarkPlace
         $type = PlaceType::of($request);
         $placeId = PlaceType::requiredId($request);
         $routes = PlaceWords::routes($type);
-        $backTo = $this->urls->route($routes.'outOfService', ['placeId' => $placeId]);
+        $backTo = $this->urls->route($routes.'outOfService', ['placeId' => $placeId, ...OpenedFrom::kept($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, Places::operation('takeOutOfService', $type), self::FORM, $backTo);
@@ -55,6 +56,6 @@ final readonly class MarkPlace
             return $this->outcome->refused($request, $marked, Places::operation('takeOutOfService', $type), self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route($routes.'show', ['placeId' => $placeId]), 'Out of service. Every scan there is refused until it is returned to service.');
+        return $this->outcome->done($request, $this->urls->route($routes.'show', ['placeId' => $placeId, ...OpenedFrom::kept($request)]), 'Out of service. Every scan there is refused until it is returned to service.');
     }
 }

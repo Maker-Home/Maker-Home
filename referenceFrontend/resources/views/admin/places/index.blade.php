@@ -8,11 +8,13 @@
     filters, for the pager. A refusal of a saved view's form is shown above the bar. The list's results hold the part #placesList. For areas, $tree is every
     area drawn as its tree, each under the area it is inside, by name at each level, and each row names its
     address, its stewards where $stewards is given (the person may see who holds roles), and its status.
-    A value taken from above has "From" and the area's name under it. Add, Edit, Delete, Take out of
-    service and Return to service, which is offered for a mark of the row's own, are each drawn disabled,
+    A value taken from above has "From" and the area's name under it. Each row's name leads to its page,
+    carrying the list's address ($from), so the page steps through the list. New tool and New area lead to
+    the new one's page. New, Delete, Take out of service and Return to service, which is offered for a mark
+    of the row's own, are each drawn disabled,
     with the kit's sentence, where the person may not make the call it makes. Deleted ones are listed as deleted and offer
-    nothing. On a phone the table is a stack of blocks. The list is the part #placesList: Add's and Edit's
-    saves, Take out of service's save, Return to service and Delete redraw it in place, a refusal of
+    nothing. On a phone the table is a stack of blocks. The list is the part #placesList: Take out of
+    service's save, Return to service and Delete redraw it in place, a refusal of
     Return to service or Delete drawn at its top (App\Http\Middleware\BackToPlaces brings each back
     here). An area's Delete is drawn disabled with $retireWords, by the area's id, where the person may not
     move what is inside it. An area's Delete opens its dialog (admin.places.retire), which asks where what
@@ -41,9 +43,9 @@
         @endif
         <x-slot:actions>
             @if ($tools)
-                <x-button variant="primary" :href="route('admin.tools.new')" modal target="placesList" testid="addPlace" operation="createTool">Add tool</x-button>
+                <x-button variant="primary" :href="route('admin.tools.new')" testid="addPlace" operation="createTool">New tool</x-button>
             @else
-                <x-button variant="primary" :href="route('admin.areas.new')" modal target="placesList" testid="addPlace" operation="createArea">Add area</x-button>
+                <x-button variant="primary" :href="route('admin.areas.new')" testid="addPlace" operation="createArea">New area</x-button>
             @endif
         </x-slot:actions>
     </x-page-header>

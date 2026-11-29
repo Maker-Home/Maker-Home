@@ -10,7 +10,7 @@
 @php($routes = PlaceWords::routes($place->type))
 <x-layouts.admin title="Take out of service" width="reading">
     <x-modal-page :title="'Take '.$place->name.' out of service'" id="outOfService" testid="outOfServiceForm" save="Take it out of service" method="put"
-                  :back="route($routes.'show', ['placeId' => $place->id])" :action="route($routes.'mark', ['placeId' => $place->id])"
+                  :back="route($routes.'show', ['placeId' => $place->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" :action="route($routes.'mark', ['placeId' => $place->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
                   :refusal="$faults->refusalFor(MarkPlace::FORM)" :etag="\App\Support\Admin\RecordTags::forForm(request(), MarkPlace::FORM, $place->etag)">
         <x-slot:line>Every scan here is refused until it is returned to service. A reader here shows the reason.</x-slot:line>
         <x-field :form="MarkPlace::FORM" :faults="$faults" field="reason" label="Reason" :value="$place->outOfServiceReason" required hint="One short line, such as Blade being replaced." autocomplete="off" />

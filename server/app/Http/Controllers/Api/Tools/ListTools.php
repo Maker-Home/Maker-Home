@@ -4,14 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Tools;
 
-use App\Contracts\Permissions\LimitedReach;
-use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Tools\ListToolsRequest;
 use App\Http\Resources\Tools\Tool;
-use App\Services\Areas\Areas;
 use App\Services\Places\PlaceAnswers;
-use App\Services\Tools\Tools;
+use App\Services\Tools\ToolList;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -21,21 +17,18 @@ use App\Support\Refusal;
  * included, by name, each with its area and whether it is in service, read up the tree. The Tools page
  * reads it, and so does the form that locates hardware. An area's steward is given the tools of their own
  * area and of every area inside it alone. A row does not carry the hardware located there, which a tool's
- * read does.
+ * read does. The page, its sight and its filters are the list's one query ({@see ToolList}), which a
+ * tool's place in the list reads too.
  */
 final readonly class ListTools
 {
     /**
-     * @param  Tools  $tools  The tools.
-     * @param  Areas  $areas  The area a filter names, and the areas a limited caller reaches.
+     * @param  ToolList  $list  The list as the caller is given it.
      * @param  PlaceAnswers  $answers  Each row.
-     * @param  LimitedReach  $limits  Which areas a limited caller's holdings name.
      */
     public function __construct(
-        private Tools $tools,
-        private Areas $areas,
+        private ToolList $list,
         private PlaceAnswers $answers,
-        private LimitedReach $limits,
     ) {}
 
     /**
@@ -46,17 +39,7 @@ final readonly class ListTools
      */
     public function __invoke(ListToolsRequest $request): Page|Refusal
     {
-        $within = $this->limits->limitedTo(Caller::of($request), Permission::AccessToolView, HoldingLimitType::Area);
-        $area = $request->areaId() === null ? null : $this->areas->record($request->areaId());
-        if ($request->areaId() !== null && $area === null) {
-            return Page::empty($request->page());
-        }
-        $page = $this->tools->page(
-            $request->page(),
-            $within === null ? null : $this->areas->keysWithin($within),
-            $area === null ? null : $this->areas->keysWithin([$area->public_id]),
-            $request->inService(),
-        );
+        $page = $this->list->page($request->page(), $request->listFilters(), Caller::of($request));
         if ($page instanceof Refusal) {
             return $page;
         }

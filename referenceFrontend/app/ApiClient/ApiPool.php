@@ -4665,6 +4665,30 @@ final class ApiPool
     }
 
     /**
+     * Read where a tool stands in the list of tools.
+     *
+     * `GET /api/v1/tools/{toolId}/neighbors`, permission access.tool.view.
+     *
+     * @param  string  $toolId  The tool's id.
+     * @param  string|null  $areaId  Only the tools in this area and in every area inside it, by its id.
+     * @param  bool|null  $inService  `true` for only the tools in service, `false` for only those out of service, by their own mark or a mark of their area or an area above it. Left out for both.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readToolNeighbors(string $toolId, ?string $areaId = null, ?bool $inService = null): PendingCall
+    {
+        $query = [];
+        if ($areaId !== null) {
+            $query['areaId'] = $areaId;
+        }
+        if ($inService !== null) {
+            $query['inService'] = $inService ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('readToolNeighbors', strtr('/api/v1/tools/{toolId}/neighbors', ['{toolId}' => rawurlencode((string) $toolId)]), $query, [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * List the areas.
      *
      * `GET /api/v1/areas`, permission access.area.view.
@@ -4715,6 +4739,34 @@ final class ApiPool
     {
         return $this->waiting[] = new PendingCall('readArea', strtr('/api/v1/areas/{areaId}', ['{areaId}' => rawurlencode((string) $areaId)]), [], [],
             static fn (Response $response): AccessArea => AccessArea::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read where an area stands in the list of areas.
+     *
+     * `GET /api/v1/areas/{areaId}/neighbors`, permission access.area.view.
+     *
+     * @param  string  $areaId  The area's id.
+     * @param  string|null  $parentId  Only the areas directly inside this one, by its id.
+     * @param  bool|null  $inService  `true` for only the areas in service, `false` for only those out of service, by their own mark or a mark of an area above them. Left out for both.
+     * @param  bool|null  $manageable  `true` for only the areas the caller may manage, where they may move tools, hardware and other areas to. Left out for every area the caller may see.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readAreaNeighbors(string $areaId, ?string $parentId = null, ?bool $inService = null, ?bool $manageable = null): PendingCall
+    {
+        $query = [];
+        if ($parentId !== null) {
+            $query['parentId'] = $parentId;
+        }
+        if ($inService !== null) {
+            $query['inService'] = $inService ? 'true' : 'false';
+        }
+        if ($manageable !== null) {
+            $query['manageable'] = $manageable ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('readAreaNeighbors', strtr('/api/v1/areas/{areaId}/neighbors', ['{areaId}' => rawurlencode((string) $areaId)]), $query, [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**

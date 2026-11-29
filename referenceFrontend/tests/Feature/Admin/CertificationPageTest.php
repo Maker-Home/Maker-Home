@@ -244,6 +244,7 @@ final class CertificationPageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::KEEPER);
         $this->script(self::certification([
+            'etag' => '"r3d21a5662f4fc77d9be05145ce650ca9"',
             'description' => "Safe use.\nAir assist on.", 'validityDays' => 365, 'renewalMethods' => ['grant', 'refresherCourse'],
             'area' => ['id' => A::id('main'), 'etag' => self::TAG, 'name' => 'Main building'], 'permissions' => ['members.person.view'], 'permissionsWithin' => 'area',
             'requirements' => [['type' => 'identityCheck', 'document' => null, 'accepts' => null], ['type' => 'credential', 'document' => null, 'accepts' => 'badge']],

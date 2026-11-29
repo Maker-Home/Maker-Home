@@ -21,13 +21,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/tools` and `POST /admin/areas`: add a tool or an area (docs/design.md ACC-29, D285) from its
- * form, and go back to the list; an edit is saved by {@see ChangePlace}. A tool's area left at None is sent
+ * `POST /admin/tools` and `POST /admin/areas`: Create, on a new tool's page or a new area's (docs/design.md
+ * ACC-29, D285), which leads to the new one's page; a change is saved by {@see ChangePlace}. A tool's area left at None is sent
  * as none, and so is an area's Inside left at Nothing. An address left empty is sent as none. A tool's
  * Session and Time limit are sent as `sessionMode` and `sessionSeconds`, the minutes typed times sixty, and
  * the server alone says what it takes of them (ACC-9); a time limit that is not a whole number cannot be
- * sent, and goes back to the form marked. A refusal goes back to the form in the API's words, with what was
- * typed.
+ * sent, and goes back to the page marked. A refusal goes back to the new one's page in the API's words, with
+ * what was typed and the same idempotency key, so a second press adds nothing more.
  */
 final readonly class SavePlace
 {
@@ -51,7 +51,7 @@ final readonly class SavePlace
 
     /**
      * @param  Places  $places  The tools and areas.
-     * @param  UrlGenerator  $urls  The list and the form.
+     * @param  UrlGenerator  $urls  The new one's page, and the page it was made on.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
@@ -81,7 +81,7 @@ final readonly class SavePlace
             return $this->outcome->refused($request, $saved, Places::operation('create', $type), self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route($routes.'index'), PlaceWords::noun($type).' added.');
+        return $this->outcome->done($request, $this->urls->route($routes.'show', ['placeId' => $saved->id]), PlaceWords::noun($type).' added.');
     }
 
     /**

@@ -1,189 +1,475 @@
 {{--
-    A tool's page or an area's (App\Http\Controllers\Admin\Places\ShowPlace, ACC-29, ACC-12, HW-5, D285):
-    $place as the API reads it, and its status. A tool names its area. An area names the area it is inside,
-    its address and, where $stewards is given (the person may see who holds roles), its stewards; then
-    $inside, the areas directly inside it, and $areaTools, its own tools. The Hardware card lists each piece
-    located there with its status and its demonstration, where the API gave the person the hardware
-    ($place->hardware is null where it did not), and Add hardware here. A deleted one offers none of its
-    actions. Each is drawn disabled, with the kit's sentence, where the person may not make the call it makes:
-    Add hardware here, Edit, Take out of service, or Return to service for a mark of its own, and an area's
-    Delete, which is also drawn disabled with $retireWords where they may not move what is inside it.
-    $maySetRequirements says whether they may set its requirements, for the Requires card. $now is the
-    moment each piece's last seen is counted from. A tool's Facts
-    say In use or Free after its status and how its sessions run, each piece of the Hardware card says
-    until when the session its key holds open runs, and under that card stands the Sessions card
-    (admin.places.sessionsCard, from $sessions), ACC-9. The Requires card is
-    admin.certifications.requiresCard's, and the Age rules card under it admin.places.ageRulesCard's. An
-    area's Hours card, after it, is admin.places.hoursCard's; a tool's page has none. The age rules and the
-    hours are groups of Edit, and their cards have no press of their own. An area's page loads
-    formFits.js for the rows of its Edit requirements, which it opens in a modal.
+    A tool's page or an area's, which is its form (App\Http\Controllers\Admin\Places\ShowPlace, ACC-29, ACC-12,
+    ACC-16, ACC-30, AGE-4, HW-5, ADM-1, D284, D285, D317), and a new one's page ($place null), drawn by this one
+    view; $type says which.
 
-    Its presses act in place. The page's parts are its head (#placeHead) and everything under it
-    (#placeBody), which Edit's save, Take out of service's save and Return to service redraw
-    (ShowPlace::WHOLE), a refusal of Return to service drawn at the top of the body. Return to service and
-    the Requires card's Remove carry the place's version tag as it was read (App\Support\Admin\RecordTags),
-    which every save of the place changes, so the saves of the Requires card redraw the head and the
-    Requires card with their own (ShowPlace::REQUIRES). An area's Delete opens
-    its dialog (admin.places.retire), which asks where what is inside moves, draws a refusal in itself, and
-    once done redraws both parts, the area drawn deleted. Each comes back here
-    (App\Http\Middleware\BackToPlaces). Add hardware here leads to a page that shows the new hardware's
-    set-up once, so it is a page of its own.
+    Under its head (<x-record-head>, the part #placeHead), which stays in view: the way back and stepping
+    ($steps), the place's name with its status beside it and, for an area inside another, the area it is inside,
+    linked to its page where the person may see it; Save, which sends the form, with Discard and "Unsaved
+    changes", drawn disabled with $saveWhyOff where the person may not change the place; and More, which holds
+    its acts: Take out of service, which opens its form in the modal (admin.places.mark), or Return to service
+    for a mark of its own, behind its "are you sure"; and Delete, behind its "are you sure" for a tool, and for
+    an area opening its dialog (admin.places.retire), drawn disabled with $retireWords where moving what is
+    inside asks a permission the person lacks. Each is drawn disabled with the kit's sentence where the person
+    may not make its call. A deleted place has no Save and no More, and every field is disabled. The head links
+    to the sections drawn. The page renews (`renews`): the Requires card's Add and Remove redraw the head and
+    the card alone (\App\Http\Controllers\Admin\Places\ShowPlace::REQUIRES), and the open form takes the place's new tag where what it holds is as
+    drawn, so what is typed stays; every value Save writes is carried by a field of the form's sections, drawn
+    from the place as it stands.
+
+    Everything under the head is the part #placeBody, which Save, Discard and every act in More redraw
+    (\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE), the page asking first where the form holds changes not saved, a refusal of an act
+    said as the page's notice. The form (#placeForm, PATCH to the place's change route, acting in place) carries
+    $etag, the place's version tag as the page read it or as it was sent where it comes back refused, the
+    form's refusal, $othersSaved, the line that a later call of the save was refused after an earlier one
+    saved, and, in hidden fields, what each group was drawn with ($drawnFacts, $drawnAgeLines, $drawnHours,
+    $drawnRequirements), so that the save sends only the groups that differ
+    (App\Http\Controllers\Admin\Places\ChangePlace). Its sections:
+    - Details: the status, as text; the Name; for a tool its Area, one choice of None and the $areas drawn as
+      their tree (in words, disabled with the kit's sentence, where $areas is null), its Session, On and off or
+      On only, and its Time limit in minutes; for an area its Inside, Nothing for a building or a site, and its
+      own address, left empty to take the address above. The area it is in now, where $areas does not hold it,
+      is offered first, so it stays chosen.
+    - Access: for an area its Requirements, the rows of admin.certifications.requirementRow offering Agreement
+      signed and ID check, the agreement chosen from $agreements, with those of each area above under them as
+      text, "From" and that area linked to its page; where the list of agreements was refused
+      ($agreementsRefused), the refusal and the area's own in words, and nothing of them is sent. Then the Age
+      rules, a row for each band with the three settings as choices, and under a band an area above holds,
+      that area's line in force; then for an area its Hours, the rows of admin.shared.hoursRows, with the hours
+      of each area above it as text under them. Changing any of the three may ask the person to confirm it is
+      them, and only where it changed.
+    Every group is drawn disabled with the kit's sentence where $fieldsOpen is false. A refusal of one band, one
+    period or one requirement is drawn beside its row; drawn after a refusal, each field holds what was typed.
+
+    After the form, the cards of other records, each in its section: Requires, the certifications it requires
+    (admin.certifications.requiresCard), with Add and Remove, and for a tool the requirements it takes from its
+    area, read only; for an area, Inside, the areas directly inside it ($inside) and its tools ($areaTools),
+    each name a link to its page; Hardware, each piece located there with its status and its demonstration,
+    its name a link to its page, where the API gave the person the hardware, and Add hardware here, which leads
+    to a page that shows the new hardware's set-up once; for a tool, Sessions (admin.places.sessionsCard, from
+    $sessions); for an area, Stewards, where $stewards is given. $now is the moment each piece's last seen is
+    counted from. Every address of the page that comes back to it keeps the list it was opened from ($kept).
+
+    A new one's page has the head with Back alone to the list, Create where Save stands, and no More and no
+    Discard, and Details alone; its form is sent as a page (data-mh-page) to the add route with
+    $idempotencyKey, and Create can be pressed from the start. Create leads to the new one's page. The page
+    loads public/assets/recordHead.js, and for an area formFits.js, which shows each requirement row's
+    Agreement for its type.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
+@inject('access', 'App\Services\Admin\CurrentPerson')
 @use('App\ApiClient\HardwareLocationType')
+@use('App\ApiClient\RefusalCode')
+@use('App\ApiClient\RequirementType')
+@use('App\ApiClient\ToolSessionMode')
+@use('App\Http\Controllers\Admin\Certifications\RequirementRows')
+@use('App\Http\Controllers\Admin\Courses\CourseWords')
+@use('App\Http\Controllers\Admin\Places\ChangePlace')
+@use('App\Http\Controllers\Admin\Places\PlaceAct')
+@use('App\Http\Controllers\Admin\Places\SavePlace')
 @use('App\Support\Admin\HardwareWords')
+@use('App\Support\Admin\HoursWords')
+@use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\LocationChoice')
+@use('App\Support\Admin\PlaceAgeWords')
 @use('App\Support\Admin\PlaceWords')
+@use('App\Support\Admin\RecordTags')
+@use('App\Support\Admin\RequirementWords')
 @use('App\Support\Admin\ToolSessionWords')
+@use('App\Support\Kit\NoPermission')
 @php
-    $routes = PlaceWords::routes($place->type);
-    $tools = $place->type === HardwareLocationType::Tool;
+    $new = $place === null;
+    $tools = $type === HardwareLocationType::Tool;
+    $routes = PlaceWords::routes($type);
+    $form = SavePlace::FORM;
+    $refused = $faults->refusalFor($form);
+    $again = $faults->form === $form;
+    $retired = ! $new && $place->retired;
+    $title = $new ? 'New '.strtolower(PlaceWords::noun($type)) : $place->name;
+    $whyOff = $fieldsOpen || $retired ? null : NoPermission::WORDS;
+    $areaChosen = (string) ($again ? old('areaId', $place?->area?->id ?? '') : ($place?->area?->id ?? ''));
+    $address = $place?->ownAddress();
+    $drawnMode = $place?->sessionMode;
+    $modeDrawn = $drawnMode instanceof \BackedEnum ? $drawnMode->value : ($drawnMode ?? ToolSessionMode::OnAndOff->value);
+    $modeChosen = (string) ($again ? old(SavePlace::SESSION_MODE, $modeDrawn) : $modeDrawn);
+    $drawnMinutes = $place?->sessionSeconds === null ? ToolSessionWords::NEW_MINUTES : intdiv($place->sessionSeconds, 60);
+    $minutes = $again ? old(SavePlace::SESSION_MINUTES, (string) $drawnMinutes) : (string) $drawnMinutes;
+    $minutes = is_scalar($minutes) ? (string) $minutes : '';
+    $inArea = $place?->area;
+    $unlisted = $inArea !== null && $areas !== null && ! in_array($inArea->id, array_map(static fn (array $row): string => $row['area']->id, $areas), true);
+    $sentLines = $again ? old(ChangePlace::AGE_LINES) : null;
+    $areaLinks = $access->mayCall('readArea');
+    $hasAccess = ! $new && ($tools ? $place->ageLines !== null : ($place->areaRequirements !== null || $place->ageLines !== null || $place->hours !== null));
+    if (! $new) {
+        $sections = ['placeDetailsSection' => 'Details']
+            + ($hasAccess ? ['placeAccessSection' => 'Access'] : [])
+            + ($place->requirements !== null ? ['placeRequiresSection' => 'Requires'] : [])
+            + ($tools ? [] : ['placeInsideSection' => 'Inside'])
+            + ['placeHardwareSection' => 'Hardware']
+            + ($tools ? ['placeSessionsSection' => 'Sessions'] : [])
+            + (! $tools && $stewards !== null ? ['placeStewardsSection' => 'Stewards'] : []);
+        $tone = $retired ? 'neutral' : ($place->inService ? 'success' : 'danger');
+        $act = RecordTags::forForm(request(), PlaceAct::FORM, $place->etag);
+    }
 @endphp
-<x-layouts.admin :title="$place->name">
-    @if (! $tools)
-        <x-slot:scripts>
+<x-layouts.admin :title="$title">
+    <x-slot:scripts>
+        @unless ($tools)
             <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
-        </x-slot:scripts>
-    @endif
-    <x-page-header :title="$place->name" id="placeHead" data-mh-part>
-        {{ PlaceWords::noun($place->type) }}{{ $place->retired ? ', deleted' : '' }}.
-        @if (! $place->retired)
-            <x-slot:actions>
-                @if ($tools)
-                    <x-button :href="route('admin.tools.edit', ['placeId' => $place->id])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" testid="editPlace" operation="changeTool">Edit</x-button>
-                @else
-                    <x-button :href="route('admin.areas.edit', ['placeId' => $place->id])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" testid="editPlace" operation="changeArea">Edit</x-button>
-                @endif
-                @if ($place->markedHere())
-                    @if ($tools)
-                        <x-permitted-action operation="returnToolToService" label="Return to service" testid="returnToService">
-                            <x-confirm-action id="returnToService" testid="returnToService" label="Return to service" :title="'Return '.$place->name.' to service?'" confirm="Return it" method="delete" tone="primary"
-                                              :action="route('admin.tools.returnToService', ['placeId' => $place->id])" :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE"
-                                              :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Places\PlaceAct::FORM, $place->etag)">
-                                <p class="mb-0">Scans there are checked as usual again, unless an area it is inside is out of service.</p>
-                            </x-confirm-action>
-                        </x-permitted-action>
-                    @else
-                        <x-permitted-action operation="returnAreaToService" label="Return to service" testid="returnToService">
-                            <x-confirm-action id="returnToService" testid="returnToService" label="Return to service" :title="'Return '.$place->name.' to service?'" confirm="Return it" method="delete" tone="primary"
-                                              :action="route('admin.areas.returnToService', ['placeId' => $place->id])" :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE"
-                                              :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Places\PlaceAct::FORM, $place->etag)">
-                                <p class="mb-0">Scans there are checked as usual again, unless an area it is inside is out of service.</p>
-                            </x-confirm-action>
-                        </x-permitted-action>
-                    @endif
-                @elseif ($tools)
-                    <x-button :href="route('admin.tools.outOfService', ['placeId' => $place->id])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" testid="takeOutOfService" operation="takeToolOutOfService">Take out of service</x-button>
-                @else
-                    <x-button :href="route('admin.areas.outOfService', ['placeId' => $place->id])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" testid="takeOutOfService" operation="takeAreaOutOfService">Take out of service</x-button>
-                @endif
-                @if (! $tools)
-                    <x-permitted-action operation="retireArea" :when="$retireWords === null" label="Delete" testid="retirePlace" :words="$retireWords ?? \App\Support\Kit\NoPermission::WORDS">
-                        <x-button variant="danger" :href="route('admin.areas.retire.confirm', ['placeId' => $place->id])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" testid="retirePlace">Delete</x-button>
-                    </x-permitted-action>
-                @endif
-            </x-slot:actions>
-        @endif
-    </x-page-header>
-    <div id="placeBody" data-mh-part>
-        @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Places\PlaceAct::FORM])
-        <x-card title="Facts" id="placeFacts" testid="placeFacts">
-            <dl class="row mb-0">
-                @if ($tools)
-                    <dt class="col-5">Area</dt><dd class="col-7">{{ $place->area?->name ?? 'None' }}</dd>
-                @else
-                    <dt class="col-5">Inside</dt>
-                    <dd class="col-7" data-testid="placeInside">
-                        @if ($place->area === null)
-                            Nothing: a building or a site
-                        @elseif ($tree?->find($place->area->id) !== null)
+        @endunless
+        <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
+    </x-slot:scripts>
+    @if ($new)
+        <x-record-head :title="$title" :steps="$steps" :form="\App\Http\Controllers\Admin\Places\ShowPlace::FORM_ID" save="Create" :save-why-off="$saveWhyOff" part="placeHead" :changed="$again" />
+    @else
+        <x-record-head :title="$title" :steps="$steps" part="placeHead" :tone="$tone" :form="$retired ? null : \App\Http\Controllers\Admin\Places\ShowPlace::FORM_ID" :save-why-off="$saveWhyOff" :sections="$sections"
+                       :discard="route($routes.'show', ['placeId' => $place->id, ...$kept])" :redraw="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" :changed="$again" renews>
+            <x-slot:line>
+                <x-status :tone="$tone" data-testid="placeHeadStatus">{{ $retired ? 'Deleted' : ($place->inService ? 'In service' : 'Out of service') }}</x-status>
+                @if (! $tools && $place->area !== null)
+                    <span data-testid="placeInside">Inside
+                        @if ($tree?->find($place->area->id) !== null)
                             <a href="{{ route($routes.'show', ['placeId' => $place->area->id]) }}">{{ $place->area->name }}</a>
                         @else
                             {{ $place->area->name }}
                         @endif
-                    </dd>
-                    <dt class="col-5">Address</dt><dd class="col-7" data-testid="placeAddress">@include('admin.places.address', ['place' => $place])</dd>
-                    @if ($stewards !== null)
-                        <dt class="col-5">Stewards</dt><dd class="col-7" data-testid="placeStewards">@include('admin.places.stewards', ['stewards' => $stewards])</dd>
+                    </span>
+                @endif
+            </x-slot:line>
+            @unless ($retired)
+                <x-slot:actions>
+                    @if ($place->markedHere() && $tools)
+                        <x-permitted-action item operation="returnToolToService" label="Return to service" testid="returnToService">
+                            <x-confirm-action item id="returnToService" testid="returnToService" label="Return to service" :title="'Return '.$place->name.' to service?'" confirm="Return it" method="delete" tone="primary"
+                                              :action="route('admin.tools.returnToService', ['placeId' => $place->id, ...$kept])" :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" :etag="$act">
+                                <p class="mb-0">Scans there are checked as usual again, unless an area it is inside is out of service.</p>
+                            </x-confirm-action>
+                        </x-permitted-action>
+                    @elseif ($place->markedHere())
+                        <x-permitted-action item operation="returnAreaToService" label="Return to service" testid="returnToService">
+                            <x-confirm-action item id="returnToService" testid="returnToService" label="Return to service" :title="'Return '.$place->name.' to service?'" confirm="Return it" method="delete" tone="primary"
+                                              :action="route('admin.areas.returnToService', ['placeId' => $place->id, ...$kept])" :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" :etag="$act">
+                                <p class="mb-0">Scans there are checked as usual again, unless an area it is inside is out of service.</p>
+                            </x-confirm-action>
+                        </x-permitted-action>
+                    @elseif ($tools)
+                        <x-dropdown.item :href="route('admin.tools.outOfService', ['placeId' => $place->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" testid="takeOutOfService" operation="takeToolOutOfService">Take out of service</x-dropdown.item>
+                    @else
+                        <x-dropdown.item :href="route('admin.areas.outOfService', ['placeId' => $place->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" testid="takeOutOfService" operation="takeAreaOutOfService">Take out of service</x-dropdown.item>
                     @endif
-                @endif
-                <dt class="col-5">Status</dt>
-                <dd class="col-7" data-testid="placeStatus">@include('admin.places.status', ['place' => $place, 'long' => true])</dd>
-                @if ($tools && $place->sessionMode !== null && $place->sessionSeconds !== null)
-                    <dt class="col-5">Session</dt><dd class="col-7" data-testid="placeSession">{{ ToolSessionWords::setting($place->sessionMode, $place->sessionSeconds) }}</dd>
-                @endif
-            </dl>
-        </x-card>
-        @include('admin.certifications.requiresCard', ['place' => $place, 'mayManage' => $maySetRequirements])
-        @include('admin.places.ageRulesCard', ['place' => $place])
-        @if (! $tools)
-            @include('admin.places.hoursCard', ['place' => $place])
-        @endif
-        @if (! $tools)
-            <x-card title="Areas inside" id="placeInsideAreas" flush testid="placeInsideAreas">
-                @if ($inside === [])
-                    <x-empty testid="noAreasInside">No area is inside this one.</x-empty>
-                @else
-                    <x-table label="Areas inside" :headings="['Name', 'Status']">
-                        @foreach ($inside as $one)
-                            <tr data-testid="areaInside">
-                                <td><a href="{{ route($routes.'show', ['placeId' => $one->id]) }}">{{ $one->name }}</a></td>
-                                <td>@include('admin.places.status', ['place' => $one])</td>
-                            </tr>
-                        @endforeach
-                    </x-table>
-                @endif
-            </x-card>
-            <x-card title="Tools" id="placeTools" flush testid="placeTools">
-                @if ($areaTools === [])
-                    <x-empty testid="noToolsHere">No tool is in this area.</x-empty>
-                @else
-                    <x-table label="Tools" :headings="['Name', 'Status']">
-                        @foreach ($areaTools as $tool)
-                            <tr data-testid="toolHere">
-                                <td><a href="{{ route('admin.tools.show', ['placeId' => $tool->id]) }}">{{ $tool->name }}</a></td>
-                                <td>@include('admin.places.status', ['place' => $tool])</td>
-                            </tr>
-                        @endforeach
-                    </x-table>
-                @endif
-            </x-card>
-        @endif
-        <x-card title="Hardware" id="placeHardware" flush testid="placeHardware">
-            @if ($place->hardware === null)
-                <x-empty testid="hardwareNotShown">You may not see the hardware here.</x-empty>
-            @elseif ($place->hardware === [])
-                <x-empty testid="noHardwareHere">No hardware is located here yet.</x-empty>
+                    @if ($tools)
+                        <x-permitted-action item operation="retireTool" label="Delete" testid="retirePlace">
+                            <x-confirm-action item id="retirePlace" testid="retirePlace" label="Delete" :title="'Delete '.$place->name.'?'" confirm="Delete" method="delete"
+                                              :action="route('admin.tools.retire', ['placeId' => $place->id, ...$kept])" :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" :etag="$act">
+                                <p class="mb-0">It is kept in the history and can no longer be used. Move or delete its hardware first.</p>
+                            </x-confirm-action>
+                        </x-permitted-action>
+                    @else
+                        <x-permitted-action item operation="retireArea" :when="$retireWords === null" label="Delete" testid="retirePlace" :words="$retireWords ?? NoPermission::WORDS">
+                            <x-dropdown.item :href="route('admin.areas.retire.confirm', ['placeId' => $place->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" testid="retirePlace" tone="danger">Delete</x-dropdown.item>
+                        </x-permitted-action>
+                    @endif
+                </x-slot:actions>
+            @endunless
+        </x-record-head>
+    @endif
+    <div class="mh-record" id="placeBody" data-mh-part>
+        @unless ($new)
+            @include('admin.shared.formRefusal', ['form' => PlaceAct::FORM, 'asNotice' => true])
+        @endunless
+        <form id="{{ \App\Http\Controllers\Admin\Places\ShowPlace::FORM_ID }}" class="mh-record__form" method="post" data-testid="placeForm"
+              @if ($new) action="{{ route($routes.'add') }}" data-mh-page @else action="{{ route($routes.'change', ['placeId' => $place->id, ...$kept]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::WHOLE }}" @endif>
+            @csrf
+            @if ($new)
+                <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
             @else
-                <x-table label="Hardware here" :headings="['Name', 'Type', 'Status', 'Demonstration']">
-                    @foreach ($place->hardware as $piece)
-                        @php($lastSeen = HardwareWords::lastSeen($piece, $now))
-                        <tr data-testid="hardwareHere">
-                            <td>{{ $piece->name }}</td>
-                            <td>{{ HardwareWords::type($piece->type) }}</td>
-                            <td>
-                                {{ HardwareWords::status($piece) }}
-                                @php($session = HardwareWords::session($piece, $moments->zone()))
-                                @if ($session !== null)
-                                    <div data-testid="hardwareSession">{{ $session }}</div>
-                                @endif
-                                @if ($lastSeen !== null)
-                                    <div class="form-hint">{{ $lastSeen }}</div>
-                                @endif
-                            </td>
-                            <td>{{ $piece->demonstration === null ? 'None' : 'In a demonstration until '.$moments->show($piece->demonstration->endsAt) }}</td>
-                        </tr>
-                    @endforeach
-                </x-table>
+                @method('PATCH')
+                <x-record-tag :etag="$etag" />
             @endif
-            @if (! $place->retired)
-                <div class="card-footer">
-                    <x-button variant="primary" :href="route('admin.hardware.new', ['location' => LocationChoice::value($place->type, $place->id)])" modal testid="addHardwareHere" data-mh-page operation="addHardware">Add hardware here</x-button>
-                </div>
+            @if ($refused !== null)
+                <div class="mh-record__refusal" data-testid="placeRefused"><x-refusal :refusal="$refused" /></div>
             @endif
-        </x-card>
-        @if ($tools)
-            @include('admin.places.sessionsCard', ['place' => $place, 'sessions' => $sessions])
-        @endif
+            @if ($othersSaved)
+                <x-alert tone="info" data-testid="othersSaved">{{ $othersSaved }}</x-alert>
+            @endif
+            <x-record-section id="placeDetailsSection" title="Details" card testid="sectionDetails">
+                @if ($drawnFacts !== null)
+                    <input type="hidden" name="{{ ChangePlace::DRAWN_FACTS }}" value="{{ $drawnFacts }}">
+                @endif
+                @unless ($new)
+                    <dl class="row mb-3">
+                        <dt class="col-5 col-md-3">Status</dt>
+                        <dd class="col-7 col-md-9 mb-0" data-testid="placeStatus">@include('admin.places.status', ['place' => $place, 'long' => true])</dd>
+                    </dl>
+                @endunless
+                <fieldset class="mb-0" @disabled(! $fieldsOpen) data-testid="placeOwnFields">
+                    @if ($whyOff !== null)
+                        <div class="form-hint mb-2" data-testid="placeOwnFieldsNoPermission">{{ $whyOff }}</div>
+                    @endif
+                    <x-field :form="$form" :faults="$faults" field="name" label="Name" :value="$place?->name" :required="$fieldsOpen" :hint="$tools ? 'Such as Laser cutter or Table saw. Name it the way people here call it.' : 'Such as Main building, Wood shop or Wood room. Name it the way people here call it.'" autocomplete="off" />
+                    @if ($tools)
+                        @if ($areas === null)
+                            <fieldset class="mb-3" disabled data-testid="placeAreaGroup">
+                                <span class="form-label d-block">Area</span>
+                                <p class="mb-1" data-testid="placeAreaWords">{{ $inArea?->name ?? 'None' }}</p>
+                                <div class="form-hint">{{ NoPermission::WORDS }}</div>
+                            </fieldset>
+                        @else
+                            <x-field field="areaId" id="placeArea" label="Area" type="select" hint="That area's steward looks after it. With none, only a system admin does." :error="$refused?->fields['areaId'] ?? null">
+                                @if ($unlisted)
+                                    <option value="{{ $inArea->id }}" @selected($areaChosen === $inArea->id)>{{ $inArea->name }}</option>
+                                @endif
+                                <option value="" @selected($areaChosen === '')>None</option>
+                                @include('admin.places.areaOptions', ['rows' => $areas, 'chosen' => $areaChosen])
+                            </x-field>
+                        @endif
+                        <x-choices class="mb-3" data-testid="placeSessionFields" :name="SavePlace::SESSION_MODE" id="placeSessionMode" label="Session" stacked :hide-label="false" :value="$modeChosen" testid="placeSessionMode"
+                                   :choices="[ToolSessionMode::OnAndOff->value => 'On and off', ToolSessionMode::OnOnly->value => 'On only']" :error="$refused?->fields['sessionMode'] ?? null" />
+                        <x-field :field="SavePlace::SESSION_MINUTES" id="placeSessionMinutes" label="Time limit" type="number" :min="ToolSessionWords::LEAST_MINUTES" :max="ToolSessionWords::MOST_MINUTES" step="1" inputmode="numeric" :value="$minutes"
+                                 hint="On and off: the member scans off or presses Done. On only: it switches off by itself; scanning again starts the time over." :error="$refused?->fields[SavePlace::SESSION_SECONDS] ?? null">
+                            <x-slot:suffix><span class="input-group-text">minutes</span></x-slot:suffix>
+                        </x-field>
+                    @else
+                        <input type="hidden" name="drawnAreaId" value="{{ $inArea?->id ?? '' }}">
+                        <x-field field="areaId" id="placeInsideChoice" label="Inside" type="select" hint="That area's steward looks after this one too." :error="$refused?->fields['parentId'] ?? null">
+                            @if ($unlisted)
+                                <option value="{{ $inArea->id }}" @selected($areaChosen === $inArea->id)>{{ $inArea->name }}</option>
+                            @endif
+                            <option value="" @selected($areaChosen === '')>Nothing: a building or a site</option>
+                            @include('admin.places.areaOptions', ['rows' => $areas ?? [], 'chosen' => $areaChosen])
+                        </x-field>
+                        <fieldset class="mb-0" data-testid="placeAddressFields">
+                            <legend class="form-label">Address</legend>
+                            <p class="form-hint">Leave empty to use the address of the area it is inside.</p>
+                            @for ($line = 0; $line < SavePlace::ADDRESS_LINES; $line++)
+                                <x-field :form="$form" :faults="$faults" :field="'address.lines.'.$line" :name="'address[lines]['.$line.']'" :label="'Address line '.($line + 1)" :value="$address->lines[$line] ?? ''" autocomplete="off" />
+                            @endfor
+                            <x-field :form="$form" :faults="$faults" field="address.city" label="City" :value="$address?->city ?? ''" autocomplete="off" />
+                            <x-field :form="$form" :faults="$faults" field="address.region" label="State or region" :value="$address?->region ?? ''" autocomplete="off" />
+                            <x-field :form="$form" :faults="$faults" field="address.postalCode" label="Postal code" :value="$address?->postalCode ?? ''" autocomplete="off" />
+                            <x-field :form="$form" :faults="$faults" field="address.country" label="Country" :value="$address?->country ?? ''" hint="Two letters, such as US." autocomplete="off" />
+                        </fieldset>
+                    @endif
+                </fieldset>
+            </x-record-section>
+            @if ($hasAccess)
+                <x-record-section id="placeAccessSection" title="Access" testid="sectionAccess">
+                    @if ($fieldsOpen)
+                        <p class="form-hint" data-testid="placeAccessHint">Changing its {{ $tools ? 'age rules' : 'requirements, age rules or hours' }} may ask you to confirm it is you.@unless ($tools) Each holds for every tool and area inside {{ $place->name }}.@endunless</p>
+                    @endif
+                    @if (! $tools && $place->areaRequirements !== null)
+                        @php
+                            $listFault = $faults->fieldFor($form, RequirementRows::FIELD);
+                            $sentRows = old(RequirementRows::FIELD);
+                            $rows = RequirementRows::rows($ownRequirements, $again && is_array($sentRows), is_array($sentRows) ? $sentRows : []);
+                            $fromAbove = array_values(array_filter($place->areaRequirements, static fn ($requirement): bool => $requirement->from !== null));
+                        @endphp
+                        <x-card title="Requirements" id="placeRequirementsTitle" testid="areaRequirements" :level="3">
+                            <fieldset class="mb-0" @disabled(! $fieldsOpen) data-testid="areaRequirementsField">
+                                <legend class="visually-hidden">Requirements</legend>
+                                <p class="form-hint mt-0">What a person must have to be in {{ $place->name }} or to use anything inside it.</p>
+                                @if ($whyOff !== null)
+                                    <div class="form-hint mb-2" data-testid="areaRequirementsNoPermission">{{ $whyOff }}</div>
+                                @endif
+                                @if ($agreementsRefused !== null)
+                                    <x-refusal :refusal="$agreementsRefused" />
+                                    <ul class="list-unstyled mb-2 mt-2">
+                                        @forelse ($ownRequirements as $requirement)
+                                            <li data-testid="ownAreaRequirement">{{ RequirementWords::type($requirement->type) }}@if ($requirement->document !== null): {{ $requirement->document->title }}@endif</li>
+                                        @empty
+                                            <li data-testid="areaRequirementsNone">None</li>
+                                        @endforelse
+                                    </ul>
+                                @else
+                                    @if ($refused?->knownCode() === RefusalCode::ChangedSinceRead)
+                                        <p data-testid="requirementsNow">Current requirements: {{ $ownRequirements === [] ? 'none' : implode('; ', array_map(static fn ($requirement): string => RequirementWords::type($requirement->type).($requirement->document !== null ? ': '.$requirement->document->title : ''), $ownRequirements)) }}.</p>
+                                    @endif
+                                    @if ($drawnRequirements !== null)
+                                        <input type="hidden" name="{{ ChangePlace::DRAWN_REQUIREMENTS }}" value="{{ $drawnRequirements }}">
+                                    @endif
+                                    @if ($listFault !== null)
+                                        <div class="invalid-feedback d-block mb-2" id="{{ $form }}-requirements-error">{{ $listFault }}</div>
+                                    @endif
+                                    <x-repeater :name="RequirementRows::FIELD" thing="requirement" :rows="$rows" :blank="RequirementRows::BLANK" row="admin.certifications.requirementRow" testid="requirementRow"
+                                                :with="['form' => $form, 'faults' => $faults, 'agreements' => $agreements, 'types' => [RequirementType::Agreement, RequirementType::IdentityCheck]]" />
+                                @endif
+                                @foreach ($fromAbove as $requirement)
+                                    <div class="mb-1" data-testid="areaRequirementFromAbove">
+                                        {{ RequirementWords::type($requirement->type) }}@if ($requirement->document !== null):
+                                            <a href="{{ route('admin.documents.show', ['documentId' => $requirement->document->id]) }}">{{ $requirement->document->title }}</a>@endif.
+                                        <span class="form-hint" data-testid="areaRequirementFrom">From
+                                            @if ($areaLinks)
+                                                <a href="{{ route('admin.areas.show', ['placeId' => $requirement->from->id]) }}">{{ $requirement->from->name }}</a>
+                                            @else
+                                                {{ $requirement->from->name }}
+                                            @endif
+                                        </span>
+                                    </div>
+                                @endforeach
+                                <div class="form-hint" data-testid="areaRequirementsRule">{{ RequirementWords::AREA_RULE }}</div>
+                            </fieldset>
+                        </x-card>
+                    @endif
+                    @if ($drawnAgeLines !== null)
+                        <x-card title="Age rules" id="placeAgeRulesTitle" testid="placeAgeRules" :level="3">
+                            <fieldset class="mb-0" @disabled(! $fieldsOpen) data-testid="placeAgeLinesGroup">
+                                <legend class="visually-hidden">Age rules</legend>
+                                @if ($whyOff !== null)
+                                    <div class="form-hint mb-2" data-testid="placeAgeLinesNoPermission">{{ $whyOff }}</div>
+                                @endif
+                                @if (PlaceAgeWords::everyAgeAlone($place->ageLines ?? []))
+                                    <p class="form-hint mt-0" data-testid="everyAgeAlone">Every age is let in by themselves.</p>
+                                @endif
+                                <input type="hidden" name="{{ ChangePlace::DRAWN_AGE_LINES }}" value="{{ $drawnAgeLines }}">
+                                @if ($refused?->knownCode() === RefusalCode::ChangedSinceRead)
+                                    <p data-testid="ageLinesNow">Current age rules: {{ implode('; ', array_map(static fn ($band): string => CourseWords::band($band->fromAge, $band->untilAge).': '.PlaceAgeWords::inForce($band->line), $place->ageLines ?? [])) }}.</p>
+                                @endif
+                                @foreach ($place->ageLines ?? [] as $band)
+                                    @php
+                                        $at = $band->fromAge;
+                                        $chosen = is_array($sentLines) && is_string($sentLines[$at][ChangePlace::LINE] ?? null) ? $sentLines[$at][ChangePlace::LINE] : PlaceAgeWords::value($band->line);
+                                        $fault = $faults->fieldFor($form, ChangePlace::AGE_LINES.'.'.$at.'.fromAge') ?? $faults->fieldFor($form, ChangePlace::AGE_LINES.'.'.$at.'.'.ChangePlace::LINE);
+                                        $bandName = CourseWords::band($band->fromAge, $band->untilAge);
+                                    @endphp
+                                    <div class="mb-3" data-testid="ageLineRow">
+                                        <div class="form-label" aria-hidden="true">{{ $bandName }}</div>
+                                        <x-choices :name="ChangePlace::AGE_LINES.'['.$at.']['.ChangePlace::LINE.']'" :id="$form.'-band-'.$at" :label="$bandName" :choices="PlaceAgeWords::CHOICES" :value="$chosen" stacked data-testid="ageLineChoices" />
+                                        @if ($band->lineInForceFrom !== null)
+                                            <div class="form-hint" data-testid="ageLineFromAbove">
+                                                @if ($areaLinks)
+                                                    <a href="{{ route('admin.areas.show', ['placeId' => $band->lineInForceFrom->id]) }}">{{ $band->lineInForceFrom->name }}</a>
+                                                @else
+                                                    {{ $band->lineInForceFrom->name }}
+                                                @endif
+                                                sets “{{ PlaceAgeWords::inForce($band->lineInForce) }}” for this age, which holds here whatever is chosen.</div>
+                                        @endif
+                                        @if ($fault !== null)
+                                            <div class="invalid-feedback d-block" data-testid="ageLineFault">{{ $fault }}</div>
+                                        @endif
+                                    </div>
+                                @endforeach
+                            </fieldset>
+                        </x-card>
+                    @endif
+                    @if (! $tools && $drawnHours !== null)
+                        <x-card title="Hours" id="placeHoursTitle" testid="placeHours" :level="3">
+                            <fieldset class="mb-0" @disabled(! $fieldsOpen) data-testid="placeHoursGroup">
+                                <legend class="visually-hidden">Hours</legend>
+                                @if ($whyOff !== null)
+                                    <div class="form-hint mb-2" data-testid="placeHoursNoPermission">{{ $whyOff }}</div>
+                                @endif
+                                <input type="hidden" name="{{ ChangePlace::DRAWN_HOURS }}" value="{{ $drawnHours }}">
+                                @if ($refused?->knownCode() === RefusalCode::ChangedSinceRead)
+                                    <p data-testid="hoursNow">Current hours: {{ $place->hours === [] || $place->hours === null ? 'every hour' : implode('; ', array_map(HoursWords::period(...), $place->hours)) }}.</p>
+                                @endif
+                                @include('admin.shared.hoursRows', ['form' => $form, 'periods' => $place->hours ?? []])
+                                @foreach ($place->hoursAbove ?? [] as $above)
+                                    <div class="mt-3" data-testid="hoursAbove">
+                                        <div class="fw-bold">Also limited by
+                                            @if ($areaLinks)
+                                                <a href="{{ route('admin.areas.show', ['placeId' => $above->area->id]) }}">{{ $above->area->name }}</a>:
+                                            @else
+                                                {{ $above->area->name }}:
+                                            @endif
+                                        </div>
+                                        <ul class="list-unstyled mb-0">
+                                            @foreach ($above->hours as $period)
+                                                <li data-testid="hoursAbovePeriod">{{ HoursWords::period($period) }}</li>
+                                            @endforeach
+                                        </ul>
+                                    </div>
+                                @endforeach
+                                <p class="form-hint mt-3 mb-0">These hours hold for members. A class's registration and a class pass keep to the class's times.</p>
+                            </fieldset>
+                        </x-card>
+                    @endif
+                </x-record-section>
+            @endif
+        </form>
+        @unless ($new)
+            @if ($place->requirements !== null)
+                <x-record-section id="placeRequiresSection" title="Requires" testid="sectionRequires">
+                    @include('admin.certifications.requiresCard', ['place' => $place, 'kept' => $kept])
+                </x-record-section>
+            @else
+                @include('admin.certifications.requiresCard', ['place' => $place, 'kept' => $kept])
+            @endif
+            @unless ($tools)
+                <x-record-section id="placeInsideSection" title="Inside" testid="sectionInside">
+                    <x-card title="Areas inside" id="placeInsideAreas" flush testid="placeInsideAreas" :level="3">
+                        @if ($inside === [])
+                            <x-empty testid="noAreasInside">No area is inside this one.</x-empty>
+                        @else
+                            <x-table label="Areas inside" :headings="['Name', 'Status']">
+                                @foreach ($inside as $one)
+                                    <tr data-testid="areaInside">
+                                        <td><a href="{{ route($routes.'show', ['placeId' => $one->id]) }}">{{ $one->name }}</a></td>
+                                        <td>@include('admin.places.status', ['place' => $one])</td>
+                                    </tr>
+                                @endforeach
+                            </x-table>
+                        @endif
+                    </x-card>
+                    <x-card title="Tools" id="placeTools" flush testid="placeTools" :level="3">
+                        @if ($areaTools === [])
+                            <x-empty testid="noToolsHere">No tool is in this area.</x-empty>
+                        @else
+                            <x-table label="Tools" :headings="['Name', 'Status']">
+                                @foreach ($areaTools as $tool)
+                                    <tr data-testid="toolHere">
+                                        <td><a href="{{ route('admin.tools.show', ['placeId' => $tool->id]) }}">{{ $tool->name }}</a></td>
+                                        <td>@include('admin.places.status', ['place' => $tool])</td>
+                                    </tr>
+                                @endforeach
+                            </x-table>
+                        @endif
+                    </x-card>
+                </x-record-section>
+            @endunless
+            <x-record-section id="placeHardwareSection" title="Hardware" testid="sectionHardware">
+                <x-card title="Located here" id="placeHardware" flush testid="placeHardware" :level="3">
+                    @if ($place->hardware === null)
+                        <x-empty testid="hardwareNotShown">You may not see the hardware here.</x-empty>
+                    @elseif ($place->hardware === [])
+                        <x-empty testid="noHardwareHere">No hardware is located here yet.</x-empty>
+                    @else
+                        <x-table label="Hardware here" :headings="['Name', 'Type', 'Status', 'Demonstration']">
+                            @foreach ($place->hardware as $piece)
+                                @php($lastSeen = HardwareWords::lastSeen($piece, $now))
+                                <tr data-testid="hardwareHere">
+                                    <td><a href="{{ route('admin.hardware.show', ['hardwareId' => $piece->id]) }}" data-testid="hardwareHereName">{{ $piece->name }}</a></td>
+                                    <td>{{ HardwareWords::type($piece->type) }}</td>
+                                    <td>
+                                        {{ HardwareWords::status($piece) }}
+                                        @php($session = HardwareWords::session($piece, $moments->zone()))
+                                        @if ($session !== null)
+                                            <div data-testid="hardwareSession">{{ $session }}</div>
+                                        @endif
+                                        @if ($lastSeen !== null)
+                                            <div class="form-hint">{{ $lastSeen }}</div>
+                                        @endif
+                                    </td>
+                                    <td>{{ $piece->demonstration === null ? 'None' : 'In a demonstration until '.$moments->show($piece->demonstration->endsAt) }}</td>
+                                </tr>
+                            @endforeach
+                        </x-table>
+                    @endif
+                    @if (! $retired)
+                        <div class="card-footer">
+                            <x-button variant="primary" :href="route('admin.hardware.new', ['location' => LocationChoice::value($place->type, $place->id)])" modal testid="addHardwareHere" data-mh-page operation="addHardware">Add hardware here</x-button>
+                        </div>
+                    @endif
+                </x-card>
+            </x-record-section>
+            @if ($tools)
+                <x-record-section id="placeSessionsSection" title="Sessions" testid="sectionSessions">
+                    @include('admin.places.sessionsCard', ['place' => $place, 'sessions' => $sessions, 'kept' => $kept])
+                </x-record-section>
+            @elseif ($stewards !== null)
+                <x-record-section id="placeStewardsSection" title="Stewards" card testid="sectionStewards">
+                    <div data-testid="placeStewards">@include('admin.places.stewards', ['stewards' => $stewards])</div>
+                </x-record-section>
+            @endif
+        @endunless
     </div>
 </x-layouts.admin>

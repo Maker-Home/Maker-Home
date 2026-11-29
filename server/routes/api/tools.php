@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\Tools\ChangeTool;
 use App\Http\Controllers\Api\Tools\CreateTool;
 use App\Http\Controllers\Api\Tools\ListTools;
 use App\Http\Controllers\Api\Tools\ReadTool;
+use App\Http\Controllers\Api\Tools\ReadToolNeighbors;
 use App\Http\Controllers\Api\Tools\RetireTool;
 use App\Http\Controllers\Api\Tools\ReturnToolToService;
 use App\Http\Controllers\Api\Tools\SetToolAgeLines;
@@ -59,6 +60,7 @@ Route::post('/tools', [CreateTool::class, '__invoke'])->middleware([
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/tools/{toolId}', [ReadTool::class, '__invoke'])->middleware([CheckPermission::byPath(inGoodStanding: true), ...$rest]);
+Route::get('/tools/{toolId}/neighbors', [ReadToolNeighbors::class, '__invoke'])->middleware([CheckPermission::byPath(resource: 'tool', inGoodStanding: true), ...$rest]);
 Route::patch('/tools/{toolId}', [ChangeTool::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::UnknownReference), RequireIfMatch::of('toolId')]);
 Route::delete('/tools/{toolId}', [RetireTool::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::StillInUse), RequireIfMatch::of('toolId')]);
 Route::post('/tools/{toolId}/takeOutOfService', [TakeToolOutOfService::class, '__invoke'])->middleware([...$mark, DeclareRefusals::using(RefusalCode::Unavailable), RequireIfMatch::of('toolId')]);

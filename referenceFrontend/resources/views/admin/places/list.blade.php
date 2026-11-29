@@ -1,6 +1,7 @@
 {{--
     The card of the tools or the areas on their page (admin.places.index), the part #placesList: its rows
-    and, for tools, its pager. It is given what the page is given. Each row's box that asks first carries
+    and, for tools, its pager. It is given what the page is given. Each row's name leads to its page,
+    carrying the list's address ($from), so the page steps through the list. Each row's box that asks first carries
     the row's version tag as the list read it (App\Support\Admin\RecordTags), so a press after a refusal
     acts on the row as the list now draws it.
 --}}
@@ -26,7 +27,7 @@
                 <tr data-testid="placeRow" data-depth="{{ $depth }}">
                     <td>
                         <span @class(['mh-inside-'.min($depth, 3) => $depth > 0])>
-                            <a href="{{ route($routes.'show', ['placeId' => $place->id]) }}">{{ $place->name }}</a>
+                            <a href="{{ route($routes.'show', ['placeId' => $place->id, ...$from]) }}" data-testid="placeName">{{ $place->name }}</a>
                         </span>
                     </td>
                     @if ($tools)
@@ -41,11 +42,6 @@
                     <td>
                         @if (! $place->retired)
                             <div class="btn-list">
-                                @if ($tools)
-                                    <x-button small :href="route('admin.tools.edit', ['placeId' => $place->id])" modal target="placesList" testid="editPlace" operation="changeTool">Edit</x-button>
-                                @else
-                                    <x-button small :href="route('admin.areas.edit', ['placeId' => $place->id])" modal target="placesList" testid="editPlace" operation="changeArea">Edit</x-button>
-                                @endif
                                 @if ($place->markedHere() && $tools)
                                     <x-permitted-action operation="returnToolToService" label="Return to service" testid="returnToService" small>
                                         <x-confirm-action :id="'return'.$loop->index" testid="returnToService" label="Return to service" :title="'Return '.$place->name.' to service?'" confirm="Return it" method="delete" tone="primary" small

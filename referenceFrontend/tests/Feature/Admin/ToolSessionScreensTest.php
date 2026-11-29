@@ -36,7 +36,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
         $form->assertSeeInOrder(['Area', 'Session', 'value="onAndOff" checked', 'On and off', 'value="onOnly"', 'On only', 'Time limit', 'value="240"', 'minutes',
             'On and off: the member scans off or presses Done. On only: it switches off by itself; scanning again starts the time over.'], false);
         $this->api->answer('POST', '/api/v1/tools', 201, P::tool('laser', 'Laser cutter'));
-        $this->post('/admin/tools', ['name' => 'Laser cutter', 'areaId' => '', 'sessionMode' => 'onOnly', 'sessionMinutes' => '30', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/admin/tools');
+        $this->post('/admin/tools', ['name' => 'Laser cutter', 'areaId' => '', 'sessionMode' => 'onOnly', 'sessionMinutes' => '30', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::PAGE);
         $this->assertSame(['name' => 'Laser cutter', 'areaId' => null, 'sessionMode' => 'onOnly', 'sessionSeconds' => 1800], $this->api->callsTo('POST', '/api/v1/tools')[0]['body']);
     }
 
@@ -46,11 +46,11 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([]));
         $this->api->answer('GET', self::TOOL, 200, ['sessionMode' => 'onOnly', 'sessionSeconds' => 5400] + P::tool('laser', 'Laser cutter'));
 
-        $form = $this->get('/admin/tools/'.A::id('laser').'/edit');
+        $form = $this->get(self::PAGE);
 
         $form->assertSee('value="onOnly" checked', false)->assertDontSee('value="onAndOff" checked', false)->assertSee('value="90"', false);
         $this->api->answer('PATCH', self::TOOL, 200, P::tool('laser', 'Laser cutter'));
-        $this->patch('/admin/tools/'.A::id('laser'), ['name' => 'Laser cutter', 'areaId' => '', 'sessionMode' => 'onAndOff', 'sessionMinutes' => '240', 'etag' => '"rd36b7b3110816836da70cca8c8386b79"'])->assertRedirect('/admin/tools');
+        $this->patch('/admin/tools/'.A::id('laser'), ['name' => 'Laser cutter', 'areaId' => '', 'sessionMode' => 'onAndOff', 'sessionMinutes' => '240', 'etag' => '"rd36b7b3110816836da70cca8c8386b79"'])->assertRedirect('/admin/tools/'.A::id('laser'));
         $this->assertSame(['name' => 'Laser cutter', 'areaId' => null, 'sessionMode' => 'onAndOff', 'sessionSeconds' => 14400], $this->api->callsTo('PATCH', self::TOOL)[0]['body']);
     }
 
@@ -76,14 +76,14 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
         $this->get('/admin/areas/new')->assertOk()->assertDontSee('Time limit')->assertDontSee('name="sessionMode"', false);
     }
 
-    public function test_a_tools_facts_say_in_use_or_free_and_how_its_sessions_run(): void
+    public function test_a_tools_page_says_in_use_or_free_and_draws_how_its_sessions_run_as_its_fields(): void
     {
         $this->signInHolding(['access.tool.view']);
         $this->api->answer('GET', self::TOOL, 200, ['inUse' => true] + P::tool('laser', 'Laser cutter'));
         $this->api->answer('GET', self::TOOL, 200, ['sessionMode' => 'onOnly', 'sessionSeconds' => 1800] + P::tool('laser', 'Laser cutter'));
 
-        $this->get(self::PAGE)->assertSeeInOrder(['Status', 'In service', 'In use', 'Session', 'On and off, up to 4 h']);
-        $this->get(self::PAGE)->assertSeeInOrder(['Status', 'In service', 'Free', 'Session', 'On only, 30 min']);
+        $this->get(self::PAGE)->assertSeeInOrder(['Status', 'In service', 'In use', 'Session', 'value="onAndOff" checked', 'Time limit', 'value="240"'], false);
+        $this->get(self::PAGE)->assertSeeInOrder(['Status', 'In service', 'Free', 'Session', 'value="onOnly" checked', 'Time limit', 'value="30"'], false);
     }
 
     public function test_the_sessions_card_lists_each_ending_and_an_open_session_and_older_redraws_it(): void
