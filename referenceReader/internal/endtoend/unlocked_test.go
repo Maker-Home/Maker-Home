@@ -1,6 +1,8 @@
 package endtoend
 
 import (
+	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
@@ -133,4 +135,35 @@ func TestTheDoorUnlockedCardItselfSwitchesNothing(t *testing.T) {
 	if r.latchOnWithin(time.Second) || r.everOn.Load() != 0 {
 		t.Fatal("the scene card's own answer switched the latch on")
 	}
+}
+
+func TestAReaderAtAToolHoldsItsLatchForAnUnlockFromItsHookUntilTheEndAndThenSwitchesItOff(t *testing.T) {
+	logged := &lockedBuffer{}
+	r := hooked(t, standin.Options{Device: true, Seconds: 60, Place: "Bench laser"}, func(_ *rig, o *core.Options) {
+		o.Log = slog.New(slog.NewTextHandler(logged, nil))
+	})
+	r.waitForState(plugins.Ready)
+	if r.latch.IsOn() {
+		t.Fatal("the latch was on before the unlock")
+	}
+	// The state read says the end to the second, so the end is taken on a whole second.
+	until := time.Now().Truncate(time.Second).Add(3 * time.Second)
+	unlocked := time.Now()
+	r.stand.Unlock(until)
+	r.unlockedNow()
+	if !strings.Contains(logged.String(), "place=tool") {
+		t.Fatalf("the reader did not take itself to be at a tool: %s", logged)
+	}
+	if took := time.Since(unlocked); took > 2*time.Second {
+		t.Fatalf("the unlock took %v, with a heartbeat a minute apart", took)
+	}
+	on := r.everOn.Load()
+	r.waitFor("the latch off", func(plugins.Status) bool { return !r.latch.IsOn() })
+	if off := time.Now(); off.Before(until) || off.After(until.Add(time.Second)) {
+		t.Fatalf("the latch went off %v from the unlock's end", off.Sub(until))
+	}
+	if r.everOn.Load() != on {
+		t.Fatalf("the latch was switched on %d more times during the unlock", r.everOn.Load()-on)
+	}
+	r.waitForState(plugins.Ready)
 }

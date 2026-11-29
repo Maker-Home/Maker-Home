@@ -4,23 +4,31 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Hooks;
 
+use App\Contracts\ActorContext;
 use App\Contracts\Hooks\OutboundHttp;
 use App\Contracts\OperatorFacts;
 use App\Contracts\RandomSource;
 use App\Contracts\Settings\ReencryptableStore;
+use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
+use App\Models\Hardware\Hardware;
+use App\Services\Hardware\HardwareService;
 use App\Services\Hooks\WebhookSender;
 use App\Services\Hooks\WebhookSigningSecrets;
 use App\Services\Hooks\WebhookSubscriptions;
+use App\Support\ActedBy;
 use App\Support\Hooks\WebhookSignature;
 use App\Support\Secrets\Keyring;
 use App\Support\Secrets\MasterKey;
 use App\Support\Settings\ReencryptableStores;
+use Database\Fixtures\PersonFixture;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\FakeActorContext;
 use Tests\Support\FixedOperatorFacts;
+use Tests\Support\Hardware\DeviceKeys;
 use Tests\Support\Hooks\FakeOutboundHttp;
 use Tests\Support\OneValueStore;
 use Tests\Support\Settings\RunningProcesses;
@@ -29,7 +37,8 @@ use Tests\Support\Settings\SystemAdminFor;
 /**
  * The outgoing webhooks' signing secrets are encrypted again by `mh oneoff reencrypt-secrets` after the
  * master key is replaced (docs/design.md SEC-64, INT-8): the run counts them, writes them under the
- * current key through the audit path, and every delivery after it is signed with the same secret.
+ * current key through the audit path, and every delivery after it is signed with the same secret. A
+ * piece of hardware's own subscription is among them (HW-7).
  */
 final class WebhookSigningSecretsTest extends HooksTestCase
 {
@@ -51,10 +60,19 @@ final class WebhookSigningSecretsTest extends HooksTestCase
         $this->useKeyring(new Keyring($retired, [], $random));
         [$first, $firstSecret] = $this->subscribe($adminId, $admin, [HookName::PersonCreated]);
         [$second] = $this->subscribe($adminId, $admin, [HookName::RoleEnded], address: $this->otherListener);
+        $reader = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), function (): mixed {
+            $adder = $this->app->make(PersonFixture::class)->person();
+            $reader = $this->app->make(HardwareService::class)->add('Reader', HardwareType::Reader, ActedBy::person($adder));
+            $this->assertInstanceOf(Hardware::class, $reader);
+            DeviceKeys::make($this->app, $reader, $adder->publicId());
+
+            return $reader;
+        });
+        $readers = (string) DB::table('webhook_subscriptions')->where('hardware_id', $reader->id)->value('public_id');
         $this->assertStringStartsWith('{enc:7.1}', $this->stored($first));
         $this->useKeyring(new Keyring($current, [$retired], $random));
         $stores = new ReencryptableStores;
-        $stores->add('webhookSigningSecrets', fn (): ReencryptableStore => new OneValueStore($this->app->make(WebhookSigningSecrets::class), [$first, $second]));
+        $stores->add('webhookSigningSecrets', fn (): ReencryptableStore => new OneValueStore($this->app->make(WebhookSigningSecrets::class), [$first, $second, $readers]));
         $this->app->instance(ReencryptableStores::class, $stores);
         $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $this->resetArtisan();
@@ -70,9 +88,10 @@ final class WebhookSigningSecretsTest extends HooksTestCase
         $this->assertStringContainsString($first, $dryOutput);
         $this->assertStringStartsWith('{enc:7.1}', $afterDryRun, 'A dry run writes nothing.');
         $this->assertSame(0, $exit, $output);
-        $this->assertStringContainsString('Encrypted again: 2.', $output);
+        $this->assertStringContainsString('Encrypted again: 3.', $output);
         $this->assertStringStartsWith('{enc:8.1}', $this->stored($first));
         $this->assertStringStartsWith('{enc:8.1}', $this->stored($second));
+        $this->assertStringStartsWith('{enc:8.1}', $this->stored($readers), 'A piece of hardware\'s own subscription is encrypted again with the rest.');
         $entry = DB::table('audit_entries')->where('record_public_id', $first)->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
         $this->assertSame(['commandLine', $forPerson->public_id], [$entry->actor_type, $entry->for_person_id]);

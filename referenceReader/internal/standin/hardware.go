@@ -160,11 +160,16 @@ func (s *Server) placeName() string {
 // is called with mu held.
 func (s *Server) hardwareRecord(version string, shown map[string]any) map[string]any {
 	old := s.o.Names == NamesPlaceAndHeartbeat
+	// A device is located at a tool, as the server says of a reader on a machine, and a door in an area.
 	var place any
 	if name := s.placeName(); name != "" {
-		place = map[string]string{"kind": "area", "id": "area_standIn", "name": name}
+		where, id := "area", "area_standIn"
+		if s.play.Device {
+			where, id = "tool", "tool_standIn"
+		}
+		place = map[string]string{"kind": where, "id": id, "name": name}
 		if !old {
-			place = map[string]string{"type": "area", "id": "area_standIn", "name": name}
+			place = map[string]string{"type": where, "id": id, "name": name}
 		}
 	}
 	every := 30

@@ -192,6 +192,9 @@ type Server struct {
 	badges map[string]bool
 	// endsHeard are the ends of sessions the stand-in was sent and took, in order.
 	endsHeard []EndHeard
+	// unlockedUntil is the moment an admin's unlock keeps the hardware unlocked until, whatever scene
+	// plays, and zero for none.
+	unlockedUntil time.Time
 }
 
 // EndHeard is one end of a session the stand-in took: the session's id, the reason and the moment the
@@ -328,6 +331,17 @@ func (s *Server) SetOutOfService(why string) {
 	defer s.mu.Unlock()
 	s.play.OutOfService, s.script.OutOfService = why, why
 	s.o.Log.Info("the stand-in's service changed", "inService", why == "")
+}
+
+// Unlock keeps the hardware unlocked until the moment given, as an admin's unlock on the server does,
+// whatever scene plays, and a zero moment locks it again. The state read says the moment as it is, so
+// the reader's own clock ends the unlock there.
+func (s *Server) Unlock(until time.Time) {
+	defer s.tell("unlockedUntil")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.unlockedUntil = until
+	s.o.Log.Info("the stand-in's unlock changed", "unlocked", !until.IsZero())
 }
 
 // ToggleService marks what the stand-in plays out of service if it is in service, and back otherwise.
@@ -617,7 +631,8 @@ func (s *Server) end(w http.ResponseWriter, r *http.Request, version string) {
 // state answers the read of who is calling as the server does: the key's name and permissions, and the
 // hardware the key stands for, whole, with its screen, its demonstration, its service and its place
 // inside it, and how often it expects to hear from the reader at the top. The hardware also says until
-// when the door is kept unlocked, unlockedUntil, null but in a scene that keeps it unlocked. With
+// when the door is kept unlocked, unlockedUntil, null but in a scene that keeps it unlocked or under an
+// unlock not yet ended. With
 // BeforeHardware it answers as the server did before hardware, with those at the top and no hardware,
 // and never says the door is unlocked.
 func (s *Server) state(w http.ResponseWriter, r *http.Request, version string) {
@@ -665,8 +680,11 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request, version string) {
 		shown["expectedEverySeconds"] = every
 	}
 	shown["unlockedUntil"] = nil
-	if play.UnlockedFor > 0 {
+	switch {
+	case play.UnlockedFor > 0:
 		shown["unlockedUntil"] = s.o.Now().Add(play.UnlockedFor).UTC().Format(time.RFC3339)
+	case s.unlockedUntil.After(s.o.Now()):
+		shown["unlockedUntil"] = s.unlockedUntil.UTC().Format(time.RFC3339)
 	}
 	state["hardware"] = s.hardwareRecord(version, shown)
 	state["expectedEverySeconds"] = nil

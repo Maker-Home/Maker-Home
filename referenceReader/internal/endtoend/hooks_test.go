@@ -16,7 +16,8 @@ import (
 
 // hooked starts a reader whose heartbeat is a minute, so that only a hook brings a change sooner, taking
 // hooks on a port of loopback that it reports, against a stand-in that posts them or holds them back.
-func hooked(t *testing.T, o standin.Options) *rig {
+// more changes the reader's options further.
+func hooked(t *testing.T, o standin.Options, more ...func(*rig, *core.Options)) *rig {
 	t.Helper()
 	const key = "benchKey"
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
@@ -48,7 +49,7 @@ func hooked(t *testing.T, o standin.Options) *rig {
 			return client.Hooking(&accesscheck.HookPort{Port: port}), nil
 		}
 	}
-	return start(t, o, key, "", slow)
+	return start(t, o, key, "", append([]func(*rig, *core.Options){slow}, more...)...)
 }
 
 func TestAChangeAtTheStandInReachesTheReaderByItsHook(t *testing.T) {
