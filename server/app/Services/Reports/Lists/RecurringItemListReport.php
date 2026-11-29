@@ -174,14 +174,12 @@ final readonly class RecurringItemListReport implements ListReport
     }
 
     /**
-     * What its list's operation asks for everyone beside its permission: nothing, since the list leaves
-     * out the rows of a holder whose account the caller may not see, and asks that class for everyone
-     * only of a filter, which each parameter asks itself.
+     * Its list's operation asks nothing for everyone beside the report's own permission.
      *
-     * @return list<VisibilityClass>
+     * @return list<Permission>
      */
     #[\Override]
-    public function listClasses(): array
+    public function listPermissions(): array
     {
         return [];
     }

@@ -23,7 +23,7 @@ final readonly class AgreementSignature
      * @param  AgreementSigner|string  $signer  Who signed it: `person` for the person themselves, `guardian` for a parent or guardian of a person under 18, on record or not. A person under 18 is current only once both have signed.
      * @param  AgreementSigningPlace|string  $place  Where it was signed.
      * @param  AccessCredentialType|string|null  $credentialType  At a check-in tablet, the type of credential the person showed to be checked in, kept as it was at signing: `badge`, `classPass` or `accessCard`; null where none was shown, and at every other place.
-     * @param  string  $nameAsSigned  The name as typed by whoever signed.
+     * @param  string|null  $nameAsSigned  The name as typed by whoever signed: the legal name, given only to a caller who sees the person's profile.
      * @param  \DateTimeImmutable  $signedAt  When it was signed.
      * @param  bool  $voided  Whether it no longer counts: a merge voided it, because it was typed while registering before the email address was confirmed (D214). It is still shown, and never makes the person current.
      * @param  bool  $hasScan  Whether the scan of the paper it was signed on is kept, to be read with readSignatureScan. Only a signature on paper has one, and only once it is attached.
@@ -40,7 +40,7 @@ final readonly class AgreementSignature
         public AgreementSigner|string $signer,
         public AgreementSigningPlace|string $place,
         public AccessCredentialType|string|null $credentialType,
-        public string $nameAsSigned,
+        public ?string $nameAsSigned,
         public \DateTimeImmutable $signedAt,
         public bool $voided,
         public bool $hasScan,
@@ -67,7 +67,7 @@ final readonly class AgreementSignature
             signer: Decode::caseOrValue(AgreementSigner::class, Decode::asString(Decode::field($data, 'signer'))),
             place: Decode::caseOrValue(AgreementSigningPlace::class, Decode::asString(Decode::field($data, 'place'))),
             credentialType: (Decode::field($data, 'credentialType')) === null ? null : Decode::caseOrValue(AccessCredentialType::class, Decode::asString(Decode::field($data, 'credentialType'))),
-            nameAsSigned: Decode::asString(Decode::field($data, 'nameAsSigned')),
+            nameAsSigned: ($data['nameAsSigned'] ?? null) === null ? null : Decode::asString($data['nameAsSigned'] ?? null),
             signedAt: Decode::asMoment(Decode::field($data, 'signedAt')),
             voided: Decode::asBool(Decode::field($data, 'voided')),
             hasScan: Decode::asBool(Decode::field($data, 'hasScan')),

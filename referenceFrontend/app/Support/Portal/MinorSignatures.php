@@ -54,7 +54,7 @@ final readonly class MinorSignatures
      * Who has signed a minor's agreement, in one sentence: "Signed by Sample Child and by a parent or
      * guardian, Jane Sample.", "Signed by a parent or guardian, Jane Sample. Sample Child has not
      * signed." or "Signed by Sample Child. A parent or guardian has not signed." The guardian's name is
-     * the name they signed with on the signature that counts. Null for an adult's agreement, and where
+     * the name they signed with on the signature that counts, where the caller is given it. Null for an adult's agreement, and where
      * neither part is signed.
      *
      * @param  PersonAgreement  $agreement  Where the person stands in it.
@@ -68,7 +68,7 @@ final readonly class MinorSignatures
         $personSigned = ! self::stillToSign($agreement, AgreementSigner::Person);
         $guardianSigned = ! self::stillToSign($agreement, AgreementSigner::Guardian);
         $signed = self::guardianSignature($agreement);
-        $guardian = 'a parent or guardian'.($signed === null ? '' : ', '.$signed->nameAsSigned);
+        $guardian = 'a parent or guardian'.($signed?->nameAsSigned === null ? '' : ', '.$signed->nameAsSigned);
 
         return match (true) {
             $personSigned && $guardianSigned => 'Signed by '.$name.' and by '.$guardian.'.',

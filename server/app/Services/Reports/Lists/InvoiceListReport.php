@@ -181,14 +181,15 @@ final readonly class InvoiceListReport implements ListReport
     }
 
     /**
-     * What its list's operation asks for everyone: the money and the name of every payer.
+     * What its list's operation asks for every record: the permissions that show the money and the name
+     * of every payer.
      *
-     * @return list<VisibilityClass>
+     * @return list<Permission>
      */
     #[\Override]
-    public function listClasses(): array
+    public function listPermissions(): array
     {
-        return PayerSight::NEEDED;
+        return array_map(static fn (VisibilityClass $class): Permission => $class->seenWith(), PayerSight::NEEDED);
     }
 
     /**

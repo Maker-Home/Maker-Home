@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 313 of 365. Partly built: 15. Not started: 37.
+In the whole section, built: 312 of 365. Partly built: 16. Not started: 37.
 
 ### Members and plans
 Built: 30 of 33.
@@ -430,7 +430,7 @@ Built: 1 of 1.
 | Prepared at launch: one stable id for each person, one part that signs people in, one place that checks a token, and a sign-in that already follows the standard protocol | Launch | Asked | SSO-12 to SSO-20, API-15 | ✓ |
 
 ### Security
-Built: 24 of 32.
+Built: 23 of 32.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -448,7 +448,7 @@ Built: 24 of 32.
 | The admin's page of apps and keys also lists every personal token: whose it is, its name, what it may do, when it was made, when it ends and when it last called, with Revoke | Launch | Asked | API-18, API-22 | ✓ |
 | An admin who holds the permission lists any person's personal tokens and sign-in sessions, never a secret, and revokes or ends each, each act in the audit trail. The system revokes no token by itself, and nothing about what a token can do changes | Launch | Asked | API-18, SEC-61, MEM-21 | ✓ |
 | Limits by source and by target | Launch | Asked | SEC-7 | ✓ |
-| Members reach only their own records, and another person's only through a relationship on record, tested per operation | Launch | Safe | SEC-10 | ✓ |
+| Members reach only their own records, and another person's only through a relationship on record, tested per operation. Every person signed in sees the name of anyone named on what they reach | Launch | Asked | SEC-10, MEM-13 | Part: records are reached only by their own permission or a relationship, tested per operation; the name as signed and its scan go with the legal name, and the list of people, its search and its report are held to the permission to view people. A person signed in is not yet given every name on what they reach |
 | Card-testing defenses: a challenge on checkout first, and an automatic pause of public checkout past a higher threshold | Launch | Safe | SEC-12 | ✓ |
 | Challenge on public forms when needed | Launch | Safe | SEC-15 | ✓ |
 | A second factor for everyone who holds a permission through a role or a certification, and for a member who turns one on: a code from an authenticator app, or a passkey or security key. A system admin resets a lost one | Launch | Safe | SEC-2, SEC-61 | ✓ |

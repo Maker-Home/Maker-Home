@@ -206,14 +206,14 @@ final readonly class PeopleListReport implements ListReport, SortedReport
     }
 
     /**
-     * What its list's operation asks for everyone: the name of everyone.
+     * What its list's operation asks for every record: the permission to view people.
      *
-     * @return list<VisibilityClass>
+     * @return list<Permission>
      */
     #[\Override]
-    public function listClasses(): array
+    public function listPermissions(): array
     {
-        return [VisibilityClass::Name];
+        return [Permission::MembersPersonView];
     }
 
     /**

@@ -21,7 +21,8 @@ use App\Support\PublicId;
  * A signature, as the API gives it (docs/design.md AGR-2, AGR-8): the version signed, who signed it,
  * where and when, at a check-in tablet the type of credential shown and who had pointed it, the name as signed, the guardian who signed for a child, whether it was voided,
  * whether its scan is kept (AGR-7), and whether it counts toward its person being current now. It belongs to the person it is for, and is
- * given whole to a caller who may see that person's name, or not at all.
+ * given to a caller who may see that person's name, or not at all. The name as signed is the legal name as
+ * typed or written (MEM-13), so it is given only to a caller who also sees the person's profile.
  */
 final readonly class AgreementSignature implements PersonRecordAnswer
 {
@@ -40,7 +41,8 @@ final readonly class AgreementSignature implements PersonRecordAnswer
      *                                                 person showed to be checked in, kept as it was at
      *                                                 signing: `badge`, `classPass` or `accessCard`; null
      *                                                 where none was shown, and at every other place.
-     * @param  string  $nameAsSigned  The name as typed by whoever signed.
+     * @param  string  $nameAsSigned  The name as typed by whoever signed: the legal name, given only to a
+     *                                caller who sees the person's profile.
      * @param  \DateTimeInterface  $signedAt  When it was signed.
      * @param  bool  $voided  Whether it no longer counts: a merge voided it, because it was typed while
      *                        registering before the email address was confirmed (D214). It is still shown,
@@ -69,7 +71,7 @@ final readonly class AgreementSignature implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public AgreementSigner $signer,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public AgreementSigningPlace $place,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?AccessCredentialType $credentialType,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $nameAsSigned,
+        #[Visibility(VisibilityClass::Profile)] public string $nameAsSigned,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public \DateTimeInterface $signedAt,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public bool $voided,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public bool $hasScan,

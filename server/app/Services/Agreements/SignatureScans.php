@@ -46,11 +46,12 @@ final readonly class SignatureScans
     ) {}
 
     /**
-     * The purpose a scan is kept under, which the part declares once.
+     * The purpose a scan is kept under, which the part declares once. A scan shows the legal name as
+     * written on paper (MEM-13), so it is given to a caller who sees the person's profile.
      */
     public static function purpose(): FilePurpose
     {
-        return new FilePurpose(self::PURPOSE, AgreementSignature::class, [StoredFileType::Pdf, StoredFileType::Jpeg, StoredFileType::Png], self::MAX_BYTES, true, VisibilityClass::Name);
+        return new FilePurpose(self::PURPOSE, AgreementSignature::class, [StoredFileType::Pdf, StoredFileType::Jpeg, StoredFileType::Png], self::MAX_BYTES, true, VisibilityClass::Profile);
     }
 
     /**

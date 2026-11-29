@@ -179,14 +179,15 @@ final readonly class MembershipListReport implements ListReport, SortedReport
     }
 
     /**
-     * What its list's operation asks for everyone: the fields of every membership.
+     * What its list's operation asks for every record: the permission that shows the fields of every
+     * membership.
      *
-     * @return list<VisibilityClass>
+     * @return list<Permission>
      */
     #[\Override]
-    public function listClasses(): array
+    public function listPermissions(): array
     {
-        return [VisibilityClass::Account];
+        return [VisibilityClass::Account->seenWith()];
     }
 
     /**

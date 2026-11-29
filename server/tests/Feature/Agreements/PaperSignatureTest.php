@@ -248,6 +248,25 @@ final class PaperSignatureTest extends AgreementsTestCase
         $this->assertSame(1, $this->scanReadings($signatureId), 'A refused reading records nothing.');
     }
 
+    public function test_the_name_as_signed_and_the_scan_are_given_only_to_a_caller_who_sees_the_persons_legal_name(): void
+    {
+        ['payer' => $guardian, 'adult' => $adult, 'minor' => $minor] = $this->people->household();
+        [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersAgreementSignatureEdit, Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);
+        $signatureId = $this->paperSignature($minor, $as);
+        $this->putScan($signatureId, self::PDF.random_bytes(500), $as)->assertStatus(200);
+        [, $asMinor] = $this->signedIn(person: $minor);
+        [, $asGuardian] = $this->signedIn(person: $guardian);
+        // The other adult of the household sees the young person's name and not their contact details.
+        [, $asHouseholdAdult] = $this->signedIn([Permission::MembersAgreementSignatureView], person: $adult);
+
+        foreach (['the person' => $asMinor, 'their guardian' => $asGuardian] as $who => $reader) {
+            $this->assertSame('Paper Signer', $this->signatureOf($minor, $signatureId, $reader)['nameAsSigned'] ?? null, "Given to {$who}.");
+            $this->callOperation('GET', $this->scanPath($signatureId), headers: $reader)->assertStatus(200);
+        }
+        $this->assertArrayNotHasKey('nameAsSigned', $this->signatureOf($minor, $signatureId, $asHouseholdAdult), 'The name as signed is the legal name.');
+        $this->callOperation('GET', $this->scanPath($signatureId), headers: $asHouseholdAdult)->assertStatus(403)->assertJsonPath('error.permission', 'members.person.view');
+    }
+
     public function test_an_integration_key_with_the_permission_keeps_a_scan_and_one_without_it_is_refused(): void
     {
         $this->freezeTime();
@@ -279,6 +298,27 @@ final class PaperSignatureTest extends AgreementsTestCase
         $body = ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'signedOn' => $this->app->make(MembershipDays::class)->today(), 'nameAsSigned' => 'Paper Signer'];
 
         return (string) $this->callOperation('POST', $this->paperPath($person), $body, $as)->assertStatus(201)->json('items.0.id');
+    }
+
+    /**
+     * One signature of a person's agreements, as a caller is given it in the list of them.
+     *
+     * @param  Person  $person  Whose agreements.
+     * @param  string  $signatureId  The signature's id.
+     * @param  array<string, string>  $headers  Who reads.
+     * @return array<string, mixed>
+     */
+    private function signatureOf(Person $person, string $signatureId, array $headers): array
+    {
+        $items = (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/agreements', headers: $headers)->assertStatus(200)->json('items');
+        foreach ($items as $item) {
+            foreach (is_array($item) && is_array($item['signatures'] ?? null) ? $item['signatures'] : [] as $signature) {
+                if (is_array($signature) && ($signature['id'] ?? null) === $signatureId) {
+                    return $signature;
+                }
+            }
+        }
+        $this->fail('The signature is not in the list.');
     }
 
     /**

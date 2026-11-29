@@ -239,14 +239,15 @@ final readonly class PeopleSearchSource implements SearchSource
     }
 
     /**
-     * Whether the caller may list people and see the name of everyone, as the list of people asks.
+     * Whether the caller may list people and holds the permission to view people for every record, as the
+     * list of people asks.
      *
      * @param  Caller  $caller  Who asked.
      */
     private function listsEveryone(Caller $caller): bool
     {
         return $this->permissions->holdsForEveryRecord($caller, Permission::MembersPersonListView) === true
-            && $this->permissions->holdsForEveryRecord($caller, VisibilityClass::Name->seenWith()) === true;
+            && $this->permissions->holdsForEveryRecord($caller, Permission::MembersPersonView) === true;
     }
 
     /**

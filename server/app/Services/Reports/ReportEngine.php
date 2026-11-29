@@ -210,9 +210,9 @@ final readonly class ReportEngine
 
     /**
      * Whether a caller could open the list a report stands for, as its list's operation asks: as running
-     * the report does ({@see mayRun()}), and, for a report of a list that asks more, seeing each class
-     * {@see ListReport::listClasses()} names for everyone. The views others share of a report are given
-     * only to such a caller.
+     * the report does ({@see mayRun()}), and, for a report of a list that asks more, holding each
+     * permission {@see ListReport::listPermissions()} names for every record. The views others share of a
+     * report are given only to such a caller.
      *
      * @param  Caller  $caller  Who.
      * @param  ReportDefinition  $definition  The report.
@@ -222,8 +222,21 @@ final readonly class ReportEngine
         if ($this->mayRun($caller, $definition) !== true) {
             return false;
         }
-        foreach ($definition instanceof ListReport ? $definition->listClasses() : [] as $class) {
-            if ($this->permissions->holdsForEveryRecord($caller, $class->seenWith()) !== true) {
+
+        return $this->holdsListPermissions($caller, $definition);
+    }
+
+    /**
+     * Whether a caller holds for every record each permission the list a report stands for asks beside
+     * the report's own ({@see ListReport::listPermissions()}); true for a report of no such list.
+     *
+     * @param  Caller  $caller  Who.
+     * @param  ReportDefinition  $definition  The report.
+     */
+    private function holdsListPermissions(Caller $caller, ReportDefinition $definition): bool
+    {
+        foreach ($definition instanceof ListReport ? $definition->listPermissions() : [] as $permission) {
+            if ($this->permissions->holdsForEveryRecord($caller, $permission) !== true) {
                 return false;
             }
         }
@@ -591,7 +604,10 @@ final readonly class ReportEngine
     /**
      * A done run's result as the caller may see it, through the permission function and the visibility
      * classes: a row about a person is kept only where the caller holds the report's permission for that
-     * person and sees their name and the class the row tells by being there, a cell of a person's field
+     * person and sees their name and the class the row tells by being there, and, for a report of a list
+     * with a mine twin whose permissions ({@see ListReport::listPermissions()}) the caller does not hold
+     * for every record, only where that twin reaches the person, as the list gives its rows (a report with
+     * no mine twin keeps its rows to the classes each row tells); a cell of a person's field
      * only where the caller sees its class on them, a cell of a column that asks a permission only
      * where the caller holds it for every record, on every row, and a row that asks a permission only
      * where the caller holds it for every record; then the counts are added up, the rows are grouped
@@ -615,12 +631,15 @@ final readonly class ReportEngine
         }
         $people = $this->peopleOf([...$result->rows, ...($result->previous ?? [])]);
         $everyRecord = $this->permissions->holdsForEveryRecord($caller, $definition->permissions()[0]) === true;
+        $mine = array_slice($definition->permissions(), 1);
+        $listsEveryone = $mine === [] || $this->holdsListPermissions($caller, $definition);
         $visible = $this->classes->visibleClassesOfMany($caller, array_values($people));
         $given = [];
         foreach ($people as $publicId => $person) {
             $classes = $visible[$publicId] ?? [];
             if (in_array(VisibilityClass::Name, $classes, true) && in_array($definition->rowClass(), $classes, true)
-                && ($everyRecord || $this->permissions->forRecord($caller, $definition->permissions(), $person) === true)) {
+                && ($listsEveryone ? ($everyRecord || $this->permissions->forRecord($caller, $definition->permissions(), $person) === true)
+                    : $this->permissions->forRecord($caller, $mine, $person) === true)) {
                 $given[$publicId] = $classes;
             }
         }

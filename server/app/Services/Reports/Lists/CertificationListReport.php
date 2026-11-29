@@ -173,12 +173,12 @@ final readonly class CertificationListReport implements ListReport, WholeReport
     }
 
     /**
-     * What its list's operation asks for everyone beside its permission: nothing.
+     * Its list's operation asks nothing for everyone beside the report's own permission.
      *
-     * @return list<VisibilityClass>
+     * @return list<Permission>
      */
     #[\Override]
-    public function listClasses(): array
+    public function listPermissions(): array
     {
         return [];
     }

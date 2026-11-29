@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\People;
 
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\StudentReach;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\People\PersonSort;
 use App\Http\Requests\People\ListPeopleRequest;
@@ -80,7 +81,7 @@ final readonly class ListPeople
     {
         $caller = Caller::of($request);
         $among = null;
-        if ($this->permissions->holdsForEveryRecord($caller, VisibilityClass::Name->seenWith()) !== true) {
+        if ($this->permissions->holdsForEveryRecord($caller, Permission::MembersPersonView) !== true) {
             $among = $this->students->studentsOf($caller);
             if ($among instanceof Refusal) {
                 return $among;

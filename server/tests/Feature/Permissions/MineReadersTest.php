@@ -87,6 +87,16 @@ final class MineReadersTest extends RegistrationsTestCase
         $this->assertSame([$student->public_id], array_column($rows, 'personId'));
     }
 
+    public function test_a_report_of_people_gives_no_row_to_a_holder_of_the_list_of_people_without_the_permission_to_view_people(): void
+    {
+        $this->people->person();
+        [, $asLister] = $this->holding([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonListView]);
+
+        $rows = (array) $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $asLister)->assertStatus(202)->json('result.rows');
+
+        $this->assertSame([], $rows, 'The list of people gives such a caller nobody, their own row included.');
+    }
+
     public function test_a_queue_is_listed_to_a_person_who_holds_a_role_it_is_given_and_to_nobody_else(): void
     {
         [, $asManager] = $this->holding([Permission::SystemGlobalAdmin]);

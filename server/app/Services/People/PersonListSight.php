@@ -48,7 +48,7 @@ final readonly class PersonListSight
      */
     public function mayRead(Caller $caller, array $asked, array $permissions = []): true|Refusal
     {
-        $needed = [...array_map(static fn (VisibilityClass $class): Permission => $class->seenWith(), [VisibilityClass::Name, ...$asked]), ...$permissions];
+        $needed = [Permission::MembersPersonView, ...array_map(static fn (VisibilityClass $class): Permission => $class->seenWith(), $asked), ...$permissions];
         foreach ($needed as $permission) {
             $everyone = $this->permissions->holdsForEveryRecord($caller, $permission);
             if ($everyone !== true) {

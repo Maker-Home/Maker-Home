@@ -123,7 +123,7 @@ final readonly class AgreementSignaturesReport implements ReportDefinition
             ReportAgreements::column(),
             new ReportColumn('version', 'Version', ReportColumnType::Integer),
             new ReportColumn('signer', 'Signed as', ReportColumnType::Text),
-            new ReportColumn('nameAsSigned', 'Name as signed', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('nameAsSigned', 'Name as signed', ReportColumnType::Text, VisibilityClass::Profile),
             new ReportColumn('place', 'Place', ReportColumnType::Text),
             new ReportColumn('credentialType', 'Credential shown', ReportColumnType::Text),
             new ReportColumn('pointedBy', 'Tablet pointed by', ReportColumnType::Text, VisibilityClass::Admin),

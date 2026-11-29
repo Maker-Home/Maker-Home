@@ -11,8 +11,10 @@
         <dd class="col-12 col-sm-8" data-testid="signedVersion">{{ $versionNumber }}</dd>
         <dt class="col-12 col-sm-4">Signed</dt>
         <dd class="col-12 col-sm-8" data-testid="signedWhen">{{ $signedOn }} at {{ $signedTime }}</dd>
-        <dt class="col-12 col-sm-4">{{ $byGuardian ? 'Signed for you by your guardian as' : 'Signed as' }}</dt>
-        <dd class="col-12 col-sm-8" data-testid="signedName">{{ $nameAsSigned }}</dd>
+        @if ($nameAsSigned !== null)
+            <dt class="col-12 col-sm-4">{{ $byGuardian ? 'Signed for you by your guardian as' : 'Signed as' }}</dt>
+            <dd class="col-12 col-sm-8" data-testid="signedName">{{ $nameAsSigned }}</dd>
+        @endif
     </dl>
     @if ($voided)
         <p class="text-secondary" data-testid="agreementVoided">Not counted: signed before the email address was confirmed.</p>
