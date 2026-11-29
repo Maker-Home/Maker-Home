@@ -25,35 +25,36 @@ func frame(facility, card uint32, wrongParity bool) []byte {
 	return bits
 }
 
-func TestA26BitCardIsItsFacilityAndCardOrTheCardAlone(t *testing.T) {
-	bits := frame(123, 45678, false)
-	if got, problem := Decode(bits, false); problem != "" || got != "8106606" {
-		t.Fatalf("got %q, %q", got, problem)
-	}
-	if got, problem := Decode(bits, true); problem != "" || got != "45678" {
-		t.Fatalf("got %q, %q", got, problem)
+func TestA26BitCardIsItsFacilityThenItsCardInFiveDigits(t *testing.T) {
+	for _, c := range []struct {
+		facility, card uint32
+		want           string
+	}{{123, 45678, "12345678"}, {123, 4567, "12304567"}, {7, 12, "700012"}, {255, 65535, "25565535"}} {
+		if got, problem := Decode(frame(c.facility, c.card, false)); problem != "" || got != c.want {
+			t.Fatalf("%d-%d: got %q, %q", c.facility, c.card, got, problem)
+		}
 	}
 }
 
 func TestAMisreadCardIsDropped(t *testing.T) {
-	if _, problem := Decode(frame(123, 45678, true), false); problem == "" {
+	if _, problem := Decode(frame(123, 45678, true)); problem == "" {
 		t.Fatal("a frame with a wrong parity bit was taken")
 	}
 	first := frame(123, 45678, false)
 	first[0] ^= 1
-	if _, problem := Decode(first, false); problem == "" {
+	if _, problem := Decode(first); problem == "" {
 		t.Fatal("a frame with a wrong first parity bit was taken")
 	}
 }
 
 func TestAnotherLengthIsTheNumberItsBitsMakeAndNoiseIsNot(t *testing.T) {
-	if got, problem := Decode([]byte{1, 0, 1, 1, 0}, false); problem != "" || got != "22" {
+	if got, problem := Decode([]byte{1, 0, 1, 1, 0}); problem != "" || got != "22" {
 		t.Fatalf("got %q, %q", got, problem)
 	}
-	if _, problem := Decode([]byte{1, 0}, false); problem == "" {
+	if _, problem := Decode([]byte{1, 0}); problem == "" {
 		t.Fatal("two bits were taken as a card")
 	}
-	if _, problem := Decode(make([]byte, 65), false); problem == "" {
+	if _, problem := Decode(make([]byte, 65)); problem == "" {
 		t.Fatal("65 bits were taken as a card")
 	}
 }
@@ -87,9 +88,9 @@ func TestFramesAreSplitByTheGapAndAMisreadOneSendsNothing(t *testing.T) {
 	events := make(chan plugins.Event, 4)
 	done := make(chan error, 1)
 	go func() {
-		done <- Read(ctx, pulses(frame(1, 2, false), frame(9, 9, true), frame(3, 4, false)), 25*time.Millisecond, true, nil, events)
+		done <- Read(ctx, pulses(frame(1, 2, false), frame(9, 9, true), frame(3, 4, false)), 25*time.Millisecond, nil, events)
 	}()
-	for _, want := range []string{"2", "4"} {
+	for _, want := range []string{"100002", "300004"} {
 		select {
 		case got := <-events:
 			if got.Credential != want {
@@ -110,7 +111,7 @@ func TestSettingsAreCheckedBeforeAnythingIsOpened(t *testing.T) {
 	for _, block := range []string{
 		`{"type":"wiegand","d1":"GPIO7"}`,
 		`{"type":"wiegand","d0":"GPIO4","d1":"GPIO4"}`,
-		`{"type":"wiegand","d0":"GPIO4","d1":"GPIO7","number":"raw"}`,
+		`{"type":"wiegand","d0":"GPIO4","d1":"GPIO7","number":"card"}`,
 		`{"type":"wiegand","d0":"GPIO4","d1":"GPIO7","frameGapMilliseconds":900}`,
 	} {
 		if _, err := read(parse(t, block)); err == nil {

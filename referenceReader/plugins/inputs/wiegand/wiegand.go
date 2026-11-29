@@ -6,14 +6,13 @@
 //
 // A 26-bit frame is the standard H10301 format: an even parity bit over the first 12 bits that follow
 // it, an 8-bit facility code, a 16-bit card number, and an odd parity bit over the 12 bits before it.
-// A frame whose parity is wrong was misread, and is dropped. Any other length from 4 to 64 bits is
-// passed on as the number its bits make. A shorter frame is noise, and a longer one is not read.
+// A frame whose parity is wrong was misread, and is dropped. A 26-bit card is sent in the one form the
+// server keeps a card's number in (docs/design.md ACC-6): its facility code, then its card number in
+// five digits, so facility 123 and card 4567 are 12304567, which is the card written 123-4567. Any
+// other length from 4 to 64 bits is passed on as the number its bits make. A shorter frame is noise,
+// and a longer one is not read.
 //
-// number says what is sent for a 26-bit card: facilityAndCard, the default, the 24 bits of facility and
-// card as one number, which is unique across facilities; or card, the 16-bit card number alone, which is
-// what is printed on many cards and repeats from one facility to another. Either is sent in decimal.
-//
-//	{"type": "wiegand", "d0": "GPIO4", "d1": "GPIO7", "frameGapMilliseconds": 25, "number": "facilityAndCard"}
+//	{"type": "wiegand", "d0": "GPIO4", "d1": "GPIO7", "frameGapMilliseconds": 25}
 //
 // Both pins are pulled up, which a reader whose outputs only pull low needs, and which does no harm to
 // one whose lines are brought to 3.3 V by a divider. A reader's lines are 5 V: never wire them to the
@@ -38,17 +37,10 @@ import (
 
 func init() { plugins.RegisterInput("wiegand", read) }
 
-// The forms a 26-bit card's number is sent in.
-const (
-	FacilityAndCard = "facilityAndCard"
-	CardAlone       = "card"
-)
-
 type settings struct {
 	D0                   string `json:"d0"`
 	D1                   string `json:"d1"`
 	FrameGapMilliseconds int    `json:"frameGapMilliseconds"`
-	Number               string `json:"number"`
 }
 
 func read(block plugins.Block) (plugins.MakeInput, error) {
@@ -69,19 +61,13 @@ func read(block plugins.Block) (plugins.MakeInput, error) {
 	if s.FrameGapMilliseconds < 0 || s.FrameGapMilliseconds > 500 {
 		problems.Add("frameGapMilliseconds is %d, and must be from 0 to 500", s.FrameGapMilliseconds)
 	}
-	if s.Number != "" && s.Number != FacilityAndCard && s.Number != CardAlone {
-		problems.Add("%q is not a number for a card: it is facilityAndCard or card", s.Number)
-	}
 	if err := problems.Err(); err != nil {
 		return nil, err
 	}
 	if s.FrameGapMilliseconds == 0 {
 		s.FrameGapMilliseconds = 25
 	}
-	if s.Number == "" {
-		s.Number = FacilityAndCard
-	}
-	input := &Input{D0: s.D0, D1: s.D1, Gap: time.Duration(s.FrameGapMilliseconds) * time.Millisecond, CardAlone: s.Number == CardAlone}
+	input := &Input{D0: s.D0, D1: s.D1, Gap: time.Duration(s.FrameGapMilliseconds) * time.Millisecond}
 	return func(env plugins.Env) (plugins.Input, error) {
 		input.log = env.Log
 		return input, nil
@@ -90,10 +76,9 @@ func read(block plugins.Block) (plugins.MakeInput, error) {
 
 // Input is one reader on two pins.
 type Input struct {
-	D0, D1    string
-	Gap       time.Duration
-	CardAlone bool
-	log       *slog.Logger
+	D0, D1 string
+	Gap    time.Duration
+	log    *slog.Logger
 }
 
 // Name names the input in the log.
@@ -130,7 +115,7 @@ func (i *Input) Run(ctx context.Context, events chan<- plugins.Event) error {
 		}
 		return 1, nil
 	}
-	return Read(ctx, edges, i.Gap, i.CardAlone, i.log, events)
+	return Read(ctx, edges, i.Gap, i.log, events)
 }
 
 // lineSet asks the chip that has both pins for them as one set of inputs, pulled up, with each falling
@@ -152,7 +137,7 @@ func lineSet(d0, d1 string) (*gpioioctl.LineSet, error) {
 // Read gathers bits into frames and reports each card. edges waits for the next pulse, up to the time
 // given, and answers 0 or 1 for the line it came on, -1 for an edge that is not a pulse, or an error,
 // a deadline among them, when none came. It is apart from Run so that a test can feed it.
-func Read(ctx context.Context, edges func(time.Duration) (int, error), gap time.Duration, cardAlone bool, log *slog.Logger, events chan<- plugins.Event) error {
+func Read(ctx context.Context, edges func(time.Duration) (int, error), gap time.Duration, log *slog.Logger, events chan<- plugins.Event) error {
 	var bits []byte
 	for ctx.Err() == nil {
 		wait := time.Second
@@ -176,7 +161,7 @@ func Read(ctx context.Context, edges func(time.Duration) (int, error), gap time.
 		if len(bits) == 0 {
 			continue
 		}
-		number, problem := Decode(bits, cardAlone)
+		number, problem := Decode(bits)
 		if problem != "" {
 			if log != nil {
 				log.Info("a card was not read", "bits", len(bits), "why", problem)
@@ -210,10 +195,9 @@ const (
 )
 
 // Decode is the number a frame of bits stands for, in decimal, or why it is not a card. A 26-bit frame
-// is read as H10301 and its parity checked: its facility and card as one 24-bit number, or the card
-// alone. Any other length from minBits to maxBits is the number its bits make. The number is never
-// logged.
-func Decode(bits []byte, cardAlone bool) (string, string) {
+// is read as H10301 and its parity checked: its facility code, then its card number in five digits.
+// Any other length from minBits to maxBits is the number its bits make. The number is never logged.
+func Decode(bits []byte) (string, string) {
 	switch {
 	case len(bits) < minBits:
 		return "", "too few bits for a card"
@@ -228,10 +212,7 @@ func Decode(bits []byte, cardAlone bool) (string, string) {
 	if ones(bits[13:25])%2 == int(bits[25]) {
 		return "", "the last parity bit is wrong"
 	}
-	if cardAlone {
-		return strconv.FormatUint(value(bits[9:25]), 10), ""
-	}
-	return strconv.FormatUint(value(bits[1:25]), 10), ""
+	return fmt.Sprintf("%d%05d", value(bits[1:9]), value(bits[9:25])), ""
 }
 
 // value is the number bits make, the first the highest.

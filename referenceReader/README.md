@@ -78,7 +78,7 @@ dtoverlay=spi0-1cs,no_miso
 "latch": {"type": "pin", "pin": "GPIO9", "activeLow": false}
 ```
 
-`frameGapMilliseconds` is the quiet that ends a card, 25 if left out. `number` is what a 26-bit card sends: `facilityAndCard`, the default, its facility code and card number as one 24-bit number, or `card`, the card number alone, which is the one printed on many cards and repeats from one facility to the next. Any other length, such as HID's 35- and 37-bit formats, sends the number its bits make. A card is never logged; the journal says how many bits came and, for one not read, why.
+`frameGapMilliseconds` is the quiet that ends a card, 25 if left out. A 26-bit card sends its facility code and then its card number in five digits, so the card written 123-4567 sends 12304567, the one form the server keeps a card's number in. Any other length, such as HID's 35- and 37-bit formats, sends the number its bits make. A card is never logged; the journal says how many bits came and, for one not read, why.
 
 Bringing it up:
 
@@ -287,7 +287,6 @@ Each of these is a proposal or a guess of the reader's, and the real server has 
 - An optional `layout` in the access check's answer, naming how the answer is shown. The server hasn't built it. To confirm.
 - One latch per reader, until ACC-20 says how a request names its device. Until then no call names one, and `device` in the settings is kept but not sent. To confirm.
 - The health report's body: `PUT /api/v1/hardware/current/health` with `{"version": "0.3.0", "faults": [{"code": "inputDown", "part": "serialScanner", "text": "It is not answering: check its cable"}]}`, an empty list when well, answered 204. The server names the address and builds it later. The body is to confirm.
-- Which number a 26-bit card sends, its facility code and card number together or the card number alone, so that it is the number the cards already on file were assigned with (`docs/design.md` question 18). The default is both together. To confirm.
 - `link` and `linkNote` in a `device` waiting screen, for signing up for the class it needs. The access check's answer carries no link, so for a refusal with `certificationMissing` the reader reuses the waiting screen's. To confirm.
 
 All the addresses the reader calls are in [`internal/paths`](internal/paths/paths.go).
