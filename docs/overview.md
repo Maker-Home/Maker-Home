@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 314 of 366. Partly built: 13. Not started: 39.
+In the whole section, built: 313 of 365. Partly built: 15. Not started: 37.
 
 ### Members and plans
 Built: 30 of 33.
@@ -68,7 +68,7 @@ Built: 30 of 33.
 | Referrals: a member who brings a new member earns credit or free months once the new member has stayed | Launch | Asked | REF-1 to REF-4 | ✓ |
 
 ### Liability waiver and agreements
-Built: 9 of 9.
+Built: 8 of 9.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -137,7 +137,7 @@ Built: 27 of 29.
 | Donations taken by the member system: a donate page, buttons there for small set amounts toward a named purpose, such as snacks for the space, and a line at checkout, with receipts; a recurring one is stopped signed in, and a giver with no sign-in is sent the link to set one up; register donations read in | Launch | Asked | PAY-18 | ✓ |
 
 ### Failed payments
-Built: 11 of 12.
+Built: 11 of 11.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -175,7 +175,7 @@ Built: 12 of 14.
 | Regular use counts as a refresher | Later | Useful | question 24 | |
 
 ### Access to tools and areas
-Built: 29 of 36.
+Built: 28 of 37.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -221,7 +221,7 @@ Built: 29 of 36.
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
 
 ### Events and classes
-Built: 33 of 41.
+Built: 32 of 40.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
