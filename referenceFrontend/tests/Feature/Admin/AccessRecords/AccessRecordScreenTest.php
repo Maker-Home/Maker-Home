@@ -265,7 +265,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         $this->assertStringContainsString('href="http://localhost/admin/accessRecords?action=ask&amp;cursor=nextRecords"', $html, 'The next page keeps the filter.');
     }
 
-    public function test_an_unlock_entry_carries_the_unlocked_tag_and_names_its_event_with_a_link_or_says_an_event(): void
+    public function test_an_unlock_entry_carries_the_unlocked_tag_and_names_its_event_with_a_link_or_says_until_when_alone(): void
     {
         $this->holding(PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView);
         $until = self::at('+2 hours');
@@ -283,7 +283,39 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         $this->assertStringContainsString('data-testid="accessRecordUnlockAnswer">For <a href="http://localhost/admin/events/SampleEventId000000001">Open shop night</a> until '.$time.'</span>', $named);
         $this->assertStringNotContainsString('Allowed', $named, 'The tag stands in place of the result.');
         $this->assertMatchesRegularExpression('#data-testid="accessRecordPerson"[^>]*>\s*<span class="text-secondary">—</span>#', $named);
-        $this->assertStringContainsString('data-testid="accessRecordUnlockAnswer">For an event until '.$time.'</span>', $this->rowOf($html, 'RecordId00000000000009'), 'An event the caller may not read is not named.');
+        $this->assertStringContainsString('data-testid="accessRecordUnlockAnswer">Until '.$time.'</span>', $this->rowOf($html, 'RecordId00000000000009'), 'An event the caller may not read is not named.');
+    }
+
+    public function test_an_admins_unlock_entry_names_who_unlocked_it_a_person_linked_to_their_page_or_a_key_by_its_name(): void
+    {
+        $until = self::at('+1 hour');
+        $unlock = ['person' => null, 'tool' => null, 'credentialType' => null, 'unlockedUntil' => $until];
+        $items = [
+            ['etag' => '"r4f0c1d2e3a4b5c6d7e8f90a1b2c3d4e5"', ...self::record('RecordId00000000000010', '-1 minute', action: 'unlock'), ...$unlock, 'unlockedBy' => ['id' => 'AdminPersonIdAdmin0001', 'etag' => '"r5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d"', 'name' => 'Sample Admin']],
+            ['etag' => '"r6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e"', ...self::record('RecordId00000000000011', '-2 minutes', action: 'unlock'), ...$unlock, 'unlockedByIntegrationKey' => ['id' => 'IntegrationKeyId000001', 'etag' => '"r7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f"', 'name' => 'Front desk system']],
+        ];
+        $time = CarbonImmutable::parse($until)->setTimezone(self::ZONE)->format('g:i A');
+        $this->holding(PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView, PermissionKey::MembersPersonView);
+        $this->api->answer('GET', self::PATH, 200, ['items' => $items, 'previousCursor' => null, 'nextCursor' => null]);
+
+        $html = (string) $this->get('/admin/accessRecords')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="accessRecordUnlockAnswer">By <a href="http://localhost/admin/people/AdminPersonIdAdmin0001">Sample Admin</a> until '.$time.'</span>', $this->rowOf($html, 'RecordId00000000000010'));
+        $this->assertStringContainsString('data-testid="accessRecordUnlockAnswer">By Front desk system until '.$time.'</span>', $this->rowOf($html, 'RecordId00000000000011'));
+    }
+
+    public function test_who_unlocked_is_a_plain_name_for_an_admin_who_may_not_open_their_page(): void
+    {
+        $until = self::at('+1 hour');
+        $this->holding(PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView);
+        $this->api->answer('GET', self::PATH, 200, ['items' => [
+            ['etag' => '"r4f0c1d2e3a4b5c6d7e8f90a1b2c3d4e5"', ...self::record('RecordId00000000000010', '-1 minute', action: 'unlock'), 'person' => null, 'tool' => null, 'credentialType' => null, 'unlockedUntil' => $until, 'unlockedBy' => ['id' => 'AdminPersonIdAdmin0001', 'etag' => '"r5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d"', 'name' => 'Sample Admin']],
+        ], 'previousCursor' => null, 'nextCursor' => null]);
+
+        $html = (string) $this->get('/admin/accessRecords')->assertOk()->getContent();
+
+        $time = CarbonImmutable::parse($until)->setTimezone(self::ZONE)->format('g:i A');
+        $this->assertStringContainsString('data-testid="accessRecordUnlockAnswer">By Sample Admin until '.$time.'</span>', $this->rowOf($html, 'RecordId00000000000010'));
     }
 
     public function test_the_action_filter_offers_unlocked_after_start_and_ask_and_sends_it(): void
@@ -402,6 +434,8 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
             'ruleRefusal' => null,
             'event' => null,
             'unlockedUntil' => null,
+            'unlockedBy' => null,
+            'unlockedByIntegrationKey' => null,
         ];
     }
 

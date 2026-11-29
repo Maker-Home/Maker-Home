@@ -31,7 +31,8 @@ use Tests\Feature\Areas\AreasTestCase;
  * Unlocking hardware by hand, and locking it (docs/design.md HW-16, ACC-1, ACC-13, HW-5, HW-6, HW-7,
  * SEC-59, PRM-5): unlockHardware keeps the unlock on the piece's record with who made it, and the one
  * decider answers it to the piece's own read at a door and at a tool, where its first read writes the
- * access record's entry naming who unlocked it; lockHardware ends it and nothing else, so an event that
+ * access record's entry naming who unlocked it, which its list answers, a person to a caller who may see
+ * their name and a key to a caller who may see integration keys; lockHardware ends it and nothing else, so an event that
  * holds the place still does; a piece that cannot be unlocked is refused with its reason, and the answer
  * says the same reason; moving, revoking and retiring end it; each change is announced as
  * `hardware.changed`; the operations ask their permissions, unlock a reauthentication and lock none, a
@@ -241,6 +242,48 @@ final class HardwareUnlockTest extends AreasTestCase
         $this->assertSame((int) $row->unlock_started_by_integration_key_id, $this->unlockEntries($this->keyOf($reader['id']))[0]->unlocked_by_integration_key_id);
     }
 
+    public function test_the_access_record_names_the_person_who_unlocked_only_to_a_caller_who_may_see_their_name_and_records_the_read(): void
+    {
+        $admin = $this->manager();
+        $reader = $this->readerAt($admin['headers'], 'area', $this->area($admin['headers']));
+        $this->unlock($reader['id'], 600, $admin['headers'])->assertStatus(200);
+        $this->current($reader['key'])->assertStatus(200);
+        $entry = $this->unlockEntries($this->keyOf($reader['id']))[0];
+        $list = '/api/v1/accessRecords?hardwareId='.$reader['id'].'&action=unlock';
+        $reads = $this->readsOf($admin['personId']);
+
+        $named = $this->callOperation('GET', $list, headers: $this->admin([...self::everyPermissionOf([Area::System, Area::Access]), Permission::MembersPersonView])['headers'])->assertStatus(200);
+
+        $this->assertAnswersAsDeclared($named);
+        $this->assertSame([$entry->public_id], array_column($named->json('items'), 'id'));
+        $this->assertSame([$admin['personId'], null, null, null], [$named->json('items.0.unlockedBy.id'), $named->json('items.0.unlockedByIntegrationKey'), $named->json('items.0.event'), $named->json('items.0.person')]);
+        $this->assertMoment(CarbonImmutable::now()->addMinutes(10), $named->json('items.0.unlockedUntil'));
+        $this->assertSame($reads + 1, $this->readsOf($admin['personId']), 'Who unlocked is a person the page names, recorded as read.');
+
+        $withheld = $this->callOperation('GET', $list, headers: $this->manager()['headers'])->assertStatus(200);
+        $this->assertSame([$entry->public_id, null], [$withheld->json('items.0.id'), $withheld->json('items.0.unlockedBy')], 'The entry is listed, and who unlocked it is held back from a caller who may not see their name.');
+        $this->assertSame($reads + 1, $this->readsOf($admin['personId']), 'A person held back is not recorded as read.');
+    }
+
+    public function test_the_access_record_names_the_key_that_unlocked_only_to_a_caller_who_may_see_integration_keys(): void
+    {
+        $admin = $this->manager();
+        $reader = $this->readerAt($admin['headers'], 'area', $this->area($admin['headers']));
+        $key = $this->makeKey($this->admin(self::everyPermissionOf([Area::System, Area::Access]))['headers'], ['access.hardware.view', 'access.hardware.unlock']);
+        $this->callOperationFromRead('POST', '/api/v1/hardware/'.$reader['id'].'/unlock', ['seconds' => 600], $this->withKey($key['key']))->assertStatus(200);
+        $this->current($reader['key'])->assertStatus(200);
+        $list = '/api/v1/accessRecords?hardwareId='.$reader['id'].'&action=unlock';
+        $name = $this->stored(IntegrationKey::class)->where('public_id', $key['id'])->sole()->name;
+
+        $named = $this->callOperation('GET', $list, headers: $this->admin([...self::everyPermissionOf([Area::System, Area::Access]), Permission::MembersPersonView])['headers'])->assertStatus(200);
+
+        $this->assertAnswersAsDeclared($named);
+        $this->assertSame([['id' => $key['id'], 'name' => $name], null], [self::withoutTags($named->json('items.0.unlockedByIntegrationKey')), $named->json('items.0.unlockedBy')]);
+        $withheld = $this->callOperation('GET', $list, headers: $this->manager()['headers'])->assertStatus(200);
+        $this->assertCount(1, $withheld->json('items'));
+        $this->assertNull($withheld->json('items.0.unlockedByIntegrationKey'), 'No system.integrationKey.view.');
+    }
+
     public function test_a_mark_above_a_piece_and_a_new_name_of_its_tool_are_announced_to_it_and_a_health_report_is_not(): void
     {
         $as = $this->manager()['headers'];
@@ -333,6 +376,16 @@ final class HardwareUnlockTest extends AreasTestCase
     private function unlockEntries(IntegrationKey $key): array
     {
         return array_values($this->stored(AccessRecord::class)->where('integration_key_id', $key->id)->where('action', AccessAction::Unlock->value)->orderBy('id')->get()->all());
+    }
+
+    /**
+     * How many sensitive reads of a person are recorded.
+     *
+     * @param  string  $personId  The person's id.
+     */
+    private function readsOf(string $personId): int
+    {
+        return DB::table('audit_entries')->where('record_public_id', $personId)->where('type', 'sensitiveRead')->count();
     }
 
     /**

@@ -18,6 +18,7 @@ use App\Http\Resources\Access\AccessRecord as AccessRecordAnswer;
 use App\Http\Resources\Access\AccessRuleRefusal;
 use App\Http\Resources\Access\HardwareSummary;
 use App\Http\Resources\Areas\AreaSummary;
+use App\Http\Resources\IntegrationKeys\IntegrationKeySummary;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Http\Resources\Tools\ToolSummary;
 use App\Models\Access\AccessRecord;
@@ -52,9 +53,11 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * see that registration: one who is given the entry's person and either is that person or may see every
  * registration for events (`events.eventRegistration.view`), and is otherwise null (EVT-37, R129). Each other record an
  * entry names is given only to a caller who may be given that record, and is otherwise null, as for none: the person to a caller who may see their name, the tool, the area and the hardware
- * each to a caller who may see it, and the event a door was kept unlocked for to a caller who may read
- * that event, as its read decides (EVT-39). Looking up who came in is recorded (AUD-2): one sensitive read on
- * each person a page names, but for the caller themselves, in the request's transaction.
+ * each to a caller who may see it, the event a door was kept unlocked for to a caller who may read
+ * that event, as its read decides (EVT-39), and who unlocked it by hand, a person to a caller who may see
+ * their name and a key to a caller who may see integration keys (HW-16). Looking up who came in is
+ * recorded (AUD-2): one sensitive read on each person a page names, who unlocked a place among them, but
+ * for the caller themselves, in the request's transaction.
  */
 final readonly class AccessRecords
 {
@@ -68,7 +71,7 @@ final readonly class AccessRecords
      * @param  VisibleClassesOfMany  $visible  Whose names the caller may see.
      * @param  AuditPath  $audit  Records the reading.
      * @param  AccessRegistrations  $registrations  The registration each class pass shown is for.
-     * @param  PermissionAnswer  $permissions  Whether the caller may see every registration for events.
+     * @param  PermissionAnswer  $permissions  Whether the caller may see every registration for events, and integration keys.
      * @param  AccessUnlocks  $unlocks  The event each unlock entry names, to a caller who may read it.
      */
     public function __construct(
@@ -282,28 +285,31 @@ final readonly class AccessRecords
      */
     public function answers(array $records, Caller $caller, ?Person $lookedUp = null): array
     {
-        $people = self::byKey(Person::query(), array_map(static fn (AccessRecord $record): ?int => $record->person_id, $records));
+        $people = self::byKey(Person::query(), [...array_map(static fn (AccessRecord $record): ?int => $record->person_id, $records), ...array_map(static fn (AccessRecord $record): ?int => $record->unlocked_by_person_id, $records)]);
         $named = $this->visible->visibleClassesOfMany($caller, array_values($people));
         $tools = self::byKey(Tool::query(), array_map(static fn (AccessRecord $record): ?int => $record->tool_id, $records));
         $areas = self::byKey(Area::query(), array_map(static fn (AccessRecord $record): ?int => $record->area_id, $records));
-        $keys = self::byKey(IntegrationKey::query(), array_map(static fn (AccessRecord $record): ?int => $record->integration_key_id, $records));
+        $keys = self::byKey(IntegrationKey::query(), [...array_map(static fn (AccessRecord $record): ?int => $record->integration_key_id, $records), ...array_map(static fn (AccessRecord $record): ?int => $record->unlocked_by_integration_key_id, $records)]);
         $hardware = self::byKey(Hardware::query()->with('tool'), array_map(static fn (IntegrationKey $key): ?int => $key->hardware_id, array_values($keys)));
         $toolReach = $this->reach($caller, Permission::AccessToolView);
         $areaReach = $this->reach($caller, Permission::AccessAreaView);
         $hardwareReach = $this->reach($caller, Permission::AccessHardwareView);
         $seesRegistrations = $this->permissions->forOperation($caller, Permission::EventsEventRegistrationView) === true;
+        $seesKeys = $this->permissions->holdsForEveryRecord($caller, Permission::SystemIntegrationKeyView) === true;
         $registrationIds = $this->registrations->registrationIdsOf(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->class_pass_id, $records), static fn (?int $key): bool => $key !== null)));
         $events = $this->unlocks->summariesFor(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->event_id, $records), static fn (?int $key): bool => $key !== null)), $caller);
         $shown = $lookedUp === null ? [] : [$lookedUp->id => $lookedUp];
         $answers = [];
         foreach ($records as $record) {
-            $person = $record->person_id === null ? null : $people[$record->person_id] ?? null;
-            if ($person !== null && ! in_array(VisibilityClass::Name, $named[$person->public_id] ?? [], true)) {
-                $person = null;
-            }
+            $person = self::named($record->person_id, $people, $named);
             if ($person !== null) {
                 $shown[$person->id] = $person;
             }
+            $unlocker = self::named($record->unlocked_by_person_id, $people, $named);
+            if ($unlocker !== null) {
+                $shown[$unlocker->id] = $unlocker;
+            }
+            $unlockingKey = ! $seesKeys || $record->unlocked_by_integration_key_id === null ? null : $keys[$record->unlocked_by_integration_key_id] ?? null;
             $tool = $record->tool_id === null ? null : $tools[$record->tool_id] ?? null;
             $area = $record->area_id === null ? null : $areas[$record->area_id] ?? null;
             $key = $record->integration_key_id === null ? null : $keys[$record->integration_key_id] ?? null;
@@ -324,6 +330,8 @@ final readonly class AccessRecords
                 AccessRuleRefusal::of($record),
                 $record->event_id === null ? null : $events[$record->event_id] ?? null,
                 $record->unlocked_until,
+                $unlocker === null ? null : PersonSummary::of($unlocker),
+                $unlockingKey === null ? null : IntegrationKeySummary::of($unlockingKey),
             );
         }
         foreach ($shown as $person) {
@@ -333,6 +341,20 @@ final readonly class AccessRecords
         }
 
         return $answers;
+    }
+
+    /**
+     * The person a column of an entry names, where the caller may see their name; null otherwise.
+     *
+     * @param  ?int  $personKey  The person, by row key; null for none.
+     * @param  array<int, Person>  $people  The people the page names, by row key.
+     * @param  array<string, list<VisibilityClass>>  $named  What of each person the caller may see, by the person's id.
+     */
+    private static function named(?int $personKey, array $people, array $named): ?Person
+    {
+        $person = $personKey === null ? null : $people[$personKey] ?? null;
+
+        return $person !== null && in_array(VisibilityClass::Name, $named[$person->public_id] ?? [], true) ? $person : null;
     }
 
     /**

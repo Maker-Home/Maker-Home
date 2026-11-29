@@ -801,6 +801,8 @@ final class EventAccessScreensTest extends EventsScreenTestCase
             'ruleRefusal' => null,
             'event' => null,
             'unlockedUntil' => null,
+            'unlockedBy' => null,
+            'unlockedByIntegrationKey' => null,
         ];
     }
 }

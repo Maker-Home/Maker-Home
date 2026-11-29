@@ -17,7 +17,7 @@ final readonly class AccessRecord
      * @param  string  $id  The entry's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  \DateTimeImmutable  $checkedAt  The moment the check was answered for.
-     * @param  AccessAction|string  $action  What the caller was doing: `start`, acting on the answer, or `ask`, acting on nothing; or `unlock`, a door kept unlocked by itself for an event.
+     * @param  AccessAction|string  $action  What the caller was doing: `start`, acting on the answer, or `ask`, acting on nothing; or `unlock`, a door or a tool kept unlocked by itself, for an event or by an admin.
      * @param  bool  $allowed  Whether the check allowed; true for an unlock entry.
      * @param  AccessReason|string|null  $reason  Why it refused; null when it allowed.
      * @param  bool  $agreementsNotAsked  Whether it let in a member who came from the import without asking the agreements the place requires, before the day they are asked for them (MIG-24); false for every other entry.
@@ -30,6 +30,8 @@ final readonly class AccessRecord
      * @param  AccessRuleRefusal|null  $ruleRefusal  The plugin's rule that refused the check first, with its own code, none where it could not answer; null where no rule refused it.
      * @param  EventSummary|null  $event  The event a door was kept unlocked for; null for a check, and where the caller may not read that event.
      * @param  \DateTimeImmutable|null  $unlockedUntil  The moment the door stopped, or stops, being kept unlocked; null for a check.
+     * @param  PersonSummary|null  $unlockedBy  The person whose unlock by hand kept it unlocked (HW-16); null for a check, for an event's unlock, where a key unlocked it, and where the caller may not see that person's name.
+     * @param  IntegrationKeySummary|null  $unlockedByIntegrationKey  The integration key whose unlock by hand kept it unlocked, where a key called alone (HW-16); null otherwise, and where the caller may not see integration keys (`system.integrationKey.view`).
      */
     public function __construct(
         public string $id,
@@ -48,6 +50,8 @@ final readonly class AccessRecord
         public ?AccessRuleRefusal $ruleRefusal,
         public ?EventSummary $event,
         public ?\DateTimeImmutable $unlockedUntil,
+        public ?PersonSummary $unlockedBy,
+        public ?IntegrationKeySummary $unlockedByIntegrationKey,
     ) {}
 
     /**
@@ -76,6 +80,8 @@ final readonly class AccessRecord
             ruleRefusal: (Decode::field($data, 'ruleRefusal')) === null ? null : AccessRuleRefusal::fromArray(Decode::asObject(Decode::field($data, 'ruleRefusal'))),
             event: (Decode::field($data, 'event')) === null ? null : EventSummary::fromArray(Decode::asObject(Decode::field($data, 'event'))),
             unlockedUntil: (Decode::field($data, 'unlockedUntil')) === null ? null : Decode::asMoment(Decode::field($data, 'unlockedUntil')),
+            unlockedBy: (Decode::field($data, 'unlockedBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'unlockedBy'))),
+            unlockedByIntegrationKey: (Decode::field($data, 'unlockedByIntegrationKey')) === null ? null : IntegrationKeySummary::fromArray(Decode::asObject(Decode::field($data, 'unlockedByIntegrationKey'))),
         );
     }
 
@@ -103,6 +109,8 @@ final readonly class AccessRecord
         $fields['ruleRefusal'] = $this->ruleRefusal === null ? null : $this->ruleRefusal->toArray();
         $fields['event'] = $this->event === null ? null : $this->event->toArray();
         $fields['unlockedUntil'] = $this->unlockedUntil === null ? null : Decode::moment($this->unlockedUntil);
+        $fields['unlockedBy'] = $this->unlockedBy === null ? null : $this->unlockedBy->toArray();
+        $fields['unlockedByIntegrationKey'] = $this->unlockedByIntegrationKey === null ? null : $this->unlockedByIntegrationKey->toArray();
 
         return $fields;
     }
