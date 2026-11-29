@@ -666,6 +666,7 @@ final class OperationReauthentications
         'readFeedbackReport' => Reauthentication::None,
         'deleteFeedbackReport' => Reauthentication::None,
         'closeFeedbackReport' => Reauthentication::None,
+        'readFeedbackReportNeighbors' => Reauthentication::None,
         'reopenFeedbackReport' => Reauthentication::None,
         'readFeedbackReportScreenshot' => Reauthentication::None,
         'readFeedbackReportVideo' => Reauthentication::None,

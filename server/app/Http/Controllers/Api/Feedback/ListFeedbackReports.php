@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Feedback;
 
-use App\Contracts\People\PersonRecords;
 use App\Http\Requests\Feedback\ListFeedbackReportsRequest;
 use App\Http\Resources\Feedback\FeedbackReportList;
 use App\Services\Feedback\FeedbackReportAnswers;
@@ -20,12 +19,10 @@ final readonly class ListFeedbackReports
     /**
      * @param  FeedbackReportReader  $reader  The reports.
      * @param  FeedbackReportAnswers  $answers  The answer for each.
-     * @param  PersonRecords  $people  The sender a filter names.
      */
     public function __construct(
         private FeedbackReportReader $reader,
         private FeedbackReportAnswers $answers,
-        private PersonRecords $people,
     ) {}
 
     /**
@@ -36,9 +33,7 @@ final readonly class ListFeedbackReports
      */
     public function __invoke(ListFeedbackReportsRequest $request): FeedbackReportList|Refusal
     {
-        $senderId = $request->senderId();
-        $senderKey = $senderId === null ? null : ($this->people->find($senderId)->id ?? 0);
-        $page = $this->reader->page($request->type(), $request->status(), $request->pageText(), $senderKey, $request->page());
+        $page = $this->reader->page($request->type(), $request->status(), $request->pageText(), $request->senderId(), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }

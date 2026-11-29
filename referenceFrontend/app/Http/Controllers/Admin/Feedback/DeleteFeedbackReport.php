@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Feedback;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -14,8 +15,9 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/feedback/reports/{feedbackReportId}`: Delete on a feedback report's page (docs/design.md
- * ADM-19, deleteFeedbackReport), after "are you sure": the report and its screenshot and recording are gone.
- * On to the list; a refusal goes back to the report's page in the API's words.
+ * ADM-19, deleteFeedbackReport), in More after "are you sure": the report and its screenshot and recording
+ * are gone. On to the page the report's page was opened from, where it is believed, and to the list
+ * otherwise; a refusal goes back to the report's page in the API's words, keeping that place.
  */
 final readonly class DeleteFeedbackReport
 {
@@ -38,7 +40,7 @@ final readonly class DeleteFeedbackReport
      */
     public function __invoke(Request $request, string $feedbackReportId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.feedback.show', ['feedbackReportId' => $feedbackReportId]);
+        $backTo = $this->urls->route('admin.feedback.show', ['feedbackReportId' => $feedbackReportId, ...OpenedFrom::kept($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'deleteFeedbackReport', ShowFeedbackReport::DELETE_FORM, $backTo);
@@ -48,6 +50,8 @@ final readonly class DeleteFeedbackReport
             return $this->outcome->refused($request, $deleted, 'deleteFeedbackReport', ShowFeedbackReport::DELETE_FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route(FeedbackList::ROUTE), 'The report is deleted, with its screenshot and recording.');
+        $list = $this->urls->route(FeedbackList::ROUTE, [], false);
+
+        return $this->outcome->done($request, $this->urls->to(OpenedFrom::afterGone($request, $list)), 'The report is deleted, with its screenshot and recording.');
     }
 }

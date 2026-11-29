@@ -92,7 +92,6 @@ final class RecordPagesTest extends TestCase
      */
     private const array HEAD_NOT_MOVED = [
         'admin/clients/show.blade.php',
-        'admin/feedback/show.blade.php',
         'admin/hooks/delivery.blade.php',
         'admin/hooks/incomingOne.blade.php',
         'admin/hooks/subscription.blade.php',
@@ -126,7 +125,6 @@ final class RecordPagesTest extends TestCase
      */
     private const array STEPS_NOT_MOVED = [
         'admin/clients/show.blade.php',
-        'admin/feedback/show.blade.php',
         'admin/hooks/delivery.blade.php',
         'admin/hooks/incomingOne.blade.php',
         'admin/hooks/subscription.blade.php',

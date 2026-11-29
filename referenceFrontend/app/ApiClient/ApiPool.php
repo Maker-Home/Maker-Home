@@ -7085,6 +7085,38 @@ final class ApiPool
     }
 
     /**
+     * Read where a feedback report stands in the list of feedback reports.
+     *
+     * `GET /api/v1/feedbackReports/{feedbackReportId}/neighbors`, permission system.feedbackReport.view.
+     *
+     * @param  string  $feedbackReportId  The feedback report's id.
+     * @param  FeedbackType|null  $type  Only the reports of this type.
+     * @param  FeedbackStatus|null  $status  Only the reports that stand so.
+     * @param  string|null  $page  Only the reports sent from a page whose address holds this text, in any case.
+     * @param  string|null  $senderId  Only the reports this person sent. An id that names nobody lists nothing.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readFeedbackReportNeighbors(string $feedbackReportId, ?FeedbackType $type = null, ?FeedbackStatus $status = null, ?string $page = null, ?string $senderId = null): PendingCall
+    {
+        $query = [];
+        if ($type !== null) {
+            $query['type'] = $type->value;
+        }
+        if ($status !== null) {
+            $query['status'] = $status->value;
+        }
+        if ($page !== null) {
+            $query['page'] = $page;
+        }
+        if ($senderId !== null) {
+            $query['senderId'] = $senderId;
+        }
+
+        return $this->waiting[] = new PendingCall('readFeedbackReportNeighbors', strtr('/api/v1/feedbackReports/{feedbackReportId}/neighbors', ['{feedbackReportId}' => rawurlencode((string) $feedbackReportId)]), $query, [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * Read the screenshot of a feedback report.
      *
      * `GET /api/v1/feedbackReports/{feedbackReportId}/screenshot`, permission system.feedbackReport.view.

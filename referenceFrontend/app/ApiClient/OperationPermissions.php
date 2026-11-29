@@ -671,6 +671,7 @@ final class OperationPermissions
         'readFeedbackReport' => ['permission' => PermissionKey::SystemFeedbackReportView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'deleteFeedbackReport' => ['permission' => PermissionKey::SystemFeedbackReportDelete, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'closeFeedbackReport' => ['permission' => PermissionKey::SystemFeedbackReportClose, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'readFeedbackReportNeighbors' => ['permission' => PermissionKey::SystemFeedbackReportView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'reopenFeedbackReport' => ['permission' => PermissionKey::SystemFeedbackReportReopen, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'readFeedbackReportScreenshot' => ['permission' => PermissionKey::SystemFeedbackReportView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'readFeedbackReportVideo' => ['permission' => PermissionKey::SystemFeedbackReportView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],

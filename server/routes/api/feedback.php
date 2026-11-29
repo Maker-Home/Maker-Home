@@ -2,9 +2,9 @@
 
 /*
  * The operations of the feedback tag (docs/design.md ADM-19): a signed-in person sending a feedback report
- * with the Feedback button, and the admins who read reports listing them, reading one with its screenshot and
- * recording, closing one as done or declined, reopening one and deleting one. Loaded under /api/v1 in the api
- * group.
+ * with the Feedback button, and the admins who read reports listing them, reading one with its screenshot,
+ * recording and place in the list, closing one as done or declined, reopening one and deleting one. Loaded
+ * under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\Feedback\CloseFeedbackReport;
 use App\Http\Controllers\Api\Feedback\DeleteFeedbackReport;
 use App\Http\Controllers\Api\Feedback\ListFeedbackReports;
 use App\Http\Controllers\Api\Feedback\ReadFeedbackReport;
+use App\Http\Controllers\Api\Feedback\ReadFeedbackReportNeighbors;
 use App\Http\Controllers\Api\Feedback\ReadFeedbackReportScreenshot;
 use App\Http\Controllers\Api\Feedback\ReadFeedbackReportVideo;
 use App\Http\Controllers\Api\Feedback\ReopenFeedbackReport;
@@ -53,6 +54,13 @@ Route::get('/feedbackReports', [ListFeedbackReports::class, '__invoke'])->middle
 ]);
 Route::get('/feedbackReports/{feedbackReportId}', [ReadFeedbackReport::class, '__invoke'])->middleware([
     CheckPermission::byPath(namingPerson: []),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// A report's place in the list of feedback reports, read as the list is, under its permission, with its filters (ADM-1).
+Route::get('/feedbackReports/{feedbackReportId}/neighbors', [ReadFeedbackReportNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'feedbackReport', namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

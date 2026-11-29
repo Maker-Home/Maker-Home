@@ -19,9 +19,9 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/feedback/reports`: the feedback reports (docs/design.md ADM-19, ADM-1, `listFeedbackReports`),
  * the newest first, a page of the API's list at a time: when each arrived, its type, its status, the start of
- * its message, leading to the report's page, the page it was sent from and who sent it. It is drawn from what
- * the list declares ({@see FeedbackList}): its address is read by the list's reader, and the API is asked
- * with that. Over the list stands the list's bar ({@see ListBars}) with Type, Status, Page and Sender, sent by
+ * its message, leading to the report's page with the list's address so that page steps through the list, the
+ * page it was sent from and who sent it. It is drawn from what the list declares ({@see FeedbackList}): its
+ * address is read by the list's reader, and the API is asked with that. Over the list stands the list's bar ({@see ListBars}) with Type, Status, Page and Sender, sent by
  * its Apply, then Clear all, and the view New, which the menu opens. An address the reader had to mend is
  * answered with a redirect to the address as mended. A refusal of the list is the refused page.
  */

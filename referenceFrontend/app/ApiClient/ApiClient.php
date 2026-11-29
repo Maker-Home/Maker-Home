@@ -16827,6 +16827,42 @@ final readonly class ApiClient
     }
 
     /**
+     * Read where a feedback report stands in the list of feedback reports.
+     *
+     * `GET /api/v1/feedbackReports/{feedbackReportId}/neighbors`, permission system.feedbackReport.view.
+     *
+     * @param  string  $feedbackReportId  The feedback report's id.
+     * @param  FeedbackType|null  $type  Only the reports of this type.
+     * @param  FeedbackStatus|null  $status  Only the reports that stand so.
+     * @param  string|null  $page  Only the reports sent from a page whose address holds this text, in any case.
+     * @param  string|null  $senderId  Only the reports this person sent. An id that names nobody lists nothing.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readFeedbackReportNeighbors(string $feedbackReportId, ?FeedbackType $type = null, ?FeedbackStatus $status = null, ?string $page = null, ?string $senderId = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($type !== null) {
+            $query['type'] = $type->value;
+        }
+        if ($status !== null) {
+            $query['status'] = $status->value;
+        }
+        if ($page !== null) {
+            $query['page'] = $page;
+        }
+        if ($senderId !== null) {
+            $query['senderId'] = $senderId;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/feedbackReports/{feedbackReportId}/neighbors', ['{feedbackReportId}' => rawurlencode((string) $feedbackReportId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Reopen a closed feedback report.
      *
      * `POST /api/v1/feedbackReports/{feedbackReportId}/reopen`, permission system.feedbackReport.reopen.
