@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\Feedback\ShowFeedbackReport;
 use App\Http\Middleware\AnswerModal;
 use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListBar;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
@@ -77,6 +78,41 @@ final class FeedbackScreensTest extends AdminScreenTestCase
         $bar = InPlace::part((string) $page->getContent(), ListBar::PART);
         foreach (['type', 'status', 'page', 'senderId'] as $field) {
             $this->assertStringContainsString('data-testid="pill-'.$field.'"', $bar);
+        }
+    }
+
+    /**
+     * What the signed-in person holds, and whether they may open a person's page.
+     *
+     * @return array<string, array{0: list<string>, 1: bool}>
+     */
+    public static function senderSight(): array
+    {
+        return [
+            'a person who may only read feedback' => [self::WORKING, false],
+            'a person who may also open a person\'s page' => [[...self::WORKING, 'members.person.view'], true],
+        ];
+    }
+
+    /**
+     * @param  list<string>  $holding  What the signed-in person holds.
+     * @param  bool  $opens  Whether they may open a person's page.
+     */
+    #[DataProvider('senderSight')]
+    public function test_the_sender_is_named_on_every_row_and_report_and_leads_to_their_page_only_for_a_person_who_may_open_it(array $holding, bool $opens): void
+    {
+        $this->signInHolding($holding);
+        $this->api->answer('GET', '/api/v1/feedbackReports', 200, A::list([self::report('first')]));
+        $this->api->answer('GET', '/api/v1/feedbackReports/'.A::id('first'), 200, self::report('first'));
+        $link = 'href="'.url('/admin/people/'.A::id('sender')).'"';
+
+        $row = (string) $this->get('/admin/feedback/reports')->getContent();
+        $row = explode('</td>', explode('data-testid="feedbackSender"', $row, 2)[1] ?? '', 2)[0];
+        $summary = (string) $this->get('/admin/feedback/reports/'.A::id('first'))->getContent();
+        $summary = explode('</dd>', explode('data-testid="reportSender"', $summary, 2)[1] ?? '', 2)[0];
+        foreach (['row' => $row, 'summary' => $summary] as $where => $html) {
+            $this->assertStringContainsString('Sample Sender', $html, "The {$where} names the sender.");
+            $this->assertSame($opens, str_contains($html, $link), "The {$where} leads to the sender's page only where the person may open it.");
         }
     }
 

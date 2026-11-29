@@ -14,9 +14,9 @@ use App\Services\Feedback\FeedbackReportReader;
  * Read where a feedback report stands in the list of feedback reports (docs/design.md ADM-1, ADM-19): the
  * reports before and after it under the list's own filters and order, the newest first, its place and the
  * total, so that a report's page can step through the list it was opened from. The list shows every caller
- * who may read it every report, so the read asks the list's permission. A caller who may not see the report's
- * sender is refused, as reading the report refuses them. A report the filters no longer keep keeps its place by its own order; a sender's id that names
- * nobody lists nothing. Each neighbor is named by the start of its message, its first 120 characters with its
+ * who may read it every report, so the read asks the list's permission and nothing about the report's sender,
+ * as reading the report asks nothing more. A report the filters no longer keep keeps its place by its own
+ * order; a sender's id that names nobody lists nothing. Each neighbor is named by the start of its message, its first 120 characters with its
  * spaces and line breaks folded, as the list's row leads with it. The list is worked out afresh and nothing is
  * kept.
  */

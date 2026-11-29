@@ -16,7 +16,8 @@ use App\Services\Files\StoredFiles;
  * claim, held to the protocol's caps. The id the page gave a report is stored once for each sender. A report
  * the protocol refuses names the field at fault, a file of a type or a size a report does not take stores
  * nothing, and a person stores at most ten an hour. An admin who may view reports lists them newest first,
- * by type, status, page and sender, and reads one with its files.
+ * by type, status, page and sender, and reads one with its files: the permission to view reports gives each
+ * report whole, its sender's name and id included, with nothing else asked of the sender.
  */
 final class FeedbackReportsTest extends FeedbackTestCase
 {
@@ -134,6 +135,34 @@ final class FeedbackReportsTest extends FeedbackTestCase
         $this->assertSame([$bug], $ids('senderId='.$sender->public_id.'&status=new'));
         $this->assertSame([$bug], $ids('page='.strtoupper($sender->public_id)));
         $this->assertSame([], $ids('senderId='.$this->unknownId()->value));
+    }
+
+    public function test_the_permission_to_view_reports_gives_a_report_whole_with_its_sender_and_asks_nothing_of_the_sender(): void
+    {
+        [$sender, $as] = $this->signedIn();
+        $id = (string) $this->send($this->report(['message' => 'The map is blank.']), $as, self::png(2, 1), self::webm())->assertStatus(201)->json('id');
+        [, $viewer] = $this->signedIn([Permission::SystemFeedbackReportView]);
+        $whole = ['id' => $sender->public_id, 'name' => $sender->display_name];
+
+        $listed = $this->callOperation('GET', '/api/v1/feedbackReports?limit=1&senderId='.$sender->public_id, headers: $viewer)->assertStatus(200);
+        $this->assertSame([[$id, 'The map is blank.', $whole]], array_map(static fn (array $item): array => [$item['id'], $item['message'], ['id' => $item['sender']['id'], 'name' => $item['sender']['name']]], (array) $listed->json('items')));
+        $read = $this->callOperation('GET', '/api/v1/feedbackReports/'.$id, headers: $viewer)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $this->assertSame([$whole, 'The map is blank.'], [['id' => $read->json('sender.id'), 'name' => $read->json('sender.name')], $read->json('message')]);
+        $this->callOperation('GET', '/api/v1/feedbackReports/'.$id.'/neighbors', headers: $viewer)->assertStatus(200)->assertJsonPath('inList', true);
+        $this->callOperation('GET', '/api/v1/feedbackReports/'.$id.'/screenshot', headers: $viewer)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/feedbackReports/'.$id.'/video', headers: $viewer)->assertStatus(200);
+    }
+
+    public function test_closing_reopening_and_deleting_a_report_ask_their_own_permission_and_nothing_of_the_sender(): void
+    {
+        [, $as] = $this->signedIn();
+        $id = (string) $this->send($this->report(['message' => 'The map is blank.']), $as)->assertStatus(201)->json('id');
+        [, $worker] = $this->signedIn([Permission::SystemFeedbackReportView, Permission::SystemFeedbackReportClose, Permission::SystemFeedbackReportReopen, Permission::SystemFeedbackReportDelete]);
+        $path = '/api/v1/feedbackReports/'.$id;
+
+        $this->callOperationFromRead('POST', $path.'/close', ['status' => 'done'], $worker)->assertStatus(200)->assertJsonPath('status', 'done');
+        $this->callOperationFromRead('POST', $path.'/reopen', [], $worker)->assertStatus(200)->assertJsonPath('status', 'new');
+        $this->callOperationFromRead('DELETE', $path, [], $worker)->assertSuccessful();
     }
 
     public function test_reading_needs_the_permission_to_view_reports_and_files_are_gone_with_a_deleted_report(): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Feedback;
 
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Feedback\FeedbackCaptureSurface;
 use App\Enums\Feedback\FeedbackStatus;
 use App\Http\Resources\Feedback\FeedbackClient;
@@ -22,7 +23,8 @@ use App\Services\Files\StoredFiles;
 /**
  * The answers of feedback reports (docs/design.md ADM-19): each with its sender, its status and its files,
  * for a page in three statements however many reports it holds: their senders, their screenshots and their
- * recordings.
+ * recordings. A report is given whole to whoever may read it: the permission to view feedback reports gives
+ * the sender's name and id, whatever else the caller may see of that person.
  */
 final readonly class FeedbackReportAnswers
 {
@@ -55,7 +57,7 @@ final readonly class FeedbackReportAnswers
                 $report->type,
                 FeedbackStatus::of($report->closed_as),
                 $report->message,
-                $sender instanceof Person ? PersonSummary::of($sender) : null,
+                $sender instanceof Person ? PersonSummary::of($sender, [VisibilityClass::Name]) : null,
                 $report->created_at,
                 $report->release,
                 $report->url,

@@ -19,7 +19,7 @@ final readonly class FeedbackReport
      * @param  FeedbackType|string  $type  What the person picked.
      * @param  FeedbackStatus|string  $status  New, or how it was closed. Worked out from how it was closed.
      * @param  string  $message  What the person typed.
-     * @param  PersonSummary|null  $sender  Who sent it; left out to a caller who may not see their name.
+     * @param  PersonSummary|null  $sender  Who sent it, given to every caller who may read the report.
      * @param  \DateTimeImmutable  $receivedAt  When it arrived.
      * @param  string|null  $release  The commit the server ran when it arrived; null where it could not be read.
      * @param  string  $url  The address of the page it was sent from.

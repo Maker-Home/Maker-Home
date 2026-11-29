@@ -53,33 +53,33 @@ Route::get('/feedbackReports', [ListFeedbackReports::class, '__invoke'])->middle
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/feedbackReports/{feedbackReportId}', [ReadFeedbackReport::class, '__invoke'])->middleware([
-    CheckPermission::byPath(namingPerson: []),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 // A report's place in the list of feedback reports, read as the list is, under its permission, with its filters (ADM-1).
 Route::get('/feedbackReports/{feedbackReportId}/neighbors', [ReadFeedbackReportNeighbors::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'feedbackReport', namingPerson: []),
+    CheckPermission::byPath(resource: 'feedbackReport'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/feedbackReports/{feedbackReportId}/screenshot', [ReadFeedbackReportScreenshot::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'feedbackReport', namingPerson: []),
+    CheckPermission::byPath(resource: 'feedbackReport'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/feedbackReports/{feedbackReportId}/video', [ReadFeedbackReportVideo::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'feedbackReport', namingPerson: []),
+    CheckPermission::byPath(resource: 'feedbackReport'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 // Closing names who closes it, a key's close the key; one closed the same way already answers as it stands.
 Route::post('/feedbackReports/{feedbackReportId}/close', [CloseFeedbackReport::class, '__invoke'])->middleware([
-    CheckPermission::byPath(namingPerson: []),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -88,7 +88,7 @@ Route::post('/feedbackReports/{feedbackReportId}/close', [CloseFeedbackReport::c
     RequireIfMatch::of('feedbackReportId'),
 ]);
 Route::post('/feedbackReports/{feedbackReportId}/reopen', [ReopenFeedbackReport::class, '__invoke'])->middleware([
-    CheckPermission::byPath(namingPerson: []),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -96,7 +96,7 @@ Route::post('/feedbackReports/{feedbackReportId}/reopen', [ReopenFeedbackReport:
     RequireIfMatch::of('feedbackReportId'),
 ]);
 Route::delete('/feedbackReports/{feedbackReportId}', [DeleteFeedbackReport::class, '__invoke'])->middleware([
-    CheckPermission::byPath(namingPerson: []),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

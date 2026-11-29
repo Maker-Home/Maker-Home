@@ -85,12 +85,6 @@ final class ReadFeedbackReportNeighborsTest extends FeedbackTestCase
             $this->assertSame($countedByList, $this->refusalsCounted() - $before - $countedByList, "{$who}: counted as the list counts it.");
         }
         $this->neighborsOf($made[0], $this->signedIn()[1])->assertJsonPath('error.permission', 'system.feedbackReport.view');
-
-        [, $unseeing] = $this->signedIn([Permission::SystemFeedbackReportView]);
-        $read = $this->callOperation('GET', '/api/v1/feedbackReports/'.$made[0], headers: $unseeing);
-        $placed = $this->neighborsOf($made[0], $unseeing);
-        $this->assertSame([$read->getStatusCode(), $read->json('error')], [$placed->getStatusCode(), $placed->json('error')], 'A caller who may not see the sender is answered as reading the report answers them.');
-        $placed->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_an_unknown_report_is_not_found_and_the_read_takes_no_field_of_a_page(): void

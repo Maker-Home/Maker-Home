@@ -34,8 +34,6 @@
                             <td data-testid="feedbackSender">
                                 @if ($report->sender !== null)
                                     <x-person-link :id="$report->sender->id" :name="$report->sender->name" />
-                                @else
-                                    —
                                 @endif
                             </td>
                             <td><x-moment :at="$report->receivedAt" /></td>

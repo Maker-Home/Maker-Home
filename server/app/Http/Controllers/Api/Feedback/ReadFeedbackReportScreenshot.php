@@ -15,7 +15,7 @@ use App\Support\Refusal;
  * Read the screenshot of a feedback report (docs/design.md ADM-19, CNT-3): its bytes, of the type they were kept
  * as, never to be guessed as another, under a policy that runs nothing, as an attachment that must not be
  * stored along the way. The admin's page of the report shows it. It is reached only through the report, by a
- * caller who may read reports.
+ * caller who may read reports, and is given to every such caller with nothing asked of the report's sender.
  */
 final readonly class ReadFeedbackReportScreenshot
 {
@@ -35,7 +35,9 @@ final readonly class ReadFeedbackReportScreenshot
     public function __invoke(FeedbackReport $feedbackReportId): StoredFileDownload|Refusal
     {
         $file = $this->files->of(FeedbackFiles::SCREENSHOT, $feedbackReportId)[0] ?? null;
+        $download = $file === null ? StandardRefusals::notFound() : $this->files->download(FeedbackFiles::SCREENSHOT, $feedbackReportId, $file->public_id, 'screenshot');
 
-        return $file === null ? StandardRefusals::notFound() : $this->files->download(FeedbackFiles::SCREENSHOT, $feedbackReportId, $file->public_id, 'screenshot');
+        // The permission to view feedback reports gives a report whole: its file names no person, so nothing of the sender is asked.
+        return $download instanceof Refusal ? $download : new StoredFileDownload($download->file, $download->name);
     }
 }
