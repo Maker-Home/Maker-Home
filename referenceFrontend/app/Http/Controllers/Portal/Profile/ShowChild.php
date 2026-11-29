@@ -15,12 +15,15 @@ use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\Lists\Steps;
+use App\Support\Admin\RecordTags;
 use App\Support\Portal\CertificationLines;
 use App\Support\Portal\MinorSignatures;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -28,8 +31,14 @@ use Illuminate\Http\Response;
  * guardian keeps up to date from the guardian's own sign-in (docs/design.md W-87, PRM-15, `readPerson`).
  * The page is offered only for a person the guardian's own record names among their children: anyone
  * else, a household adult the API would let the person read among them, is refused as the API refuses a
- * person not reached, and the API is not asked (SEC-10). Edit their details opens in the modal, and saving redraws the page's head,
- * which names the child, and the two cards of details in place ({@see self::DETAILS}).
+ * person not reached, and the API is not asked (SEC-10). The page is the child's form (D317), under the
+ * record head with Back alone, to the guardian's own profile, since no list holds it, Save and Discard, and
+ * the links to its sections. Its first section, Details, is the form ({@see UpdateChild}): the two names, the
+ * email address their messages go to, the phone, the postal address and the emergency contact, with what the
+ * old member system keeps drawn disabled (MIG-25) and a locked legal name drawn disabled without the check's
+ * day, which a guardian may not read. It carries the values it was drawn with, so a Save sends only where
+ * something was typed otherwise. Save and Discard redraw the head, which names the child, and the form in
+ * place ({@see self::DETAILS}).
  *
  * Agreements (AGR-8, `listPersonAgreements`): each agreement the child stands in, with who has signed its
  * two parts and what is still to sign ({@see MinorSignatures}). Where the guardian's part is still to
@@ -44,8 +53,11 @@ use Illuminate\Http\Response;
  */
 final readonly class ShowChild
 {
-    /** The parts a change of the child's details redraws: the head with their name, the contact details and the emergency contact. */
-    public const string DETAILS = 'childHead profileDetails profileContact';
+    /** The id of the page's form, which the head's Save sends. */
+    public const string FORM_ID = 'childForm';
+
+    /** The parts Save and Discard redraw: the head with their name, and the part that holds the form. */
+    public const string DETAILS = 'childHead childDetails';
 
     /** The part a signature for the child redraws: the card of their agreements. */
     public const string AGREEMENTS = 'childAgreements';
@@ -59,7 +71,7 @@ final readonly class ShowChild
      * @param  PortalAnswers  $answers  The page when the child is not theirs or the API refuses.
      * @param  Session  $session  What the last form left.
      * @param  RefusalsForPeople  $refusals  A refusal of the agreements, as the card shows it.
-     * @param  UrlGenerator  $urls  The page that signs for the child, and a refresher course's page.
+     * @param  UrlGenerator  $urls  The page that signs for the child, a refresher course's page, and the guardian's own profile.
      * @param  Factory  $views  Blade.
      * @param  OrganizationTime  $time  The day a certification was revoked, in the organization's time.
      */
@@ -77,9 +89,10 @@ final readonly class ShowChild
     /**
      * The page.
      *
+     * @param  Request  $request  The request, with what the last press left.
      * @param  string  $personId  The child's id, from the path.
      */
-    public function __invoke(string $personId): Response
+    public function __invoke(Request $request, string $personId): Response
     {
         if (! $this->person->isGuardianOf($personId)) {
             return $this->answers->refusedPage(PortalRefusals::notAChild(), 'readPerson', 'Your child');
@@ -92,12 +105,23 @@ final readonly class ShowChild
         $agreements = $this->api->listPersonAgreements($personId);
         $certifications = $this->api->listPersonCertificationHoldings($personId);
 
+        $certified = $certifications instanceof CertificationHoldingList;
+        $hasAgreements = ! $agreements instanceof PersonAgreementList || $agreements->items !== [];
+
         return new Response($this->views->make('portal.profile.child', [
             'child' => $child,
+            'person' => $child,
+            'own' => false,
+            'steps' => Steps::backAlone($this->urls->route('portal.profile'), 'your profile'),
+            'sections' => ['detailsSection' => 'Details', ...($hasAgreements ? ['agreementsSection' => 'Agreements'] : []), ...($certified ? ['certificationsSection' => 'Certifications'] : []), 'registrationsSection' => 'Registrations'],
+            'form' => UpdateChild::FORM,
+            'etag' => RecordTags::forForm($request, UpdateChild::FORM, $child->etag),
+            'acceptedOn' => null,
+            'othersSaved' => null,
             'agreements' => $agreements instanceof PersonAgreementList ? array_map(fn (PersonAgreement $agreement): array => $this->agreementLine($agreement, $child), $agreements->items) : [],
             'agreementsRefused' => $agreements instanceof Refusal ? $this->refusals->forPerson($agreements, 'listPersonAgreements') : null,
             'faults' => FormFaults::fromSession($this->session),
-            'certifications' => $certifications instanceof CertificationHoldingList ? CertificationLines::of($certifications, $this->time->zone(), $this->urls) : null,
+            'certifications' => $certified ? CertificationLines::of($certifications, $this->time->zone(), $this->urls) : null,
         ])->render());
     }
 

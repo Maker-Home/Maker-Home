@@ -291,7 +291,7 @@ final class ChildRegistrationsTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
         $link = 'href="http://localhost/portal/profile/children/'.$child.'/registrations"';
 
-        $this->get('/portal/profile/children/'.$child)->assertOk()->assertSee($link.' data-testid="childRegistrations">Registrations</a>', false);
+        $this->get('/portal/profile/children/'.$child)->assertOk()->assertSee($link.' data-testid="childRegistrations">See their registrations</a>', false);
         $this->get('/portal/registrations')->assertOk()->assertSee('Your children\'s registrations:', false)
             ->assertSee($link.' data-testid="childRegistrationsLink">'.self::CHILD.'</a>', false);
 

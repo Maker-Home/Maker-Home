@@ -128,7 +128,6 @@ final class KitMarkupTest extends TestCase
             'portal/classes/times.blade.php',
             'portal/membership/people.blade.php',
             'portal/notifications/edit.blade.php',
-            'portal/profile/detailsFields.blade.php',
             'portal/referrals/show.blade.php',
             'portal/registrations/calendarFeed.blade.php',
             'portal/secondFactors/setUp.blade.php',

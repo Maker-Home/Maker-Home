@@ -7,6 +7,7 @@ namespace Tests\Feature\Portal;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
+use Dom\HTMLDocument;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Admin\AdminScreenTestCase;
@@ -141,6 +142,37 @@ abstract class PortalTestCase extends AdminScreenTestCase
     protected static function agreementsNotGiven(): array
     {
         return ['included' => new \stdClass, 'includable' => ['messages', 'agreements'], 'includeWaiting' => []];
+    }
+
+    /**
+     * What a browser sends of a form as the page drew it: every control that is not disabled, a file or a
+     * button, a box only where it is ticked, by name, as the server reads it.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $id  The form's id.
+     * @return array<array-key, mixed>
+     */
+    protected static function sentAsDrawn(string $html, string $id): array
+    {
+        $form = HTMLDocument::createFromString($html, LIBXML_NOERROR)->getElementById($id);
+        self::assertNotNull($form, 'The page draws the form '.$id.'.');
+        $pairs = [];
+        foreach ($form->querySelectorAll('input[name], select[name], textarea[name]') as $control) {
+            $type = strtolower((string) $control->getAttribute('type'));
+            if ($control->hasAttribute('disabled') || $control->closest('fieldset[disabled]') !== null || in_array($type, ['file', 'submit', 'button'], true)
+                || (in_array($type, ['checkbox', 'radio'], true) && ! $control->hasAttribute('checked'))) {
+                continue;
+            }
+            $value = match (strtolower($control->tagName)) {
+                'textarea' => $control->textContent,
+                'select' => ($control->querySelector('option[selected]') ?? $control->querySelector('option'))?->getAttribute('value') ?? '',
+                default => $control->getAttribute('value') ?? '',
+            };
+            $pairs[] = rawurlencode((string) $control->getAttribute('name')).'='.rawurlencode((string) $value);
+        }
+        parse_str(implode('&', $pairs), $sent);
+
+        return $sent;
     }
 
     /**

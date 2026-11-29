@@ -1,6 +1,7 @@
 {{--
-    The card Certifications on a profile (App\Support\Portal\CertificationLines), the person's own or a
-    child's their guardian reads, a card to read with no press: one line for each certification held that
+    What the section Certifications of a profile holds (App\Support\Portal\CertificationLines), the person's
+    own or a child's their guardian reads, to read with no press, the section's card running to its edges
+    (<x-record-section card flush>), as the part $part: one line for each certification held that
     counts now, with "Expires {day}" or "Does not expire", then each that has stopped counting, muted, with
     "Expired {day}" or "Revoked {day}". Where it may be renewed now, the line links its refresher course's
     page, and under one that carries permissions what the person also loses when it runs out, one to a line; on the
@@ -8,9 +9,9 @@
     a link to its page by its title (portal.documents.carried), while the certification can still be
     theirs. With none, a sentence and a link to the Classes page. Given $certifications, the lines; $own,
     whether they are the reader's own; $name, whose they are otherwise; $part, the card's part; and
-    $certificationsRefused, the server's refusal, which the card says in its words.
+    $certificationsRefused, the server's refusal, which the section says in its words.
 --}}
-<x-card title="Certifications" :id="$part.'Title'" :part="$part" :testid="$part" flush>
+<div id="{{ $part }}" data-mh-part data-testid="{{ $part }}">
     @if (($certificationsRefused ?? null) !== null)
         <div class="card-body"><x-refusal :refusal="$certificationsRefused" /></div>
     @elseif ($certifications === [])
@@ -46,4 +47,4 @@
             @endforeach
         </div>
     @endif
-</x-card>
+</div>

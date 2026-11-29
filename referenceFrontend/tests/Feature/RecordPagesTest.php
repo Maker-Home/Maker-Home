@@ -82,7 +82,6 @@ final class RecordPagesTest extends TestCase
         'admin/keys/new.blade.php',
         'admin/profileFields/create.blade.php',
         'admin/profileFields/edit.blade.php',
-        'portal/profile/edit.blade.php',
     ];
 
     /**

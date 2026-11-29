@@ -9,18 +9,26 @@ use App\ApiClient\AgreementSigner;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CertificationHoldingList;
 use App\ApiClient\FileAnswer;
+use App\ApiClient\IdentityCheckList;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonAgreementList;
+use App\ApiClient\ProfileField;
+use App\ApiClient\ProfileFieldList;
+use App\ApiClient\ProfileFieldVisibility;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Portal\SignInSecurity\ChangeSignInAddress;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\Lists\Steps;
 use App\Support\Admin\MembershipWords;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\SeveralCallSave;
+use App\Support\IdentityDocuments;
 use App\Support\Portal\AgreementDays;
 use App\Support\Portal\CertificationLines;
 use App\Support\Portal\EmailLines;
@@ -34,74 +42,94 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/profile`: the person's own contact details and emergency contact, to keep up to date
- * (docs/design.md POR-9, `readPerson`). A person under 18 also sees their guardians, each with their name
- * and how to reach them (D186, W-87), and a guardian sees their children, each linked to the page where
- * the guardian keeps that child's details. While the import source is in charge of the details they are
- * shown and not offered to change (MIG-25).
+ * `GET /portal/profile`: the person's own profile, a page that is its form (docs/design.md POR-9, MEM-13,
+ * D317, `readPerson`), under the record head with Back alone, to the member's home, since no list holds it,
+ * Save and Discard, and the links to its sections. A person under 18 also sees their guardians, each with
+ * their name and how to reach them (D186, W-87), and a guardian sees their children, each linked to the page
+ * where the guardian keeps that child's details. While the import source is in charge of the details, what it
+ * keeps is drawn disabled and the rest can be changed (MIG-25).
  *
- * Their agreements, each on one line (AGR-5, `listPersonAgreements`):
+ * Its first section, Details, is the form, saved by the head's Save ({@see UpdateProfile}): the two names, the
+ * email of a person with no sign-in, the phone, the date of birth, the postal address and the emergency
+ * contact; then More about you (`listProfileFields`): one input for each field in use whose value a person
+ * sees of themselves, those seen wherever their name is and those seen as their contact details are, never
+ * the fields admins keep for their own work, each starting from the value on record; where the list is
+ * refused, the card says so in the server's words and holds no field. Beside them the photo: the picture the
+ * person is shown by now (`readPersonPhoto`, read only where their record says they have one, `hasPhoto`), the
+ * field that gives a photo, Remove my photo wherever they have a picture, and, where the organization looks
+ * pictures up from Gravatar (`gravatarEnabled`), Use my Gravatar, ticked from `useGravatar`; under it their
+ * private photo, the one the organization took, where their record says it has one (`privatePhoto`, read by
+ * `readPersonPrivatePhoto`), to look at alone (MEM-13, MEM-18). A refusal of either picture's read is drawn in
+ * the card. Where an ID check accepted the legal name (MEM-13), the person's own checks are read for the day
+ * of the check that accepted it, which the locked field names. The date of birth is given once, by its own
+ * form in the modal ({@see ShowDateOfBirthForm}), and is never a field Save sends. The form carries the
+ * values it was drawn with, so a Save sends only where something was typed otherwise, and, where a later call
+ * was refused after an earlier one saved, the line that says so ({@see SeveralCallSave}).
+ *
+ * After the form, each section its own: Email, for a person who signs in, which shows the address they
+ * sign in with and are written to, with a link to the page that changes it ({@see ChangeSignInAddress}), and
+ * the separate address for messages with its own presses, which save apart from the form because each does
+ * what the record's save does not ({@see SetMessageEmail}, {@see RemoveMessageEmail}; POR-9, MEM-21; which
+ * lines are drawn is {@see EmailLines}); the agreements, each on one line (AGR-5, read with the record):
  * signed, with the day of their newest signature, or not signed, with a link to the page that signs it,
- * which comes back here. Where a newer version asks them to sign again by a day (AGR-3), the line says
- * that day while they are still current, or that they must sign again once it has come, with a link to
- * the page that signs the current version; under it each signature they gave, newest first, as a link to the page that
- * shows the text of the version signed and when (POR-9, D297). Where the list is refused, the card says
- * so in the server's words.
+ * which comes back here, and where a newer version asks them to sign again by a day (AGR-3), that day while
+ * they are still current, or that they must sign again once it has come, with each signature they gave,
+ * newest first, as a link to the page that shows the text of the version signed and when (POR-9, D297);
+ * the certifications they hold (POR-9, `listPersonCertificationHoldings`), each with when it ends, those
+ * that have stopped counting below, muted, a link to the refresher course where one may be renewed now and
+ * what the person also loses when it runs out ({@see CertificationLines}); their guardians; their children.
+ * Where a list is refused, its section says so in the server's words.
  *
- * Their photo, drawn into the page (`readPersonPhoto`, read only where their record says they have one,
- * `hasPhoto`), to look at; under it
- * their private photo, the one the organization took, where their record says it has one (`privatePhoto`,
- * read by `readPersonPrivatePhoto`), drawn into the page alike (MEM-13, MEM-18); a refusal of either read
- * is drawn in the card. The photo is changed on the form of their details ({@see ShowProfileForm}). Their
- * values of the fields the organization defines for itself, as their record carries them (MEM-13), to look
- * at, with nothing to press: they are changed on the same form.
- *
- * The certifications they hold (POR-9, `listPersonCertificationHoldings`), each with when it ends, those
- * that have stopped counting below, muted, and a link to the refresher course where one may be renewed
- * now ({@see CertificationLines}); where the list is refused, the card says so in the server's words.
- * Under one that counts and carries permissions, what the person also loses when it runs out, by each
- * permission's short words as the holding gives them (`carriedPermissions`). Five calls, with the read of
- * the record that carries the agreements.
- *
- * The email, for a person who signs in, is one line, Email, the address they sign in with and are written
- * to, and is not a field of Edit your details (POR-9, MEM-21): its Change, the separate address for
- * messages and that address's Change and Remove stand apart from that form because each save does what the
- * record's save does not. A change of the email asks a reauthentication of its own and sends a link to the
- * new address, on a page of its own since it asks for the password ({@see ChangeSignInAddress}); a
- * separate address is sent its confirming link ({@see SetMessageEmail}); and Remove moves where the
- * messages go ({@see RemoveMessageEmail}). Which lines are drawn is {@see EmailLines}.
- *
- * Every press acts in place (public/assets/parts.js), and each form opens in the modal: Edit your details
- * and Add one redraw the two cards of details, the photo's and the fields' ({@see self::DETAILS}), Send
- * messages to a different address, its Change and Remove the card of contact details, and each
- * signing page opened from Agreements that card ({@see self::AGREEMENTS}).
+ * Every press acts in place (public/assets/parts.js). Save and Discard, the date of birth's form, and the
+ * address for messages' forms and Remove each move the record's version tag, so each redraws the head and the
+ * form, and, for a person who signs in, the section Email, whose Remove carries the tag too
+ * ({@see self::redraws()}), so the page asks first where the form holds changes not saved; each signing page
+ * opened from the agreements redraws that section ({@see self::AGREEMENTS}).
  */
 final readonly class ShowProfile
 {
-    /** The parts a save of the details form redraws: the contact details, the emergency contact, the photo's card ({@see PHOTO}) and the fields' ({@see FIELDS}). */
-    public const string DETAILS = 'profileDetails profileContact '.self::PHOTO.' '.self::FIELDS;
+    /** The id of the page's form, which the head's Save sends. */
+    public const string FORM_ID = 'profileForm';
 
-    /** The card of the photo, a part of the page with nothing to press. */
-    public const string PHOTO = 'profilePhoto';
+    /** The parts every press that moves the record's version tag redraws for a person with no sign-in: the head and the part that holds the form. */
+    public const string DETAILS = 'profileHead profileDetails';
 
-    /** The card of the values of the fields the organization defines, a part of the page with nothing to press. */
-    public const string FIELDS = 'profileFields';
+    /** The parts every press that moves the record's version tag redraws for a person who signs in: the head, the form and the section Email, each of which carries the tag. */
+    public const string EMAIL = self::DETAILS.' profileEmail';
 
-    /** The part an agreement signed from the profile redraws: the card of agreements. */
+    /** The part an agreement signed from the profile redraws: the section of agreements. */
     public const string AGREEMENTS = 'profileAgreements';
 
-    /** The card of the certifications they hold, a part of the page with nothing to press. */
+    /** The section of the certifications they hold, a part of the page with nothing to press. */
     public const string CERTIFICATIONS = 'profileCertifications';
 
     /**
-     * @param  ApiClient  $api  The API, for the two photos and the certifications.
+     * The page's sections, by id, each with its link's words: the form's first.
+     *
+     * @var array<string, string>
+     */
+    public const array SECTIONS = [
+        'detailsSection' => 'Details',
+        'emailSection' => 'Email',
+        'agreementsSection' => 'Agreements',
+        'certificationsSection' => 'Certifications',
+        'guardiansSection' => 'Your guardians',
+        'childrenSection' => 'Your children',
+    ];
+
+    /** How many of the organization's fields are read: one page, which holds every one in use. */
+    public const int FIELDS_READ = 100;
+
+    /**
+     * @param  ApiClient  $api  The API, for the two photos, the certifications, the organization's fields and the person's own ID checks.
      * @param  PortalPerson  $person  Whose profile it is.
      * @param  PortalAnswers  $answers  The page when the API refuses.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
-     * @param  OrganizationTime  $time  The day a signature was given or a certification revoked, in the organization's time.
-     * @param  RefusalsForPeople  $refusals  A refusal of the agreements or the certifications, as the card shows it.
-     * @param  UrlGenerator  $urls  The page that signs an agreement, a refresher course's page, and the page that changes the email.
+     * @param  OrganizationTime  $time  The day a signature was given, a certification revoked or an ID check made, in the organization's time, and whether it looks pictures up from Gravatar.
+     * @param  RefusalsForPeople  $refusals  A refusal of a read, as its section shows it.
+     * @param  UrlGenerator  $urls  The page that signs an agreement, a refresher course's page, the member's home and the page that changes the email.
+     * @param  AdminFeedback  $feedback  Whether a later call of the last Save was refused after an earlier one saved.
      */
     public function __construct(
         private ApiClient $api,
@@ -112,6 +140,7 @@ final readonly class ShowProfile
         private OrganizationTime $time,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
+        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -132,22 +161,98 @@ final readonly class ShowProfile
         $photo = $record->hasPhoto === true ? $this->api->readPersonPhoto($record->id) : null;
         $privatePhoto = $record->privatePhoto !== null ? $this->api->readPersonPrivatePhoto($record->id) : null;
         $certifications = $this->api->listPersonCertificationHoldings($record->id);
+        $fields = $this->api->listProfileFields(null, self::FIELDS_READ);
+        $signsIn = $record->signInAddress !== null;
 
         return new Response($this->views->make('portal.profile.show', [
             'person' => $record,
+            'own' => true,
+            'steps' => Steps::backAlone($this->urls->route('portal.home'), 'Home'),
+            'sections' => array_filter(self::SECTIONS, static fn (string $id): bool => match ($id) {
+                'emailSection' => $signsIn,
+                'agreementsSection' => $agreements instanceof PersonAgreementList ? $agreements->items !== [] : $agreements instanceof Refusal,
+                'guardiansSection' => ($record->guardians ?? []) !== [],
+                'childrenSection' => ($record->guardianOf ?? []) !== [],
+                default => true,
+            }, ARRAY_FILTER_USE_KEY),
             'faults' => FormFaults::fromSession($this->session),
+            'form' => UpdateProfile::FORM,
+            'etag' => RecordTags::forForm($request, UpdateProfile::FORM, $record->etag),
+            'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
+            'acceptedOn' => $this->acceptedOn($record),
             'changeEmail' => $this->urls->route('portal.security.signInAddress', [ChangeSignInAddress::FROM_FIELD => ChangeSignInAddress::FROM_PROFILE]),
             'removeEtag' => RecordTags::forForm($request, RemoveMessageEmail::FORM, $record->etag),
             'agreements' => $agreements instanceof PersonAgreementList ? array_map(fn (PersonAgreement $agreement): array => $this->agreementLine($agreement, $record->displayName), $agreements->items) : [],
             'agreementsRefused' => $agreements instanceof Refusal ? $this->refusals->forPerson($agreements, 'listPersonAgreements') : null,
             'photo' => $photo instanceof FileAnswer ? PictureData::of($photo) : null,
             'photoRefused' => $photo instanceof Refusal ? $this->refusals->forPerson($photo, 'readPersonPhoto') : null,
+            'photoRemovable' => $record->hasPhoto === true,
+            'gravatarOffered' => $this->time->organization()?->gravatarEnabled === true,
             'privatePhoto' => $privatePhoto instanceof FileAnswer ? PictureData::of($privatePhoto) : null,
             'privatePhotoRefused' => $privatePhoto instanceof Refusal ? $this->refusals->forPerson($privatePhoto, 'readPersonPrivatePhoto') : null,
-            'fieldValues' => [...($record->nameFields ?? []), ...($record->profileFields ?? [])],
+            'moreFields' => $fields instanceof ProfileFieldList ? self::fieldsOfTheirOwn($fields->items) : [],
+            'moreRefused' => $fields instanceof Refusal ? $this->refusals->forPerson($fields, 'listProfileFields') : null,
+            'moreValues' => self::values($record),
             'certifications' => $certifications instanceof CertificationHoldingList ? CertificationLines::of($certifications, $this->time->zone(), $this->urls) : [],
             'certificationsRefused' => $certifications instanceof Refusal ? $this->refusals->forPerson($certifications, 'listPersonCertificationHoldings') : null,
         ])->render());
+    }
+
+    /**
+     * The parts a press that moves the record's version tag redraws: with the section Email where the person
+     * signs in, since its Remove carries the tag, and without it where the page has no such section.
+     *
+     * @param  Person  $record  Their own record.
+     */
+    public static function redraws(Person $record): string
+    {
+        return $record->signInAddress !== null ? self::EMAIL : self::DETAILS;
+    }
+
+    /**
+     * The fields whose value a person sees of themselves, in the list's order.
+     *
+     * @param  list<ProfileField>  $fields  The fields in use.
+     * @return list<ProfileField>
+     */
+    private static function fieldsOfTheirOwn(array $fields): array
+    {
+        return array_values(array_filter($fields, static fn (ProfileField $field): bool => $field->visibility === ProfileFieldVisibility::Name || $field->visibility === ProfileFieldVisibility::Profile));
+    }
+
+    /**
+     * The person's values of the organization's fields on record, by the field's key, each as the API
+     * answered it, in its type's form.
+     *
+     * @param  Person  $record  Their own record.
+     * @return array<string, string|int|float|bool|array<array-key, mixed>|\stdClass|null>
+     */
+    private static function values(Person $record): array
+    {
+        $values = [];
+        foreach ([...($record->nameFields ?? []), ...($record->profileFields ?? [])] as $value) {
+            $values[$value->fieldKey] = $value->value;
+        }
+
+        return $values;
+    }
+
+    /**
+     * The day, in the organization's time zone, of the ID check that accepted the person's legal name:
+     * null where it is not locked, or their checks could not be read.
+     *
+     * @param  Person  $record  The person's own record.
+     */
+    private function acceptedOn(Person $record): ?string
+    {
+        if ($record->legalNameLocked !== true) {
+            return null;
+        }
+        $checks = $this->api->listIdentityChecks($record->id);
+
+        return $checks instanceof IdentityCheckList
+            ? IdentityDocuments::accepting($record, $checks->items)?->checkedAt->setTimezone($this->time->zone())->format('j M Y')
+            : null;
     }
 
     /**

@@ -31,7 +31,7 @@ final class ProfileCertificationsTest extends PortalTestCase
 
         $card = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), ShowProfile::CERTIFICATIONS);
 
-        $this->assertMatchesRegularExpression('#^<section class="card mh-card" aria-labelledby="profileCertificationsTitle"#', $card);
+        $this->assertMatchesRegularExpression('#<section class="mh-record-section" id="certificationsSection" aria-labelledby="certificationsSectionTitle"[^>]*>\s*<div class="card mh-card">\s*<div class="card-header">\s*<h2 class="card-title" id="certificationsSectionTitle">Certifications</h2>\s*</div>\s*<div id="profileCertifications" data-mh-part#', (string) $this->get('/portal/profile')->getContent(), 'The certifications are a section of their own, one card.');
         $this->assertSame(2, substr_count($card, 'data-testid="certificationLine"'));
         $this->assertSame(2, substr_count($card, 'data-testid="certificationStopped"'));
         $this->assertSame(2, substr_count($card, 'class="list-group-item text-secondary"'), 'Those that stopped counting are muted.');

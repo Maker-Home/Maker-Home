@@ -19,11 +19,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /portal/profile/messageEmail`: Remove on the profile's line Email for messages, which sends
+ * `DELETE /portal/profile/messageEmail`: Remove on the line Email for messages of the profile's section Email, which sends
  * one's own messages to the address they sign in with again (docs/design.md POR-9, MEM-21, `changePerson`
  * with `email: null`). It goes with the version tag of the record the profile was drawn with
  * ({@see RecordTags}), and back to the profile, which says where the messages go now, or, refused, draws
- * the refusal in the card of contact details in the server's words.
+ * the refusal in the section Email in the server's words.
  */
 final readonly class RemoveMessageEmail
 {

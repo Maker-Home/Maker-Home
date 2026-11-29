@@ -1,20 +1,23 @@
 {{--
-    More about you on the form of one's own details (portal.profile.edit, docs/design.md MEM-13), under a
-    heading of its own after the details' groups and before the photo, saved by the form's one Save
+    More about you, a card of the Details section of one's own profile, which is its form (portal.profile.form,
+    docs/design.md MEM-13), after Name and contact and Emergency contact, saved by the head's one Save
     (App\Http\Controllers\Portal\Profile\UpdateProfile). One input for each field the organization
     defines that the person may set for themselves ($moreFields), by the field's type
     (admin.shared.profileFieldInput), named as the organization names it, starting from the value on
-    record ($moreValues) or after a refusal from what was sent, each marked where the refusal names it. A refusal of the fields saved after the details is said above them in the server's
-    words. Where the list of fields was refused ($moreRefused) the group says so and holds no field; where
-    the organization defines none the group is not drawn, and the form sends nothing of it.
+    record ($moreValues) or after a refusal from what was sent, each marked where the refusal names it, with
+    the value it was drawn with carried under DetailsInput::DRAWN, so a Save that changed none of them sends
+    none. A refusal of the fields is said above them in the server's words. Where the list of fields was
+    refused ($moreRefused) the card says so and holds no field; where the organization defines none the card
+    is not drawn, and the form sends nothing of it.
 --}}
+@use('App\Http\Controllers\Portal\Profile\DetailsInput')
 @use('App\Http\Controllers\Portal\Profile\UpdateProfile')
+@use('App\Support\Admin\ProfileFieldInput')
 @php
     $moreFault = $faults->fieldFor($form, UpdateProfile::VALUES_FIELD);
 @endphp
 @if ($moreFields !== [] || $moreRefused !== null)
-    <fieldset class="mt-3 mb-0" data-testid="moreGroup">
-        <legend class="form-label">{{ UpdateProfile::MORE_ABOUT_YOU }}</legend>
+    <x-card :title="UpdateProfile::MORE_ABOUT_YOU" id="moreTitle" testid="moreGroup" :level="3">
         @if ($moreRefused !== null)
             <x-refusal :refusal="$moreRefused" />
         @else
@@ -23,6 +26,9 @@
                 <div class="invalid-feedback d-block mb-3" id="details-values-error" data-testid="moreNotSaved">{{ $moreFault }}</div>
             @endif
             @foreach ($moreFields as $field)
+                @foreach (ProfileFieldInput::hidden(DetailsInput::DRAWN.'['.UpdateProfile::VALUES_FIELD.']['.$field->key.']', ProfileFieldInput::typeOf($field->type), $moreValues[$field->key] ?? null) as $drawnName => $drawnValue)
+                    <input type="hidden" name="{{ $drawnName }}" value="{{ $drawnValue }}">
+                @endforeach
                 @include('admin.shared.profileFieldInput', [
                     'field' => UpdateProfile::VALUES_FIELD.'.'.$field->key,
                     'name' => UpdateProfile::VALUES_FIELD.'['.$field->key.']',
@@ -31,5 +37,5 @@
                 ])
             @endforeach
         @endif
-    </fieldset>
+    </x-card>
 @endif
