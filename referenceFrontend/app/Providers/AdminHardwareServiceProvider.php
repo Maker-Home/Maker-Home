@@ -9,6 +9,8 @@ use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\Home\HomeShortcut;
+use App\Support\Admin\Home\HomeShortcuts;
 use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\View;
@@ -17,8 +19,8 @@ use Illuminate\View\View as BladeView;
 
 /**
  * The admin screen of the hardware: its menu entry in the Ops Settings group, after the documents, offered to a person the API says
- * may view the hardware (docs/design.md D38), and the list of hardware's declaration ({@see HardwareList}), so a
- * piece's page steps through it. The routes are routes/web/adminHardware.php, which the
+ * may view the hardware (docs/design.md D38), the list of hardware's declaration ({@see HardwareList}), so a
+ * piece's page steps through it, and the admin home's shortcut Unlock, which opens the Unlock form in a modal (HW-16). The routes are routes/web/adminHardware.php, which the
  * application loads with every route file.
  */
 final class AdminHardwareServiceProvider extends ServiceProvider
@@ -38,6 +40,9 @@ final class AdminHardwareServiceProvider extends ServiceProvider
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(HardwareList::declaration());
         });
+        $this->callAfterResolving(HomeShortcuts::class, static function (HomeShortcuts $shortcuts): void {
+            $shortcuts->add(new HomeShortcut('Unlock', 'admin.hardware.unlockForm', 50, 'unlockHardware', 'hourglass', modal: true));
+        });
     }
 
     /**
@@ -46,7 +51,7 @@ final class AdminHardwareServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        View::composer(['admin.hardware.index', 'admin.hardware.show', 'admin.hardware.update', 'admin.hardware.updateAll', 'admin.hardware.uploadRelease'], static function (BladeView $view): void {
+        View::composer(['admin.hardware.index', 'admin.hardware.show', 'admin.hardware.unlock', 'admin.hardware.update', 'admin.hardware.updateAll', 'admin.hardware.uploadRelease'], static function (BladeView $view): void {
             $view->with('faults', FormFaults::fromSession(app(Session::class)));
         });
     }

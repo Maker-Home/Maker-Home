@@ -36,6 +36,9 @@ type Client struct {
 	order *ReleaseOrder
 	// wait draws the wait before a program is fetched.
 	wait func() time.Duration
+	// hooks is the port the reader takes the server's hook on, shared by the clients the reader makes
+	// (Hooking); nil names none.
+	hooks *HookPort
 }
 
 // New makes a Client. The server's address must be HTTPS. The device is the id of the device the

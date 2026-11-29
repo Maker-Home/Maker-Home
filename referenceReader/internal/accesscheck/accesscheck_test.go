@@ -447,7 +447,7 @@ func TestTheHealthReportCarriesTheVersionAndEachFaultAndAnEmptyListWhenWell(t *t
 	if method != http.MethodPut || path != "/api/v1/hardware/current/health" {
 		t.Fatalf("%s %s", method, path)
 	}
-	if bodies[0] != `{"version":"1.4.2","faults":[]}` || bodies[1] != `{"version":"1.4.2","faults":[{"code":"inputDown","part":"serialScanner","text":"It is not answering"}]}` {
+	if bodies[0] != `{"version":"1.4.2","faults":[],"hookPort":null}` || bodies[1] != `{"version":"1.4.2","faults":[{"code":"inputDown","part":"serialScanner","text":"It is not answering"}],"hookPort":null}` {
 		t.Fatalf("bodies %q", bodies)
 	}
 }
@@ -1028,5 +1028,39 @@ func TestAFaultWhoseCodeDoesNotFitIsLeftOut(t *testing.T) {
 	got := fitted([]core.Fault{{Code: "1bad", Part: "a", Text: "x"}, {Code: "bad code", Part: "a", Text: "x"}, {Code: "inputDown", Part: "a", Text: "x"}})
 	if len(got) != 1 || got[0].Code != "inputDown" {
 		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestTheReportNamesTheHookPortAndARefusedOneIsSentAgainWithoutItAndOfferedAfterAnHour(t *testing.T) {
+	var bodies []string
+	client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
+		text, _ := io.ReadAll(r.Body)
+		bodies = append(bodies, string(text))
+		if strings.Contains(string(text), `"hookPort":8437`) {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			_, _ = w.Write([]byte(`{"error":{"code":"addressRefused"}}`))
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	now := time.Unix(1000, 0)
+	client.Hooking(&HookPort{Port: 8437, Now: func() time.Time { return now }})
+
+	if err := client.Report(context.Background(), nil); !errors.Is(err, core.ErrHookAddressRefused) {
+		t.Fatalf("got %v", err)
+	}
+	if err := client.Report(context.Background(), nil); !errors.Is(err, core.ErrHookAddressRefused) {
+		t.Fatalf("within the hour: got %v", err)
+	}
+	now = now.Add(RefusedFor)
+	_ = client.Report(context.Background(), nil)
+	want := []string{`"hookPort":8437`, `"hookPort":null`, `"hookPort":null`, `"hookPort":8437`, `"hookPort":null`}
+	if len(bodies) != len(want) {
+		t.Fatalf("bodies %q", bodies)
+	}
+	for i, part := range want {
+		if !strings.Contains(bodies[i], part) {
+			t.Fatalf("body %d is %s, want %s", i, bodies[i], part)
+		}
 	}
 }

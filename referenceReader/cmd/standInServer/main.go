@@ -60,6 +60,7 @@ func read(args []string) (started, error) {
 	offers := flags.String("offers", "", "the version every reader is told to run, from -releases")
 	pages := flags.String("pages", "", "an address for the bench's pages on a plain port, such as :8080, for a phone")
 	address := flags.String("address", "", "the address a reader reaches this stand-in at, such as https://localhost:8443, which its set-up page puts after the key; with none, the page shows the key alone")
+	tellReaders := flags.Bool("hooks", true, "post a signed hook to each reader that reports a port whenever what it reads changes; -hooks=false shows a change arriving by the heartbeat alone")
 	demonstrating := flags.String("demonstration", "", "start by telling the reader to play this demonstration, for two hours: "+strings.Join(demonstration.Names(), ", "))
 	if err := flags.Parse(args); err != nil {
 		return started{}, err
@@ -80,7 +81,7 @@ func read(args []string) (started, error) {
 	return started{
 		options: standin.Options{
 			Releases: *releases, Offers: *offers, Address: *address,
-			Demonstration: *demonstrating,
+			Demonstration: *demonstrating, NoHooks: !*tellReaders,
 		},
 		listen: *listen, folder: *folder, names: *names, pages: *pages, offers: *offers,
 	}, nil

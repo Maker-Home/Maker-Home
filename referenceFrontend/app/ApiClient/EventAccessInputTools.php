@@ -14,10 +14,12 @@ final readonly class EventAccessInputTools
      *
      * @param  string  $toolId  A tool's id.
      * @param  bool  $instructorFirst  Whether the tool opens only once an instructor has badged on to it or has checked the person in. False opens it on the registration alone.
+     * @param  int|null|Omitted  $unlockSeconds  How long the tool stays switched on for anyone, with nobody signed in, in seconds, from the opening of the window before each meeting; null or left out, it stays locked. At most the setting doorUnlockMaxSeconds; more is refused.
      */
     public function __construct(
         public string $toolId,
         public bool $instructorFirst,
+        public int|null|Omitted $unlockSeconds = Omitted::Field,
     ) {}
 
     /**
@@ -32,6 +34,7 @@ final readonly class EventAccessInputTools
         return new self(
             toolId: Decode::asString(Decode::field($data, 'toolId')),
             instructorFirst: Decode::asBool(Decode::field($data, 'instructorFirst')),
+            unlockSeconds: array_key_exists('unlockSeconds', $data) ? (($data['unlockSeconds']) === null ? null : Decode::asInt($data['unlockSeconds'])) : Omitted::Field,
         );
     }
 
@@ -45,6 +48,9 @@ final readonly class EventAccessInputTools
         $fields = [];
         $fields['toolId'] = $this->toolId;
         $fields['instructorFirst'] = $this->instructorFirst;
+        if ($this->unlockSeconds !== Omitted::Field) {
+            $fields['unlockSeconds'] = $this->unlockSeconds;
+        }
 
         return $fields;
     }

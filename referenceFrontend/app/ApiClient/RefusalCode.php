@@ -207,6 +207,7 @@ enum RefusalCode: string
     case SearchRunInProgress = 'searchRunInProgress';
     case StillInUse = 'stillInUse';
     case LocationFull = 'locationFull';
+    case CannotUnlock = 'cannotUnlock';
     case ParentNotAllowed = 'parentNotAllowed';
     case PurchaseExpired = 'purchaseExpired';
     case TermEnded = 'termEnded';

@@ -480,7 +480,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
             'id' => A::id($word),
             'etag' => '"rd36b7b3110816836da70cca8c8386b79"', 'name' => $name, 'createdAt' => self::moment(), 'type' => 'reader', 'credentialTypes' => ['badge', 'classPass'], 'location' => null, 'area' => null, 'inService' => true, 'outOfServiceReason' => null,
             'state' => 'online', 'lastSeenAt' => null, 'software' => null, 'release' => null, 'releaseNotTaken' => null, 'faults' => [], 'faultsReportedAt' => null,
-            'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'key' => null, 'addedBy' => null,
+            'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'webhookSubscription' => null, 'key' => null, 'addedBy' => null,
         ];
     }
 }

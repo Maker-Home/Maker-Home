@@ -13,7 +13,7 @@ final readonly class EventAccessInput
 {
     /**
      * @param  list<string>  $areaIds  The areas' public ids, each once.
-     * @param  list<array{toolId: string, instructorFirst: bool}>  $tools  Each tool's public id, once, with whether it waits for an instructor first.
+     * @param  list<array{toolId: string, instructorFirst: bool, unlockSeconds: ?int}>  $tools  Each tool's public id, once, with whether it waits for an instructor first, and how long it is kept switched on for anyone, in seconds, or null for not at all (EVT-39).
      * @param  int  $startsBeforeSeconds  How long before each meeting starts the window opens.
      * @param  int  $endsAfterSeconds  How long after each meeting ends the window closes.
      * @param  bool  $instructorFirstAtOutsideDoors  Whether an outside door waits for an instructor of the class.

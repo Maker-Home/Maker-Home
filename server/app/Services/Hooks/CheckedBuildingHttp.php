@@ -1,0 +1,186 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Hooks;
+
+use App\Contracts\Hooks\BuildingHttp;
+use App\Contracts\SettingsReader;
+use App\Enums\Catalogue\RefusalCode;
+use App\Support\Hooks\OutboundAnswer;
+use App\Support\Hooks\OutboundHttpSettings;
+use App\Support\IntegrationKeys\IntegrationKeySettings;
+use App\Support\RateLimits\IpAddress;
+use App\Support\Refusal;
+use GuzzleHttp\Exception\GuzzleException;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\HttpClientException;
+use Psr\Http\Message\ResponseInterface;
+
+/**
+ * Calls a piece of hardware inside the building over Laravel's HTTP client, with the checks of
+ * {@see BuildingHttp} at every call (docs/design.md SEC-65, HW-7). The address is an IP address, so nothing
+ * is resolved and nothing can point elsewhere between the check and the call.
+ */
+final readonly class CheckedBuildingHttp implements BuildingHttp
+{
+    /** The seconds connecting may take. */
+    public const float CONNECT_SECONDS = 0.5;
+
+    /** The seconds the whole call may take. */
+    public const int TIMEOUT_SECONDS = 3;
+
+    /** The lowest port a piece may listen on. */
+    public const int LOWEST_PORT = 1024;
+
+    /** The path a piece listens on. */
+    public const string PATH = '/hook';
+
+    /**
+     * @param  Factory  $http  Laravel's HTTP client.
+     * @param  SettingsReader  $settings  The building's network and the size limit.
+     */
+    public function __construct(
+        private Factory $http,
+        private SettingsReader $settings,
+    ) {}
+
+    /**
+     * The address of a piece's listener: the address its call came from, and the port it reported.
+     *
+     * @param  string  $address  An IP address, as text.
+     * @param  int  $port  The port.
+     */
+    public static function addressOf(string $address, int $port): string
+    {
+        return 'http://'.(str_contains($address, ':') ? '['.$address.']' : $address).':'.$port.self::PATH;
+    }
+
+    /**
+     * Whether an address may be called now.
+     *
+     * @param  string  $address  The address.
+     * @return true|Refusal A refusal with code `addressRefused`.
+     */
+    #[\Override]
+    public function check(string $address): true|Refusal
+    {
+        $target = $this->target($address);
+
+        return $target instanceof Refusal ? $target : true;
+    }
+
+    /**
+     * Send a body by POST to an address that passes the checks.
+     *
+     * @param  string  $address  The address.
+     * @param  string  $body  The body.
+     * @param  array<string, string>  $headers  The headers.
+     * @return OutboundAnswer|Refusal A refusal with code `addressRefused`.
+     */
+    #[\Override]
+    public function post(string $address, string $body, array $headers): OutboundAnswer|Refusal
+    {
+        $target = $this->target($address);
+        if ($target instanceof Refusal) {
+            return $target;
+        }
+        $maxBytes = $this->settings->integer(OutboundHttpSettings::MAX_BYTES);
+        if (strlen($body) > $maxBytes) {
+            return new OutboundAnswer(null, 'bodyTooLarge');
+        }
+        $tooLarge = new \ArrayObject;
+        $guard = static function (int|float $expected, int|float $received) use ($maxBytes, $tooLarge): void {
+            if ($expected > $maxBytes || $received > $maxBytes) {
+                $tooLarge->append(true);
+                throw new \RuntimeException('The answer is larger than the size limit.');
+            }
+        };
+        try {
+            $response = $this->http->withOptions([
+                'allow_redirects' => false,
+                'protocols' => ['http'],
+                'timeout' => self::TIMEOUT_SECONDS,
+                'connect_timeout' => self::CONNECT_SECONDS,
+                'on_headers' => static function (ResponseInterface $response) use ($guard): void {
+                    $length = $response->getHeaderLine('Content-Length');
+                    $guard(is_numeric($length) ? (int) $length : 0, 0);
+                },
+                'progress' => static function (int|float $downloadTotal, int|float $downloaded) use ($guard): void {
+                    $guard($downloadTotal, $downloaded);
+                },
+            ])->withHeaders($headers)->withBody($body, $headers['Content-Type'] ?? 'application/json')->post($address);
+        } catch (HttpClientException|GuzzleException) {
+            return new OutboundAnswer(null, count($tooLarge) > 0 ? 'tooLarge' : 'noAnswer');
+        }
+
+        return count($tooLarge) > 0 ? new OutboundAnswer($response->status(), 'tooLarge') : new OutboundAnswer($response->status(), null);
+    }
+
+    /**
+     * The IP address an address calls, or why it may not be called.
+     *
+     * @param  string  $address  The address.
+     */
+    private function target(string $address): string|Refusal
+    {
+        $parts = parse_url($address);
+        if ($parts === false || ($parts['scheme'] ?? '') !== 'http' || ($parts['host'] ?? '') === '') {
+            return self::refused('The address is not a plain http address.');
+        }
+        if (isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])) {
+            return self::refused('The address carries a user, a password, a query or a fragment.');
+        }
+        if (($parts['path'] ?? '') !== self::PATH) {
+            return self::refused('The address\'s path is not /hook.');
+        }
+        $port = $parts['port'] ?? 0;
+        if ($port < self::LOWEST_PORT) {
+            return self::refused('The address\'s port is not from 1024 to 65535.');
+        }
+        $host = trim($parts['host'], '[]');
+        $ip = filter_var($host, FILTER_VALIDATE_IP) === false ? null : IpAddress::parse($host);
+        if ($ip === null) {
+            return self::refused('The address\'s host is not an IP address.');
+        }
+        if (self::isLocalOnly($ip)) {
+            return self::refused('The address is loopback, link-local, multicast or unspecified.');
+        }
+        foreach (IntegrationKeySettings::buildingNetwork($this->settings->structured(IntegrationKeySettings::BUILDING_NETWORK_RANGES)) as $range) {
+            if ($range->contains($ip)) {
+                return $host;
+            }
+        }
+
+        return self::refused('The address is outside the building\'s network.');
+    }
+
+    /**
+     * Whether an address is one no piece of the building is reached at: loopback, link-local, multicast or
+     * unspecified.
+     *
+     * @param  IpAddress  $ip  The address.
+     */
+    private static function isLocalOnly(IpAddress $ip): bool
+    {
+        $bytes = $ip->bytes;
+        if (strlen($bytes) === 4) {
+            $first = ord($bytes[0]);
+
+            return $first === 127 || $first === 0 || ($first === 169 && ord($bytes[1]) === 254) || ($first >= 224 && $first <= 239) || $bytes === "\xFF\xFF\xFF\xFF";
+        }
+
+        return $bytes === str_repeat("\x00", 15)."\x01" || $bytes === str_repeat("\x00", 16)
+            || (ord($bytes[0]) === 0xFE && (ord($bytes[1]) & 0xC0) === 0x80) || ord($bytes[0]) === 0xFF;
+    }
+
+    /**
+     * The refusal of an address.
+     *
+     * @param  string  $why  Why, for the developer.
+     */
+    private static function refused(string $why): Refusal
+    {
+        return new Refusal(RefusalCode::AddressRefused, 'The server may not call this address.', $why.' (SEC-65)', ['hookPort' => 'The server may not call this hardware at the address its call came from.']);
+    }
+}

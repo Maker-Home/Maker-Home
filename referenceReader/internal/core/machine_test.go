@@ -39,6 +39,8 @@ type fakeChecker struct {
 	ended      []string
 	stateCalls int
 	reports    [][]Fault
+	// reportErr is what each health report answers.
+	reportErr error
 	// mayNot is set for a key that does not hold the permission to make the check, and every is how
 	// often the server expects to hear from it.
 	mayNot bool
@@ -72,7 +74,7 @@ type endSent struct {
 
 func (c *fakeChecker) Report(_ context.Context, faults []Fault) error {
 	c.reports = append(c.reports, faults)
-	return nil
+	return c.reportErr
 }
 
 func (c *fakeChecker) Start(_ context.Context, credential string) (Answer, error) {

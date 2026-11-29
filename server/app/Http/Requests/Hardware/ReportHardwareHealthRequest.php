@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Requests\Hardware;
 
 use App\Http\Requests\ApiRequest;
+use App\Services\Hooks\CheckedBuildingHttp;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Hardware\ReportedFault;
 use App\Support\IntegrationKeys\StatedClient;
 
 /**
- * The input of a piece of hardware's report of its health (docs/design.md HW-15, R520): the version it runs
- * and every fault it has now, as the reference reader sends it. At most {@see MOST_FAULTS} faults, each a
+ * The input of a piece of hardware's report of its health (docs/design.md HW-15, R520, HW-7): the version it
+ * runs, every fault it has now and the port it takes hooks on, as the reference reader sends it. At most {@see MOST_FAULTS} faults, each a
  * code and a part of at most {@see ReportedFault::NAME_LENGTH} characters, and one line of text of at most
  * {@see ReportedFault::TEXT_LENGTH}.
  */
@@ -22,7 +23,8 @@ use App\Support\IntegrationKeys\StatedClient;
 #[Describes('What is wrong, a short code of the hardware\'s own: a letter, then letters and digits. The reader\'s are latchFault, inputDown, outputDown, updateFailed and updateWentBack.', field: 'faults.*.code')]
 #[Describes('The part it is wrong with: letters, digits, dots, dashes and underscores, beginning with a letter or a digit. A fault of the part update while an order to run a release stands is kept with that order.', field: 'faults.*.part')]
 #[Describes('One line that says what is wrong, for a person, with no line break or control character. Words that hold what could be a card number are not kept.', field: 'faults.*.text')]
-#[Example(['version' => '0.3.0', 'faults' => [['code' => 'updateFailed', 'part' => 'update', 'text' => 'The update to 0.4.0 is refused: its signature does not match']]])]
+#[Describes('The port the hardware takes hooks on, from 1024 to 65535, at the address this call comes from; null, or left out, for none, which clears where its hooks go. Hardware that is a browser sends none.', field: 'hookPort')]
+#[Example(['version' => '0.3.0', 'faults' => [['code' => 'updateFailed', 'part' => 'update', 'text' => 'The update to 0.4.0 is refused: its signature does not match']], 'hookPort' => 8437])]
 final class ReportHardwareHealthRequest extends ApiRequest
 {
     /** The most faults a report holds. */
@@ -43,7 +45,18 @@ final class ReportHardwareHealthRequest extends ApiRequest
             'faults.*.code' => ['required', 'string', 'max:'.ReportedFault::NAME_LENGTH, 'regex:/\A[A-Za-z][A-Za-z0-9]*\z/'],
             'faults.*.part' => ['required', 'string', 'max:'.ReportedFault::NAME_LENGTH, 'regex:/\A[A-Za-z0-9][A-Za-z0-9._-]*\z/'],
             'faults.*.text' => ['required', 'string', 'max:'.ReportedFault::TEXT_LENGTH, 'regex:/\A[^\x00-\x1F\x7F]*\z/'],
+            'hookPort' => ['nullable', 'integer', 'min:'.CheckedBuildingHttp::LOWEST_PORT, 'max:65535'],
         ];
+    }
+
+    /**
+     * The port the hardware takes hooks on; null for none.
+     */
+    public function hookPort(): ?int
+    {
+        $port = $this->validated('hookPort');
+
+        return is_numeric($port) ? (int) $port : null;
     }
 
     /**

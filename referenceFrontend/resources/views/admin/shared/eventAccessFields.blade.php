@@ -12,7 +12,9 @@
     Doors: a tick for each area, stepped in as the Areas tree is, each place kept together with the areas
     inside it where the list stands in columns (.mh-options). Tools: a tick for each tool, and beside
     each ticked one a tick "Waits for an instructor", ticked to start with for a tool not set yet; with
-    script on it is shown only while its tool is ticked (public/assets/formFits.js). Under each list the
+    script on it is shown only while its tool is ticked (public/assets/formFits.js), and a tool kept switched
+    on for anyone (EVT-39), a tick "Keep switched on" and "for" hours and minutes, carried and refused as a
+    door's unlock is. Under each list the
     server's limit. A list the admin may not see is drawn disabled with the kit's sentence, and the places
     it already names are carried as they are, so they are sent unchanged. A retired place still set is
     drawn ticked with "(retired)" after its name, and its list says to untick it to save. Then the window,
@@ -40,8 +42,12 @@
     $old = $refusedHere && is_array(old($group)) ? old($group) : null;
     $tickedAreas = $old !== null ? array_values(array_filter((array) ($old[F::AREAS] ?? []), 'is_string')) : $set['areaIds'];
     $setTools = [];
+    $setToolUnlocks = [];
     foreach ($set['tools'] as $line) {
         $setTools[$line['toolId']] = $line['instructorFirst'];
+        if ($line['unlockSeconds'] !== null) {
+            $setToolUnlocks[$line['toolId']] = $line['unlockSeconds'];
+        }
     }
     $oldTools = $old !== null && is_array($old[F::TOOLS] ?? null) ? $old[F::TOOLS] : null;
     $toolOn = static fn (string $id): bool => $oldTools !== null ? (($oldTools[$id]['on'] ?? null) === '1') : array_key_exists($id, $setTools);
@@ -80,6 +86,18 @@
             $unlockFaults[$sentUnlocks[(int) $index]] ??= $words;
         } else {
             $unlockListFault ??= $words;
+        }
+    }
+    $sentToolOrder = [];
+    foreach ($oldTools ?? [] as $sentToolId => $sentLine) {
+        if (is_array($sentLine) && ($sentLine['on'] ?? null) === '1' && (string) $sentToolId !== '') {
+            $sentToolOrder[] = (string) $sentToolId;
+        }
+    }
+    $toolFaults = [];
+    foreach ($fields as $field => $words) {
+        if (preg_match('/^'.preg_quote($accessPrefix.'tools.', '/').'(\d+)\.unlockSeconds$/', (string) $field, $match) === 1 && isset($sentToolOrder[(int) $match[1]])) {
+            $toolFaults[$sentToolOrder[(int) $match[1]]] ??= $words;
         }
     }
     $sentAreas = $old !== null ? array_values(array_filter((array) ($old[F::AREAS] ?? []), 'is_string')) : [];
@@ -204,6 +222,29 @@
                                 <input class="form-check-input" type="checkbox" name="{{ $toolName }}[instructorFirst]" value="1" @checked($toolWaits($tool['id'])) aria-describedby="{{ $id('waitsHint') }}" data-testid="eventAccessToolWaits">
                                 <span class="form-check-label">Waits for an instructor</span>
                             </label>
+                            @php
+                                $oldToolUnlock = $oldTools !== null && is_array($oldTools[$tool['id']][F::UNLOCK] ?? null) ? $oldTools[$tool['id']][F::UNLOCK] : null;
+                                $toolUnlockSeconds = $setToolUnlocks[$tool['id']] ?? $accessChoices['unlockStart'];
+                                $toolUnlockOn = $oldTools !== null ? (($oldToolUnlock['on'] ?? null) === '1') : isset($setToolUnlocks[$tool['id']]);
+                                $toolUnlockFault = $toolFaults[$tool['id']] ?? null;
+                            @endphp
+                            <div class="mh-inside-1 d-flex flex-wrap align-items-center gap-2" data-mh-shown-when="{{ $toolName }}[on]:1" data-testid="eventAccessToolUnlock">
+                                <label class="form-check mb-0">
+                                    <input class="form-check-input" type="checkbox" name="{{ $toolName }}[{{ F::UNLOCK }}][on]" value="1" @checked($toolUnlockOn) aria-describedby="{{ $id('toolUnlockHint') }}" data-testid="eventAccessToolUnlockOn">
+                                    <span class="form-check-label">{{ EventAccessWords::KEEP_ON }}</span>
+                                </label>
+                                <span>{{ EventAccessWords::FOR }}</span>
+                                <input type="number" min="0" step="1" inputmode="numeric" @class(['form-control', 'form-control-sm', 'w-auto', 'is-invalid' => $toolUnlockFault !== null])
+                                       name="{{ $toolName }}[{{ F::UNLOCK }}][hours]" value="{{ is_array($oldToolUnlock) ? ($oldToolUnlock['hours'] ?? '') : intdiv($toolUnlockSeconds, F::HOUR) }}" aria-label="{{ EventAccessWords::HOURS }}" data-testid="eventAccessToolUnlockHours">
+                                <span>{{ EventAccessWords::HOURS }}</span>
+                                <input type="number" min="0" max="59" step="1" inputmode="numeric" @class(['form-control', 'form-control-sm', 'w-auto', 'is-invalid' => $toolUnlockFault !== null])
+                                       name="{{ $toolName }}[{{ F::UNLOCK }}][minutes]" value="{{ is_array($oldToolUnlock) ? ($oldToolUnlock['minutes'] ?? '') : intdiv($toolUnlockSeconds % F::HOUR, F::MINUTE) }}" aria-label="{{ EventAccessWords::MINUTES }}" data-testid="eventAccessToolUnlockMinutes">
+                                <span>{{ EventAccessWords::MINUTES }}</span>
+                                <input type="hidden" name="{{ $toolName }}[{{ F::UNLOCK }}][{{ F::UNLOCK_DRAWN }}]" value="{{ $toolUnlockSeconds }}">
+                            </div>
+                            @if ($toolUnlockFault !== null)
+                                <div class="invalid-feedback d-block mh-inside-1" data-testid="eventAccessToolUnlockFault">{{ $toolUnlockFault }}</div>
+                            @endif
                         </div>
                     @endforeach
                 </div>
@@ -224,6 +265,7 @@
         <div class="form-hint">{{ is_array($tools) ? EventAccessWords::MOST : NoPermission::WORDS }}</div>
         @if (is_array($tools))
             <div class="form-hint" id="{{ $id('waitsHint') }}">{{ EventAccessWords::WAITS_HINT }}</div>
+            <div class="form-hint" id="{{ $id('toolUnlockHint') }}">{{ EventAccessWords::TOOL_UNLOCK_HINT }}</div>
         @endif
         @if ($tools instanceof \App\Support\Api\ShownRefusal)
             <x-refusal :refusal="$tools" />
@@ -234,6 +276,12 @@
             <input type="hidden" name="{{ $group }}[{{ F::TOOLS }}][{{ $keptTool['toolId'] }}][on]" value="1">
             @if ($keptTool['instructorFirst'])
                 <input type="hidden" name="{{ $group }}[{{ F::TOOLS }}][{{ $keptTool['toolId'] }}][instructorFirst]" value="1">
+            @endif
+            @if ($keptTool['unlockSeconds'] !== null)
+                <input type="hidden" name="{{ $group }}[{{ F::TOOLS }}][{{ $keptTool['toolId'] }}][{{ F::UNLOCK }}][on]" value="1">
+                <input type="hidden" name="{{ $group }}[{{ F::TOOLS }}][{{ $keptTool['toolId'] }}][{{ F::UNLOCK }}][hours]" value="{{ intdiv($keptTool['unlockSeconds'], F::HOUR) }}">
+                <input type="hidden" name="{{ $group }}[{{ F::TOOLS }}][{{ $keptTool['toolId'] }}][{{ F::UNLOCK }}][minutes]" value="{{ intdiv($keptTool['unlockSeconds'] % F::HOUR, F::MINUTE) }}">
+                <input type="hidden" name="{{ $group }}[{{ F::TOOLS }}][{{ $keptTool['toolId'] }}][{{ F::UNLOCK }}][{{ F::UNLOCK_DRAWN }}]" value="{{ $keptTool['unlockSeconds'] }}">
             @endif
         @endforeach
     @endif

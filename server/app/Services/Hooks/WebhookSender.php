@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Services\Hooks;
 
+use App\Contracts\Hooks\BuildingHttp;
 use App\Contracts\Hooks\OutboundHttp;
+use App\Enums\Hardware\HardwareState;
 use App\Enums\Hooks\WebhookDeliveryState;
 use App\Http\Resources\Hooks\HookDelivery;
 use App\Listeners\Hooks\FailDeliveryOfFailedJob;
+use App\Models\Hardware\Hardware;
 use App\Services\Audit\AuditPath;
+use App\Services\Hardware\HardwareService;
 use App\Services\JobQueue\QueuePayloads;
 use App\Support\Hooks\OutboundAnswer;
 use App\Support\Hooks\WebhookSignature;
@@ -38,9 +42,19 @@ use Psr\Log\LoggerInterface;
  * be purged and the record that the data left stays. A try whose job fails for good without recording itself is failed by
  * {@see FailDeliveryOfFailedJob}. The log names the delivery, never the address, the body or the
  * secret.
+ *
+ * A piece of hardware's own subscription (HW-7, INT-8) is called through {@see BuildingHttp}, plain HTTP
+ * inside the building, and has three settings of its own, since a piece switched off is no fault of the
+ * system and its own heartbeat brings what it missed: it is tried twice at most, at once and ten seconds
+ * later; a try is failed unsent where the subscription has no address yet or the piece is not online then;
+ * and its failure is no item of the system faults queue. Each line of a try that was sent gives
+ * `waitedMs`, how long after the hook happened the try was made.
  */
 final readonly class WebhookSender
 {
+    /** The most tries of a delivery to a piece of hardware: at once, and once more after the queue's first delay. */
+    public const int HARDWARE_TRIES = 2;
+
     /**
      * @param  WebhookDeliveries  $deliveries  The delivery log.
      * @param  WebhookSubscriptions  $subscriptions  The subscriptions and their secrets.
@@ -49,6 +63,8 @@ final readonly class WebhookSender
      * @param  LoggerInterface  $log  The log.
      * @param  ConnectionResolverInterface  $connections  The transaction a delivery and its export are recorded in. Its default connection is asked at each call.
      * @param  AuditPath  $audit  Records the export.
+     * @param  BuildingHttp  $building  Calls a piece of hardware inside the building.
+     * @param  HardwareService  $hardware  Whether a piece is online.
      */
     public function __construct(
         private WebhookDeliveries $deliveries,
@@ -58,6 +74,8 @@ final readonly class WebhookSender
         private LoggerInterface $log,
         private ConnectionResolverInterface $connections,
         private AuditPath $audit,
+        private BuildingHttp $building,
+        private HardwareService $hardware,
     ) {}
 
     /**
@@ -84,6 +102,14 @@ final readonly class WebhookSender
 
             return null;
         }
+        $forHardware = $subscription->hardware_id !== null;
+        if ($forHardware && ($subscription->address === null || ! $this->isOnline($subscription->hardware_id))) {
+            $this->deliveries->failUnsent($delivery);
+            $this->log->info('Webhook delivery not sent: its hardware has no address or is not online', $context);
+
+            return null;
+        }
+        $address = $subscription->address ?? throw new \LogicException('A subscription an admin made has an address.');
         $sent = HookDelivery::readBody($delivery->body);
         if ($sent === null) {
             // Kept in a form the code no longer reads, as a body from before its hook was renamed is: posted, it
@@ -99,7 +125,7 @@ final readonly class WebhookSender
         $now = CarbonImmutable::instance($this->clock->now())->utc();
         $timestamp = $now->format(WebhookSignature::TIMESTAMP_FORMAT);
         try {
-            $answer = $this->http->post($subscription->address, $delivery->body, [
+            $answer = ($forHardware ? $this->building : $this->http)->post($address, $delivery->body, [
                 'Content-Type' => 'application/json',
                 WebhookSignature::TIMESTAMP_HEADER => $timestamp,
                 WebhookSignature::SIGNATURE_HEADER => WebhookSignature::sign($this->subscriptions->signingSecret($subscription), $timestamp, $delivery->body),
@@ -112,23 +138,23 @@ final readonly class WebhookSender
         }
         $status = $answer instanceof Refusal ? null : $answer->status;
         if (! $answer instanceof Refusal && $answer->succeeded()) {
-            $this->connections->connection()->transaction(function () use ($delivery, $status, $subscription, $sent): void {
+            $this->connections->connection()->transaction(function () use ($delivery, $status, $subscription, $sent, $address): void {
                 $this->deliveries->recordAttempt($delivery, $status, WebhookDeliveryState::Delivered, null);
                 if ($subscription->carries_personal_data) {
-                    $this->audit->recordExport($subscription, self::peopleIn($sent), $subscription->address, [
+                    $this->audit->recordExport($subscription, self::peopleIn($sent), $address, [
                         'hook' => $delivery->hookName->value,
                         'webhookDeliveryId' => $delivery->publicId,
                     ]);
                 }
             });
-            $this->log->info('Webhook delivered', [...$context, 'status' => $status]);
+            $this->log->info('Webhook delivered', [...$context, 'status' => $status, 'waitedMs' => self::waitedMs($sent, $now)]);
 
             return null;
         }
         $why = $answer instanceof Refusal ? $answer->code->value : ($answer->failure ?? 'status');
-        if ($attempt >= QueuePayloads::TRIES) {
+        if ($attempt >= ($forHardware ? self::HARDWARE_TRIES : QueuePayloads::TRIES)) {
             $this->deliveries->recordAttempt($delivery, $status, WebhookDeliveryState::Failed, null);
-            $this->log->warning('Webhook delivery failed for good', [...$context, 'status' => $status, 'reason' => $why]);
+            $this->log->warning('Webhook delivery failed for good', [...$context, 'status' => $status, 'reason' => $why, 'waitedMs' => self::waitedMs($sent, $now)]);
 
             return null;
         }
@@ -138,6 +164,29 @@ final readonly class WebhookSender
         $this->log->warning('Webhook delivery failed, to be tried again', [...$context, 'status' => $status, 'reason' => $why, 'retryInSeconds' => $delay]);
 
         return $next;
+    }
+
+    /**
+     * Whether a piece of hardware is online now, as its record and its key say (HW-1).
+     *
+     * @param  int  $hardwareKey  The piece's row key.
+     */
+    private function isOnline(int $hardwareKey): bool
+    {
+        $piece = Hardware::query()->whereKey($hardwareKey)->first();
+
+        return $piece !== null && ($this->hardware->factsOf([$piece])[$piece->id] ?? null)?->state === HardwareState::Online;
+    }
+
+    /**
+     * How long after a hook happened a try of its delivery was made, in milliseconds.
+     *
+     * @param  HookDelivery  $sent  The delivery.
+     * @param  CarbonImmutable  $now  The moment of the try.
+     */
+    private static function waitedMs(HookDelivery $sent, CarbonImmutable $now): int
+    {
+        return (int) round(($now->getPreciseTimestamp(3) - CarbonImmutable::instance($sent->happenedAt)->getPreciseTimestamp(3)));
     }
 
     /**

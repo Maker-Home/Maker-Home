@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Hooks;
+
+use App\Services\Hooks\CheckedBuildingHttp;
+use App\Support\Hooks\OutboundAnswer;
+use App\Support\Hooks\OutboundHttpSettings;
+use App\Support\IntegrationKeys\IntegrationKeySettings;
+use App\Support\Refusal;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\StaticSettings;
+use Tests\TestCase;
+
+/**
+ * The one call into the building, a hook to a piece of hardware (docs/design.md SEC-65, HW-7): plain HTTP to
+ * an IP address inside the setting `buildingNetworkRanges`, at a port from 1024 and the path `/hook`, and
+ * nowhere else; checked at every call, with no redirect followed. Laravel's client is faked: nothing leaves
+ * the process.
+ */
+final class CheckedBuildingHttpTest extends TestCase
+{
+    private StaticSettings $settings;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->settings = new StaticSettings([
+            OutboundHttpSettings::MAX_BYTES => 2048,
+            IntegrationKeySettings::BUILDING_NETWORK_RANGES => ['192.0.2.1/16', 'fd00:1::/64', '127.0.0.0/8', '169.254.0.0/16', '224.0.0.0/4'],
+        ]);
+        Http::preventStrayRequests();
+    }
+
+    /**
+     * The addresses no hook may reach, even inside the building's ranges.
+     *
+     * @return array<string, array{0: string}>
+     */
+    public static function refusedAddresses(): array
+    {
+        return [
+            'https' => ['https://192.0.2.1:8437/hook'],
+            'a host name' => ['http://reader.example.org:8437/hook'],
+            'outside the ranges' => ['http://192.0.2.1:8437/hook'],
+            'loopback, though listed' => ['http://127.0.0.1:8437/hook'],
+            'link-local, though listed' => ['http://169.254.10.10:8437/hook'],
+            'multicast, though listed' => ['http://224.0.0.5:8437/hook'],
+            'unspecified' => ['http://0.0.0.0:8437/hook'],
+            'a low port' => ['http://192.0.2.1:80/hook'],
+            'no port' => ['http://192.0.2.1/hook'],
+            'another path' => ['http://192.0.2.1:8437/other'],
+            'a query' => ['http://192.0.2.1:8437/hook?x=1'],
+            'a fragment' => ['http://192.0.2.1:8437/hook#x'],
+            'a user' => ['http://user@192.0.2.1:8437/hook'],
+        ];
+    }
+
+    #[DataProvider('refusedAddresses')]
+    public function test_an_address_is_refused_unless_it_is_a_piece_inside_the_building(string $address): void
+    {
+        $http = new CheckedBuildingHttp($this->app->make(Factory::class), $this->settings);
+
+        $checked = $http->check($address);
+        $posted = $http->post($address, '{}', []);
+
+        $this->assertInstanceOf(Refusal::class, $checked);
+        $this->assertSame('addressRefused', $checked->code->value);
+        $this->assertInstanceOf(Refusal::class, $posted);
+    }
+
+    public function test_a_piece_inside_the_building_is_called_by_plain_http_with_no_redirect_followed(): void
+    {
+        Http::fake(['http://192.0.2.1:8437/hook' => Http::response('', 204), 'http://[fd00:1::5]:8437/hook' => Http::response('', 302, ['Location' => 'https://elsewhere.example.org/'])]);
+        $http = new CheckedBuildingHttp($this->app->make(Factory::class), $this->settings);
+
+        $this->assertTrue($http->check(CheckedBuildingHttp::addressOf('192.0.2.1', 8437)));
+        $this->assertEquals(new OutboundAnswer(204, null), $http->post('http://192.0.2.1:8437/hook', '{}', ['Content-Type' => 'application/json']));
+        $this->assertSame(302, ($answer = $http->post(CheckedBuildingHttp::addressOf('fd00:1::5', 8437), '{}', [])) instanceof OutboundAnswer ? $answer->status : null, 'A redirect is answered as it is, never followed.');
+        Http::assertSentCount(2);
+        Http::assertSent(static fn (Request $request): bool => $request->url() === 'http://192.0.2.1:8437/hook' && $request->body() === '{}');
+    }
+
+    public function test_an_empty_building_network_refuses_every_address(): void
+    {
+        $this->settings->set(IntegrationKeySettings::BUILDING_NETWORK_RANGES, []);
+        $http = new CheckedBuildingHttp($this->app->make(Factory::class), $this->settings);
+
+        $this->assertInstanceOf(Refusal::class, $http->check('http://192.0.2.1:8437/hook'));
+    }
+}

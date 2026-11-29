@@ -7,6 +7,7 @@ namespace App\Services\HardwareReleases;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Hardware\Hardware;
 use App\Models\HardwareReleases\HardwareRelease;
+use App\Services\Hardware\HardwareChanges;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyColumns;
@@ -44,6 +45,7 @@ final readonly class HardwareReleaseOrders
      * @param  IntegrationKeyService  $keys  The key a piece reads with.
      * @param  KeyColumns  $keyColumns  The columns that say who ordered.
      * @param  ClockInterface  $clock  The moment an order is made, and against which it stands.
+     * @param  HardwareChanges  $changes  Tells a piece of its new order (HW-7).
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -51,6 +53,7 @@ final readonly class HardwareReleaseOrders
         private IntegrationKeyService $keys,
         private KeyColumns $keyColumns,
         private ClockInterface $clock,
+        private HardwareChanges $changes,
     ) {}
 
     /**
@@ -88,7 +91,9 @@ final readonly class HardwareReleaseOrders
                 'release_back_from' => $this->backFrom($stated, $release),
                 'release_fault' => null,
             ]);
+            $fields = HardwareChanges::fieldsOf($piece->getDirty());
             $piece->save();
+            $this->changes->announce($piece, $fields);
 
             return $piece;
         });

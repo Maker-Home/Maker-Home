@@ -68,6 +68,8 @@ enum Verb: string
     case StartDemonstration = 'startDemonstration';
     case EndDemonstration = 'endDemonstration';
     case InstallRelease = 'installRelease';
+    case Unlock = 'unlock';
+    case Lock = 'lock';
     case TakeOutOfService = 'takeOutOfService';
     case ReturnToService = 'returnToService';
     case Publish = 'publish';
@@ -154,6 +156,8 @@ enum Verb: string
             self::StartDemonstration => 'Start demonstration',
             self::EndDemonstration => 'End demonstration',
             self::InstallRelease => 'Install release',
+            self::Unlock => 'Unlock',
+            self::Lock => 'Lock',
             self::TakeOutOfService => 'Take out of service',
             self::ReturnToService => 'Return to service',
             self::Publish => 'Publish',

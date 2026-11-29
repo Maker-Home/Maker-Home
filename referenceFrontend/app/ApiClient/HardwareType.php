@@ -47,7 +47,7 @@ enum HardwareType: string
     public function preset(): array
     {
         return match ($this) {
-            self::Reader => ['permissions' => ['access.access.check', 'access.toolSession.end'], 'heartbeatIntervalSeconds' => 30, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]],
+            self::Reader => ['permissions' => ['access.access.check', 'access.toolSession.end'], 'heartbeatIntervalSeconds' => 120, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]],
             self::WallDisplay => ['permissions' => ['access.presence.view'], 'heartbeatIntervalSeconds' => 60, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]],
             self::CheckInTablet => ['permissions' => ['events.eventCheckIn.create', 'events.eventRegistrationSearch.view', 'events.checkInSignatureRequest.create', 'events.signatureRequest.create'], 'heartbeatIntervalSeconds' => 60, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]],
         };

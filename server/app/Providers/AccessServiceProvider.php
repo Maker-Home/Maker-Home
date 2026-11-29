@@ -9,12 +9,14 @@ use App\Contracts\Access\AccessCertifications;
 use App\Contracts\Access\AccessDoors;
 use App\Contracts\Access\AccessHours;
 use App\Contracts\Access\AccessPresence;
+use App\Contracts\Access\UnlockChanges;
 use App\Contracts\Activity\ActivitySource;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Activity\ActivityType;
 use App\Jobs\Access\AnnounceEndedToolSessions;
+use App\Jobs\Access\AnnounceUnlockChanges;
 use App\Services\Access\AccessCertificationReader;
 use App\Services\Access\AccessRecordPresence;
 use App\Services\Access\AccessRecords;
@@ -26,6 +28,7 @@ use App\Services\Access\ScanActivitySource;
 use App\Services\Access\ToolSessionActivitySource;
 use App\Services\Access\ToolSessionPathResolver;
 use App\Services\Access\ToolSessionsTable;
+use App\Services\Access\UnlockAnnouncements;
 use App\Services\Activity\ActivitySources;
 use App\Services\Areas\AreaAccessHours;
 use App\Support\Access\AccessSettings;
@@ -48,7 +51,8 @@ use Psr\Clock\ClockInterface;
  * guardian's scan counts as their being present, how long a person stays on the roster of who is in the
  * building, from when imported members are asked for the agreements, and the longest an event keeps a door unlocked ({@see AccessSettings}), registers its holder of references to people for a merge, and gives the scan
  * lines and the tool session lines of a person's activity, and resolves a tool session named in a path. It schedules the job that
- * announces, every minute, the end of each tool session whose limit passed with no end heard ({@see AnnounceEndedToolSessions}). The types of
+ * announces, every minute, the end of each tool session whose limit passed with no end heard ({@see AnnounceEndedToolSessions}),
+ * and queues the moments a door or a tool begins or stops being kept unlocked ({@see AnnounceUnlockChanges}). The types of
  * credential add their resolvers to the registry from their own parts; this part adds none.
  */
 final class AccessServiceProvider extends ServiceProvider
@@ -68,6 +72,7 @@ final class AccessServiceProvider extends ServiceProvider
         $this->app->singleton(AgeLineTables::class);
         $this->app->singleton(ToolSessionsTable::class);
         $this->app->singleton(AccessPresence::class, AccessRecordPresence::class);
+        $this->app->singleton(UnlockChanges::class, UnlockAnnouncements::class);
     }
 
     /**
@@ -102,8 +107,10 @@ final class AccessServiceProvider extends ServiceProvider
         ));
         $this->app->make(PathRecords::class)->register('toolSessionId', fn (): PathRecordResolver => $this->app->make(ToolSessionPathResolver::class));
         $this->app->make(SchedulableJobs::class)->register(AnnounceEndedToolSessions::class);
+        $this->app->make(SchedulableJobs::class)->register(AnnounceUnlockChanges::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(AnnounceEndedToolSessions::class)->name(AnnounceEndedToolSessions::key())->everyMinute();
+            $schedule->job(AnnounceUnlockChanges::class)->name(AnnounceUnlockChanges::key())->everyMinute();
         });
     }
 }

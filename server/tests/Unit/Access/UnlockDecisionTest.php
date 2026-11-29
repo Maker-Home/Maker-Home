@@ -9,6 +9,7 @@ use App\Models\Tools\Tool;
 use App\Services\Access\AccessDecision;
 use App\Support\Access\AccessSettings;
 use App\Support\Access\AccessUnlock;
+use App\Support\Access\HandUnlock;
 use App\Support\Access\UnlockQuestion;
 use App\Support\Areas\AreaChain;
 use Carbon\CarbonImmutable;
@@ -130,7 +131,7 @@ final class UnlockDecisionTest extends TestCase
         $this->assertNull($this->at($this->opens->modify('+1800 seconds')), 'Past the lowered limit it is locked.');
     }
 
-    public function test_only_the_area_named_counts_and_a_tool_or_nowhere_is_never_unlocked_or_asked_about(): void
+    public function test_only_the_place_named_counts_and_nowhere_is_never_unlocked_or_asked_about(): void
     {
         $this->parts->unlocks->give(self::DOOR, 40, $this->opens, 3600);
         $inside = $this->area(8, self::DOOR);
@@ -143,12 +144,10 @@ final class UnlockDecisionTest extends TestCase
             UnlockQuestion::atArea($inside, new AreaChain([$inside, $this->door]), $this->opens, false),
             UnlockQuestion::atArea($beside, new AreaChain([$beside]), $this->opens, false),
         ]));
+        $this->assertSame([null], $this->decision->unlockedAmong([UnlockQuestion::atPlace($tool, new AreaChain([$this->door]), $this->opens, false)]), 'A tool in an unlocked area is not unlocked.');
         $before = count($this->parts->unlocks->asked);
-        $this->assertSame([null, null], $this->decision->unlockedAmong([
-            UnlockQuestion::atPlace($tool, new AreaChain([$this->door]), $this->opens, false),
-            UnlockQuestion::atPlace(null, new AreaChain([]), $this->opens, false),
-        ]));
-        $this->assertCount($before, $this->parts->unlocks->asked, 'Nothing is read for a tool or for nowhere.');
+        $this->assertSame([null], $this->decision->unlockedAmong([UnlockQuestion::atPlace(null, new AreaChain([]), $this->opens, false)]));
+        $this->assertCount($before, $this->parts->unlocks->asked, 'Nothing is read for nowhere.');
     }
 
     public function test_every_question_of_one_moment_is_read_at_once(): void
@@ -164,6 +163,60 @@ final class UnlockDecisionTest extends TestCase
 
         $this->assertSame([40, null, null], array_map(static fn (?AccessUnlock $unlock): ?int => $unlock?->eventKey, $answers));
         $this->assertSame([[[self::DOOR, 9], $this->opens]], $this->parts->unlocks->asked);
+    }
+
+    public function test_a_tool_is_unlocked_by_its_own_spans(): void
+    {
+        $tool = new Tool;
+        $tool->id = self::DOOR;
+        $tool->area_id = null;
+        $this->parts->unlocks->give(self::DOOR, 40, $this->opens, 600, atTool: true);
+
+        $this->assertNull($this->at($this->opens), 'The tool\'s span keeps no area of the same row key unlocked.');
+        $this->assertEquals(new AccessUnlock($this->opens->modify('+600 seconds'), 40), $this->decision->unlocked(UnlockQuestion::atPlace($tool, new AreaChain([]), $this->opens, false)));
+    }
+
+    public function test_an_admins_unlock_is_one_more_span_of_its_piece_and_names_who(): void
+    {
+        $hand = new HandUnlock($this->opens, $this->opens->modify('+1800 seconds'), 5, null);
+        $at = fn (\DateTimeImmutable $moment, bool $inService = true, bool $inDemonstration = false): ?AccessUnlock => $this->decision->unlocked(new UnlockQuestion($this->door, $moment, $inService, $inDemonstration, $hand));
+
+        $this->assertEquals(new AccessUnlock($this->opens->modify('+1800 seconds'), null, $hand), $at($this->opens));
+        $this->assertNull($at($this->opens->modify('+1800 seconds')), 'At its end it is locked.');
+        $this->assertNull($at($this->opens, inService: false), 'A mark keeps it locked.');
+        $this->assertNull($at($this->opens, inDemonstration: true), 'A demonstration keeps it locked.');
+        $this->assertNull($this->at($this->opens), 'Another piece at the same door is not unlocked by it.');
+    }
+
+    public function test_an_admins_unlock_and_an_event_join_and_the_one_that_ends_last_is_named(): void
+    {
+        $this->parts->unlocks->give(self::DOOR, 40, $this->opens, 3600);
+        $hand = new HandUnlock($this->opens->modify('+3000 seconds'), $this->opens->modify('+5400 seconds'), null, 9);
+        $question = fn (\DateTimeImmutable $moment): ?AccessUnlock => $this->decision->unlocked(new UnlockQuestion($this->door, $moment, true, false, $hand));
+
+        $this->assertEquals(new AccessUnlock($this->opens->modify('+5400 seconds'), 40), $question($this->opens), 'The event holds the moment, and the joined span runs to the admin\'s end.');
+        $this->assertEquals(new AccessUnlock($this->opens->modify('+5400 seconds'), null, $hand), $question($this->opens->modify('+3000 seconds')), 'Where both hold, the one that ends last is named.');
+        $even = new HandUnlock($this->opens, $this->opens->modify('+3600 seconds'), 5, null);
+        $this->assertSame(40, $this->decision->unlocked(new UnlockQuestion($this->door, $this->opens, true, false, $even))?->eventKey, 'An event goes before an admin\'s unlock on a tie.');
+    }
+
+    public function test_the_changes_in_a_window_are_the_ends_of_the_joined_spans_inside_it(): void
+    {
+        $this->parts->unlocks->give(self::DOOR, 40, $this->opens, 60);
+        $this->parts->unlocks->give(self::DOOR, 41, $this->opens->modify('+60 seconds'), 60);
+        $this->parts->unlocks->give(self::DOOR, 42, $this->opens->modify('+30 seconds'), 60, canceled: true);
+        $this->parts->unlocks->give(3, 43, $this->opens->modify('+90 seconds'), 600, atTool: true);
+        $tool = new Tool;
+        $tool->id = 4;
+        $hand = new HandUnlock($this->opens->modify('-600 seconds'), $this->opens->modify('+100 seconds'), 5, null);
+
+        $changes = $this->decision->changesBetween($this->opens, $this->opens->modify('+120 seconds'), [[$tool, $hand]]);
+
+        $this->assertEquals([
+            [self::DOOR, false, $this->opens],
+            [3, true, $this->opens->modify('+90 seconds')],
+            [4, true, $this->opens->modify('+100 seconds')],
+        ], $changes, 'Two spans that meet change nothing where they meet, a canceled event changes nothing, and an end past the window is not in it.');
     }
 
     /**

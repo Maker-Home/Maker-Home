@@ -445,6 +445,10 @@
                                         @if ($session !== null)
                                             <div data-testid="hardwareSession">{{ $session }}</div>
                                         @endif
+                                        @php($unlocked = HardwareWords::unlocked($piece, $moments->zone()))
+                                        @if ($unlocked !== null)
+                                            <div><x-status tone="warning" data-testid="hardwareHereUnlocked">{{ $unlocked }}</x-status></div>
+                                        @endif
                                         @if ($lastSeen !== null)
                                             <div class="form-hint">{{ $lastSeen }}</div>
                                         @endif

@@ -110,5 +110,6 @@ final class Hooks
         // The access part.
         'session.started' => 'access',
         'session.ended' => 'access',
+        'hardware.changed' => 'access',
     ];
 }

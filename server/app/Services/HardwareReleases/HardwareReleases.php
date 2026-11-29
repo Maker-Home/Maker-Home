@@ -209,6 +209,7 @@ final readonly class HardwareReleases
                     'release_back_from' => null,
                     'release_fault' => null,
                 ]);
+                $this->hardware->announceChange($piece);
                 $piece->save();
             }
             $this->files()->removeAllOf(self::PURPOSE, $release);

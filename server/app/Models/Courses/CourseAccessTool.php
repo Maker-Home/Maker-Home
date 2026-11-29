@@ -27,11 +27,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $course_id
  * @property int $tool_id The row key of the tool.
  * @property bool $instructor_first Whether the tool opens only once an instructor has badged on to it or has checked the person in.
+ * @property ?int $unlock_seconds How long the tool stays switched on for anyone, in seconds from the opening of the window before each meeting (EVT-39); null keeps it locked.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('course_access_tools')]
-#[Fillable(['course_id', 'tool_id', 'instructor_first'])]
+#[Fillable(['course_id', 'tool_id', 'instructor_first', 'unlock_seconds'])]
 final class CourseAccessTool extends Model implements AuditedRecord
 {
     use Audited;
@@ -51,6 +52,7 @@ final class CourseAccessTool extends Model implements AuditedRecord
             'course_id' => AuditClass::Ordinary,
             'tool_id' => AuditClass::Ordinary,
             'instructor_first' => AuditClass::Ordinary,
+            'unlock_seconds' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -79,6 +81,7 @@ final class CourseAccessTool extends Model implements AuditedRecord
             'course_id' => 'integer',
             'tool_id' => 'integer',
             'instructor_first' => 'boolean',
+            'unlock_seconds' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

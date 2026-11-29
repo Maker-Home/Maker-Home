@@ -25,6 +25,7 @@ use App\Support\Access\AccessCheckOutcome;
 use App\Support\Access\AccessQuestion;
 use App\Support\Access\AccessUnlock;
 use App\Support\Access\AccessWords;
+use App\Support\Access\HandUnlock;
 use App\Support\Access\RuleVerdict;
 use App\Support\Access\ToolSessionState;
 use App\Support\Access\UnlockQuestion;
@@ -295,27 +296,30 @@ final readonly class AccessCheck
     }
 
     /**
-     * The read of a piece of hardware's own state by its key (HW-7): whether the area it is located at is
-     * kept unlocked by itself at the moment, and until when, as the one decider answers it at that moment,
-     * for a key that holds the access check; and, where it is, the access record's unlock entry written once
-     * for the key, the area, the event and that end, in the caller's transaction.
+     * The read of a piece of hardware's own state by its key (HW-7): whether the area or the tool it is
+     * located at is kept unlocked by itself at the moment, and until when, as the one decider answers it at
+     * that moment, for an event or by an admin's unlock of the piece (EVT-39, HW-16), for a key that holds
+     * the access check; and, where it is, the access record's unlock entry written once for the key, the
+     * place, what keeps it unlocked and that end, in the caller's transaction.
      *
      * @param  IntegrationKey  $key  The key reading its own state, tied to the hardware.
      * @param  Hardware  $hardware  The hardware the key stands for.
      * @param  \DateTimeImmutable  $at  The moment of the read.
-     * @return ?AccessUnlock Null where the door is locked, for hardware located at a tool or nowhere, and for
-     *                       a key that does not hold the access check.
+     * @return ?AccessUnlock Null where the place is locked, for hardware located nowhere, and for a key that
+     *                       does not hold the access check.
      *
      * @throws \LogicException When no transaction is open, which the API layer opens around every operation.
      */
     public function stateRead(IntegrationKey $key, Hardware $hardware, \DateTimeImmutable $at): ?AccessUnlock
     {
         $place = $this->hardware->locationOf($hardware);
-        if (! $place instanceof Area || ! in_array(Permission::AccessAccessCheck, $this->keys->standingOf($key)->held, true)) {
-            // Only an area is ever unlocked, and only a key that writes the entry is told to hold a latch.
+        if ($place === null || ! in_array(Permission::AccessAccessCheck, $this->keys->standingOf($key)->held, true)) {
+            // Only a place is ever unlocked, and only a key that writes the entry is told to hold a latch.
             return null;
         }
-        $unlock = $this->decision->unlocked(UnlockQuestion::atPlace($place, $place->chain(), $at, $hardware->demonstrationAt($at) !== null));
+        $chainStart = $place instanceof Tool ? ($place->area_id === null ? null : $place->area) : $place;
+        $chain = $chainStart === null ? new AreaChain([]) : $chainStart->chain();
+        $unlock = $this->decision->unlocked(UnlockQuestion::atPlace($place, $chain, $at, $hardware->demonstrationAt($at) !== null, HandUnlock::of($hardware, $at)));
         if ($unlock !== null) {
             $this->recordUnlock($key, $place, $unlock, $at);
         }
@@ -324,70 +328,73 @@ final readonly class AccessCheck
     }
 
     /**
-     * Write the access record's unlock entry of a key, an area, an event and an end, where none is written
-     * yet: looked for first, and where it is not, written under the key's named lock, tried without waiting
-     * and taken alone, after a second look. Where another read holds the lock, nothing is written, since
-     * that read writes it.
+     * Write the access record's unlock entry of a key, a place, what keeps it unlocked and an end, where
+     * none is written yet: looked for first, and where it is not, written under the key's named lock, tried
+     * without waiting and taken alone, after a second look. Where another read holds the lock, nothing is
+     * written, since that read writes it.
      *
      * @param  IntegrationKey  $key  The key that read its state.
-     * @param  Area  $area  The area the hardware was located at.
-     * @param  AccessUnlock  $unlock  Until when, and for which event.
+     * @param  Tool|Area  $place  The place the hardware was located at.
+     * @param  AccessUnlock  $unlock  Until when, and for which event or admin's unlock.
      * @param  \DateTimeImmutable  $at  The moment of the read.
      */
-    private function recordUnlock(IntegrationKey $key, Area $area, AccessUnlock $unlock, \DateTimeImmutable $at): void
+    private function recordUnlock(IntegrationKey $key, Tool|Area $place, AccessUnlock $unlock, \DateTimeImmutable $at): void
     {
         $until = $unlock->until->setTimezone(new \DateTimeZone('UTC'))->format(IntegrationKey::MOMENT_FORMAT);
-        if (self::unlockWritten($key, $area, $unlock->eventKey, $until)) {
+        $entry = [
+            'integration_key_id' => $key->id,
+            'tool_id' => $place instanceof Tool ? $place->id : null,
+            'area_id' => $place instanceof Area ? $place->id : null,
+            'event_id' => $unlock->eventKey,
+            'unlocked_by_person_id' => $unlock->byHand?->personKey,
+            'unlocked_by_integration_key_id' => $unlock->byHand?->integrationKeyKey,
+        ];
+        if (self::unlockWritten($entry, $until)) {
             return;
         }
         if (! $this->locks->takeForTransaction(self::UNLOCK_LOCK.$key->id, 0.0, $this->connections->connection())) {
-            $this->log->info('A door kept unlocked is recorded by another read of the same key', ['integrationKeyId' => $key->public_id, 'unlockedUntil' => $until]);
+            $this->log->info('A place kept unlocked is recorded by another read of the same key', ['integrationKeyId' => $key->public_id, 'unlockedUntil' => $until]);
 
             return;
         }
         // Another read may have written it, and let go of the lock, since the first look.
-        if (self::unlockWritten($key, $area, $unlock->eventKey, $until)) {
+        if (self::unlockWritten($entry, $until)) {
             return;
         }
         (new AccessRecord([
-            'integration_key_id' => $key->id,
+            ...$entry,
             'action' => AccessAction::Unlock,
             'person_id' => null,
             'credential_type' => null,
             'allowed' => true,
             'reason' => null,
             'checked_at' => $at,
-            'tool_id' => null,
-            'area_id' => $area->id,
             'class_pass_id' => null,
             'agreements_not_asked' => false,
             'rule_plugin' => null,
             'rule_code' => null,
-            'event_id' => $unlock->eventKey,
             'unlocked_until' => $unlock->until,
         ]))->save();
-        $this->log->info('Door kept unlocked', ['integrationKeyId' => $key->public_id, 'unlockedUntil' => $until]);
+        $this->log->info('Place kept unlocked', ['integrationKeyId' => $key->public_id, 'unlockedUntil' => $until, 'byHand' => $unlock->byHand !== null]);
     }
 
     /**
-     * Whether the access record holds the unlock entry of a key, an area, an event and an end: one statement.
+     * Whether the access record holds the unlock entry of a key, a place, what keeps it unlocked and an end:
+     * one statement.
      *
-     * @param  IntegrationKey  $key  The key that read its state.
-     * @param  Area  $area  The area the hardware was located at.
-     * @param  int  $eventKey  The row key of the event.
+     * @param  array<string, ?int>  $entry  The entry's key, place and what keeps it unlocked, by column.
      * @param  string  $until  The end, in UTC, as the column is compared.
      *
      * @phpstan-impure
      */
-    private static function unlockWritten(IntegrationKey $key, Area $area, int $eventKey, string $until): bool
+    private static function unlockWritten(array $entry, string $until): bool
     {
-        return AccessRecord::query()
-            ->where('integration_key_id', $key->id)
-            ->where('action', AccessAction::Unlock->value)
-            ->where('area_id', $area->id)
-            ->where('event_id', $eventKey)
-            ->where('unlocked_until', $until)
-            ->exists();
+        $query = AccessRecord::query()->where('action', AccessAction::Unlock->value)->where('unlocked_until', $until);
+        foreach ($entry as $column => $value) {
+            $value === null ? $query->whereNull($column) : $query->where($column, $value);
+        }
+
+        return $query->exists();
     }
 
     /**

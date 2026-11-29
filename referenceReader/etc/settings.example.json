@@ -21,5 +21,6 @@
       "panel": {"type": "inky", "quickDraws": 30, "quietSeconds": 60, "clearOnReturn": "shake"}
     }
   ],
+  "hookPort": 8437,
   "timing": {"heartbeat": 60, "misses": 2, "refusedFor": 5, "repeatGuard": 2, "keyCheck": 10, "callTimeout": 5, "openFor": 5}
 }

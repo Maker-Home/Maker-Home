@@ -262,7 +262,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $answer->assertSee('href="http://localhost/admin/hardware/'.$id.'">Back to the hardware', false);
         $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'));
         $this->assertSame([
-            'name' => 'Old door', 'permissions' => ['access.access.check', 'access.toolSession.end'], 'heartbeatIntervalSeconds' => 30, 'hardwareId' => $id, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []],
+            'name' => 'Old door', 'permissions' => ['access.access.check', 'access.toolSession.end'], 'heartbeatIntervalSeconds' => 120, 'hardwareId' => $id, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []],
         ], $this->api->callsTo('POST', '/api/v1/integrationKeys')[1]['body'], 'The preset of its type, its name and its id are sent.');
         $this->assertArrayNotHasKey('Idempotency-Key', $this->api->callsTo('POST', '/api/v1/integrationKeys')[1]['headers'], 'A kept answer would keep the key.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/specification'), 'The preset is the client\'s, and the contract is not read.');
@@ -907,7 +907,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
             'id' => A::id($word),
             'etag' => '"r20fcd0d208b55b94bdcadd531e3c3dc7"', 'name' => $name, 'createdAt' => $this->at('-1 day'), 'type' => 'reader', 'credentialTypes' => ['badge', 'classPass'], 'location' => null, 'area' => null, 'inService' => true, 'outOfServiceReason' => null, 'state' => $state,
             'lastSeenAt' => null, 'software' => null, 'release' => null, 'releaseNotTaken' => null, 'faults' => [], 'faultsReportedAt' => null,
-            'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'key' => null, 'addedBy' => null,
+            'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'webhookSubscription' => null, 'key' => null, 'addedBy' => null,
         ];
     }
 

@@ -59,6 +59,9 @@ final class EventAccessFields
     /** What a door kept unlocked's time is. */
     public const string UNLOCK_SECONDS_WORDS = 'How long the door stays unlocked by itself, in seconds, from the opening of the window before each meeting. At most the setting doorUnlockMaxSeconds; more is refused.';
 
+    /** What a tool's unlock is. */
+    public const string TOOL_UNLOCK_SECONDS_WORDS = 'How long the tool stays switched on for anyone, with nobody signed in, in seconds, from the opening of the window before each meeting; null or left out, it stays locked. At most the setting doorUnlockMaxSeconds; more is refused.';
+
     /** The fewest seconds a door is kept unlocked: a minute. */
     public const int FEWEST_UNLOCK_SECONDS = 60;
 
@@ -86,6 +89,7 @@ final class EventAccessFields
             $prefix.'tools.*' => ['array'],
             $prefix.'tools.*.toolId' => ['required', 'string', self::ID_PATTERN],
             $prefix.'tools.*.instructorFirst' => ['required', 'boolean:strict'],
+            $prefix.'tools.*.unlockSeconds' => ['sometimes', 'nullable', 'integer:strict', 'min:'.self::FEWEST_UNLOCK_SECONDS],
             $prefix.'startsBeforeSeconds' => $window,
             $prefix.'endsAfterSeconds' => $window,
             $prefix.'instructorFirstAtOutsideDoors' => [$whole, 'boolean:strict'],
@@ -173,7 +177,7 @@ final class EventAccessFields
         $tools = [];
         foreach ((array) ($object['tools'] ?? []) as $tool) {
             $tool = (array) $tool;
-            $tools[] = ['toolId' => (string) $tool['toolId'], 'instructorFirst' => (bool) $tool['instructorFirst']];
+            $tools[] = ['toolId' => (string) $tool['toolId'], 'instructorFirst' => (bool) $tool['instructorFirst'], 'unlockSeconds' => isset($tool['unlockSeconds']) ? (int) $tool['unlockSeconds'] : null];
         }
 
         $unlocks = [];

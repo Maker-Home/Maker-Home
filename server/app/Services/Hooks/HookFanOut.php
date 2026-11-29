@@ -15,7 +15,8 @@ use Psr\Log\LoggerInterface;
 /**
  * Fans one hook out, in a worker (docs/design.md INT-7, INT-8): a job for each listener a part
  * registered for it, and a delivery, with its job, for each subscription that holds and chose it, each
- * with its own tries, so one that fails holds up no other.
+ * with its own tries, so one that fails holds up no other. A piece of hardware's own subscription is given
+ * only a hook that names that piece (HW-7).
  *
  * It runs in one transaction with the hook's outbox row locked: the jobs and the deliveries are written
  * with the mark that it was fanned out, so a fan-out run again, or run twice at once, adds nothing.
@@ -62,7 +63,7 @@ final readonly class HookFanOut
             foreach ($listeners as $listener) {
                 $this->bus->dispatch((new RunHookListener($listener, $hook))->onQueue($this->queue->name));
             }
-            $subscriptions = $this->subscriptions->listeningTo($hook->name);
+            $subscriptions = $this->subscriptions->listeningTo($hook->name, $hook->ids['hardwareId'] ?? null);
             foreach ($subscriptions as $subscription) {
                 $deliveryId = $this->deliveries->create($subscription, $held['rowId'], $hook);
                 $this->bus->dispatch((new DeliverWebhook($deliveryId))->onQueue($this->queue->deliveries));

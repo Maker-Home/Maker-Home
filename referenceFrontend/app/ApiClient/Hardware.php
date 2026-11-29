@@ -35,10 +35,14 @@ final readonly class Hardware
      * @param  HardwareDemonstration|null  $demonstration  The demonstration it is in, during which every access check from its key is refused; null where it is in none, or the one it was in has ended. Derived.
      * @param  HardwarePointedAt|null  $pointedAt  The class a check-in tablet reaches now, which its key checks people in to: pointed there, not canceled, and before the end of its last meeting and the time after it that access lasts. Null while it reaches none, and for hardware of every other type. Derived.
      * @param  HardwareSession|null  $session  The open tool session its key that works opened, naming nobody: by it a reader that restarted learns the session it holds. Null where none is open. Derived.
-     * @param  \DateTimeImmutable|null  $unlockedUntil  The moment the door this hardware is located at stops being kept unlocked by itself for an event, while it is unlocked now; null while it is locked, for hardware located at a tool or nowhere, and to the key tied to it where that key may not make the access check. Worked out at each read.
+     * @param  \DateTimeImmutable|null  $unlockedUntil  The moment the door or the tool this hardware is located at stops being kept unlocked by itself, for an event or by an admin's unlock of this piece, while it is unlocked now; null while it is locked, for hardware located nowhere, and to the key tied to it where that key may not make the access check. While it holds, a tool runs for anyone with no session. Worked out at each read.
      * @param  HardwareKeySummary|null  $key  Its key that works; null where none works, or the caller may not see integration keys (`system.integrationKey.view`).
      * @param  PersonSummary|null  $addedBy  Who added it; null where they are gone, or the caller may not see hardware (`access.hardware.view`) or that person's name. So the hardware reading itself is never given it.
      * @param  string|null  $addedByIntegrationKeyId  The integration key that added it, where a key did, under the same rule as `addedBy`; null where a person did. Given only to a caller who may see integration keys.
+     * @param  HardwareUnlock|null  $unlock  An admin's unlock of this piece that holds now, which Lock ends; null for none.
+     * @param  EventSummary|null  $unlockedFor  The event its place is kept unlocked for now, where that is what the unlock names and the caller may read the event; null otherwise. Lock does not end it.
+     * @param  CannotUnlockReason|string|null  $cannotUnlockReason  Why it cannot be unlocked by hand now; null where it can. A screen offers the unlock by it and decides none of it.
+     * @param  HardwareWebhookSubscription|null  $webhookSubscription  Its own subscription, by which the server tells it of a change; null while it holds no working key, or one made before hooks until it is replaced.
      */
     public function __construct(
         public string $id,
@@ -66,6 +70,10 @@ final readonly class Hardware
         public ?HardwareKeySummary $key,
         public ?PersonSummary $addedBy,
         public ?string $addedByIntegrationKeyId,
+        public ?HardwareUnlock $unlock,
+        public ?EventSummary $unlockedFor,
+        public CannotUnlockReason|string|null $cannotUnlockReason,
+        public ?HardwareWebhookSubscription $webhookSubscription,
     ) {}
 
     /**
@@ -103,6 +111,10 @@ final readonly class Hardware
             key: (Decode::field($data, 'key')) === null ? null : HardwareKeySummary::fromArray(Decode::asObject(Decode::field($data, 'key'))),
             addedBy: (Decode::field($data, 'addedBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'addedBy'))),
             addedByIntegrationKeyId: ($data['addedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['addedByIntegrationKeyId'] ?? null),
+            unlock: (Decode::field($data, 'unlock')) === null ? null : HardwareUnlock::fromArray(Decode::asObject(Decode::field($data, 'unlock'))),
+            unlockedFor: (Decode::field($data, 'unlockedFor')) === null ? null : EventSummary::fromArray(Decode::asObject(Decode::field($data, 'unlockedFor'))),
+            cannotUnlockReason: (Decode::field($data, 'cannotUnlockReason')) === null ? null : Decode::caseOrValue(CannotUnlockReason::class, Decode::asString(Decode::field($data, 'cannotUnlockReason'))),
+            webhookSubscription: (Decode::field($data, 'webhookSubscription')) === null ? null : HardwareWebhookSubscription::fromArray(Decode::asObject(Decode::field($data, 'webhookSubscription'))),
         );
     }
 
@@ -139,6 +151,10 @@ final readonly class Hardware
         $fields['key'] = $this->key === null ? null : $this->key->toArray();
         $fields['addedBy'] = $this->addedBy === null ? null : $this->addedBy->toArray();
         $fields['addedByIntegrationKeyId'] = $this->addedByIntegrationKeyId;
+        $fields['unlock'] = $this->unlock === null ? null : $this->unlock->toArray();
+        $fields['unlockedFor'] = $this->unlockedFor === null ? null : $this->unlockedFor->toArray();
+        $fields['cannotUnlockReason'] = $this->cannotUnlockReason === null ? null : ($this->cannotUnlockReason instanceof CannotUnlockReason ? $this->cannotUnlockReason->value : $this->cannotUnlockReason);
+        $fields['webhookSubscription'] = $this->webhookSubscription === null ? null : $this->webhookSubscription->toArray();
 
         return $fields;
     }

@@ -42,12 +42,14 @@ final readonly class WebhookSubscription
      *
      * @param  WebhookSubscriptionRecord  $subscription  The subscription, saved.
      * @param  ?\DateTimeInterface  $lastDeliveredAt  When a delivery on it was last taken.
+     *
+     * @throws \LogicException When it is a hardware's own, which has none and is never answered here.
      */
     public static function of(WebhookSubscriptionRecord $subscription, ?\DateTimeInterface $lastDeliveredAt): self
     {
         return new self(
             $subscription->publicId(),
-            $subscription->address,
+            $subscription->address ?? throw new \LogicException('A subscription an admin made has an address.'),
             array_map(HookName::from(...), $subscription->hooks),
             $subscription->carries_personal_data,
             $subscription->created_at,

@@ -15,13 +15,13 @@ use Tests\Support\Standards\StandardsChecker;
  */
 final class VerbCatalogueTest extends TestCase
 {
-    public function test_the_catalogue_holds_the_83_verbs_in_order_each_named_for_its_value(): void
+    public function test_the_catalogue_holds_the_85_verbs_in_order_each_named_for_its_value(): void
     {
         $this->assertSame(['sendEmailConfirmationLink', 'requestReauthentication', 'reset', 'changeSignInAddress', 'identify', 'merge', 'mergeWithSignIn', 'suspend', 'reinstate', 'accept',
             'decline', 'cancel', 'changePricingLevel', 'reactivate', 'end', 'sendSetUpLink', 'preview', 'previewNeeds', 'take', 'release', 'sendTest', 'answer', 'replace', 'enable', 'disable', 'test', 'refuse',
             'replay', 'retry', 'settleGoneRecord', 'confirm', 'releaseCredit', 'settle', 'pay',
             'recordHandedOverMethods', 'switchBiller', 'complete', 'save', 'quotePrice', 'pause', 'resume', 'subscribe', 'unsubscribe', 'exportPersonalData', 'confirmEmpty', 'previewTake',
-            'renew', 'chargeDue', 'close', 'hold', 'sendReminder', 'assign', 'send', 'cancelSend', 'startDemonstration', 'endDemonstration', 'installRelease', 'takeOutOfService',
+            'renew', 'chargeDue', 'close', 'hold', 'sendReminder', 'assign', 'send', 'cancelSend', 'startDemonstration', 'endDemonstration', 'installRelease', 'unlock', 'lock', 'takeOutOfService',
             'returnToService', 'publish', 'repeat', 'message', 'markPosted', 'resetAddress', 'confirmAddress', 'acknowledgeNoShow', 'reissuePass', 'submitAttendance', 'approve',
             'excuseNoShow', 'clearNoShowExcuse', 'lift', 'correct', 'start', 'void', 'rebuild', 'revoke', 'check', 'reopen'], array_map(static fn (Verb $verb): string => $verb->value, Verb::cases()));
         foreach (Verb::cases() as $verb) {

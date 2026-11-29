@@ -6,14 +6,16 @@ import (
 	"makerhome/referenceReader/plugins"
 )
 
-// The door kept unlocked by itself. The server's state read is the only thing that unlocks, as its
-// answer to a check is the only thing that opens: an answered read whose UnlockedUntil is ahead of the
-// reader's own clock holds the latch on until the first of that moment, a read that says otherwise
-// (a moment that is zero or past, out of service, or a demonstration), and one heartbeat and
-// CallTimeout after the last answered read. A state read or a check that fails locks at once. A
-// reader located at a tool is never unlocked: the feature is a door's. It is
-// held apart from what a check opens: the latch is on while either holds, so a check's end never
-// locks a door kept unlocked, and the unlock's end never cuts a check's time.
+// The door or the tool kept unlocked by itself, for an event or by an admin's unlock. The server's state
+// read is the only thing that unlocks, as its answer to a check is the only thing that opens: an answered
+// read whose UnlockedUntil is ahead of the reader's own clock holds the latch on until the first of that
+// moment, a read that says otherwise (a moment that is zero or past, out of service, or a demonstration),
+// and one heartbeat and CallTimeout after the last answered read. A state read or a check that fails
+// locks at once. No hook moves any of it: only an answered read does. At a tool the machine is then on
+// with nobody signed in, and a scan there is still sent and answered, and a session it opens runs to its
+// own end. It is held apart from what a check opens: the latch is on while either holds, so a check's or
+// a session's end never locks a place kept unlocked, and the unlock's end never cuts a check's or a
+// session's time.
 
 // unlockedPace is the longest time between heartbeats while the door is unlocked, so that a change on
 // the server reaches the door within it, and a server that goes away locks it within it and
@@ -43,8 +45,8 @@ func (m *Machine) unlocked() bool { return !m.unlockEnds.IsZero() }
 // it: one heartbeat and CallTimeout after it.
 func (m *Machine) unlockDeadline() time.Time { return m.unlockHeard.Add(m.pace() + m.o.CallTimeout) }
 
-// heardUnlock acts on what an answered state read says of the door: unlocked until a moment ahead of
-// the reader's own clock, where the reader is in service and plays no demonstration, and locked
+// heardUnlock acts on what an answered state read says of the door or the tool: unlocked until a moment
+// ahead of the reader's own clock, where the reader is in service and plays no demonstration, and locked
 // otherwise. The moment is turned into a time left by the reader's own clock, so a clock set later
 // does not move it.
 func (m *Machine) heardUnlock(now time.Time, guarded Guarded) {
@@ -53,15 +55,11 @@ func (m *Machine) heardUnlock(now time.Time, guarded Guarded) {
 	}
 	m.unreadableSaid = guarded.UnlockedUnreadable
 	until := guarded.UnlockedUntil
-	atTool := guarded.AtTool && (!until.IsZero() || guarded.UnlockedUnreadable)
-	if atTool && !m.atToolSaid {
-		m.o.Log.Error("the server says this reader is located at a tool and sent an unlockedUntil, which a tool's reader ignores, so it stays locked")
+	place := "door"
+	if guarded.AtTool {
+		place = "tool"
 	}
-	m.atToolSaid = atTool
 	switch {
-	case guarded.AtTool:
-		m.endUnlock(UnlockNotSaid)
-		return
 	case m.demo != "":
 		m.endUnlock(UnlockDemonstration)
 		return
@@ -74,15 +72,15 @@ func (m *Machine) heardUnlock(now time.Time, guarded Guarded) {
 	}
 	if !m.unlocked() {
 		if err := m.switchOn(); err != nil {
-			m.o.Log.Error("the latch did not switch on for the door to be unlocked", "error", err)
+			m.o.Log.Error("the latch did not switch on for the place to be unlocked", "place", place, "error", err)
 			m.SetFault(now, FaultChange{Fault: Fault{Code: FaultLatch, Part: "latch", Text: "The latch did not switch on"}, Down: true})
 			m.latchOff()
 			return
 		}
 		m.SetFault(now, FaultChange{Fault: Fault{Code: FaultLatch, Part: "latch"}})
-		m.o.Log.Info("the door is unlocked, as the server says", "until", until.UTC().Format(time.RFC3339))
+		m.o.Log.Info("unlocked, as the server says", "place", place, "until", until.UTC().Format(time.RFC3339))
 	} else if !until.Equal(m.unlockSaid) {
-		m.o.Log.Info("the door stays unlocked, to the new end the server says", "until", until.UTC().Format(time.RFC3339))
+		m.o.Log.Info("it stays unlocked, to the new end the server says", "place", place, "until", until.UTC().Format(time.RFC3339))
 	}
 	m.unlockEnds, m.unlockSaid, m.unlockHeard = now.Add(until.Sub(now)), until, now
 }

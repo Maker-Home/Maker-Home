@@ -80,7 +80,7 @@
                                     <div data-testid="hardwareSession">{{ $session }}</div>
                                 @endif
                                 @if ($piece->unlockedUntil !== null)
-                                    <div><x-status tone="warning" data-testid="hardwareUnlocked">{{ \App\Support\Admin\AccessRecordWords::unlockedUntil($piece->unlockedUntil, $moments->zone()) }}</x-status></div>
+                                    <div><x-status tone="warning" data-testid="hardwareUnlocked">{{ \App\Support\Admin\HardwareWords::unlocked($piece, $moments->zone()) }}</x-status></div>
                                 @endif
                                 @if (! $piece->inService)
                                     <div data-testid="hardwareOutOfService"><x-status tone="danger">Out of service</x-status> {{ $piece->outOfServiceReason }}</div>

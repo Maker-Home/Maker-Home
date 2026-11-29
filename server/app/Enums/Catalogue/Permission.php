@@ -89,6 +89,9 @@ enum Permission: string
     /** Start a demonstration. */
     case AccessHardwareStartDemonstration = 'access.hardware.startDemonstration';
 
+    /** Unlock and lock hardware. */
+    case AccessHardwareUnlock = 'access.hardware.unlock';
+
     /** View hardware. */
     case AccessHardwareView = 'access.hardware.view';
 

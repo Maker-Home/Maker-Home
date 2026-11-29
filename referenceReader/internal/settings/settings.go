@@ -30,6 +30,9 @@ type Settings struct {
 	Latch   Part[plugins.MakeLatch]
 	Outputs []Part[plugins.MakeOutput]
 	Timing  Timing
+	// HookPort is the port the reader takes the server's hook on, on every address of the Pi: 8437 where
+	// the file gives none, and 0 for none, when the reader lives by its heartbeat alone.
+	HookPort int
 }
 
 // Part is one block of the settings, read by its plugin and ready to be made.
@@ -50,7 +53,11 @@ type file struct {
 	Latch     json.RawMessage   `json:"latch"`
 	Outputs   []json.RawMessage `json:"outputs"`
 	Timing    Timing            `json:"timing"`
+	HookPort  *int              `json:"hookPort"`
 }
+
+// DefaultHookPort is the port the reader takes the server's hook on where the settings give none.
+const DefaultHookPort = 8437
 
 // LongestCallTimeout is the longest callTimeout, in seconds. The loop tells the service manager's
 // watchdog it is alive before each call, so one call must end well within the watchdog's 30 seconds.
@@ -90,13 +97,19 @@ func Read(path string) (Settings, error) {
 }
 
 func (f file) read() (Settings, plugins.Problems) {
-	s := Settings{Server: f.Server, KeyFile: f.KeyFile, Device: f.Device, Timing: f.Timing.withDefaults()}
+	s := Settings{Server: f.Server, KeyFile: f.KeyFile, Device: f.Device, Timing: f.Timing.withDefaults(), HookPort: DefaultHookPort}
+	if f.HookPort != nil {
+		s.HookPort = *f.HookPort
+	}
 	problems := plugins.Problems(plugins.Faults())
 	if f.Server != "" && !strings.HasPrefix(f.Server, "https://") {
 		problems.Add("server must begin https://")
 	}
 	if f.KeyFile == "" {
 		problems.Add("keyFile is missing")
+	}
+	if s.HookPort != 0 && (s.HookPort < 1024 || s.HookPort > 65535) {
+		problems.Add("hookPort is %d, and must be 0 for none or from 1024 to 65535", s.HookPort)
 	}
 	if len(f.Inputs) == 0 {
 		problems.Add("there is no input")

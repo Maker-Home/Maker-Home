@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Hardware;
 
+use App\Enums\AddressVoucher;
 use App\Http\Requests\Hardware\ReportHardwareHealthRequest;
 use App\Services\Hardware\HardwareHealth;
+use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -21,6 +23,10 @@ use App\Support\Refusal;
  * to no piece is answered as not found. The report is kept with no audit entry and moves nothing but the
  * report and the order's fault; a call with the piece's key is stamped as any of its calls is. It is answered
  * with no body.
+ *
+ * The port it takes hooks on is placed at the address the call came from, as the caller's address is
+ * settled (HW-7, SEC-54, SEC-60), never one it states: a call through the connector, or carried by a
+ * frontend, places none.
  */
 final readonly class ReportHardwareHealth
 {
@@ -34,10 +40,14 @@ final readonly class ReportHardwareHealth
      *
      * @param  ReportHardwareHealthRequest  $request  The faults.
      * @return ?Refusal Null for the empty answer, or a refusal with code `noCredential` for a call that
-     *                  brought no key and `notFound` for a key tied to no piece of hardware.
+     *                  brought no key, `notFound` for a key tied to no piece of hardware, and `addressRefused`
+     *                  or `malformed` for a port the server may not call.
      */
     public function __invoke(ReportHardwareHealthRequest $request): ?Refusal
     {
-        return $this->health->report(Caller::of($request), $request->faults());
+        $facts = AddressFacts::of($request);
+        $straight = $facts->throughConnector || $facts->vouchedBy === AddressVoucher::FrontendKey ? null : $facts->callerAddress();
+
+        return $this->health->report(Caller::of($request), $request->faults(), $request->hookPort(), $straight);
     }
 }

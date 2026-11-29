@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
+use App\ApiClient\CannotUnlockReason;
 use App\ApiClient\Hardware;
 use App\ApiClient\HardwareLayout;
+use App\ApiClient\HardwareLocationType;
 use App\ApiClient\HardwareRelease;
 use App\ApiClient\HardwareState;
 use App\ApiClient\HardwareType;
@@ -13,7 +15,7 @@ use App\ApiClient\HardwareType;
 /**
  * What the Hardware page says of a piece of hardware (docs/design.md D38, INT-14, ACC-24): its type,
  * the types of credential it reads, its location, its status, the tool session its key holds open (ACC-9), when it was last seen, its version and its screen, in plain words;
- * and of the releases it takes and the faults it reports (HW-15). Every word is worked out from what the
+ * and of the releases it takes and the faults it reports (HW-15); and whether it is unlocked, and why it cannot be (HW-16). Every word is worked out from what the
  * API answered, and decides nothing.
  */
 final readonly class HardwareWords
@@ -276,5 +278,48 @@ final readonly class HardwareWords
     public static function oneLine(string $text): string
     {
         return trim((string) preg_replace('/[\s\p{Cc}]+/u', ' ', $text));
+    }
+
+    /**
+     * The few words a choice of the Unlock form says beside a piece that cannot be unlocked now.
+     *
+     * @param  CannotUnlockReason|string  $reason  The reason, as the API gave it.
+     */
+    public static function cannotUnlock(CannotUnlockReason|string $reason): string
+    {
+        return match ($reason) {
+            CannotUnlockReason::NoLocation => 'No location',
+            CannotUnlockReason::OutOfService => 'Out of service',
+            CannotUnlockReason::InDemonstration => 'In a demonstration',
+            CannotUnlockReason::Offline => 'Offline',
+            CannotUnlockReason::NotSetUp => 'Not set up',
+            CannotUnlockReason::Revoked => 'Revoked',
+            CannotUnlockReason::NoLatch => 'No lock',
+            default => 'Not now',
+        };
+    }
+
+    /**
+     * What a piece's page and its row say while it is unlocked: until when, and by whom or for which event;
+     * at a tool, that anyone can use it. Null while it is locked.
+     *
+     * @param  Hardware  $hardware  The piece.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     */
+    public static function unlocked(Hardware $hardware, \DateTimeZone $zone): ?string
+    {
+        if ($hardware->unlockedUntil === null) {
+            return null;
+        }
+        $until = 'Unlocked until '.\DateTimeImmutable::createFromInterface($hardware->unlockedUntil)->setTimezone($zone)->format(self::TIME);
+        $by = match (true) {
+            $hardware->unlockedFor !== null => ' for '.$hardware->unlockedFor->title,
+            $hardware->unlock?->startedBy !== null => ' by '.$hardware->unlock->startedBy->name,
+            $hardware->unlock !== null => ' by an admin',
+            default => '',
+        };
+        $atTool = $hardware->location !== null && (($hardware->location->type instanceof HardwareLocationType ? $hardware->location->type->value : $hardware->location->type) === 'tool');
+
+        return $until.$by.($atTool ? '. Unlocked: anyone can use it, and nobody is signed in.' : '');
     }
 }

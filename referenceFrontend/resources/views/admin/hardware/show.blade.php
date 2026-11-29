@@ -14,7 +14,9 @@
     show the key once, so each is a whole page of its own (data-mh-page), never drawn into a part. Install update,
     for a piece whose type takes releases and that holds a working key, opens its form in the modal, drawn
     disabled with "Upload a release first" where no release of its type is on file ($releaseOnFile false);
-    Start a demonstration, or Edit the demonstration, opens its form in the modal; End the demonstration, for a
+    Unlock opens the Unlock form in the modal for this piece, drawn disabled with the server's reason where it
+    cannot be unlocked now and left out for a type with no lock; Lock, while an admin's unlock holds, is an "are
+    you sure" box, and it ends that unlock alone (HW-16). Start a demonstration, or Edit the demonstration, opens its form in the modal; End the demonstration, for a
     piece in one, and Delete are each an "are you sure" box that carries the piece's version tag
     (App\Support\Admin\RecordTags). Each is drawn disabled, with the kit's sentence or its own words, where the
     person may not make the call it makes. Every act in More but the two whole pages redraws the head and the
@@ -45,7 +47,9 @@
     service with the reason, when it was last seen ($now is the moment seen from) and each fault it reports,
     escaped on one line and cut short; its key, by its name as a link to the key's page, with the networks it
     may be used from, where the piece holds a working key the person may see; its version, with an update
-    pending or not taken; and the demonstration it is in, with its title and when it ends.
+    pending or not taken; its hooks, the address its own subscription delivers to and when one was last taken;
+    and the demonstration it is in, with its title and when it ends. The head and the status say until when it
+    is unlocked, and by whom or for which event.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\ApiClient\HardwareState')
@@ -81,6 +85,9 @@
                    :discard="route('admin.hardware.show', ['hardwareId' => $piece->id, ...$kept])" :redraw="\App\Http\Controllers\Admin\Hardware\ShowHardware::DETAILS" :changed="$faults->form === ChangeHardware::FORM">
         <x-slot:line>
             <x-status :tone="$tone" data-testid="hardwareHeadStatus">{{ HardwareWords::status($piece) }}</x-status>
+            @if (HardwareWords::unlocked($piece, $moments->zone()) !== null)
+                <x-status tone="warning" data-testid="hardwareHeadUnlocked">{{ HardwareWords::unlocked($piece, $moments->zone()) }}</x-status>
+            @endif
         </x-slot:line>
         @unless ($retired)
             <x-slot:actions>
@@ -112,6 +119,20 @@
                     <x-permitted-action item operation="installHardwareRelease" label="Install update" testid="updateHardware" :words="ListHardware::MANAGE_NOT_HELD">
                         <x-dropdown.item :href="route('admin.hardware.update', ['hardwareId' => $piece->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Hardware\ShowHardware::DETAILS" testid="updateHardware"
                                          :when="$releaseOnFile" :words="ShowHardware::UPLOAD_FIRST">Install update</x-dropdown.item>
+                    </x-permitted-action>
+                @endif
+                @if ($piece->cannotUnlockReason !== \App\ApiClient\CannotUnlockReason::NoLatch)
+                    <x-permitted-action item operation="unlockHardware" label="Unlock" testid="unlockHardware" :words="ShowHardware::UNLOCK_NOT_HELD">
+                        <x-dropdown.item :href="route('admin.hardware.unlockForm', ['hardwareId' => $piece->id])" modal :target="\App\Http\Controllers\Admin\Hardware\ShowHardware::DETAILS" testid="unlockHardware"
+                                         :when="$piece->cannotUnlockReason === null" :words="$piece->cannotUnlockReason === null ? '' : HardwareWords::cannotUnlock($piece->cannotUnlockReason)">Unlock</x-dropdown.item>
+                    </x-permitted-action>
+                @endif
+                @if ($piece->unlock !== null)
+                    <x-permitted-action item operation="lockHardware" label="Lock" testid="lockHardware">
+                        <x-confirm-action item id="lockHardware" testid="lockHardware" label="Lock" :title="'Lock '.$piece->name.'?'" confirm="Lock" method="delete" tone="primary"
+                                          :target="\App\Http\Controllers\Admin\Hardware\ShowHardware::DETAILS" :action="route('admin.hardware.lock', ['hardwareId' => $piece->id, ...$kept])" :etag="$act">
+                            <p class="mb-0">It locks now. An event that keeps it unlocked still does, until the event's time ends.</p>
+                        </x-confirm-action>
                     </x-permitted-action>
                 @endif
                 <x-dropdown.item :href="route('admin.hardware.demonstration', ['hardwareId' => $piece->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Hardware\ShowHardware::DETAILS" testid="startDemonstration"
@@ -224,7 +245,7 @@
                                         <div data-testid="hardwareSession">{{ $session }}</div>
                                     @endif
                                     @if ($piece->unlockedUntil !== null)
-                                        <div><x-status tone="warning" data-testid="hardwareUnlocked">{{ \App\Support\Admin\AccessRecordWords::unlockedUntil($piece->unlockedUntil, $moments->zone()) }}</x-status></div>
+                                        <div><x-status tone="warning" data-testid="hardwareUnlocked">{{ HardwareWords::unlocked($piece, $moments->zone()) }}</x-status></div>
                                     @endif
                                     @if (! $piece->inService)
                                         <div data-testid="hardwareOutOfService"><x-status tone="danger">Out of service</x-status> {{ $piece->outOfServiceReason }}</div>
@@ -256,6 +277,16 @@
                                         <div data-testid="hardwareUpdateNotTaken"><x-status tone="warning">Update to {{ $piece->releaseNotTaken->version }} not taken</x-status>@if ($piece->releaseNotTaken->fault !== null)
                                             <div class="form-hint" title="{{ HardwareWords::oneLine($piece->releaseNotTaken->fault) }}">{{ HardwareWords::faultShown($piece->releaseNotTaken->fault) }}</div>
                                         @endif</div>
+                                    @endif
+                                </dd>
+                                <dt>Hooks</dt>
+                                <dd data-testid="hardwareHooks">
+                                    @if ($piece->webhookSubscription === null)
+                                        None
+                                    @else
+                                        {{ $piece->webhookSubscription->address ?? 'No address yet: it has not said where it listens' }}
+                                        <div class="form-hint" data-testid="hardwareLastDelivery">{{ $piece->webhookSubscription->lastDeliveredAt === null ? 'Nothing delivered yet' : 'Last delivered '.$moments->show($piece->webhookSubscription->lastDeliveredAt) }}</div>
+                                        <a href="{{ route('admin.webhookDeliveries') }}" data-testid="hardwareDeliveries">Delivery log</a>
                                     @endif
                                 </dd>
                                 <dt>Demonstration</dt>

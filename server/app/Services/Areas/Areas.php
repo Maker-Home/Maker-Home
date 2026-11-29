@@ -9,6 +9,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Models\Areas\Area;
 use App\Models\People\Person;
 use App\Services\Access\PlaceAgeLines;
+use App\Services\Hardware\HardwareChanges;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Tools\Tools;
@@ -62,6 +63,7 @@ final readonly class Areas
      * @param  HardwareService  $hardware  Moves the hardware located at an area retired, never touching its key.
      * @param  PlaceAgeLines  $ageLines  Gives a new area each band's default line.
      * @param  RetireContents  $contents  What retiring an area moves.
+     * @param  HardwareChanges  $hardwareChanges  Tells the hardware located at an area, or beneath it, of its new name or mark (HW-7).
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -72,6 +74,7 @@ final readonly class Areas
         private HardwareService $hardware,
         private PlaceAgeLines $ageLines,
         private RetireContents $contents,
+        private HardwareChanges $hardwareChanges,
     ) {}
 
     /**
@@ -140,7 +143,14 @@ final readonly class Areas
             });
         }
 
-        return $this->act($area, static fn (Area $locked): Area => self::changed($locked, $change));
+        return $this->act($area, function (Area $locked) use ($change): Area {
+            $changed = self::changed($locked, $change);
+            if ($changed->isDirty('name')) {
+                $this->hardwareChanges->announceAt($changed, false, ['location', 'area']);
+            }
+
+            return $changed;
+        });
     }
 
     /**
@@ -157,8 +167,9 @@ final readonly class Areas
         $now = $this->now();
         $columns = $this->keyColumns->columns($by, 'areas', 'out_of_service');
 
-        return $this->act($area, static function (Area $locked) use ($reason, $columns, $now): Area {
+        return $this->act($area, function (Area $locked) use ($reason, $columns, $now): Area {
             $locked->markOutOfService($reason, $now, $columns);
+            $this->markChanged($locked);
 
             return $locked;
         });
@@ -175,11 +186,24 @@ final readonly class Areas
     {
         $nobody = $this->keyColumns->columns(ActedBy::system(), 'areas', 'out_of_service');
 
-        return $this->act($area, static function (Area $locked) use ($nobody): Area {
+        return $this->act($area, function (Area $locked) use ($nobody): Area {
             $locked->returnToService($nobody);
+            $this->markChanged($locked);
 
             return $locked;
         });
+    }
+
+    /**
+     * Tell the hardware located at an area, or beneath it, that a mark changed, where it did (HW-7).
+     *
+     * @param  Area  $locked  The area, changed and not saved yet.
+     */
+    private function markChanged(Area $locked): void
+    {
+        if ($locked->isDirty(['out_of_service_since', 'out_of_service_reason'])) {
+            $this->hardwareChanges->announceAt($locked, true, ['inService', 'outOfServiceReason', 'unlockedUntil', 'cannotUnlockReason']);
+        }
     }
 
     /**

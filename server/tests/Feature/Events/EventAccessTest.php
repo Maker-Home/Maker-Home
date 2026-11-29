@@ -111,7 +111,7 @@ final class EventAccessTest extends EventsTestCase
         $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'description', 'type', 'categories', 'place', 'registration', 'seats', 'pricingLevels', 'priceFor', 'severalPricingLevels', 'asks', 'agreementsAsked', 'agreements', 'dateOfBirthAsked', 'over', 'started', 'terms', 'yours', 'guestLimit', 'requiredCertifications', 'grantedCertifications', 'waitlistMode', 'instructors', 'registeredCount', 'registeredGuestCount', 'rosterType', 'links', 'inRun', 'state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'recurrence', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance', 'maySubmitAttendance', 'listings', 'ranges', 'itemIds', 'keepsMaterialsFee'], array_keys((array) $response->json()));
         $response->assertJsonPath('access', [
             'areas' => [['id' => $front, 'name' => $this->names[$front]], ['id' => $shop, 'name' => $this->names[$shop]]],
-            'tools' => [['tool' => ['id' => $lathe, 'name' => $this->names[$lathe]], 'instructorFirst' => true], ['tool' => ['id' => $saw, 'name' => $this->names[$saw]], 'instructorFirst' => false]],
+            'tools' => [['tool' => ['id' => $lathe, 'name' => $this->names[$lathe]], 'instructorFirst' => true, 'unlockSeconds' => null], ['tool' => ['id' => $saw, 'name' => $this->names[$saw]], 'instructorFirst' => false, 'unlockSeconds' => null]],
             'startsBeforeSeconds' => 600,
             'endsAfterSeconds' => 1800,
             'instructorFirstAtOutsideDoors' => false,
@@ -129,7 +129,7 @@ final class EventAccessTest extends EventsTestCase
 
         $this->sendAccess($path, self::body([$front], [[$saw, true]], 0, 7200, true), $as)->assertStatus(200)
             ->assertJsonPath('access.areas', [['id' => $front, 'name' => $this->names[$front]]])
-            ->assertJsonPath('access.tools', [['tool' => ['id' => $saw, 'name' => $this->names[$saw]], 'instructorFirst' => true]])
+            ->assertJsonPath('access.tools', [['tool' => ['id' => $saw, 'name' => $this->names[$saw]], 'instructorFirst' => true, 'unlockSeconds' => null]])
             ->assertJsonPath('access.startsBeforeSeconds', 0)->assertJsonPath('access.endsAfterSeconds', 7200)->assertJsonPath('access.instructorFirstAtOutsideDoors', true);
         $this->assertSame(1, $this->stored(EventAccessArea::class)->where('event_id', $event->id)->count());
         $this->assertSame([true], $this->stored(EventAccessTool::class)->where('event_id', $event->id)->pluck('instructor_first')->all());

@@ -130,6 +130,10 @@ enum Verb: string
 
     case InstallRelease = 'installRelease';
 
+    case Unlock = 'unlock';
+
+    case Lock = 'lock';
+
     case TakeOutOfService = 'takeOutOfService';
 
     case ReturnToService = 'returnToService';

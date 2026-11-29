@@ -20,6 +20,8 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\SignIn\Client;
 use App\Services\Access\ToolSessions;
+use App\Services\Hardware\HardwareChanges;
+use App\Services\Hooks\HardwareSubscriptions;
 use App\Services\Permissions\RoleHoldings;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
@@ -105,6 +107,8 @@ final readonly class IntegrationKeyService
      * @param  DevelopmentCredentials  $development  The development keys, refused outside development.
      * @param  ToolSessions  $sessions  Ends the open tool sessions of a key revoked.
      * @param  RequestMemo  $memo  Keeps the key a call came with for a request that only reads, so a later step that finds it by its id reads it no more.
+     * @param  HardwareSubscriptions  $hardwareSubscriptions  Keys the own subscription of the hardware a key is tied to.
+     * @param  HardwareChanges  $hardwareChanges  Announces a change of a key tied to hardware, and ends what a revoked one made possible.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -121,6 +125,8 @@ final readonly class IntegrationKeyService
         private DevelopmentCredentials $development,
         private ToolSessions $sessions,
         private RequestMemo $memo,
+        private HardwareSubscriptions $hardwareSubscriptions,
+        private HardwareChanges $hardwareChanges,
     ) {}
 
     /**
@@ -281,6 +287,11 @@ final readonly class IntegrationKeyService
                 'allowed_networks' => $allowedNetworks?->toStored(),
             ]);
             $key->save();
+            if ($hardware !== null) {
+                // The piece's own subscription takes the secret worked out from this text, the one moment it is held (HW-7).
+                $this->hardwareSubscriptions->keyed($hardware->id, $text);
+                $this->hardwareChanges->keyChanged($hardware->id);
+            }
             $this->hooks->announce(HookName::IntegrationKeyCreated, [
                 'integrationKeyId' => $key->public_id,
                 'type' => $type->value,
@@ -352,6 +363,9 @@ final readonly class IntegrationKeyService
             }
             if ($locked->isDirty()) {
                 $locked->save();
+                if ($locked->hardware_id !== null) {
+                    $this->hardwareChanges->keyChanged($locked->hardware_id);
+                }
             }
 
             return $locked;
@@ -423,6 +437,11 @@ final readonly class IntegrationKeyService
             $locked->secret_hash = $text->secretHash();
             $locked->made_by_person = $replacedBy->value;
             $locked->save();
+            if ($locked->hardware_id !== null) {
+                // A new text, a new secret: the piece works it out from the key it is given (HW-7).
+                $this->hardwareSubscriptions->keyed($locked->hardware_id, $text);
+                $this->hardwareChanges->keyChanged($locked->hardware_id);
+            }
             $this->hooks->announce(HookName::IntegrationKeyReplaced, [
                 'integrationKeyId' => $locked->public_id,
                 'readsPersonalData' => self::readsPersonalData($locked->givenPermissions()),
@@ -452,6 +471,10 @@ final readonly class IntegrationKeyService
             }
             $locked->revoked_at = $this->now();
             $locked->save();
+            if ($locked->hardware_id !== null) {
+                // Its subscription and an admin's unlock end with it (HW-6, HW-16).
+                $this->hardwareChanges->keyRevoked($locked->hardware_id);
+            }
             $this->hooks->announce(HookName::IntegrationKeyRevoked, ['integrationKeyId' => $locked->public_id, 'madeByPersonId' => $locked->made_by_person]);
         });
     }

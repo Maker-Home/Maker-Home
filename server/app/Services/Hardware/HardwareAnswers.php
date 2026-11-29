@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Hardware;
 
+use App\Contracts\Access\AccessUnlocks;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Calendar\CalendarMeeting;
@@ -14,6 +15,8 @@ use App\Http\Resources\Hardware\HardwarePointedAt;
 use App\Http\Resources\Hardware\HardwareReleaseNotTaken;
 use App\Http\Resources\Hardware\HardwareReleaseOrder;
 use App\Http\Resources\Hardware\HardwareSession;
+use App\Http\Resources\Hardware\HardwareUnlock;
+use App\Http\Resources\Hardware\HardwareWebhookSubscription;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Access\ToolSession;
 use App\Models\Areas\Area;
@@ -21,6 +24,7 @@ use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\Hardware\Hardware;
 use App\Models\HardwareReleases\HardwareRelease;
+use App\Models\Hooks\WebhookSubscription;
 use App\Models\People\Person;
 use App\Services\Access\AccessDecision;
 use App\Services\Access\ToolSessions;
@@ -28,13 +32,17 @@ use App\Services\Events\EarlyStarts;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventRules;
 use App\Services\HardwareReleases\HardwareReleaseOrders;
+use App\Services\Hooks\HardwareSubscriptions;
+use App\Services\Hooks\WebhookDeliveries;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Queues\NamesShown;
 use App\Support\Access\AccessUnlock;
+use App\Support\Access\HandUnlock;
 use App\Support\Access\UnlockQuestion;
 use App\Support\Api\Caller;
 use App\Support\Areas\AreaChain;
 use App\Support\HardwareReleases\ReleaseOrder;
+use App\Support\PublicId;
 use Illuminate\Database\Eloquent\Collection;
 use Psr\Clock\ClockInterface;
 
@@ -53,10 +61,13 @@ use Psr\Clock\ClockInterface;
  * statement, and in none where no piece has a working key, naming nobody (ACC-9, HW-7): by its own read a
  * reader that restarted learns the session it holds.
  *
- * Whether the door each piece located at an area stands at is kept unlocked by itself now for an event,
- * and until when, is the one decider's second question, asked once for every piece of an answer at the
- * answer's moment ({@see AccessDecision::unlockedAmong()}), so a page costs one statement more; a piece at a
- * tool or nowhere is answered locked. The piece's own read is given the answer its state read worked out,
+ * Whether the door or the tool each piece is located at is kept unlocked by itself now, for an event or by
+ * an admin's unlock of the piece, and until when, is the one decider's second question, asked once for
+ * every piece of an answer at the answer's moment ({@see AccessDecision::unlockedAmong()}), so a page costs
+ * two statements more; a piece located nowhere is answered locked. The event named is given to a caller who
+ * may read it. An admin's unlock that holds is given with who made it, under the rule of who added the
+ * piece. Each piece's own subscription is given with when it last had a delivery taken, in two statements
+ * for the page, while the piece holds a working key. The piece's own read is given the answer its state read worked out,
  * which wrote the access record's entry, and does not ask again, so the answer and the entry agree. A key
  * that does not hold the access check, which writes no entry, is told of no unlock of the piece it is tied
  * to, on its own read and on its read of the hardware alike, so only a key that writes the entry is ever
@@ -89,6 +100,9 @@ final readonly class HardwareAnswers
      * @param  AccessDecision  $decision  Whether the door each piece stands at is kept unlocked by itself now.
      * @param  HardwareReleaseOrders  $orders  The release each piece's order names.
      * @param  HardwareHealth  $health  What each piece last reported of its health.
+     * @param  HardwareSubscriptions  $subscriptions  Each piece's own subscription.
+     * @param  WebhookDeliveries  $deliveries  When each piece's subscription last had a delivery taken.
+     * @param  AccessUnlocks  $events  The event each place is kept unlocked for, to a caller who may read it.
      */
     public function __construct(
         private HardwareService $hardware,
@@ -104,6 +118,9 @@ final readonly class HardwareAnswers
         private AccessDecision $decision,
         private HardwareReleaseOrders $orders,
         private HardwareHealth $health,
+        private HardwareSubscriptions $subscriptions,
+        private WebhookDeliveries $deliveries,
+        private AccessUnlocks $events,
     ) {}
 
     /**
@@ -188,8 +205,26 @@ final readonly class HardwareAnswers
         }
         $sessions = $this->sessions->openOfKeys($workingKeys, $now);
         $unlocks = $own ? [$ownUnlock] : $this->withoutOwnUnlock($this->unlocksOf($hardware, $chains, $now), $hardware, $caller);
+        foreach (array_keys($hardware) as $index) {
+            $unlocks[$index] ??= null;
+        }
         $releases = $this->orders->releasesOf($hardware);
         $reports = $this->health->of($hardware);
+        $subscriptions = $this->subscriptions->of($hardware);
+        $delivered = $this->deliveries->lastDeliveredAt(array_values(array_map(static fn (WebhookSubscription $subscription): int => $subscription->id, $subscriptions)));
+        $eventKeys = [];
+        foreach ($unlocks as $unlock) {
+            if ($unlock?->eventKey !== null) {
+                $eventKeys[] = $unlock->eventKey;
+            }
+        }
+        $unlockedFor = $this->events->summariesFor($eventKeys, $caller);
+        $starters = [];
+        $starterIds = array_values(array_unique(array_filter(array_map(static fn (Hardware $piece): ?int => $seesAdder[$piece->id] ? $piece->unlock_started_by_person_id : null, $hardware), static fn (?int $id): bool => $id !== null)));
+        foreach ($starterIds === [] ? [] : Person::query()->whereKey($starterIds)->get() as $person) {
+            $starters[$person->id] = $person;
+        }
+        $starterKeyIds = $seesKeys ? $this->keys->publicIdsOf(array_map(static fn (Hardware $piece): ?int => $piece->unlock_started_by_integration_key_id, $hardware)) : [];
         $answers = [];
         foreach ($hardware as $index => $piece) {
             $pieceFacts = $facts[$piece->id];
@@ -206,10 +241,13 @@ final readonly class HardwareAnswers
                 $piece->added_by_integration_key_id === null || ! $seesAdder[$piece->id] ? null : ($keyIds[$piece->added_by_integration_key_id] ?? null),
                 isset($reached[$piece->id]) ? $this->pointedAt($reached[$piece->id], $rules[$reached[$piece->id]->id]->title, $own) : null,
                 self::session($pieceFacts->workingKey === null ? null : $sessions[$pieceFacts->workingKey->id] ?? null),
-                ($unlocks[$index] ?? null)?->until,
+                $unlocks[$index]?->until,
                 ReleaseOrder::stands($piece, $release, $stated, $now) ? self::order($piece, $release) : null,
                 ReleaseOrder::notTaken($piece, $release, $stated, $now) && $release !== null && $piece->release_ordered_at !== null ? new HardwareReleaseNotTaken($release->version, $piece->release_ordered_at, $piece->release_fault) : null,
                 $reports[$piece->id] ?? null,
+                self::handUnlock($piece, $now, $seesAdder[$piece->id] ? $starters[$piece->unlock_started_by_person_id ?? 0] ?? null : null, $shown, $starterKeyIds[$piece->unlock_started_by_integration_key_id ?? 0] ?? null),
+                $unlocks[$index]?->eventKey === null ? null : $unlockedFor[$unlocks[$index]->eventKey] ?? null,
+                self::subscription($pieceFacts->workingKey === null ? null : $subscriptions[$piece->id] ?? null, $delivered),
             );
         }
 
@@ -245,8 +283,9 @@ final readonly class HardwareAnswers
     }
 
     /**
-     * Whether the door each piece located at an area stands at is kept unlocked by itself at a moment, asked
-     * of the one decider once for all of them; a piece at a tool or nowhere is not asked about and is locked.
+     * Whether the door or the tool each piece is located at is kept unlocked by itself at a moment, for an
+     * event or by an admin's unlock of that piece, asked of the one decider once for all of them; a piece
+     * located nowhere is not asked about and is locked.
      *
      * @param  list<Hardware>  $hardware  The pieces, their tools and areas read.
      * @param  array<int, AreaChain>  $chains  Each piece's area and every area above it, by its row key.
@@ -258,8 +297,13 @@ final readonly class HardwareAnswers
         $at = \DateTimeImmutable::createFromInterface($now);
         $questions = [];
         foreach ($hardware as $index => $piece) {
-            if ($piece->area_id !== null && $piece->area !== null) {
-                $questions[$index] = UnlockQuestion::atArea($piece->area, $chains[$piece->id], $at, $piece->demonstrationAt($at) !== null);
+            $place = match (true) {
+                $piece->tool_id !== null => $piece->tool,
+                $piece->area_id !== null => $piece->area,
+                default => null,
+            };
+            if ($place !== null) {
+                $questions[$index] = UnlockQuestion::atPlace($place, $chains[$piece->id], $at, $piece->demonstrationAt($at) !== null, HandUnlock::of($piece, $at));
             }
         }
         if ($questions === []) {
@@ -272,6 +316,36 @@ final readonly class HardwareAnswers
         }
 
         return $unlocks;
+    }
+
+    /**
+     * The answer for an admin's unlock of a piece that holds now; null for none.
+     *
+     * @param  Hardware  $piece  The piece.
+     * @param  \DateTimeInterface  $now  The answer's moment.
+     * @param  ?Person  $starter  Who made it, where the caller may see who; null otherwise.
+     * @param  \Closure(Person): bool  $shown  Whether the caller may see a person's name.
+     * @param  ?PublicId  $starterKey  The key that made it, where the caller may see keys; null otherwise.
+     */
+    private static function handUnlock(Hardware $piece, \DateTimeInterface $now, ?Person $starter, \Closure $shown, ?PublicId $starterKey): ?HardwareUnlock
+    {
+        $hand = HandUnlock::of($piece, $now);
+        if ($hand === null) {
+            return null;
+        }
+
+        return new HardwareUnlock($hand->endsAt, $hand->startedAt, $starter !== null && $shown($starter) ? PersonSummary::of($starter) : null, $starterKey);
+    }
+
+    /**
+     * The answer for a piece's own subscription; null for none.
+     *
+     * @param  ?WebhookSubscription  $subscription  The subscription, where the piece holds a working key.
+     * @param  array<int, \DateTimeImmutable>  $delivered  When each subscription last had a delivery taken, by row key.
+     */
+    private static function subscription(?WebhookSubscription $subscription, array $delivered): ?HardwareWebhookSubscription
+    {
+        return $subscription === null ? null : new HardwareWebhookSubscription($subscription->publicId(), $subscription->address, $delivered[$subscription->id] ?? null);
     }
 
     /**

@@ -40,6 +40,7 @@ use App\Support\Access\AccessUnlock;
 use App\Support\Access\AgeLineInForce;
 use App\Support\Access\AreaHoursInForce;
 use App\Support\Access\CertificationShortfall;
+use App\Support\Access\HandUnlock;
 use App\Support\Access\HoursAtMoment;
 use App\Support\Access\PlaceCertifications;
 use App\Support\Access\PlanGrant;
@@ -168,19 +169,23 @@ use App\Support\Memberships\PersonStanding;
  * Each later step of ACC-2 is one more step of this class, taken in its place in the order: never a
  * second path.
  *
- * The second question ({@see unlockedAmong()}, EVT-39): whether the area a piece of hardware is located at
- * is kept unlocked by itself at a moment, and until when, with no person asked about. It reads the spans
- * through {@see AccessUnlocks}, which the events part implements, in one statement for every question of
- * one moment. An area is unlocked when all hold: no out-of-service mark is on it or on an area above it
- * (ACC-12); the hardware asking is in no demonstration (HW-9); an event that is published or private, and
- * not canceled, names the area with a set time; and the moment is inside a span of it. A span runs from
+ * The second question ({@see unlockedAmong()}, EVT-39, HW-16): whether the area or the tool a piece of
+ * hardware is located at is kept unlocked by itself at a moment, and until when, with no person asked
+ * about. It reads the spans through {@see AccessUnlocks}, which the events part implements, in one
+ * statement for each type of place of one moment, and counts an admin's unlock of the piece asking as one
+ * more span, for that piece alone. A place is unlocked when all hold: no out-of-service mark is on it or on
+ * an area above it (ACC-12); the hardware asking is in no demonstration (HW-9); an event that is published
+ * or private, and not canceled, names the place with a set time, or an admin's unlock of the piece holds;
+ * and the moment is inside a span of it. A span runs from
  * the opening of a meeting's window for the time stored, cut at the setting
  * {@see AccessSettings::DOOR_UNLOCK_MAX_SECONDS} as it stands now, its opening included and its end not;
  * spans at one area that overlap or meet run as one, so the answer's end is the end of the joined span
- * that holds the moment. The event it names is the one whose own span holds the moment and ends last, the
- * lower row key on a tie. Neither an area's hours nor a plan's apply, and nobody is asked. Only the area
- * the hardware is located at counts, exactly, as for a pass: hardware located at a tool or nowhere is never
- * unlocked, and an area inside or above the one named is not it. No offline path asks it (P9). It reads
+ * that holds the moment. What it names is the one whose own span holds the moment and ends last: an event,
+ * the lower row key on a tie, and an event before an admin's unlock on a tie. Neither an area's hours nor a
+ * plan's apply, and nobody is asked. Only the place the hardware is located at counts, exactly, as for a
+ * pass: hardware located nowhere is never unlocked, and an area inside or above the one named is not it.
+ * The moments inside a window at which the answer changes ({@see changesBetween()}) are read from the same
+ * spans, so the clock that announces them states no rule of its own. No offline path asks it (P9). It reads
  * and never writes: the access record's one entry for each reader and span is {@see AccessCheck}'s.
  */
 final readonly class AccessDecision
@@ -296,7 +301,7 @@ final readonly class AccessDecision
         $asked = [];
         foreach ($questions as $index => $question) {
             $answers[$index] = null;
-            if ($question->place instanceof Area && $question->inService && ! $question->inDemonstration) {
+            if ($question->place !== null && $question->inService && ! $question->inDemonstration) {
                 $asked[$question->at->format('U.u')][$index] = $question;
             }
         }
@@ -306,19 +311,90 @@ final readonly class AccessDecision
         $limit = $this->settings->integer(AccessSettings::DOOR_UNLOCK_MAX_SECONDS);
         foreach ($asked as $atOnce) {
             $first = $atOnce[array_key_first($atOnce)];
-            $areaKeys = array_values(array_unique(array_map(static fn (UnlockQuestion $question): int => $question->place instanceof Area ? $question->place->id : 0, $atOnce)));
+            $areaKeys = [];
+            $toolKeys = [];
+            foreach ($atOnce as $question) {
+                if ($question->place instanceof Area) {
+                    $areaKeys[] = $question->place->id;
+                } elseif ($question->place instanceof Tool) {
+                    $toolKeys[] = $question->place->id;
+                }
+            }
             $spans = [];
-            foreach ($this->unlocks->candidatesAt($areaKeys, $first->at) as $candidate) {
+            foreach ($this->unlocks->candidatesAt(array_values(array_unique($areaKeys)), $first->at, array_values(array_unique($toolKeys))) as $candidate) {
                 if (self::unlocks($candidate)) {
-                    $spans[$candidate->areaKey][] = [$candidate->opensAt, $candidate->opensAt->modify('+'.min($candidate->unlockSeconds, $limit).' seconds'), $candidate->eventKey];
+                    $spans[self::placeOf($candidate)][] = [$candidate->opensAt, $candidate->opensAt->modify('+'.min($candidate->unlockSeconds, $limit).' seconds'), $candidate->eventKey, null];
                 }
             }
             foreach ($atOnce as $index => $question) {
-                $answers[$index] = $question->place instanceof Area ? self::spanHolding($spans[$question->place->id] ?? [], $question->at) : null;
+                $place = $question->place;
+                $own = $place === null ? [] : $spans[($place instanceof Tool ? 't' : 'a').$place->id] ?? [];
+                if ($question->byHand !== null) {
+                    $own[] = [$question->byHand->startedAt, $question->byHand->endsAt, null, $question->byHand];
+                }
+                $answers[$index] = self::spanHolding($own, $question->at);
             }
         }
 
         return $answers;
+    }
+
+    /**
+     * Every moment inside a window at which the second question's answer changes for a place, as the spans
+     * of events and the admins' unlocks given stand: the opening and the end of each joined span of a place
+     * that falls inside it, each once. A mark, a demonstration and the place's hardware are not asked of: a
+     * moment named is a moment to look again, and the answer at it is still worked out at each read.
+     *
+     * @param  \DateTimeImmutable  $from  The window's start, included.
+     * @param  \DateTimeImmutable  $to  Its end, not included.
+     * @param  list<array{0: Tool|Area, 1: HandUnlock}>  $byHand  The admins' unlocks that hold or begin inside the window, each with the place of its piece.
+     * @return list<array{0: int, 1: bool, 2: \DateTimeImmutable}> Each change: the place's row key, whether it is a tool, and the moment, in the order of the moments.
+     */
+    public function changesBetween(\DateTimeImmutable $from, \DateTimeImmutable $to, array $byHand = []): array
+    {
+        $limit = $this->settings->integer(AccessSettings::DOOR_UNLOCK_MAX_SECONDS);
+        $spans = [];
+        foreach ($this->unlocks->candidatesBetween($from, $to) as $candidate) {
+            if (self::unlocks($candidate)) {
+                $spans[self::placeOf($candidate)][] = [$candidate->opensAt, $candidate->opensAt->modify('+'.min($candidate->unlockSeconds, $limit).' seconds')];
+            }
+        }
+        foreach ($byHand as [$place, $hand]) {
+            $spans[($place instanceof Tool ? 't' : 'a').$place->id][] = [$hand->startedAt, $hand->endsAt];
+        }
+        $changes = [];
+        foreach ($spans as $place => $placeSpans) {
+            usort($placeSpans, static fn (array $one, array $other): int => $one[0] <=> $other[0]);
+            $joined = [];
+            foreach ($placeSpans as [$opens, $ends]) {
+                $last = array_key_last($joined);
+                if ($last !== null && $opens <= $joined[$last][1]) {
+                    $joined[$last][1] = max($joined[$last][1], $ends);
+                } else {
+                    $joined[] = [$opens, $ends];
+                }
+            }
+            foreach ($joined as $span) {
+                foreach ($span as $moment) {
+                    if ($moment >= $from && $moment < $to) {
+                        $changes[] = [(int) substr($place, 1), $place[0] === 't', $moment];
+                    }
+                }
+            }
+        }
+        usort($changes, static fn (array $one, array $other): int => $one[2] <=> $other[2]);
+
+        return $changes;
+    }
+
+    /**
+     * The key a candidate's place is gathered under: `a` and an area's row key, or `t` and a tool's.
+     *
+     * @param  UnlockCandidate  $candidate  The span.
+     */
+    private static function placeOf(UnlockCandidate $candidate): string
+    {
+        return ($candidate->atTool ? 't' : 'a').$candidate->placeKey;
     }
 
     /**
@@ -333,20 +409,25 @@ final readonly class AccessDecision
     }
 
     /**
-     * The joined span of some spans at one area that holds a moment: its end, after every span that
-     * overlaps or meets it is joined, and the event whose own span holds the moment and ends last, the lower
-     * row key on a tie.
+     * The joined span of some spans at one place that holds a moment: its end, after every span that
+     * overlaps or meets it is joined, and what keeps the place unlocked, the one whose own span holds the
+     * moment and ends last: an event, the lower row key on a tie, or an admin's unlock, which an event
+     * goes before on a tie.
      *
-     * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable, 2: int}>  $spans  Each span's opening, its end once cut at the limit, and its event's row key.
+     * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable, 2: ?int, 3: ?HandUnlock}>  $spans  Each span's opening, its end once cut at the limit, and its event's row key or the admin's unlock.
      * @param  \DateTimeImmutable  $at  The moment.
      * @return ?AccessUnlock Null where no span holds the moment.
      */
     private static function spanHolding(array $spans, \DateTimeImmutable $at): ?AccessUnlock
     {
         $named = null;
-        foreach ($spans as [$opens, $ends, $eventKey]) {
-            if ($opens <= $at && $at < $ends && ($named === null || $ends > $named[0] || (($ends <=> $named[0]) === 0 && $eventKey < $named[1]))) {
-                $named = [$ends, $eventKey];
+        foreach ($spans as [$opens, $ends, $eventKey, $hand]) {
+            if ($opens > $at || $at >= $ends) {
+                continue;
+            }
+            $rank = $eventKey ?? PHP_INT_MAX;
+            if ($named === null || $ends > $named[0] || (($ends <=> $named[0]) === 0 && $rank < $named[3])) {
+                $named = [$ends, $eventKey, $hand, $rank];
             }
         }
         if ($named === null) {
@@ -363,7 +444,7 @@ final readonly class AccessDecision
             }
         } while ($grown);
 
-        return new AccessUnlock($until, $named[1]);
+        return new AccessUnlock($until, $named[1], $named[2]);
     }
 
     /**

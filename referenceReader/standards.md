@@ -37,7 +37,7 @@ How the reference reader is written, for the people who write it and the people 
 | `internal/pins/` | Opens the Pi's pins by name. The one place the pin library is started |
 | `internal/accesscheck/` | The one caller of the server: the access check, the read of who is calling, which also checks a scanned key, the health report and the release's files |
 | `internal/paths/` | The address of every call to the server, in one place, which the caller and the stand-in share, and the path the reader takes the server's hook at |
-| `internal/hooks/` | The server's hook: the secret worked out from the key, the check of a signature and its time, and the port it is taken at. Not built yet |
+| `internal/hooks/` | The server's hook: the secret worked out from the key, the check of a signature and its time, and the port it is taken at |
 | `internal/release/` | What a signed release is: the statement, its signature, and the order of versions |
 | `internal/update/` | An update's two halves: the reader's, which fetches and checks, and root's, which checks again and swaps |
 | `internal/wifi/` | What a Wi-Fi network is: the standard Wi-Fi code read and checked, the file the reader hands it to root in, and the arguments of `nmcli` |
@@ -90,7 +90,7 @@ How the reference reader is written, for the people who write it and the people 
 - A server that answers the health report with not found (404, or the code `notFound`) does not offer that call. The reader logs it once, does not ask again for an hour, then tries once more, so a server that gains the call is noticed with no restart. A 404 to the access check or the read of who is calling stays a fault.
 - The heartbeat is the read of who is calling, `GET /api/v1/integrationKeys/current`, with no id. Its `hardware` carries `screen`, `demonstration`, `inService` and `outOfServiceReason`. A server from before hardware sends no `hardware` and sends them at the top, so the reader reads them inside `hardware` first, and at the top where `hardware` is absent or null. It ignores every field it does not use.
 - The reader also reads the names of the state read's fields that a server of an earlier form sends, and the server's own name wins where both come: `location` before `place`.
-- The pace is the first that is a whole number above zero of the top-level `heartbeatIntervalSeconds`, the top-level `expectedEverySeconds`, and `hardware.heartbeat.expectedEverySeconds`. The reader asks at least twice in that time, and never more often than every 10 seconds. A reader's key is to be made with a pace of two minutes, so the reader asks once a minute: the heartbeat shows that it is alive and brings a change whose hook was lost (`docs/design.md` HW-7).
+- The pace is the first that is a whole number above zero of the top-level `heartbeatIntervalSeconds`, the top-level `expectedEverySeconds`, and `hardware.heartbeat.expectedEverySeconds`. The reader asks at least twice in that time, and never more often than every 10 seconds. A reader's key is made with a pace of two minutes, so the reader asks once a minute: the heartbeat shows that it is alive and brings a change whose hook was lost (`docs/design.md` HW-7).
 - The hardware's `type` (or `kind`), its `area` and when the key runs out (`expiresAt`, or `endsAt`) are not read.
 - A `hardware` whose `state` is `revoked` (or `cutOff`) or `retired` is a refused key. Any other state, such as `online`, `offline` or `working`, or none, is a key that works, and the access check decides each scan.
 - Where `hardware.location`, or else `hardware.place`, names a place and the waiting screen's values name none, the waiting screen shows the place's name.
@@ -102,7 +102,7 @@ How the reference reader is written, for the people who write it and the people 
 - The faults are: the latch did not switch, an output failed or could not be opened, an input not answering, and an update refused, cut short or put back. Each names its part.
 - A report never holds a credential, a key, or anything about a person.
 - A report that fails is logged once and changes nothing else.
-- With the report the reader is to say the port at which it takes the server's hook, as `hookPort` (Hearing the server's hook). Not built yet.
+- With the report the reader says the port at which it takes the server's hook, as `hookPort` (Hearing the server's hook).
 
 ## Hearing the server's hook
 This section is the design, and none of it is built yet. What the server sends, and why, is `docs/design.md` HW-7.
@@ -218,7 +218,7 @@ An interrupt, a stop, a hang up and a quit are each caught, and stop the reader 
 - Being unlocked is held apart from what a check opens, and the latch is on while either holds. A check's time running out, Done, a scan off or a session ending never locks a door kept unlocked, and the end of an unlock never cuts a check's or a session's own time. A scan while unlocked is sent and answered as always, and its answer is shown briefly. A refusal does not lock.
 - Every path that puts the latch off for the reader's own cause ends an unlock: a start, a stop, the latch failing to switch, a refused key. Nothing of it is kept on disk, so a restart is locked until its first read.
 - The log says when an unlock begins, with its end, and when and why it ends: `until`, `notSaid`, `outOfService`, `demonstration`, `noAnswer` or `stopped`.
-- A reader located at a tool is to hold its latch for an unlock as one at a door does: the machine is on with nobody signed in, and the screen says Unlocked (`docs/design.md` EVT-39, HW-16). A scan there is sent and answered as always, and a session it opens runs to its own end. That is not built yet. As built, a reader located at a tool is never unlocked: where `hardware.location`, or else `hardware.place`, is of the type `tool` (or the kind `tool`), `unlockedUntil` is ignored, logged once without its value.
+- A reader located at a tool holds its latch for an unlock as one at a door does: the machine is on with nobody signed in, and the screen says Unlocked (`docs/design.md` EVT-39, HW-16). A scan there is sent and answered as always, and a session it opens runs to its own end.
 - A reader that cannot reach the server never unlocks, whatever it read last (`docs/design.md` ACC-11, P9).
 
 ## Demonstrations
@@ -251,7 +251,7 @@ An interrupt, a stop, a hang up and a quit are each caught, and stop the reader 
 - The reader calls the server over HTTPS and checks the certificate against the Pi's own trust store. Nothing turns that check off.
 - Every call names the reader in its User-Agent as `makerhome-reader/<version>`, and nothing else that identifies the Pi or a person. The version is set when the reader is built, with `-ldflags "-X main.version=..."`, and is `dev` otherwise. It is letters, digits and ``!#$%&'*+-.^_`|~``, at most 32 characters: anything else becomes a dot, and what is longer is cut.
 - A key travels in `MH-Integration-Key`. No call sends an `Authorization` header.
-- The reader is to take calls on one port, for the server's hook, and on no other (Hearing the server's hook). As built it listens on no port.
+- The reader takes calls on one port, for the server's hook, and on no other (Hearing the server's hook).
 - Nothing about a member is kept.
 
 ## Pins
@@ -277,8 +277,8 @@ An interrupt, a stop, a hang up and a quit are each caught, and stop the reader 
 - Every card is scanned at the whole reader in its scene, and its screen's two lines are checked against the card's.
 - Every card whose scene is also a demonstration is scanned at the whole reader in that demonstration, and shows its card's two lines, or for a scene card the lines that say the demonstration is chosen at the server.
 - Each rule under Demonstrations has a test, in the loop and against the stand-in.
-- The hook is to have tests, in `internal/hooks`, in the loop and against the stand-in: the secret and a signature checked against the values the server's own tests keep, byte for byte, one of them worked out by a third tool; a hook that passes leading to one state read; a wrong signature, a time too old and too far ahead, another path, another method and a body too large each refused with nothing read; many hooks at once leading to one read and one more; a reader with no key refusing every hook; the latch untouched by any of them, and a flood of good hooks extending no unlock; the port reported, and a refused report shown as a fault and sent again without it; and a change at the stand-in reaching the reader by its hook, and by the heartbeat with the hooks held back.
-- Holding the latch at a tool is to have tests, in the loop and against the stand-in: a session opened inside an unlock; the unlock ending under an open session, with the latch kept for the session; the session ending under the unlock, with the latch kept for the unlock; out of service ending both; and silence locking.
+- The hook has tests, in `internal/hooks`, in the loop and against the stand-in: the secret and a signature checked against the values the server's own tests keep, byte for byte, one of them worked out by a third tool; a hook that passes leading to one state read; a wrong signature, a time too old and too far ahead, another path, another method and a body too large each refused with nothing read; many hooks at once leading to one read and one more; a reader with no key refusing every hook; the latch untouched by any of them, and a flood of good hooks extending no unlock; the port reported, and a refused report shown as a fault and sent again without it; and a change at the stand-in reaching the reader by its hook, and by the heartbeat with the hooks held back.
+- Holding the latch at a tool has tests in the loop, and is to have them against the stand-in: a session opened inside an unlock; the unlock ending under an open session, with the latch kept for the session; the session ending under the unlock, with the latch kept for the unlock; out of service ending both; and silence locking.
 - Each reason a session is ended with, the ends kept to send later, and a session named in the state that the reader does not hold each have a test in the loop and against the stand-in.
 - Every scene, every card and every demonstration has a picture in `docs/screens`, drawn through the loop, the layouts and the file panel. A picture that differs from the one kept fails the test until it is made again with `REMAKE_SCREENS=1`.
 - `demoCards.pdf` is what `cmd/demoCards` makes from the cards, byte for byte, or a test fails.

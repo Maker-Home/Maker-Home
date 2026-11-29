@@ -526,12 +526,16 @@ final readonly class Courses implements CourseBook
                 $unlocks[$row->course_id][$row->area_id] = $row->unlock_seconds;
             }
         }
+        $toolUnlocks = [];
         foreach (CourseAccessTool::query()->whereIn('course_id', array_keys($tools))->orderBy('id')->get()->all() as $row) {
             $tools[$row->course_id][$row->tool_id] = $row->instructor_first;
+            if ($row->unlock_seconds !== null) {
+                $toolUnlocks[$row->course_id][$row->tool_id] = $row->unlock_seconds;
+            }
         }
         $access = [];
         foreach ($courses as $course) {
-            $access[$course->id] = new EventAccess($areas[$course->id], $tools[$course->id], $course->access_starts_before_seconds, $course->access_ends_after_seconds, $course->instructor_first_at_outside_doors, $unlocks[$course->id] ?? []);
+            $access[$course->id] = new EventAccess($areas[$course->id], $tools[$course->id], $course->access_starts_before_seconds, $course->access_ends_after_seconds, $course->instructor_first_at_outside_doors, $unlocks[$course->id] ?? [], $toolUnlocks[$course->id] ?? []);
         }
 
         return $access;
@@ -743,13 +747,14 @@ final readonly class Courses implements CourseBook
                 continue;
             }
             $row->instructor_first = $tools[$row->tool_id];
+            $row->unlock_seconds = $access->toolUnlockSeconds[$row->tool_id] ?? null;
             if ($row->isDirty()) {
                 $row->save();
             }
             unset($tools[$row->tool_id]);
         }
         foreach ($tools as $key => $instructorFirst) {
-            (new CourseAccessTool(['course_id' => $course->id, 'tool_id' => $key, 'instructor_first' => $instructorFirst]))->save();
+            (new CourseAccessTool(['course_id' => $course->id, 'tool_id' => $key, 'instructor_first' => $instructorFirst, 'unlock_seconds' => $access->toolUnlockSeconds[$key] ?? null]))->save();
         }
     }
 

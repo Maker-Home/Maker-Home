@@ -55,6 +55,12 @@ final readonly class EventAccessWords
     /** The tick beside a door that keeps it unlocked by itself. */
     public const string KEEP_UNLOCKED = 'Keep unlocked';
 
+    /** The tick that keeps a tool switched on for anyone, from the window's opening (EVT-39). */
+    public const string KEEP_ON = 'Keep switched on';
+
+    /** What a tool kept switched on means. */
+    public const string TOOL_UNLOCK_HINT = 'A tool kept switched on runs for anyone from when the access opens, with nobody signed in and nobody recorded.';
+
     /** What stands between that tick and its hours and minutes. */
     public const string FOR = 'for';
 

@@ -53,7 +53,7 @@ func TestAReadWithAMomentAheadUnlocksUntilThatMomentByTheReadersOwnClock(t *test
 	if b.state() != plugins.Ready {
 		t.Fatalf("shown %+v after the unlock", b.last())
 	}
-	if !strings.Contains(logged.String(), "the door is unlocked") || !strings.Contains(logged.String(), "until=1970-01-01T00:17:20Z") || !strings.Contains(logged.String(), "why=until") {
+	if !strings.Contains(logged.String(), "unlocked, as the server says") || !strings.Contains(logged.String(), "until=1970-01-01T00:17:20Z") || !strings.Contains(logged.String(), "why=until") {
 		t.Fatalf("logged %s", logged)
 	}
 }
@@ -316,19 +316,109 @@ func TestTheUnlocksLogLinesHoldNoCredential(t *testing.T) {
 	}
 }
 
-func TestAReaderAtAToolIsNeverUnlockedAndSaysSoOnce(t *testing.T) {
+// toolBench is a bench at a tool whose state read says it is kept unlocked for the time given, started.
+func toolBench(t *testing.T, lasts time.Duration) *bench {
+	t.Helper()
 	b := newBench(t)
-	logged := &bytes.Buffer{}
-	b.machine.o.Log = slog.New(slog.NewTextHandler(logged, nil))
 	b.checker.atTool = true
+	b.checker.unlockedUntil = b.now.Add(lasts)
+	b.start()
+	if !b.latch.on || b.state() != plugins.Unlocked {
+		t.Fatalf("a tool kept unlocked: latch on %v, shown %+v", b.latch.on, b.last())
+	}
+	return b
+}
+
+func TestAToolKeptUnlockedOpensASessionForAScanAndTheUnlocksEndLeavesIt(t *testing.T) {
+	b := toolBench(t, 20*time.Second)
+	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", Line2: "Laser ready", SessionID: "s1", Seconds: 600}
+	b.scan("mb.v1.one")
+	if b.machine.sessionID != "s1" || !b.latch.on {
+		t.Fatalf("a scan inside the unlock opened no session: %+v", b.last())
+	}
+	b.checker.unlockedUntil = time.Time{}
+	b.after(15 * time.Second)
+	b.after(10 * time.Second)
+	if !b.latch.on || b.machine.unlocked() || b.machine.sessionID != "s1" {
+		t.Fatalf("the unlock's end cut the session: latch on %v, unlocked %v", b.latch.on, b.machine.unlocked())
+	}
+	if slices.Contains(b.latch.changes[1:], false) {
+		t.Fatalf("the latch went off under the session: %v", b.latch.changes)
+	}
+}
+
+func TestASessionEndingUnderAToolsUnlockLeavesTheMachineOn(t *testing.T) {
+	b := toolBench(t, time.Hour)
+	b.checker.answer = Answer{Allowed: true, SessionID: "s1", Seconds: 600}
+	b.scan("mb.v1.one")
+	b.done()
+	if !b.latch.on || b.state() != plugins.Unlocked || len(b.checker.ends) != 1 {
+		t.Fatalf("after Done: latch on %v, shown %+v, ends %v", b.latch.on, b.last(), b.checker.ends)
+	}
+}
+
+func TestOutOfServiceEndsBothAtAToolAndSilenceLocksIt(t *testing.T) {
+	b := toolBench(t, time.Hour)
+	b.checker.answer = Answer{Allowed: true, SessionID: "s1", Seconds: 600}
+	b.scan("mb.v1.one")
+	b.checker.inService = false
+	b.after(15 * time.Second)
+	b.locked(t, "out of service")
+	if b.machine.sessionID != "" || len(b.checker.ends) != 1 || b.checker.ends[0].reason != EndStopped {
+		t.Fatalf("the session was not ended as stopped: %v", b.checker.ends)
+	}
+
+	quiet := toolBench(t, time.Hour)
+	quiet.checker.stateErr = errors.New("no route to the server")
+	quiet.after(15 * time.Second)
+	quiet.locked(t, "silence")
+}
+
+func TestAFloodOfHooksExtendsNoUnlockAndMakesAReadAtMostEachSecond(t *testing.T) {
+	b, _ := unlockedBench(t, time.Hour)
+	b.checker.stateErr = errors.New("no route to the server")
+	b.machine.nextHeartbeat = b.now.Add(time.Hour)
+	calls := b.checker.stateCalls
+	for range 50 {
+		b.machine.HookHeard(b.now)
+	}
+	b.after(hookReadGap)
+	if b.checker.stateCalls != calls+1 {
+		t.Fatalf("%d reads for a flood of hooks at once", b.checker.stateCalls-calls)
+	}
+	b.locked(t, "the read the hooks asked for found no server")
+	b.checker.stateErr = nil
 	b.checker.unlockedUntil = b.now.Add(time.Hour)
+	for range 50 {
+		b.machine.HookHeard(b.now)
+	}
+	if next := b.machine.Next(); next.Before(b.now.Add(hookReadGap)) {
+		t.Fatalf("the next read is %v after the last, sooner than a second", next.Sub(b.now))
+	}
+	b.after(hookReadGap)
+	if !b.latch.on {
+		t.Fatal("an answered read did not unlock again")
+	}
+	b.checker.unlockedUntil = time.Time{}
+	b.checker.stateErr = errors.New("no route to the server")
+	for range 20 {
+		b.machine.HookHeard(b.now)
+		b.after(hookReadGap)
+	}
+	b.locked(t, "hooks with no answered read")
+}
+
+func TestAHookPortTheServerRefusesIsShownAsAFaultUntilItIsTaken(t *testing.T) {
+	b := newBench(t)
+	b.checker.reportErr = ErrHookAddressRefused
 	b.start()
 	b.after(time.Minute)
-	b.after(time.Minute)
-	if slices.Contains(b.latch.changes, true) || b.state() == plugins.Unlocked {
-		t.Fatalf("latch changes %v, shown %+v", b.latch.changes, b.last())
+	if !slices.Contains(b.machine.Faults(), hookAddressFault) {
+		t.Fatalf("faults %v", b.machine.Faults())
 	}
-	if count := strings.Count(logged.String(), "located at a tool"); count != 1 || strings.Contains(logged.String(), "until=") {
-		t.Fatalf("logged %d times: %s", count, logged)
+	b.checker.reportErr = nil
+	b.after(time.Minute)
+	if slices.Contains(b.machine.Faults(), hookAddressFault) {
+		t.Fatalf("the fault stayed once the port was taken: %v", b.machine.Faults())
 	}
 }

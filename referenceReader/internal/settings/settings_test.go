@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -238,5 +239,24 @@ func TestACallTimeoutAboveTwentySecondsIsRefused(t *testing.T) {
 	}
 	if _, err := Read(write(t, fmt.Sprintf(block, 21))); err == nil || !strings.Contains(err.Error(), "timing.callTimeout is 21 seconds") {
 		t.Fatalf("a callTimeout of 21 answered %v", err)
+	}
+}
+
+func TestTheHookPortIs8437UnlessGivenAndZeroIsNone(t *testing.T) {
+	for given, want := range map[string]int{``: DefaultHookPort, `"hookPort": 0,`: 0, `"hookPort": 9000,`: 9000} {
+		f := file{KeyFile: "k", Inputs: []json.RawMessage{json.RawMessage(`{"type":"typedLines"}`)}}
+		if given != "" {
+			if err := json.Unmarshal([]byte("{"+strings.TrimSuffix(given, ",")+"}"), &f); err != nil {
+				t.Fatal(err)
+			}
+		}
+		s, _ := f.read()
+		if s.HookPort != want {
+			t.Errorf("%q: port %d, want %d", given, s.HookPort, want)
+		}
+	}
+	low := 80
+	if _, problems := (file{KeyFile: "k", HookPort: &low}).read(); problems.Err() == nil || !strings.Contains(problems.Err().Error(), "hookPort") {
+		t.Fatalf("a port below 1024 was taken: %v", problems.Err())
 	}
 }

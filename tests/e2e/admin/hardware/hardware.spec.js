@@ -4,7 +4,7 @@
 // the key once on a whole page, as text, with the server's address, and as a QR code; the page then naming its
 // key with its networks, and Revoke key's box redrawing the page revoked with Set up again; the name and the
 // screen saved by the page's Save in place, a mark set on the window surviving it; a viewer drawn every change
-// disabled; the page at 360 pixels with nothing scrolling sideways; and with script off, the form a page of its
+// disabled, Unlock among them; the page at 360 pixels with nothing scrolling sideways; and with script off, the form a page of its
 // own.
 //
 // The specs share one database, so each names what it adds with a word of its own.
@@ -149,6 +149,7 @@ test('a viewer is drawn every change disabled, and at 360 pixels nothing scrolls
     await expect(head.getByTestId('save')).toBeDisabled();
     await head.getByTestId('more').click();
     await expect(head.getByTestId('retireHardware')).toBeDisabled();
+    await expect(head.getByTestId('unlockHardware')).toBeDisabled();
 
     await page.setViewportSize({ width: NARROWEST, height: 740 });
     await openAdminPage(page, '/admin/hardware');

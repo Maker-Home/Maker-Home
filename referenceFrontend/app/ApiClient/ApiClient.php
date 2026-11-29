@@ -11459,6 +11459,28 @@ final readonly class ApiClient
     }
 
     /**
+     * Lock a piece of hardware an admin unlocked by hand.
+     *
+     * `POST /api/v1/hardware/{hardwareId}/lock`, permission access.hardware.unlock.
+     *
+     * @param  string  $hardwareId  The hardware's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function lockHardware(string $hardwareId, string $ifMatch): Hardware|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/hardware/{hardwareId}/lock', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Hardware::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read where a piece of hardware stands in the list of hardware.
      *
      * `GET /api/v1/hardware/{hardwareId}/neighbors`, permission access.hardware.view.
@@ -11533,6 +11555,29 @@ final readonly class ApiClient
         $headers = [];
         $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/hardware/{hardwareId}/startDemonstration', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Hardware::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Unlock a piece of hardware by hand for a set time.
+     *
+     * `POST /api/v1/hardware/{hardwareId}/unlock`, permission access.hardware.unlock.
+     *
+     * @param  string  $hardwareId  The hardware's id.
+     * @param  UnlockHardwareRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function unlockHardware(string $hardwareId, UnlockHardwareRequest $body, string $ifMatch): Hardware|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/hardware/{hardwareId}/unlock', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

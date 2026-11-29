@@ -117,7 +117,7 @@ final class SetUpByKeyTest extends HardwareTestCase
         $first = (string) $this->setUpWithKey($admin['headers'], $added['id'])->assertStatus(201)->json('integrationKey.id');
 
         $online = $this->setUpWithKey($admin['headers'], $added['id'])->assertStatus(409);
-        $this->travel(41)->seconds();
+        $this->travel(131)->seconds();
         $this->callOperation('GET', '/api/v1/hardware/'.$added['id'], headers: $admin['headers'])->assertJsonPath('state', 'offline');
         $offline = $this->setUpWithKey($admin['headers'], $added['id']);
         foreach ([$online, $offline] as $refused) {

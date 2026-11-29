@@ -13,6 +13,7 @@ use App\Models\Tools\Tool;
 use App\Services\Access\PlaceAgeLines;
 use App\Services\Access\ToolSessions;
 use App\Services\Access\ToolSessionsTable;
+use App\Services\Hardware\HardwareChanges;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
@@ -45,6 +46,7 @@ final readonly class Tools
      * @param  PlaceAgeLines  $ageLines  Gives a new tool each band's default line.
      * @param  ToolSessionsTable  $sessionsTable  Whether a tool keeps how its sessions run yet.
      * @param  ToolSessions  $sessions  Ends the session open at a tool retired.
+     * @param  HardwareChanges  $hardwareChanges  Tells the hardware located at a tool of its new name or mark (HW-7).
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -53,6 +55,7 @@ final readonly class Tools
         private PlaceAgeLines $ageLines,
         private ToolSessionsTable $sessionsTable,
         private ToolSessions $sessions,
+        private HardwareChanges $hardwareChanges,
     ) {}
 
     /**
@@ -99,9 +102,12 @@ final readonly class Tools
     {
         $sessionsKept = $this->sessionsTable->isThere();
 
-        return $this->act($tool, static function (Tool $locked) use ($change, $sessionsKept): Tool {
+        return $this->act($tool, function (Tool $locked) use ($change, $sessionsKept): Tool {
             if ($change->name !== null) {
                 $locked->name = $change->name;
+                if ($locked->isDirty('name')) {
+                    $this->hardwareChanges->announceAt($locked, false, ['location']);
+                }
             }
             if ($change->changesArea) {
                 $locked->area_id = $change->area?->id;
@@ -130,8 +136,9 @@ final readonly class Tools
         $now = $this->now();
         $columns = $this->keyColumns->columns($by, 'tools', 'out_of_service');
 
-        return $this->act($tool, static function (Tool $locked) use ($reason, $columns, $now): Tool {
+        return $this->act($tool, function (Tool $locked) use ($reason, $columns, $now): Tool {
             $locked->markOutOfService($reason, $now, $columns);
+            $this->markChanged($locked);
 
             return $locked;
         });
@@ -147,11 +154,24 @@ final readonly class Tools
     {
         $nobody = $this->keyColumns->columns(ActedBy::system(), 'tools', 'out_of_service');
 
-        return $this->act($tool, static function (Tool $locked) use ($nobody): Tool {
+        return $this->act($tool, function (Tool $locked) use ($nobody): Tool {
             $locked->returnToService($nobody);
+            $this->markChanged($locked);
 
             return $locked;
         });
+    }
+
+    /**
+     * Tell the hardware located at a tool that its mark changed, where it did (HW-7).
+     *
+     * @param  Tool  $locked  The tool, changed and not saved yet.
+     */
+    private function markChanged(Tool $locked): void
+    {
+        if ($locked->isDirty(['out_of_service_since', 'out_of_service_reason'])) {
+            $this->hardwareChanges->announceAt($locked, false, ['inService', 'outOfServiceReason', 'unlockedUntil', 'cannotUnlockReason']);
+        }
     }
 
     /**

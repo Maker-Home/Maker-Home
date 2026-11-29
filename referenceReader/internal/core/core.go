@@ -48,13 +48,13 @@ type Guarded struct {
 	// Session is the id of the open session the server says this key opened, and empty for none.
 	Session string
 
-	// UnlockedUntil is the moment until which the server says the door the reader guards is kept
-	// unlocked by itself, and zero for locked. UnlockedUnreadable is set where the server sent a value
+	// UnlockedUntil is the moment until which the server says the door or the tool the reader guards is
+	// kept unlocked by itself, and zero for locked. UnlockedUnreadable is set where the server sent a value
 	// for it that is not a moment, which is locked too.
 	UnlockedUntil      time.Time
 	UnlockedUnreadable bool
-	// AtTool is set where the server says the hardware is located at a tool. A tool's reader is never
-	// unlocked, whatever UnlockedUntil says.
+	// AtTool is set where the server says the hardware is located at a tool, where an unlock keeps the
+	// machine on for anyone, as one at a door keeps it open.
 	AtTool bool
 }
 
@@ -69,7 +69,9 @@ type Checker interface {
 	// answers ErrEndNotTaken where the server will never take that end.
 	End(ctx context.Context, sessionID, reason string, endedAt time.Time) error
 	State(ctx context.Context) (Guarded, error)
-	// Report tells the server the reader's health: every fault it has now, and none when it is well.
+	// Report tells the server the reader's health: every fault it has now, and none when it is well, and
+	// the port it takes hooks on. It answers ErrHookAddressRefused where the server took it only without
+	// the port.
 	Report(ctx context.Context, faults []Fault) error
 }
 
@@ -110,7 +112,17 @@ const (
 	FaultLatch  = "latchFault"
 	FaultInput  = "inputDown"
 	FaultOutput = "outputDown"
+	// FaultHookAddress is the server refusing to send hooks to where the reader calls from.
+	FaultHookAddress = "hookAddressRefused"
 )
+
+// ErrHookAddressRefused is a health report the server took only without the port the reader takes
+// hooks on, since it may not call the address the report came from (addressRefused). The reader lives by
+// its heartbeat meanwhile, and offers the port again after an hour.
+var ErrHookAddressRefused = errors.New("the server may not send hooks to the address the reader calls from")
+
+// hookAddressFault is the fault shown while the server refuses the reader's hook address.
+var hookAddressFault = Fault{Code: FaultHookAddress, Part: "hooks", Text: "The server cannot send changes here: check the building network setting"}
 
 // KeyChecker checks a key scanned at a reader that is not set up: it reads who is calling at the
 // server given with that key, over the same checked HTTPS as every call, and answers nil only on a

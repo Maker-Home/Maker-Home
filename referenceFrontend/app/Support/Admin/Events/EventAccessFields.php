@@ -11,6 +11,7 @@ use App\ApiClient\EventAccessInputTools;
 use App\ApiClient\EventAccessInputUnlockAreas;
 use App\ApiClient\EventAccessTool;
 use App\ApiClient\EventAccessUnlock;
+use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
@@ -38,7 +39,7 @@ final readonly class EventAccessFields
     /** The areas ticked, by id. */
     public const string AREAS = 'areaIds';
 
-    /** The tools, each by its id, with `on` where ticked and `instructorFirst` where it waits. */
+    /** The tools, each by its id, with `on` where ticked, `instructorFirst` where it waits, and `unlock` as a door's is, where it is kept switched on for anyone (EVT-39). */
     public const string TOOLS = 'tools';
 
     /** The minutes before each meeting the window opens. */
@@ -111,7 +112,7 @@ final readonly class EventAccessFields
      * @param  Request  $request  The form's request.
      * @param  string  $prefix  What comes before the group's own fields in the operation's body, which a
      *                          refusal names: `access.` for an event and a course.
-     * @return array{areaIds: list<string>, tools: list<array{toolId: string, instructorFirst: bool}>, startsBeforeSeconds: int, endsAfterSeconds: int, instructorFirstAtOutsideDoors: bool, unlockAreas: list<array{areaId: string, unlockSeconds: int}>}|Refusal `malformed`, as the API answers one, on the field of a window that is not a whole number of minutes from 0 to 120.
+     * @return array{areaIds: list<string>, tools: list<array{toolId: string, instructorFirst: bool, unlockSeconds: ?int}>, startsBeforeSeconds: int, endsAfterSeconds: int, instructorFirstAtOutsideDoors: bool, unlockAreas: list<array{areaId: string, unlockSeconds: int}>}|Refusal `malformed`, as the API answers one, on the field of a window that is not a whole number of minutes from 0 to 120.
      */
     public static function read(Request $request, string $prefix): array|Refusal
     {
@@ -123,12 +124,17 @@ final readonly class EventAccessFields
             }
         }
         $tools = [];
+        $faults = [];
         foreach (is_array($group[self::TOOLS] ?? null) ? $group[self::TOOLS] : [] as $toolId => $line) {
             if (is_array($line) && ($line['on'] ?? null) === '1' && (string) $toolId !== '') {
-                $tools[] = ['toolId' => (string) $toolId, 'instructorFirst' => ($line['instructorFirst'] ?? null) === '1'];
+                $unlock = is_array($line[self::UNLOCK] ?? null) ? $line[self::UNLOCK] : [];
+                $seconds = ($unlock['on'] ?? null) === '1' ? self::unlockSeconds($unlock) : null;
+                if (($unlock['on'] ?? null) === '1' && $seconds === null) {
+                    $faults[$prefix.'tools.'.count($tools).'.unlockSeconds'] = self::NOT_HOURS;
+                }
+                $tools[] = ['toolId' => (string) $toolId, 'instructorFirst' => ($line['instructorFirst'] ?? null) === '1', 'unlockSeconds' => $seconds];
             }
         }
-        $faults = [];
         $before = self::seconds($group, self::BEFORE);
         $after = self::seconds($group, self::AFTER);
         if ($before === null) {
@@ -205,13 +211,13 @@ final readonly class EventAccessFields
     /**
      * The `access` an event or a course is changed with, or a course made with.
      *
-     * @param  array{areaIds: list<string>, tools: list<array{toolId: string, instructorFirst: bool}>, startsBeforeSeconds: int, endsAfterSeconds: int, instructorFirstAtOutsideDoors: bool, unlockAreas: list<array{areaId: string, unlockSeconds: int}>}  $read  The group as {@see read()} gave it.
+     * @param  array{areaIds: list<string>, tools: list<array{toolId: string, instructorFirst: bool, unlockSeconds: ?int}>, startsBeforeSeconds: int, endsAfterSeconds: int, instructorFirstAtOutsideDoors: bool, unlockAreas: list<array{areaId: string, unlockSeconds: int}>}  $read  The group as {@see read()} gave it.
      */
     public static function toInput(array $read): EventAccessInput
     {
         return new EventAccessInput(
             $read['areaIds'],
-            array_map(static fn (array $tool): EventAccessInputTools => new EventAccessInputTools($tool['toolId'], $tool['instructorFirst']), $read['tools']),
+            array_map(static fn (array $tool): EventAccessInputTools => new EventAccessInputTools($tool['toolId'], $tool['instructorFirst'], $tool['unlockSeconds'] ?? Omitted::Field), $read['tools']),
             $read['startsBeforeSeconds'],
             $read['endsAfterSeconds'],
             $read['instructorFirstAtOutsideDoors'],
@@ -225,13 +231,13 @@ final readonly class EventAccessFields
      * The course's change form carries it of what it drew, and
      * sends `access` only where what is sent differs.
      *
-     * @param  array{areaIds: list<string>, tools: list<array{toolId: string, instructorFirst: bool}>, startsBeforeSeconds: int, endsAfterSeconds: int, instructorFirstAtOutsideDoors: bool, unlockAreas: list<array{areaId: string, unlockSeconds: int}>}  $read  The group as {@see read()} gave it, or as {@see ofAnswer()} gives the server's.
+     * @param  array{areaIds: list<string>, tools: list<array{toolId: string, instructorFirst: bool, unlockSeconds: ?int}>, startsBeforeSeconds: int, endsAfterSeconds: int, instructorFirstAtOutsideDoors: bool, unlockAreas: list<array{areaId: string, unlockSeconds: int}>}  $read  The group as {@see read()} gave it, or as {@see ofAnswer()} gives the server's.
      */
     public static function signature(array $read): string
     {
         $areas = $read['areaIds'];
         sort($areas);
-        $tools = array_map(static fn (array $tool): string => $tool['toolId'].($tool['instructorFirst'] ? ':1' : ':0'), $read['tools']);
+        $tools = array_map(static fn (array $tool): string => $tool['toolId'].($tool['instructorFirst'] ? ':1' : ':0').':'.($tool['unlockSeconds'] ?? '-'), $read['tools']);
         sort($tools);
         $unlocks = array_map(static fn (array $unlock): string => $unlock['areaId'].':'.$unlock['unlockSeconds'], $read['unlockAreas']);
         sort($unlocks);
@@ -245,7 +251,7 @@ final readonly class EventAccessFields
      * unlocked.
      *
      * @param  ?EventAccess  $access  The server's answer; null for a new course.
-     * @return array{areaIds: list<string>, tools: list<array{toolId: string, instructorFirst: bool}>, startsBeforeSeconds: int, endsAfterSeconds: int, instructorFirstAtOutsideDoors: bool, unlockAreas: list<array{areaId: string, unlockSeconds: int}>}
+     * @return array{areaIds: list<string>, tools: list<array{toolId: string, instructorFirst: bool, unlockSeconds: ?int}>, startsBeforeSeconds: int, endsAfterSeconds: int, instructorFirstAtOutsideDoors: bool, unlockAreas: list<array{areaId: string, unlockSeconds: int}>}
      */
     public static function ofAnswer(?EventAccess $access): array
     {
@@ -255,7 +261,7 @@ final readonly class EventAccessFields
 
         return [
             'areaIds' => array_map(static fn (AreaSummary $area): string => $area->id, $access->areas),
-            'tools' => array_map(static fn (EventAccessTool $line): array => ['toolId' => $line->tool->id, 'instructorFirst' => $line->instructorFirst], $access->tools),
+            'tools' => array_map(static fn (EventAccessTool $line): array => ['toolId' => $line->tool->id, 'instructorFirst' => $line->instructorFirst, 'unlockSeconds' => $line->unlockSeconds], $access->tools),
             'startsBeforeSeconds' => $access->startsBeforeSeconds,
             'endsAfterSeconds' => $access->endsAfterSeconds,
             'instructorFirstAtOutsideDoors' => $access->instructorFirstAtOutsideDoors,

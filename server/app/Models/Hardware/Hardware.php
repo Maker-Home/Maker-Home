@@ -81,6 +81,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?int $release_ordered_by_integration_key_id The integration key that ordered it, where a key called alone; null otherwise.
  * @property ?string $release_back_from The one higher version the order goes back from, as it was stated; null for an order that moves forward.
  * @property ?string $release_fault The text of the last fault it reported about the update while the order stood; null for none.
+ * @property ?CarbonImmutable $unlock_ends_at When an admin's unlock of it ends (HW-16); null while none was made, or it was locked or ended with what made it possible. One past its end is none, read from the clock.
+ * @property ?CarbonImmutable $unlock_started_at When that unlock was made; null with it.
+ * @property ?int $unlock_started_by_person_id Who made it; null where an integration key called alone, or none is kept.
+ * @property ?int $unlock_started_by_integration_key_id The integration key that made it, where a key called alone; null otherwise.
  * @property ?CarbonImmutable $retired_at When it was retired; null while it is not.
  * @property CarbonImmutable $created_at When it was added.
  * @property CarbonImmutable $updated_at
@@ -88,7 +92,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read ?Area $area
  */
 #[Table('hardware')]
-#[Fillable(['name', 'type', 'added_by_person_id', 'added_by_integration_key_id', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at', 'credential_types', 'pointed_event_id', 'pointed_at', 'pointed_by_person_id', 'pointed_by_integration_key_id', 'added_for_area_id', 'tool_id', 'area_id', 'release_id', 'release_ordered_at', 'release_ordered_by_person_id', 'release_ordered_by_integration_key_id', 'release_back_from', 'release_fault', 'retired_at'])]
+#[Fillable(['name', 'type', 'added_by_person_id', 'added_by_integration_key_id', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at', 'credential_types', 'pointed_event_id', 'pointed_at', 'pointed_by_person_id', 'pointed_by_integration_key_id', 'added_for_area_id', 'tool_id', 'area_id', 'release_id', 'release_ordered_at', 'release_ordered_by_person_id', 'release_ordered_by_integration_key_id', 'release_back_from', 'release_fault', 'unlock_ends_at', 'unlock_started_at', 'unlock_started_by_person_id', 'unlock_started_by_integration_key_id', 'retired_at'])]
 final class Hardware extends Model implements AuditedRecord, LimitedRecord
 {
     use Audited;
@@ -128,6 +132,10 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord
             'release_ordered_by_integration_key_id' => AuditClass::Ordinary,
             'release_back_from' => AuditClass::Ordinary,
             'release_fault' => AuditClass::Ordinary,
+            'unlock_ends_at' => AuditClass::Ordinary,
+            'unlock_started_at' => AuditClass::Ordinary,
+            'unlock_started_by_person_id' => AuditClass::Ordinary,
+            'unlock_started_by_integration_key_id' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -154,6 +162,8 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord
             'release_id' => AuditReference::toRecord(HardwareRelease::class),
             'release_ordered_by_person_id' => AuditReference::toRecord(Person::class),
             'release_ordered_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
+            'unlock_started_by_person_id' => AuditReference::toRecord(Person::class),
+            'unlock_started_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -277,6 +287,36 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord
     }
 
     /**
+     * The end of an admin's unlock of it that holds at a moment (HW-16); null where none was made, or the one
+     * made has ended.
+     *
+     * @param  \DateTimeInterface  $now  The moment.
+     */
+    public function unlockEndsAt(\DateTimeInterface $now): ?\DateTimeImmutable
+    {
+        $ends = $this->unlock_ends_at?->toDateTimeImmutable();
+
+        return $ends !== null && $ends > $now ? $ends : null;
+    }
+
+    /**
+     * End an admin's unlock of it, as locking it does, or as what made it possible ending does (HW-16):
+     * the four columns null. One that has ended by the moment, or none made, writes nothing.
+     *
+     * @param  \DateTimeInterface  $now  The moment.
+     */
+    public function endUnlock(\DateTimeInterface $now): void
+    {
+        if ($this->unlockEndsAt($now) === null) {
+            return;
+        }
+        $this->unlock_ends_at = null;
+        $this->unlock_started_at = null;
+        $this->unlock_started_by_person_id = null;
+        $this->unlock_started_by_integration_key_id = null;
+    }
+
+    /**
      * Put it in a demonstration, or in none: both columns null for none.
      *
      * @param  ?Demonstration  $demonstration  The demonstration; null for none.
@@ -307,11 +347,15 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord
             'release_id' => 'integer',
             'release_ordered_by_person_id' => 'integer',
             'release_ordered_by_integration_key_id' => 'integer',
+            'unlock_started_by_person_id' => 'integer',
+            'unlock_started_by_integration_key_id' => 'integer',
             'screen_values' => 'array',
             'credential_types' => 'array',
             'demonstration_ends_at' => 'immutable_datetime',
             'pointed_at' => 'immutable_datetime',
             'release_ordered_at' => 'immutable_datetime',
+            'unlock_ends_at' => 'immutable_datetime',
+            'unlock_started_at' => 'immutable_datetime',
             'retired_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

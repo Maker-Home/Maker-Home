@@ -79,7 +79,8 @@ enum HardwareType: string implements CatalogueEntryInPath
     public function preset(): HardwarePreset
     {
         $pace = match ($this) {
-            self::Reader => 30,
+            // A reader calls at least twice in its pace, so once a minute; a change between reaches it by its hook (HW-7).
+            self::Reader => 120,
             self::WallDisplay,
             self::CheckInTablet => 60,
         };

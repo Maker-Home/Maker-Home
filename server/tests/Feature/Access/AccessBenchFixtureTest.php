@@ -141,7 +141,7 @@ final class AccessBenchFixtureTest extends MembershipsTestCase
 
         $this->assertNotNull($key);
         $this->assertSame(AccessBenchFixture::KEY_NAME, $key->name);
-        $this->assertSame(30, $key->heartbeat_interval_seconds, 'The reader\'s preset pace.');
+        $this->assertSame(120, $key->heartbeat_interval_seconds, 'The reader\'s preset pace.');
         $this->assertSame(['buildingNetwork' => true, 'ranges' => []], $key->allowedNetworks()?->toStored(), 'The building\'s network.');
         $this->assertNull($key->expires_at);
         $this->assertSame($this->app->make(SampleAdminFixture::class)->sampleAdmin()->public_id, $key->made_by_person);
@@ -247,7 +247,7 @@ final class AccessBenchFixtureTest extends MembershipsTestCase
         $this->settings->set(IntegrationKeySettings::BUILDING_NETWORK_RANGES, $stored->structured(IntegrationKeySettings::BUILDING_NETWORK_RANGES));
         $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.1']);
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: ['MH-Integration-Key' => AccessBenchFixture::KEY])->assertStatus(200)
-            ->assertJsonPath('name', AccessBenchFixture::KEY_NAME)->assertJsonPath('hardware.state', 'online')->assertJsonPath('heartbeatIntervalSeconds', 30);
+            ->assertJsonPath('name', AccessBenchFixture::KEY_NAME)->assertJsonPath('hardware.state', 'online')->assertJsonPath('heartbeatIntervalSeconds', 120);
         $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.5']);
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: ['MH-Integration-Key' => AccessBenchFixture::KEY])->assertStatus(403)->assertJsonPath('error.code', 'addressNotAllowed');
 

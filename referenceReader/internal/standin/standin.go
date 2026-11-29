@@ -101,6 +101,10 @@ type Options struct {
 	// out, it is DefaultNames, the real server's.
 	Names Names
 
+	// NoHooks holds back the hook the stand-in otherwise posts to each reader whenever what its state
+	// read says changes, to show a change arriving by the heartbeat alone.
+	NoHooks bool
+
 	// Demonstration names the demonstration the state read tells the reader to play from the start,
 	// for DemonstrationFor, and empty for none. Any name of a demonstration's form is kept, as the
 	// server keeps it, so a test can name one the reader does not have.
@@ -249,6 +253,7 @@ func (s *Server) playBy(name, by string) error {
 	s.play, s.script = scene, demonstration.NewPlay(scene.Demonstration, "standIn")
 	s.mu.Unlock()
 	s.o.Log.Info("the stand-in plays a scene", "scene", scene.Name, "by", by)
+	s.tell("screen", "inService", "unlockedUntil", "demonstration")
 	return nil
 }
 
@@ -272,6 +277,7 @@ func (s *Server) Demonstrate(name string, lasts time.Duration) error {
 		lasts = DemonstrationFor
 	}
 	lasts = min(lasts, LongestDemonstration)
+	defer s.tell("demonstration")
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.demonstration, s.ends = name, s.o.Now().Add(lasts)
@@ -317,6 +323,7 @@ func (s *Server) OpenSession() string {
 // SetOutOfService marks what the stand-in plays out of service with a reason, or back in service with
 // none.
 func (s *Server) SetOutOfService(why string) {
+	defer s.tell("inService", "outOfServiceReason")
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.play.OutOfService, s.script.OutOfService = why, why

@@ -61,6 +61,7 @@ final class PermissionRuleTest extends TestCase
         'sendRecoveryCaseReminder' => 'money.recoveryCase.edit',
         'refuseIncomingWebhook' => 'system.incomingWebhook.replay',
         'testPlugin' => 'system.plugin.enable',
+        'lockHardware' => 'access.hardware.unlock',
     ];
 
     /**

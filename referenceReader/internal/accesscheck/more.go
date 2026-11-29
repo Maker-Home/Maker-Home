@@ -3,6 +3,7 @@ package accesscheck
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -19,12 +20,79 @@ import (
 	"makerhome/referenceReader/internal/paths"
 )
 
-// healthReport is the body of the health report: the version running and every fault it has now, sent
-// as PUT /api/v1/hardware/current/health, the key saying which hardware it is. The server refuses the
-// whole report as malformed where one fault breaks its limits, so each fault is made to fit (fitted).
+// healthReport is the body of the health report: the version running, every fault it has now and the
+// port it takes the server's hook on, sent as PUT /api/v1/hardware/current/health, the key saying which
+// hardware it is. The server refuses the whole report as malformed where one fault breaks its limits, so
+// each fault is made to fit (fitted). It never says an address: the server sends to where the report
+// came from.
 type healthReport struct {
-	Version string        `json:"version"`
-	Faults  []healthFault `json:"faults"`
+	Version  string        `json:"version"`
+	Faults   []healthFault `json:"faults"`
+	HookPort *int          `json:"hookPort"`
+}
+
+// HookPort is the port the reader takes the server's hook on, shared by the clients the reader makes, and
+// whether the server refused it. The server refuses it whole, as addressRefused, where it may not call the
+// address the report came from: the report is then sent again without it, the reader shows the fault,
+// and the port is offered again after RefusedFor.
+type HookPort struct {
+	// Port is the port; 0 is none, and no report names one.
+	Port int
+	// Now is the reader's clock, and time.Now where it is nil.
+	Now func() time.Time
+
+	mu           sync.Mutex
+	refusedUntil time.Time
+}
+
+// RefusedFor is how long a refused port is not offered again.
+const RefusedFor = time.Hour
+
+// offered is the port to name in a report, and nil where there is none or it was refused within the hour.
+func (p *HookPort) offered() *int {
+	if p == nil || p.Port == 0 {
+		return nil
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.now().Before(p.refusedUntil) {
+		return nil
+	}
+	port := p.Port
+	return &port
+}
+
+// refused records that the server refused the port, so it is not offered for an hour, and says whether
+// it was offered until now, which is when the log says so.
+func (p *HookPort) refused() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	first := !p.now().Before(p.refusedUntil)
+	p.refusedUntil = p.now().Add(RefusedFor)
+	return first
+}
+
+// refusing says whether the port is held back now for a refusal.
+func (p *HookPort) refusing() bool {
+	if p == nil || p.Port == 0 {
+		return false
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.now().Before(p.refusedUntil)
+}
+
+func (p *HookPort) now() time.Time {
+	if p.Now != nil {
+		return p.Now()
+	}
+	return time.Now()
+}
+
+// Hooking is the client, naming in each report the port the reader takes hooks on.
+func (c *Client) Hooking(port *HookPort) *Client {
+	c.hooks = port
+	return c
 }
 
 type healthFault struct {
@@ -33,10 +101,28 @@ type healthFault struct {
 	Text string `json:"text"`
 }
 
-// Report tells the server the reader's health. An empty list says it is well.
+// Report tells the server the reader's health, and the port it takes hooks on. An empty list says it is
+// well. A port the server refuses for the address the report came from is logged once, and the report is
+// sent again without it; it then answers core.ErrHookAddressRefused while the port is held back.
 func (c *Client) Report(ctx context.Context, faults []core.Fault) error {
-	report := healthReport{Version: strings.TrimPrefix(c.agent, "makerhome-reader/"), Faults: fitted(faults)}
-	body, err := json.Marshal(report)
+	port := c.hooks.offered()
+	err := c.report(ctx, faults, port)
+	var status *StatusError
+	if port != nil && errors.As(err, &status) && status.Code == "addressRefused" {
+		if c.hooks.refused() {
+			slog.Error("the server may not send hooks to the address the reader calls from, so the reader lives by its heartbeat and offers its port again in an hour")
+		}
+		err = c.report(ctx, faults, nil)
+	}
+	if err == nil && c.hooks.refusing() {
+		return core.ErrHookAddressRefused
+	}
+	return err
+}
+
+// report sends one health report.
+func (c *Client) report(ctx context.Context, faults []core.Fault, port *int) error {
+	body, err := json.Marshal(healthReport{Version: strings.TrimPrefix(c.agent, "makerhome-reader/"), Faults: fitted(faults), HookPort: port})
 	if err != nil {
 		return fmt.Errorf("writing the health report: %w", err)
 	}

@@ -36,12 +36,14 @@ final readonly class HardwarePointing
      * @param  PointedEvents  $pointed  The event a piece reaches now, and whether an event's window is open.
      * @param  KeyColumns  $keyColumns  Writes who pointed a piece.
      * @param  ClockInterface  $clock  The moment of a pointing.
+     * @param  HardwareChanges  $changes  Tells a tablet it was pointed or released (HW-7).
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private PointedEvents $pointed,
         private KeyColumns $keyColumns,
         private ClockInterface $clock,
+        private HardwareChanges $changes,
     ) {}
 
     /**
@@ -99,6 +101,7 @@ final readonly class HardwarePointing
                 ...$this->keyColumns->columns($by, 'hardware', 'pointed'),
             ]);
             $locked->save();
+            $this->changes->announce($locked, ['pointedAt']);
 
             return $locked;
         });
@@ -125,6 +128,7 @@ final readonly class HardwarePointing
             }
             $locked->fill(['pointed_event_id' => null, 'pointed_at' => null, 'pointed_by_person_id' => null, 'pointed_by_integration_key_id' => null]);
             $locked->save();
+            $this->changes->announce($locked, ['pointedAt']);
 
             return null;
         });

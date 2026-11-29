@@ -15,12 +15,14 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Hooks\AddedSubscription;
 use App\Support\Hooks\ChangedSubscription;
+use App\Support\Hooks\HookSecretOfKey;
 use App\Support\Refusal;
 use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -41,6 +43,12 @@ use Psr\Clock\ClockInterface;
  * subscription that carries it, a new address for one that carries it, and one that starts to carry it;
  * never a removal. The fields that changed are named as the API names them. A change reads the row again
  * under its lock before it works out what changed, so two changes at once each see the other's.
+ *
+ * A piece of hardware's own subscription (HW-7) is kept here too, by its own three writes
+ * ({@see keyHardware()}, {@see placeHardware()}, {@see removeHardware()}), none of which is announced. It
+ * chooses `hardware.changed` alone and is delivered only the hooks that name its piece
+ * ({@see listeningTo()}). It is not among the subscriptions admins make: finding one by its id, the list and
+ * its neighbors leave it out, and its secret is re-encrypted with the rest.
  */
 final readonly class WebhookSubscriptions
 {
@@ -172,13 +180,97 @@ final readonly class WebhookSubscriptions
     }
 
     /**
-     * A subscription that holds, by its public id.
+     * A subscription an admin made that holds, by its public id; a hardware's own is not one.
      *
      * @param  string  $publicId  The id as a path gave it.
      */
     public function find(string $publicId): ?WebhookSubscription
     {
-        return $this->holding()->where('public_id', $publicId)->first();
+        return $this->made()->where('public_id', $publicId)->first();
+    }
+
+    /**
+     * Give a piece of hardware's own subscription the secret worked out from its key, making the
+     * subscription where the piece holds none: it chooses `hardware.changed` alone, carries no personal data
+     * and has no address until the piece reports one. Nothing of it is announced. The caller is inside the
+     * transaction that makes or replaces the key, with its actor set.
+     *
+     * @param  int  $hardwareKey  The piece's row key.
+     * @param  string  $secret  The secret, as {@see HookSecretOfKey} works it out.
+     */
+    public function keyHardware(int $hardwareKey, #[\SensitiveParameter] string $secret): WebhookSubscription
+    {
+        $subscription = $this->holding()->where('hardware_id', $hardwareKey)->lockForUpdate()->first() ?? new WebhookSubscription([
+            'address' => null,
+            'hardware_id' => $hardwareKey,
+            'hooks' => [HookName::HardwareChanged->value],
+            'carries_personal_data' => false,
+            'removed_at' => null,
+        ]);
+        $subscription->encrypted_signing_secret = $this->keyring->encrypt(self::purpose(), $secret);
+        $subscription->save();
+
+        return $subscription;
+    }
+
+    /**
+     * Set where a piece of hardware's own subscription is delivered, as the piece's report placed it; a
+     * subscription already there writes nothing. Nothing of it is announced, and the secret is kept: it
+     * belongs to the key. The caller is inside a transaction, with its actor set.
+     *
+     * @param  int  $hardwareKey  The piece's row key.
+     * @param  ?string  $address  The address, already checked; null where the piece reports no port.
+     * @return bool Whether the piece holds a subscription.
+     */
+    public function placeHardware(int $hardwareKey, ?string $address): bool
+    {
+        $subscription = $this->holding()->where('hardware_id', $hardwareKey)->lockForUpdate()->first();
+        if ($subscription === null) {
+            return false;
+        }
+        if ($subscription->address !== $address) {
+            $subscription->address = $address;
+            $subscription->save();
+        }
+
+        return true;
+    }
+
+    /**
+     * Remove a piece of hardware's own subscription, erasing its secret, as its key is revoked; a piece
+     * that holds none is left as it is. Nothing of it is announced. The caller is inside a transaction,
+     * with its actor set.
+     *
+     * @param  int  $hardwareKey  The piece's row key.
+     */
+    public function removeHardware(int $hardwareKey): void
+    {
+        $subscription = $this->holding()->where('hardware_id', $hardwareKey)->lockForUpdate()->first();
+        if ($subscription === null) {
+            return;
+        }
+        $subscription->removed_at = CarbonImmutable::instance($this->clock->now())->utc();
+        $subscription->encrypted_signing_secret = null;
+        $subscription->save();
+    }
+
+    /**
+     * The own subscription each of some pieces of hardware holds, in one statement.
+     *
+     * @param  list<int>  $hardwareKeys  The pieces' row keys.
+     * @return array<int, WebhookSubscription> By the piece's row key; a piece that holds none is left out.
+     */
+    public function ofHardware(array $hardwareKeys): array
+    {
+        if ($hardwareKeys === []) {
+            return [];
+        }
+        $found = [];
+        foreach ($this->holding()->whereIn('hardware_id', $hardwareKeys)->get() as $subscription) {
+            $found[(int) $subscription->hardware_id] = $subscription;
+        }
+
+        return $found;
     }
 
     /**
@@ -192,14 +284,23 @@ final readonly class WebhookSubscriptions
     }
 
     /**
-     * The subscriptions that hold and chose a hook, in the order they were made.
+     * The subscriptions that hold and chose a hook, in the order they were made. A piece of hardware's own
+     * is among them only for a hook that names that piece, as `ids.hardwareId`.
      *
      * @param  HookName  $hook  The hook.
+     * @param  ?string  $hardwareId  The public id of the piece of hardware the hook names; null for none.
      * @return list<WebhookSubscription>
      */
-    public function listeningTo(HookName $hook): array
+    public function listeningTo(HookName $hook, ?string $hardwareId = null): array
     {
-        return array_values($this->holding()->whereJsonContains('hooks', $hook->value)->orderBy('id')->get()->all());
+        $query = $this->holding()->whereJsonContains('hooks', $hook->value)->where(static function (Builder $whose) use ($hardwareId): void {
+            $whose->whereNull('hardware_id');
+            if ($hardwareId !== null) {
+                $whose->orWhereIn('hardware_id', static fn (QueryBuilder $piece): QueryBuilder => $piece->select('id')->from('hardware')->where('public_id', $hardwareId));
+            }
+        });
+
+        return array_values($query->orderBy('id')->get()->all());
     }
 
     /**
@@ -320,7 +421,7 @@ final readonly class WebhookSubscriptions
      */
     private function listQuery(?bool $carriesPersonalData): Builder
     {
-        $holding = $this->holding();
+        $holding = $this->made();
         if ($carriesPersonalData !== null) {
             $holding->where('carries_personal_data', $carriesPersonalData);
         }
@@ -329,7 +430,17 @@ final readonly class WebhookSubscriptions
     }
 
     /**
-     * The subscriptions that hold.
+     * The subscriptions that hold and that an admin made: a hardware's own is left out.
+     *
+     * @return Builder<WebhookSubscription>
+     */
+    private function made(): Builder
+    {
+        return $this->holding()->whereNull('hardware_id');
+    }
+
+    /**
+     * The subscriptions that hold, a hardware's own among them.
      *
      * @return Builder<WebhookSubscription>
      */

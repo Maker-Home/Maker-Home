@@ -8,6 +8,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Hardware\CannotUnlockReason;
 use App\Enums\Hardware\HardwareState;
 use App\Models\Areas\Area;
 use App\Models\Hardware\Hardware;
@@ -80,6 +81,7 @@ final readonly class HardwareService
      * @param  KeyColumns  $keyColumns  Writes who added a piece.
      * @param  CredentialTypesColumn  $credentialTypesColumn  Whether a piece keeps the types of credential it reads yet.
      * @param  ToolSessions  $sessions  Ends the open tool sessions of a piece's keys as it is moved or taken from its place.
+     * @param  HardwareChanges  $changes  Announces each change of a piece that its own answer shows.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -90,6 +92,7 @@ final readonly class HardwareService
         private KeyColumns $keyColumns,
         private CredentialTypesColumn $credentialTypesColumn,
         private ToolSessions $sessions,
+        private HardwareChanges $changes,
     ) {}
 
     /**
@@ -173,8 +176,12 @@ final readonly class HardwareService
                 return $locked;
             }
             $this->revokeKeysOf($locked);
+            $locked->refresh();
+            $locked->endUnlock($this->now());
             $locked->retired_at = $this->now();
+            $fields = HardwareChanges::fieldsOf($locked->getDirty());
             $locked->save();
+            $this->changes->announce($locked, $fields);
 
             return $locked;
         });
@@ -301,6 +308,8 @@ final readonly class HardwareService
             $this->stopSessionsOf($locked);
             $locked->tool_id = $toolId;
             $locked->area_id = $areaId;
+            // An unlock ends with the place that made it possible (HW-16).
+            $locked->endUnlock($this->now());
 
             return $locked;
         });
@@ -323,9 +332,96 @@ final readonly class HardwareService
             }
             $locked->tool_id = null;
             $locked->area_id = null;
+            $locked->endUnlock($this->now());
 
             return $locked;
         });
+    }
+
+    /**
+     * Unlock a piece by hand for a set time, in place of any unlock of it that holds (HW-16): the door it is
+     * located at stays open, or the tool stays switched on, for anyone until then. Refused, with words that
+     * say why, for a piece that cannot be unlocked now ({@see CannotUnlockReason}); a type that holds no latch
+     * is answered as not found, as for a demonstration. The caller has its actor set, and has asked that the
+     * time is from a minute to the limit `doorUnlockMaxSeconds`.
+     *
+     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
+     * @param  int  $seconds  For how long, in seconds.
+     * @param  ActedBy  $by  Who unlocks it: a person, or an integration key.
+     * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one that
+     *                          is retired, or gone, by the time it is locked, or holds no latch, or
+     *                          `cannotUnlock` with the reason's words.
+     */
+    public function unlock(Hardware $hardware, int $seconds, ActedBy $by): Hardware|Refusal
+    {
+        $now = $this->now();
+
+        return $this->act($hardware, function (Hardware $locked) use ($seconds, $by, $now): Hardware|Refusal {
+            $reason = $this->cannotUnlockReason($locked, $now);
+            if ($reason === CannotUnlockReason::NoLatch) {
+                return StandardRefusals::notFound();
+            }
+            if ($reason !== null) {
+                return new Refusal(RefusalCode::CannotUnlock, $reason->words(), "The hardware's cannotUnlockReason is {$reason->value} (HW-16).");
+            }
+            $locked->fill([
+                'unlock_ends_at' => $now->addSeconds($seconds),
+                'unlock_started_at' => $now,
+                ...$this->keyColumns->columns($by, 'hardware', 'unlock_started'),
+            ]);
+
+            return $locked;
+        });
+    }
+
+    /**
+     * End an admin's unlock of a piece now (HW-16), and nothing else: an event that holds its place unlocked
+     * still does. A piece with no unlock that holds is left as it is. The caller has its actor set.
+     *
+     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
+     * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one that
+     *                          is retired, or gone, by the time it is locked, or holds no latch.
+     */
+    public function lock(Hardware $hardware): Hardware|Refusal
+    {
+        $now = $this->now();
+
+        return $this->act($hardware, static function (Hardware $locked) use ($now): Hardware|Refusal {
+            if (! $locked->typeOf()->asksTheAccessCheck()) {
+                return StandardRefusals::notFound();
+            }
+            $locked->endUnlock($now);
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Why a piece cannot be unlocked by hand at a moment; null where it can (HW-16): the one place the
+     * server works it out for an act, as the answer works it out for a screen.
+     *
+     * @param  Hardware  $hardware  The piece.
+     * @param  CarbonImmutable  $now  The moment.
+     */
+    private function cannotUnlockReason(Hardware $hardware, CarbonImmutable $now): ?CannotUnlockReason
+    {
+        $place = $this->locationOf($hardware);
+        $start = $hardware->limitArea();
+        $inService = $place === null || $start === null ? $place === null || $place->inService() : $start->chain()->markAt($place) === null;
+        $state = $this->factsOf([$hardware])[$hardware->id]->state;
+
+        return CannotUnlockReason::of($hardware, $hardware->typeOf(), $state, $inService, $now);
+    }
+
+    /**
+     * Announce a change a part made to a piece's record that its own answer shows (HW-7), as `hardware.changed`
+     * naming the fields its changed columns stand behind. The caller is inside the change's transaction.
+     *
+     * @param  Hardware  $hardware  The piece, changed and not saved yet.
+     */
+    public function announceChange(Hardware $hardware): void
+    {
+        $this->changes->announce($hardware, HardwareChanges::fieldsOf($hardware->getDirty()));
     }
 
     /**
@@ -471,7 +567,7 @@ final readonly class HardwareService
     public function moveReferences(Person $from, Person $to): void
     {
         $pointing = $this->keyColumns->isThere('hardware.pointed_by_person_id');
-        $query = Hardware::query()->where('added_by_person_id', $from->id)->orWhere('release_ordered_by_person_id', $from->id);
+        $query = Hardware::query()->where('added_by_person_id', $from->id)->orWhere('release_ordered_by_person_id', $from->id)->orWhere('unlock_started_by_person_id', $from->id);
         if ($pointing) {
             $query->orWhere('pointed_by_person_id', $from->id);
         }
@@ -481,6 +577,9 @@ final readonly class HardwareService
             }
             if ($piece->release_ordered_by_person_id === $from->id) {
                 $piece->release_ordered_by_person_id = $to->id;
+            }
+            if ($piece->unlock_started_by_person_id === $from->id) {
+                $piece->unlock_started_by_person_id = $to->id;
             }
             if ($pointing && $piece->pointed_by_person_id === $from->id) {
                 $piece->pointed_by_person_id = $to->id;
@@ -530,7 +629,9 @@ final readonly class HardwareService
             }
             $changed = $change($locked);
             if ($changed instanceof Hardware && $changed->isDirty()) {
+                $fields = HardwareChanges::fieldsOf($changed->getDirty());
                 $changed->save();
+                $this->changes->announce($changed, $fields);
             }
 
             return $changed;

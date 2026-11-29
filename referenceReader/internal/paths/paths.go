@@ -2,7 +2,7 @@
 // reader's caller and the stand-in server both take them from here, so a path that changes changes
 // once.
 //
-// Every address here is the server's own but the health report's, which the server builds later.
+// Every address here is the server's but Hook, which is the reader's own.
 package paths
 
 const (
@@ -24,4 +24,8 @@ const (
 	ReleaseFiles    = "/api/v1/hardware/current/releases/"
 	StatementSuffix = "/statement"
 	ProgramSuffix   = "/program"
+
+	// Hook is the one path the reader takes the server's hook at, on its own port: the server's call to
+	// the reader, the other way from all the rest.
+	Hook = "/hook"
 )

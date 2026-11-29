@@ -363,7 +363,7 @@ func TestAResetClearsATakenServerAndAMarkedKey(t *testing.T) {
 func TestTheLoopIsGivenTheComputersUptime(t *testing.T) {
 	var o core.Options
 	h, k, _ := firstHourFolders(t)
-	wireStore(&o, h, k, "", http.DefaultClient, &accesscheck.ReleaseOrder{}, slog.New(slog.DiscardHandler))
+	wireStore(&o, h, k, "", http.DefaultClient, &accesscheck.ReleaseOrder{}, &accesscheck.HookPort{}, slog.New(slog.DiscardHandler))
 	if o.Uptime == nil || o.Connect == nil || o.SaveKey == nil || o.KeyRefused == nil || o.Server == nil || o.TakeKey == nil {
 		t.Fatal("the loop is not given all the reader keeps")
 	}

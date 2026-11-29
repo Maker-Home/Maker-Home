@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Services\Hardware;
 
+use App\Contracts\Hooks\BuildingHttp;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\WorkingTable;
 use App\Models\Hardware\Hardware;
 use App\Services\Audit\WorkingStore;
 use App\Services\HardwareReleases\HardwareReleaseOrders;
+use App\Services\Hooks\CheckedBuildingHttp;
+use App\Services\Hooks\HardwareSubscriptions;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -30,6 +34,12 @@ use Psr\Clock\ClockInterface;
  * place, so the fault still shows and the number is written nowhere. A fault of the update is also kept with
  * the piece's order to run a release while it stands ({@see HardwareReleaseOrders::keepFault()}). Nothing of a
  * report is logged.
+ *
+ * A report also places where the piece takes hooks (HW-7): the port it reports, at the address its call came
+ * from straight, never an address it reports, so a key's hooks go only to where that key called from. The
+ * address is checked as every hook to it is ({@see BuildingHttp}), and refused whole, nothing of the report
+ * kept, where it may not be called. A report with no port clears it. A piece that is a browser reports none.
+ * A changed address is written to the piece's subscription, with the key as its actor, and is not announced.
  */
 final readonly class HardwareHealth
 {
@@ -45,6 +55,8 @@ final readonly class HardwareHealth
      * @param  IntegrationKeyService  $keys  The key that calls, by its id.
      * @param  HardwareReleaseOrders  $orders  Keeps a fault of the update with a standing order.
      * @param  ClockInterface  $clock  The moment of a report.
+     * @param  BuildingHttp  $building  Whether a piece's address may be called.
+     * @param  HardwareSubscriptions  $subscriptions  Where a piece's hooks go.
      */
     public function __construct(
         private WorkingStore $working,
@@ -52,6 +64,8 @@ final readonly class HardwareHealth
         private IntegrationKeyService $keys,
         private HardwareReleaseOrders $orders,
         private ClockInterface $clock,
+        private BuildingHttp $building,
+        private HardwareSubscriptions $subscriptions,
     ) {}
 
     /**
@@ -59,10 +73,14 @@ final readonly class HardwareHealth
      *
      * @param  Caller  $caller  Who is calling.
      * @param  list<ReportedFault>  $faults  Every fault it has now, in the order sent; none where it is well.
+     * @param  ?int  $hookPort  The port it takes hooks on; null for none.
+     * @param  ?string  $from  The address the call came from straight; null where it came through the connector or carried by a frontend.
      * @return ?Refusal Null once it is kept; a refusal with code `noCredential` for a call that brought no
-     *                  working key, and `notFound` for a key tied to no piece of hardware.
+     *                  working key, `notFound` for a key tied to no piece of hardware, `malformed` for a
+     *                  port from a piece that is a browser, and `addressRefused` for a port at an address
+     *                  that may not be called.
      */
-    public function report(Caller $caller, array $faults): ?Refusal
+    public function report(Caller $caller, array $faults, ?int $hookPort = null, ?string $from = null): ?Refusal
     {
         $key = $caller->integrationKeyId === null ? null : $this->keys->find($caller->integrationKeyId->value);
         if ($key === null) {
@@ -72,6 +90,18 @@ final readonly class HardwareHealth
         if ($piece === null || $piece->retired_at !== null) {
             return StandardRefusals::notFound();
         }
+        $address = null;
+        if ($hookPort !== null) {
+            if ($piece->typeOf()->pointsAtAnEvent()) {
+                return new Refusal(RefusalCode::Malformed, 'Hardware that is a browser takes no hooks.', 'hookPort is sent by hardware that listens, never by a check-in tablet (HW-7).', ['hookPort' => 'Hardware that is a browser takes no hooks.']);
+            }
+            $address = $from === null ? null : CheckedBuildingHttp::addressOf($from, $hookPort);
+            $checked = $address === null ? null : $this->building->check($address);
+            if ($checked !== true) {
+                return $checked ?? new Refusal(RefusalCode::AddressRefused, 'The server may not call this address.', 'The report did not come straight from the building, so it has no address to call (SEC-65).', ['hookPort' => 'The server may not call this hardware at the address its call came from.']);
+            }
+        }
+        $this->subscriptions->placed($piece, $address);
         $kept = array_map(self::withoutCardNumbers(...), $faults);
         $row = [
             'hardware_id' => $piece->id,

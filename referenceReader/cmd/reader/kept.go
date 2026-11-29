@@ -26,7 +26,7 @@ import (
 // always as one pair, the server it belongs to, how a scanned key is checked and saved, what is done
 // with a key the server refused, and the computer's uptime, by which the first hour is measured. The
 // release each state read names is kept in the order given, which the update reads.
-func wireStore(o *core.Options, h home, k *keys, device string, client *http.Client, order *accesscheck.ReleaseOrder, log *slog.Logger) {
+func wireStore(o *core.Options, h home, k *keys, device string, client *http.Client, order *accesscheck.ReleaseOrder, port *accesscheck.HookPort, log *slog.Logger) {
 	o.Connect = func() (core.Checker, error) {
 		server, key, err := pair(h, k)
 		if err != nil {
@@ -36,7 +36,7 @@ func wireStore(o *core.Options, h home, k *keys, device string, client *http.Cli
 		if err != nil {
 			return nil, err
 		}
-		return checker.Keeping(order), nil
+		return checker.Keeping(order).Hooking(port), nil
 	}
 	o.Server = h.server
 	o.TakeKey = accesscheck.Keys{Device: device, Version: version, HTTP: client}

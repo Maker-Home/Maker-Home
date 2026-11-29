@@ -102,4 +102,5 @@ enum HookName: string
     case CertificationPermissionsChanged = 'certification.permissionsChanged';
     case SessionStarted = 'session.started';
     case SessionEnded = 'session.ended';
+    case HardwareChanged = 'hardware.changed';
 }

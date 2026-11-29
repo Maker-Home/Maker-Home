@@ -1,0 +1,7 @@
+{
+    "key": "mhk_AbCdEfGh1234_0123456789abcdefghijABCDEFGHIJkl",
+    "secretByThirdTool": "66adbed40827747925d5187af56ba2808d20da8daa69eeeee3b49699a8ddc8b4",
+    "timestamp": "2030-01-01T00:00:00Z",
+    "body": "{\"id\":\"6cR3b8vYqT2wLmN4pQ7sKx\",\"name\":\"hardware.changed\",\"version\":1,\"happenedAt\":\"2030-01-01T00:00:00.000000Z\",\"ids\":{\"hardwareId\":\"4fG7hJ2kL9mN3pQ5rS8tVw\"},\"changedFields\":[\"unlock\",\"unlockedUntil\"],\"facts\":null}",
+    "signature": "abf6f64d61931d10aeaa3efb3e929f4b2701fd16516ff530942ca66e220a4162"
+}

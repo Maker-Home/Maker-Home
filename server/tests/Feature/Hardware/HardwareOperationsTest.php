@@ -52,12 +52,12 @@ final class HardwareOperationsTest extends HardwareTestCase
         $record = $keys->liveKeyOf($key);
         $this->assertInstanceOf(IntegrationKey::class, $record);
         $this->assertSame([Permission::AccessAccessCheck, Permission::AccessToolSessionEnd], $keys->heldBy($record->publicId()), 'It holds the reader\'s preset.');
-        $this->assertSame([$admin['personId'], 30, ['buildingNetwork' => true, 'ranges' => []]], [$record->made_by_person, $record->heartbeat_interval_seconds, $record->allowedNetworks()?->toStored()]);
+        $this->assertSame([$admin['personId'], 120, ['buildingNetwork' => true, 'ranges' => []]], [$record->made_by_person, $record->heartbeat_interval_seconds, $record->allowedNetworks()?->toStored()]);
         $this->callOperation('GET', '/api/v1/hardware', headers: $this->withKey($key))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $current = $this->current($key)->assertStatus(200);
         $this->assertSame(['access.access.check', 'access.toolSession.end'], $current->json('permissionsHeld'));
         $current->assertJsonPath('hardware.id', $added['id'])->assertJsonPath('hardware.state', 'online')->assertJsonPath('hardware.name', 'Front door')
-            ->assertJsonPath('hardware.addedBy', null)->assertJsonPath('hardware.key', null)->assertJsonPath('hardware.screen.layout', '')->assertJsonPath('heartbeatIntervalSeconds', 30);
+            ->assertJsonPath('hardware.addedBy', null)->assertJsonPath('hardware.key', null)->assertJsonPath('hardware.screen.layout', '')->assertJsonPath('heartbeatIntervalSeconds', 120);
         $read = $this->callOperation('GET', '/api/v1/hardware/'.$added['id'], headers: $admin['headers'])->assertStatus(200);
         $this->assertStringNotContainsString($key, (string) $read->getContent(), 'No read shows the key again.');
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$record->public_id, headers: $admin['headers'])->assertStatus(200)
@@ -185,7 +185,7 @@ final class HardwareOperationsTest extends HardwareTestCase
         $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         $notSetUp = $this->addReader($admin['headers']);
         $offline = $this->reader($admin['headers']);
-        $this->travel(41)->seconds();
+        $this->travel(131)->seconds();
         $online = $this->reader($admin['headers']);
         $revoked = $this->reader($admin['headers']);
         $retired = $this->reader($admin['headers']);

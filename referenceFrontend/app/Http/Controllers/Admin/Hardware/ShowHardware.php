@@ -61,6 +61,9 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class ShowHardware
 {
+    /** What Unlock says, disabled, to a person who may not unlock hardware. */
+    public const string UNLOCK_NOT_HELD = 'You need permission to unlock hardware';
+
     /** The id of the page's form, which the head's Save sends. */
     public const string FORM_ID = 'hardwareForm';
 

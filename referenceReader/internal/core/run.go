@@ -100,6 +100,8 @@ func Run(ctx context.Context, o Options, faults chan FaultChange, updateReady <-
 		case <-updateReady:
 			machine.UpdateReady()
 			updateReady = nil
+		case <-o.Hooks:
+			machine.HookHeard(time.Now())
 		case <-wait.C:
 			machine.Tick(time.Now())
 		}

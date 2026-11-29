@@ -175,6 +175,11 @@ type Options struct {
 	// still runs, and is nil where nothing listens. A loop that stalls tells it nothing, and the
 	// service manager kills the reader and starts it again, which puts the latch off.
 	Alive func()
+
+	// Hooks carries a word each time the server's hook passes its check (docs/design.md HW-7), and is
+	// nil where the reader takes no hooks. It holds one at most, so hooks that come while one waits are
+	// one, and the loop makes one state read for them.
+	Hooks <-chan struct{}
 }
 
 // Machine holds the loop's state. It is driven from one goroutine: Handle for each event and Tick
@@ -273,9 +278,9 @@ type Machine struct {
 	// joining is a key the reader checks again by itself once the Wi-Fi network its scan carried is up,
 	// and nil while it waits for none. It is held here alone, never written, logged or shown.
 	joining *joiningKey
-	// atToolSaid is set once a state read that places the reader at a tool and says the door is
-	// unlocked has been logged, until a read no longer says both.
-	atToolSaid bool
+
+	// lastRead is when the last state read was made, so a hook makes no read sooner than a second after it.
+	lastRead time.Time
 }
 
 // callContext is the context of one call to the server, which ends after CallTimeout. It tells Alive
@@ -417,6 +422,25 @@ func (m *Machine) Tick(now time.Time) {
 	}
 	m.sendHeard(now)
 	m.publish(now)
+}
+
+// hookReadGap is the least time between two state reads a hook asks for.
+const hookReadGap = time.Second
+
+// HookHeard asks for a state read because the server's hook said something changed: now, or a second
+// after the last read where that was sooner. The read it brings is the heartbeat, and the next is counted
+// from it. It touches nothing else: the latch, the outputs and a session move only by what the read says.
+func (m *Machine) HookHeard(now time.Time) {
+	if m.checker == nil {
+		return
+	}
+	at := now
+	if !m.lastRead.IsZero() && m.lastRead.Add(hookReadGap).After(at) && !m.lastRead.After(now) {
+		at = m.lastRead.Add(hookReadGap)
+	}
+	if at.Before(m.nextHeartbeat) {
+		m.nextHeartbeat = at
+	}
 }
 
 // SetFault records that a fault has begun or cleared. The server is told at once, and again with
@@ -710,6 +734,7 @@ const (
 // heartbeat asks the server for the state of what the reader guards and the waiting screen. One that
 // fails is tried again after KeyCheck, so a reader whose server or clock comes back recovers soon.
 func (m *Machine) heartbeat(now time.Time) {
+	m.lastRead = now
 	m.nextHeartbeat = now.Add(m.pace())
 	if now.Before(m.waitUntil) {
 		m.nextHeartbeat = m.waitUntil
@@ -809,7 +834,9 @@ func (m *Machine) report(now time.Time) {
 	ctx, cancel := m.callContext()
 	defer cancel()
 	err := m.checker.Report(ctx, m.Faults())
-	if err == nil {
+	refusedPort := errors.Is(err, ErrHookAddressRefused)
+	m.SetFault(now, FaultChange{Fault: hookAddressFault, Down: refusedPort})
+	if err == nil || refusedPort {
 		m.lastReport = ""
 		return
 	}

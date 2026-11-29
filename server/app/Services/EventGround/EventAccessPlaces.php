@@ -95,16 +95,23 @@ final readonly class EventAccessPlaces
             $areaKeys[] = $area->id;
         }
         $tools = [];
+        $keptTools = [];
+        $toolUnlocks = [];
         foreach ($input->tools as $index => $line) {
             $tool = $this->places->tool($caller, Permission::AccessAreaView, $line['toolId'], "{$prefix}tools.{$index}.toolId");
             if ($tool instanceof Refusal) {
                 $kept = $this->tools->inUseForUpdate($line['toolId']);
-                if ($kept === null || $onRecord === null || ($onRecord->tools[$kept->id] ?? null) !== $line['instructorFirst']) {
+                if ($kept === null || $onRecord === null || ($onRecord->tools[$kept->id] ?? null) !== $line['instructorFirst']
+                    || ($onRecord->toolUnlockSeconds[$kept->id] ?? null) !== $line['unlockSeconds']) {
                     return $tool;
                 }
                 $tool = $kept;
+                $keptTools[$tool->id] = true;
             }
             $tools[$tool->id] = $line['instructorFirst'];
+            if ($line['unlockSeconds'] !== null) {
+                $toolUnlocks[$tool->id] = [$index, $line['unlockSeconds']];
+            }
         }
         $windowRefused = $onRecord === null ? null : $this->windowRefused($caller, $input, $prefix, $onRecord);
         if ($windowRefused !== null) {
@@ -126,8 +133,17 @@ final readonly class EventAccessPlaces
             }
             $unlocks[$areaKeys[$position]] = $line['unlockSeconds'];
         }
+        $toolSeconds = [];
+        foreach ($toolUnlocks as $toolKey => [$index, $seconds]) {
+            if ($seconds > $most && ! isset($keptTools[$toolKey])) {
+                $words = 'A tool is kept unlocked for at most '.self::hoursAndMinutes($most).'.';
 
-        return new EventAccess(array_values(array_unique($areaKeys)), $tools, $input->startsBeforeSeconds, $input->endsAfterSeconds, $input->instructorFirstAtOutsideDoors, $unlocks);
+                return new Refusal(RefusalCode::Malformed, $words, "unlockSeconds is at most {$most}, the setting doorUnlockMaxSeconds.", ["{$prefix}tools.{$index}.unlockSeconds" => $words]);
+            }
+            $toolSeconds[$toolKey] = $seconds;
+        }
+
+        return new EventAccess(array_values(array_unique($areaKeys)), $tools, $input->startsBeforeSeconds, $input->endsAfterSeconds, $input->instructorFirstAtOutsideDoors, $unlocks, $toolSeconds);
     }
 
     /**
@@ -217,15 +233,19 @@ final readonly class EventAccessPlaces
             }
         }
         $tools = [];
+        $toolUnlocks = [];
         foreach ([[$resolved, true], [$own, false]] as [$arrangement, $seen]) {
             foreach ($arrangement->tools as $key => $instructorFirst) {
                 if (($seenTools[$key] ?? false) === $seen) {
                     $tools[$key] = $instructorFirst;
+                    if (array_key_exists($key, $arrangement->toolUnlockSeconds)) {
+                        $toolUnlocks[$key] = $arrangement->toolUnlockSeconds[$key];
+                    }
                 }
             }
         }
 
-        return new EventAccess(array_values(array_unique($areas)), $tools, $resolved->startsBeforeSeconds, $resolved->endsAfterSeconds, $resolved->instructorFirstAtOutsideDoors, $unlocks);
+        return new EventAccess(array_values(array_unique($areas)), $tools, $resolved->startsBeforeSeconds, $resolved->endsAfterSeconds, $resolved->instructorFirstAtOutsideDoors, $unlocks, $toolUnlocks);
     }
 
     /**
@@ -276,7 +296,7 @@ final readonly class EventAccessPlaces
             $toolLines = [];
             foreach ($tools as $key => $tool) {
                 if (array_key_exists($key, $access->tools)) {
-                    $toolLines[] = new EventAccessTool(new ToolSummary($tool->publicId(), $tool->name), $access->tools[$key]);
+                    $toolLines[] = new EventAccessTool(new ToolSummary($tool->publicId(), $tool->name), $access->tools[$key], $access->toolUnlockSeconds[$key] ?? null);
                 }
             }
             $unlockLines = [];

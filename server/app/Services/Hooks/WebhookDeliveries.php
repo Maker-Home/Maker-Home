@@ -171,7 +171,9 @@ final readonly class WebhookDeliveries
     /**
      * The deliveries that stand failed and can still be replayed, the oldest first: those of a
      * subscription that has not been removed, since a replay of any other is answered as not found. A
-     * delivery leaves the list when it is replayed and when its subscription is removed.
+     * delivery leaves the list when it is replayed and when its subscription is removed. A delivery to a
+     * piece of hardware's own subscription is never in it (INT-8): a piece switched off is no fault of the
+     * system, and its going quiet is what is announced and queued; the delivery stays in the log.
      *
      * @param  ?string  $publicId  Only the delivery of this id; null for every one.
      * @return list<object{public_id: string, last_attempt_at: ?string, updated_at: string}>
@@ -183,7 +185,8 @@ final readonly class WebhookDeliveries
             ->whereExists(static function (Builder $subscriptions): void {
                 $subscriptions->selectRaw('1')->from('webhook_subscriptions')
                     ->whereColumn('webhook_subscriptions.id', 'hook_deliveries.webhook_subscription_id')
-                    ->whereNull('webhook_subscriptions.removed_at');
+                    ->whereNull('webhook_subscriptions.removed_at')
+                    ->whereNull('webhook_subscriptions.hardware_id');
             });
         if ($publicId !== null) {
             $query->where('public_id', $publicId);

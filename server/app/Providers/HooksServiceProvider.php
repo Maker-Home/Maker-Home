@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\HookAnnouncer;
+use App\Contracts\Hooks\BuildingHttp;
 use App\Contracts\Hooks\HookListener;
 use App\Contracts\Hooks\HostResolver;
 use App\Contracts\Hooks\OutboundHttp;
@@ -15,6 +16,8 @@ use App\Http\Resources\Hooks\WebhookSubscription as WebhookSubscriptionAnswer;
 use App\Jobs\Hooks\PurgeHookLog;
 use App\Listeners\Hooks\FailDeliveryOfFailedJob;
 use App\Models\Hooks\WebhookSubscription;
+use App\Services\Hardware\HardwareHealth;
+use App\Services\Hooks\CheckedBuildingHttp;
 use App\Services\Hooks\CheckedOutboundHttp;
 use App\Services\Hooks\HookFanOut;
 use App\Services\Hooks\HookOutbox;
@@ -78,6 +81,8 @@ final class HooksServiceProvider extends ServiceProvider
         $this->app->singleton(WebhookSender::class);
         $this->app->singleton(HostResolver::class, SystemHostResolver::class);
         $this->app->singleton(OutboundHttp::class, CheckedOutboundHttp::class);
+        // Only the sender of hooks, and the report that places a piece's address, are given the call into the building (SEC-65).
+        $this->app->when([WebhookSender::class, HardwareHealth::class])->needs(BuildingHttp::class)->give(CheckedBuildingHttp::class);
         $this->app->singleton(HookAnnouncer::class, OutboxHookAnnouncer::class);
     }
 

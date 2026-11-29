@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
+use App\Contracts\Access\UnlockChanges;
 use App\Contracts\ActorContext;
 use App\Contracts\EventGround\AreaBook;
 use App\Contracts\EventGround\CourseBook;
@@ -137,6 +138,7 @@ final readonly class EventBook
      * @param  RequestMemo  $memo  Keeps each event's meetings for a request that only reads, so the answer and the checks of registering read them once.
      * @param  PricingLevels  $levels  A general event's pricing levels.
      * @param  ListedItems  $items  The Store items a general event lists.
+     * @param  UnlockChanges  $unlockChanges  Tells the access part of the places an event's change unlocks or locks.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -160,6 +162,7 @@ final readonly class EventBook
         private RequestMemo $memo,
         private PricingLevels $levels,
         private ListedItems $items,
+        private UnlockChanges $unlockChanges,
     ) {}
 
     /**
@@ -499,6 +502,9 @@ final readonly class EventBook
             if ($changed !== [] && $published) {
                 $this->hooks->announce(HookName::EventChanged, ['eventId' => $locked->public_id], $changed);
             }
+            if (in_array('meetings', $changed, true)) {
+                $this->unlocksChanged($this->accessOf([$locked])[$locked->id]);
+            }
             $event->setRawAttributes($locked->getAttributes(), true);
 
             return $event;
@@ -658,6 +664,7 @@ final readonly class EventBook
                     $locked->save();
                 }
                 $this->writeAccessPlaces($locked, $access);
+                $this->unlocksChanged($own, $access);
             }
             $event->setRawAttributes($locked->getAttributes(), true);
 
@@ -689,12 +696,16 @@ final readonly class EventBook
                 $unlocks[$row->event_id][$row->area_id] = $row->unlock_seconds;
             }
         }
+        $toolUnlocks = [];
         foreach (EventAccessTool::query()->whereIn('event_id', array_keys($tools))->orderBy('id')->get()->all() as $row) {
             $tools[$row->event_id][$row->tool_id] = $row->instructor_first;
+            if ($row->unlock_seconds !== null) {
+                $toolUnlocks[$row->event_id][$row->tool_id] = $row->unlock_seconds;
+            }
         }
         $access = [];
         foreach ($events as $event) {
-            $access[$event->id] = new EventAccess($areas[$event->id], $tools[$event->id], $event->access_starts_before_seconds, $event->access_ends_after_seconds, $event->instructor_first_at_outside_doors, $unlocks[$event->id] ?? []);
+            $access[$event->id] = new EventAccess($areas[$event->id], $tools[$event->id], $event->access_starts_before_seconds, $event->access_ends_after_seconds, $event->instructor_first_at_outside_doors, $unlocks[$event->id] ?? [], $toolUnlocks[$event->id] ?? []);
         }
 
         return $access;
@@ -736,6 +747,7 @@ final readonly class EventBook
                 $locked->published_at = CarbonImmutable::instance($this->days->now());
                 $locked->save();
                 $this->hooks->announce(HookName::EventPublished, ['eventId' => $locked->public_id]);
+                $this->unlocksChanged($this->accessOf([$locked])[$locked->id]);
             }
             $event->setRawAttributes($locked->getAttributes(), true);
 
@@ -824,6 +836,7 @@ final readonly class EventBook
                 if ($published) {
                     $this->hooks->announce(HookName::EventCanceled, ['eventId' => $locked->public_id]);
                 }
+                $this->unlocksChanged($this->accessOf([$locked])[$locked->id]);
             }
             $event->setRawAttributes($locked->getAttributes(), true);
 
@@ -863,6 +876,7 @@ final readonly class EventBook
         }
         if ($published) {
             $this->hooks->announce(HookName::EventPublished, ['eventId' => $event->public_id]);
+            $this->unlocksChanged($access);
         }
 
         return $event;
@@ -1520,6 +1534,28 @@ final readonly class EventBook
     }
 
     /**
+     * Tell the access part of the places an event keeps unlocked, as its arrangements stood before and after
+     * a change, once for the save (HW-7, EVT-39): its hardware is told at once, and the moments up to the
+     * clock's next look are queued.
+     *
+     * @param  EventAccess  ...$arrangements  The arrangements, before and after.
+     */
+    private function unlocksChanged(EventAccess ...$arrangements): void
+    {
+        $areaKeys = [];
+        $toolKeys = [];
+        foreach ($arrangements as $access) {
+            foreach (array_keys($access->unlockSeconds) as $key) {
+                $areaKeys[$key] = $key;
+            }
+            foreach (array_keys($access->toolUnlockSeconds) as $key) {
+                $toolKeys[$key] = $key;
+            }
+        }
+        $this->unlockChanges->placesChanged(array_values($areaKeys), array_values($toolKeys));
+    }
+
+    /**
      * Write the places an event's registrations open, whole: each named given a row, an area's row given
      * how long its door is kept unlocked, a tool's row given whether it waits, and each other's row
      * removed. A row that does not change is not written.
@@ -1555,13 +1591,14 @@ final readonly class EventBook
                 continue;
             }
             $row->instructor_first = $tools[$row->tool_id];
+            $row->unlock_seconds = $access->toolUnlockSeconds[$row->tool_id] ?? null;
             if ($row->isDirty()) {
                 $row->save();
             }
             unset($tools[$row->tool_id]);
         }
         foreach ($tools as $key => $instructorFirst) {
-            (new EventAccessTool(['event_id' => $event->id, 'tool_id' => $key, 'instructor_first' => $instructorFirst]))->save();
+            (new EventAccessTool(['event_id' => $event->id, 'tool_id' => $key, 'instructor_first' => $instructorFirst, 'unlock_seconds' => $access->toolUnlockSeconds[$key] ?? null]))->save();
         }
     }
 

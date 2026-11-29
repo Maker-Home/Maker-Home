@@ -8,7 +8,9 @@ use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\Hardware\Hardware;
 use App\Services\Hooks\WebhookSubscriptions;
+use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -25,7 +27,10 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property string $public_id
- * @property string $address The outside address, an HTTPS URL as it was given.
+ * @property ?string $address The outside address, an HTTPS URL as it was given; for a hardware's own
+ *                            subscription, `http://{address}:{port}/hook` as its report placed it, null
+ *                            until it reports a port.
+ * @property ?int $hardware_id The piece of hardware whose own subscription it is (HW-7); null for one an admin made.
  * @property list<string> $hooks The names of the hooks it chose.
  * @property bool $carries_personal_data Whether a delivery carries the hook's facts, and not only its ids.
  * @property ?string $encrypted_signing_secret The signing secret, encrypted for the purpose `webhookSigning`;
@@ -35,7 +40,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('webhook_subscriptions')]
-#[Fillable(['address', 'hooks', 'carries_personal_data', 'encrypted_signing_secret', 'removed_at'])]
+#[Fillable(['address', 'hardware_id', 'hooks', 'carries_personal_data', 'encrypted_signing_secret', 'removed_at'])]
 final class WebhookSubscription extends Model implements AuditedRecord
 {
     use Audited;
@@ -67,6 +72,7 @@ final class WebhookSubscription extends Model implements AuditedRecord
         return [
             'public_id' => AuditClass::Ordinary,
             'address' => AuditClass::Ordinary,
+            'hardware_id' => AuditClass::Ordinary,
             'hooks' => AuditClass::Ordinary,
             'carries_personal_data' => AuditClass::Ordinary,
             'encrypted_signing_secret' => AuditClass::Secret,
@@ -74,6 +80,17 @@ final class WebhookSubscription extends Model implements AuditedRecord
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
+    }
+
+    /**
+     * What each reference column refers to.
+     *
+     * @return array<string, AuditReference>
+     */
+    #[\Override]
+    public static function auditReferences(): array
+    {
+        return ['hardware_id' => AuditReference::toRecord(Hardware::class)];
     }
 
     /**
@@ -85,6 +102,7 @@ final class WebhookSubscription extends Model implements AuditedRecord
     protected function casts(): array
     {
         return [
+            'hardware_id' => 'integer',
             'hooks' => 'array',
             'carries_personal_data' => 'boolean',
             'removed_at' => 'immutable_datetime',

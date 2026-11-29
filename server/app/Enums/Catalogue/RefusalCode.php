@@ -886,6 +886,9 @@ enum RefusalCode: string
     /** The tool or area has as much hardware located at it as one may have, eight pieces. Move one away first. */
     case LocationFull = 'locationFull';
 
+    /** The hardware cannot be unlocked by hand now; the hardware's `cannotUnlockReason` says why, and the words say it to a person (HW-16). */
+    case CannotUnlock = 'cannotUnlock';
+
     /**
      * The area cannot go inside the area named: that is the area itself or an area inside it, or the area,
      * or an area inside it, would then be more than four levels deep. Choose another (D285).
@@ -1284,6 +1287,7 @@ enum RefusalCode: string
             // The tools and areas part.
             self::StillInUse,
             self::LocationFull => RefusalType::Rule,
+            self::CannotUnlock => RefusalType::Rule,
             self::ParentNotAllowed => RefusalType::Rule,
             // The purchases part.
             self::PurchaseExpired,

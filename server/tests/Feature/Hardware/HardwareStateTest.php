@@ -34,7 +34,7 @@ final class HardwareStateTest extends HardwareTestCase
         $this->assertSame('revoked', $state($revoked['id']));
         $this->assertSame('retired', $state($retired['id']));
         $this->assertSame('online', $state($reader['id']), 'Made and never seen, within its pace.');
-        $this->travel(30 + KeyHealth::STAMP_EVERY_SECONDS)->seconds();
+        $this->travel(120 + KeyHealth::STAMP_EVERY_SECONDS)->seconds();
         $this->assertSame('online', $state($reader['id']), 'Its pace and ten seconds, and not longer.');
         $this->travel(1)->seconds();
         $this->assertSame('offline', $state($reader['id']));
@@ -89,7 +89,7 @@ final class HardwareStateTest extends HardwareTestCase
 
         $read = $this->current($reader['key'])->assertStatus(200);
 
-        $read->assertJsonPath('hardware.state', 'online')->assertJsonPath('heartbeatIntervalSeconds', 30);
+        $read->assertJsonPath('hardware.state', 'online')->assertJsonPath('heartbeatIntervalSeconds', 120);
         $this->assertSame(CarbonImmutable::now()->getTimestamp(), CarbonImmutable::parse((string) $read->json('hardware.lastSeenAt'))->getTimestamp(), 'Its call is stamped first.');
     }
 

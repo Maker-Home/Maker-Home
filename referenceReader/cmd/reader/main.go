@@ -22,6 +22,7 @@ import (
 
 	"makerhome/referenceReader/internal/accesscheck"
 	"makerhome/referenceReader/internal/core"
+	"makerhome/referenceReader/internal/hooks"
 	"makerhome/referenceReader/internal/release"
 	"makerhome/referenceReader/internal/settings"
 	"makerhome/referenceReader/internal/update"
@@ -152,7 +153,14 @@ func run(path, state, swap string, log *slog.Logger) error {
 	// The loop's state reads and the update share what the server says of the release to run, so the
 	// update makes no call of its own for it.
 	order := &accesscheck.ReleaseOrder{}
-	wireStore(&options, home, keys, s.Device, client, order, log)
+	port := &accesscheck.HookPort{Port: s.HookPort}
+	wireStore(&options, home, keys, s.Device, client, order, port, log)
+	if err := listenForHooks(ctx, &options, s.HookPort, home, keys, log); err != nil {
+		// A port that cannot be taken is no reason to stop: the reader lives by its heartbeat, and says
+		// no port to the server.
+		log.Error("the reader takes no hooks, and lives by its heartbeat", "error", err)
+		port.Port = 0
+	}
 	options.SaveWifi = func(network wifi.Network) error { return saveWifi(state, network) }
 	if watchdog := newNotifier(os.Getenv("NOTIFY_SOCKET")); watchdog != nil {
 		log.Info("the reader tells the service manager's watchdog it is alive on each pass of its loop")
@@ -182,6 +190,42 @@ func run(path, state, swap string, log *slog.Logger) error {
 		return nil
 	}
 	log.Info("the reader has stopped")
+	return nil
+}
+
+// listenForHooks takes the server's hook on a port until the context ends (docs/design.md HW-7), checked
+// with the secret of the key the reader holds now, and tells the loop of each that passes. Port 0 takes
+// none.
+func listenForHooks(ctx context.Context, o *core.Options, port int, h home, k *keys, log *slog.Logger) error {
+	heard := make(chan struct{}, 1)
+	handler := &hooks.Handler{
+		Keys: &hooks.Keyed{Key: func() (string, bool) {
+			_, key, err := pair(h, k)
+			return key, err == nil
+		}},
+		Heard: func() {
+			select {
+			case heard <- struct{}{}:
+			default:
+			}
+		},
+		Log: log,
+	}
+	listener, server, err := hooks.Listen(port, handler)
+	if err != nil || listener == nil {
+		return err
+	}
+	o.Hooks = heard
+	go func() {
+		<-ctx.Done()
+		_ = server.Close()
+	}()
+	go func() {
+		if err := server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Error("the reader stopped taking hooks", "error", err)
+		}
+	}()
+	log.Info("the reader takes the server's hook", "port", port)
 	return nil
 }
 

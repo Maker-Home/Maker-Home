@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"makerhome/referenceReader/internal/demonstration"
+	"makerhome/referenceReader/internal/hooks"
 	"makerhome/referenceReader/internal/paths"
 	"makerhome/referenceReader/internal/release"
 )
@@ -33,6 +34,10 @@ type heard struct {
 	reportAt  time.Time
 	faults    []Fault
 	lastFault string
+	// hookPort is the port it last reported it takes hooks on, and 0 for none; secret is the hook's
+	// secret worked out from the key it calls with, held in memory alone.
+	hookPort int
+	secret   string
 }
 
 // Fault is one fault a reader reported.
@@ -57,14 +62,18 @@ func (s *Server) heardFrom(r *http.Request, key, version string) {
 		s.readers[name] = reader
 	}
 	reader.address, reader.version, reader.last = address, version, s.o.Now()
+	if reader.secret == "" {
+		reader.secret, _ = hooks.Secret(key)
+	}
 	s.known[sum] = true
 }
 
 // health records a reader's report of its own health and logs it.
 func (s *Server) health(w http.ResponseWriter, r *http.Request, version string) {
 	var report struct {
-		Version string  `json:"version"`
-		Faults  []Fault `json:"faults"`
+		Version  string  `json:"version"`
+		Faults   []Fault `json:"faults"`
+		HookPort *int    `json:"hookPort"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&report); err != nil || report.Faults == nil || len(report.Faults) > 32 {
 		http.Error(w, "malformed", http.StatusUnprocessableEntity)
@@ -75,6 +84,10 @@ func (s *Server) health(w http.ResponseWriter, r *http.Request, version string) 
 	s.mu.Lock()
 	reader := s.readers[name]
 	reader.reported, reader.reportAt, reader.faults = true, s.o.Now(), report.Faults
+	reader.hookPort = 0
+	if report.HookPort != nil && *report.HookPort >= 1024 && *report.HookPort <= 65535 {
+		reader.hookPort = *report.HookPort
+	}
 	text := describe(report.Faults)
 	changed := text != reader.lastFault
 	reader.lastFault = text

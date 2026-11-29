@@ -135,6 +135,6 @@ final readonly class RetireUseMoves
         $unlocks = $access->unlockSeconds;
         unset($unlocks[$retiredKey]);
 
-        return new EventAccess($areas, $access->tools, $access->startsBeforeSeconds, $access->endsAfterSeconds, $access->instructorFirstAtOutsideDoors, $unlocks);
+        return new EventAccess($areas, $access->tools, $access->startsBeforeSeconds, $access->endsAfterSeconds, $access->instructorFirstAtOutsideDoors, $unlocks, $access->toolUnlockSeconds);
     }
 }

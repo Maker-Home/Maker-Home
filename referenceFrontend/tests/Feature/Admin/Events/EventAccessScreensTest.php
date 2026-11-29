@@ -132,7 +132,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $group = self::element($html, 'fieldset[data-testid="eventAccessGroup"]');
         $this->assertFalse($group->hasAttribute('disabled'));
         $this->assertFalse($group->hasAttribute('data-mh-shown-when'), 'An event of no run asks no range.');
-        $this->assertStringContainsString('name="access[drawn]" value="'.A::id('building').' '.A::id('shop').'|'.A::id('laser').':1 '.A::id('saw').':0|1800|60|0|'.A::id('shop').':9000"', $html);
+        $this->assertStringContainsString('name="access[drawn]" value="'.A::id('building').' '.A::id('shop').'|'.A::id('laser').':1:- '.A::id('saw').':0:-|1800|60|0|'.A::id('shop').':9000"', $html);
         $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('building').'" checked#', $html);
         $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('classroom').'"\s+data-testid#', $html);
         $this->assertMatchesRegularExpression('#name="access\[tools\]\['.A::id('laser').'\]\[instructorFirst\]" value="1" checked#', $html);
@@ -734,7 +734,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
     {
         return [
             'areas' => [['id' => A::id('building'), 'etag' => '"ra0fdaa3b74b0d6aada41b344625edaf1"', 'name' => 'Main building'], ['id' => A::id('shop'), 'etag' => '"r2ab19db152729b0e520bd381759974c8"', 'name' => 'Wood shop']],
-            'tools' => [['tool' => ['id' => A::id('laser'), 'etag' => '"rb0eb5993a9fd0881456b65814f43e95e"', 'name' => 'Laser cutter'], 'instructorFirst' => true], ['tool' => ['id' => A::id('saw'), 'etag' => '"rdb2b50b9c4fde98d087b000a9b0fb151"', 'name' => 'Table saw'], 'instructorFirst' => false]],
+            'tools' => [['tool' => ['id' => A::id('laser'), 'etag' => '"rb0eb5993a9fd0881456b65814f43e95e"', 'name' => 'Laser cutter'], 'instructorFirst' => true, 'unlockSeconds' => null], ['tool' => ['id' => A::id('saw'), 'etag' => '"rdb2b50b9c4fde98d087b000a9b0fb151"', 'name' => 'Table saw'], 'instructorFirst' => false, 'unlockSeconds' => null]],
             'startsBeforeSeconds' => 1800,
             'endsAfterSeconds' => 60,
             'instructorFirstAtOutsideDoors' => false,

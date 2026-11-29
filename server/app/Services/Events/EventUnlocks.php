@@ -14,8 +14,8 @@ use App\Support\EventGround\EventAccess;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The events as the access part reads them for a door kept unlocked by itself (docs/design.md EVT-39,
- * EVT-34, P5, P6): for some areas and a moment, every meeting whose window, opened `access_starts_before_seconds`
+ * The events as the access part reads them for a door or a tool kept unlocked by itself (docs/design.md
+ * EVT-39, EVT-34, HW-7, P5, P6): for some areas and tools and a moment, or for a window, every meeting whose window, opened `access_starts_before_seconds`
  * before its start, runs for the time an event's access stores for the area past the moment, with the
  * event's state facts as they stand, read in one statement; and the events an access record's entries name,
  * each to a caller who may read it. It filters no state and decides nothing, which {@see AccessDecision}
@@ -41,57 +41,100 @@ final readonly class EventUnlocks implements AccessUnlocks
     ) {}
 
     /**
-     * Every candidate span at some areas for a moment, in one statement.
+     * Every candidate span at some areas and tools for a moment, in one statement for each type of place.
      *
      * @param  list<int>  $areaKeys  The areas, by row key.
      * @param  \DateTimeImmutable  $at  The moment.
-     * @return list<UnlockCandidate> In the order of the areas' row keys, then the windows' openings, then the events' row keys.
+     * @param  list<int>  $toolKeys  The tools, by row key.
+     * @return list<UnlockCandidate> The areas' first, then the tools', each in the order of the places' row keys, then the windows' openings, then the events' row keys.
      *
      * @throws \LogicException When a meeting's start is not read as text, which the column never gives.
      */
     #[\Override]
-    public function candidatesAt(array $areaKeys, \DateTimeImmutable $at): array
+    public function candidatesAt(array $areaKeys, \DateTimeImmutable $at, array $toolKeys = []): array
     {
-        $areaKeys = array_values(array_unique($areaKeys));
-        if ($areaKeys === []) {
-            return [];
-        }
         $utc = $at->setTimezone(new \DateTimeZone('UTC'));
-        $moment = $utc->format(self::MOMENT_FORMAT);
-        $horizon = $utc->modify('+'.self::MERGE_HORIZON_SECONDS.' seconds')->format(self::MOMENT_FORMAT);
-        $rows = $this->connections->connection()->table('event_access_areas')
-            ->join('events', 'events.id', '=', 'event_access_areas.event_id')
+        $candidates = [];
+        foreach (['area' => array_values(array_unique($areaKeys)), 'tool' => array_values(array_unique($toolKeys))] as $type => $keys) {
+            if ($keys !== []) {
+                $candidates = [...$candidates, ...$this->spans($type, $keys, $utc, $utc)];
+            }
+        }
+
+        return $candidates;
+    }
+
+    /**
+     * Every candidate span at any area or tool that might begin, end or join another inside a window.
+     *
+     * @param  \DateTimeImmutable  $from  The window's start, included.
+     * @param  \DateTimeImmutable  $to  Its end, not included.
+     * @return list<UnlockCandidate>
+     *
+     * @throws \LogicException When a meeting's start is not read as text, which the column never gives.
+     */
+    #[\Override]
+    public function candidatesBetween(\DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        $utc = new \DateTimeZone('UTC');
+
+        return [...$this->spans('area', null, $from->setTimezone($utc), $to->setTimezone($utc)), ...$this->spans('tool', null, $from->setTimezone($utc), $to->setTimezone($utc))];
+    }
+
+    /**
+     * The candidate spans at one type of place, in one statement: whose window opens no later than the
+     * horizon after the end asked about, and whose opening plus the time stored is after the start.
+     *
+     * @param  'area'|'tool'  $type  Which type of place.
+     * @param  ?list<int>  $keys  The places, by row key; null for every place of the type.
+     * @param  \DateTimeImmutable  $from  The moment, or the window's start, in UTC.
+     * @param  \DateTimeImmutable  $to  The moment, or the window's end, in UTC.
+     * @return list<UnlockCandidate>
+     *
+     * @throws \LogicException When a meeting's start is not read as text, which the column never gives.
+     */
+    private function spans(string $type, ?array $keys, \DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        $table = "event_access_{$type}s";
+        $column = "{$table}.{$type}_id";
+        $moment = $from->format(self::MOMENT_FORMAT);
+        $horizon = $to->modify('+'.self::MERGE_HORIZON_SECONDS.' seconds')->format(self::MOMENT_FORMAT);
+        $query = $this->connections->connection()->table($table)
+            ->join('events', 'events.id', '=', "{$table}.event_id")
             ->join('event_meetings', 'event_meetings.event_id', '=', 'events.id')
-            ->whereIn('event_access_areas.area_id', $areaKeys)
-            ->whereNotNull('event_access_areas.unlock_seconds')
+            ->whereNotNull("{$table}.unlock_seconds")
             // Bounds the meetings by their start alone, so the index on it is used: no window opens more than its most before a start.
-            ->where('event_meetings.starts_at', '<=', $utc->modify('+'.(self::MERGE_HORIZON_SECONDS + EventAccess::MOST_WINDOW_SECONDS).' seconds')->format(self::MOMENT_FORMAT))
+            ->where('event_meetings.starts_at', '<=', $to->modify('+'.(self::MERGE_HORIZON_SECONDS + EventAccess::MOST_WINDOW_SECONDS).' seconds')->format(self::MOMENT_FORMAT))
             ->whereRaw(self::OPENS_SQL.' <= ?::timestamptz', [$horizon])
-            ->whereRaw(self::OPENS_SQL.' + make_interval(secs => event_access_areas.unlock_seconds) > ?::timestamptz', [$moment])
-            ->orderBy('event_access_areas.area_id')
+            ->whereRaw(self::OPENS_SQL." + make_interval(secs => {$table}.unlock_seconds) > ?::timestamptz", [$moment]);
+        if ($keys !== null) {
+            $query->whereIn($column, $keys);
+        }
+        $rows = $query->orderBy($column)
             ->orderBy('event_meetings.starts_at')
             ->orderBy('events.id')
             ->get([
-                'event_access_areas.area_id as area_key',
+                "{$column} as place_key",
                 'events.id as event_key',
                 'events.published_at',
                 'events.private',
                 'events.canceled_at',
                 'event_meetings.starts_at',
                 'events.access_starts_before_seconds',
-                'event_access_areas.unlock_seconds',
+                "{$table}.unlock_seconds",
             ]);
         $candidates = [];
         foreach ($rows as $row) {
-            [$areaKey, $eventKey, $before, $seconds, $startsAt] = [$row->area_key, $row->event_key, $row->access_starts_before_seconds, $row->unlock_seconds, $row->starts_at];
+            [$placeKey, $eventKey, $before, $seconds, $startsAt] = [$row->place_key, $row->event_key, $row->access_starts_before_seconds, $row->unlock_seconds, $row->starts_at];
             $candidates[] = new UnlockCandidate(
-                is_numeric($areaKey) ? (int) $areaKey : 0,
+                is_numeric($placeKey) ? (int) $placeKey : 0,
                 is_numeric($eventKey) ? (int) $eventKey : 0,
                 $row->published_at !== null,
                 (bool) $row->private,
                 $row->canceled_at !== null,
                 (new \DateTimeImmutable(is_string($startsAt) ? $startsAt : throw new \LogicException('A meeting\'s start is read as text.')))->modify('-'.(is_numeric($before) ? (int) $before : 0).' seconds'),
                 is_numeric($seconds) ? (int) $seconds : 0,
+                $type === 'tool',
             );
         }
 

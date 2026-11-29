@@ -16,10 +16,12 @@ final readonly class ReportHardwareHealthRequest
      *
      * @param  string  $version  The version the hardware runs, as its User-Agent states it. Taken and not kept: the version a piece states is the one its calls' User-Agent gives.
      * @param  list<ReportHardwareHealthRequestFaults>  $faults  Every fault the hardware has now, at most 16; an empty list says it is well.
+     * @param  int|null|Omitted  $hookPort  The port the hardware takes hooks on, from 1024 to 65535, at the address this call comes from; null, or left out, for none, which clears where its hooks go. Hardware that is a browser sends none.
      */
     public function __construct(
         public string $version,
         public array $faults,
+        public int|null|Omitted $hookPort = Omitted::Field,
     ) {}
 
     /**
@@ -34,6 +36,7 @@ final readonly class ReportHardwareHealthRequest
         return new self(
             version: Decode::asString(Decode::field($data, 'version')),
             faults: array_map(static fn (mixed $item): ReportHardwareHealthRequestFaults => ReportHardwareHealthRequestFaults::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'faults'))),
+            hookPort: array_key_exists('hookPort', $data) ? (($data['hookPort']) === null ? null : Decode::asInt($data['hookPort'])) : Omitted::Field,
         );
     }
 
@@ -47,6 +50,9 @@ final readonly class ReportHardwareHealthRequest
         $fields = [];
         $fields['version'] = $this->version;
         $fields['faults'] = array_map(static fn (ReportHardwareHealthRequestFaults $item): array => $item->toArray(), $this->faults);
+        if ($this->hookPort !== Omitted::Field) {
+            $fields['hookPort'] = $this->hookPort;
+        }
 
         return $fields;
     }

@@ -53,13 +53,15 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $agreements_not_asked Whether the agreements the place requires were not asked, of a member who came from the import before the day they are asked for them (MIG-24); false for every other check.
  * @property ?string $rule_plugin The name of the plugin whose rule refused the check first, denying or failing (ACC-2 step 8); null where no rule refused it.
  * @property ?string $rule_code That rule's own reason code; null where it failed, and where no rule refused the check.
- * @property ?int $event_id The event a door was kept unlocked for, on an unlock entry alone; null on every check.
+ * @property ?int $event_id The event a door or a tool was kept unlocked for, on an unlock entry alone; null on every check, and on an entry of an admin's unlock.
+ * @property ?int $unlocked_by_person_id The person whose unlock by hand kept it unlocked, on an unlock entry alone (HW-16); null otherwise.
+ * @property ?int $unlocked_by_integration_key_id The integration key whose unlock by hand kept it unlocked, where a key called alone; null otherwise.
  * @property ?CarbonImmutable $unlocked_until The moment the door stops being kept unlocked, on an unlock entry alone; null on every check.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('access_records')]
-#[Fillable(['integration_key_id', 'action', 'person_id', 'credential_type', 'allowed', 'reason', 'checked_at', 'tool_id', 'area_id', 'class_pass_id', 'agreements_not_asked', 'rule_plugin', 'rule_code', 'event_id', 'unlocked_until'])]
+#[Fillable(['integration_key_id', 'action', 'person_id', 'credential_type', 'allowed', 'reason', 'checked_at', 'tool_id', 'area_id', 'class_pass_id', 'agreements_not_asked', 'rule_plugin', 'rule_code', 'event_id', 'unlocked_until', 'unlocked_by_person_id', 'unlocked_by_integration_key_id'])]
 final class AccessRecord extends Model implements AuditedRecord
 {
     use Audited, KeptAsWritten {
@@ -100,6 +102,8 @@ final class AccessRecord extends Model implements AuditedRecord
             'rule_code' => AuditClass::Ordinary,
             'event_id' => AuditClass::Ordinary,
             'unlocked_until' => AuditClass::Ordinary,
+            'unlocked_by_person_id' => AuditClass::Ordinary,
+            'unlocked_by_integration_key_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -120,6 +124,8 @@ final class AccessRecord extends Model implements AuditedRecord
             'area_id' => AuditReference::toRecord(Area::class),
             'class_pass_id' => AuditReference::toRecord(ClassPass::class),
             'event_id' => AuditReference::toRecord(Event::class),
+            'unlocked_by_person_id' => AuditReference::toRecord(Person::class),
+            'unlocked_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -131,7 +137,7 @@ final class AccessRecord extends Model implements AuditedRecord
     #[\Override]
     public static function personColumns(): array
     {
-        return ['person_id'];
+        return ['person_id', 'unlocked_by_person_id'];
     }
 
     /**
@@ -149,6 +155,8 @@ final class AccessRecord extends Model implements AuditedRecord
             'area_id' => 'integer',
             'class_pass_id' => 'integer',
             'event_id' => 'integer',
+            'unlocked_by_person_id' => 'integer',
+            'unlocked_by_integration_key_id' => 'integer',
             'action' => AccessAction::class,
             'credential_type' => AccessCredentialType::class,
             'allowed' => 'boolean',

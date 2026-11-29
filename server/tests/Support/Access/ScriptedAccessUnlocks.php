@@ -28,16 +28,31 @@ final class ScriptedAccessUnlocks implements AccessUnlocks
      *
      * @param  list<int>  $areaKeys  The areas, by row key.
      * @param  \DateTimeImmutable  $at  The moment.
+     * @param  list<int>  $toolKeys  The tools, by row key.
      * @return list<UnlockCandidate>
      */
     #[\Override]
-    public function candidatesAt(array $areaKeys, \DateTimeImmutable $at): array
+    public function candidatesAt(array $areaKeys, \DateTimeImmutable $at, array $toolKeys = []): array
     {
         $this->asked[] = [$areaKeys, $at];
         $horizon = $at->modify('+'.self::MERGE_HORIZON_SECONDS.' seconds');
 
-        return array_values(array_filter($this->spans, static fn (UnlockCandidate $span): bool => in_array($span->areaKey, $areaKeys, true)
+        return array_values(array_filter($this->spans, static fn (UnlockCandidate $span): bool => in_array($span->placeKey, $span->atTool ? $toolKeys : $areaKeys, true)
             && $span->opensAt <= $horizon && $span->opensAt->modify('+'.$span->unlockSeconds.' seconds') > $at));
+    }
+
+    /**
+     * The spans given that open or end inside a window, or hold its start.
+     *
+     * @param  \DateTimeImmutable  $from  The window's start, included.
+     * @param  \DateTimeImmutable  $to  Its end, not included.
+     * @return list<UnlockCandidate>
+     */
+    #[\Override]
+    public function candidatesBetween(\DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        return array_values(array_filter($this->spans, static fn (UnlockCandidate $span): bool => $span->opensAt < $to->modify('+'.self::MERGE_HORIZON_SECONDS.' seconds')
+            && $span->opensAt->modify('+'.$span->unlockSeconds.' seconds') > $from));
     }
 
     /**
@@ -63,9 +78,10 @@ final class ScriptedAccessUnlocks implements AccessUnlocks
      * @param  bool  $published  Whether the event is published.
      * @param  bool  $private  Whether it is private.
      * @param  bool  $canceled  Whether it is canceled.
+     * @param  bool  $atTool  Whether the place is a tool, the key a tool's.
      */
-    public function give(int $areaKey, int $eventKey, \DateTimeImmutable $opensAt, int $seconds, bool $published = true, bool $private = false, bool $canceled = false): void
+    public function give(int $areaKey, int $eventKey, \DateTimeImmutable $opensAt, int $seconds, bool $published = true, bool $private = false, bool $canceled = false, bool $atTool = false): void
     {
-        $this->spans[] = new UnlockCandidate($areaKey, $eventKey, $published, $private, $canceled, $opensAt, $seconds);
+        $this->spans[] = new UnlockCandidate($areaKey, $eventKey, $published, $private, $canceled, $opensAt, $seconds, $atTool);
     }
 }

@@ -54,7 +54,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
     {
         $this->manageCourses(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
         $this->scriptPlaces();
-        $access = ['areas' => [['id' => A::id('shop'), 'etag' => '"r98b56d02a6811f803d653bbe35704e75"', 'name' => 'Wood shop']], 'tools' => [['tool' => ['id' => A::id('laser'), 'etag' => '"rdd756efaa984ba3a8489174c25f83d28"', 'name' => 'Laser cutter'], 'instructorFirst' => true]], 'startsBeforeSeconds' => 600, 'endsAfterSeconds' => 0, 'instructorFirstAtOutsideDoors' => false, 'unlockAreas' => []];
+        $access = ['areas' => [['id' => A::id('shop'), 'etag' => '"r98b56d02a6811f803d653bbe35704e75"', 'name' => 'Wood shop']], 'tools' => [['tool' => ['id' => A::id('laser'), 'etag' => '"rdd756efaa984ba3a8489174c25f83d28"', 'name' => 'Laser cutter'], 'instructorFirst' => true, 'unlockSeconds' => null]], 'startsBeforeSeconds' => 600, 'endsAfterSeconds' => 0, 'instructorFirstAtOutsideDoors' => false, 'unlockAreas' => []];
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access]));
         $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::course());
 
@@ -75,6 +75,26 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
         $this->assertArrayNotHasKey('access', $calls[0]['body'], 'Access left as drawn is not sent.');
         $this->assertIsArray($calls[1]['body']);
         $this->assertSame(['areaIds' => [A::id('shop'), A::id('building')], 'tools' => [['toolId' => A::id('laser'), 'instructorFirst' => true]], 'startsBeforeSeconds' => 600, 'endsAfterSeconds' => 0, 'instructorFirstAtOutsideDoors' => false, 'unlockAreas' => []], $calls[1]['body']['access'], 'A change sends it whole.');
+    }
+
+    public function test_a_tool_kept_switched_on_is_drawn_and_sent_as_seconds(): void
+    {
+        $this->manageCourses(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
+        $this->scriptPlaces();
+        $access = ['areas' => [], 'tools' => [['tool' => ['id' => A::id('laser'), 'etag' => '"rdd756efaa984ba3a8489174c25f83d28"', 'name' => 'Laser cutter'], 'instructorFirst' => false, 'unlockSeconds' => 5400]], 'startsBeforeSeconds' => 600, 'endsAfterSeconds' => 0, 'instructorFirstAtOutsideDoors' => false, 'unlockAreas' => []];
+        $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access]));
+        $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::course());
+
+        $html = (string) $this->get('/admin/courses/'.self::COURSE)->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#name="access\[tools\]\['.A::id('laser').'\]\[unlock\]\[on\]" value="1" checked#', $html);
+        $this->assertStringContainsString('Keep switched on', $html);
+        $this->assertSame(1, preg_match('#name="access\[drawn\]" value="([^"]*)"#', $html, $drawn));
+        $this->patch('/admin/courses/'.self::COURSE, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'currency' => 'USD', 'drawn' => [], 'access' => ['sent' => '1', 'drawn' => html_entity_decode($drawn[1] ?? ''), 'areaIds' => [], 'tools' => [A::id('laser') => ['on' => '1', 'unlock' => ['on' => '1', 'hours' => '2', 'minutes' => '0']]], 'startsBeforeMinutes' => '10', 'endsAfterMinutes' => '0']])->assertRedirect();
+
+        $body = $this->api->callsTo('PATCH', '/api/v1/courses/'.self::COURSE)[0]['body'];
+        $this->assertIsArray($body);
+        $this->assertSame([['toolId' => A::id('laser'), 'instructorFirst' => false, 'unlockSeconds' => 7200]], $body['access']['tools'] ?? null);
     }
 
     public function test_an_untouched_course_with_a_window_of_seconds_sends_no_access_and_the_form_says_classes_keep_theirs(): void

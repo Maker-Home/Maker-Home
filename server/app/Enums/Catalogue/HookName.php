@@ -448,6 +448,14 @@ enum HookName: string
     case SessionEnded = 'session.ended';
 
     /**
+     * What a piece of hardware's own answer says changed, or changes by the clock now (HW-7): an act on the
+     * piece, its key or its place, an event's unlock of its place, or an unlock beginning or ending. It
+     * carries the piece's id and the names of the fields that changed, and no fact. A piece's own
+     * subscription is delivered only those that name it, and reads its state.
+     */
+    case HardwareChanged = 'hardware.changed';
+
+    /**
      * What the hook is about, as the catalogue groups hooks.
      */
     public function area(): HookArea
@@ -557,7 +565,8 @@ enum HookName: string
             self::CertificationPermissionsChanged => HookArea::Certifications,
             // The access part.
             self::SessionStarted,
-            self::SessionEnded => HookArea::Access,
+            self::SessionEnded,
+            self::HardwareChanged => HookArea::Access,
         };
     }
 }

@@ -35,6 +35,7 @@ enum PermissionKey: string
     case AccessHardwareEndDemonstration = 'access.hardware.endDemonstration';
     case AccessHardwareInstallRelease = 'access.hardware.installRelease';
     case AccessHardwareStartDemonstration = 'access.hardware.startDemonstration';
+    case AccessHardwareUnlock = 'access.hardware.unlock';
     case AccessHardwareView = 'access.hardware.view';
     case AccessHardwareReleaseDelete = 'access.hardwareRelease.delete';
     case AccessHardwareReleaseEdit = 'access.hardwareRelease.edit';

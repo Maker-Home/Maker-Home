@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\Hardware\EndHardwareDemonstration;
 use App\Http\Controllers\Api\Hardware\InstallHardwareRelease;
 use App\Http\Controllers\Api\Hardware\ListHardware;
 use App\Http\Controllers\Api\Hardware\ListHardwareReleases;
+use App\Http\Controllers\Api\Hardware\LockHardware;
 use App\Http\Controllers\Api\Hardware\ReadHardware;
 use App\Http\Controllers\Api\Hardware\ReadHardwareNeighbors;
 use App\Http\Controllers\Api\Hardware\ReadHardwareReleaseProgram;
@@ -36,6 +37,7 @@ use App\Http\Controllers\Api\Hardware\SetHardwareCredentialTypes;
 use App\Http\Controllers\Api\Hardware\SetHardwareLocation;
 use App\Http\Controllers\Api\Hardware\SetHardwareScreen;
 use App\Http\Controllers\Api\Hardware\StartHardwareDemonstration;
+use App\Http\Controllers\Api\Hardware\UnlockHardware;
 use App\Http\Controllers\Api\Hardware\UploadHardwareRelease;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -133,6 +135,22 @@ Route::post('/hardware/{hardwareId}/endDemonstration', [EndHardwareDemonstration
     CheckScope::using(TokenScope::Everything),
     RequireIfMatch::of('hardwareId'),
 ]);
+// An admin's unlock by hand, and its end (HW-16), under the one permission to unlock: Lock can only shut, so it asks no reauthentication.
+Route::post('/hardware/{hardwareId}/unlock', [UnlockHardware::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::CannotUnlock),
+    RequireIfMatch::of('hardwareId'),
+]);
+Route::post('/hardware/{hardwareId}/lock', [LockHardware::class, '__invoke'])->middleware([
+    CheckPermission::byPath(action: 'unlock'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('hardwareId'),
+]);
 // The releases (HW-15). A release belongs to no area: any caller who may see hardware lists every one, and
 // only one who may manage all hardware uploads or deletes one.
 Route::get('/hardwareReleases', [ListHardwareReleases::class, '__invoke'])->middleware([
@@ -191,7 +209,7 @@ Route::put('/hardware/current/health', [ReportHardwareHealth::class, '__invoke']
     RateLimit::using(RateLimitClass::Integration),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::NoCredential, RefusalCode::NotFound),
+    DeclareRefusals::using(RefusalCode::NoCredential, RefusalCode::NotFound, RefusalCode::AddressRefused),
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
     AnswerStatus::using(204),
 ]);

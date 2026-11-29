@@ -203,6 +203,7 @@ final class RefusalCodes
         'searchRunInProgress' => 409,
         'stillInUse' => 422,
         'locationFull' => 422,
+        'cannotUnlock' => 422,
         'parentNotAllowed' => 422,
         // The purchases part.
         'purchaseExpired' => 409,
