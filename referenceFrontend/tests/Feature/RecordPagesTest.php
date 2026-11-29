@@ -79,7 +79,6 @@ final class RecordPagesTest extends TestCase
      * @var list<string>
      */
     private const array FORMS_NOT_MOVED = [
-        'admin/keys/new.blade.php',
         'admin/profileFields/create.blade.php',
         'admin/profileFields/edit.blade.php',
     ];
@@ -90,12 +89,10 @@ final class RecordPagesTest extends TestCase
      * @var list<string>
      */
     private const array HEAD_NOT_MOVED = [
-        'admin/clients/show.blade.php',
         'admin/hooks/delivery.blade.php',
         'admin/hooks/incomingOne.blade.php',
         'admin/hooks/subscription.blade.php',
         'admin/imports/show.blade.php',
-        'admin/keys/show.blade.php',
         'admin/notifications/show.blade.php',
         'admin/plugins/show.blade.php',
         'admin/queues/securityEvent.blade.php',
@@ -109,9 +106,7 @@ final class RecordPagesTest extends TestCase
      * @var list<string>
      */
     private const array FIELDS_NOT_MOVED = [
-        'admin/clients/show.blade.php',
         'admin/hooks/subscription.blade.php',
-        'admin/keys/show.blade.php',
         'admin/notifications/show.blade.php',
         'admin/plugins/show.blade.php',
         'admin/roles/show.blade.php',
@@ -123,12 +118,10 @@ final class RecordPagesTest extends TestCase
      * @var list<string>
      */
     private const array STEPS_NOT_MOVED = [
-        'admin/clients/show.blade.php',
         'admin/hooks/delivery.blade.php',
         'admin/hooks/incomingOne.blade.php',
         'admin/hooks/subscription.blade.php',
         'admin/imports/show.blade.php',
-        'admin/keys/show.blade.php',
         'admin/notifications/show.blade.php',
         'admin/plugins/show.blade.php',
         'admin/queues/securityEvent.blade.php',

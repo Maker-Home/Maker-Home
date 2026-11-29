@@ -14798,6 +14798,25 @@ final readonly class ApiClient
     }
 
     /**
+     * Read where a registered client stands in the list of clients.
+     *
+     * `GET /api/v1/clients/{clientId}/neighbors`, permission system.client.view.
+     *
+     * @param  string  $clientId  The client's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readClientNeighbors(string $clientId): ListNeighbors|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/clients/{clientId}/neighbors', ['{clientId}' => rawurlencode((string) $clientId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the integration keys.
      *
      * `GET /api/v1/integrationKeys`, permission system.integrationKey.view.
@@ -14987,6 +15006,42 @@ final readonly class ApiClient
         }
 
         return IntegrationKey::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read where an integration key stands in the list of keys.
+     *
+     * `GET /api/v1/integrationKeys/{integrationKeyId}/neighbors`, permission system.integrationKey.view.
+     *
+     * @param  string  $integrationKeyId  The integration key's id.
+     * @param  bool|null  $quiet  Only keys that have, or have not, gone quiet.
+     * @param  bool|null  $revoked  Only keys that are, or are not, revoked.
+     * @param  bool|null  $readsPersonalData  Only keys that do, or do not, read personal data.
+     * @param  bool|null  $outlivesMaker  Only keys that have, or have not, outlived their maker. A key that is revoked or past its end has outlived nobody.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readIntegrationKeyNeighbors(string $integrationKeyId, ?bool $quiet = null, ?bool $revoked = null, ?bool $readsPersonalData = null, ?bool $outlivesMaker = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($quiet !== null) {
+            $query['quiet'] = $quiet ? 'true' : 'false';
+        }
+        if ($revoked !== null) {
+            $query['revoked'] = $revoked ? 'true' : 'false';
+        }
+        if ($readsPersonalData !== null) {
+            $query['readsPersonalData'] = $readsPersonalData ? 'true' : 'false';
+        }
+        if ($outlivesMaker !== null) {
+            $query['outlivesMaker'] = $outlivesMaker ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/integrationKeys/{integrationKeyId}/neighbors', ['{integrationKeyId}' => rawurlencode((string) $integrationKeyId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
     }
 
     /**

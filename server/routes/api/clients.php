@@ -16,6 +16,7 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Clients\ChangeClient;
 use App\Http\Controllers\Api\Clients\ListClients;
 use App\Http\Controllers\Api\Clients\ReadClient;
+use App\Http\Controllers\Api\Clients\ReadClientNeighbors;
 use App\Http\Controllers\Api\Clients\RegisterClient;
 use App\Http\Controllers\Api\Clients\RemoveClient;
 use App\Http\Middleware\AnswerStatus;
@@ -42,6 +43,7 @@ Route::post('/clients', [RegisterClient::class, '__invoke'])->middleware([
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/clients/{clientId}', [ReadClient::class, '__invoke'])->middleware($clients(CheckPermission::byPath(), Reauthentication::None));
+Route::get('/clients/{clientId}/neighbors', [ReadClientNeighbors::class, '__invoke'])->middleware($clients(CheckPermission::byPath(resource: 'client'), Reauthentication::None));
 Route::patch('/clients/{clientId}', [ChangeClient::class, '__invoke'])->middleware([
     ...$clients(CheckPermission::byPath(), Reauthentication::Recent),
     DeclareRefusals::using(RefusalCode::UnknownReference),

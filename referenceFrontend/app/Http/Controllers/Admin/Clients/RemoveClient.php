@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Clients;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -16,14 +17,16 @@ use Illuminate\Http\Request;
  * `DELETE /admin/clients/{clientId}`: remove a client, which can then no longer send people to the
  * sign-in pages, exchange a code or renew a token (`removeClient`, docs/design.md API-14, D185). It asks
  * for a reauthentication each time, and goes with the client's version tag the box was drawn with
- * ({@see RecordTags}).
+ * ({@see RecordTags}). A refusal goes back to the app's page, keeping where it was opened from; once removed,
+ * the browser goes to where the page was opened from, where that is a page of the admin screens
+ * ({@see OpenedFrom::afterGone()}), and to the list of apps otherwise.
  */
 final readonly class RemoveClient
 {
     /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  On to the clients, or back to the client.
-     * @param  UrlGenerator  $urls  The clients' page.
+     * @param  UrlGenerator  $urls  The app's page and the list of apps.
      */
     public function __construct(
         private ApiClient $api,
@@ -39,7 +42,7 @@ final readonly class RemoveClient
      */
     public function __invoke(Request $request, string $clientId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.clients.show', ['clientId' => $clientId]);
+        $backTo = $this->urls->route('admin.clients.show', ['clientId' => $clientId, ...OpenedFrom::keptOrSent($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->answers->untagged('removeClient', $request, $backTo);
@@ -49,6 +52,6 @@ final readonly class RemoveClient
             return $this->answers->actionRefused($removed, 'removeClient', ['clientId' => $clientId], $request, $backTo);
         }
 
-        return $this->answers->done($this->urls->route('admin.clients.index'), 'The app was removed.');
+        return $this->answers->done($this->urls->to(OpenedFrom::afterGone($request, $this->urls->route(AppList::ROUTE, [], false))), 'The app was removed.');
     }
 }

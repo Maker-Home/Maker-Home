@@ -1,7 +1,7 @@
 // The admin's set-up pages act in place (public/assets/parts.js), driven as an admin does. A mark is set
 // on the window before each press, and its surviving the press proves the page was not loaded again:
 // blocking an IP address in the modal closes into the list redrawn, and Unblock, confirmed in the
-// dialog, takes the row out of it; a key's Edit, saved in the modal, redraws what the key is; and a test
+// dialog, takes the row out of it; a key's page, saved by its head's Save, redraws its form; and a test
 // of a notification the API refuses draws the refusal in the test's card. Each says what was done in the
 // shell's notice.
 
@@ -54,20 +54,17 @@ test('a block made in the modal and lifted behind its box each redraw the list i
     expect(await notLoaded(page)).toBe(true);
 });
 
-test('a key changed in the modal closes into what the key is, redrawn in place', async ({ page, request }) => {
+test('a key saved on its page redraws its form in place', async ({ page, request }) => {
     await signInAsAdmin(page, request, { path: '/admin/keys' });
     const key = await runFixture(request, 'securityScreens', 'integrationKey');
-    const modal = page.getByTestId('modalDialog');
 
     await openAdminPage(page, `/admin/keys/${key.publicId}`);
     await mark(page);
-    await page.getByTestId('changeKey').click();
-    await modal.getByLabel('Warn if not used for (seconds)').fill('900');
-    await modal.getByRole('button', { name: 'Save' }).click();
-    await expect(modal).toBeHidden();
+    await page.getByLabel('Warn if not used for (seconds)').fill('900');
+    await page.getByTestId('recordHead').getByTestId('save').click();
 
     await expect(page.getByTestId('notice').filter({ hasText: 'The key was changed.' })).toBeVisible();
-    await expect(page.getByTestId('keyEvery')).toHaveText('900 seconds');
+    await expect(page.getByLabel('Warn if not used for (seconds)')).toHaveValue('900');
     expect(await notLoaded(page)).toBe(true);
 });
 

@@ -10,6 +10,7 @@ use App\Models\SignIn\Client;
 use App\Services\AppData\AppDataService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Database\RuntimeEnvironment;
@@ -177,10 +178,26 @@ final readonly class ClientService
     public function page(PageRequest $page): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = $this->registered()->orderByDesc('created_at')->orderByDesc('public_id');
+        $query = $this->listQuery();
 
         /** @var Page<Client>|Refusal */
         return $this->pager->page($query, $page);
+    }
+
+    /**
+     * A client's neighbors in the list, read from the same query as a page of it ({@see self::page()}): the
+     * clients on either side of it, its place and the total.
+     *
+     * @param  Client  $client  The client, registered and not removed.
+     * @return Neighbors<Client>
+     */
+    public function neighbors(Client $client): Neighbors
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->listQuery();
+
+        /** @var Neighbors<Client> */
+        return $this->pager->neighbors($query, $client);
     }
 
     /**
@@ -343,6 +360,18 @@ final readonly class ClientService
         }
 
         return array_values(array_map(strval(...), $query->pluck('public_id')->all()));
+    }
+
+    /**
+     * The list of clients, as a page of it and a client's neighbors both read it: the registered clients that
+     * have not been removed, the newest first, their public ids breaking a tie, which holds no null and makes
+     * the order total.
+     *
+     * @return Builder<Client>
+     */
+    private function listQuery(): Builder
+    {
+        return $this->registered()->orderByDesc('created_at')->orderByDesc('public_id');
     }
 
     /**

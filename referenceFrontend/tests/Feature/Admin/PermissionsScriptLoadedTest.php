@@ -22,7 +22,6 @@ final class PermissionsScriptLoadedTest extends TestCase
         'admin/roles/permissions' => 'draws the list of permissions',
         'admin/roles/person' => 'draws what a person holds, redrawn in place',
         'admin/certifications/show' => 'draws what a certification gives, a group of its form',
-        'admin/keys/index' => 'opens New API key in a modal',
         'admin/keys/new' => 'draws the form of a new key',
         'admin/keys/show' => 'draws what a key is given',
     ];

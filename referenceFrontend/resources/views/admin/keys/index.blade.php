@@ -5,14 +5,13 @@
     declares (App\Http\Controllers\Admin\Keys\IntegrationKeyList): Views, with the saved views of the
     list's report; then one form with Revoked, Stopped checking in, Can see personal data and Maker can no
     longer back it, sent by its one Apply; then Clear all. $filtered says whether a filter is set, and
-    $kept and $cursor are the address's filters and page, for the pager. A refusal of a saved view's form is
+    $kept and $cursor are the address's filters and page, for the pager. Each key's name leads to its page,
+    carrying the list's address ($from), so the page steps through the list as it was filtered. A refusal of a saved view's form is
     shown above the bar. The Key ID is on the key's own
-    page only. On a phone the table's rows stack. New key opens the form in a modal, and is drawn
-    disabled, with the kit's sentence, where $mayManage says the person lacks the permission to make one.
+    page only. On a phone the table's rows stack. New key leads to the new key's page, and is drawn
+    disabled, with the kit's sentence, where the person lacks the permission to make one.
     A key tied to a piece of hardware says "Key of" the hardware's name in its row, with a link to the
     piece's page.
-    It is marked a page (data-mh-page): its save answers with the key's value shown once, on a page of
-    its own, never redrawn into this one.
 
     Under the keys, the Personal tokens section, the part personalTokensList: every person's personal
     token the caller is shown ($tokens, a page of them, or the refusal of the read), a page at a time by its
@@ -28,13 +27,12 @@
 <x-notices.from every-refusal />
 <x-layouts.admin title="API keys">
     <x-slot:scripts>
-        <script src="/assets/permissions.js?v={{ (int) filemtime(public_path('assets/permissions.js')) }}" defer></script>
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header title="API keys">
         An API key lets a script, a door reader or another system use MakerHome without a person signing in.
         <x-slot:actions>
-            <x-button variant="primary" :href="route('admin.keys.new')" modal testid="newKey" data-mh-page operation="makeIntegrationKey">New key</x-button>
+            <x-button variant="primary" :href="route('admin.keys.new')" testid="newKey" operation="makeIntegrationKey">New key</x-button>
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
@@ -51,7 +49,7 @@
                     <x-empty testid="noKeys">
                         No key has been created yet.
                         <x-slot:action>
-                            <x-button :href="route('admin.keys.new')" modal testid="newKeyFromEmpty" data-mh-page operation="makeIntegrationKey">New key</x-button>
+                            <x-button :href="route('admin.keys.new')" testid="newKeyFromEmpty" operation="makeIntegrationKey">New key</x-button>
                         </x-slot:action>
                     </x-empty>
                 @endif
@@ -60,7 +58,7 @@
                     @foreach ($keys->items as $key)
                         <tr>
                             <td>
-                                <a href="{{ route('admin.keys.show', ['integrationKeyId' => $key->id]) }}">{{ $key->name }}</a>
+                                <a href="{{ route('admin.keys.show', ['integrationKeyId' => $key->id, ...$from]) }}">{{ $key->name }}</a>
                                 @if ($key->hardware !== null)
                                     <div class="form-hint" data-testid="keyForHardware">Key of <a href="{{ route('admin.hardware.show', ['hardwareId' => $key->hardware->id]) }}">{{ $key->hardware->name }}</a></div>
                                 @endif

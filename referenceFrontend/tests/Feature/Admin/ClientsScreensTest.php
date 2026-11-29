@@ -12,7 +12,8 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * The admin screens for clients (docs/design.md API-14, API-17, D185): the list, registering a client
- * with its secret shown once and kept nowhere, changing and removing one through a reauthentication, the
+ * with its secret shown once and kept nowhere, an app's page that is its form, changing and removing one
+ * through a reauthentication, the
  * API's refusals in its words, the words that say an app acts as each person who signs in through it,
  * and the screens not offered to a person who may not view clients.
  */
@@ -41,7 +42,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
 
         $list = $this->get('/admin/clients');
         $new = $this->get('/admin/clients/new');
-        $edit = $this->get('/admin/clients/'.A::id('app').'/edit');
+        $page = $this->get('/admin/clients/'.A::id('app'));
 
         $list->assertOk()->assertSee('Frontends of this system. An app registered here acts as each person who signs in through it.', false)->assertDontSee('Sites and apps people sign in to');
         $new->assertOk()->assertSeeInOrder([
@@ -50,7 +51,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
             "Everyone who signs in through this app gives it everything they may do here, an admin's role included. Register only a frontend of this system. Signing in to another service, such as a wiki, is not available.",
             'name="name"',
         ], false);
-        $edit->assertOk()->assertSee('name="name"', false)->assertDontSee('appActsAsPerson', false);
+        $page->assertOk()->assertSee('name="name"', false)->assertDontSee('appActsAsPerson', false);
     }
 
     public function test_a_person_who_may_not_view_clients_is_not_offered_them_and_is_shown_the_refusal(): void
@@ -91,21 +92,16 @@ final class ClientsScreensTest extends AdminScreenTestCase
         $this->assertBackWithRefusal($answer, '/admin/clients/new', 'This is not an https address.', 'clientAddresses');
     }
 
-    public function test_a_client_shows_its_addresses_and_leads_with_changing_and_removing_it(): void
+    public function test_an_apps_page_is_its_form_with_its_addresses_and_leads_with_removing_it(): void
     {
         $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $this->api->answer('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Sample app', ['https://app.example.org/a', 'https://app.example.org/b']));
-        $this->api->answer('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Sample app', ['https://app.example.org/a', 'https://app.example.org/b']));
 
         $page = $this->get('/admin/clients/'.A::id('app'));
-        $form = $this->get('/admin/clients/'.A::id('app').'/edit');
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Remove the app', 'data-testid="clientAddresses"', 'https://app.example.org/a', 'https://app.example.org/b'], false);
-        $page->assertSee('href="http://localhost/admin/clients/'.A::id('app').'/edit" data-mh-modal data-mh-target="'.ShowClient::PARTS.'" data-testid="changeClient">Edit</a>', false);
-        $page->assertDontSee('name="returnAddresses"', false);
-        self::assertAdminPage($form);
-        $form->assertSee('data-mh-modal-body', false)->assertSee("https://app.example.org/a\nhttps://app.example.org/b", false)->assertSee('name="_method" value="PATCH"', false);
+        $page->assertSeeInOrder(['data-mh-record-form="'.ShowClient::FORM_ID.'"', 'Remove the app', 'data-testid="clientForm"', 'name="_method" value="PATCH"', 'id="clientAddresses"', "https://app.example.org/a\nhttps://app.example.org/b", 'Client ID'], false);
+        $page->assertDontSee('data-mh-modal-body', false)->assertDontSee('data-testid="changeClient"', false);
     }
 
     public function test_a_person_who_may_only_view_clients_is_drawn_registering_changing_and_removing_disabled(): void
@@ -118,10 +114,10 @@ final class ClientsScreensTest extends AdminScreenTestCase
         $list = $this->get('/admin/clients');
 
         self::assertAdminPage($page);
-        $page->assertSee('Sample app')->assertDontSee('/admin/clients/'.A::id('app').'/edit', false)->assertDontSee(' id="removeClient"', false);
-        foreach (['changeClient', 'removeClient'] as $control) {
-            $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="'.$control.'">/', (string) $page->getContent());
-        }
+        $page->assertSee('Sample app')->assertDontSee(' id="removeClient"', false);
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="save">Save/', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")?[^>]*data-testid="removeClient"/', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('#<fieldset\s+disabled data-testid="clientFields">#', (string) $page->getContent());
         self::assertAdminPage($list);
         $list->assertSee('Sample app')->assertDontSee('href="http://localhost/admin/clients/new"', false);
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="newClient">Register an app/', (string) $list->getContent());
@@ -134,7 +130,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
         });
         $this->assertControlsDisabledNotLeftOut('/admin/clients/'.A::id('app'), [PermissionKey::SystemClientView], function (): void {
             $this->api->answer('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Sample app'));
-        });
+        }, ['discard', 'discardItem']);
     }
 
     public function test_a_client_the_api_does_not_find_is_not_found(): void
@@ -186,7 +182,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('data-testid="ownClient"', false)->assertSee('data-testid="ownClientWarning"', false);
-        $page->assertDontSee('mh client')->assertSee('registers the site again on the server')->assertSeeInOrder(['The redirect URIs this site uses', 'http://localhost/signIn/return'], false);
+        $page->assertDontSee('mh client')->assertSee('registers the site again on the server')->assertSeeInOrder(['data-testid="ownClientAddresses">Keep these redirect URIs, or nobody can sign in here, you included:', '<li><code>http://localhost/signIn/return</code></li>'], false);
         $page->assertSee("Removing it revokes this site's key, so every page here stops, for you and everyone else.", false);
         $page->assertDontSee('stops everyone signing in here');
         $page->assertDontSee('<li><code>http://localhost/reauthentication/return</code></li>', false);

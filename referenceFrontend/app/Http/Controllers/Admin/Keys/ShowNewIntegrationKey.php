@@ -10,12 +10,17 @@ use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\PermissionCatalogue;
 use App\Services\Admin\RegisteredClients;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Kit\NoPermission;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/keys/new`: the form that makes an integration key (docs/design.md API-22, PRM-12): its
+ * `GET /admin/keys/new`: the page that makes an integration key, which is its form (docs/design.md API-22,
+ * PRM-12, D317), under the record head with Back alone, to API keys or to the page it was opened from, and
+ * Create where Save stands, drawn disabled with the kit's words for a person who may not make keys: its
  * name, the permissions it is given in the permissions component, a tick box form with no Advanced, since
  * a key holds nothing built in, its end and how often it is expected to call. A permission the maker's own
  * roles do not give them for every record (`listPersonPermissions`) is drawn disabled, "Your roles don't
@@ -30,6 +35,9 @@ use Illuminate\Http\Response;
  *
  * The networks it may be used from, the building network and IP addresses or ranges of its own, are
  * chosen here too (API-22, SEC-60); left blank, it is used from any network.
+ *
+ * Create sends the form to this page's own address ({@see MakeIntegrationKey}), so the dialog that confirms it
+ * is you stands over this page, and its answer is the whole page that shows the key once.
  */
 final readonly class ShowNewIntegrationKey
 {
@@ -41,6 +49,7 @@ final readonly class ShowNewIntegrationKey
      * @param  RegisteredClients  $clients  The clients a key that passes on sign-ins may serve.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  CurrentPerson  $access  Who is making the key.
+     * @param  UrlGenerator  $urls  The list of keys, which Back leads to.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -48,13 +57,16 @@ final readonly class ShowNewIntegrationKey
         private RegisteredClients $clients,
         private AdminAnswers $answers,
         private CurrentPerson $access,
+        private UrlGenerator $urls,
         private Factory $views,
     ) {}
 
     /**
-     * The form.
+     * The page.
+     *
+     * @param  Request  $request  The request, with where the page was opened from.
      */
-    public function __invoke(): Response
+    public function __invoke(Request $request): Response
     {
         $grid = $this->catalogue->grid();
         if ($grid instanceof Refusal) {
@@ -78,6 +90,8 @@ final readonly class ShowNewIntegrationKey
             'clientsRefused' => $clients instanceof Refusal,
             'given' => $given instanceof Refusal ? null : $given,
             'mayManage' => $this->access->mayCall('makeIntegrationKey'),
+            'saveWhyOff' => $this->access->mayCall('makeIntegrationKey') ? null : NoPermission::WORDS,
+            'steps' => OpenedFrom::backAlone($request, $this->urls->route(IntegrationKeyList::ROUTE), ShowIntegrationKey::BACK_TO),
         ])->render());
     }
 }

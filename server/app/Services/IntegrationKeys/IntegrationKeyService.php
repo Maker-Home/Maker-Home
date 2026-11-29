@@ -22,6 +22,7 @@ use App\Models\SignIn\Client;
 use App\Services\Access\ToolSessions;
 use App\Services\Permissions\RoleHoldings;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\RequestMemo;
@@ -734,6 +735,28 @@ final readonly class IntegrationKeyService
 
         /** @var Page<IntegrationKey>|Refusal */
         return $this->pager->page($ordered, $page);
+    }
+
+    /**
+     * A key's neighbors in the list as the same filters keep it, read from the same query as a page of it
+     * ({@see self::page()}): the keys on either side of it, its place and the total. A key the filters do not
+     * keep keeps its place by its row key and is answered as not in the list.
+     *
+     * @param  IntegrationKey  $key  The key.
+     * @param  ?bool  $quiet  Only keys that have, or have not, gone quiet; null for both.
+     * @param  ?bool  $revoked  Only keys that are, or are not, revoked; null for both.
+     * @param  ?bool  $readsPersonalData  Only keys one of whose permissions does, or none of whose does,
+     *                                    read personal data; null for both.
+     * @param  ?bool  $outlivesMaker  Only keys that have, or have not, outlived their maker; null for both.
+     * @return Neighbors<IntegrationKey>
+     */
+    public function neighbors(IntegrationKey $key, ?bool $quiet, ?bool $revoked, ?bool $readsPersonalData, ?bool $outlivesMaker): Neighbors
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->listQuery($quiet, $revoked, $readsPersonalData, $outlivesMaker);
+
+        /** @var Neighbors<IntegrationKey> */
+        return $this->pager->neighbors($query, $key);
     }
 
     /**

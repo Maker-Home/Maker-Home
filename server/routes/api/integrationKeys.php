@@ -2,7 +2,8 @@
 
 /*
  * The operations of the integrationKeys tag (docs/design.md API-17, API-22, PRM-12, INT-14): the keys
- * made for programs and frontends, where each may be used from, and the health of each. Loaded under
+ * made for programs and frontends, where each may be used from, the health of each, and where each stands in
+ * their list. Loaded under
  * /api/v1 in the api group. The read of the calling key's own state stands before the read that takes an id, so `current` is never
  * read as one.
  */
@@ -21,6 +22,7 @@ use App\Http\Controllers\Api\IntegrationKeys\ListIntegrationKeys;
 use App\Http\Controllers\Api\IntegrationKeys\MakeIntegrationKey;
 use App\Http\Controllers\Api\IntegrationKeys\ReadCurrentIntegrationKey;
 use App\Http\Controllers\Api\IntegrationKeys\ReadIntegrationKey;
+use App\Http\Controllers\Api\IntegrationKeys\ReadIntegrationKeyNeighbors;
 use App\Http\Controllers\Api\IntegrationKeys\ReplaceIntegrationKey;
 use App\Http\Controllers\Api\IntegrationKeys\RevokeIntegrationKey;
 use App\Http\Controllers\Api\IntegrationKeys\SetIntegrationKeyAllowedNetworks;
@@ -60,6 +62,12 @@ Route::get('/integrationKeys/current', [ReadCurrentIntegrationKey::class, '__inv
 ]);
 Route::get('/integrationKeys/{integrationKeyId}', [ReadIntegrationKey::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/integrationKeys/{integrationKeyId}/neighbors', [ReadIntegrationKeyNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'integrationKey'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

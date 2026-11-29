@@ -1,7 +1,7 @@
 {{--
-    The client form's fields, for registering one and changing one: its name and its exact return
-    addresses, one on each line. Included inside <x-modal-page> with $client (null for a new one) and
-    $refused, the refusal the last sending brought back, if any. Registering one first says what an app is
+    The client form's fields, for registering one and on an app's page: its name and its exact return
+    addresses, one on each line. Included inside Register an app's <x-modal-page> with $client null, and in
+    the app's page's form with $client, and with $refused, the refusal the last sending brought back, if any. Registering one first says what an app is
     given, since a client's token is everything its person may do.
 --}}
 @php

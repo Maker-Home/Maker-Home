@@ -7,7 +7,8 @@
     them. This is always a whole page, the answer to the press that sent the form, never stored
     (App\Http\Middleware\MarkCacheControl), and never a modal's page: it holds no part a modal could take,
     so it cannot be opened again. $fromHardware, the address of the piece of hardware's page where the key is
-    a piece's, leads back there; null leads to the key.
+    a piece's, leads back there; null leads to the key. $again, where reloading the page would send the press
+    again and make another key, says so beside "shown once"; null where it is not given.
 
     For a piece of hardware it also offers the Wi-Fi network's name, security and password
     (HW-4), typed into fields that belong to no form: public/assets/wifiCode.js draws the QR code again with
@@ -23,7 +24,7 @@
     <section class="card" aria-labelledby="secretTitle" data-testid="shownOnce">
         <div class="card-header"><h2 class="card-title" id="secretTitle">Copy the key now</h2></div>
         <div class="card-body">
-            <x-alert tone="warning">It is shown this once and never again.</x-alert>
+            <x-alert tone="warning">It is shown this once and never again.@if ($again !== null) {{ $again }}@endif</x-alert>
             <p class="mb-2">Hold this up to the device's scanner, or type the key and the address on the device.</p>
             <p><img class="mh-set-up-qr" src="data:image/svg+xml;base64,{{ base64_encode($made->qrCode) }}" alt="The key and the server's address as a QR code, to hold up to the device's scanner" data-testid="keyQr"></p>
             <div class="mb-3">

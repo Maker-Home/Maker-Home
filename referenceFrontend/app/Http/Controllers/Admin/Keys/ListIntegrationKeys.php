@@ -36,7 +36,8 @@ use Illuminate\Http\Response;
  * longer back it, sent by its one Apply; then Clear all.
  * An address the reader had to mend is answered with a redirect to the address as mended before anything
  * is read for the bar; the personal tokens' own cursor is no field of the list, and is left as it is. Each
- * key with how it stands (`state`). A key that passes on sign-ins (`firstParty`, API-13) says so, with
+ * key with how it stands (`state`), its name leading to its page with the list's address, so the page steps
+ * through the list as it was filtered. A key that passes on sign-ins (`firstParty`, API-13) says so, with
  * the client it serves, named where the caller may list the clients; the clients are read only where a
  * key on the page serves one.
  *
@@ -112,6 +113,7 @@ final readonly class ListIntegrationKeys
             'filtered' => $filters !== [],
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $filters,
+            'from' => $this->bars->from($list, $query),
             ...$this->tokens($this->access->mayCall('listAllPersonalTokens'), FormInput::query($request, self::TOKENS_CURSOR)),
         ])->render());
     }

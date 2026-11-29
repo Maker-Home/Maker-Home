@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Keys;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -38,7 +39,7 @@ final readonly class RevokeIntegrationKey
      */
     public function __invoke(Request $request, string $integrationKeyId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.keys.show', ['integrationKeyId' => $integrationKeyId]);
+        $backTo = $this->urls->route('admin.keys.show', ['integrationKeyId' => $integrationKeyId, ...OpenedFrom::keptOrSent($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->answers->untagged('revokeIntegrationKey', $request, $backTo);
@@ -48,6 +49,6 @@ final readonly class RevokeIntegrationKey
             return $this->answers->actionRefused($revoked, 'revokeIntegrationKey', ['integrationKeyId' => $integrationKeyId], $request, $backTo);
         }
 
-        return $this->answers->done($this->urls->route('admin.keys.show', ['integrationKeyId' => $integrationKeyId]), 'The key was revoked. It no longer works.');
+        return $this->answers->done($backTo, 'The key was revoked. It no longer works.');
     }
 }

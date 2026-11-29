@@ -61,6 +61,6 @@ final readonly class SetUpHardwareKey
             return $this->outcome->refused($request, $made, 'makeIntegrationKey', $form, $backTo, []);
         }
 
-        return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'Set up '.$piece->name, 'fromHardware' => $backTo])->render(), 201);
+        return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'Set up '.$piece->name, 'fromHardware' => $backTo, 'again' => null])->render(), 201);
     }
 }

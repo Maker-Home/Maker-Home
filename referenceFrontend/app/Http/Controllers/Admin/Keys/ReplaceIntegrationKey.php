@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Keys;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Support\Admin\Lists\OpenedFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -41,12 +42,12 @@ final readonly class ReplaceIntegrationKey
      */
     public function __invoke(Request $request, string $integrationKeyId): RedirectResponse|Response
     {
-        $backTo = $this->urls->route('admin.keys.show', ['integrationKeyId' => $integrationKeyId]);
+        $backTo = $this->urls->route('admin.keys.show', ['integrationKeyId' => $integrationKeyId, ...OpenedFrom::keptOrSent($request)]);
         $made = $this->api->replaceIntegrationKey($integrationKeyId);
         if ($made instanceof Refusal) {
             return $this->answers->actionRefused($made, 'replaceIntegrationKey', ['integrationKeyId' => $integrationKeyId], $request, $backTo);
         }
 
-        return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'The key was replaced', 'fromHardware' => null])->render(), 201);
+        return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'The key was replaced', 'fromHardware' => null, 'again' => null])->render(), 201);
     }
 }

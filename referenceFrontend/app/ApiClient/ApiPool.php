@@ -6026,6 +6026,20 @@ final class ApiPool
     }
 
     /**
+     * Read where a registered client stands in the list of clients.
+     *
+     * `GET /api/v1/clients/{clientId}/neighbors`, permission system.client.view.
+     *
+     * @param  string  $clientId  The client's id.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readClientNeighbors(string $clientId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readClientNeighbors', strtr('/api/v1/clients/{clientId}/neighbors', ['{clientId}' => rawurlencode((string) $clientId)]), [], [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * List the integration keys.
      *
      * `GET /api/v1/integrationKeys`, permission system.integrationKey.view.
@@ -6093,6 +6107,38 @@ final class ApiPool
     {
         return $this->waiting[] = new PendingCall('readIntegrationKey', strtr('/api/v1/integrationKeys/{integrationKeyId}', ['{integrationKeyId}' => rawurlencode((string) $integrationKeyId)]), [], [],
             static fn (Response $response): IntegrationKey => IntegrationKey::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read where an integration key stands in the list of keys.
+     *
+     * `GET /api/v1/integrationKeys/{integrationKeyId}/neighbors`, permission system.integrationKey.view.
+     *
+     * @param  string  $integrationKeyId  The integration key's id.
+     * @param  bool|null  $quiet  Only keys that have, or have not, gone quiet.
+     * @param  bool|null  $revoked  Only keys that are, or are not, revoked.
+     * @param  bool|null  $readsPersonalData  Only keys that do, or do not, read personal data.
+     * @param  bool|null  $outlivesMaker  Only keys that have, or have not, outlived their maker. A key that is revoked or past its end has outlived nobody.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readIntegrationKeyNeighbors(string $integrationKeyId, ?bool $quiet = null, ?bool $revoked = null, ?bool $readsPersonalData = null, ?bool $outlivesMaker = null): PendingCall
+    {
+        $query = [];
+        if ($quiet !== null) {
+            $query['quiet'] = $quiet ? 'true' : 'false';
+        }
+        if ($revoked !== null) {
+            $query['revoked'] = $revoked ? 'true' : 'false';
+        }
+        if ($readsPersonalData !== null) {
+            $query['readsPersonalData'] = $readsPersonalData ? 'true' : 'false';
+        }
+        if ($outlivesMaker !== null) {
+            $query['outlivesMaker'] = $outlivesMaker ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('readIntegrationKeyNeighbors', strtr('/api/v1/integrationKeys/{integrationKeyId}/neighbors', ['{integrationKeyId}' => rawurlencode((string) $integrationKeyId)]), $query, [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**

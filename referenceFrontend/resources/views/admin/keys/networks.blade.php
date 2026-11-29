@@ -4,11 +4,11 @@
     line. Both left blank, the key is used from any network, and the form says so. `networks` is what the
     form draws (App\Support\Admin\KeyNetworks), `refused` the refusal the last sending brought back, if any,
     and `field` the name the operation gives the ranges, whose faults, each by its place, are drawn under
-    the box of text in the server's words. `disabled` draws the field disabled, with the kit's sentence, for
-    a person who may not manage keys.
+    the box of text in the server's words. `disabled` draws the field disabled, and `why`, where given, is the
+    kit's sentence for a person who may not manage keys, drawn under it; a field disabled with no `why` (a key
+    that no longer works, which its page says once) draws no hint.
 --}}
 @use('App\Support\Admin\KeyNetworks')
-@use('App\Support\Kit\NoPermission')
 @php
     $rangeFaults = KeyNetworks::rangeFaults($refused, $field);
 @endphp
@@ -21,9 +21,9 @@
     <label class="form-label mt-2" for="keyRanges">IP addresses or ranges, one per line</label>
     <textarea @class(['form-control', 'font-monospace', 'is-invalid' => $rangeFaults !== []]) id="keyRanges" name="{{ KeyNetworks::RANGES_FIELD }}" rows="3" spellcheck="false" data-testid="keyRanges">{{ $networks->lines() }}</textarea>
     <div class="form-hint" id="keyNetworksHint">
-        @if ($disabled)
-            {{ NoPermission::WORDS }}
-        @else
+        @if ($why !== null)
+            {{ $why }}
+        @elseif (! $disabled)
             Leave both blank for {{ KeyNetworks::ANY }}: the key can then be used from anywhere. Such as 203.0.113.7 or 2001:db8::/32.
         @endif
     </div>

@@ -1,6 +1,6 @@
 // The admin screens for clients, driven as an admin does (docs/design.md API-14, API-17, D185):
 // registering a client in a modal over the list, which closes for the reauthentication, with its secret shown
-// once on a whole page; changing its return addresses in a modal over its page; removing it from an "are
+// once on a whole page; changing its return addresses on its page, which is its form; removing it from an "are
 // you sure" box; a refused address drawn again in the modal; this site's own client, whose page and
 // remove box say what removing it stops; the list and the form to register an app saying that an app acts
 // as each person who signs in through it, at 360 pixels; and with script off, each form a page of its own.
@@ -10,7 +10,7 @@ import { NARROWEST } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
 import { answerReauthentication, openAdminPage, signInAsAdmin } from '../adminSession.js';
 
-test('a client is registered in a modal with its secret shown once, changed in a modal, and removed', async ({ page, request }) => {
+test('a client is registered in a modal with its secret shown once, changed on its page, and removed', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request, { path: '/admin/clients' });
     const name = `Sample app ${Date.now()}`;
     const modal = page.getByTestId('modalDialog');
@@ -30,16 +30,14 @@ test('a client is registered in a modal with its secret shown once, changed in a
     await page.getByRole('link', { name: 'Go to the app' }).click();
     expect(await page.content()).not.toContain(secret);
 
-    await page.getByTestId('changeClient').click();
-    await expect(modal).toBeVisible();
-    await modal.getByLabel('Redirect URIs').fill('https://app.example.org/signedIn\nhttps://app.example.org/reauthenticated');
-    await modal.getByRole('button', { name: 'Save' }).click();
-    await expect(modal).toBeHidden();
+    await page.getByLabel('Redirect URIs').fill('https://app.example.org/signedIn\nhttps://app.example.org/reauthenticated');
+    await page.getByTestId('recordHead').getByTestId('save').click();
     await answerReauthentication(page, admin);
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The app was saved.');
-    await expect(page.getByTestId('clientAddresses')).toContainText('https://app.example.org/reauthenticated');
+    await expect(page.getByLabel('Redirect URIs')).toHaveValue(/https:\/\/app\.example\.org\/reauthenticated/);
 
-    await page.getByTestId('removeClient').locator('summary').click();
+    await page.getByTestId('more').click();
+    await page.getByTestId('removeClient').click();
     await modal.getByRole('button', { name: 'Remove' }).click();
     await answerReauthentication(page, admin);
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The app was removed.');
@@ -92,12 +90,10 @@ test('this site\'s own client says on its page and in its remove box that removi
     await own.first().click();
 
     await expect(page.getByTestId('ownClient')).toBeVisible();
-    await page.getByTestId('removeClient').locator('summary').click();
+    await expect(page.getByTestId('ownClientAddresses')).toBeVisible();
+    await page.getByTestId('more').click();
+    await page.getByTestId('removeClient').click();
     await expect(modal.getByTestId('ownClientWarning')).toBeVisible();
-    await modal.getByRole('link', { name: 'Cancel' }).click();
-    await expect(modal).toBeHidden();
-    await page.getByTestId('changeClient').click();
-    await expect(modal.getByTestId('ownClientAddresses')).toBeVisible();
     await modal.getByRole('link', { name: 'Cancel' }).click();
     await expect(modal).toBeHidden();
     await page.reload();

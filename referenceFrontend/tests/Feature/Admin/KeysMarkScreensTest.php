@@ -158,7 +158,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $input = ['name' => 'Frontend', 'permissions' => self::MARKED, 'clientId' => A::id('web'), 'expiresAt' => '', 'heartbeatIntervalSeconds' => ''];
 
-        $answer = $this->sendThroughReauthentication('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => self::markedKey('front', 'Frontend', 'web'), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'qrCode' => '<svg></svg>', 'etag' => '"r83ec8010b9a1493ea4d26cdc3a484940"'], '/admin/keys/new', 'POST', '/admin/keys', $input, 'makeIntegrationKey', []);
+        $answer = $this->sendThroughReauthentication('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => self::markedKey('front', 'Frontend', 'web'), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'qrCode' => '<svg></svg>', 'etag' => '"r83ec8010b9a1493ea4d26cdc3a484940"'], '/admin/keys/new', 'POST', '/admin/keys/new', $input, 'makeIntegrationKey', []);
 
         self::assertAdminPage($answer, 201);
         $answer->assertSee('value="'.self::SECRET.'"', false);
@@ -172,7 +172,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $this->api->answer('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader', ['system.role.view']), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'qrCode' => '<svg></svg>', 'etag' => '"r83ec8010b9a1493ea4d26cdc3a484940"']);
 
-        $this->from('/admin/keys/new')->post('/admin/keys', ['name' => 'Door reader', 'permissions' => ['system.role.view'], 'clientId' => '', 'expiresAt' => '', 'heartbeatIntervalSeconds' => ''])->assertCreated();
+        $this->from('/admin/keys/new')->post('/admin/keys/new', ['name' => 'Door reader', 'permissions' => ['system.role.view'], 'clientId' => '', 'expiresAt' => '', 'heartbeatIntervalSeconds' => ''])->assertCreated();
 
         $this->assertSame(['name' => 'Door reader', 'permissions' => ['system.role.view']], $this->api->callsTo('POST', '/api/v1/integrationKeys')[0]['body']);
     }
@@ -183,7 +183,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/integrationKeys', 400, A::refusal('malformed', 'The key could not be created as sent.', ['clientId' => 'A key that passes on sign-ins names the client it serves.']));
         $this->api->answer('GET', '/api/v1/clients', 200, A::list([A::client('web', 'Members site')]));
 
-        $answer = $this->from('/admin/keys/new')->post('/admin/keys', ['name' => 'Frontend', 'permissions' => self::MARKED, 'clientId' => '', 'expiresAt' => '', 'heartbeatIntervalSeconds' => '']);
+        $answer = $this->from('/admin/keys/new')->post('/admin/keys/new', ['name' => 'Frontend', 'permissions' => self::MARKED, 'clientId' => '', 'expiresAt' => '', 'heartbeatIntervalSeconds' => '']);
 
         $this->assertBackWithRefusal($answer, '/admin/keys/new', 'A key that passes on sign-ins names the client it serves.', 'keyClient');
         $this->assertSame(['name' => 'Frontend', 'permissions' => self::MARKED], $this->api->callsTo('POST', '/api/v1/integrationKeys')[0]['body']);
@@ -195,7 +195,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/integrationKeys', 422, A::refusal('unknownReference', 'There is no registered client with that id.', ['clientId' => 'No such client.']));
         $this->api->answer('GET', '/api/v1/clients', 200, A::list([A::client('web', 'Members site'), A::client('app', 'Phone app')]));
 
-        $answer = $this->from('/admin/keys/new')->post('/admin/keys', ['name' => 'Frontend', 'permissions' => self::MARKED, 'clientId' => A::id('app'), 'expiresAt' => '', 'heartbeatIntervalSeconds' => '']);
+        $answer = $this->from('/admin/keys/new')->post('/admin/keys/new', ['name' => 'Frontend', 'permissions' => self::MARKED, 'clientId' => A::id('app'), 'expiresAt' => '', 'heartbeatIntervalSeconds' => '']);
 
         $answer->assertRedirect('/admin/keys/new');
         $page = $this->get('/admin/keys/new');
