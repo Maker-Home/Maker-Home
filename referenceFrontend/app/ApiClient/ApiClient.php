@@ -14483,6 +14483,25 @@ final readonly class ApiClient
     }
 
     /**
+     * Read where a role stands in the list of roles.
+     *
+     * `GET /api/v1/roles/{roleId}/neighbors`, permission system.role.view.
+     *
+     * @param  string  $roleId  The role's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readRoleNeighbors(string $roleId): ListNeighbors|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/roles/{roleId}/neighbors', ['{roleId}' => rawurlencode((string) $roleId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Ask who would stop were a role to need some certifications.
      *
      * `POST /api/v1/roles/{roleId}/previewNeeds`, permission system.globalAdmin.

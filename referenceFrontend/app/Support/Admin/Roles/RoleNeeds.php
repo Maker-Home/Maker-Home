@@ -14,8 +14,7 @@ use Illuminate\Http\Request;
 /**
  * The certifications a role needs, as the role's form draws and sends them (docs/design.md PRM-7): one
  * tick for each certification in use, and a mark that the ticks were drawn, so a form drawn without them
- * (where the certifications could not be read) leaves what the role needs as it stands. The words the
- * role's page says of them: "Needs: Laser cutter, Wood shop." or "Needs: nothing.".
+ * (where the certifications could not be read) leaves what the role needs as it stands.
  */
 final class RoleNeeds
 {
@@ -81,20 +80,6 @@ final class RoleNeeds
         }
 
         return $choices;
-    }
-
-    /**
-     * The role page's line: "Needs: {certifications}." or "Needs: nothing.".
-     *
-     * @param  list<NeededCertification>  $needed  What the role needs, as the API answers it.
-     */
-    public static function line(array $needed): string
-    {
-        if ($needed === []) {
-            return 'Needs: nothing.';
-        }
-
-        return 'Needs: '.implode(', ', array_map(static fn (NeededCertification $one): string => $one->name, $needed)).'.';
     }
 
     /**

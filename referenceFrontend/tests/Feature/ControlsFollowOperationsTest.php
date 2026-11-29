@@ -18,8 +18,6 @@ use App\Http\Controllers\Admin\Imports\LinkImportedRecord;
 use App\Http\Controllers\Admin\Memberships\ChangeMembershipPlan;
 use App\Http\Controllers\Admin\People\AddGuardian;
 use App\Http\Controllers\Admin\People\AttachScan;
-use App\Http\Controllers\Admin\Roles\ChangeRole;
-use App\Http\Controllers\Admin\Roles\CreateRole;
 use App\Http\Controllers\Admin\Roles\GiveRole;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\AdminMenu;
@@ -106,9 +104,7 @@ final class ControlsFollowOperationsTest extends TestCase
         'admin/memberships/show.blade.php#changePlanLink' => ChangeMembershipPlan::class,
         'admin/people/agreementsCard.blade.php#attachScan' => AttachScan::class,
         'admin/people/guardiansCard.blade.php#addGuardian' => AddGuardian::class,
-        'admin/roles/form.blade.php#reviewRoleChange' => [ChangeRole::class, CreateRole::class],
         'admin/roles/index.blade.php#giveARole' => GiveRole::class,
-        'admin/roles/show.blade.php#editRole' => ChangeRole::class,
     ];
 
     /**

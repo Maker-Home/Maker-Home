@@ -1,44 +1,95 @@
 {{--
-    One role (App\Http\Controllers\Admin\Roles\ShowRole), read-only: what its form holds, in its order, its
-    name, its permissions in the permissions component ($grid, held, with Advanced and the other roles that
-    hold each, $chips) and the line of what it needs: "Needs: {certifications}." or "Needs: nothing."
-    (App\Support\Admin\Roles\RoleNeeds); then the first of who holds it ($holders) and their total, with See
-    all in the card's head, which leads to Who has which role kept to the role, where its list's bar is. In
-    the head, Edit, which leads to the form that changes it (admin.roles.edit), a page of its own, since its
-    save is a step of a flow, and Delete the role, which leads to the roles behind an "are you sure" box and
-    carries the role's version tag as the page read it (App\Support\Admin\RecordTags). Each is drawn disabled
-    for a person who may not make its call.
+    A role's page, which is its form (App\Http\Controllers\Admin\Roles\ShowRole, PRM-3, PRM-7, PRM-8, ADM-1, D317).
+
+    Under its head (<x-record-head>, the part #roleHead), which stays in view: the way back and stepping ($steps),
+    the role's name; Save, which sends the form, with Discard and "Unsaved changes", drawn disabled with
+    $saveWhyOff where the person may not change roles; and More, which holds Delete, behind its box, which says
+    what deleting does, carries the role's version tag as the page read it (App\Support\Admin\RecordTags), says it
+    may ask to confirm it is you, and is sent as a page of its own, since it goes on to where the page was opened
+    from, or to the roles; it is drawn disabled with the kit's words for a person who may not delete roles. The
+    head links to the two sections, Details and Holders. Every address of the page that comes back to it keeps
+    where it was opened from ($kept).
+
+    The part #roleFields holds the form (#roleForm, PATCH to the page's own address), with $etag, its refusal,
+    the place it was opened from as a hidden field, so it survives the dialog that confirms it is you, and in
+    hidden fields the name, the permissions and what the role needs as drawn, so a form sent unchanged sends
+    nothing. Its one section, Details, holds the role's fields (admin.roles.fields): its name, its permissions in
+    the permissions component ($grid, with Advanced and the other roles that hold each, $chips), and what it
+    needs ($needChoices), then when it was made and last changed, as text. They are open where $fieldsOpen, and
+    drawn in a disabled fieldset with the kit's words otherwise. The section is marked so that a Save where it holds a change sends the form as a page, and its
+    answer is the review (admin.roles.review), before anything is saved. After a refusal what was typed is put
+    back and each field the API names is marked.
+
+    After the form, the section Holders: the first of who holds the role ($holders), each a link to their roles,
+    with when it ends and when it was last used, and their total, with See all in the card's head, which leads
+    to Who has which role kept to the role. The page loads public/assets/recordHead.js and permissions.js.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
-<x-notices.from every-refusal />
+@use('App\Http\Controllers\Admin\Roles\ChangeRole')
+@use('App\Http\Controllers\Admin\Roles\ShowRole')
+@use('App\Support\Admin\Lists\ListAddress')
+@use('App\Support\Admin\RecordTags')
+@php
+    $form = ChangeRole::FORM;
+    $refused = $faults->refusalFor($form);
+@endphp
 <x-layouts.admin :title="$role->name">
     <x-slot:scripts>
         <script src="/assets/permissions.js?v={{ (int) filemtime(public_path('assets/permissions.js')) }}" defer></script>
+        <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-page-header :title="$role->name" :back="route('admin.roles.index')" back-label="Roles">
-        Created {{ $moments->show($role->createdAt) }}. Last updated {{ $moments->show($role->updatedAt) }}.
+    <x-record-head :title="$role->name" :steps="$steps" part="roleHead" :form="ShowRole::FORM_ID" :save-why-off="$saveWhyOff"
+                   :sections="['roleDetailsSection' => 'Details', 'roleHoldersSection' => 'Holders']"
+                   :discard="route('admin.roles.show', ['roleId' => $role->id, ...$kept])" :redraw="ShowRole::DETAILS" :changed="$faults->form === $form">
         <x-slot:actions>
-            <x-button variant="primary" :href="route('admin.roles.edit', ['roleId' => $role->id])" operation="changeRole" testid="editRole">Edit</x-button>
-            <x-permitted-action operation="retireRole" label="Delete the role" testid="retireRole">
-                <x-confirm-action id="retireRole" testid="retireRole" label="Delete the role" :title="'Delete '.$role->name.'?'" confirm="Delete" :action="route('admin.roles.retire', ['roleId' => $role->id])" method="delete" page :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $role->etag)">
+            <x-permitted-action item operation="retireRole" label="Delete" testid="retireRole">
+                <x-confirm-action item id="retireRole" testid="retireRole" label="Delete" :title="'Delete '.$role->name.'?'" confirm="Delete" method="delete" page
+                                  :action="route('admin.roles.retire', ['roleId' => $role->id, ...$kept])"
+                                  :etag="RecordTags::forForm(request(), null, $role->etag)">
+                    <x-slot:fields>@isset($kept[ListAddress::FIELD])<input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">@endisset</x-slot:fields>
                     <p class="mb-0">It is kept in the history and can no longer be given to anyone. A role that someone still has cannot be deleted: end it for each person first. You may be asked to confirm it is you.</p>
                 </x-confirm-action>
             </x-permitted-action>
         </x-slot:actions>
-    </x-page-header>
-    <div class="row row-cards">
-        <div class="col-12">
-            <x-card title="Role" id="roleTitle" testid="roleRead">
-                <dl>
-                    <dt>Name</dt>
-                    <dd data-testid="roleName">{{ $role->name }}</dd>
-                </dl>
-                <x-permissions :grid="$grid" id="rolePermissions" :mode="\App\Support\Admin\Permissions\PermissionsMode::Held" :given="$role->permissions" :aside="$chips" :advanced="true" testid="rolePermissions" class="mb-3" />
-                <p class="mb-0" data-testid="roleNeedsLine">{{ \App\Support\Admin\Roles\RoleNeeds::line($role->needsCertifications) }}</p>
-            </x-card>
+    </x-record-head>
+    <div class="mh-record">
+        <div id="roleFields" data-mh-part>
+            <form id="{{ ShowRole::FORM_ID }}" class="mh-record__form" method="post" novalidate action="{{ route('admin.roles.change', ['roleId' => $role->id, ...$kept]) }}"
+                  data-mh-target="{{ \App\Http\Controllers\Admin\Roles\ShowRole::DETAILS }}" data-testid="roleForm">
+                @csrf
+                @method('PATCH')
+                <x-record-tag :etag="$etag" />
+                @if (isset($kept[ListAddress::FIELD]))
+                    <input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">
+                @endif
+                @if ($refused !== null)
+                    <div class="mh-record__refusal" data-testid="roleRefused">
+                        <x-refusal :refusal="$refused" />
+                        <x-changed-since :refusal="$refused" :current="route('admin.roles.show', ['roleId' => $role->id])" />
+                    </div>
+                @endif
+                <x-record-section id="roleDetailsSection" title="Details" card reviewed testid="sectionDetails">
+                    <fieldset @disabled(! $fieldsOpen) class="mh-record__fields" data-testid="roleFields">
+                        <input type="hidden" name="{{ ChangeRole::DRAWN_NAME }}" value="{{ $role->name }}">
+                        @foreach ($role->permissions as $permission)
+                            <input type="hidden" name="{{ ChangeRole::DRAWN_PERMISSIONS }}[]" value="{{ $permission }}">
+                        @endforeach
+                        @foreach ($needsWere as $certificationId)
+                            <input type="hidden" name="{{ ChangeRole::DRAWN_NEEDS }}[]" value="{{ $certificationId }}">
+                        @endforeach
+                        @if ($saveWhyOff !== null)
+                            <div class="form-hint mb-3" data-testid="roleNoPermission">{{ $saveWhyOff }}</div>
+                        @else
+                            <div class="form-hint mb-3" data-testid="roleSaveLine">Save shows what will change and who it affects. Nothing is saved until you save it there. You may be asked to confirm it is you.</div>
+                        @endif
+                        @include('admin.roles.fields', ['role' => $role, 'grid' => $grid, 'chips' => $chips, 'needChoices' => $needChoices])
+                    </fieldset>
+                    <p class="text-secondary small mb-0" data-testid="roleDates">Created {{ $moments->show($role->createdAt) }}. Last updated {{ $moments->show($role->updatedAt) }}.</p>
+                </x-record-section>
+            </form>
         </div>
-        <div class="col-12">
-            <x-card title="Who has this role" id="holdersTitle" testid="roleHolders" flush :href="route('admin.roles.holdings', [\App\Http\Controllers\Admin\Roles\GivenRolesList::ROLE => $role->id])">
+        <x-record-section id="roleHoldersSection" title="Holders" testid="sectionHolders">
+            <x-card title="Who has this role" id="holdersTitle" testid="roleHolders" flush :level="3" :href="route('admin.roles.holdings', [\App\Http\Controllers\Admin\Roles\GivenRolesList::ROLE => $role->id])">
                 @if ($holders->items === [])
                     <x-empty icon="user">Nobody has this role.</x-empty>
                 @else
@@ -57,6 +108,6 @@
                     <div class="card-footer text-end"><span class="text-secondary small" data-testid="listTotal">{{ $total }}</span></div>
                 @endif
             </x-card>
-        </div>
+        </x-record-section>
     </div>
 </x-layouts.admin>

@@ -5,47 +5,68 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\NeededCertification;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\PermissionCatalogue;
 use App\Services\Admin\RoleNeedChoices;
+use App\Support\Admin\Lists\OpenedFrom;
+use App\Support\Admin\Lists\Stepping;
+use App\Support\Admin\RecordTags;
 use App\Support\Admin\Roles\RoleForm;
 use App\Support\Admin\Roles\RoleNeeds;
 use App\Support\Admin\Roles\UnreadableAnswer;
+use App\Support\Kit\NoPermission;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/roles/{roleId}`: one role, read-only, with the first of who holds it and their total, and
- * See all, which leads to Who has which role kept to the role (docs/design.md PRM-3, PRM-8, ADM-1), and in
- * its head Edit and the way to retire it. Who holds it is also what the step that reviews a change
- * shows, so the person sees whose powers the change reaches before it is saved. An answer the page cannot
- * read is shown as the refusal `unexpected`, never as an error page. The page shows what the role's form
- * holds, in its order: its name, its permissions in the permissions component, read-only, with Advanced
- * and, at the right of each opened permission, the other roles that hold it, and the certifications it
- * needs. Edit and retiring are offered to a holder of the global admin permission alone, which changing and
- * retiring ask (PRM-7), and drawn disabled for anyone else.
+ * `GET /admin/roles/{roleId}`: one role's page, which is its form (docs/design.md PRM-3, PRM-7, PRM-8, ADM-1,
+ * D317, readRole), under its head. Opened from the list of roles, its head steps through that list
+ * ({@see Stepping}, with readRoleNeighbors asked once the role is given) and Back leads to the list; opened from
+ * another page of the admin screens, Back alone leads there; opened any other way, Back alone leads to the list.
  *
- * `GET /admin/roles/{roleId}/edit` ({@see edit()}) is the form that changes it, a page of its own, since
- * its save is a step of a flow: it leads to the review of the change ({@see ReviewRoleChange}). The form
- * offers the certifications in use (PRM-7); for a person who may not change roles it is drawn disabled,
- * ticks what the role needs and reads no certification.
+ * Its fields stand open and filled in: its name, its permissions in the permissions component, with Advanced
+ * and, at the right of each opened permission, the other roles that hold it, and the certifications it needs.
+ * The head's Save sends them ({@see ChangeRole}): a change is first drawn as the review, which shows it against
+ * the role as stored and who it reaches, and is saved from there. The fields and Save are open to a person who
+ * may change roles (changeRole, the global admin permission's alone, PRM-7), and drawn disabled with the kit's
+ * words for anyone else, whose page reads no certification and ticks what the role needs. Its one act, Delete,
+ * stands in More. After the form stand the first of who holds it and their total, with See all, which leads to
+ * Who has which role kept to the role. An answer the page cannot read is shown as the refusal `unexpected`,
+ * never as an error page.
  */
 final readonly class ShowRole
 {
     /** How many of the role's holders the card shows before See all. */
     public const int HOLDERS = 10;
 
+    /** The id of the page's form, which the head's Save sends. */
+    public const string FORM_ID = 'roleForm';
+
+    /** The part that holds the head. */
+    public const string HEAD = 'roleHead';
+
+    /** The part that holds the form. */
+    public const string FORM_PART = 'roleFields';
+
+    /** The parts Discard redraws: the head and the form, drawn again from the role as it stands. */
+    public const string DETAILS = self::HEAD.' '.self::FORM_PART;
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  PermissionCatalogue  $catalogue  The permissions, and the other roles that hold each.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
-     * @param  CurrentPerson  $person  What the signed-in person may do, which offers the changes.
+     * @param  CurrentPerson  $person  What the signed-in person may do, which opens the fields.
      * @param  RoleNeedChoices  $needs  The certifications the form offers the role as what it needs.
+     * @param  Stepping  $stepping  The way to step through the list the page was opened from.
+     * @param  UrlGenerator  $urls  The list, which Back leads to.
      */
     public function __construct(
         private ApiClient $api,
@@ -54,16 +75,22 @@ final readonly class ShowRole
         private Factory $views,
         private CurrentPerson $person,
         private RoleNeedChoices $needs,
+        private Stepping $stepping,
+        private UrlGenerator $urls,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request.
+     * @param  Request  $request  The request, with where the page was opened from and what the last sending of the form left.
      * @param  string  $roleId  The role's id.
      */
-    public function __invoke(Request $request, string $roleId): Response
+    public function __invoke(Request $request, string $roleId): Response|RedirectResponse
     {
+        $opened = OpenedFrom::redirect($request);
+        if ($opened !== null) {
+            return $opened;
+        }
         $role = $this->api->readRole($roleId);
         if ($role instanceof Refusal) {
             return $this->answers->refusedPage($role, 'readRole', 'Role');
@@ -84,42 +111,22 @@ final readonly class ShowRole
         if ($holders instanceof Refusal) {
             return $this->answers->refusedPage($holders, 'listGivenRoles', $role->name);
         }
+        $mayChange = $this->person->mayCall('changeRole');
 
         return new Response($this->views->make('admin.roles.show', [
             'role' => $role,
             'grid' => $grid,
             'chips' => RoleForm::chips($roles, $role->id, $grid->keys()),
+            'needChoices' => $mayChange ? $this->needs->read($role->needsCertifications) : RoleNeeds::choices(null, $role->needsCertifications),
+            'needsWere' => array_map(static fn (NeededCertification $one): string => $one->certificationId, $role->needsCertifications),
+            'fieldsOpen' => $mayChange,
+            'saveWhyOff' => $mayChange ? null : NoPermission::WORDS,
+            'etag' => RecordTags::forForm($request, ChangeRole::FORM, $role->etag),
             'holders' => $holders,
-        ])->render());
-    }
-
-    /**
-     * The page that changes the role: its one form, whose save is a step of a flow (the review of the
-     * change), so it is a page of its own and never a modal.
-     *
-     * @param  string  $roleId  The role's id.
-     */
-    public function edit(string $roleId): Response
-    {
-        $role = $this->api->readRole($roleId);
-        if ($role instanceof Refusal) {
-            return $this->answers->refusedPage($role, 'readRole', 'Edit the role');
-        }
-        $grid = $this->catalogue->grid();
-        if ($grid instanceof Refusal) {
-            return $this->answers->refusedPage($grid, 'listPermissions', 'Edit '.$role->name);
-        }
-        $roles = $this->catalogue->roles();
-        if ($roles instanceof Refusal) {
-            return $this->answers->refusedPage($roles, 'listRoles', 'Edit '.$role->name);
-        }
-
-        return new Response($this->views->make('admin.roles.edit', [
-            'role' => $role,
-            'grid' => $grid,
-            'chips' => RoleForm::chips($roles, $role->id, $grid->keys()),
-            'needChoices' => $this->person->mayCall('changeRole') ? $this->needs->read($role->needsCertifications) : RoleNeeds::choices(null, $role->needsCertifications),
-            'mayChange' => $this->person->mayCall('changeRole'),
+            // The neighbors are read once the role is given, and only where the list of roles opened it.
+            'steps' => $this->stepping->steps($request, RoleList::ROUTE, RoleList::OPERATION, $roleId, 'admin.roles.show', 'roleId')
+                ?? OpenedFrom::backAlone($request, $this->urls->route(RoleList::ROUTE), ListRoles::TITLE),
+            'kept' => OpenedFrom::kept($request),
         ])->render());
     }
 }

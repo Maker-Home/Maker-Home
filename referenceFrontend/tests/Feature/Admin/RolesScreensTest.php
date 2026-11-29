@@ -10,7 +10,6 @@ use App\Http\Controllers\Admin\Roles\ListGivenRoles;
 use App\Http\Controllers\Admin\Roles\ShowPersonRoles;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
-use App\Services\Admin\Reauthentications;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\PermissionsFormAssertions;
 use Tests\Support\InPlace;
@@ -116,37 +115,6 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->assertFalse($boxes['events.event.cancel']['checked']);
     }
 
-    public function test_a_role_shows_its_permissions_read_only_and_who_holds_it_and_edit_leads_to_its_form(): void
-    {
-        $this->signInHolding(['system.role.view', 'system.globalAdmin']);
-        $roleId = A::id('front');
-        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Employee', ['members.person.view', 'events.event.publish']));
-        $this->scriptCatalogue([A::role('front', 'Employee', ['members.person.view']), A::role('board', 'Board member', ['events.event.publish'])]);
-        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee', lastUsedAt: '2030-01-10T12:00:00Z')]));
-        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Employee', ['members.person.view', 'events.event.publish']));
-        $this->scriptCatalogue([A::role('front', 'Employee', ['members.person.view']), A::role('board', 'Board member', ['events.event.publish'])]);
-
-        $page = $this->get('/admin/roles/'.$roleId);
-        $edit = $this->get('/admin/roles/'.$roleId.'/edit');
-
-        self::assertAdminPage($page);
-        self::assertAdminPage($edit);
-        $page->assertSee('data-testid="roleName">Employee</dd>', false)->assertDontSee('data-testid="roleForm"', false)->assertDontSee('name="permissions[]"', false);
-        $page->assertSee('href="http://localhost/admin/roles/'.$roleId.'/edit" data-testid="editRole">Edit</a>', false);
-        $page->assertSee('data-testid="rolePermissions-events-event-publishAside"><span class="badge bg-secondary-lt" data-testid="roleChip">Board member</span>', false);
-        $boxes = self::permissionBoxes((string) $edit->getContent());
-        $this->assertTrue($boxes['members.person.view']['checked']);
-        $this->assertTrue($boxes['events.event.publish']['checked']);
-        $this->assertFalse($boxes['events.event.cancel']['checked']);
-        $edit->assertSee('value="Employee"', false);
-        $edit->assertSee('data-testid="rolePermissions-events-event-publishAside"><span class="badge bg-secondary-lt" data-testid="roleChip">Board member</span>', false);
-        $edit->assertDontSee('data-testid="rolePermissions-members-person-viewAside"', false);
-        $edit->assertSee('href="http://localhost/admin/roles/'.$roleId.'"', false);
-        $page->assertSee('Sample Holder')->assertSee('10 Jan 2030, 12:00 UTC');
-        $page->assertSee('data-testid="retireRole"', false)->assertSee('<summary class="btn btn-outline-danger">Delete the role</summary>', false);
-        $this->assertSame($roleId, $this->api->callsTo('GET', '/api/v1/givenRoles')[0]['query']['roleId']);
-    }
-
     public function test_a_roles_holders_card_shows_its_first_rows_and_total_and_see_all_leads_to_who_has_which_role_kept_to_the_role(): void
     {
         $this->signInHolding(['system.role.view']);
@@ -185,32 +153,6 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/roles/'.$roleId, 404, A::refusal('notFound', 'There is no such role.'));
 
         self::assertAdminPage($this->get('/admin/roles/'.$roleId)->assertSee('There is no such role.'), 404);
-    }
-
-    public function test_changing_a_role_asks_for_a_reauthentication_for_that_role_and_sends_all_it_says(): void
-    {
-        $this->signInHolding(['system.role.view', 'system.globalAdmin']);
-        $roleId = A::id('front');
-        $input = ['name' => 'Front of house', 'permissions' => ['members.person.view', 'members.dateOfBirth.view'], 'etag' => self::TAG];
-
-        $answer = $this->sendThroughReauthentication('PATCH', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Front of house'), '/admin/roles/'.$roleId, 'PATCH', '/admin/roles/'.$roleId, $input, 'changeRole', ['roleId' => $roleId]);
-
-        $answer->assertRedirect('/admin/roles/'.$roleId)->assertSessionHas(AdminFeedback::DONE, 'The role was changed.');
-        $this->assertSame(['name' => 'Front of house', 'permissions' => ['members.person.view', 'members.dateOfBirth.view']], $this->api->callsTo('PATCH', '/api/v1/roles/'.$roleId)[1]['body']);
-    }
-
-    public function test_a_change_sent_from_its_review_draws_the_dialog_over_the_role_since_the_review_cannot_be_opened_again(): void
-    {
-        $this->signInHolding(['system.role.view', 'system.globalAdmin']);
-        $roleId = A::id('front');
-        $this->api->answer('PATCH', '/api/v1/roles/'.$roleId, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
-
-        $answer = $this->from('/admin/roles/'.$roleId.'/review')->patch('/admin/roles/'.$roleId, ['name' => 'Front of house', 'permissions' => ['members.person.view'], 'etag' => self::TAG]);
-
-        $answer->assertRedirect('/admin/roles/'.$roleId);
-        $this->assertSame('/admin/roles/'.$roleId, session(Reauthentications::DIALOG_KEY.'.shownAt'));
-        $this->assertSame('/admin/roles/'.$roleId, session(Reauthentications::DIALOG_KEY.'.sendTo'));
     }
 
     public function test_retiring_a_role_someone_holds_shows_the_apis_refusal(): void
@@ -405,26 +347,6 @@ final class RolesScreensTest extends AdminScreenTestCase
         $page->assertSee('You may not list people.')->assertSee('name="search"', false);
     }
 
-    public function test_a_refused_change_with_every_permission_unticked_sends_none_and_comes_back_unticked(): void
-    {
-        $this->signInHolding(['system.role.view', 'system.globalAdmin']);
-        $roleId = A::id('front');
-        $this->api->answer('PATCH', '/api/v1/roles/'.$roleId, 400, A::refusal('malformed', 'The role could not be changed.', ['name' => 'A role needs a name.']));
-        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Employee', ['members.secondFactor.reset']));
-        $this->scriptCatalogue();
-        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
-
-        $answer = $this->from('/admin/roles/'.$roleId.'/edit')->patch('/admin/roles/'.$roleId, ['name' => '', 'etag' => self::TAG]);
-
-        $answer->assertRedirect('/admin/roles/'.$roleId.'/edit');
-        $sent = $this->api->callsTo('PATCH', '/api/v1/roles/'.$roleId)[0]['body'];
-        $this->assertIsArray($sent);
-        $this->assertSame([], $sent['permissions'] ?? null);
-        $page = $this->get('/admin/roles/'.$roleId.'/edit');
-        $page->assertSee('A role needs a name.');
-        $this->assertFalse(self::permissionBoxes((string) $page->getContent())['members.secondFactor.reset']['checked']);
-    }
-
     public function test_a_role_with_all_permissions_sends_it_and_its_cards_read_all_ticked_and_disabled(): void
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
@@ -433,7 +355,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->scriptCatalogue();
         $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
 
-        $page = $this->get('/admin/roles/'.$roleId.'/edit');
+        $page = $this->get('/admin/roles/'.$roleId);
 
         $boxes = self::permissionBoxes((string) $page->getContent());
         $this->assertTrue($boxes['system.globalAdmin']['checked']);
@@ -461,69 +383,6 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('id="giveEndsAt-error">The end must be in the future.', $html);
         $this->assertStringContainsString('<option value="'.A::id('front').'" selected>Employee</option>', $html);
         $this->assertMatchesRegularExpression('#<div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1">\s*<div class="alert alert-danger" role="alert" data-testid="refusal" data-code="malformed">#', $html);
-    }
-
-    public function test_the_role_form_is_sent_to_the_review_step_and_never_straight_to_the_save(): void
-    {
-        $this->signInHolding(['system.role.view', 'system.globalAdmin']);
-        $roleId = A::id('front');
-        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Employee'));
-        $this->scriptCatalogue();
-        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
-
-        $page = $this->get('/admin/roles/'.$roleId.'/edit');
-
-        self::assertAdminPage($page);
-        $html = (string) $page->getContent();
-        $this->assertMatchesRegularExpression('/<form method="post" action="http:\/\/localhost\/admin\/roles\/'.$roleId.'\/review"[^>]*data-mh-page[^>]*id="roleForm">/', $html);
-        $this->assertStringContainsString('<button type="submit" class="btn btn-primary" data-testid="reviewRoleChange">Review the change</button>', $html);
-        $this->assertStringNotContainsString('confirmRoleChange', $html);
-        $this->assertStringNotContainsString('name="_method" value="PATCH"', $html);
-    }
-
-    public function test_the_review_lists_what_is_gained_and_lost_by_area_row_and_permission_and_the_first_page_of_holders_whatever_the_cursor(): void
-    {
-        $this->signInHolding(['system.role.view', 'system.globalAdmin']);
-        $roleId = A::id('front');
-        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Employee', ['members.person.view', 'members.secondFactor.reset']));
-        $this->scriptCatalogue();
-        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([
-            A::givenRole('first', 'sam', 'Sample Holder', 'front', 'Employee'),
-            A::givenRole('second', 'alex', 'Another Holder', 'front', 'Employee'),
-        ], 'morePeople'));
-
-        $page = $this->from('/admin/roles/'.$roleId.'?cursor=lastPage')->post('/admin/roles/'.$roleId.'/review', ['name' => 'Front of house', 'permissions' => ['members.person.view', 'events.event.publish', 'events.event.cancel']]);
-
-        self::assertAdminPage($page);
-        $html = (string) preg_replace('/\s+/', ' ', (string) $page->getContent());
-        $this->assertStringContainsString('<td>Employee</td> <td>Front of house <span class="badge bg-warning-lt">Changed</span></td>', $html);
-        $page->assertSeeInOrder(['data-testid="permissionsGained"', 'data-testid="permissionsGainedArea-events"', 'Events', 'data-testid="permissionsGainedRow-events"', A::permission('events.event.publish')['words'], A::permission('events.event.cancel')['words']], false);
-        $page->assertSeeInOrder(['data-testid="permissionsLost"', 'data-testid="permissionsLostArea-members"', 'data-testid="permissionsLostRow-signIn"', A::permission('members.secondFactor.reset')['words']], false);
-        $page->assertSeeInOrder(['Who this affects', 'Sample Holder', 'Another Holder', 'More people have this role than are listed here'], false);
-        $this->assertArrayNotHasKey('cursor', $this->api->callsTo('GET', '/api/v1/givenRoles')[0]['query'], 'The first page, whatever page the role\'s own page was on.');
-        $this->assertSame($roleId, $this->api->callsTo('GET', '/api/v1/givenRoles')[0]['query']['roleId']);
-        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/roles/'.$roleId), 'Nothing is saved at the review.');
-        $this->assertMatchesRegularExpression('/<form method="post" action="http:\/\/localhost\/admin\/roles\/'.$roleId.'" class="mt-3" data-mh-page data-testid="roleChangeSend"> <input type="hidden" name="_token"[^>]*> <input type="hidden" name="_method" value="PATCH">/', $html);
-        $this->assertStringContainsString('<input type="hidden" name="name" value="Front of house">', $html);
-        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG).'">', $html, 'The change goes with the tag of the role as the review read it.');
-        foreach (['members.person.view', 'events.event.publish', 'events.event.cancel'] as $key) {
-            $this->assertStringContainsString('<input type="hidden" name="permissions[]" value="'.$key.'">', $html);
-        }
-        $this->assertStringNotContainsString('name="permissions[]" value="members.secondFactor.reset"', $html);
-    }
-
-    public function test_the_review_of_a_role_nobody_holds_says_the_change_reaches_nobody_and_an_unchanged_list_says_so(): void
-    {
-        $this->signInHolding(['system.role.view', 'system.globalAdmin']);
-        $roleId = A::id('front');
-        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Employee', ['members.person.view']));
-        $this->scriptCatalogue();
-        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
-
-        $page = $this->post('/admin/roles/'.$roleId.'/review', ['name' => 'Employee', 'permissions' => ['members.person.view']]);
-
-        self::assertAdminPage($page);
-        $page->assertSee('Nobody has this role, so the change affects nobody now.')->assertSee('data-testid="permissionsUnchanged">No change.</p>', false);
     }
 
     public function test_the_new_role_form_is_sent_by_its_own_button(): void

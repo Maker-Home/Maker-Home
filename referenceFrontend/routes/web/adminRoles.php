@@ -5,9 +5,10 @@
  * and who holds each, the report of who holds which role, and one person's roles. Each page asks the API
  * and shows what it answers; App\Providers\AdminRolesServiceProvider adds the menu entry. The report
  * also saves who has a shell on the server, a setting (R132). The age bands are shown, read only, beside
- * the permissions (PRM-9). A change of a role is first sent to a step that shows it against the role as
- * stored and who it reaches, and is saved from there (PRM-7). Making a role, giving one and changing a
- * holding are each a form's own page, which the page it is opened from shows in a modal.
+ * the permissions (PRM-9). A role's page is its form: its Save answers with the review, which shows the change
+ * against the role as stored and who it reaches, and the review's Save, sent to the same address, saves it
+ * (PRM-7). Making a role, giving one and changing a holding are each a form's own page, which the page it is
+ * opened from shows in a modal.
  */
 
 declare(strict_types=1);
@@ -23,7 +24,6 @@ use App\Http\Controllers\Admin\Roles\ListPermissionHolders;
 use App\Http\Controllers\Admin\Roles\ListPermissions;
 use App\Http\Controllers\Admin\Roles\ListRoles;
 use App\Http\Controllers\Admin\Roles\RetireRole;
-use App\Http\Controllers\Admin\Roles\ReviewRoleChange;
 use App\Http\Controllers\Admin\Roles\SaveShellAccess;
 use App\Http\Controllers\Admin\Roles\ShowAgeBands;
 use App\Http\Controllers\Admin\Roles\ShowChangeGivenRole;
@@ -53,8 +53,6 @@ Route::prefix('admin/roles')->middleware(RequireSignIn::ALIAS)->name('admin.role
     Route::patch('/people/{personId}/{givenRoleId}', ChangeGivenRole::class)->where(['personId' => $id, 'givenRoleId' => $id])->name('changeGiven');
     Route::delete('/people/{personId}/{givenRoleId}', EndGivenRole::class)->where(['personId' => $id, 'givenRoleId' => $id])->name('endGiven');
     Route::get('/{roleId}', ShowRole::class)->where('roleId', $id)->name('show');
-    Route::get('/{roleId}/edit', [ShowRole::class, 'edit'])->where('roleId', $id)->name('edit');
-    Route::post('/{roleId}/review', ReviewRoleChange::class)->where('roleId', $id)->name('review');
     Route::patch('/{roleId}', ChangeRole::class)->where('roleId', $id)->name('change');
     Route::delete('/{roleId}', RetireRole::class)->where('roleId', $id)->name('retire');
 });

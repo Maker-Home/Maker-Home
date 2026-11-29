@@ -4,31 +4,40 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Roles;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\PermissionCatalogue;
-use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\ListBars;
+use App\Support\Admin\Lists\ListReader;
+use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/roles`: the roles, a page at a time by the API's cursor (docs/design.md PRM-3), each with
- * a count for each area of the permissions it holds there of those a role can be given, "65 of 71", and
- * the badge All for a role with All permissions. Making a role and giving one are offered to a holder of the global admin
- * permission alone, which both operations ask (PRM-7).
+ * `GET /admin/roles`: the roles, a page at a time by the API's cursor (docs/design.md PRM-3, ADM-1), drawn from
+ * what the list declares ({@see RoleList}): its address is read by the list's reader, which keeps its page. Each role has a count for each area of the permissions it holds there of those a role can be
+ * given, "65 of 71", and the badge All for a role with All permissions; its name leads to its page with the
+ * list's address, so the page steps through the list. Making a role and giving one are offered to a holder of
+ * the global admin permission alone, which both operations ask (PRM-7).
  */
 final readonly class ListRoles
 {
+    /** The page's title, and where Back leads from a role's page not opened from the list. */
+    public const string TITLE = 'Roles';
+
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  RoleList  $roles  The list's call to the API.
+     * @param  ListRegistry  $lists  The registered lists, this one among them.
+     * @param  ListBars  $bars  The list's address, which each row carries.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  PermissionCatalogue  $catalogue  The grid each role's counts are of.
      */
     public function __construct(
-        private ApiClient $api,
+        private RoleList $roles,
+        private ListRegistry $lists,
+        private ListBars $bars,
         private AdminAnswers $answers,
         private Factory $views,
         private PermissionCatalogue $catalogue,
@@ -41,15 +50,22 @@ final readonly class ListRoles
      */
     public function __invoke(Request $request): Response
     {
-        $roles = $this->api->listRoles(FormInput::query($request, 'cursor'), returnTotalSize: true);
+        $list = $this->lists->named(RoleList::ROUTE, RoleList::OPERATION);
+        // A field the list does not read is left in the address and read as nothing, as the list always read it.
+        $query = ListReader::read($list, $request->query->all());
+        $roles = $this->roles->page($query);
         if ($roles instanceof Refusal) {
-            return $this->answers->refusedPage($roles, 'listRoles', 'Roles');
+            return $this->answers->refusedPage($roles, 'listRoles', self::TITLE);
         }
         $grid = $this->catalogue->grid();
         if ($grid instanceof Refusal) {
-            return $this->answers->refusedPage($grid, 'listPermissions', 'Roles');
+            return $this->answers->refusedPage($grid, 'listPermissions', self::TITLE);
         }
 
-        return new Response($this->views->make('admin.roles.index', ['roles' => $roles, 'grid' => $grid])->render());
+        return new Response($this->views->make('admin.roles.index', [
+            'roles' => $roles,
+            'grid' => $grid,
+            'from' => $this->bars->from($list, $query),
+        ])->render());
     }
 }

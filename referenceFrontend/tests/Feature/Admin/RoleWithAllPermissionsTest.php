@@ -9,7 +9,7 @@ use Tests\Support\Admin\PermissionsFormAssertions;
 
 /**
  * A role with All permissions, the global admin permission, has every permission (docs/design.md D295):
- * its form draws All permissions ticked and every card's cells and ticks ticked and disabled, and sends
+ * its page, which is its form, draws All permissions ticked and every card's cells and ticks ticked and disabled, and sends
  * All permissions as it is; the list of roles shows it with the badge All. A change the server refuses
  * is shown in the server's words.
  */
@@ -22,7 +22,7 @@ final class RoleWithAllPermissionsTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $roleId = $this->answerRole(['system.globalAdmin']);
 
-        $page = $this->get('/admin/roles/'.$roleId.'/edit');
+        $page = $this->get('/admin/roles/'.$roleId);
 
         self::assertAdminPage($page);
         $boxes = self::permissionBoxes((string) $page->getContent());
@@ -40,7 +40,7 @@ final class RoleWithAllPermissionsTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $roleId = $this->answerRole(['system.globalAdmin', 'system.callerAddress.state', 'system.signIn.pass']);
 
-        $page = $this->get('/admin/roles/'.$roleId.'/edit');
+        $page = $this->get('/admin/roles/'.$roleId);
 
         $boxes = self::permissionBoxes((string) $page->getContent());
         $sent = array_keys(array_filter($boxes, static fn (array $box): bool => $box['checked'] && $box['withheld'] === null));
@@ -53,7 +53,7 @@ final class RoleWithAllPermissionsTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $roleId = $this->answerRole(['system.globalAdmin']);
 
-        $boxes = self::permissionBoxes((string) $this->get('/admin/roles/'.$roleId.'/edit')->getContent());
+        $boxes = self::permissionBoxes((string) $this->get('/admin/roles/'.$roleId)->getContent());
 
         foreach (['system.callerAddress.state', 'system.signIn.pass'] as $mark) {
             $this->assertFalse($boxes[$mark]['checked'], $mark);
@@ -66,9 +66,9 @@ final class RoleWithAllPermissionsTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view']);
         $roleId = $this->answerRole(['system.globalAdmin']);
 
-        $page = $this->get('/admin/roles/'.$roleId.'/edit');
+        $page = $this->get('/admin/roles/'.$roleId);
 
-        $page->assertSee('data-testid="roleForm"', false)->assertSee('<fieldset disabled>', false)->assertSee('mh-perms--all', false);
+        $page->assertSee('data-testid="roleForm"', false)->assertSee('<fieldset disabled class="mh-record__fields" data-testid="roleFields">', false)->assertSee('mh-perms--all', false);
     }
 
     public function test_a_refused_change_of_the_system_admin_role_shows_the_servers_sentence(): void
@@ -77,11 +77,11 @@ final class RoleWithAllPermissionsTest extends AdminScreenTestCase
         $roleId = $this->answerRole(['system.globalAdmin']);
         $this->api->answer('PATCH', '/api/v1/roles/'.$roleId, 422, A::refusal('roleHasAllPermissions', 'A role with all permissions may hold nothing else beside it.'));
 
-        $answer = $this->from('/admin/roles/'.$roleId.'/edit')->patch('/admin/roles/'.$roleId, ['name' => 'System admin', 'permissions' => ['system.globalAdmin', 'members.person.view'], 'etag' => self::SAMPLE_TAG]);
+        $answer = $this->from('/admin/roles/'.$roleId)->patch('/admin/roles/'.$roleId, ['name' => 'System admin', 'drawnName' => 'System admin', 'permissions' => ['system.globalAdmin', 'members.person.view'], 'drawnPermissions' => ['system.globalAdmin'], 'etag' => self::SAMPLE_TAG, 'reviewed' => '1']);
 
-        $answer->assertRedirect('/admin/roles/'.$roleId.'/edit');
+        $answer->assertRedirect('/admin/roles/'.$roleId);
         $this->assertSame(['system.globalAdmin', 'members.person.view'], $this->api->callsTo('PATCH', '/api/v1/roles/'.$roleId)[0]['body']['permissions'] ?? null);
-        $this->get('/admin/roles/'.$roleId.'/edit')->assertSee('A role with all permissions may hold nothing else beside it.');
+        $this->get('/admin/roles/'.$roleId)->assertSee('A role with all permissions may hold nothing else beside it.');
     }
 
     public function test_the_list_of_roles_shows_the_badge_all_for_the_system_admin_role(): void

@@ -574,6 +574,7 @@ final class OperationReauthentications
         'readRole' => Reauthentication::None,
         'changeRole' => Reauthentication::Recent,
         'retireRole' => Reauthentication::Recent,
+        'readRoleNeighbors' => Reauthentication::None,
         'previewRoleNeeds' => Reauthentication::None,
         'listQueues' => Reauthentication::None,
         'readQueue' => Reauthentication::None,

@@ -1525,10 +1525,10 @@ When a role ends or its holder is suspended, an integration key they made keeps 
 
 ### W-88 Changing what a role or an age band may do
 **Who:** a system admin. **Starts when:** the board changes who is permitted what.
-1. They open the role's permissions: a card for each area, and in it a row for each of the API's groups, with View, Create, Edit and Delete and the row's extra ticks (ADM-3). The age bands are on a page of their own beside it (PRM-9).
+1. They open the role's page, which is its form and holds its permissions: a card for each area, and in it a row for each of the API's groups, with View, Create, Edit and Delete and the row's extra ticks (ADM-3). The age bands are on a page of their own beside it (PRM-9).
 2. For a role, they tick the cells and the extra ticks it holds, such as exporting personal data, or open a row and tick its single permissions. They may also say which certifications the role needs: it then counts only while they do, and the screen names the holders who would stop now (PRM-7).
 3. For the age bands, they set where the lines between them fall and each band's default for a newly added tool, area or course. The lines for one particular tool, area or course are set on that thing (W-34).
-4. Before saving, the screen shows who is affected and what each gains or loses. They confirm with a reauthentication (W-108).
+4. Save first shows who is affected and what each gains or loses, and nothing is saved until they save there; going back keeps what they ticked. They confirm with a reauthentication (W-108).
 5. The change applies at once, everywhere: screens, the API and the readers.
 
 The bands' default lines are built: the Age groups page shows each band's default and links to the setting, a new tool, area or course copies them into its own lines when it is made, and a default changed later changes nothing already made. A band with no line of its own reads alone (AGE-3).

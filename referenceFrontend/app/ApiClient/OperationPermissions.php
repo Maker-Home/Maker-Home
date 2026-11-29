@@ -579,6 +579,7 @@ final class OperationPermissions
         'readRole' => ['permission' => PermissionKey::SystemRoleView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'changeRole' => ['permission' => PermissionKey::SystemGlobalAdmin, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'retireRole' => ['permission' => PermissionKey::SystemGlobalAdmin, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'readRoleNeighbors' => ['permission' => PermissionKey::SystemRoleView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'previewRoleNeeds' => ['permission' => PermissionKey::SystemGlobalAdmin, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listQueues' => ['permission' => null, 'public' => false, 'for' => [Relationship::QueueRole], 'forEach' => [], 'alsoAsks' => []],
         'readQueue' => ['permission' => PermissionKey::SystemQueueView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],

@@ -237,7 +237,7 @@ final class RolesModalTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/roles')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#<div class="mh-table-box" tabindex="0" role="region" aria-label="The roles, which scrolls sideways on a narrow screen">\s*<table class="table table-vcenter mh-table card-table mh-table--scroll"#', $html);
-        $this->assertStringContainsString('<th scope="row" data-label="Role"><a href="http://localhost/admin/roles/'.A::id('front').'">Employee</a></th>', $html);
+        $this->assertStringContainsString('<th scope="row" data-label="Role"><a href="http://localhost/admin/roles/'.A::id('front').'?from=%2Fadmin%2Froles">Employee</a></th>', $html, 'A role leads to its page with the list\'s address, so the page steps through the list.');
         $this->assertStringContainsString('<td data-testid="roleCount-members" data-label="Members">2 of 66</td>', $html);
         $this->assertStringNotContainsString('table-responsive', $html);
         $this->assertMatchesRegularExpression('#<nav class="mh-tabs mb-3" aria-label="Roles and permissions"\s+id="tabStrip" data-mh-part\s*>\s*<a href="http://localhost/admin/roles"[^>]*\saria-current="page"\s*>Roles</a>#', $html);
@@ -286,18 +286,16 @@ final class RolesModalTest extends AdminScreenTestCase
         self::assertControlDisabled($list, 'giveARole');
         $list->assertDontSee('href="http://localhost/admin/roles/people"', false);
         $role = $this->get('/admin/roles/'.$roleId)->assertOk();
-        $script();
-        $edit = $this->get('/admin/roles/'.$roleId.'/edit')->assertOk();
 
         self::assertControlDisabled($role, 'retireRole');
-        self::assertControlDisabled($role, 'editRole');
-        self::assertControlDisabled($edit, 'reviewRoleChange');
-        $this->assertMatchesRegularExpression('#data-testid="roleForm" id="roleForm">\s*<input type="hidden" name="_token"[^>]*>\s*<fieldset disabled>#', (string) $edit->getContent(), 'The role is drawn in a disabled form.');
-        $boxes = self::permissionBoxes((string) $edit->getContent());
+        self::assertControlDisabled($role, 'save');
+        $role->assertSee('<fieldset disabled class="mh-record__fields" data-testid="roleFields">', false)->assertDontSee('data-testid="editRole"', false);
+        $boxes = self::permissionBoxes((string) $role->getContent());
         $this->assertTrue($boxes['money.payment.view']['checked']);
         $this->assertTrue($boxes['members.secondFactor.reset']['checked']);
         $role->assertSee('Nobody has this role.');
         $this->assertControlsDisabledNotLeftOut('/admin/roles', [PermissionKey::SystemRoleView], $script);
-        $this->assertControlsDisabledNotLeftOut('/admin/roles/'.$roleId, [PermissionKey::SystemRoleView], $script);
+        // Discard applies only once a field changes, so a page where nothing can change draws none: it is no press of a permission.
+        $this->assertControlsDisabledNotLeftOut('/admin/roles/'.$roleId, [PermissionKey::SystemRoleView], $script, ['discard', 'discardItem']);
     }
 }

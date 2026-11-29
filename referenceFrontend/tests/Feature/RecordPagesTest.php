@@ -96,7 +96,6 @@ final class RecordPagesTest extends TestCase
         'admin/notifications/show.blade.php',
         'admin/plugins/show.blade.php',
         'admin/queues/securityEvent.blade.php',
-        'admin/roles/show.blade.php',
         'admin/settings/show.blade.php',
     ];
 
@@ -109,7 +108,6 @@ final class RecordPagesTest extends TestCase
         'admin/hooks/subscription.blade.php',
         'admin/notifications/show.blade.php',
         'admin/plugins/show.blade.php',
-        'admin/roles/show.blade.php',
     ];
 
     /**
@@ -125,7 +123,6 @@ final class RecordPagesTest extends TestCase
         'admin/notifications/show.blade.php',
         'admin/plugins/show.blade.php',
         'admin/queues/securityEvent.blade.php',
-        'admin/roles/show.blade.php',
         'admin/settings/show.blade.php',
     ];
 

@@ -15,6 +15,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
@@ -318,10 +319,26 @@ final readonly class RoleService
     public function page(PageRequest $page): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = $this->holdings->inUse()->orderBy('id');
+        $query = $this->listQuery();
 
         /** @var Page<Role>|Refusal */
         return $this->pager->page($query, $page);
+    }
+
+    /**
+     * A role's neighbors in the list of roles, read from the same query as a page of it ({@see self::page()}):
+     * the roles on either side of it, its place and the total.
+     *
+     * @param  Role  $role  The role, in use.
+     * @return Neighbors<Role>
+     */
+    public function neighbors(Role $role): Neighbors
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->listQuery();
+
+        /** @var Neighbors<Role> */
+        return $this->pager->neighbors($query, $role);
     }
 
     /**
@@ -387,5 +404,16 @@ final readonly class RoleService
     public static function lastSystemAdmin(): Refusal
     {
         return new Refusal(RefusalCode::LastSystemAdmin, 'This would leave nobody who can give roles. Make someone else a system admin first.', 'The change would leave nobody holding system.globalAdmin through a holding with no end.');
+    }
+
+    /**
+     * The list of roles, the one query a page of it and a role's neighbors in it read: the roles in use, the
+     * oldest first. The id is the order, so it is total and never null.
+     *
+     * @return Builder<Role>
+     */
+    private function listQuery(): Builder
+    {
+        return $this->holdings->inUse()->orderBy('id');
     }
 }

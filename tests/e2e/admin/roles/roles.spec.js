@@ -145,6 +145,7 @@ test('a role someone holds is not retired, and the API says why', async ({ page,
     const held = await runFixture(request, 'securityScreens', 'heldRole');
 
     await openAdminPage(page, `/admin/roles/${held.role.publicId}`);
+    await page.getByTestId('more').locator(':scope > summary').click();
     await page.getByTestId('retireRole').locator('summary').click();
     await page.getByTestId('modalDialog').getByRole('button', { name: 'Delete', exact: true }).click();
     await answerReauthentication(page, admin);
@@ -160,7 +161,7 @@ test('changing a role first shows the change beside the role as stored and who h
     await openAdminPage(page, `/admin/roles/${held.role.publicId}`);
     const holder = (await page.getByTestId('roleHolders').getByRole('link').first().textContent()).trim();
     await chooseLevel(page.getByTestId('roleForm'), 'Members', 'Edit');
-    await page.getByTestId('roleForm').getByRole('button', { name: 'Review the change' }).click();
+    await page.getByTestId('recordHead').getByTestId('save').click();
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Save');
     await checkAccessibility(page);
@@ -174,20 +175,21 @@ test('changing a role first shows the change beside the role as stored and who h
     await page.getByTestId('roleChangeSend').getByRole('button', { name: 'Save' }).click();
     await answerReauthentication(page, admin);
 
-    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The role was changed.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(/saved\.$/);
     await openAdminPage(page, `/admin/roles/${held.role.publicId}`);
     await expect(page.getByRole('group', { name: 'Members', exact: true }).getByLabel('Edit', { exact: true })).toBeChecked();
 });
 
-test('going back from the review of a change saves nothing', async ({ page, request }) => {
+test('going back from the review of a change brings back what was typed and saves nothing', async ({ page, request }) => {
     await signInAsAdmin(page, request, { path: '/admin/roles' });
     const held = await runFixture(request, 'securityScreens', 'heldRole');
 
     await openAdminPage(page, `/admin/roles/${held.role.publicId}`);
     await chooseLevel(page.getByTestId('roleForm'), 'Events', 'Manage');
-    await page.getByTestId('roleForm').getByRole('button', { name: 'Review the change' }).click();
-    await page.getByRole('link', { name: 'Go back without saving' }).click();
+    await page.getByTestId('recordHead').getByTestId('save').click();
+    await page.getByTestId('reviewBack').click();
 
+    await expect(page.getByRole('group', { name: 'Events', exact: true }).getByLabel('Manage', { exact: true })).toBeChecked();
     await openAdminPage(page, `/admin/roles/${held.role.publicId}`);
     await expect(page.getByRole('group', { name: 'Events', exact: true }).getByLabel('None', { exact: true })).toBeChecked();
 });

@@ -5912,6 +5912,20 @@ final class ApiPool
     }
 
     /**
+     * Read where a role stands in the list of roles.
+     *
+     * `GET /api/v1/roles/{roleId}/neighbors`, permission system.role.view.
+     *
+     * @param  string  $roleId  The role's id.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readRoleNeighbors(string $roleId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readRoleNeighbors', strtr('/api/v1/roles/{roleId}/neighbors', ['{roleId}' => rawurlencode((string) $roleId)]), [], [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * List the caller's queues, with a count on each and when its oldest item began.
      *
      * `GET /api/v1/queues`, built in for queueRole.

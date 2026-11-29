@@ -1,12 +1,15 @@
 {{--
-    The step before a change of a role is saved (App\Http\Controllers\Admin\Roles\ReviewRoleChange): $role
-    as it is stored, $name and $sent, the permissions, as the form sent them, what is $gained and $lost, by
-    area, row and single permission in the catalogue's words from $grid (admin.roles.permissionsChange), and $holders, the
-    first page of who holds the role. Where the form drew what the role needs, $needsSent, the ids it sent,
-    with $needsNow and $needsAfter, the certifications' names now and after saving, and $stopping, the
-    server's preview of who would stop now in words, null where nobody would; otherwise all three null. Its one form sends the change as typed, and is a page of its own: the
-    last step of the change, whose answer is the role's page. It carries the version tag of the role as this
-    step read it, the role the person checks the change against (App\Support\Admin\RecordTags).
+    The review a role's page's Save leads to, before anything is saved (App\Http\Controllers\Admin\Roles\ChangeRole,
+    PRM-7, W-88): a step of the save drawn as a page of its own, answered at the role page's own address. $role is
+    the role as it is stored. What changes: its name now and after saving ($name, as typed); where the form drew
+    what the role needs, $needsNow and $needsAfter, the certifications' names now and after saving, otherwise
+    $needsAfter null; and what is $gained and $lost, by area, row and single permission in the catalogue's words
+    from $grid (admin.roles.permissionsChange). Who this affects: $holders, the first page of who holds the role,
+    and $stopping, the server's preview of who would stop now in words, null where nobody would. Its one form
+    carries the whole of the page's form as it was typed ($typed, <x-kept-fields>), the role's version tag as the
+    page read it among it, and the mark that it was reviewed, back to the page's own address ($action): Save
+    sends the change and may ask the person to confirm it is them; Go back without saving draws the page again
+    with what was typed, and saves nothing.
 --}}
 <x-layouts.admin :title="'Save '.$role->name.'?'">
     <x-page-header :title="'Save '.$role->name.'?'">Nothing is saved yet. Check the change, then save.</x-page-header>
@@ -66,24 +69,15 @@
             </section>
         </div>
     </div>
-    <form method="post" action="{{ route('admin.roles.change', ['roleId' => $role->id]) }}" class="mt-3" data-mh-page data-testid="roleChangeSend">
+    <form method="post" action="{{ $action }}" class="mt-3" data-mh-page data-testid="roleChangeSend">
         @csrf
         @method('PATCH')
-        <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $role->etag)" />
-        <input type="hidden" name="name" value="{{ $name }}">
-        @foreach ($sent as $permission)
-            <input type="hidden" name="{{ \App\Support\Admin\Roles\RoleForm::PERMISSIONS }}[]" value="{{ $permission }}">
-        @endforeach
-        @if ($needsSent !== null)
-            <input type="hidden" name="{{ \App\Support\Admin\Roles\RoleNeeds::DRAWN }}" value="1">
-            @foreach ($needsSent as $certificationId)
-                <input type="hidden" name="{{ \App\Support\Admin\Roles\RoleNeeds::FIELD }}[]" value="{{ $certificationId }}">
-            @endforeach
-        @endif
+        <x-kept-fields :values="$typed" />
+        <input type="hidden" name="{{ \App\Http\Controllers\Admin\Roles\ChangeRole::REVIEWED }}" value="1">
         <p class="form-hint">You may be asked to confirm it is you.</p>
         <div class="btn-list">
-            <x-button variant="primary">Save</x-button>
-            <x-button :href="route('admin.roles.show', ['roleId' => $role->id])">Go back without saving</x-button>
+            <x-button variant="primary" testid="reviewSave">Save</x-button>
+            <x-button :name="\App\Http\Controllers\Admin\Roles\ChangeRole::BACK" value="1" testid="reviewBack">Go back without saving</x-button>
         </div>
     </form>
 </x-layouts.admin>

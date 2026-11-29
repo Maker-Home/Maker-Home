@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\Roles\ListPersonPermissions;
 use App\Http\Controllers\Api\Roles\ListRoles;
 use App\Http\Controllers\Api\Roles\PreviewRoleNeeds;
 use App\Http\Controllers\Api\Roles\ReadRole;
+use App\Http\Controllers\Api\Roles\ReadRoleNeighbors;
 use App\Http\Controllers\Api\Roles\RetireRole;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -65,6 +66,13 @@ Route::post('/roles', [CreateRole::class, '__invoke'])->middleware([
 ]);
 Route::get('/roles/{roleId}', [ReadRole::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// A role's place in the list of roles, read as the list is, under its permission: the list takes no filter (ADM-1).
+Route::get('/roles/{roleId}/neighbors', [ReadRoleNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'role'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

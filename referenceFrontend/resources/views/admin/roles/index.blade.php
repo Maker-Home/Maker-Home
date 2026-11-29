@@ -1,7 +1,8 @@
 {{--
     The roles (App\Http\Controllers\Admin\Roles\ListRoles), a page at a time: each with a count for each
     area of the permissions it holds there of those a role can be given, "65 of 71" ($grid), and the badge
-    All for a role with All permissions. The table cannot stack on a phone, since each row reads across the areas, so it scrolls sideways
+    All for a role with All permissions. Each role's name leads to its page carrying the list's address ($from),
+    so the page steps through the list. The table cannot stack on a phone, since each row reads across the areas, so it scrolls sideways
     in its own box with the role's name kept in view, and never pushes the page sideways. New role opens
     its form in a modal, whose save leads to the new role's page; it and Give a role are drawn disabled where the person may not change roles
     ($mayChange).
@@ -35,7 +36,7 @@
                     @foreach ($roles->items as $role)
                         <tr>
                             @php($all = RoleForm::hasAllPermissions($role->permissions))
-                            <th scope="row"><a href="{{ route('admin.roles.show', ['roleId' => $role->id]) }}">{{ $role->name }}</a>@if ($all) <span class="badge bg-primary-lt" data-testid="roleAll">All</span>@endif</th>
+                            <th scope="row"><a href="{{ route('admin.roles.show', ['roleId' => $role->id, ...$from]) }}">{{ $role->name }}</a>@if ($all) <span class="badge bg-primary-lt" data-testid="roleAll">All</span>@endif</th>
                             @foreach ($grid->cards() as $card)
                                 <td data-testid="roleCount-{{ $card->area }}">{{ $all ? 'All' : $grid->countLine($card, $role->permissions) }}</td>
                             @endforeach

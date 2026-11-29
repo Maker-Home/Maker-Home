@@ -1,5 +1,5 @@
 {{--
-    The fields of a role, for a new role and for changing one (docs/design.md PRM-3): its name, then its
+    The fields of a role, for a new role and on a role's page, which is its form (docs/design.md PRM-3): its name, then its
     permissions in the permissions component (<x-permissions>), a tick box form whose every input is a
     single permission, sent under `permissions[]`, with Advanced, and at the right of each opened
     permission a chip for each other role that holds it ($chips). All permissions sits above the cards; a
@@ -21,8 +21,7 @@
     $needsFault = RoleNeeds::fault($refused);
 @endphp
 <x-field field="name" id="roleName" label="Name" :value="old('name', $role?->name ?? '')" required maxlength="100" hint="At most 100 characters." :error="$refused?->fields['name'] ?? null" />
-    <x-admin.field-error field="name" id="roleNameError" />
-</div>
+<x-admin.field-error field="name" id="roleNameError" />
 <div class="mb-3">
     <x-permissions :grid="$grid" id="rolePermissions" :given="$given" :aside="$chips" :advanced="true" :name="RoleForm::PERMISSIONS" testid="rolePermissions" />
     <x-admin.field-error :field="RoleForm::PERMISSIONS" id="rolePermissionsError" />

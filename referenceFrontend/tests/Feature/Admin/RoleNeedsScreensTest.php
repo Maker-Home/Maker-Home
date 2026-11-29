@@ -13,7 +13,7 @@ use Tests\Support\InPlace;
 
 /**
  * The screens of a role that needs certifications (docs/design.md PRM-7, PRM-8, CERT-8), with the client
- * faked: the role's line of what it needs; the form's ticks of the certifications in use, drawn disabled
+ * faked: the ticks of the certifications in use on a role's page and a new role's form, drawn disabled
  * for anyone but a system admin; the step before saving with the server's preview of who would stop; the
  * save that sends what the role needs; the report's card of the roles stopped by training, ten at a time,
  * and the lines of what a holding lacks and when one due stops; and a certification's Delete refused
@@ -36,7 +36,7 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
     /** The version tag of a role as the contract's samples give it. */
     private const string TAG = '"rbe701ba0d5e06b83a2dac5f435fad6dd"';
 
-    public function test_a_roles_page_says_what_it_needs_and_nothing_where_it_needs_none(): void
+    public function test_a_roles_page_ticks_what_it_needs_and_reads_no_certification_for_a_person_who_may_not_change_it(): void
     {
         $this->signInHolding(['system.role.view']);
         $roleId = A::id('steward');
@@ -44,18 +44,13 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, self::role('steward', 'Shop steward', ['laser' => 'Laser cutter', 'wood' => 'Wood shop']));
-        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, self::role('steward', 'Shop steward', ['laser' => 'Laser cutter', 'wood' => 'Wood shop']));
-        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, self::role('steward', 'Shop steward'));
 
-        $this->get('/admin/roles/'.$roleId)->assertSee('data-testid="roleNeedsLine">Needs: Laser cutter, Wood shop.</p>', false);
-        $needs = $this->get('/admin/roles/'.$roleId.'/edit');
+        $needs = $this->get('/admin/roles/'.$roleId);
 
         self::assertAdminPage($needs);
-        $needs->assertSee('value="'.A::id('laser').'" checked', false);
-        $this->assertMatchesRegularExpression('#<fieldset disabled>.*data-testid="roleNeeds"#s', (string) $needs->getContent(), 'The ticks stand in the form drawn disabled.');
+        $needs->assertSee('value="'.A::id('laser').'" checked', false)->assertSee('value="'.A::id('wood').'" checked', false);
+        $this->assertMatchesRegularExpression('#<fieldset disabled class="mh-record__fields" data-testid="roleFields">.*data-testid="roleNeeds"#s', (string) $needs->getContent(), 'The ticks stand in the form drawn disabled.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/certifications'), 'A person who may not change the role is offered no certification.');
-
-        $this->get('/admin/roles/'.$roleId)->assertSee('data-testid="roleNeedsLine">Needs: nothing.</p>', false);
     }
 
     public function test_the_form_offers_the_certifications_in_use_and_making_a_role_sends_what_it_needs(): void
@@ -106,31 +101,31 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list([A::givenRole('first', 'sam', 'Sample Holder', 'steward', 'Shop steward')]));
         $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter'), self::certification('wood', 'Wood shop')]));
-        $sent = ['name' => 'Shop steward', 'permissions' => [], 'needsDrawn' => '1', 'needsCertifications' => [A::id('laser'), A::id('wood')]];
+        $sent = ['name' => 'Shop steward', 'drawnName' => 'Shop steward', 'permissions' => [], 'needsDrawn' => '1', 'needsCertifications' => [A::id('laser'), A::id('wood')], 'drawnNeeds' => [A::id('laser')], 'etag' => self::TAG];
         $this->api->answer('POST', '/api/v1/roles/'.$roleId.'/previewNeeds', 200, ['stopping' => [A::personSummary('sam', 'Sample Holder'), A::personSummary('alex', 'Another Holder')]]);
         $this->api->answer('POST', '/api/v1/roles/'.$roleId.'/previewNeeds', 200, ['stopping' => []]);
 
-        $review = $this->post('/admin/roles/'.$roleId.'/review', $sent);
+        $review = $this->patch('/admin/roles/'.$roleId, $sent);
 
         self::assertAdminPage($review);
         $review->assertSee('data-testid="roleNeedsStopping">2 holders would stop now: Sample Holder, Another Holder.</p>', false);
         $html = (string) preg_replace('/\s+/', ' ', (string) $review->getContent());
         $this->assertStringContainsString('<th scope="row">Needs</th> <td>Laser cutter</td> <td>Laser cutter, Wood shop <span class="badge bg-warning-lt">Changed</span></td>', $html);
-        $this->assertStringContainsString('<input type="hidden" name="needsCertifications[]" value="'.A::id('wood').'">', $html);
+        $this->assertStringContainsString('<input type="hidden" name="needsCertifications[1]" value="'.A::id('wood').'">', $html);
         $this->assertSame(['needsCertifications' => [A::id('laser'), A::id('wood')]], $this->api->callsTo('POST', '/api/v1/roles/'.$roleId.'/previewNeeds')[0]['body']);
 
-        $this->post('/admin/roles/'.$roleId.'/review', $sent)->assertOk()->assertDontSee('would stop now');
+        $this->patch('/admin/roles/'.$roleId, $sent)->assertOk()->assertDontSee('would stop now');
 
         // Any value marks the ticks drawn; one the dialog's own words cannot hold by chance.
-        $input = ['needsDrawn' => 'drawn'] + $sent + ['etag' => self::TAG];
+        $input = ['needsDrawn' => 'drawn', 'reviewed' => 'afterReview'] + $sent;
         $this->sendThroughReauthentication('PATCH', '/api/v1/roles/'.$roleId, 200, self::role('steward', 'Shop steward'), '/admin/roles/'.$roleId, 'PATCH', '/admin/roles/'.$roleId, $input, 'changeRole', ['roleId' => $roleId])
-            ->assertRedirect('/admin/roles/'.$roleId)->assertSessionHas(AdminFeedback::DONE, 'The role was changed.');
+            ->assertRedirect('/admin/roles/'.$roleId)->assertSessionHas(AdminFeedback::DONE, 'Shop steward saved.');
         $body = $this->api->callsTo('PATCH', '/api/v1/roles/'.$roleId)[1]['body'];
         $this->assertIsArray($body);
         $this->assertSame([A::id('laser'), A::id('wood')], $body['needsCertifications'] ?? null);
     }
 
-    public function test_a_refused_preview_goes_back_to_the_roles_form_with_the_refusal_drawn(): void
+    public function test_a_refused_preview_goes_back_to_the_roles_page_with_the_refusal_drawn(): void
     {
         $this->signInHolding(['system.role.view', self::ADMIN]);
         $roleId = A::id('steward');
@@ -140,9 +135,9 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list([]));
         $this->api->answer('POST', '/api/v1/roles/'.$roleId.'/previewNeeds', 422, A::refusal('unknownReference', 'There is no such certification.'));
 
-        $answer = $this->from('/admin/roles/'.$roleId.'/edit')->post('/admin/roles/'.$roleId.'/review', ['name' => 'Shop steward', 'permissions' => [], 'needsDrawn' => '1', 'needsCertifications' => [A::id('gone')]]);
+        $answer = $this->from('/admin/roles/'.$roleId)->patch('/admin/roles/'.$roleId, ['name' => 'Shop steward', 'drawnName' => 'Shop steward', 'permissions' => [], 'needsDrawn' => '1', 'needsCertifications' => [A::id('gone')], 'etag' => self::TAG]);
 
-        $this->assertBackWithRefusal($answer, '/admin/roles/'.$roleId.'/edit', 'There is no such certification.');
+        $this->assertBackWithRefusal($answer, '/admin/roles/'.$roleId, 'There is no such certification.');
     }
 
     public function test_the_report_lists_the_roles_stopped_by_training_ten_at_a_time_and_says_when_one_due_stops(): void
