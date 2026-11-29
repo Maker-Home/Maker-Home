@@ -149,7 +149,7 @@ final class ProfileFieldWords
     }
 
     /**
-     * Why Edit draws the classes of Visible to wider than the field's own disabled while people have a value.
+     * Why a field's page draws the classes of Visible to wider than the field's own disabled while people have a value.
      *
      * @param  int  $valueCount  How many people have a value, more than none.
      */

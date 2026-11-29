@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Lists;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\ListNeighbor;
 use App\ApiClient\ListNeighbors;
 use App\ApiClient\SearchGroup;
 use App\Enums\SearchArea;
@@ -14,6 +15,7 @@ use App\Support\Search\TypedWords;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Router;
 
 /**
  * Stepping from a record's page to its neighbors in the list it was opened from (docs/design.md ADM-1,
@@ -36,6 +38,9 @@ use Illuminate\Http\Request;
  *
  * A record whose page's path names more than the record, as a change request's names its class, gives the
  * route's other parameters, fixed for every neighbor, since every neighbor of its list shares them.
+ *
+ * A neighbor whose id the record page's route would not take, by the route's own constraint on the
+ * parameter, is not offered: there is no Previous or no Next for it.
  */
 final readonly class Stepping
 {
@@ -50,12 +55,14 @@ final readonly class Stepping
      * @param  UrlGenerator  $urls  The site's routes.
      * @param  Container  $container  Makes the list's read of neighbors.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a search result's neighbors.
+     * @param  Router  $router  The site's routes, whose constraints a neighbor's id is held to.
      */
     public function __construct(
         private ListRegistry $lists,
         private UrlGenerator $urls,
         private Container $container,
         private ApiPool $pool,
+        private Router $router,
     ) {}
 
     /**
@@ -135,13 +142,15 @@ final readonly class Stepping
     private function listSteps(AskedSteps $asked, ListNeighbors $neighbors): Steps
     {
         $link = fn (string $id): string => $this->urls->route($asked->routeName, [...$asked->parameters, $asked->parameter => $id, ListAddress::FIELD => $asked->address]);
+        $previous = $this->taken($asked, $neighbors->previous);
+        $next = $this->taken($asked, $neighbors->next);
 
         return new Steps(
             $asked->address,
-            $neighbors->previous === null ? null : $link($neighbors->previous->id),
-            $neighbors->previous?->name,
-            $neighbors->next === null ? null : $link($neighbors->next->id),
-            $neighbors->next?->name,
+            $previous === null ? null : $link($previous->id),
+            $previous?->name,
+            $next === null ? null : $link($next->id),
+            $next?->name,
             self::place($neighbors),
             $neighbors->inList,
         );
@@ -197,16 +206,35 @@ final readonly class Stepping
             ListAddress::FIELD => $asked->address,
             self::AT => max(1, min(self::DEEPEST, $place)),
         ]);
+        $previous = $this->taken($asked, $neighbors->previous);
+        $next = $this->taken($asked, $neighbors->next);
 
         return new Steps(
             $asked->address,
-            $neighbors->previous === null ? null : $link($neighbors->previous->id, $at - 1),
-            $neighbors->previous?->name,
-            $neighbors->next === null ? null : $link($neighbors->next->id, $neighbors->inList ? $at + 1 : $at),
-            $neighbors->next?->name,
+            $previous === null ? null : $link($previous->id, $at - 1),
+            $previous?->name,
+            $next === null ? null : $link($next->id, $neighbors->inList ? $at + 1 : $at),
+            $next?->name,
             null,
             $neighbors->inList,
         );
+    }
+
+    /**
+     * A neighbor whose id the record page's route takes, by the route's own constraint on its parameter.
+     *
+     * @param  AskedSteps  $asked  What was asked, naming the route and its parameter.
+     * @param  ?ListNeighbor  $neighbor  The neighbor the server gave; null for none.
+     * @return ?ListNeighbor Null for none, and for an id the route would not take.
+     */
+    private function taken(AskedSteps $asked, ?ListNeighbor $neighbor): ?ListNeighbor
+    {
+        $constraint = $this->router->getRoutes()->getByName($asked->routeName)?->wheres[$asked->parameter] ?? null;
+        if ($neighbor === null || ! is_string($constraint)) {
+            return $neighbor;
+        }
+
+        return preg_match('#^(?:'.$constraint.')$#Du', $neighbor->id) === 1 ? $neighbor : null;
     }
 
     /**

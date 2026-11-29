@@ -12,6 +12,7 @@ use App\Models\People\ProfileField;
 use App\Models\People\ProfileFieldValue;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
@@ -231,15 +232,31 @@ final readonly class ProfileFields
      */
     public function page(PageRequest $page, bool $withAdminFields): Page|Refusal
     {
-        /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = ProfileField::query()->select('profile_fields.*')
-            ->selectSub(ProfileFieldValue::query()->selectRaw('count(*)')->whereColumn('profile_field_values.profile_field_id', 'profile_fields.id'), self::VALUE_COUNT)
-            ->whereNull('retired_at')
-            ->when(! $withAdminFields, static fn (Builder $query): Builder => $query->where('visibility', '!=', ProfileFieldVisibility::Admin->value))
-            ->orderBy('key');
+        $query = $this->listQuery($withAdminFields)->select('profile_fields.*')
+            ->selectSub(ProfileFieldValue::query()->selectRaw('count(*)')->whereColumn('profile_field_values.profile_field_id', 'profile_fields.id'), self::VALUE_COUNT);
 
         /** @var Page<ProfileField>|Refusal */
         return $this->pager->page($query, $page);
+    }
+
+    /**
+     * A field's neighbors in the list of fields, read from the same query as a page of it ({@see self::page()}):
+     * the fields on either side of it, its place and the total. A field of the admins' class, asked by a caller
+     * the list does not give those fields to, is none of the caller's.
+     *
+     * @param  ProfileField  $field  The field, in use.
+     * @param  bool  $withAdminFields  Whether the fields of the class admins keep for their own work are listed
+     *                                 to the caller, as the list answers it.
+     * @return Neighbors<ProfileField>|false False for a field the list does not give the caller.
+     */
+    public function neighbors(ProfileField $field, bool $withAdminFields): Neighbors|false
+    {
+        if (! $withAdminFields && $field->visibility === ProfileFieldVisibility::Admin) {
+            return false;
+        }
+
+        /** @var Neighbors<ProfileField> */
+        return $this->pager->neighbors($this->listQuery($withAdminFields), $field);
     }
 
     /**
@@ -367,6 +384,22 @@ final readonly class ProfileFields
         if ($stored->isDirty()) {
             $stored->save();
         }
+    }
+
+    /**
+     * The fields the list gives a caller, as a page of it and a field's neighbors both read them: those in
+     * use, without the admins' class unless the caller is given it, by key, which is unique and holds no null.
+     *
+     * @param  bool  $withAdminFields  Whether the fields of the class admins keep for their own work are listed.
+     * @return Builder<Model> The pager takes any model's query.
+     */
+    private function listQuery(bool $withAdminFields): Builder
+    {
+        /** @var Builder<Model> */
+        return ProfileField::query()
+            ->whereNull('retired_at')
+            ->when(! $withAdminFields, static fn (Builder $query): Builder => $query->where('visibility', '!=', ProfileFieldVisibility::Admin->value))
+            ->orderBy('key');
     }
 
     /**

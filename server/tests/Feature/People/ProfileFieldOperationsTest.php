@@ -9,6 +9,7 @@ use App\Enums\People\ProfileFieldType;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Models\People\ProfileField;
 use App\Models\People\ProfileFieldValue;
+use App\Support\People\NewProfileField;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -122,6 +123,22 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
         $this->callOperation('PATCH', "/api/v1/profileFields/{$empty->key}", ['visibility' => 'name'], $this->withRowTagOf('/api/v1/profileFields', 'key', $empty->key, $as))->assertStatus(200)->assertJsonPath('visibility', 'name');
 
         $this->assertSame(ProfileFieldVisibility::Admin, $this->stored(ProfileField::class)->whereKey($notes->id)->firstOrFail()->visibility);
+    }
+
+    public function test_the_key_new_is_refused_when_a_field_is_made_and_a_field_keyed_new_is_still_read_changed_and_retired(): void
+    {
+        [, $as] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
+        $send = fn (string $key): TestResponse => $this->callOperation('POST', '/api/v1/profileFields', ['key' => $key, 'name' => 'Sample', 'type' => 'text', 'visibility' => 'name'], [...$as, 'Idempotency-Key' => 'field-'.$this->unknownId()->value]);
+
+        $send('new')->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.key', 'You can\'t use new as a key. Choose another key.');
+        $this->assertSame(0, $this->stored(ProfileField::class)->where('key', 'new')->count());
+        $send('newer')->assertStatus(201)->assertJsonPath('key', 'newer');
+        $send('renew')->assertStatus(201)->assertJsonPath('key', 'renew');
+
+        $this->fields->create(new NewProfileField('new', 'Made before the rule', ProfileFieldVisibility::Profile, false, ProfileFieldType::Text, null));
+        $this->callOperation('GET', '/api/v1/profileFields/new/neighbors', headers: $as)->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/profileFields/new', ['name' => 'Renamed'], $this->withRowTagOf('/api/v1/profileFields', 'key', 'new', $as))->assertStatus(200)->assertJsonPath('name', 'Renamed');
+        $this->callOperation('DELETE', '/api/v1/profileFields/new', headers: $this->withRowTagOf('/api/v1/profileFields', 'key', 'new', $as))->assertStatus(200)->assertJsonPath('key', 'new');
     }
 
     public function test_retiring_a_field_removes_every_value_of_it_through_the_audit_trail_and_says_how_many(): void

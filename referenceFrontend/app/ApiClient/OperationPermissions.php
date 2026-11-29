@@ -49,6 +49,7 @@ final class OperationPermissions
         'createProfileField' => ['permission' => PermissionKey::MembersProfileFieldCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'changeProfileField' => ['permission' => PermissionKey::MembersProfileFieldEdit, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'retireProfileField' => ['permission' => PermissionKey::MembersProfileFieldDelete, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'readProfileFieldNeighbors' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::MembersProfileFieldEdit]],
         'listIdentityChecks' => ['permission' => PermissionKey::MembersIdentityCheckView, 'public' => false, 'for' => [Relationship::Own], 'forEach' => [], 'alsoAsks' => []],
         'recordIdentityCheck' => ['permission' => PermissionKey::MembersIdentityCheckCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'revokeFreeMonthGrant' => ['permission' => PermissionKey::MembersFreeMonthGrantDelete, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],

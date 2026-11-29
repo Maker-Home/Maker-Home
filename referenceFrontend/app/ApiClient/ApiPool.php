@@ -332,6 +332,20 @@ final class ApiPool
     }
 
     /**
+     * Read where a profile field stands in the list of profile fields.
+     *
+     * `GET /api/v1/profileFields/{profileFieldKey}/neighbors`, public.
+     *
+     * @param  string  $profileFieldKey  The key of a field in use.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readProfileFieldNeighbors(string $profileFieldKey): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readProfileFieldNeighbors', strtr('/api/v1/profileFields/{profileFieldKey}/neighbors', ['{profileFieldKey}' => rawurlencode((string) $profileFieldKey)]), [], [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * List a person's identity checks.
      *
      * `GET /api/v1/people/{personId}/identityChecks`, permission members.identityCheck.view.

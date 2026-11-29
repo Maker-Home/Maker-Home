@@ -36,7 +36,7 @@ final class ReadClientNeighborsTest extends SignInTestCase
 
         $walked = $this->assertStepsAsListed($viewer, $this->idsOf($made), 'a viewer');
 
-        $this->assertSame(array_reverse($this->idsOf($made)), array_slice($walked, 0, 3), 'The newest first.');
+        $this->assertSame(array_reverse($this->idsOf($made)), array_values(array_intersect($walked, $this->idsOf($made))), 'The newest first, among the clients this test made.');
         $middle = $this->neighborsOf($made[1]->public_id, $viewer)->assertStatus(200);
         $this->assertSame([$made[2]->name, $made[0]->name], [$middle->json('previous.name'), $middle->json('next.name')], 'A neighbor is named by its name, as the list gives it.');
         $this->assertSame(['etag', 'previous', 'next', 'place', 'totalSize', 'totalSizeIsMore', 'inList'], array_keys((array) $middle->json()));
@@ -65,7 +65,7 @@ final class ReadClientNeighborsTest extends SignInTestCase
         $made = [$this->callers->client()['client'], $this->callers->client()['client']];
         foreach ($answered as $who => $headers) {
             $walked = $this->assertStepsAsListed($headers, $this->idsOf($made), $who);
-            $this->assertSame(array_reverse($this->idsOf($made)), array_slice($walked, 0, 2), "{$who} steps through the clients the list gives them.");
+            $this->assertSame(array_reverse($this->idsOf($made)), array_values(array_intersect($walked, $this->idsOf($made))), "{$who} steps through the clients the list gives them.");
         }
 
         foreach ($refused as $who => [$headers, $status]) {
@@ -115,12 +115,13 @@ final class ReadClientNeighborsTest extends SignInTestCase
         $cursor = null;
         do {
             $page = $this->callOperation('GET', '/api/v1/clients?limit=2'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $headers)->assertStatus(200);
-            $passed = false;
             foreach ((array) $page->json('items') as $item) {
-                $id = (string) ((array) $item)['id'];
-                $walked[] = $id;
-                $passed = $passed || ! in_array($id, $clients, true);
+                $walked[] = (string) ((array) $item)['id'];
             }
+            // The list holds the clients other tests made too: the walk goes on until it has passed every client
+            // of this test and one more, which is the last one's neighbor, and no further, for the rate limit.
+            $places = array_keys(array_intersect($walked, $clients));
+            $passed = $places !== [] && count($places) === count($clients) && max($places) < count($walked) - 1;
             $next = $page->json('nextCursor');
             $cursor = is_string($next) && ! $passed ? $next : null;
         } while ($cursor !== null);

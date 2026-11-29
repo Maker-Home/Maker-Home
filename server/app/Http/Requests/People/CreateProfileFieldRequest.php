@@ -16,12 +16,12 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of making a field the organization defines (docs/design.md MEM-13, DIR-1): its key, its name,
+ * The input of making a field the organization defines (docs/design.md MEM-13, DIR-1): its key, never `new`, its name,
  * its type and, for a type that chooses from a list, its choices, who sees a person's value of it, and
  * whether a member may show their value in the website directory. Beyond the rules, a field only admins see
  * is never offered in the website directory, and the choices are checked where the field is made.
  */
-#[Describes('The key that names it in a path: a lower-case letter, then letters and digits. It never changes, and a retired field keeps it.', field: 'key')]
+#[Describes('The key that names it in a path: a lower-case letter, then letters and digits. It never changes, and a retired field keeps it. The key `new` is refused as malformed, naming it.', field: 'key', checkedBeyondRules: true)]
 #[Describes('Its name, as a person reads it.', field: 'name')]
 #[Describes('What a person\'s value of it is: a line of text, a number, a date, yes or no, one choice from its list, or several choices from it. It never changes.', field: 'type')]
 #[Describes('Its choices, in the order people see them: 1 to 100 texts, each one line of up to 100 characters, its ends trimmed, no two alike whatever their case. Needed for a field of type choice or multipleChoice and refused for the others, each as malformed naming it, or naming the one choice at fault.', field: 'choices')]
@@ -57,12 +57,19 @@ final class CreateProfileFieldRequest extends ApiRequest
      */
     public function after(): array
     {
-        return ['inWebsiteDirectory' => function (Validator $validator): void {
-            $visibility = ProfileFieldVisibility::tryFrom((string) $this->input('visibility'));
-            if ($this->input('inWebsiteDirectory') === true && $visibility !== null && ! $visibility->mayBeShownInWebsiteDirectory()) {
-                $validator->errors()->add('inWebsiteDirectory', ProfileFields::ADMIN_FIELD_IN_WEBSITE_DIRECTORY);
-            }
-        }];
+        return [
+            'key' => function (Validator $validator): void {
+                if ($this->input('key') === ProfileFieldRules::RESERVED_KEY) {
+                    $validator->errors()->add('key', ProfileFieldRules::RESERVED_KEY_REFUSED);
+                }
+            },
+            'inWebsiteDirectory' => function (Validator $validator): void {
+                $visibility = ProfileFieldVisibility::tryFrom((string) $this->input('visibility'));
+                if ($this->input('inWebsiteDirectory') === true && $visibility !== null && ! $visibility->mayBeShownInWebsiteDirectory()) {
+                    $validator->errors()->add('inWebsiteDirectory', ProfileFields::ADMIN_FIELD_IN_WEBSITE_DIRECTORY);
+                }
+            },
+        ];
     }
 
     /**

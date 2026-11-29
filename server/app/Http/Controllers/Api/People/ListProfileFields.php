@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\People;
 
-use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\People\ProfileField;
 use App\Http\Resources\People\ProfileFieldList;
 use App\Models\People\ProfileField as ProfileFieldRecord;
+use App\Services\People\ProfileFieldListSight;
 use App\Services\People\ProfileFields;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -27,11 +25,11 @@ final readonly class ListProfileFields
 {
     /**
      * @param  ProfileFields  $fields  The fields.
-     * @param  PermissionAnswer  $permissions  Whether the caller is given the admins' fields.
+     * @param  ProfileFieldListSight  $sight  Whether the caller is given the admins' fields.
      */
     public function __construct(
         private ProfileFields $fields,
-        private PermissionAnswer $permissions,
+        private ProfileFieldListSight $sight,
     ) {}
 
     /**
@@ -42,10 +40,7 @@ final readonly class ListProfileFields
      */
     public function __invoke(PagedListRequest $request): ProfileFieldList|Refusal
     {
-        $caller = Caller::of($request);
-        $withAdminFields = $this->permissions->holdsForEveryRecord($caller, VisibilityClass::Admin->seenWith()) === true
-            || $this->permissions->forOperation($caller, Permission::MembersProfileFieldEdit) === true;
-        $page = $this->fields->page($request->page(), $withAdminFields);
+        $page = $this->fields->page($request->page(), $this->sight->withAdminFields(Caller::of($request)));
         if ($page instanceof Refusal) {
             return $page;
         }

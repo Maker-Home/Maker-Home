@@ -9,8 +9,8 @@ use App\ApiClient\ProfileField;
 use App\ApiClient\Refusal;
 
 /**
- * One profile field as the API's list answers it (listProfileFields), found by its key, for the form that
- * changes it: the API reads no single field, so its pages are read in turn until the field is on one. A
+ * One profile field as the API's list answers it (listProfileFields), found by its key, for the field's
+ * page, which is its form: the API reads no single field, so its pages are read in turn until the field is on one. A
  * field on no page, a deleted one or a key that names none, is not found.
  */
 final readonly class ProfileFieldOnList

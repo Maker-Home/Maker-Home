@@ -12,7 +12,7 @@ final readonly class CreateProfileFieldRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $key  The key that names it in a path: a lower-case letter, then letters and digits. It never changes, and a retired field keeps it.
+     * @param  string  $key  The key that names it in a path: a lower-case letter, then letters and digits. It never changes, and a retired field keeps it. The key `new` is refused as malformed, naming it.
      * @param  string  $name  Its name, as a person reads it.
      * @param  ProfileFieldType  $type  What a person's value of it is: a line of text, a number, a date, yes or no, one choice from its list, or several choices from it. It never changes.
      * @param  ProfileFieldVisibility  $visibility  Who sees a person's value of it.

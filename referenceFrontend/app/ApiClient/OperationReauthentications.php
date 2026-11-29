@@ -44,6 +44,7 @@ final class OperationReauthentications
         'createProfileField' => Reauthentication::None,
         'changeProfileField' => Reauthentication::None,
         'retireProfileField' => Reauthentication::None,
+        'readProfileFieldNeighbors' => Reauthentication::None,
         'listIdentityChecks' => Reauthentication::None,
         'recordIdentityCheck' => Reauthentication::None,
         'revokeFreeMonthGrant' => Reauthentication::None,

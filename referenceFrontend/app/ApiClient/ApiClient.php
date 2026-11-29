@@ -818,6 +818,25 @@ final readonly class ApiClient
     }
 
     /**
+     * Read where a profile field stands in the list of profile fields.
+     *
+     * `GET /api/v1/profileFields/{profileFieldKey}/neighbors`, public.
+     *
+     * @param  string  $profileFieldKey  The key of a field in use.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readProfileFieldNeighbors(string $profileFieldKey): ListNeighbors|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/profileFields/{profileFieldKey}/neighbors', ['{profileFieldKey}' => rawurlencode((string) $profileFieldKey)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List a person's identity checks.
      *
      * `GET /api/v1/people/{personId}/identityChecks`, permission members.identityCheck.view.

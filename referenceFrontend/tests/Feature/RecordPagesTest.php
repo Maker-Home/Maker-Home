@@ -79,8 +79,6 @@ final class RecordPagesTest extends TestCase
      * @var list<string>
      */
     private const array FORMS_NOT_MOVED = [
-        'admin/profileFields/create.blade.php',
-        'admin/profileFields/edit.blade.php',
     ];
 
     /**

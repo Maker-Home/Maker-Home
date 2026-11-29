@@ -18,6 +18,12 @@ final class ProfileFieldRules
     /** A key: a lower-case letter, then letters and digits, as a path names it. */
     public const string KEY_PATTERN = 'regex:/'.ProfileFieldPathResolver::KEY_PATTERN.'/';
 
+    /** The one key a new field cannot take: a client's address for the page that makes a field ends in it. */
+    public const string RESERVED_KEY = 'new';
+
+    /** The refusal of the reserved key. */
+    public const string RESERVED_KEY_REFUSED = 'You can\'t use new as a key. Choose another key.';
+
     /** The most characters a field's name has. */
     public const string NAME_MAX = 'max:200';
 

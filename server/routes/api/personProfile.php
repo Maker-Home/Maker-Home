@@ -2,7 +2,7 @@
 
 /*
  * The operations of profile fields, photos and the website directory (docs/design.md MEM-13, DIR-1 to DIR-4): the fields the
- * organization defines, which anyone may read and an admin who manages them makes, changes and retires;
+ * organization defines, which anyone may read and step through and an admin who manages them makes, changes and retires;
  * a person's values of them, the photo they give and the private one the organization takes in person; a person's own choices for the website directory; and the
  * website directory itself, searched and read by members in good standing or grace. Loaded under /api/v1 in the
  * api group.
@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\People\CreateProfileField;
 use App\Http\Controllers\Api\People\ListProfileFields;
 use App\Http\Controllers\Api\People\ReadPersonPhoto;
 use App\Http\Controllers\Api\People\ReadPersonPrivatePhoto;
+use App\Http\Controllers\Api\People\ReadProfileFieldNeighbors;
 use App\Http\Controllers\Api\People\RemovePersonPhoto;
 use App\Http\Controllers\Api\People\RetireProfileField;
 use App\Http\Controllers\Api\People\SetPersonPhoto;
@@ -76,6 +77,14 @@ Route::post('/profileFields', [CreateProfileField::class, '__invoke'])->middlewa
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
+]);
+// A field's place in the list of fields, read as the list is, by anyone, under its one sight: a field of the
+// admins' class is answered to anyone the list does not give it to as a key that names no field (ADM-1).
+Route::get('/profileFields/{profileFieldKey}/neighbors', [ReadProfileFieldNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::public(), AlsoAsks::using('members.profileField.edit'),
+    RateLimit::using(RateLimitClass::PublicReading),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
 ]);
 Route::patch('/profileFields/{profileFieldKey}', [ChangeProfileField::class, '__invoke'])->middleware([...$manage, RequireIfMatch::of('profileFieldKey')]);
 Route::delete('/profileFields/{profileFieldKey}', [RetireProfileField::class, '__invoke'])->middleware([...$manage, RequireIfMatch::of('profileFieldKey')]);
