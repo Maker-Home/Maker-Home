@@ -38,8 +38,8 @@ use Illuminate\Http\Response;
  * last message, when its link was last opened, the last contact and the next step. An open row offers Log
  * a contact ({@see ShowLogContact}) and, where it is not held, Send a reminder
  * ({@see SendRecoveryCaseReminder}), each drawn disabled for a person who may not work cases. What is
- * affected leads to the case for a person who may view cases, and is plain words for anyone else. It
- * makes one call.
+ * affected leads to the case for a person who may view cases, with the board's address, so the case's page
+ * steps through the board; it is plain words for anyone else. It makes one call.
  */
 final readonly class ListRecoveryCases
 {
@@ -105,7 +105,7 @@ final readonly class ListRecoveryCases
                 $keys[$case->id] = $this->keys->forForm($request, self::reminderForm($case->id));
             }
             if ($mayView) {
-                $caseLinks[$case->id] = $this->urls->route('admin.recoveryCases.show', ['recoveryCaseId' => $case->id]);
+                $caseLinks[$case->id] = $this->urls->route('admin.recoveryCases.show', ['recoveryCaseId' => $case->id, ...$bar->from]);
             }
         }
         $filters = $query->withoutPage();

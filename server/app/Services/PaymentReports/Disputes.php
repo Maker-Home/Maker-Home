@@ -23,6 +23,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Integrations\InstalledPlugin;
@@ -304,12 +305,40 @@ final readonly class Disputes
      */
     public function page(bool $openOnly, PageRequest $page): Page|Refusal
     {
-        $query = $openOnly ? $this->open() : Dispute::query();
-        /** @var Builder<Model> $ordered The pager takes any model's query. */
-        $ordered = $query->orderByDesc('id');
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->listQuery($openOnly);
 
         /** @var Page<Dispute>|Refusal */
-        return $this->pager->page($ordered, $page);
+        return $this->pager->page($query, $page);
+    }
+
+    /**
+     * Where a dispute stands in the list of disputes (docs/design.md ADM-1, PAY-11): the disputes on either
+     * side, its place and the total, placed by its own row whether or not the filter keeps it now.
+     *
+     * @param  bool  $openOnly  Whether the list holds only those opened and not decided.
+     * @param  Dispute  $dispute  The dispute.
+     * @return Neighbors<Dispute>
+     */
+    public function neighbors(bool $openOnly, Dispute $dispute): Neighbors
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->listQuery($openOnly);
+
+        /** @var Neighbors<Dispute> */
+        return $this->pager->neighbors($query, $dispute);
+    }
+
+    /**
+     * The list of disputes, as a page of it and a dispute's neighbors both read it: every one or only those
+     * opened and not decided, the newest first by row key, which holds no null and makes the order total.
+     *
+     * @param  bool  $openOnly  Whether to keep only those opened and not decided.
+     * @return Builder<Dispute>
+     */
+    private function listQuery(bool $openOnly): Builder
+    {
+        return ($openOnly ? $this->open() : Dispute::query())->orderByDesc('id');
     }
 
     /**

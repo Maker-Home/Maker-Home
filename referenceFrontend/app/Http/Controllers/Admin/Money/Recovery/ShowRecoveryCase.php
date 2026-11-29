@@ -15,9 +15,13 @@ use App\Services\Admin\Money\OrganizationDays;
 use App\Support\Admin\BillingWords;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\OpenedFrom;
+use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -27,15 +31,23 @@ use Illuminate\Http\Response;
  * overdue from the day it was due, why the charge failed, where it stands, its hold, its next step, the
  * retries done, each a charge with where it stands and why it failed, and the next one to come, and each
  * invoice line it is about. Beside it, the messages sent to the payer with whether the case's link was
- * opened, and the notes the admins wrote, each a contact or not, with the form that adds one. An open
- * case offers Log a contact ({@see ShowLogContact}), Send a reminder ({@see SendRecoveryCaseReminder}),
- * Hold ({@see ShowHoldRecoveryCase}) or Release ({@see ReleaseRecoveryCase}), for a membership's case
- * Extend grace ({@see ShowExtendGrace}), and Close ({@see ShowCloseRecoveryCase}); a membership's case
- * shows the last day of its grace, with the extension that stands and Remove extension
- * ({@see ClearGraceExtension}). These and the note's form are drawn disabled for a person who may not
- * work cases, and Extend grace also where the case says the membership is not past its last paid day,
- * since the API extends grace only while a membership is in grace. It reads the case once with its
- * messages and notes; a later page of either (`messagesCursor`, `notesCursor`) is read by its own list.
+ * opened, and the notes the admins wrote, each a contact or not, with Add note, which opens the form that
+ * adds one in the modal ({@see ShowAddRecoveryCaseNote}). An open case offers Log a contact
+ * ({@see ShowLogContact}), Send a reminder ({@see SendRecoveryCaseReminder}), Hold
+ * ({@see ShowHoldRecoveryCase}) or Release ({@see ReleaseRecoveryCase}), for a membership's case Extend
+ * grace ({@see ShowExtendGrace}), and Close ({@see ShowCloseRecoveryCase}); a membership's case shows the
+ * last day of its grace, with the extension that stands and Remove extension ({@see ClearGraceExtension}).
+ * These and Add note are drawn disabled for a person who may not work cases, and Extend grace also where the
+ * case says the membership is not past its last paid day, since the API extends grace only while a
+ * membership is in grace. It reads the case once with its messages and notes; a later page of either
+ * (`messagesCursor`, `notesCursor`) is read by its own list, and its refusal costs that card alone; and with
+ * them, where the payments board opened the page, the case's neighbors there.
+ *
+ * The case has no field of its own, so its page stands under the record head with no Save: Log a contact
+ * stands where Save would, and More holds the other acts. Opened from the payments board, whose address its
+ * link carries ({@see RecoveryCaseList}), it steps through the board as filtered (readRecoveryCaseNeighbors).
+ * Opened from another page of the admin screens, as the payer's account, Back alone leads there, its address
+ * kept ({@see OpenedFrom}); opened any other way, Back alone leads to the payer's account.
  */
 final readonly class ShowRecoveryCase
 {
@@ -55,10 +67,10 @@ final readonly class ShowRecoveryCase
     public const string CLEAR_EXTENSION_FORM = 'clearGraceExtension';
 
     /** The parts a press or a modal of the head redraws (public/assets/parts.js): every part, the head first. */
-    public const string HEAD = 'caseHead caseSummary messagesList notesList';
+    public const string HEAD = 'caseHead caseActs caseSummary messagesList notesList';
 
     /** The parts the note's form redraws: every part, the notes first. */
-    public const string NOTES = 'notesList caseHead caseSummary messagesList';
+    public const string NOTES = 'notesList caseHead caseActs caseSummary messagesList';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -67,6 +79,8 @@ final readonly class ShowRecoveryCase
      * @param  IdempotencyKeys  $keys  The keys the note and the reminder carry.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
+     * @param  Stepping  $stepping  The way to step through the board the page was opened from.
+     * @param  UrlGenerator  $urls  The payer's account, for Back alone.
      */
     public function __construct(
         private ApiClient $api,
@@ -75,16 +89,22 @@ final readonly class ShowRecoveryCase
         private IdempotencyKeys $keys,
         private AdminAnswers $pages,
         private Factory $views,
+        private Stepping $stepping,
+        private UrlGenerator $urls,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the includes' cursors in its query.
+     * @param  Request  $request  The request, with the includes' cursors and the address it was opened from in its query.
      * @param  string  $recoveryCaseId  The case's id, from the path.
      */
-    public function __invoke(Request $request, string $recoveryCaseId): Response
+    public function __invoke(Request $request, string $recoveryCaseId): Response|RedirectResponse
     {
+        $opened = OpenedFrom::redirect($request);
+        if ($opened !== null) {
+            return $opened;
+        }
         $case = $this->api->readRecoveryCase($recoveryCaseId, RecoveryCaseInclude::Messages->value.','.RecoveryCaseInclude::Notes->value);
         if ($case instanceof Refusal) {
             return $this->pages->refusedPage($case, 'readRecoveryCase', 'Recovery case');
@@ -109,32 +129,43 @@ final readonly class ShowRecoveryCase
         $membership = $case->type === InvoiceLineType::MembershipTerm && $case->graceExtension !== null && $this->access->mayCall('readMembership')
             ? $this->api->readMembership($case->forId) : null;
 
+        $reminderKey = $open && $case->hold === null ? $this->keys->forForm($request, self::REMINDER_FORM) : null;
+
         return new Response($this->views->make('admin.money.recovery.show', [
             'case' => $case,
+            // The neighbors are read once the case is given, and only where the payments board opened it.
+            'steps' => $this->stepping->steps($request, RecoveryCaseList::ROUTE, $recoveryCaseId, 'admin.recoveryCases.show', 'recoveryCaseId')
+                ?? OpenedFrom::backAlone($request, $this->urls->route('admin.accounts.show', ['personId' => $case->payer->id]), $case->payer->name.'\'s account'),
+            'kept' => OpenedFrom::kept($request),
+            // Where a press's box is drawn, its refusal is drawn in it, opened again; elsewhere as a notice under the head.
+            'boxDrawn' => [
+                self::REMINDER_FORM => $reminderKey !== null && $this->access->mayCall('sendRecoveryCaseReminder'),
+                self::RELEASE_FORM => $open && $case->hold !== null && $this->access->mayCall('releaseRecoveryCase'),
+            ],
             'messages' => $messages,
             'notes' => $notes,
             'cursors' => $cursors,
             'today' => $this->days->today(),
             'mayExtendGrace' => $this->access->mayCall('extendGrace'),
-            'mayAddNote' => $this->access->mayCall('addRecoveryCaseNote'),
             'membershipTag' => RecordTags::forForm($request, self::CLEAR_EXTENSION_FORM, $membership === null || $membership instanceof Refusal ? null : $membership->etag),
-            'noteKey' => $notes !== null ? $this->keys->forForm($request, self::NOTE_FORM) : null,
-            'reminderKey' => $open && $case->hold === null ? $this->keys->forForm($request, self::REMINDER_FORM) : null,
+            'reminderKey' => $reminderKey,
         ])->render());
     }
 
     /**
-     * The case's address with the includes' cursors as given, one of them changed.
+     * The case's address with the includes' cursors as given, one of them changed, and the place it was opened
+     * from kept.
      *
      * @param  RecoveryCaseDetail  $case  The case.
      * @param  array<string, ?string>  $cursors  Each include's cursor now.
      * @param  string  $include  The include whose page changes.
      * @param  ?string  $cursor  Its cursor; null for its first page.
+     * @param  array<string, string>  $kept  The place the page was opened from, which its way back keeps ({@see OpenedFrom::kept()}).
      * @return array<string, string>
      */
-    public static function pageQuery(RecoveryCaseDetail $case, array $cursors, string $include, ?string $cursor): array
+    public static function pageQuery(RecoveryCaseDetail $case, array $cursors, string $include, ?string $cursor, array $kept = []): array
     {
-        $query = ['recoveryCaseId' => $case->id];
+        $query = ['recoveryCaseId' => $case->id, ...$kept];
         foreach (self::CURSORS as $part => $name) {
             $value = $part === $include ? $cursor : ($cursors[$part] ?? null);
             if ($value !== null) {

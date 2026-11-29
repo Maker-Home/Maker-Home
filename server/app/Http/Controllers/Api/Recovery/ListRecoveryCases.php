@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Recovery;
 
-use App\Contracts\RateLimits\RefusedPermissions;
 use App\Http\Requests\Recovery\ListRecoveryCasesRequest;
 use App\Http\Resources\Recovery\RecoveryCaseDetail;
-use App\Services\Ledger\PayerSight;
+use App\Services\Ledger\PayerListSight;
 use App\Services\Lists\DayRanges;
-use App\Services\RateLimits\AfterTransactions;
 use App\Services\Recovery\RecoveryCaseAnswers;
 use App\Services\Recovery\RecoveryCaseListing;
 use App\Support\Api\Caller;
@@ -29,24 +27,20 @@ use App\Support\Refusal;
  * Every case names its payer whole with their money, so the list is refused to a caller who may not see
  * the money and the name of everyone, naming the permission that would show the first it lacks (R129),
  * and the refusal is counted as a security event once the operation's transaction has ended (SEC-10,
- * SEC-28, API-5).
+ * SEC-28, API-5): the one answer a case's place in the list asks too ({@see PayerListSight}).
  */
 final readonly class ListRecoveryCases
 {
     /**
      * @param  RecoveryCaseListing  $listing  The cases kept to the filter.
      * @param  RecoveryCaseAnswers  $answers  Each as it stands.
-     * @param  PayerSight  $sight  Whether the caller may see every payer's money and name.
-     * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
-     * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
+     * @param  PayerListSight  $sight  Whether the caller may be given every payer's cases.
      * @param  DayRanges  $ranges  Resolves a preset of days.
      */
     public function __construct(
         private RecoveryCaseListing $listing,
         private RecoveryCaseAnswers $answers,
-        private PayerSight $sight,
-        private RefusedPermissions $refusals,
-        private AfterTransactions $after,
+        private PayerListSight $sight,
         private DayRanges $ranges,
     ) {}
 
@@ -63,13 +57,9 @@ final readonly class ListRecoveryCases
     public function __invoke(ListRecoveryCasesRequest $request): Page|Refusal
     {
         $caller = Caller::of($request);
-        $everyone = $this->sight->forEveryone($caller);
-        if ($everyone !== true) {
-            $this->after->run(function () use ($caller): void {
-                $this->refusals->refusedPermission($caller->logName());
-            });
-
-            return $everyone;
+        $refused = $this->sight->refusal($caller);
+        if ($refused !== null) {
+            return $refused;
         }
         $page = $this->listing->page($request->filter($this->ranges), $request->page());
         if ($page instanceof Refusal) {

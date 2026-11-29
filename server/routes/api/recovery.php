@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\Recovery\ListRecoveryCaseMessages;
 use App\Http\Controllers\Api\Recovery\ListRecoveryCaseNotes;
 use App\Http\Controllers\Api\Recovery\ListRecoveryCases;
 use App\Http\Controllers\Api\Recovery\ReadRecoveryCase;
+use App\Http\Controllers\Api\Recovery\ReadRecoveryCaseNeighbors;
 use App\Http\Controllers\Api\Recovery\ReleaseRecoveryCase;
 use App\Http\Controllers\Api\Recovery\SendRecoveryCaseReminder;
 use App\Http\Middleware\AnswerStatus;
@@ -59,6 +60,15 @@ Route::post('/recoveryCases/{recoveryCaseId}/close', [CloseRecoveryCase::class, 
 // Every case names its payer whole with their money, so the list is refused to a caller who may not see everyone's (R129).
 Route::get('/recoveryCases', [ListRecoveryCases::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// A case's place in the list of cases, read as the list is: under its permission, only to a caller who sees
+// every payer's money and name; one whose payer the caller may not be given is refused, as an id that names
+// nothing is (ADM-1, R129).
+Route::get('/recoveryCases/{recoveryCaseId}/neighbors', [ReadRecoveryCaseNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'recoveryCase', namingPerson: [VisibilityClass::Money, VisibilityClass::Name]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

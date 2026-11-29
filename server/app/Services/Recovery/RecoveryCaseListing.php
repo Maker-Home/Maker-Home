@@ -10,6 +10,7 @@ use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Recovery\RecoveryCaseFilter;
@@ -63,14 +64,28 @@ final readonly class RecoveryCaseListing
      */
     public function page(RecoveryCaseFilter $filter, PageRequest $page): Page|Refusal
     {
-        $query = $this->query($filter);
-        if ($filter->standings === []) {
-            /** @var Builder<Model> $query The pager takes any model's query. */
-            /** @var Page<RecoveryCase>|Refusal */
-            return $this->pager->page($query, $page);
-        }
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->listQuery($filter);
 
-        return $this->pageByStanding($query, $filter->standings, $page);
+        /** @var Page<RecoveryCase>|Refusal */
+        return $this->pager->page($query, $page);
+    }
+
+    /**
+     * Where a case stands in the list of cases across people (docs/design.md ADM-1, PAY-35): the cases on
+     * either side, its place and the total, placed by its own row whether or not the filter keeps it now.
+     *
+     * @param  RecoveryCaseFilter  $filter  What the list is kept to.
+     * @param  RecoveryCase  $case  The case.
+     * @return Neighbors<RecoveryCase>
+     */
+    public function neighbors(RecoveryCaseFilter $filter, RecoveryCase $case): Neighbors
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->listQuery($filter);
+
+        /** @var Neighbors<RecoveryCase> */
+        return $this->pager->neighbors($query, $case);
     }
 
     /**
@@ -88,7 +103,26 @@ final readonly class RecoveryCaseListing
             return $this->reader->casesOf($payer, $page);
         }
 
-        return $this->pageByStanding($this->reader->casesOfQuery($payer), $standings, $page);
+        /** @var Builder<Model> $kept The pager takes any model's query. */
+        $kept = $this->keptToStandings($this->reader->casesOfQuery($payer), $standings);
+
+        /** @var Page<RecoveryCase>|Refusal */
+        return $this->pager->page($kept, $page);
+    }
+
+    /**
+     * The list of cases across people, as a page of it and a case's neighbors both read it: the cases the
+     * filter keeps, the oldest first by row key, which holds no null and makes the order total. Where
+     * standings are named, the cases that stand so now are worked out first and are a condition of the query.
+     *
+     * @param  RecoveryCaseFilter  $filter  What the list is kept to.
+     * @return Builder<RecoveryCase>
+     */
+    private function listQuery(RecoveryCaseFilter $filter): Builder
+    {
+        $query = $this->query($filter);
+
+        return $filter->standings === [] ? $query : $this->keptToStandings($query, $filter->standings);
     }
 
     /**
@@ -128,22 +162,19 @@ final readonly class RecoveryCaseListing
     }
 
     /**
-     * One page of a query's cases that stand as the filter asks now: where every case of the query stands
-     * is asked first, and the cases that stand so are a condition of the query before it is paged.
+     * A query's cases that stand as the filter asks now: where every case of the query stands is asked
+     * first, and the cases that stand so are a condition of the query, which is then paged or placed as any
+     * other.
      *
      * @param  Builder<RecoveryCase>  $query  The query, filtered and ordered.
      * @param  list<RecoveryCaseStanding>  $standings  The standings kept.
-     * @param  PageRequest  $page  The page asked for.
-     * @return Page<RecoveryCase>|Refusal
+     * @return Builder<RecoveryCase>
      */
-    private function pageByStanding(Builder $query, array $standings, PageRequest $page): Page|Refusal
+    private function keptToStandings(Builder $query, array $standings): Builder
     {
         $keys = $this->keysStanding($query, $standings);
-        /** @var Builder<Model> $kept The pager takes any model's query. */
-        $kept = $query->whereRaw('recovery_cases.id = any(?::bigint[])', ['{'.implode(',', $keys).'}']);
 
-        /** @var Page<RecoveryCase>|Refusal */
-        return $this->pager->page($kept, $page);
+        return $query->whereRaw('recovery_cases.id = any(?::bigint[])', ['{'.implode(',', $keys).'}']);
     }
 
     /**

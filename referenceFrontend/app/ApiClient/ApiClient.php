@@ -5403,6 +5403,54 @@ final readonly class ApiClient
     }
 
     /**
+     * Read where a case of a failed payment stands in the list of cases across people.
+     *
+     * `GET /api/v1/recoveryCases/{recoveryCaseId}/neighbors`, permission money.recoveryCase.view.
+     *
+     * @param  string  $recoveryCaseId  The recovery case's id.
+     * @param  string|null  $standing  Only cases that stand in one of these ways now, by their values with a comma between, as `withAdmins,waitingOnMember`. Left out for every case.
+     * @param  string|null  $type  Only cases for things of one of these types, by their values with a comma between, as `membershipTerm,itemTerm`. Left out for every type.
+     * @param  string|null  $from  Only cases whose first line was due on this day or later, in the organization's time zone.
+     * @param  string|null  $until  Only cases whose first line was due on this day or earlier, in the organization's time zone.
+     * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
+     * @param  bool|null  $contacted  Only cases on which a personal contact with the payer was logged, or, with false, on which none was.
+     * @param  bool|null  $held  Only cases an admin's hold is in force on today, or, with false, on which none is.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readRecoveryCaseNeighbors(string $recoveryCaseId, ?string $standing = null, ?string $type = null, ?string $from = null, ?string $until = null, ?string $datePreset = null, ?bool $contacted = null, ?bool $held = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($standing !== null) {
+            $query['standing'] = $standing;
+        }
+        if ($type !== null) {
+            $query['type'] = $type;
+        }
+        if ($from !== null) {
+            $query['from'] = $from;
+        }
+        if ($until !== null) {
+            $query['until'] = $until;
+        }
+        if ($datePreset !== null) {
+            $query['datePreset'] = $datePreset;
+        }
+        if ($contacted !== null) {
+            $query['contacted'] = $contacted ? 'true' : 'false';
+        }
+        if ($held !== null) {
+            $query['held'] = $held ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/recoveryCases/{recoveryCaseId}/neighbors', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the notes admins wrote on a case of a failed payment, the newest first.
      *
      * `GET /api/v1/recoveryCases/{recoveryCaseId}/notes`, permission money.recoveryCase.view.
@@ -5736,6 +5784,30 @@ final readonly class ApiClient
         }
 
         return PaymentReportsDispute::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read where a dispute stands in the list of disputes.
+     *
+     * `GET /api/v1/disputes/{disputeId}/neighbors`, permission money.dispute.view.
+     *
+     * @param  string  $disputeId  The dispute's id.
+     * @param  bool|null  $open  Whether to list only the disputes opened and not decided. Left out, every dispute is listed.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readDisputeNeighbors(string $disputeId, ?bool $open = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($open !== null) {
+            $query['open'] = $open ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/disputes/{disputeId}/neighbors', ['{disputeId}' => rawurlencode((string) $disputeId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
     }
 
     /**

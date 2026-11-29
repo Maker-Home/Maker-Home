@@ -8,7 +8,10 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Requests\Charges\ListChargesRequest;
 use App\Http\Requests\Charges\ReadChargeNeighborsRequest;
+use App\Http\Requests\PaymentReports\ReadDisputeNeighborsRequest;
 use App\Http\Requests\Payments\ReadPaymentNeighborsRequest;
+use App\Http\Requests\Recovery\ListRecoveryCasesRequest;
+use App\Http\Requests\Recovery\ReadRecoveryCaseNeighborsRequest;
 use App\Http\Requests\Refunds\ListRefundOrdersRequest;
 use App\Http\Requests\Refunds\ReadRefundOrderNeighborsRequest;
 use App\Models\People\Person;
@@ -18,7 +21,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * What the tests of a record's place in a list of every payer's records share (docs/design.md ADM-1, PAY-5,
- * PAY-16, R129, SEC-10, SEC-28): the payments, the charges and the orders to give money back. Each list is
+ * PAY-11, PAY-16, PAY-35, R129, SEC-10, SEC-28): the payments, the charges, the orders to give money back,
+ * the disputes and the cases of failed payments. Each list is
  * given only to a caller who sees the money and the name of every payer, and its neighbors read is held to
  * it: walked against the list's own pages for each type of caller the list answers, and refused, in the
  * list's words and counted as the list counts it, to each caller the list refuses.
@@ -32,7 +36,7 @@ abstract class PayerListNeighborsTestCase extends PaymentReportsTestCase
     private const array REFUSED_AT_THE_RECORD = ['an admin who holds the list and not every payer\'s money', 'an admin who sees every payer\'s money and not their names'];
 
     /**
-     * Call an operation, forgetting the form requests of the three lists and their reads after it.
+     * Call an operation, forgetting the form requests of the lists and their reads after it.
      *
      * @param  string  $method  The HTTP method.
      * @param  string  $uri  The path, with any query.
@@ -44,7 +48,7 @@ abstract class PayerListNeighborsTestCase extends PaymentReportsTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([ReadPaymentNeighborsRequest::class, ListChargesRequest::class, ReadChargeNeighborsRequest::class, ListRefundOrdersRequest::class, ReadRefundOrderNeighborsRequest::class] as $formRequest) {
+        foreach ([ReadPaymentNeighborsRequest::class, ListChargesRequest::class, ReadChargeNeighborsRequest::class, ListRefundOrdersRequest::class, ReadRefundOrderNeighborsRequest::class, ReadDisputeNeighborsRequest::class, ListRecoveryCasesRequest::class, ReadRecoveryCaseNeighborsRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 
@@ -139,6 +143,30 @@ abstract class PayerListNeighborsTestCase extends PaymentReportsTestCase
                 $this->assertSame(['error'], array_keys((array) $placed->json()), "{$who}: nothing of the list is answered.");
             }
         }
+    }
+
+    /**
+     * Hold a neighbors read to refuse, as its list refuses them, a caller who sees one payer's money and not
+     * every payer's: the record's own payer, given the list's permission and every payer's name, who may be
+     * given their own record and passes the path's check, and is refused by the list's sight in the list's
+     * words and counted as the list counts it, so the read gives them no neighbor of another payer's.
+     *
+     * @param  Permission  $list  The list's own permission.
+     * @param  Person  $payer  The payer of the record.
+     * @param  string  $listPath  The list's path.
+     * @param  string  $neighbors  The read's path for the payer's record.
+     */
+    protected function assertOnePayersSightIsRefusedAsTheListRefusesIt(Permission $list, Person $payer, string $listPath, string $neighbors): void
+    {
+        [, $as] = $this->signedIn([$list, Permission::MembersPersonView], person: $payer);
+        $before = $this->refusalsCounted();
+        $listed = $this->callOperation('GET', $listPath, headers: $as)->assertStatus(403);
+        $countedByList = $this->refusalsCounted() - $before;
+        $placed = $this->callOperation('GET', $neighbors, headers: $as);
+
+        $this->assertSame([403, $listed->json('error')], [$placed->getStatusCode(), $placed->json('error')], 'The payer who sees their own money alone is refused in the list\'s words.');
+        $this->assertSame(['error'], array_keys((array) $placed->json()), 'Nothing of the list is answered.');
+        $this->assertSame($countedByList, $this->refusalsCounted() - $before - $countedByList, 'Counted as the list counts it.');
     }
 
     /**

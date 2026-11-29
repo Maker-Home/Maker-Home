@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\PaymentReports;
 
-use App\Contracts\RateLimits\RefusedPermissions;
 use App\Http\Requests\PaymentReports\ListDisputesRequest;
 use App\Http\Resources\PaymentReports\PaymentReportsDispute;
-use App\Services\Ledger\PayerSight;
+use App\Services\Ledger\PayerListSight;
 use App\Services\PaymentReports\Disputes;
-use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -19,21 +17,18 @@ use App\Support\Refusal;
  * opened and not decided, the newest first. A dispute is its payer's money and names them whole, so the
  * list is refused to a caller who may not see the money and the name of everyone, naming the permission
  * that would show the first it lacks (R129), and the refusal is counted as a security event once the
- * operation's transaction has ended (SEC-10, SEC-28).
+ * operation's transaction has ended (SEC-10, SEC-28): the one answer a dispute's place in the list asks too
+ * ({@see PayerListSight}).
  */
 final readonly class ListDisputes
 {
     /**
      * @param  Disputes  $disputes  The disputes.
-     * @param  PayerSight  $sight  Whether the caller may see every payer's money and name.
-     * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
-     * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
+     * @param  PayerListSight  $sight  Whether the caller may be given every payer's disputes.
      */
     public function __construct(
         private Disputes $disputes,
-        private PayerSight $sight,
-        private RefusedPermissions $refusals,
-        private AfterTransactions $after,
+        private PayerListSight $sight,
     ) {}
 
     /**
@@ -48,14 +43,9 @@ final readonly class ListDisputes
      */
     public function __invoke(ListDisputesRequest $request): Page|Refusal
     {
-        $caller = Caller::of($request);
-        $everyone = $this->sight->forEveryone($caller);
-        if ($everyone !== true) {
-            $this->after->run(function () use ($caller): void {
-                $this->refusals->refusedPermission($caller->logName());
-            });
-
-            return $everyone;
+        $refused = $this->sight->refusal(Caller::of($request));
+        if ($refused !== null) {
+            return $refused;
         }
         $page = $this->disputes->page($request->openOnly(), $request->page());
         if ($page instanceof Refusal) {

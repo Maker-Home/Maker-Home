@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\BillingSwitch\ShadowChargeList;
 use App\Http\Controllers\Admin\Money\Billing\BillingRunList;
 use App\Http\Controllers\Admin\Money\Billing\UpcomingRenewalList;
 use App\Http\Controllers\Admin\Money\DiscountCodes\DiscountCodeClaimList;
+use App\Http\Controllers\Admin\Money\Disputes\DisputeList;
 use App\Http\Controllers\Admin\Money\Invoices\InvoiceList;
 use App\Http\Controllers\Admin\Money\Payments\PaymentList;
 use App\Http\Controllers\Admin\Money\Recovery\RecoveryCaseList;
@@ -27,8 +28,9 @@ use PHPUnit\Framework\TestCase;
  * moments in the contract, and each names the permissions the contract says show its field
  * (`x-shownWith`). Neither has a search or an order, since neither operation takes one; the payer is set
  * elsewhere; and the invoices' built-in views are Unpaid, Partially paid and Overdue. Shadow billing, the
- * upcoming renewals, the billing runs, a discount code's claims and the payments board agree with their
- * operations too, each choice a value its field's pattern takes where the field is a list of values.
+ * upcoming renewals, the billing runs and a discount code's claims agree with their operations too, each choice
+ * a value its field's pattern takes where the field is a list of values; the payments board and the disputes
+ * step, and agree with their lists and their reads of neighbors.
  */
 final class MoneyListDeclarationsTest extends TestCase
 {
@@ -63,6 +65,21 @@ final class MoneyListDeclarationsTest extends TestCase
         $this->assertTrue($list->filters[0]->elsewhere);
     }
 
+    public function test_the_payments_board_and_the_disputes_step_and_their_filters_are_their_reads_of_neighbors_own_too(): void
+    {
+        foreach ([
+            [RecoveryCaseList::declaration(), RecoveryCaseList::class, '/api/v1/recoveryCases', 'listRecoveryCases', '/api/v1/recoveryCases/{recoveryCaseId}/neighbors', 'readRecoveryCaseNeighbors'],
+            [DisputeList::declaration(), DisputeList::class, '/api/v1/disputes', 'listDisputes', '/api/v1/disputes/{disputeId}/neighbors', 'readDisputeNeighbors'],
+        ] as [$list, $class, $path, $operation, $neighborsPath, $neighbors]) {
+            $this->assertSame([$operation, $class, null, null, []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders], $operation.' steps, and has no report, search or order.');
+            self::assertAgrees($list, self::parameters($path, $operation), $operation);
+            self::assertAgrees($list, self::parameters($neighborsPath, $neighbors), $neighbors);
+            foreach ($list->filters as $filter) {
+                $this->assertTrue($filter->shown, $operation.': '.$filter->label.' is shown from the start.');
+            }
+        }
+    }
+
     public function test_shadow_billing_the_two_billing_lists_the_claims_and_the_payments_board_agree_with_their_operations(): void
     {
         $lists = [
@@ -70,7 +87,6 @@ final class MoneyListDeclarationsTest extends TestCase
             [UpcomingRenewalList::declaration(), '/api/v1/upcomingRenewals', 'listUpcomingRenewals'],
             [BillingRunList::declaration(), '/api/v1/billingRuns', 'listBillingRuns'],
             [DiscountCodeClaimList::declaration(), '/api/v1/discountCodes/{discountCodeId}/claims', 'listDiscountCodeClaims'],
-            [RecoveryCaseList::declaration(), '/api/v1/recoveryCases', 'listRecoveryCases'],
         ];
 
         foreach ($lists as [$list, $path, $operation]) {

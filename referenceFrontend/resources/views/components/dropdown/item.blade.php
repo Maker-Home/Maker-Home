@@ -6,7 +6,9 @@
     carries data-mh-page, given as any other attribute. Without `href` it is a button that sends the form
     it stands in, with `name` and `value` as the pair it sends, unless a `type` is given ("button" for one
     that a script acts on). `icon` names an icon of the kit drawn before the words, and `testid` names it
-    for the tests, in both states below. Any other attribute is written on the element as given, and a
+    for the tests, in both states below. `tone` danger draws its words in the kit's danger colour, as a
+    confirm's line of a danger act is (<x-confirm-action item>), for an act whose form asks before it is
+    done, as closing a case. Any other attribute is written on the element as given, and a
     class given is added to its own.
 
     `operation`, `also`, `relationships`, `when` and `words` are those of <x-permitted-action>, which this
@@ -17,9 +19,9 @@
 
         <x-dropdown.item :href="$duplicate" modal :target="$parts" operation="createEvent" testid="duplicate">Duplicate</x-dropdown.item>
 --}}
-@props(['href' => null, 'target' => null, 'modal' => false, 'current' => false, 'name' => null, 'value' => null, 'icon' => null, 'testid' => null, 'disabled' => false, 'operation' => null, 'also' => null, 'relationships' => [], 'when' => true, 'words' => \App\Support\Kit\NoPermission::WORDS])
+@props(['href' => null, 'target' => null, 'modal' => false, 'current' => false, 'name' => null, 'value' => null, 'icon' => null, 'testid' => null, 'disabled' => false, 'operation' => null, 'also' => null, 'relationships' => [], 'when' => true, 'words' => \App\Support\Kit\NoPermission::WORDS, 'tone' => null])
 @php
-    $classes = $attributes->class(['dropdown-item', 'active' => $current])->get('class');
+    $classes = $attributes->class(['dropdown-item', 'active' => $current, 'text-danger' => $tone === 'danger'])->get('class');
     $marks = ($modal ? ' data-mh-modal' : '').($target !== null ? ' data-mh-target="'.e($target).'"' : '');
     $marks .= \App\Support\Kit\WrittenAttributes::of($attributes, ['class', 'type']);
     $marks .= ($current ? ' aria-current="true"' : '')

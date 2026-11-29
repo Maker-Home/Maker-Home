@@ -100,7 +100,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Sample Payer', 'Sample Plan dues', '$50.00', '12', 'With admins', 'Contact the payer, 22 Jan 2030', 'Log a contact', 'Send a reminder']);
         $page->assertSeeInOrder(['On hold', 'Payment expected, 25 Jan 2030']);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('payer').'"', false)
-            ->assertSee('href="http://localhost/admin/recoveryCases/'.A::id('case').'" data-testid="caseLink"', false)
+            ->assertSee('href="http://localhost/admin/recoveryCases/'.A::id('case').'?from=%2Fadmin%2FrecoveryCases%3Fstanding%3Dretrying%252CwaitingOnMember%252CwithAdmins%26view%3Dbuilt-in-open" data-testid="caseLink"', false)
             ->assertSee('href="http://localhost/admin/recoveryCases/'.A::id('case').'/contact?return=board"', false)
             ->assertSee('href="http://localhost/admin/recoveryCases?standing=retrying%2CwaitingOnMember%2CwithAdmins&amp;cursor=nextCases"', false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="sendReminder"'), 'A held case is offered no reminder.');
@@ -130,7 +130,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $list = app(ListRegistry::class)->named(RecoveryCaseList::ROUTE);
 
         $this->assertEquals(RecoveryCaseList::declaration(), $list);
-        $this->assertSame(['listRecoveryCases', null, null, null, []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders]);
+        $this->assertSame(['listRecoveryCases', RecoveryCaseList::class, null, null, []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders]);
         $this->assertSame([
             ['standing', 'Status', true, ['money.account.view']], ['type', 'Type', true, ['money.account.view']], ['from', 'First due', true, ['money.account.view']],
             ['contacted', 'Contact logged', true, ['members.person.view']], ['held', 'On hold', true, ['money.account.view']],
@@ -263,7 +263,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         }, ['caseLink', 'listForm', 'apply']);
     }
 
-    public function test_a_case_shows_its_messages_its_link_its_notes_as_plain_text_and_the_note_form(): void
+    public function test_a_case_shows_its_messages_its_link_its_notes_as_plain_text_and_add_note(): void
     {
         $this->travelTo(new \DateTimeImmutable('2030-01-20T12:00:00Z'));
         $this->signInHolding(self::WORKS);
@@ -285,7 +285,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Notes', 'Sample Treasurer', 'Contact', 'Spoke on the phone.', 'Sample Treasurer', 'Left a message on their phone.']);
         $page->assertSee('Spoke on the phone.<br>', false)->assertSee('&lt;b&gt;Pays Friday&lt;/b&gt;', false)->assertDontSee('<b>Pays Friday</b>', false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="noteContact"'));
-        $page->assertSee('data-testid="noteForm"', false)->assertSee('I contacted the payer')->assertSee('Add note')
+        $page->assertSee('href="http://localhost/admin/recoveryCases/'.A::id('case').'/note" data-mh-modal', false)->assertSee('Add note')
             ->assertSee('data-testid="logContact"', false)->assertSee('data-testid="sendReminder"', false)->assertSee('data-testid="holdCase"', false);
     }
 
@@ -339,7 +339,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $this->api->answer('POST', $path, 201, self::note('plain'));
 
         $this->assertBackWithRefusal($this->post($casePage.'/notes', ['form' => 'addNote', 'words' => ' ', 'idempotencyKey' => str_repeat('n', 32)]),
-            'http://localhost'.$casePage, 'Nothing was sent. Correct the fields marked.', 'addNote-words');
+            'http://localhost'.$casePage.'/note', 'Nothing was sent. Correct the fields marked.', 'addNote-words');
         $this->assertCount(0, $this->api->callsTo('POST', $path));
 
         $this->post($casePage.'/notes', ['form' => 'addNote', 'words' => 'Called them.', 'contact' => '1', 'idempotencyKey' => str_repeat('n', 32)])

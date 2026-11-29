@@ -4,7 +4,7 @@
     (<x-list-bar>, $bar), drawn from what the list declares (App\Http\Controllers\Admin\Money\Disputes\DisputeList):
     Views, with the built-in view Open, the Open filter and Clear all; the bar and the list redraw in place
     and the address follows. Each row names the payer, which leads to the
-    dispute's page, where it stands, when it was first recorded and the amount its newest report named.
+    dispute's page with the list's address ($bar->from), so that page steps through this list; then where it stands, when it was first recorded and the amount its newest report named.
     On a phone the table is a stack of blocks.
 --}}
 @use('App\Support\Admin\MoneyWords')
@@ -35,7 +35,7 @@
                             }
                         @endphp
                         <tr data-testid="disputeRow">
-                            <td><a href="{{ route('admin.disputes.show', ['disputeId' => $dispute->id]) }}" data-testid="disputeLink">{{ $dispute->payer->name }}</a></td>
+                            <td><a href="{{ route('admin.disputes.show', ['disputeId' => $dispute->id, ...$bar->from]) }}" data-testid="disputeLink">{{ $dispute->payer->name }}</a></td>
                             <td><x-status :tone="MoneyWords::disputeTone($dispute->state)">{{ MoneyWords::disputeState($dispute->state) }}</x-status></td>
                             <td><x-moment :at="$dispute->recordedAt" /></td>
                             <td data-testid="disputeAmount">{{ $named !== null ? MoneyWords::money($named) : 'Not named' }}</td>

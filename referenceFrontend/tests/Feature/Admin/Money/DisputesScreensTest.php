@@ -13,7 +13,7 @@ use Tests\Support\Admin\MoneyAnswers as M;
  * The admin's disputes (docs/design.md PAY-11, W-16, QUE-3), with the client faked: the list, open ones
  * as it opens and every one on a chip; one dispute with its reports and notes, which says nothing is
  * done to the member and why its payment is not refunded; a note added; and the queue of disputes
- * leading to a dispute's page.
+ * leading to a dispute's page. The dispute's page under the record head is held by DisputeAndRecoveryPagesTest.
  */
 final class DisputesScreensTest extends AdminScreenTestCase
 {
@@ -37,7 +37,8 @@ final class DisputesScreensTest extends AdminScreenTestCase
         $all->assertDontSee('data-testid="disputeChips"', false)->assertSeeInOrder(['Sample Payer', 'Lost', 'Not named']);
         $open->assertSee('>Open: Yes<', false)->assertSee('View: Open');
         $open->assertSeeInOrder(['Payer', 'Status', 'Recorded', 'Amount', 'Sample Payer', 'Open', '$50.00']);
-        $open->assertSee('href="http://localhost/admin/disputes/'.A::id('dispute').'"', false)->assertSee('href="http://localhost/admin/disputes?open=yes&amp;cursor=nextDisputes"', false);
+        $this->assertMatchesRegularExpression('#href="http://localhost/admin/disputes/'.A::id('dispute').'\?from=%2Fadmin%2Fdisputes%3F[^"]*open%3Dyes[^"]*"#', (string) $open->getContent(), 'A row carries the list\'s address, so the dispute\'s page steps through it.');
+        $open->assertSee('href="http://localhost/admin/disputes?open=yes&amp;cursor=nextDisputes"', false);
     }
 
     public function test_without_the_permission_for_its_field_the_open_filter_is_drawn_disabled(): void
@@ -73,7 +74,7 @@ final class DisputesScreensTest extends AdminScreenTestCase
         $page->assertSee('Dispute by Sample Payer')->assertSee('Nothing is done to the member.');
         $page->assertSee('The payment is not refunded here while the bank decides: a refund now would refund the money twice.');
         $page->assertSee('href="http://localhost/admin/charges/'.A::id('charge').'"', false)->assertSee('href="http://localhost/admin/payments/'.A::id('payment').'"', false);
-        $page->assertSeeInOrder(['Reports from the payment company', 'Open', '$50.00', 'Notes', 'Sent the signed agreement.', 'Add a note', 'Add the note']);
+        $page->assertSeeInOrder(['Reports from the payment company', 'Open', '$50.00', 'Notes', 'Add note', 'Sent the signed agreement.']);
         $page->assertSee('data-testid="recordChargeback"', false)->assertDontSee('>Refund<', false);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/disputes/'.A::id('dispute')));
     }
@@ -93,7 +94,6 @@ final class DisputesScreensTest extends AdminScreenTestCase
         $this->assertControlsDisabledNotLeftOut('/admin/disputes/'.A::id('dispute'), [PermissionKey::MoneyDisputeView], function (): void {
             $this->api->answer('GET', '/api/v1/disputes/'.A::id('dispute'), 200, M::dispute('dispute'));
         });
-        $this->assertMatchesRegularExpression('/<textarea[^>]*name="words"[^>]*\sdisabled\s/', (string) $page->getContent(), 'The note is drawn disabled.');
     }
 
     public function test_a_note_is_added_with_its_key_and_a_refused_note_is_shown_in_the_apis_words(): void
@@ -109,7 +109,7 @@ final class DisputesScreensTest extends AdminScreenTestCase
         $this->assertSame(str_repeat('a', 32), $this->api->callsTo('POST', $path)[0]['headers']['Idempotency-Key']);
         $this->assertSame('The note is added.', session('admin.done'));
 
-        $this->assertBackWithRefusal($this->post('/admin/disputes/'.A::id('dispute').'/notes', ['words' => 'Again.']), '/admin/disputes/'.A::id('dispute'),
+        $this->assertBackWithRefusal($this->post('/admin/disputes/'.A::id('dispute').'/notes', ['words' => 'Again.']), '/admin/disputes/'.A::id('dispute').'/note',
             'You may not work disputes. Ask for a role that holds the permission.');
     }
 

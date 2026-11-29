@@ -16,7 +16,7 @@ final readonly class ListNeighbor
 {
     /**
      * @param  PublicId  $id  The record's id.
-     * @param  string  $name  What the list calls it: a person's name, the name of a membership's holder, an event's title, a course's name, an invoice's or a payment's short reference, the payer's name and the amount of a refund or a charge, or the amount of an order to pay credit out.
+     * @param  string  $name  What the list calls it: a person's name, the name of a membership's holder, an event's title, a course's name, an invoice's or a payment's short reference, the payer's name and the amount of a refund, a charge or a dispute, the payer's name and what is affected of a case of a failed payment, or the amount of an order to pay credit out.
      */
     public function __construct(
         public PublicId $id,

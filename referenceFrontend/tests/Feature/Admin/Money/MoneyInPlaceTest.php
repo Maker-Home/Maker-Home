@@ -460,7 +460,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $board);
     }
 
-    public function test_a_reminder_sent_in_place_from_the_board_with_no_referer_leads_to_the_case_and_never_redraws_another_view(): void
+    public function test_a_reminder_sent_in_place_from_the_board_with_no_referer_leads_to_the_case_with_the_board_as_its_way_back_and_never_redraws_another_view(): void
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('POST', '/api/v1/recoveryCases/'.A::id('case').'/sendReminder', 202, self::workedCase());
@@ -469,7 +469,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         unset($headers['HTTP_REFERER']);
 
         $this->call('POST', self::HERE.'/admin/recoveryCases/'.A::id('case').'/reminders', $press, [], [], $headers)
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::HERE.'/admin/recoveryCases/'.A::id('case'));
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::HERE.'/admin/recoveryCases/'.A::id('case').'?from=%2Fadmin%2FrecoveryCases');
         $this->post(self::HERE.'/admin/recoveryCases/'.A::id('case').'/reminders', [...$press, 'idempotencyKey' => str_repeat('w', 32)])
             ->assertRedirect(self::HERE.'/admin/recoveryCases?standing=retrying%2CwaitingOnMember%2CwithAdmins&view=built-in-open');
     }

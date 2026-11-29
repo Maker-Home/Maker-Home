@@ -8,7 +8,6 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
-use App\Support\Contract\QueryBoolean;
 
 /**
  * The input of listing disputes (docs/design.md PAY-11): whether only those not decided, and the page.
@@ -17,6 +16,7 @@ use App\Support\Contract\QueryBoolean;
 #[Filter('open', reads: 'state')]
 final class ListDisputesRequest extends ApiRequest
 {
+    use DisputeListFields;
     use PagedRequest;
 
     /**
@@ -28,16 +28,8 @@ final class ListDisputesRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'open' => ['sometimes', new QueryBoolean],
+            ...$this->listRules(),
             ...$this->pageRules(),
         ];
-    }
-
-    /**
-     * Whether to list only the disputes opened and not decided.
-     */
-    public function openOnly(): bool
-    {
-        return $this->has('open') && $this->boolean('open');
     }
 }

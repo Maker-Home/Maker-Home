@@ -11,10 +11,12 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\PaymentReports\AddDisputeNote;
 use App\Http\Controllers\Api\PaymentReports\ListDisputes;
 use App\Http\Controllers\Api\PaymentReports\ReadDispute;
+use App\Http\Controllers\Api\PaymentReports\ReadDisputeNeighbors;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -34,6 +36,15 @@ Route::get('/disputes', [ListDisputes::class, '__invoke'])->middleware([
 ]);
 Route::get('/disputes/{disputeId}', [ReadDispute::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// A dispute's place in the list of disputes, read as the list is: under its permission, only to a caller who
+// sees every payer's money and name; one whose payer the caller may not be given is refused, as an id that
+// names nothing is (ADM-1, R129).
+Route::get('/disputes/{disputeId}/neighbors', [ReadDisputeNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'dispute', namingPerson: [VisibilityClass::Money, VisibilityClass::Name]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
